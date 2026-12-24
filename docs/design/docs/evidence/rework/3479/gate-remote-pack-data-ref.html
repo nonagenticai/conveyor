@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Gate-remote PACKDATAREF re-measurement (conveyor#3479) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/3479/gate-remote-pack-data-ref.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="gate-remote-pack_data_ref-re-measurement-conveyor3479">Gate-remote PACK_DATA_REF re-measurement (conveyor#3479)</h1>
+<p>Measured 2026-12-23 on <code>main</code> at <code>2389a9f0e0</code> (#3465, base-pinned design-pack snapshot and diff-scoped <code>gate-affected</code>).</p>
+<h2 id="verdict">Verdict</h2>
+<p><strong>Moot.</strong> On the current gate path <code>gate-affected.sh</code> check 1b does not use <code>PACK_DATA_REF</code>: it runs <code>design-pack.sh --data</code> in pin mode with <code>PACK_DATA_PIN=1</code> and <code>PACK_BASE_SHA</code> set to the diff's merge-base. The remote route does not forward <code>PACK_DATA_REF</code>, but forwarding it is not needed and would work against pin mode (<code>install-design-pack-data.sh</code> refuses a branch ref under <code>PACK_DATA_PIN=1</code>). No code was changed for <code>PACK_DATA_REF</code>; the separate bootstrap staging-ref gap measured 2026-12-24 is recorded and fixed at the end of this note.</p>
+<h2 id="evidence-1--the-gate-path-names-only-the-pin-variables">Evidence 1 — the gate path names only the pin variables</h2>
+<pre><code>$ grep -n &#39;PACK_DATA_REF\|PACK_DATA_PIN\|PACK_BASE_SHA&#39; \
+    scripts/ci/gate-affected.sh scripts/ci/gate-remote.sh scripts/ci/gate-remote-runner.sh \
+    scripts/ci/gate-remote-full.sh scripts/ci/gate-remote-full-runner.sh .github/workflows/ci-public.yml
+scripts/ci/gate-affected.sh:20:#       base commit via PACK_DATA_PIN=1/PACK_BASE_SHA (#3464; conveyor#3463);
+scripts/ci/gate-affected.sh:754:# PACK_DATA_PIN=1 and PACK_BASE_SHA pinned to the base commit the diff is computed against (the
+scripts/ci/gate-affected.sh:770:  PACK_DATA_PIN=1 PACK_BASE_SHA=&quot;$pin_base&quot; bash scripts/ci/design-pack.sh --data
+.github/workflows/ci-public.yml:990:          PACK_BASE_SHA: ${{ ... }}
+.github/workflows/ci-public.yml:1094:          PACK_BASE_SHA: ${{ ... }}
+.github/workflows/ci-public.yml:1193:          PACK_DATA_PIN: &quot;1&quot;
+.github/workflows/ci-public.yml:1240:          PACK_DATA_PIN: &quot;1&quot;
+.github/workflows/ci-public.yml:1324:          PACK_DATA_PIN: &quot;1&quot;
+ci-public PACK_DATA_REF count: 0</code></pre>
+<p><code>PACK_DATA_REF</code> appears in no gate or gate-remote script; it is the publisher dispatch input only (<code>.github/workflows/design-pack-publish.yml</code>).</p>
+<h2 id="evidence-2--existing-offline-tests-at-this-head-all-exit-0">Evidence 2 — existing offline tests at this HEAD (all exit 0)</h2>
+<pre><code>$ bash scripts/ci/tests/design_pack_pin.sh;    echo $?   # DPPIN.1–DPPIN.5 ok  -&gt; 0
+$ bash scripts/ci/tests/design_pack_data.sh;   echo $?   # SNAPDATA.1–6, DOCS.1–3 ok -&gt; 0
+$ bash scripts/ci/tests/affected.sh;           echo $?   # GATEAFF.1/GATEAFF.2 ok -&gt; 0
+$ bash scripts/ci/tests/gate_remote.sh;        echo $?   # gate-remote.1–9, locks ok -&gt; 0
+$ bash scripts/ci/tests/gate_remote_pack.sh;   echo $?   # gatefix.1 ok -&gt; 0</code></pre>
+<p><code>GATEAFF.2</code> asserts check 1b invokes <code>design-pack.sh --data PACK_DATA_PIN=1 PACK_BASE_SHA=&lt;base&gt;</code>.</p>
+<h2 id="evidence-3--offline-measurement-of-the-route-temp-sandboxes-no-network">Evidence 3 — offline measurement of the route (temp sandboxes, no network)</h2>
+<p><strong>Gate check 1b environment</strong> (throwaway repo, ambient <code>PACK_DATA_REF</code> exported): run <code>gate-affected.sh --no-fetch --design-check</code> with a stub <code>design-pack.sh</code> recording env:</p>
+<pre><code>exit=0 calls=--data PACK_DATA_PIN=1 PACK_BASE_SHA=05bae680401b6293a6e0013ee5c7916314f6eea2 PACK_DATA_REF=refs/heads/design-pack-data</code></pre>
+<p>The gate exports <code>PACK_DATA_PIN=1</code> and <code>PACK_BASE_SHA=&lt;merge-base&gt;</code>; <code>PACK_DATA_REF</code> is neither read nor unset by <code>gate-affected.sh</code>. The ssh wrapper (<code>gate-remote.sh</code>) passes only <code>&lt;repo&gt; &lt;head&gt; &lt;base&gt; &lt;main&gt; &lt;wait&gt;</code> to the runner and forwards no <code>PACK_DATA_*</code> variable; the remote runner sets only <code>BASE</code>, <code>HEAD</code> and <code>PACK_*</code> defaults from its own script.</p>
+<h2 id="observation--pin-tags-are-not-pushed-to-the-remote-host-measured-not-fixed">Observation — pin tags are not pushed to the remote host (measured, not fixed)</h2>
+<p>Distinct from <code>PACK_DATA_REF</code>: the remote route now runs the pin code path but the remote repo never receives the pin tags. Measured with a local bare origin carrying <code>refs/tags/design-pack-data-at/&lt;base&gt; -&gt; &lt;bundle&gt;</code>, running <code>gate-remote.sh</code> against a local non-bare host repo (<code>GATE_REMOTE_URL</code>):</p>
+<pre><code>wrapper exit=0
+remote refs:
+refs/gate/base d5d6e0d774e46d65234c7d33848a06a901f1e543
+refs/gate/head 611e27cdc9a293f31020dcc3c428df1d33b62fda
+refs/gate/main d5d6e0d774e46d65234c7d33848a06a901f1e543
+refs/heads/design-pack-live be3390469482be163e8b3d9de8815e456839696f
+pin tags pushed to remote: 0</code></pre>
+<p>In the remote checkout (no <code>origin</code> remote, pushed refs only):</p>
+<pre><code>$ PACK_BASE_SHA=&lt;base&gt; bash scripts/ci/resolve-design-pack-data.sh
+exit=3 (no output)
+$ PACK_DATA_PIN=1 PACK_BASE_SHA=&lt;base&gt; ... design-pack.sh build_pack (stubbed fetch/install/build)
+remote wire calls:
+fetch-design-pack
+build-design-pack --no-fetch
+remote stderr:
+design-pack: no design-pack-data-at tag at or before the base — carrying the published ref&#39;s data half</code></pre>
+<p>Contrast: the same resolver in a local clone with <code>origin</code> and the tag:</p>
+<pre><code>local clone (with origin tags) resolve exit=0 bundle=864085c3c3d28733152ac59d409f7193eeeeac
+no-origin no-tag checkout resolve exit=3</code></pre>
+<p>So a remote gate run does not install the base-pinned snapshot: it falls back to the carried <code>design-pack-live</code> data half, while a local gate installs the <code>design-pack-data-at/&lt;base&gt;</code> bundle. That divergence can change the check 1b verdict when the live pack differs from the base snapshot. Follow-up candidate (not in this slice): push the base's pin tag (or fetch it on the host) in <code>gate-remote.sh</code> / <code>gate-remote-full.sh</code>, or record the fallback in the gate log.</p>
+<p>Also noted: <code>design-pack.sh</code> <code>materialise_design_pack_data</code> tests <code>PACK_DATA_REF</code> before <code>PACK_DATA_PIN</code>; a locally exported <code>PACK_DATA_REF</code> would take precedence over pin mode in a local check 1b (a branch ref is then refused fail-closed under <code>PACK_DATA_PIN=1</code>). Unsetting <code>PACK_DATA_REF</code> in check 1b would make local and remote identical.</p>
+<h2 id="2026-12-24-follow-up--the-pin-bootstrap-staging-ref-on-the-remote-gate-host-measured-fixed">2026-12-24 follow-up — the pin bootstrap staging ref on the remote gate host (measured, fixed)</h2>
+<p>While the #3479 pin-bootstrap fallback was tested through the remote gate route, the gate host's fresh checkout resolved the bootstrap bundle from the wrong commit:</p>
+<pre><code>check 1b: design-pack data — diff touches a design input; snapshot pinned to base 54be7927c
+fetch-design-pack: pack from e17e5f3300c20c193d34f58ef944ef1f76036e70
+design-pack: no design-pack-data-at tag at or before the base — installing the staging bundle refs/heads/design-pack-data as bootstrap
+install-design-pack-data: installed the data and docs halves from refs/heads/design-pack-data (289b12db0b70015b1617db15457e72f78dc30de1)</code></pre>
+<p><code>289b12db</code> is the 2026-12-18 bundle (2,203 outputs); the origin staging tip is <code>d63966eb</code> (2026-12-23, 2,215 outputs). Measured on m1 (<code>~/gate/conveyor</code>): the gate host repo has <strong>no <code>origin</code> remote</strong>, so <code>install-design-pack-data.sh</code>'s <code>git fetch origin refs/heads/design-pack-data</code> fails and its fallback resolves the host's stale local <code>refs/heads/design-pack-data</code> (289b12db, from provisioning). <code>gate-remote.sh</code> already pushes the current origin <code>design-pack-live</code> tip (<code>gatefix.1</code>), but never pushed <code>design-pack-data</code>.</p>
+<p>Fix: <code>scripts/ci/gate-remote.sh</code> and <code>scripts/ci/gate-remote-full.sh</code> now resolve <code>refs/heads/design-pack-data</code> with the same origin-first rule (origin remote-tracking ref, else local branch, else no ref) and push <code>+$DPD:refs/heads/design-pack-data</code>, so the remote gate host installs the same 2,215-output staging bundle as CI and the local checkout. The pin bootstrap resolves the staging tip to a commit and installs that commit in pin mode; it uses the freshly fetched origin tracking ref when origin is reachable and the local <code>refs/heads/design-pack-data</code> tip otherwise — never a stale remote-tracking ref on a no-origin host (m1 also carried a stale <code>refs/remotes/origin/design-pack-data</code> at 289b12db). Pinned behaviour is covered by <code>scripts/ci/tests/gate_remote_pack.sh</code> <code>@verify=gatefix.2</code> (origin tip wins over stale local, local-only fallback, none created when neither resolves) and <code>design_pack_pin.sh</code> DPPIN.3; both exit 0.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/3479/gate-remote-pack-data-ref.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure review — S00 usage inventory · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a1ff39-b527-7056-a57f-300ed217f58d.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-review--s00-usage-inventory">Closure review — S00 usage inventory</h1>
+<h2 id="outcome-vs-acceptance">Outcome vs acceptance</h2>
+<p>The declared gate is "the feature list is signed; zero-usage features are dropped, not ported." The inventory records 1,300 surfaces, 244 of them explicitly dropped and 543 unused; the port set is the 218 used plus the 295 rare. The gate is met on the record.</p>
+<h2 id="evidence">Evidence</h2>
+<p><code>parity/parity.yaml</code> (1,300 rows), <code>parity/evidence/</code> (preflight, samples, counts, match script), the acceptance manifest, and the slice plan. The evidence classes are A 173, B 66, D 1,061.</p>
+<p>Together these artefacts document the 1,300-surface usage inventory and its classification, tying each evidence class count back to the parity rows and the acceptance manifest that closed the slice. The inventory record and acceptance manifest remain the cited evidence for the closure.</p>
+<h2 id="open-items">Open items</h2>
+<p>The samples are dated 2026-11-07/08 and the live sources have moved on; a re-measurement is not recoverable from the estate and is not claimed.</p>
+<p>The review therefore leaves the dated samples as the recorded state of the inventory rather than claiming fresh counts against sources that have since changed. The closure records the dated samples and their 2026-11-07/08 provenance as the final measurement rather than presenting a later count.</p>
+<h2 id="decision">Decision</h2>
+<p>Close the project. The original closure row (2026-11-17) remains; this review supersedes it and is dated 2026-11-21.</p>
+<p>The retrospective closure keeps the original 2026-11-17 closure row in place while this review, recorded 2026-11-21, provides the superseding decision for the project. The project is closed on the superseding review dated 2026-11-21, with the original closure row preserved.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a1ff39-b527-7056-a57f-300ed217f58d.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>B08 — Engine and platform enablers · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/B08-engine-enablers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="b08--engine-and-platform-enablers">B08 — Engine and platform enablers</h1>
+<h2 id="context">Context</h2>
+<p>B08 owns no BLOG-SPEC section. It exists so §15's nine-step workflow — commission, research, draft, check, illustrate, review, publish, share, retrieval — can be expressed as conveyor workflow runs without each upstream plan (B01, B03, B05, B06, B07, B09) inventing its own engine side-channel. The area is the platform seam: the loop executor, one media content type, one synchronous job read, two GitHub reads, agent provenance on a step row, and one inspection judge kind. Every item here is a precondition, not a feature of the blog.</p>
+<p>Baseline: <code>main@d8bb574bb927b90678a7858af2de4b84db610d0c</code>, measured 2026-12-06.</p>
+<h2 id="current-state">Current state</h2>
+<h3 id="1-loops-carry-a-count-never-an-item">1. Loops carry a count, never an item</h3>
+<ul>
+<li><code>crates/workflow/src/engine.rs:71</code> — <code>NodeOutcome::LoopItems(u32)</code>. The only loop outcome the engine accepts is an integer.</li>
+<li><code>crates/workflow/src/engine.rs:158-163</code> — <code>LoopState { items: Option&lt;u32&gt;, started: u32 }</code>.</li>
+<li><code>crates/workflow/src/engine.rs:319-341</code> — <code>succeeded</code> requires <code>LoopItems(count)</code>, refuses <code>items &gt; max_iterations</code> (<code>LoopOverIteration</code>), and stores the count.</li>
+<li><code>crates/workflow/src/engine.rs:491-542</code> — <code>advance_loops</code> starts iteration 1, starts iteration <code>started + 1</code> only when <code>body_settled</code>, and <code>reset_body</code> clears every body node's status, attempts and outcome. Iterations are serial by construction.</li>
+<li><code>crates/workflow/src/engine.rs:594-637</code> — <code>ready_nodes</code> returns document-ordered ready nodes but <code>advance</code> takes <code>.into_iter().next()</code>, emitting at most one <code>Step</code> (<code>crates/workflow/src/engine.rs:256-294</code>). Workflows are strictly serial.</li>
+<li><code>crates/workflow/src/definition.rs:56</code> — the node kind is <code>Loop</code>; <code>:213-218</code> — <code>items: Option&lt;Value&gt;</code> (a template) and <code>max_iterations</code>; <code>:77</code> — <code>EdgeWhen::Each | Done</code>.</li>
+<li><code>crates/workflow/src/scheduler.rs:306-320</code> — <code>nodes::loop_items(node, ctx)</code> resolves the template to a count and records the row output <code>{"items": count}</code>.</li>
+<li><code>crates/workflow/src/engine.rs:705-736</code> — <code>RecordedStep</code> has <code>position, node_id, attempt, status, input, output, duration_ms, error</code>; there is no iteration field.</li>
+<li><code>crates/workflow/src/engine.rs:751-820</code> — <code>resume</code> replays rows; a row the engine would not plan next is <code>TraceDiverge</code>, and <code>outcome_for</code> (<code>:824-836</code>) reads only <code>output.items</code>.</li>
+<li><code>crates/workflow/src/recorded_flow.rs:354-418</code> — the recorded flow walks n8n-style <code>data/main</code> arrays and extracts a first item; it has no loop iteration or <code>loops.&lt;id&gt;</code> namespace.</li>
+<li>Measured: <code>rg -n '"loops"|loops\.|foreach' crates</code> returns no engine or scheduler binding. <code>loops.&lt;id&gt;.item</code> and <code>loops.&lt;id&gt;.outputs</code> do not exist.</li>
+</ul>
+<h3 id="2-texthtml-is-not-an-allowed-document-type">2. <code>text/html</code> is not an allowed document type</h3>
+<ul>
+<li><code>crates/actions/src/documents/mod.rs:53-68</code> — <code>ALLOWED_CONTENT_TYPES: [&amp;str; 12]</code>; the entries are pdf, json, mpeg, wav, jpeg, png, svg+xml, csv, markdown, plain, mp4 and xlsx. <code>text/html</code> is absent.</li>
+<li>The module doc at <code>crates/actions/src/documents/mod.rs:44-52</code> states that every allowed type has a magic-byte check in <code>actions::bytes_match_type</code>, and that the allowlist and the verification are one decision and must change together.</li>
+</ul>
+<h3 id="3-there-is-no-jobsget">3. There is no <code>jobs.get</code></h3>
+<ul>
+<li><code>crates/actions/src/handlers.rs:674</code> registers <code>jobs.list</code>; <code>:727</code> registers <code>jobs.retry</code>. No <code>jobs.get</code> registration was found by <code>rg</code> over <code>crates/actions/src</code>.</li>
+<li><code>crates/actions/src/media.rs:49</code> — <code>RENDER_HTML: &amp;str = "media.render_html"</code> is a job-producing action; the caller has no single-job read to poll.</li>
+</ul>
+<h3 id="4-the-github-transport-has-createlist-not-get-pr-or-check-runs">4. The GitHub transport has create/list, not get-PR or check-runs</h3>
+<ul>
+<li><code>crates/actions/src/integrations/github.rs:478</code> — <code>open_pull</code>; <code>:513</code> — <code>list_pulls</code>. Other methods are identity, branch head, tree/blob/commit/ref writes (<code>:282-458</code>).</li>
+<li>No method fetches one PR by number. <code>rg -n 'check-run|check_runs|checkRuns' crates</code> returns nothing: check-runs are not read anywhere.</li>
+</ul>
+<h3 id="5-agent-steps-do-not-record-their-model-or-prompt-hash">5. Agent steps do not record their model or prompt hash</h3>
+<ul>
+<li><code>crates/store/src/workflow/run.rs:288</code> — <code>RunStepRow</code>; the workflow store schema has no <code>prompt_sha256</code> or <code>model_ref</code> field.</li>
+<li><code>crates/actions/src/workflow/agent.rs:385</code> resolves <code>effective_model_ref</code> from an anatomy or the capability record; <code>:688</code> computes <code>prompt_sha256</code>; <code>:957</code> attaches it to <code>UsageContext</code> (the <code>inference_call</code> ledger) and <code>:1074</code> returns it on <code>AgentRunOut</code>.</li>
+<li><code>crates/domain/src/capability.rs:193-198</code> — a capability carries <code>model_ref</code> and documents a <code>prompt_sha256</code>, but <code>capability_agent</code> has no version/revision family to pin.</li>
+<li>Consequence: a <code>run_step</code> for an agent node says which node ran, not which model at which prompt. The <code>inference_call</code> row has the facts; the step row cannot be read to reconstruct it.</li>
+</ul>
+<h3 id="6-inspection-is-laya--eval--checkeralwaysnon_empty">6. Inspection is <code>laya | eval | checker(always|non_empty)</code></h3>
+<ul>
+<li><code>crates/domain/src/procedure.rs:40-80</code> — <code>InspectionKind::{Laya, Eval, Checker}</code> and <code>CheckerRule::{Always, NonEmpty}</code>, "deliberately a closed set: a checker that can run arbitrary code is a second engine."</li>
+<li><code>crates/actions/src/process/judge.rs:300</code> — <code>judge_of</code> maps an <code>Inspection</code> to a judge.</li>
+<li>No inspection kind names a registry action, so a <code>blog.check</code> judge cannot be attached to an SOP today.</li>
+</ul>
+<h3 id="7-bpmn">7. BPMN</h3>
+<ul>
+<li>Issue #1692 (BPMN as a first-class model language) is in flight. No BPMN type, import or procedure-draft behaviour in this plan depends on it.</li>
+</ul>
+<h2 id="target-design">Target design</h2>
+<h3 id="1-extend-loop-with-foreach-semantics-no-second-node-kind">1. Extend <code>loop</code> with <code>foreach</code> semantics (no second node kind)</h3>
+<p>The existing <code>loop</code> node is already the graph's foreach: <code>items</code>, <code>max_iterations</code>, <code>EdgeWhen::Each/Done</code>, body-node discovery (<code>definition.rs:1139-1170</code>) and cycle rules. A new node kind would duplicate all of that. The change is to carry values, not just a count:</p>
+<ul>
+<li><code>definition.rs</code> — no schema break. <code>items</code> stays a template; it must resolve to an array of at most <code>max_iterations</code> elements.</li>
+<li><code>engine.rs</code> — <code>LoopState</code> becomes <code>{ items: Option&lt;Vec&lt;Value&gt;&gt;, started: u32 }</code>; <code>NodeOutcome</code> gains <code>LoopItems(Vec&lt;Value&gt;)</code> (or an adjacent <code>ForeachItems(Vec&lt;Value&gt;)</code> variant). The count is <code>items.len()</code>; <code>LoopOverIteration</code> compares against <code>max_iterations</code>.</li>
+<li><code>engine.rs</code> — <code>Step</code> gains <code>iteration: Option&lt;u32&gt;</code> (and <code>NodeRequest</code> mirrors it). <code>advance</code> sets it for a body node from <code>LoopState.started</code>. <code>resume</code> compares it alongside <code>node_id</code> and <code>attempt</code> while replaying body rows; the loop row still carries the array so a fresh engine can rebind every iteration.</li>
+<li><code>engine.rs</code> — collected outputs are derived, not a new source of truth: at <code>body_settled</code>, append the body's terminal output to <code>loop_outputs: BTreeMap&lt;String, Vec&lt;Value&gt;&gt;</code>; a resumed run rebuilds the map from the body <code>run_step</code> rows it replays. This preserves the invariant in <code>engine.rs:746-750</code> that the trace is the only state.</li>
+<li><code>scheduler.rs</code> — <code>nodes::loop_items</code> gains an array resolver. When driving body nodes it resolves <code>loops.&lt;id&gt;.item</code> to <code>items[started - 1]</code> and <code>loops.&lt;id&gt;.outputs</code> to the collected array. The loop's own row output gains a <code>foreach</code> key alongside the existing <code>items</code> count, so <code>outcome_for</code> and an older replay reader still see <code>{"items": n}</code>.</li>
+<li>Every body <code>run_step.input</code> records <code>{"iteration": k, "item": &lt;value&gt;}</code>. That is audit data; replay ignores <code>input</code> (<code>engine.rs:715-716</code>) and uses the loop row's array.</li>
+<li><code>recorded_flow.rs</code> — emit <code>loops.&lt;id&gt;.item</code> and <code>loops.&lt;id&gt;.outputs</code> as first-class references instead of only flattening the n8n <code>data/main</code> shape.</li>
+<li>Serial execution is unchanged: <code>advance</code> still emits one step, and <code>advance_loops</code> still waits for <code>body_settled</code> before starting <code>started + 1</code>.</li>
+</ul>
+<h3 id="2-add-texthtml">2. Add <code>text/html</code></h3>
+<ul>
+<li><code>crates/actions/src/documents/mod.rs:53</code> — add <code>"text/html"</code> (a 13th entry, array length 13).</li>
+<li><code>actions::bytes_match_type</code> — HTML has no binary magic bytes, so the verification for this entry is a text check: the first block must be valid UTF-8 with no NUL. A binary upload declaring <code>text/html</code> is refused. The allowlist and the check change in the same commit, as the module doc requires.</li>
+<li>Serving policy is B09's; B08 provides only storage and retrieval of the declared type.</li>
+</ul>
+<h3 id="3-add-jobsget">3. Add <code>jobs.get</code></h3>
+<ul>
+<li>Register <code>jobs.get</code> beside <code>jobs.list</code>/<code>jobs.retry</code> in <code>crates/actions/src/handlers.rs</code>. Input <code>{ "id": &lt;uuid&gt; }</code>; output is one job row — kind, status, and the recorded outputs/error. Tenant-scoped exactly like <code>jobs.list</code>; an id outside the tenant is a 404, not a 403 that confirms existence.</li>
+<li>This is what lets a workflow await <code>media.render_html</code>: submit, then poll <code>jobs.get</code> to a terminal state, then read the output document key.</li>
+</ul>
+<h3 id="4-github-reads-for-b07">4. GitHub reads for B07</h3>
+<ul>
+<li><code>crates/actions/src/integrations/github.rs</code> — add <code>get_pull(repo, number)</code> (<code>GET /repos/{o}/{r}/pulls/{n}</code>) returning the PR state, head SHA and merge/mergeable flags, and <code>check_runs(repo, commit)</code> (<code>GET /repos/{o}/{r}/commits/{sha}/check-runs</code>) returning the per-check name, status and conclusion.</li>
+<li>Both reuse the existing <code>request</code>/<code>send</code>/<code>check</code> auth and error mapping; no new credential. B07 consumes them to prove a publish PR is open and green before it reports a publication.</li>
+</ul>
+<h3 id="5-record-prompt_sha256-and-model_ref-on-the-step">5. Record <code>prompt_sha256</code> and <code>model_ref</code> on the step</h3>
+<ul>
+<li>Additive nullable columns on <code>run_step</code> (<code>crates/store/src/workflow/run.rs:288</code>) and on the run's recorded flow: <code>prompt_sha256 text</code>, <code>model_ref text</code>.</li>
+<li><code>crates/actions/src/workflow/agent.rs</code> writes the resolved <code>model_ref</code> (<code>:385</code>) and the computed <code>prompt_sha256</code> (<code>:688</code>) when the node is an agent step; non-agent steps leave both null. The values are the same ones already sent to <code>UsageContext</code> (<code>:957</code>), so the ledger and the step row agree.</li>
+<li>Rationale: <code>capability_agent</code> has no version family (<code>crates/domain/src/capability.rs:193-198</code>). The pair is the pin. An audit can answer "which model at which prompt produced this output" from the run alone.</li>
+</ul>
+<h3 id="6-action-backed-inspection">6. Action-backed inspection</h3>
+<ul>
+<li><code>crates/domain/src/procedure.rs</code> — add <code>Inspection::Action { action: String, max_rejects: Option&lt;u32&gt; }</code> (the action name is validated as a registry name at publish, not at run time) rather than widening <code>CheckerRule</code>. <code>CheckerRule</code> stays the closed deterministic set; an action judge is a different kind, not a new rule.</li>
+<li><code>crates/actions/src/process/judge.rs</code> — <code>judge_of</code> returns an action judge that invokes the named registry action with the step output and reads <code>{ "accepted": bool, "detail": ... }</code>. The invocation is tenant-scoped and bounded like any other action call.</li>
+<li><code>blog.check</code> is the name B06 registers; at this baseline no registry action carries it, and the inspection vocabulary is only <code>laya|eval|checker</code> with <code>always|non_empty</code>. B08 provides the seam; B06 provides the action.</li>
+</ul>
+<h3 id="7-bpmn-1">7. BPMN</h3>
+<ul>
+<li>No design work. #1692 may later give the procedure draft a BPMN model; this plan's loop semantics, inspection kind and step columns are model-language neutral and do not import it.</li>
+</ul>
+<h2 id="critical-assessment">Critical assessment</h2>
+<p>Ranked by risk, highest first. "Unblocks" names the consumer.</p>
+<ol type="1">
+<li><strong><code>foreach</code> (highest).</strong> It changes the engine's state shape, <code>Step</code>/<code>NodeRequest</code>, replay equality, the loop row's output and the recorded flow at once. The failure mode is a resumed run that plans a different iteration and trips <code>TraceDiverge</code>, or a body node that reads the previous iteration's item because <code>reset_body</code> did not clear the binding. Mitigation: the loop row persists the array, body <code>input</code> records the iteration, and <code>resume</code> compares <code>iteration</code>. Unblocks: B01's per-article workflow, B05's per-item authoring, B06's per-article review, §15 steps 2-6. Do not add a second node kind.</li>
+<li><strong><code>text/html</code> (high).</strong> It admits an active document to the object store. The 10 MiB cap and a text check are not an XSS policy; if the byte route ever serves this type inline, the serving boundary must carry a sandbox/CSP decision (B09). Unblocks: B09's rendered article and figure sources.</li>
+<li><strong>Action-backed inspection (high for behaviour, medium for security).</strong> An SOP would name an arbitrary registry action as its judge — close to the "second engine" the current comment excludes. It is justified only because the action registry is already tenant-scoped and bounded; publish-time name validation and a refusal for an unknown action are mandatory. Unblocks: B06's <code>blog.check</code> and the §15 step-4 gate that replaces <code>scripts/blog_check.py</code>.</li>
+<li><strong>Provenance columns (medium).</strong> Additive and nullable, so runtime risk is low; the risk is a row that looks authoritative after a bad backfill. Rule: in-flight runs stay null, only new agent steps carry values, and a null means "not recorded", never "no model". Unblocks: B05 reproducibility and B06's review of an agent-produced draft.</li>
+<li><strong><code>jobs.get</code> (low).</strong> A read with tenant scoping; the only surprise is a job id that belongs to another tenant, which must be a 404. Unblocks: B09/B01 awaiting <code>media.render_html</code>.</li>
+<li><strong>GitHub get-PR and check-runs (low).</strong> Two reads over existing auth; rate limits are the operational concern. Unblocks: B07's publish verification and §15 step 9.</li>
+<li><strong>BPMN note (none).</strong> No work, no dependency.</li>
+</ol>
+<p>Deliberately <strong>not</strong> built:</p>
+<ul>
+<li><strong>Parallel fan-out.</strong> The engine stays one-step-per-advance (<code>engine.rs:9-12</code>, <code>:256-294</code>). A foreach iteration is serial. Parallel body execution would break the trace model and the <code>body_settled</code> boundary.</li>
+<li><strong>Token counting as an engine feature.</strong> Usage stays on <code>inference_call</code> / <code>UsageContext</code> (<code>agent.rs:957</code>). The engine does not meter and <code>run_step</code> does not gain token columns.</li>
+<li><strong>Agent revision families.</strong> No <code>capability_agent</code> revision/version table. The pin is <code>prompt_sha256 + model_ref</code> on the step, not a new lineage.</li>
+<li><strong>A new renderer or document server.</strong> <code>media.render_html</code> already exists (<code>crates/actions/src/media.rs:49</code>); B08 adds only the read that awaits it.</li>
+<li><strong>BPMN constructs.</strong> No dependency on #1692.</li>
+</ul>
+<h2 id="tools-and-engine-changes">Tools and engine changes</h2>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Crate / file</th>
+<th>Inputs → outputs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>foreach binding + collected outputs</td>
+<td><code>crates/workflow/src/{engine,definition,scheduler,recorded_flow}.rs</code></td>
+<td>loop <code>items</code> array → <code>loops.&lt;id&gt;.item</code>, <code>loops.&lt;id&gt;.outputs</code>; row <code>{"items": n, "foreach": [...]}</code></td>
+</tr>
+<tr>
+<td><code>text/html</code></td>
+<td><code>crates/actions/src/documents/{mod,actions}.rs</code></td>
+<td>upload <code>content_type=text/html</code> → verified document row</td>
+</tr>
+<tr>
+<td><code>jobs.get</code></td>
+<td><code>crates/actions/src/handlers.rs</code></td>
+<td><code>{id}</code> → job state + outputs, tenant-scoped</td>
+</tr>
+<tr>
+<td>GitHub reads</td>
+<td><code>crates/actions/src/integrations/github.rs</code></td>
+<td><code>(repo, number)</code> / <code>(repo, sha)</code> → PR / check-run summaries</td>
+</tr>
+<tr>
+<td>step provenance</td>
+<td><code>crates/store/src/workflow/run.rs</code>, <code>crates/actions/src/workflow/agent.rs</code></td>
+<td>agent step → <code>run_step.prompt_sha256</code>, <code>.model_ref</code></td>
+</tr>
+<tr>
+<td>action inspection</td>
+<td><code>crates/domain/src/procedure.rs</code>, <code>crates/actions/src/process/judge.rs</code></td>
+<td><code>Inspection::Action{action}</code> → invoke registry action → <code>{accepted, detail}</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: Engine and platform enablers for the blog programme</code></pre>
+<pre class="gherkin"><code>  @verify=B08.1
+  Scenario: A foreach loop binds the current item into its body
+    Given a published loop node whose items template resolves to an array of three values
+    When the engine advances iteration 2
+    Then the emitted Step carries iteration 2 and the scheduler resolves loops.&lt;id&gt;.item to
+      the second value for every body node&#39;s template</code></pre>
+<p>Verify: <code>rg -n 'loops\.|iteration' crates/workflow/src/scheduler.rs crates/workflow/src/engine.rs</code>; new test target <code>crates/workflow/tests/foreach_binding</code>.</p>
+<pre class="gherkin"><code>  @verify=B08.2
+  Scenario: A foreach loop collects body outputs in iteration order
+    Given a two-node body whose terminal output is recorded per iteration
+    When the loop takes its Done edge
+    Then loops.&lt;id&gt;.outputs holds one entry per completed iteration in order, and the same array
+      is visible in the recorded flow</code></pre>
+<p>Verify: <code>rg -n 'outputs|loop_outputs' crates/workflow/src/engine.rs crates/workflow/src/recorded_flow.rs</code>; new test target <code>crates/workflow/tests/foreach_outputs</code>.</p>
+<pre class="gherkin"><code>  @verify=B08.3
+  Scenario: foreach runs serially and replays from the run trace
+    Given a run with a three-iteration loop and recorded run_step rows
+    When a fresh engine resumes from those rows
+    Then it replans the same iteration sequence without TraceDiverge, and no second body node
+      runs while one is in flight</code></pre>
+<p>Verify: <code>rg -n 'advance_loops|reset_body|body_settled' crates/workflow/src/engine.rs</code>; new test target <code>crates/workflow/tests/foreach_replay</code>.</p>
+<pre class="gherkin"><code>  @verify=B08.4
+  Scenario: text/html is an allowed, verified document type
+    Given a UTF-8 HTML body under the 10 MiB cap
+    When documents.create declares content_type text/html
+    Then the row is stored and download returns the same bytes with text/html
+    And a binary upload declaring text/html is refused</code></pre>
+<p>Verify: <code>rg -n 'text/html' crates/actions/src/documents/mod.rs crates/actions/src/documents/actions.rs</code>; new test target <code>crates/actions/tests/documents_html</code>.</p>
+<pre class="gherkin"><code>  @verify=B08.5
+  Scenario: jobs.get reads one tenant job
+    Given a media.render_html job submitted by the tenant
+    When jobs.get is called with its id until the job is terminal
+    Then the response carries the job&#39;s status and recorded outputs
+    And an id from another tenant is a 404</code></pre>
+<p>Verify: <code>rg -n '"jobs.get"' crates/actions/src/handlers.rs</code>; new test target <code>crates/actions/tests/jobs_get</code>.</p>
+<pre class="gherkin"><code>  @verify=B08.6
+  Scenario: The GitHub transport reads a PR and its check runs
+    Given a repository and a pull-request number
+    When get_pull is called
+    Then it returns the PR state and head SHA, and check_runs(sha) returns each check&#39;s name,
+      status and conclusion</code></pre>
+<p>Verify: <code>rg -n 'get_pull|check_runs' crates/actions/src/integrations/github.rs</code>; new test target <code>crates/actions/tests/github_reads</code>.</p>
+<pre class="gherkin"><code>  @verify=B08.7
+  Scenario: An agent step records its model and prompt hash
+    Given a workflow node executed as an agent
+    When the step&#39;s run_step row is written
+    Then prompt_sha256 and model_ref are populated and match the values sent to the inference
+      ledger
+    And a non-agent step leaves both null</code></pre>
+<p>Verify: <code>rg -n 'prompt_sha256|model_ref' crates/store/src/workflow/run.rs crates/actions/src/workflow/agent.rs</code>; new test target <code>crates/workflow/tests/agent_provenance</code>.</p>
+<pre class="gherkin"><code>  @verify=B08.8
+  Scenario: An SOP may name a registry action as its inspection judge
+    Given a published SOP whose inspection is an action judge naming a registered action
+    When the step output is judged
+    Then the action is invoked and its accepted verdict decides the step
+    And an inspection naming an unregistered action is refused at publish</code></pre>
+<p>Verify: <code>rg -n 'Action|CheckerRule' crates/domain/src/procedure.rs crates/actions/src/process/judge.rs</code>; new test target <code>crates/actions/tests/inspection_action</code>.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<ul>
+<li><code>crates/workflow/src/engine.rs:NodeOutcome::LoopItems</code> / <code>LoopState</code> / <code>advance_loops</code> / <code>reset_body</code> / <code>succeeded</code> — the loop machinery extended with values, not duplicated by a second node kind; iterations stay serial by construction.</li>
+<li><code>crates/workflow/src/definition.rs:NodeKind::Loop</code> with <code>items</code> / <code>max_iterations</code> / <code>EdgeWhen::Each|Done</code> and body-node discovery — the existing graph foreach that keeps its schema.</li>
+<li><code>crates/workflow/src/scheduler.rs:nodes::loop_items</code> — the template resolver that gains the <code>loops.&lt;id&gt;.item</code> and <code>loops.&lt;id&gt;.outputs</code> bindings.</li>
+<li><code>crates/workflow/src/recorded_flow.rs</code> — the recorded-flow walker that emits the loop bindings as first-class references instead of only flattening <code>data/main</code>.</li>
+<li><code>crates/actions/src/documents/mod.rs:ALLOWED_CONTENT_TYPES</code> and <code>actions::bytes_match_type</code> — one allowlist decision; the module doc requires both to change in the same commit.</li>
+<li><code>crates/actions/src/handlers.rs:jobs.list</code> / <code>jobs.retry</code> — the registration and tenant-scoping pattern <code>jobs.get</code> copies; <code>crates/actions/src/media.rs:RENDER_HTML</code> is the job it must follow.</li>
+<li><code>crates/actions/src/integrations/github.rs:open_pull</code> / <code>list_pulls</code> and the shared <code>request</code>/<code>send</code>/<code>check</code> auth and error mapping — reused by <code>get_pull</code> and <code>check_runs</code>; no new credential.</li>
+<li><code>crates/actions/src/workflow/agent.rs:effective_model_ref</code> / <code>prompt_sha256</code> / <code>UsageContext</code> and <code>crates/actions/src/process/judge.rs:judge_of</code> — values and dispatch that already exist and are only persisted or given a new variant.</li>
+</ul>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Decision</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Carry values through a loop</td>
+<td>Extend the existing <code>loop</code> node with <code>foreach</code> semantics</td>
+<td>A second node kind would duplicate <code>items</code>, <code>max_iterations</code>, <code>Each/Done</code> and body discovery.</td>
+</tr>
+<tr>
+<td>Collected loop outputs</td>
+<td>Derive them from body rows at replay, not a new source of truth</td>
+<td>Preserves the trace-only invariant in <code>engine.rs</code>; a resumed run rebuilds the map.</td>
+</tr>
+<tr>
+<td>Iteration identity on a body step</td>
+<td>Add <code>iteration</code> to <code>Step</code>/<code>NodeRequest</code> and compare it on resume</td>
+<td><code>RecordedStep</code> has no iteration field today, so replay cannot tell two iterations apart.</td>
+</tr>
+<tr>
+<td>Admit article HTML</td>
+<td>Add <code>text/html</code> to the existing allowlist with a UTF-8/no-NUL text check</td>
+<td>HTML has no binary magic bytes; allowlist and verification are one decision.</td>
+</tr>
+<tr>
+<td>Read one job</td>
+<td>Add <code>jobs.get</code> beside <code>jobs.list</code> / <code>jobs.retry</code></td>
+<td>No generic conveyor-job read exists; <code>coding_jobs.get</code> is a different job family.</td>
+</tr>
+<tr>
+<td>Read a PR and its checks</td>
+<td>Add <code>get_pull</code> / <code>check_runs</code> methods reusing the transport's auth path</td>
+<td><code>list_pulls</code> returns only open PRs; no check-run read exists anywhere.</td>
+</tr>
+<tr>
+<td>Pin an agent step</td>
+<td>Persist <code>prompt_sha256</code> and <code>model_ref</code> as nullable columns on <code>run_step</code></td>
+<td><code>capability_agent</code> has no version family, so the pair is the pin, not a new lineage.</td>
+</tr>
+<tr>
+<td>Action-backed inspection</td>
+<td>Add <code>Inspection::Action</code> and keep <code>CheckerRule</code> closed</td>
+<td>Widening <code>CheckerRule</code> would be the "second engine" its comment excludes.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="risks">Risks</h2>
+<ol type="1">
+<li><strong><code>foreach</code> changes engine state, replay equality and the recorded flow at once.</strong> The failure mode is a resumed run that plans a different iteration and trips <code>TraceDiverge</code>, or a body node reading the previous iteration's item because <code>reset_body</code> did not clear the binding. Mitigation: the loop row persists the array, body <code>input</code> records the iteration, and <code>resume</code> compares it.</li>
+<li><strong><code>text/html</code> admits an active document to the object store.</strong> The 10 MiB cap and a text check are not an XSS policy; if the byte route ever serves this type inline, the serving boundary must carry a sandbox/CSP decision (B09).</li>
+<li><strong>Action-backed inspection is close to the "second engine" the closed set excludes.</strong> It is justified only because the action registry is already tenant-scoped and bounded; publish-time name validation and a refusal for an unknown action are mandatory.</li>
+<li><strong>Provenance columns can look authoritative after a bad backfill.</strong> Rule: in-flight runs stay null, only new agent steps carry values, and a null means "not recorded", never "no model".</li>
+<li><strong><code>jobs.get</code> must not confirm existence across tenants.</strong> A job id outside the tenant is a 404, not a 403 that reveals the id exists; the read is tenant-scoped exactly like <code>jobs.list</code>.</li>
+<li><strong>GitHub <code>get_pull</code> / <code>check_runs</code> are two more read calls.</strong> Rate limits are the operational concern; both reuse the existing auth and error mapping, so there is no new credential risk.</li>
+</ol>
+<h2 id="dependencies">Dependencies</h2>
+<ul>
+<li><strong>B01</strong> — consumes foreach, <code>jobs.get</code> and the §15 workflow shape; B01 cannot model per-article steps without B08.1-3 and B08.5.</li>
+<li><strong>B05</strong> — consumes foreach (one item per figure/source) and step provenance (B08.7).</li>
+<li><strong>B06</strong> — consumes the action inspection (B08.8), provenance (B08.7) and <code>jobs.get</code> (B08.5).</li>
+<li><strong>B07</strong> — consumes GitHub <code>get_pull</code>/<code>check_runs</code> (B08.6) and <code>jobs.get</code> (B08.5).</li>
+<li><strong>B09</strong> — consumes <code>text/html</code> (B08.4).</li>
+<li><strong>Issue #1711</strong> — inception unit.</li>
+<li><strong>#1692 (BPMN)</strong> — no dependency; noted so a reader does not infer one.</li>
+</ul>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Parallel fan-out or concurrent body iterations.</li>
+<li>Token/cost accounting on <code>run</code> or <code>run_step</code>; usage stays in the inference ledger.</li>
+<li>Agent revision families or a <code>capability_agent</code> version table.</li>
+<li>A new HTML renderer or a public document server; B09 owns serving policy.</li>
+<li>Any BPMN import, model or generator.</li>
+<li>Changing the loop nesting cap or <code>max_iterations</code> validation.</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li>Collected outputs: derived from body rows at replay (proposed, keeps the trace-only invariant) or updated onto the loop row? The former needs a body-row read on resume.</li>
+<li>Is <code>text/html</code> ever served inline by the object route, or only consumed offline to produce assets? This decides whether B09 must carry a sandbox/CSP condition with B08.4.</li>
+<li>Does <code>blog.check</code> return synchronously as an action (the inspection kind's assumption) or is it a job that needs <code>jobs.get</code> to await? B06 must choose before B08.8 is wired.</li>
+<li>Backfill policy for <code>prompt_sha256</code>/<code>model_ref</code> on runs in flight at migration time (proposed: leave null, never infer).</li>
+<li>Iteration index on the body row: part of the existing <code>run_step.input</code> JSON (proposed) or a new column? The column is cleaner to query, the JSON needs no migration.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/B08-engine-enablers.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

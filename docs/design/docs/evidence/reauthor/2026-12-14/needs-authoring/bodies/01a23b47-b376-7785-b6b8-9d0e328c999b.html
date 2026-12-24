@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S20 — Hillclimb round protocol — step table · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23b47-b376-7785-b6b8-9d0e328c999b.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s20--hillclimb-round-protocol--step-table">S20 — Hillclimb round protocol — step table</h1>
+<h2 id="metadata">Metadata</h2>
+<ul>
+<li>artefact type: <code>process_flow</code> (BPMN 2.0)</li>
+<li>process key: <code>hillclimb_round</code></li>
+<li>renderer: <code>none</code> — no BPMN-to-image renderer exists; the ingested XML and this table are the record</li>
+</ul>
+<p>This instance is a <code>process_flow</code> (BPMN 2.0) artefact for process key <code>hillclimb_round</code> in unit <code>S20</code>. It was produced by converter <code>bpmn@1</code> from source asset <code>01a23b46-ad5f-74b7-9b74-9074a9047953</code> under authoring key <code>s20-process_flow-hillclimb-round-v1</code>, with process id <code>01a23b46-ad6e-797f-bf00-eaaef94f024f</code> recorded on the instance. The fields above are the live metadata of the instance; the step table under Entries is the record of its flow, because the renderer is <code>none</code> and no BPMN-to-image renderer exists.</p>
+<h2 id="entries">Entries</h2>
+<p>The step table records the 18 steps of <code>hillclimb_round</code> in sequence-flow order, from step 1 (<code>Define the plan: goal, direction, stopping condition, a delta above the noise floor and the will/won't-change table</code>) to step 18 (<code>A person applies the winning version as an ordinary procedures.update</code>). Each row gives the step number, the step name, its kind (<code>computed</code>, <code>gate</code>) and the action text, rendered from the ingested BPMN model in sequence-flow order.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Step</th>
+<th>Kind</th>
+<th>Action text</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Define the plan: goal, direction, stopping condition, a delta above the noise floor and the will/won't-change table</td>
+<td>computed</td>
+<td>Define the plan: goal, direction, stopping condition, a delta above the noise floor and the will/won't-change table</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Request the plan sign-off (gate eval_climb_plan) under evals:approve</td>
+<td>computed</td>
+<td>Request the plan sign-off (gate eval_climb_plan) under evals:approve</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Plan signed off?</td>
+<td>gate</td>
+<td>Plan signed off?</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Revise the plan and re-request its sign-off</td>
+<td>computed</td>
+<td>Revise the plan and re-request its sign-off</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Propose one change: change_md, change_patch and the prediction (metric, direction, interval, falsifier)</td>
+<td>computed</td>
+<td>Propose one change: change_md, change_patch and the prediction (metric, direction, interval, falsifier)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Request the per-round approval when approve_each_round (gate eval_round)</td>
+<td>computed</td>
+<td>Request the per-round approval when approve_each_round (gate eval_round)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Round approved, or approval not required?</td>
+<td>gate</td>
+<td>Round approved, or approval not required?</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Revise the change and re-request the round approval</td>
+<td>computed</td>
+<td>Revise the change and re-request the round approval</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Run the full set as an eval_run under S19's eval.run.tick, train and test side by side</td>
+<td>computed</td>
+<td>Run the full set as an eval_run under S19's eval.run.tick, train and test side by side</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Record the round and keep or revert it on the held-out number</td>
+<td>computed</td>
+<td>Record the round and keep or revert it on the held-out number</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Kept by the keep-or-revert rule?</td>
+<td>gate</td>
+<td>Kept by the keep-or-revert rule?</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Record the revert and its reason</td>
+<td>computed</td>
+<td>Record the revert and its reason</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Two consecutive flat test deltas?</td>
+<td>gate</td>
+<td>Two consecutive flat test deltas?</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Categorise the stall in the five buckets before another content round</td>
+<td>computed</td>
+<td>Categorise the stall in the five buckets before another content round</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Stopping condition met or plateau reached?</td>
+<td>gate</td>
+<td>Stopping condition met or plateau reached?</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Compare the winner with the baseline: paired delta, CI and S17's exact McNemar</td>
+<td>computed</td>
+<td>Compare the winner with the baseline: paired delta, CI and S17's exact McNemar</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Write the final report: per-round status table, four-part summary and the winner named</td>
+<td>computed</td>
+<td>Write the final report: per-round status table, four-part summary and the winner named</td>
+</tr>
+<tr>
+<td>18</td>
+<td>A person applies the winning version as an ordinary procedures.update</td>
+<td>computed</td>
+<td>A person applies the winning version as an ordinary procedures.update</td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<p>No typed link row is recorded for this instance in the live body. The instance is a process flow for process key <code>hillclimb_round</code> in unit <code>S20</code>, produced by converter <code>bpmn@1</code> from source asset <code>01a23b46-ad5f-74b7-9b74-9074a9047953</code> under authoring key <code>s20-process_flow-hillclimb-round-v1</code>; its traceable references are those named in Metadata and the source BPMN document named under Document.</p>
+<h2 id="document">Document</h2>
+<p>The source of record is the ingested BPMN document <code>processes/hillclimb_round.bpmn</code> (the published <code>sop_source</code> governed asset) and the procedure derived from it; this table is a deterministic rendering of the steps in sequence-flow order.</p>
+<p>It renders the steps of <code>hillclimb_round</code> for unit <code>S20</code> in sequence-flow order from that BPMN source, so the table and the ingested XML together form the record.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23b47-b376-7785-b6b8-9d0e328c999b.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

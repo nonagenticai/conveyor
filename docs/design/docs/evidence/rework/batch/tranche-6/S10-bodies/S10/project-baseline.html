@@ -1,0 +1,3484 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Baseline — Copilot / AG-UI — one action surface, proposals, conversations · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-6/S10-bodies/S10/project-baseline.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-baseline--copilot--ag-ui--one-action-surface-proposals-conversations">Project Baseline — Copilot / AG-UI — one action surface, proposals, conversations</h1>
+<h2 id="scope">Scope</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:02.267706+00:00&quot;,
+      &quot;id&quot;: &quot;01a22869-0a5a-7a99-aa3c-89073b59a960&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S10-B5&quot;,
+            &quot;id&quot;: &quot;01a22869-02f7-7545-93d0-2e265fd9c428&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A proposal does not expose a secret-bearing input to approvers&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B4&quot;,
+            &quot;id&quot;: &quot;01a22868-fb95-76f7-9631-d9a8bc1172d8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The coverage gate fails by name rather than widening an exemption&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B3&quot;,
+            &quot;id&quot;: &quot;01a22868-f510-7836-9669-eea0c270ab3e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Conversations are durable and replayable without a second execution log&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B2&quot;,
+            &quot;id&quot;: &quot;01a22868-ee6b-7057-bb44-7dfb08d60a3a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A destructive tool call becomes a decidable approval&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B1&quot;,
+            &quot;id&quot;: &quot;01a22868-e7d9-718b-924e-63dd2dafdf2c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One action surface replaces a second copilot registry&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D3&quot;,
+            &quot;id&quot;: &quot;01a22868-e12a-7829-8048-eb3477153e72&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b&#39;s agent principal is the machine consumer of the same projection&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D2&quot;,
+            &quot;id&quot;: &quot;01a22868-da06-7139-abb4-42fb2c61c3d0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 renders the declared screens and S14 carries the deployed proof&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D1&quot;,
+            &quot;id&quot;: &quot;01a22868-d24f-7ea6-ab7c-e30e8c402991&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S10 depends on S02, S03, S04 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A4&quot;,
+            &quot;id&quot;: &quot;01a22868-c980-7df0-8545-b92cf35182b0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The tenant key used to seal a proposal input is available to the executing process&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A3&quot;,
+            &quot;id&quot;: &quot;01a22868-c097-72d0-b2f5-da7555803b48&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;Approvals never expire is the owner ruling the proposal rows follow&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A2&quot;,
+            &quot;id&quot;: &quot;01a22868-b88a-768b-b322-6d9f23143719&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The suites are the proof boundary; no deployed copilot run is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A1&quot;,
+            &quot;id&quot;: &quot;01a22868-b139-7a85-ad0a-f7303d71df5b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S10&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I4&quot;,
+            &quot;id&quot;: &quot;01a22868-a926-7ff4-aa42-68c4f7f46328&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The suite set has grown beyond the plan&#39;s eight named API suites&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I3&quot;,
+            &quot;id&quot;: &quot;01a22868-a135-77c5-b051-747fae66f4a3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent-surface module header contradicts the suite on the omitted-call refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I2&quot;,
+            &quot;id&quot;: &quot;01a22868-98c6-7c72-a4fa-e3d5686a651a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The slice plan&#39;s deliverable paths have drifted from the tree&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I1&quot;,
+            &quot;id&quot;: &quot;01a22868-8ffd-721b-bad0-4d0995594876&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record was closed with no charter, baseline, contract, artefact set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R4&quot;,
+            &quot;id&quot;: &quot;01a22868-8831-7566-90f9-f3d284c15904&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The AG-UI adapter&#39;s live consumer is not proven by the golden-frame suite&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R3&quot;,
+            &quot;id&quot;: &quot;01a22868-80d1-7d0c-9392-9060ed10fdea&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A sealed proposal input depends on the tenant key being available at execution&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R2&quot;,
+            &quot;id&quot;: &quot;01a22868-78bb-747d-bf81-b776b8031766&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Exactly-once execution depends on the claim lease and the idempotency key together&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R1&quot;,
+            &quot;id&quot;: &quot;01a22868-71d5-7064-a730-566e901bd53e&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The model boundary is external, so a router outage stops every turn&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S10&quot;,
+            &quot;id&quot;: &quot;01a1fbae-2b08-70fc-9704-ad41ef5c3be8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S10)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22869-0a4b-7b87-acdd-e320b07b02c5&quot;,
+            &quot;job_size&quot;: 9,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;The copilot as one action surface \u2014 proposals, durable conversations and replay&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:45:02.267706+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:02.267706+00:00&quot;,
+      &quot;id&quot;: &quot;01a22869-0a5a-7a99-aa3c-89073b59a960&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S10-B5&quot;,
+            &quot;id&quot;: &quot;01a22869-02f7-7545-93d0-2e265fd9c428&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A proposal does not expose a secret-bearing input to approvers&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B4&quot;,
+            &quot;id&quot;: &quot;01a22868-fb95-76f7-9631-d9a8bc1172d8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The coverage gate fails by name rather than widening an exemption&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B3&quot;,
+            &quot;id&quot;: &quot;01a22868-f510-7836-9669-eea0c270ab3e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Conversations are durable and replayable without a second execution log&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B2&quot;,
+            &quot;id&quot;: &quot;01a22868-ee6b-7057-bb44-7dfb08d60a3a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A destructive tool call becomes a decidable approval&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B1&quot;,
+            &quot;id&quot;: &quot;01a22868-e7d9-718b-924e-63dd2dafdf2c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One action surface replaces a second copilot registry&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D3&quot;,
+            &quot;id&quot;: &quot;01a22868-e12a-7829-8048-eb3477153e72&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b&#39;s agent principal is the machine consumer of the same projection&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D2&quot;,
+            &quot;id&quot;: &quot;01a22868-da06-7139-abb4-42fb2c61c3d0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 renders the declared screens and S14 carries the deployed proof&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D1&quot;,
+            &quot;id&quot;: &quot;01a22868-d24f-7ea6-ab7c-e30e8c402991&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S10 depends on S02, S03, S04 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A4&quot;,
+            &quot;id&quot;: &quot;01a22868-c980-7df0-8545-b92cf35182b0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The tenant key used to seal a proposal input is available to the executing process&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A3&quot;,
+            &quot;id&quot;: &quot;01a22868-c097-72d0-b2f5-da7555803b48&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;Approvals never expire is the owner ruling the proposal rows follow&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A2&quot;,
+            &quot;id&quot;: &quot;01a22868-b88a-768b-b322-6d9f23143719&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The suites are the proof boundary; no deployed copilot run is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A1&quot;,
+            &quot;id&quot;: &quot;01a22868-b139-7a85-ad0a-f7303d71df5b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S10&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I4&quot;,
+            &quot;id&quot;: &quot;01a22868-a926-7ff4-aa42-68c4f7f46328&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The suite set has grown beyond the plan&#39;s eight named API suites&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I3&quot;,
+            &quot;id&quot;: &quot;01a22868-a135-77c5-b051-747fae66f4a3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent-surface module header contradicts the suite on the omitted-call refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I2&quot;,
+            &quot;id&quot;: &quot;01a22868-98c6-7c72-a4fa-e3d5686a651a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The slice plan&#39;s deliverable paths have drifted from the tree&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I1&quot;,
+            &quot;id&quot;: &quot;01a22868-8ffd-721b-bad0-4d0995594876&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record was closed with no charter, baseline, contract, artefact set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R4&quot;,
+            &quot;id&quot;: &quot;01a22868-8831-7566-90f9-f3d284c15904&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The AG-UI adapter&#39;s live consumer is not proven by the golden-frame suite&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R3&quot;,
+            &quot;id&quot;: &quot;01a22868-80d1-7d0c-9392-9060ed10fdea&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A sealed proposal input depends on the tenant key being available at execution&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R2&quot;,
+            &quot;id&quot;: &quot;01a22868-78bb-747d-bf81-b776b8031766&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Exactly-once execution depends on the claim lease and the idempotency key together&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R1&quot;,
+            &quot;id&quot;: &quot;01a22868-71d5-7064-a730-566e901bd53e&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The model boundary is external, so a router outage stops every turn&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S10&quot;,
+            &quot;id&quot;: &quot;01a1fbae-2b08-70fc-9704-ad41ef5c3be8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S10)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22869-0a4b-7b87-acdd-e320b07b02c5&quot;,
+            &quot;job_size&quot;: 9,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;The copilot as one action surface \u2014 proposals, durable conversations and replay&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:45:02.267706+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:04.111769+00:00&quot;,
+      &quot;id&quot;: &quot;01a22869-118f-71b8-aec7-5156aeb62bf3&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S10-B5&quot;,
+            &quot;id&quot;: &quot;01a22869-02f7-7545-93d0-2e265fd9c428&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A proposal does not expose a secret-bearing input to approvers&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B4&quot;,
+            &quot;id&quot;: &quot;01a22868-fb95-76f7-9631-d9a8bc1172d8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The coverage gate fails by name rather than widening an exemption&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B3&quot;,
+            &quot;id&quot;: &quot;01a22868-f510-7836-9669-eea0c270ab3e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Conversations are durable and replayable without a second execution log&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B2&quot;,
+            &quot;id&quot;: &quot;01a22868-ee6b-7057-bb44-7dfb08d60a3a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A destructive tool call becomes a decidable approval&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B1&quot;,
+            &quot;id&quot;: &quot;01a22868-e7d9-718b-924e-63dd2dafdf2c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One action surface replaces a second copilot registry&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D3&quot;,
+            &quot;id&quot;: &quot;01a22868-e12a-7829-8048-eb3477153e72&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b&#39;s agent principal is the machine consumer of the same projection&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D2&quot;,
+            &quot;id&quot;: &quot;01a22868-da06-7139-abb4-42fb2c61c3d0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 renders the declared screens and S14 carries the deployed proof&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D1&quot;,
+            &quot;id&quot;: &quot;01a22868-d24f-7ea6-ab7c-e30e8c402991&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S10 depends on S02, S03, S04 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A4&quot;,
+            &quot;id&quot;: &quot;01a22868-c980-7df0-8545-b92cf35182b0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The tenant key used to seal a proposal input is available to the executing process&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A3&quot;,
+            &quot;id&quot;: &quot;01a22868-c097-72d0-b2f5-da7555803b48&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;Approvals never expire is the owner ruling the proposal rows follow&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A2&quot;,
+            &quot;id&quot;: &quot;01a22868-b88a-768b-b322-6d9f23143719&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The suites are the proof boundary; no deployed copilot run is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A1&quot;,
+            &quot;id&quot;: &quot;01a22868-b139-7a85-ad0a-f7303d71df5b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S10&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I4&quot;,
+            &quot;id&quot;: &quot;01a22868-a926-7ff4-aa42-68c4f7f46328&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The suite set has grown beyond the plan&#39;s eight named API suites&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I3&quot;,
+            &quot;id&quot;: &quot;01a22868-a135-77c5-b051-747fae66f4a3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent-surface module header contradicts the suite on the omitted-call refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I2&quot;,
+            &quot;id&quot;: &quot;01a22868-98c6-7c72-a4fa-e3d5686a651a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The slice plan&#39;s deliverable paths have drifted from the tree&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I1&quot;,
+            &quot;id&quot;: &quot;01a22868-8ffd-721b-bad0-4d0995594876&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record was closed with no charter, baseline, contract, artefact set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R4&quot;,
+            &quot;id&quot;: &quot;01a22868-8831-7566-90f9-f3d284c15904&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The AG-UI adapter&#39;s live consumer is not proven by the golden-frame suite&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R3&quot;,
+            &quot;id&quot;: &quot;01a22868-80d1-7d0c-9392-9060ed10fdea&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A sealed proposal input depends on the tenant key being available at execution&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R2&quot;,
+            &quot;id&quot;: &quot;01a22868-78bb-747d-bf81-b776b8031766&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Exactly-once execution depends on the claim lease and the idempotency key together&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R1&quot;,
+            &quot;id&quot;: &quot;01a22868-71d5-7064-a730-566e901bd53e&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The model boundary is external, so a router outage stops every turn&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S10&quot;,
+            &quot;id&quot;: &quot;01a1fbae-2b08-70fc-9704-ad41ef5c3be8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S10)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22869-0a4b-7b87-acdd-e320b07b02c5&quot;,
+            &quot;job_size&quot;: 9,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;The copilot as one action surface \u2014 proposals, durable conversations and replay&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:45:04.111769+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:07.485015+00:00&quot;,
+      &quot;id&quot;: &quot;01a22869-1eb5-7397-9776-be1804c40d3c&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S10-B5&quot;,
+            &quot;id&quot;: &quot;01a22869-02f7-7545-93d0-2e265fd9c428&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A proposal does not expose a secret-bearing input to approvers&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B4&quot;,
+            &quot;id&quot;: &quot;01a22868-fb95-76f7-9631-d9a8bc1172d8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The coverage gate fails by name rather than widening an exemption&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B3&quot;,
+            &quot;id&quot;: &quot;01a22868-f510-7836-9669-eea0c270ab3e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Conversations are durable and replayable without a second execution log&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B2&quot;,
+            &quot;id&quot;: &quot;01a22868-ee6b-7057-bb44-7dfb08d60a3a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A destructive tool call becomes a decidable approval&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B1&quot;,
+            &quot;id&quot;: &quot;01a22868-e7d9-718b-924e-63dd2dafdf2c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One action surface replaces a second copilot registry&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D3&quot;,
+            &quot;id&quot;: &quot;01a22868-e12a-7829-8048-eb3477153e72&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b&#39;s agent principal is the machine consumer of the same projection&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D2&quot;,
+            &quot;id&quot;: &quot;01a22868-da06-7139-abb4-42fb2c61c3d0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 renders the declared screens and S14 carries the deployed proof&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D1&quot;,
+            &quot;id&quot;: &quot;01a22868-d24f-7ea6-ab7c-e30e8c402991&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S10 depends on S02, S03, S04 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A4&quot;,
+            &quot;id&quot;: &quot;01a22868-c980-7df0-8545-b92cf35182b0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The tenant key used to seal a proposal input is available to the executing process&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A3&quot;,
+            &quot;id&quot;: &quot;01a22868-c097-72d0-b2f5-da7555803b48&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;Approvals never expire is the owner ruling the proposal rows follow&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A2&quot;,
+            &quot;id&quot;: &quot;01a22868-b88a-768b-b322-6d9f23143719&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The suites are the proof boundary; no deployed copilot run is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A1&quot;,
+            &quot;id&quot;: &quot;01a22868-b139-7a85-ad0a-f7303d71df5b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S10&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I4&quot;,
+            &quot;id&quot;: &quot;01a22868-a926-7ff4-aa42-68c4f7f46328&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The suite set has grown beyond the plan&#39;s eight named API suites&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I3&quot;,
+            &quot;id&quot;: &quot;01a22868-a135-77c5-b051-747fae66f4a3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent-surface module header contradicts the suite on the omitted-call refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I2&quot;,
+            &quot;id&quot;: &quot;01a22868-98c6-7c72-a4fa-e3d5686a651a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The slice plan&#39;s deliverable paths have drifted from the tree&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I1&quot;,
+            &quot;id&quot;: &quot;01a22868-8ffd-721b-bad0-4d0995594876&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record was closed with no charter, baseline, contract, artefact set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R4&quot;,
+            &quot;id&quot;: &quot;01a22868-8831-7566-90f9-f3d284c15904&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The AG-UI adapter&#39;s live consumer is not proven by the golden-frame suite&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R3&quot;,
+            &quot;id&quot;: &quot;01a22868-80d1-7d0c-9392-9060ed10fdea&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A sealed proposal input depends on the tenant key being available at execution&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R2&quot;,
+            &quot;id&quot;: &quot;01a22868-78bb-747d-bf81-b776b8031766&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Exactly-once execution depends on the claim lease and the idempotency key together&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R1&quot;,
+            &quot;id&quot;: &quot;01a22868-71d5-7064-a730-566e901bd53e&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The model boundary is external, so a router outage stops every turn&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S10&quot;,
+            &quot;id&quot;: &quot;01a1fbae-2b08-70fc-9704-ad41ef5c3be8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S10)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22869-0a4b-7b87-acdd-e320b07b02c5&quot;,
+            &quot;job_size&quot;: 9,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;The copilot as one action surface \u2014 proposals, durable conversations and replay&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:45:07.485015+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="schedule">Schedule</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:04.111769+00:00&quot;,
+      &quot;id&quot;: &quot;01a22869-118f-71b8-aec7-5156aeb62bf3&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S10-B5&quot;,
+            &quot;id&quot;: &quot;01a22869-02f7-7545-93d0-2e265fd9c428&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A proposal does not expose a secret-bearing input to approvers&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B4&quot;,
+            &quot;id&quot;: &quot;01a22868-fb95-76f7-9631-d9a8bc1172d8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The coverage gate fails by name rather than widening an exemption&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B3&quot;,
+            &quot;id&quot;: &quot;01a22868-f510-7836-9669-eea0c270ab3e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Conversations are durable and replayable without a second execution log&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B2&quot;,
+            &quot;id&quot;: &quot;01a22868-ee6b-7057-bb44-7dfb08d60a3a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A destructive tool call becomes a decidable approval&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B1&quot;,
+            &quot;id&quot;: &quot;01a22868-e7d9-718b-924e-63dd2dafdf2c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One action surface replaces a second copilot registry&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D3&quot;,
+            &quot;id&quot;: &quot;01a22868-e12a-7829-8048-eb3477153e72&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b&#39;s agent principal is the machine consumer of the same projection&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D2&quot;,
+            &quot;id&quot;: &quot;01a22868-da06-7139-abb4-42fb2c61c3d0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 renders the declared screens and S14 carries the deployed proof&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D1&quot;,
+            &quot;id&quot;: &quot;01a22868-d24f-7ea6-ab7c-e30e8c402991&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S10 depends on S02, S03, S04 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A4&quot;,
+            &quot;id&quot;: &quot;01a22868-c980-7df0-8545-b92cf35182b0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The tenant key used to seal a proposal input is available to the executing process&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A3&quot;,
+            &quot;id&quot;: &quot;01a22868-c097-72d0-b2f5-da7555803b48&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;Approvals never expire is the owner ruling the proposal rows follow&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A2&quot;,
+            &quot;id&quot;: &quot;01a22868-b88a-768b-b322-6d9f23143719&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The suites are the proof boundary; no deployed copilot run is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A1&quot;,
+            &quot;id&quot;: &quot;01a22868-b139-7a85-ad0a-f7303d71df5b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S10&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I4&quot;,
+            &quot;id&quot;: &quot;01a22868-a926-7ff4-aa42-68c4f7f46328&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The suite set has grown beyond the plan&#39;s eight named API suites&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I3&quot;,
+            &quot;id&quot;: &quot;01a22868-a135-77c5-b051-747fae66f4a3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent-surface module header contradicts the suite on the omitted-call refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I2&quot;,
+            &quot;id&quot;: &quot;01a22868-98c6-7c72-a4fa-e3d5686a651a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The slice plan&#39;s deliverable paths have drifted from the tree&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I1&quot;,
+            &quot;id&quot;: &quot;01a22868-8ffd-721b-bad0-4d0995594876&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record was closed with no charter, baseline, contract, artefact set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R4&quot;,
+            &quot;id&quot;: &quot;01a22868-8831-7566-90f9-f3d284c15904&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The AG-UI adapter&#39;s live consumer is not proven by the golden-frame suite&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R3&quot;,
+            &quot;id&quot;: &quot;01a22868-80d1-7d0c-9392-9060ed10fdea&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A sealed proposal input depends on the tenant key being available at execution&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R2&quot;,
+            &quot;id&quot;: &quot;01a22868-78bb-747d-bf81-b776b8031766&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Exactly-once execution depends on the claim lease and the idempotency key together&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R1&quot;,
+            &quot;id&quot;: &quot;01a22868-71d5-7064-a730-566e901bd53e&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The model boundary is external, so a router outage stops every turn&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S10&quot;,
+            &quot;id&quot;: &quot;01a1fbae-2b08-70fc-9704-ad41ef5c3be8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S10)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22869-0a4b-7b87-acdd-e320b07b02c5&quot;,
+            &quot;job_size&quot;: 9,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;The copilot as one action surface \u2014 proposals, durable conversations and replay&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:45:04.111769+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:02.267706+00:00&quot;,
+      &quot;id&quot;: &quot;01a22869-0a5a-7a99-aa3c-89073b59a960&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S10-B5&quot;,
+            &quot;id&quot;: &quot;01a22869-02f7-7545-93d0-2e265fd9c428&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A proposal does not expose a secret-bearing input to approvers&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B4&quot;,
+            &quot;id&quot;: &quot;01a22868-fb95-76f7-9631-d9a8bc1172d8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The coverage gate fails by name rather than widening an exemption&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B3&quot;,
+            &quot;id&quot;: &quot;01a22868-f510-7836-9669-eea0c270ab3e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Conversations are durable and replayable without a second execution log&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B2&quot;,
+            &quot;id&quot;: &quot;01a22868-ee6b-7057-bb44-7dfb08d60a3a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A destructive tool call becomes a decidable approval&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B1&quot;,
+            &quot;id&quot;: &quot;01a22868-e7d9-718b-924e-63dd2dafdf2c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One action surface replaces a second copilot registry&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D3&quot;,
+            &quot;id&quot;: &quot;01a22868-e12a-7829-8048-eb3477153e72&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b&#39;s agent principal is the machine consumer of the same projection&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D2&quot;,
+            &quot;id&quot;: &quot;01a22868-da06-7139-abb4-42fb2c61c3d0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 renders the declared screens and S14 carries the deployed proof&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D1&quot;,
+            &quot;id&quot;: &quot;01a22868-d24f-7ea6-ab7c-e30e8c402991&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S10 depends on S02, S03, S04 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A4&quot;,
+            &quot;id&quot;: &quot;01a22868-c980-7df0-8545-b92cf35182b0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The tenant key used to seal a proposal input is available to the executing process&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A3&quot;,
+            &quot;id&quot;: &quot;01a22868-c097-72d0-b2f5-da7555803b48&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;Approvals never expire is the owner ruling the proposal rows follow&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A2&quot;,
+            &quot;id&quot;: &quot;01a22868-b88a-768b-b322-6d9f23143719&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The suites are the proof boundary; no deployed copilot run is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A1&quot;,
+            &quot;id&quot;: &quot;01a22868-b139-7a85-ad0a-f7303d71df5b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S10&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I4&quot;,
+            &quot;id&quot;: &quot;01a22868-a926-7ff4-aa42-68c4f7f46328&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The suite set has grown beyond the plan&#39;s eight named API suites&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I3&quot;,
+            &quot;id&quot;: &quot;01a22868-a135-77c5-b051-747fae66f4a3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent-surface module header contradicts the suite on the omitted-call refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I2&quot;,
+            &quot;id&quot;: &quot;01a22868-98c6-7c72-a4fa-e3d5686a651a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The slice plan&#39;s deliverable paths have drifted from the tree&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I1&quot;,
+            &quot;id&quot;: &quot;01a22868-8ffd-721b-bad0-4d0995594876&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record was closed with no charter, baseline, contract, artefact set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R4&quot;,
+            &quot;id&quot;: &quot;01a22868-8831-7566-90f9-f3d284c15904&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The AG-UI adapter&#39;s live consumer is not proven by the golden-frame suite&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R3&quot;,
+            &quot;id&quot;: &quot;01a22868-80d1-7d0c-9392-9060ed10fdea&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A sealed proposal input depends on the tenant key being available at execution&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R2&quot;,
+            &quot;id&quot;: &quot;01a22868-78bb-747d-bf81-b776b8031766&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Exactly-once execution depends on the claim lease and the idempotency key together&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R1&quot;,
+            &quot;id&quot;: &quot;01a22868-71d5-7064-a730-566e901bd53e&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The model boundary is external, so a router outage stops every turn&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S10&quot;,
+            &quot;id&quot;: &quot;01a1fbae-2b08-70fc-9704-ad41ef5c3be8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S10)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22869-0a4b-7b87-acdd-e320b07b02c5&quot;,
+            &quot;job_size&quot;: 9,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;The copilot as one action surface \u2014 proposals, durable conversations and replay&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:45:02.267706+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:04.111769+00:00&quot;,
+      &quot;id&quot;: &quot;01a22869-118f-71b8-aec7-5156aeb62bf3&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S10-B5&quot;,
+            &quot;id&quot;: &quot;01a22869-02f7-7545-93d0-2e265fd9c428&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A proposal does not expose a secret-bearing input to approvers&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B4&quot;,
+            &quot;id&quot;: &quot;01a22868-fb95-76f7-9631-d9a8bc1172d8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The coverage gate fails by name rather than widening an exemption&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B3&quot;,
+            &quot;id&quot;: &quot;01a22868-f510-7836-9669-eea0c270ab3e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Conversations are durable and replayable without a second execution log&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B2&quot;,
+            &quot;id&quot;: &quot;01a22868-ee6b-7057-bb44-7dfb08d60a3a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A destructive tool call becomes a decidable approval&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B1&quot;,
+            &quot;id&quot;: &quot;01a22868-e7d9-718b-924e-63dd2dafdf2c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One action surface replaces a second copilot registry&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D3&quot;,
+            &quot;id&quot;: &quot;01a22868-e12a-7829-8048-eb3477153e72&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b&#39;s agent principal is the machine consumer of the same projection&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D2&quot;,
+            &quot;id&quot;: &quot;01a22868-da06-7139-abb4-42fb2c61c3d0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 renders the declared screens and S14 carries the deployed proof&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D1&quot;,
+            &quot;id&quot;: &quot;01a22868-d24f-7ea6-ab7c-e30e8c402991&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S10 depends on S02, S03, S04 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A4&quot;,
+            &quot;id&quot;: &quot;01a22868-c980-7df0-8545-b92cf35182b0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The tenant key used to seal a proposal input is available to the executing process&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A3&quot;,
+            &quot;id&quot;: &quot;01a22868-c097-72d0-b2f5-da7555803b48&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;Approvals never expire is the owner ruling the proposal rows follow&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A2&quot;,
+            &quot;id&quot;: &quot;01a22868-b88a-768b-b322-6d9f23143719&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The suites are the proof boundary; no deployed copilot run is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A1&quot;,
+            &quot;id&quot;: &quot;01a22868-b139-7a85-ad0a-f7303d71df5b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S10&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I4&quot;,
+            &quot;id&quot;: &quot;01a22868-a926-7ff4-aa42-68c4f7f46328&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The suite set has grown beyond the plan&#39;s eight named API suites&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I3&quot;,
+            &quot;id&quot;: &quot;01a22868-a135-77c5-b051-747fae66f4a3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent-surface module header contradicts the suite on the omitted-call refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I2&quot;,
+            &quot;id&quot;: &quot;01a22868-98c6-7c72-a4fa-e3d5686a651a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The slice plan&#39;s deliverable paths have drifted from the tree&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I1&quot;,
+            &quot;id&quot;: &quot;01a22868-8ffd-721b-bad0-4d0995594876&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record was closed with no charter, baseline, contract, artefact set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R4&quot;,
+            &quot;id&quot;: &quot;01a22868-8831-7566-90f9-f3d284c15904&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The AG-UI adapter&#39;s live consumer is not proven by the golden-frame suite&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R3&quot;,
+            &quot;id&quot;: &quot;01a22868-80d1-7d0c-9392-9060ed10fdea&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A sealed proposal input depends on the tenant key being available at execution&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R2&quot;,
+            &quot;id&quot;: &quot;01a22868-78bb-747d-bf81-b776b8031766&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Exactly-once execution depends on the claim lease and the idempotency key together&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R1&quot;,
+            &quot;id&quot;: &quot;01a22868-71d5-7064-a730-566e901bd53e&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The model boundary is external, so a router outage stops every turn&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S10&quot;,
+            &quot;id&quot;: &quot;01a1fbae-2b08-70fc-9704-ad41ef5c3be8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S10)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22869-0a4b-7b87-acdd-e320b07b02c5&quot;,
+            &quot;job_size&quot;: 9,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;The copilot as one action surface \u2014 proposals, durable conversations and replay&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:45:04.111769+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:07.485015+00:00&quot;,
+      &quot;id&quot;: &quot;01a22869-1eb5-7397-9776-be1804c40d3c&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S10-B5&quot;,
+            &quot;id&quot;: &quot;01a22869-02f7-7545-93d0-2e265fd9c428&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A proposal does not expose a secret-bearing input to approvers&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B4&quot;,
+            &quot;id&quot;: &quot;01a22868-fb95-76f7-9631-d9a8bc1172d8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The coverage gate fails by name rather than widening an exemption&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B3&quot;,
+            &quot;id&quot;: &quot;01a22868-f510-7836-9669-eea0c270ab3e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Conversations are durable and replayable without a second execution log&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B2&quot;,
+            &quot;id&quot;: &quot;01a22868-ee6b-7057-bb44-7dfb08d60a3a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A destructive tool call becomes a decidable approval&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B1&quot;,
+            &quot;id&quot;: &quot;01a22868-e7d9-718b-924e-63dd2dafdf2c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One action surface replaces a second copilot registry&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D3&quot;,
+            &quot;id&quot;: &quot;01a22868-e12a-7829-8048-eb3477153e72&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b&#39;s agent principal is the machine consumer of the same projection&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D2&quot;,
+            &quot;id&quot;: &quot;01a22868-da06-7139-abb4-42fb2c61c3d0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 renders the declared screens and S14 carries the deployed proof&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D1&quot;,
+            &quot;id&quot;: &quot;01a22868-d24f-7ea6-ab7c-e30e8c402991&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S10 depends on S02, S03, S04 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A4&quot;,
+            &quot;id&quot;: &quot;01a22868-c980-7df0-8545-b92cf35182b0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The tenant key used to seal a proposal input is available to the executing process&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A3&quot;,
+            &quot;id&quot;: &quot;01a22868-c097-72d0-b2f5-da7555803b48&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;Approvals never expire is the owner ruling the proposal rows follow&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A2&quot;,
+            &quot;id&quot;: &quot;01a22868-b88a-768b-b322-6d9f23143719&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The suites are the proof boundary; no deployed copilot run is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A1&quot;,
+            &quot;id&quot;: &quot;01a22868-b139-7a85-ad0a-f7303d71df5b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S10&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I4&quot;,
+            &quot;id&quot;: &quot;01a22868-a926-7ff4-aa42-68c4f7f46328&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The suite set has grown beyond the plan&#39;s eight named API suites&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I3&quot;,
+            &quot;id&quot;: &quot;01a22868-a135-77c5-b051-747fae66f4a3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent-surface module header contradicts the suite on the omitted-call refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I2&quot;,
+            &quot;id&quot;: &quot;01a22868-98c6-7c72-a4fa-e3d5686a651a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The slice plan&#39;s deliverable paths have drifted from the tree&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I1&quot;,
+            &quot;id&quot;: &quot;01a22868-8ffd-721b-bad0-4d0995594876&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record was closed with no charter, baseline, contract, artefact set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R4&quot;,
+            &quot;id&quot;: &quot;01a22868-8831-7566-90f9-f3d284c15904&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The AG-UI adapter&#39;s live consumer is not proven by the golden-frame suite&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R3&quot;,
+            &quot;id&quot;: &quot;01a22868-80d1-7d0c-9392-9060ed10fdea&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A sealed proposal input depends on the tenant key being available at execution&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R2&quot;,
+            &quot;id&quot;: &quot;01a22868-78bb-747d-bf81-b776b8031766&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Exactly-once execution depends on the claim lease and the idempotency key together&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R1&quot;,
+            &quot;id&quot;: &quot;01a22868-71d5-7064-a730-566e901bd53e&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The model boundary is external, so a router outage stops every turn&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S10&quot;,
+            &quot;id&quot;: &quot;01a1fbae-2b08-70fc-9704-ad41ef5c3be8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S10)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22869-0a4b-7b87-acdd-e320b07b02c5&quot;,
+            &quot;job_size&quot;: 9,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;The copilot as one action surface \u2014 proposals, durable conversations and replay&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:45:07.485015+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="cost">Cost</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:07.485015+00:00&quot;,
+      &quot;id&quot;: &quot;01a22869-1eb5-7397-9776-be1804c40d3c&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S10-B5&quot;,
+            &quot;id&quot;: &quot;01a22869-02f7-7545-93d0-2e265fd9c428&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A proposal does not expose a secret-bearing input to approvers&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B4&quot;,
+            &quot;id&quot;: &quot;01a22868-fb95-76f7-9631-d9a8bc1172d8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The coverage gate fails by name rather than widening an exemption&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B3&quot;,
+            &quot;id&quot;: &quot;01a22868-f510-7836-9669-eea0c270ab3e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Conversations are durable and replayable without a second execution log&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B2&quot;,
+            &quot;id&quot;: &quot;01a22868-ee6b-7057-bb44-7dfb08d60a3a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A destructive tool call becomes a decidable approval&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B1&quot;,
+            &quot;id&quot;: &quot;01a22868-e7d9-718b-924e-63dd2dafdf2c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One action surface replaces a second copilot registry&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D3&quot;,
+            &quot;id&quot;: &quot;01a22868-e12a-7829-8048-eb3477153e72&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b&#39;s agent principal is the machine consumer of the same projection&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D2&quot;,
+            &quot;id&quot;: &quot;01a22868-da06-7139-abb4-42fb2c61c3d0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 renders the declared screens and S14 carries the deployed proof&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D1&quot;,
+            &quot;id&quot;: &quot;01a22868-d24f-7ea6-ab7c-e30e8c402991&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S10 depends on S02, S03, S04 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A4&quot;,
+            &quot;id&quot;: &quot;01a22868-c980-7df0-8545-b92cf35182b0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The tenant key used to seal a proposal input is available to the executing process&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A3&quot;,
+            &quot;id&quot;: &quot;01a22868-c097-72d0-b2f5-da7555803b48&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;Approvals never expire is the owner ruling the proposal rows follow&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A2&quot;,
+            &quot;id&quot;: &quot;01a22868-b88a-768b-b322-6d9f23143719&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The suites are the proof boundary; no deployed copilot run is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A1&quot;,
+            &quot;id&quot;: &quot;01a22868-b139-7a85-ad0a-f7303d71df5b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S10&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I4&quot;,
+            &quot;id&quot;: &quot;01a22868-a926-7ff4-aa42-68c4f7f46328&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The suite set has grown beyond the plan&#39;s eight named API suites&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I3&quot;,
+            &quot;id&quot;: &quot;01a22868-a135-77c5-b051-747fae66f4a3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent-surface module header contradicts the suite on the omitted-call refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I2&quot;,
+            &quot;id&quot;: &quot;01a22868-98c6-7c72-a4fa-e3d5686a651a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The slice plan&#39;s deliverable paths have drifted from the tree&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I1&quot;,
+            &quot;id&quot;: &quot;01a22868-8ffd-721b-bad0-4d0995594876&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record was closed with no charter, baseline, contract, artefact set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R4&quot;,
+            &quot;id&quot;: &quot;01a22868-8831-7566-90f9-f3d284c15904&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The AG-UI adapter&#39;s live consumer is not proven by the golden-frame suite&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R3&quot;,
+            &quot;id&quot;: &quot;01a22868-80d1-7d0c-9392-9060ed10fdea&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A sealed proposal input depends on the tenant key being available at execution&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R2&quot;,
+            &quot;id&quot;: &quot;01a22868-78bb-747d-bf81-b776b8031766&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Exactly-once execution depends on the claim lease and the idempotency key together&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R1&quot;,
+            &quot;id&quot;: &quot;01a22868-71d5-7064-a730-566e901bd53e&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The model boundary is external, so a router outage stops every turn&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S10&quot;,
+            &quot;id&quot;: &quot;01a1fbae-2b08-70fc-9704-ad41ef5c3be8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S10)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22869-0a4b-7b87-acdd-e320b07b02c5&quot;,
+            &quot;job_size&quot;: 9,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;The copilot as one action surface \u2014 proposals, durable conversations and replay&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:45:07.485015+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:02.267706+00:00&quot;,
+      &quot;id&quot;: &quot;01a22869-0a5a-7a99-aa3c-89073b59a960&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S10-B5&quot;,
+            &quot;id&quot;: &quot;01a22869-02f7-7545-93d0-2e265fd9c428&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A proposal does not expose a secret-bearing input to approvers&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B4&quot;,
+            &quot;id&quot;: &quot;01a22868-fb95-76f7-9631-d9a8bc1172d8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The coverage gate fails by name rather than widening an exemption&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B3&quot;,
+            &quot;id&quot;: &quot;01a22868-f510-7836-9669-eea0c270ab3e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Conversations are durable and replayable without a second execution log&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B2&quot;,
+            &quot;id&quot;: &quot;01a22868-ee6b-7057-bb44-7dfb08d60a3a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A destructive tool call becomes a decidable approval&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B1&quot;,
+            &quot;id&quot;: &quot;01a22868-e7d9-718b-924e-63dd2dafdf2c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One action surface replaces a second copilot registry&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D3&quot;,
+            &quot;id&quot;: &quot;01a22868-e12a-7829-8048-eb3477153e72&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b&#39;s agent principal is the machine consumer of the same projection&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D2&quot;,
+            &quot;id&quot;: &quot;01a22868-da06-7139-abb4-42fb2c61c3d0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 renders the declared screens and S14 carries the deployed proof&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D1&quot;,
+            &quot;id&quot;: &quot;01a22868-d24f-7ea6-ab7c-e30e8c402991&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S10 depends on S02, S03, S04 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A4&quot;,
+            &quot;id&quot;: &quot;01a22868-c980-7df0-8545-b92cf35182b0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The tenant key used to seal a proposal input is available to the executing process&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A3&quot;,
+            &quot;id&quot;: &quot;01a22868-c097-72d0-b2f5-da7555803b48&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;Approvals never expire is the owner ruling the proposal rows follow&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A2&quot;,
+            &quot;id&quot;: &quot;01a22868-b88a-768b-b322-6d9f23143719&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The suites are the proof boundary; no deployed copilot run is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A1&quot;,
+            &quot;id&quot;: &quot;01a22868-b139-7a85-ad0a-f7303d71df5b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S10&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I4&quot;,
+            &quot;id&quot;: &quot;01a22868-a926-7ff4-aa42-68c4f7f46328&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The suite set has grown beyond the plan&#39;s eight named API suites&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I3&quot;,
+            &quot;id&quot;: &quot;01a22868-a135-77c5-b051-747fae66f4a3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent-surface module header contradicts the suite on the omitted-call refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I2&quot;,
+            &quot;id&quot;: &quot;01a22868-98c6-7c72-a4fa-e3d5686a651a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The slice plan&#39;s deliverable paths have drifted from the tree&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I1&quot;,
+            &quot;id&quot;: &quot;01a22868-8ffd-721b-bad0-4d0995594876&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record was closed with no charter, baseline, contract, artefact set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R4&quot;,
+            &quot;id&quot;: &quot;01a22868-8831-7566-90f9-f3d284c15904&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The AG-UI adapter&#39;s live consumer is not proven by the golden-frame suite&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R3&quot;,
+            &quot;id&quot;: &quot;01a22868-80d1-7d0c-9392-9060ed10fdea&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A sealed proposal input depends on the tenant key being available at execution&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R2&quot;,
+            &quot;id&quot;: &quot;01a22868-78bb-747d-bf81-b776b8031766&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Exactly-once execution depends on the claim lease and the idempotency key together&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R1&quot;,
+            &quot;id&quot;: &quot;01a22868-71d5-7064-a730-566e901bd53e&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The model boundary is external, so a router outage stops every turn&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S10&quot;,
+            &quot;id&quot;: &quot;01a1fbae-2b08-70fc-9704-ad41ef5c3be8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S10)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22869-0a4b-7b87-acdd-e320b07b02c5&quot;,
+            &quot;job_size&quot;: 9,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;The copilot as one action surface \u2014 proposals, durable conversations and replay&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:45:02.267706+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:04.111769+00:00&quot;,
+      &quot;id&quot;: &quot;01a22869-118f-71b8-aec7-5156aeb62bf3&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S10-B5&quot;,
+            &quot;id&quot;: &quot;01a22869-02f7-7545-93d0-2e265fd9c428&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A proposal does not expose a secret-bearing input to approvers&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B4&quot;,
+            &quot;id&quot;: &quot;01a22868-fb95-76f7-9631-d9a8bc1172d8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The coverage gate fails by name rather than widening an exemption&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B3&quot;,
+            &quot;id&quot;: &quot;01a22868-f510-7836-9669-eea0c270ab3e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Conversations are durable and replayable without a second execution log&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B2&quot;,
+            &quot;id&quot;: &quot;01a22868-ee6b-7057-bb44-7dfb08d60a3a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A destructive tool call becomes a decidable approval&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B1&quot;,
+            &quot;id&quot;: &quot;01a22868-e7d9-718b-924e-63dd2dafdf2c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One action surface replaces a second copilot registry&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D3&quot;,
+            &quot;id&quot;: &quot;01a22868-e12a-7829-8048-eb3477153e72&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b&#39;s agent principal is the machine consumer of the same projection&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D2&quot;,
+            &quot;id&quot;: &quot;01a22868-da06-7139-abb4-42fb2c61c3d0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 renders the declared screens and S14 carries the deployed proof&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D1&quot;,
+            &quot;id&quot;: &quot;01a22868-d24f-7ea6-ab7c-e30e8c402991&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S10 depends on S02, S03, S04 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A4&quot;,
+            &quot;id&quot;: &quot;01a22868-c980-7df0-8545-b92cf35182b0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The tenant key used to seal a proposal input is available to the executing process&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A3&quot;,
+            &quot;id&quot;: &quot;01a22868-c097-72d0-b2f5-da7555803b48&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;Approvals never expire is the owner ruling the proposal rows follow&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A2&quot;,
+            &quot;id&quot;: &quot;01a22868-b88a-768b-b322-6d9f23143719&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The suites are the proof boundary; no deployed copilot run is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A1&quot;,
+            &quot;id&quot;: &quot;01a22868-b139-7a85-ad0a-f7303d71df5b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S10&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I4&quot;,
+            &quot;id&quot;: &quot;01a22868-a926-7ff4-aa42-68c4f7f46328&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The suite set has grown beyond the plan&#39;s eight named API suites&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I3&quot;,
+            &quot;id&quot;: &quot;01a22868-a135-77c5-b051-747fae66f4a3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent-surface module header contradicts the suite on the omitted-call refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I2&quot;,
+            &quot;id&quot;: &quot;01a22868-98c6-7c72-a4fa-e3d5686a651a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The slice plan&#39;s deliverable paths have drifted from the tree&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I1&quot;,
+            &quot;id&quot;: &quot;01a22868-8ffd-721b-bad0-4d0995594876&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record was closed with no charter, baseline, contract, artefact set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R4&quot;,
+            &quot;id&quot;: &quot;01a22868-8831-7566-90f9-f3d284c15904&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The AG-UI adapter&#39;s live consumer is not proven by the golden-frame suite&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R3&quot;,
+            &quot;id&quot;: &quot;01a22868-80d1-7d0c-9392-9060ed10fdea&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A sealed proposal input depends on the tenant key being available at execution&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R2&quot;,
+            &quot;id&quot;: &quot;01a22868-78bb-747d-bf81-b776b8031766&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Exactly-once execution depends on the claim lease and the idempotency key together&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R1&quot;,
+            &quot;id&quot;: &quot;01a22868-71d5-7064-a730-566e901bd53e&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The model boundary is external, so a router outage stops every turn&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S10&quot;,
+            &quot;id&quot;: &quot;01a1fbae-2b08-70fc-9704-ad41ef5c3be8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S10)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22869-0a4b-7b87-acdd-e320b07b02c5&quot;,
+            &quot;job_size&quot;: 9,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;The copilot as one action surface \u2014 proposals, durable conversations and replay&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:45:04.111769+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:07.485015+00:00&quot;,
+      &quot;id&quot;: &quot;01a22869-1eb5-7397-9776-be1804c40d3c&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S10-B5&quot;,
+            &quot;id&quot;: &quot;01a22869-02f7-7545-93d0-2e265fd9c428&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A proposal does not expose a secret-bearing input to approvers&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B4&quot;,
+            &quot;id&quot;: &quot;01a22868-fb95-76f7-9631-d9a8bc1172d8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The coverage gate fails by name rather than widening an exemption&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B3&quot;,
+            &quot;id&quot;: &quot;01a22868-f510-7836-9669-eea0c270ab3e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Conversations are durable and replayable without a second execution log&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B2&quot;,
+            &quot;id&quot;: &quot;01a22868-ee6b-7057-bb44-7dfb08d60a3a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A destructive tool call becomes a decidable approval&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B1&quot;,
+            &quot;id&quot;: &quot;01a22868-e7d9-718b-924e-63dd2dafdf2c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One action surface replaces a second copilot registry&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D3&quot;,
+            &quot;id&quot;: &quot;01a22868-e12a-7829-8048-eb3477153e72&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b&#39;s agent principal is the machine consumer of the same projection&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D2&quot;,
+            &quot;id&quot;: &quot;01a22868-da06-7139-abb4-42fb2c61c3d0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 renders the declared screens and S14 carries the deployed proof&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D1&quot;,
+            &quot;id&quot;: &quot;01a22868-d24f-7ea6-ab7c-e30e8c402991&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S10 depends on S02, S03, S04 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A4&quot;,
+            &quot;id&quot;: &quot;01a22868-c980-7df0-8545-b92cf35182b0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The tenant key used to seal a proposal input is available to the executing process&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A3&quot;,
+            &quot;id&quot;: &quot;01a22868-c097-72d0-b2f5-da7555803b48&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;Approvals never expire is the owner ruling the proposal rows follow&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A2&quot;,
+            &quot;id&quot;: &quot;01a22868-b88a-768b-b322-6d9f23143719&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The suites are the proof boundary; no deployed copilot run is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A1&quot;,
+            &quot;id&quot;: &quot;01a22868-b139-7a85-ad0a-f7303d71df5b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S10&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I4&quot;,
+            &quot;id&quot;: &quot;01a22868-a926-7ff4-aa42-68c4f7f46328&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The suite set has grown beyond the plan&#39;s eight named API suites&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I3&quot;,
+            &quot;id&quot;: &quot;01a22868-a135-77c5-b051-747fae66f4a3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent-surface module header contradicts the suite on the omitted-call refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I2&quot;,
+            &quot;id&quot;: &quot;01a22868-98c6-7c72-a4fa-e3d5686a651a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The slice plan&#39;s deliverable paths have drifted from the tree&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I1&quot;,
+            &quot;id&quot;: &quot;01a22868-8ffd-721b-bad0-4d0995594876&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record was closed with no charter, baseline, contract, artefact set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R4&quot;,
+            &quot;id&quot;: &quot;01a22868-8831-7566-90f9-f3d284c15904&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The AG-UI adapter&#39;s live consumer is not proven by the golden-frame suite&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R3&quot;,
+            &quot;id&quot;: &quot;01a22868-80d1-7d0c-9392-9060ed10fdea&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A sealed proposal input depends on the tenant key being available at execution&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R2&quot;,
+            &quot;id&quot;: &quot;01a22868-78bb-747d-bf81-b776b8031766&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Exactly-once execution depends on the claim lease and the idempotency key together&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R1&quot;,
+            &quot;id&quot;: &quot;01a22868-71d5-7064-a730-566e901bd53e&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The model boundary is external, so a router outage stops every turn&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S10&quot;,
+            &quot;id&quot;: &quot;01a1fbae-2b08-70fc-9704-ad41ef5c3be8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S10)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22869-0a4b-7b87-acdd-e320b07b02c5&quot;,
+            &quot;job_size&quot;: 9,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;The copilot as one action surface \u2014 proposals, durable conversations and replay&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:45:07.485015+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="approval">Approval</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:02.267706+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22869-0a61-7cab-96fd-e3a432533330&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22869-0a5a-7a99-aa3c-89073b59a960&quot;,
+        &quot;description&quot;: &quot;Approve the scope baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:45:58.633519+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:04.111769+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22869-119c-7e12-8e83-a9baf297aaff&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22869-118f-71b8-aec7-5156aeb62bf3&quot;,
+        &quot;description&quot;: &quot;Approve the schedule baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:45:05.777673+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:07.485015+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22869-1ebd-727f-a266-26c667f5c1b1&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22869-1eb5-7397-9776-be1804c40d3c&quot;,
+        &quot;description&quot;: &quot;Approve the cost baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:45:09.132062+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;work.json#/approvals&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:02.267706+00:00&quot;,
+      &quot;id&quot;: &quot;01a22869-0a5a-7a99-aa3c-89073b59a960&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S10-B5&quot;,
+            &quot;id&quot;: &quot;01a22869-02f7-7545-93d0-2e265fd9c428&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A proposal does not expose a secret-bearing input to approvers&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B4&quot;,
+            &quot;id&quot;: &quot;01a22868-fb95-76f7-9631-d9a8bc1172d8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The coverage gate fails by name rather than widening an exemption&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B3&quot;,
+            &quot;id&quot;: &quot;01a22868-f510-7836-9669-eea0c270ab3e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Conversations are durable and replayable without a second execution log&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B2&quot;,
+            &quot;id&quot;: &quot;01a22868-ee6b-7057-bb44-7dfb08d60a3a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A destructive tool call becomes a decidable approval&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B1&quot;,
+            &quot;id&quot;: &quot;01a22868-e7d9-718b-924e-63dd2dafdf2c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One action surface replaces a second copilot registry&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D3&quot;,
+            &quot;id&quot;: &quot;01a22868-e12a-7829-8048-eb3477153e72&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b&#39;s agent principal is the machine consumer of the same projection&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D2&quot;,
+            &quot;id&quot;: &quot;01a22868-da06-7139-abb4-42fb2c61c3d0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 renders the declared screens and S14 carries the deployed proof&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D1&quot;,
+            &quot;id&quot;: &quot;01a22868-d24f-7ea6-ab7c-e30e8c402991&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S10 depends on S02, S03, S04 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A4&quot;,
+            &quot;id&quot;: &quot;01a22868-c980-7df0-8545-b92cf35182b0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The tenant key used to seal a proposal input is available to the executing process&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A3&quot;,
+            &quot;id&quot;: &quot;01a22868-c097-72d0-b2f5-da7555803b48&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;Approvals never expire is the owner ruling the proposal rows follow&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A2&quot;,
+            &quot;id&quot;: &quot;01a22868-b88a-768b-b322-6d9f23143719&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The suites are the proof boundary; no deployed copilot run is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A1&quot;,
+            &quot;id&quot;: &quot;01a22868-b139-7a85-ad0a-f7303d71df5b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S10&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I4&quot;,
+            &quot;id&quot;: &quot;01a22868-a926-7ff4-aa42-68c4f7f46328&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The suite set has grown beyond the plan&#39;s eight named API suites&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I3&quot;,
+            &quot;id&quot;: &quot;01a22868-a135-77c5-b051-747fae66f4a3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent-surface module header contradicts the suite on the omitted-call refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I2&quot;,
+            &quot;id&quot;: &quot;01a22868-98c6-7c72-a4fa-e3d5686a651a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The slice plan&#39;s deliverable paths have drifted from the tree&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I1&quot;,
+            &quot;id&quot;: &quot;01a22868-8ffd-721b-bad0-4d0995594876&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record was closed with no charter, baseline, contract, artefact set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R4&quot;,
+            &quot;id&quot;: &quot;01a22868-8831-7566-90f9-f3d284c15904&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The AG-UI adapter&#39;s live consumer is not proven by the golden-frame suite&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R3&quot;,
+            &quot;id&quot;: &quot;01a22868-80d1-7d0c-9392-9060ed10fdea&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A sealed proposal input depends on the tenant key being available at execution&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R2&quot;,
+            &quot;id&quot;: &quot;01a22868-78bb-747d-bf81-b776b8031766&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Exactly-once execution depends on the claim lease and the idempotency key together&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R1&quot;,
+            &quot;id&quot;: &quot;01a22868-71d5-7064-a730-566e901bd53e&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The model boundary is external, so a router outage stops every turn&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S10&quot;,
+            &quot;id&quot;: &quot;01a1fbae-2b08-70fc-9704-ad41ef5c3be8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S10)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22869-0a4b-7b87-acdd-e320b07b02c5&quot;,
+            &quot;job_size&quot;: 9,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;The copilot as one action surface \u2014 proposals, durable conversations and replay&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:45:02.267706+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:04.111769+00:00&quot;,
+      &quot;id&quot;: &quot;01a22869-118f-71b8-aec7-5156aeb62bf3&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S10-B5&quot;,
+            &quot;id&quot;: &quot;01a22869-02f7-7545-93d0-2e265fd9c428&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A proposal does not expose a secret-bearing input to approvers&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B4&quot;,
+            &quot;id&quot;: &quot;01a22868-fb95-76f7-9631-d9a8bc1172d8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The coverage gate fails by name rather than widening an exemption&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B3&quot;,
+            &quot;id&quot;: &quot;01a22868-f510-7836-9669-eea0c270ab3e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Conversations are durable and replayable without a second execution log&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B2&quot;,
+            &quot;id&quot;: &quot;01a22868-ee6b-7057-bb44-7dfb08d60a3a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A destructive tool call becomes a decidable approval&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B1&quot;,
+            &quot;id&quot;: &quot;01a22868-e7d9-718b-924e-63dd2dafdf2c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One action surface replaces a second copilot registry&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D3&quot;,
+            &quot;id&quot;: &quot;01a22868-e12a-7829-8048-eb3477153e72&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b&#39;s agent principal is the machine consumer of the same projection&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D2&quot;,
+            &quot;id&quot;: &quot;01a22868-da06-7139-abb4-42fb2c61c3d0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 renders the declared screens and S14 carries the deployed proof&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D1&quot;,
+            &quot;id&quot;: &quot;01a22868-d24f-7ea6-ab7c-e30e8c402991&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S10 depends on S02, S03, S04 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A4&quot;,
+            &quot;id&quot;: &quot;01a22868-c980-7df0-8545-b92cf35182b0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The tenant key used to seal a proposal input is available to the executing process&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A3&quot;,
+            &quot;id&quot;: &quot;01a22868-c097-72d0-b2f5-da7555803b48&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;Approvals never expire is the owner ruling the proposal rows follow&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A2&quot;,
+            &quot;id&quot;: &quot;01a22868-b88a-768b-b322-6d9f23143719&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The suites are the proof boundary; no deployed copilot run is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A1&quot;,
+            &quot;id&quot;: &quot;01a22868-b139-7a85-ad0a-f7303d71df5b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S10&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I4&quot;,
+            &quot;id&quot;: &quot;01a22868-a926-7ff4-aa42-68c4f7f46328&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The suite set has grown beyond the plan&#39;s eight named API suites&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I3&quot;,
+            &quot;id&quot;: &quot;01a22868-a135-77c5-b051-747fae66f4a3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent-surface module header contradicts the suite on the omitted-call refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I2&quot;,
+            &quot;id&quot;: &quot;01a22868-98c6-7c72-a4fa-e3d5686a651a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The slice plan&#39;s deliverable paths have drifted from the tree&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I1&quot;,
+            &quot;id&quot;: &quot;01a22868-8ffd-721b-bad0-4d0995594876&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record was closed with no charter, baseline, contract, artefact set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R4&quot;,
+            &quot;id&quot;: &quot;01a22868-8831-7566-90f9-f3d284c15904&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The AG-UI adapter&#39;s live consumer is not proven by the golden-frame suite&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R3&quot;,
+            &quot;id&quot;: &quot;01a22868-80d1-7d0c-9392-9060ed10fdea&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A sealed proposal input depends on the tenant key being available at execution&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R2&quot;,
+            &quot;id&quot;: &quot;01a22868-78bb-747d-bf81-b776b8031766&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Exactly-once execution depends on the claim lease and the idempotency key together&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R1&quot;,
+            &quot;id&quot;: &quot;01a22868-71d5-7064-a730-566e901bd53e&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The model boundary is external, so a router outage stops every turn&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S10&quot;,
+            &quot;id&quot;: &quot;01a1fbae-2b08-70fc-9704-ad41ef5c3be8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S10)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22869-0a4b-7b87-acdd-e320b07b02c5&quot;,
+            &quot;job_size&quot;: 9,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;The copilot as one action surface \u2014 proposals, durable conversations and replay&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:45:04.111769+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:45:07.485015+00:00&quot;,
+      &quot;id&quot;: &quot;01a22869-1eb5-7397-9776-be1804c40d3c&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S10-B5&quot;,
+            &quot;id&quot;: &quot;01a22869-02f7-7545-93d0-2e265fd9c428&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A proposal does not expose a secret-bearing input to approvers&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B4&quot;,
+            &quot;id&quot;: &quot;01a22868-fb95-76f7-9631-d9a8bc1172d8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The coverage gate fails by name rather than widening an exemption&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B3&quot;,
+            &quot;id&quot;: &quot;01a22868-f510-7836-9669-eea0c270ab3e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Conversations are durable and replayable without a second execution log&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B2&quot;,
+            &quot;id&quot;: &quot;01a22868-ee6b-7057-bb44-7dfb08d60a3a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A destructive tool call becomes a decidable approval&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-B1&quot;,
+            &quot;id&quot;: &quot;01a22868-e7d9-718b-924e-63dd2dafdf2c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One action surface replaces a second copilot registry&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D3&quot;,
+            &quot;id&quot;: &quot;01a22868-e12a-7829-8048-eb3477153e72&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b&#39;s agent principal is the machine consumer of the same projection&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D2&quot;,
+            &quot;id&quot;: &quot;01a22868-da06-7139-abb4-42fb2c61c3d0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 renders the declared screens and S14 carries the deployed proof&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-D1&quot;,
+            &quot;id&quot;: &quot;01a22868-d24f-7ea6-ab7c-e30e8c402991&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S10 depends on S02, S03, S04 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A4&quot;,
+            &quot;id&quot;: &quot;01a22868-c980-7df0-8545-b92cf35182b0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The tenant key used to seal a proposal input is available to the executing process&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A3&quot;,
+            &quot;id&quot;: &quot;01a22868-c097-72d0-b2f5-da7555803b48&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;Approvals never expire is the owner ruling the proposal rows follow&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A2&quot;,
+            &quot;id&quot;: &quot;01a22868-b88a-768b-b322-6d9f23143719&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The suites are the proof boundary; no deployed copilot run is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-A1&quot;,
+            &quot;id&quot;: &quot;01a22868-b139-7a85-ad0a-f7303d71df5b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S10&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I4&quot;,
+            &quot;id&quot;: &quot;01a22868-a926-7ff4-aa42-68c4f7f46328&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The suite set has grown beyond the plan&#39;s eight named API suites&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I3&quot;,
+            &quot;id&quot;: &quot;01a22868-a135-77c5-b051-747fae66f4a3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent-surface module header contradicts the suite on the omitted-call refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I2&quot;,
+            &quot;id&quot;: &quot;01a22868-98c6-7c72-a4fa-e3d5686a651a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The slice plan&#39;s deliverable paths have drifted from the tree&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-I1&quot;,
+            &quot;id&quot;: &quot;01a22868-8ffd-721b-bad0-4d0995594876&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record was closed with no charter, baseline, contract, artefact set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R4&quot;,
+            &quot;id&quot;: &quot;01a22868-8831-7566-90f9-f3d284c15904&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The AG-UI adapter&#39;s live consumer is not proven by the golden-frame suite&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R3&quot;,
+            &quot;id&quot;: &quot;01a22868-80d1-7d0c-9392-9060ed10fdea&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A sealed proposal input depends on the tenant key being available at execution&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R2&quot;,
+            &quot;id&quot;: &quot;01a22868-78bb-747d-bf81-b776b8031766&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Exactly-once execution depends on the claim lease and the idempotency key together&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S10-R1&quot;,
+            &quot;id&quot;: &quot;01a22868-71d5-7064-a730-566e901bd53e&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The model boundary is external, so a router outage stops every turn&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S10&quot;,
+            &quot;id&quot;: &quot;01a1fbae-2b08-70fc-9704-ad41ef5c3be8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S10)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22869-0a4b-7b87-acdd-e320b07b02c5&quot;,
+            &quot;job_size&quot;: 9,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;The copilot as one action surface \u2014 proposals, durable conversations and replay&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:45:07.485015+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-6/S10-bodies/S10/project-baseline.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

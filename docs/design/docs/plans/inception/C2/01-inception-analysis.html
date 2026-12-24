@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>C2 — Inception analysis · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/C2/01-inception-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="c2--inception-analysis">C2 — Inception analysis</h1>
+<p>Project: C2 — Data governance and management (the data maturity roadmap) · Track: maturity · Tranche: 15 · Plan: <code>docs/SPEC_V2.md</code> §12 C2 Baseline: 2026-12-15, measured at <code>main@cb09be41de</code> in <code>docs/plans/architecture/data-architecture-review.md</code> and <code>docs/plans/architecture/data-maturity-roadmap.md</code>.</p>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1</li>
+<li><strong>Author / date:</strong> conveyor programme session / 2026-12-15</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15</li>
+<li><strong>Related project:</strong> C2 — Data governance and management · plan <code>docs/plans/maturity/C2-data-governance-and-management.md</code> · tranche 15</li>
+<li><strong>Rationale:</strong> establish what exists and what is reused for data governance, lineage, master data and metadata — current state, build-versus-reuse decisions and the risks the architecture must answer.</li>
+<li><strong>Published document:</strong> pending — this file is the draft body.</li>
+<li><strong>Contract:</strong> pending</li>
+<li><strong>ADM phase / plateau:</strong> Preliminary / HLD</li>
+<li><strong>Entries:</strong> current-state rows, reuse sources, build-vs-reuse decisions, risks.</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from SPEC_V2 §0.2, §10.1, §12 C2 and D87; reuses the catalogue, ledgers and instruments below; depends on T9 and T11.</li>
+<li><strong>Links:</strong> <code>docs/SPEC_V2.md</code> §0.2, §10.1, §12 C2; the project plan; the review and roadmap; sibling inception documents.</li>
+</ul>
+<h2 id="current-state">Current state</h2>
+<p>C2 adds no instrument and no second store. Its current state is the state of the catalogue, the ledgers and the governance instruments it assembles (measured in <code>data-architecture-review.md</code> §2 and §4).</p>
+<p><strong>built (row, catalogue and gate level).</strong></p>
+<ul>
+<li>The record catalogue and gate: <code>docs/design/architecture/data-entities.json</code> (239 tables, 13 contexts, 8 global allowlist tables); <code>scripts/check-data-architecture.py --check/--write</code> replays 183 migrations and refuses drift; the generated ERD and the physical catalogue in <code>docs/design/architecture/data-architecture.md</code>.</li>
+<li>The evidence ledgers: <code>event</code>, <code>audit_event</code>, <code>action_invocation</code>, <code>approval_decision</code>, <code>trace_link</code>, <code>revision</code>, <code>inference_call</code>, <code>eval_trace</code>, <code>decision</code>, <code>runner_run</code>/<code>runner_artefact</code>, <code>card_ledger</code>, <code>tool_call</code>, <code>knowledge_retrieval</code>, <code>gate_refusal</code> (and <code>schedule</code>, <code>idempotency_key</code>).</li>
+<li>The served record: <code>record_snapshot</code>, <code>record_state</code>, <code>record_refresh</code>, <code>record_page</code>; the output pages and the design pack.</li>
+<li>The MinIO contract: <code>document.object_key</code>/<code>content_hash</code>, <code>runner_artefact.object_key</code>/<code>sha256</code>; tenant prefix, SSE, hash and caps (D57, §11.10).</li>
+<li>The governance instruments: <code>governance_body</code>, <code>approval</code>, <code>decision</code>, <code>metric_threshold</code>, <code>architecture_maturity</code>, <code>metrics.maturity</code> (TOGAF architecture and C0–C5 process maturity — distinct from data maturity).</li>
+<li>The bounded cross-ledger read: <code>trace_links.view</code>, rooted at a requirement or run (<code>crates/actions/src/governance/trace.rs</code>).</li>
+</ul>
+<p><strong>absent or partial (findings <code>DA-R01</code>–<code>DA-R10</code>).</strong></p>
+<ul>
+<li><code>DA-R01</code>: metadata is table-level only — no column dictionary, glossary, owner, classification or retention in <code>data-entities/v1</code>; notes on 3 of 239 tables.</li>
+<li><code>DA-R02</code>: lineage is prose (§8); <code>trace_links.view</code> excludes <code>inference_call</code>, <code>audit_event</code>, <code>action_invocation</code>, <code>card_ledger</code>, <code>knowledge_retrieval</code>, <code>decision</code>, <code>revision</code>.</li>
+<li><code>DA-R03</code>: no data owner/steward, classification, data-quality rule, retention policy or data-incident rows.</li>
+<li><code>DA-R04</code>: no master entity register, source-of-truth matrix or cross-system identity crosswalk.</li>
+<li><code>DA-R05</code>: the external stores (<code>apps/*</code> 24 migration files / 88 tables), <code>strata</code>, MinIO and the served record are not in the catalogue.</li>
+<li><code>DA-R08</code>: lifecycle class is a column-name heuristic; retention is prune constants and snapshot-n=2.</li>
+<li><code>DA-R09</code>: record-page provenance is indirect; <code>DA-R10</code>: no data-quality measures or incidents.</li>
+</ul>
+<h2 id="reuse-sources">Reuse sources</h2>
+<ul>
+<li><code>docs/design/architecture/data-architecture.md</code> and <code>data-entities.json</code> — the Phase C principles P1–P6, the catalogue and the drift gate.</li>
+<li><code>scripts/check-data-architecture.py</code> — the migration replay and the refusal vocabulary every unit extends.</li>
+<li><code>crates/store/src/trace_link.rs</code>, <code>crates/actions/src/governance/trace.rs</code> — the existing bounded trace read.</li>
+<li><code>migrations/0054_architecture.sql</code>, <code>migrations/0059_metrics.sql</code>, <code>crates/actions/src/metrics/mod.rs</code> — the governance/maturity/threshold instruments.</li>
+<li><code>docs/plans/architecture/data-architecture-review.md</code> and <code>data-maturity-roadmap.md</code> — the measured baseline and the horizon plan.</li>
+</ul>
+<h2 id="build-versus-reuse-decisions">Build-versus-reuse decisions</h2>
+<ul>
+<li><strong>Extend the catalogue, not a second catalogue.</strong> <code>data-entities/v2</code> derives from the migrations and authors what SQL cannot say; no second data dictionary.</li>
+<li><strong>Derive lineage, do not write a second history.</strong> The lineage read model joins the recorded ledgers and stored references; no lineage-only write path.</li>
+<li><strong>Governance as rows, measures read time.</strong> Ownership, classification, retention class, quality rule and incident are rows; values are computed at read time (D37); no metric table.</li>
+<li><strong>Identity by crosswalk, never copy.</strong> A pinned <code>(entity, record_id) → (system, external_ref)</code> reference; no external row copied.</li>
+<li><strong>Distinct from the existing maturity instruments.</strong> <code>architecture_maturity</code> (TOGAF nine dimensions 0–5) and <code>metrics.maturity</code> (C0–C5 process evidence) stay; data maturity is the roadmap's read model (H3).</li>
+</ul>
+<h2 id="risks">Risks</h2>
+<ul>
+<li><strong>Second-store drift</strong> — each proposed row is subject to the composition proof; a measure is never stored.</li>
+<li><strong>Gate load</strong> — the catalogue replay and row checks stay cheap and bounded.</li>
+<li><strong>Classification false confidence</strong> — an unclassified column is denied in publication, never public.</li>
+<li><strong>Lineage speculation</strong> — an edge cites recorded evidence or is reported as a missing gap.</li>
+<li><strong>Crosswalk authority</strong> — a merge requires a recorded approval; deterministic rules only propose.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/C2/01-inception-analysis.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

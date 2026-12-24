@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CONTENT — Content production — Issue map · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/content-production/issue-map.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="content--content-production--issue-map">CONTENT — Content production — Issue map</h1>
+<p>Baseline: <code>main@ea4b8d2f7b13cbe41121376be05b175c78f43eb6</code> (design PR #2927 merged), measured 2026-12-17. This map turns the CONTENT project plan (<code>docs/plans/content-production.md</code>) and architecture design (<code>docs/plans/inception/CONTENT/02-architecture-design.md</code>) into the five work-package issues #2941–#2945. The committed bodies under <code>docs/plans/content-production/issues/</code> preserve the design baseline; the live GitHub issues are the authoritative bodies and the queue records their current status.</p>
+<ul>
+<li><strong>Status:</strong> active</li>
+<li><strong>Version:</strong> 1</li>
+<li><strong>Author / date:</strong> solution-architect / 2026-12-16</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15</li>
+<li><strong>Related project:</strong> CONTENT — Content production (proposed) · plan <code>docs/plans/content-production.md</code></li>
+<li><strong>Rationale:</strong> Freeze one build queue of at most five work-package issues that absorbs the frozen plan units U1–U17, REG1 and the channel additions CA1–CA5, maps every requirement R1–R20 and every draft scenario to a work package and architecture artefact, and records the adopted and related issues without duplicating them.</li>
+<li><strong>ADM phase / plateau:</strong> Preliminary and A · PSA/HLD (proposed)</li>
+<li><strong>Links:</strong> <code>docs/plans/content-production.md</code>; <code>docs/plans/inception/CONTENT/00-project-brief.md</code>; <code>docs/plans/inception/CONTENT/01-inception-analysis.md</code>; <code>docs/plans/inception/CONTENT/02-architecture-design.md</code>; <code>docs/architecture/content/manifest.json</code>; <code>docs/plans/content-production/issues/</code></li>
+</ul>
+<h2 id="work-packages">Work packages</h2>
+<table>
+<thead>
+<tr>
+<th>WP</th>
+<th>Title</th>
+<th>Absorbed units</th>
+<th>Dependencies</th>
+<th>Issue draft</th>
+<th>Live issue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WP1</td>
+<td>Content contract, evidence and corrections, plus project registration</td>
+<td>U1, U2, U8, U9, REG1</td>
+<td>none</td>
+<td><code>issues/wp1-content-contract-evidence.md</code></td>
+<td>#2941</td>
+</tr>
+<tr>
+<td>WP2</td>
+<td>Figures, deterministic checks and shared multimedia assets</td>
+<td>U5, U6, U7, CA4, CA5</td>
+<td>WP1</td>
+<td><code>issues/wp2-figures-checks.md</code></td>
+<td>#2943</td>
+</tr>
+<tr>
+<td>WP3</td>
+<td>Browser QA report/gate and sandboxed build/verify</td>
+<td>U10, U11, U12</td>
+<td>none</td>
+<td><code>issues/wp3-qa-build-verify.md</code></td>
+<td>#2942</td>
+</tr>
+<tr>
+<td>WP4</td>
+<td>Delivery adapters and governance (website, delivery lane, newsletter, video hand-off)</td>
+<td>U4, U13, U14, CA1, CA2, CA3</td>
+<td>WP1, WP2, WP3</td>
+<td><code>issues/wp4-delivery-adapters-governance.md</code></td>
+<td>#2944</td>
+</tr>
+<tr>
+<td>WP5</td>
+<td>Orchestration, roles, UI and end-to-end proof</td>
+<td>U3, U15, U16, U17</td>
+<td>WP1, WP2, WP3, WP4</td>
+<td><code>issues/wp5-orchestration-ui-proof.md</code></td>
+<td>#2945</td>
+</tr>
+</tbody>
+</table>
+<h2 id="split-rationale">Split rationale</h2>
+<p>The <code>issue-create</code> rule splits a plan only when it contains genuinely independent deliverables that cannot merge together (different acceptance, different deployment gate), at most five, with the reason recorded here. A bounded group of related units is one delivery work package (owner direction 2026-12-01): one package issue, one lane, one PR that closes the parent and every absorbed unit. No further split of a WP is permitted without a recorded reason.</p>
+<p>The five work packages separate surfaces whose acceptance or deployment gates genuinely differ: the channel-neutral contract, evidence and registration core (WP1); figures, deterministic checks and the shared multimedia/blog boundaries (WP2, which builds on WP1's contract); browser QA and sandboxed build/verify (WP3), whose runner surfaces have their own acceptance and can start beside WP1/WP2 (U11 needs U10 inside the issue); the channel-adapter and delivery-governance surface (WP4), which consumes the gates from WP1–WP3; and orchestration, workbench UI and the end-to-end proof (WP5), which requires the prior surfaces. Each WP's units are cohesive and file-disjoint except the shared registry data (<code>docs/design/data/actions.json</code>, <code>served-spec.lock.json</code>, registry/parity tests), which is sequenced through the WP order rather than split into parallel issues.</p>
+<h2 id="adopted-and-related-issues">Adopted and related issues</h2>
+<p>Live-measured with <code>gh issue view</code> on 2026-12-17. Open related issues are adopted or referenced, never duplicated; closed related issues are cited, not reopened. No <code>blocked-by</code> edge is invented.</p>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>State</th>
+<th>Title</th>
+<th>Disposition in CONTENT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#2433</td>
+<td>open</td>
+<td>storyboards: draft from brief, panel authoring, assets and snapshots</td>
+<td>adopted by the video-input channel (CA2, WP4); referenced by the pack, not duplicated</td>
+</tr>
+<tr>
+<td>#2738</td>
+<td>open</td>
+<td>produce: timed film storyboards, chapter timelines and the persona-film plan</td>
+<td>adopted/referenced by video-input (CA2, WP4); M5V hand-off</td>
+</tr>
+<tr>
+<td>#2746</td>
+<td>open</td>
+<td>produce: scene-to-action manifests, Gherkin feature authoring and derived readiness</td>
+<td>adopted/referenced by video-input (CA2, WP4); M5V hand-off</td>
+</tr>
+<tr>
+<td>#2742</td>
+<td>open</td>
+<td>decks: theme tokens, Office .thmx/.potx export and persisted render</td>
+<td>adopted by other multimedia (CA4, WP2); deck theme/export stays with #2742</td>
+</tr>
+<tr>
+<td>#2484</td>
+<td>open</td>
+<td>analyse: named vlm and ocr actions consume the tenant registrations</td>
+<td>referenced as content-analysis reuse (WP1, WP2, WP4); not duplicated</td>
+</tr>
+<tr>
+<td>#2711</td>
+<td>open</td>
+<td>media: the demo film — work package</td>
+<td>referenced as a video-input neighbour (CA2, WP4); not duplicated</td>
+</tr>
+<tr>
+<td>#2935</td>
+<td>open</td>
+<td>produce: demo-film integration, verification and hardening — committed assets, film wiring, selector documents and verify-recording</td>
+<td>adopted/referenced by the video-input channel and M5A film work; not duplicated</td>
+</tr>
+<tr>
+<td>#2439</td>
+<td>open</td>
+<td>projects: clone, draft, from-intent, child ordering and deliverable CRUD</td>
+<td>referenced as a related platform surface (WP1, WP4, WP5); not duplicated</td>
+</tr>
+<tr>
+<td>#2652</td>
+<td>closed</td>
+<td>W1 — the page spec, the site inventory and the governed publish seam</td>
+<td>W1 landed at #2707 (<code>55fa01c448</code>); extended by WP1 and WP4, not reimplemented</td>
+</tr>
+<tr>
+<td>#2574</td>
+<td>closed</td>
+<td>blog: one commissioned article runs research, authoring, review and the publish plan</td>
+<td>blog pipeline landed; reused unchanged by WP2 (CA5)</td>
+</tr>
+<tr>
+<td>#2779</td>
+<td>closed</td>
+<td>roadmap: the merqi v2 studio roadmap on the existing rows and the M8 strategy + brand capability</td>
+<td>precedent for the CONTENT row (ruling 31) and roadmap rulings 25/33</td>
+</tr>
+<tr>
+<td>#1290</td>
+<td>open</td>
+<td>Programme backlog (rollup)</td>
+<td>at GitHub's 100-sub-issue limit; not the CONTENT parent</td>
+</tr>
+<tr>
+<td>#2955</td>
+<td>open</td>
+<td>CONTENT — content production (rollup)</td>
+<td>parent rollup for #2941–#2945 (linked as native sub-issues)</td>
+</tr>
+<tr>
+<td>#2914</td>
+<td>closed</td>
+<td>design: content production — project definition, architecture register and BDD build queue</td>
+<td>closed by merged design PR #2927 (<code>ea4b8d2f7b</code>); design baseline for this queue</td>
+</tr>
+<tr>
+<td>#2927</td>
+<td>merged</td>
+<td>design: content production — project definition, architecture register and BDD build queue</td>
+<td>merged design PR closing #2914</td>
+</tr>
+<tr>
+<td>#2941–#2945</td>
+<td>open</td>
+<td>CONTENT work packages WP1–WP5</td>
+<td>live build queue; statuses and <code>blocked-by</code> edges are tracked on the issues</td>
+</tr>
+</tbody>
+</table>
+<h2 id="traceability">Traceability</h2>
+<h3 id="requirements-to-architecture-artefacts-work-packages-and-scenarios">Requirements to architecture artefacts, work packages and scenarios</h3>
+<p>Every frozen requirement R1–R20 maps to its architecture artefact keys or process from <code>docs/plans/inception/CONTENT/02-architecture-design.md</code> § Requirements, its work package, and the draft scenarios that verify it.</p>
+<table>
+<thead>
+<tr>
+<th>Req</th>
+<th>Requirement</th>
+<th>WP</th>
+<th>Architecture artefact(s) / process</th>
+<th>Scenario(s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td>Channel-neutral content spec schema <code>/2</code> extending W1 <code>site.page_spec/1</code>, closed typed blocks, channel/target refs, no raw HTML, <code>/1</code> legacy</td>
+<td>WP1</td>
+<td><code>solution_concept</code> (a_psa), <code>logical_data</code> (<code>do-content-spec</code>), <code>class_diagram</code> (c_hld-model), process <code>content-page-production</code></td>
+<td><code>contentwp1.2</code></td>
+</tr>
+<tr>
+<td>R2</td>
+<td><code>content.content_brief/1</code> names channel, audience, goals, claims/messages, caveats, i18n policy and target binding</td>
+<td>WP1</td>
+<td><code>solution_concept</code>, <code>logical_data</code> (<code>do-content-brief</code>), <code>class_diagram</code>, process <code>content-page-production</code></td>
+<td><code>contentwp1.3</code></td>
+</tr>
+<tr>
+<td>R3</td>
+<td><code>content.evidence_ledger/1</code> records pinned sources, claims, decisions and typed open questions</td>
+<td>WP1</td>
+<td><code>logical_data</code> (<code>do-evidence-ledger</code>), <code>class_diagram</code>, processes <code>content-review-correction</code>, <code>content-page-production</code></td>
+<td><code>contentwp1.4</code></td>
+</tr>
+<tr>
+<td>R4</td>
+<td>Corrections take precedence through <code>supersedes</code> and <code>content.architecture_audit/1</code>; superseded/retracted claim refused</td>
+<td>WP1</td>
+<td><code>logical_data</code> (<code>do-architecture-audit</code>), <code>application_use_case</code> (<code>auc-revise-evidence</code>), process <code>content-review-correction</code></td>
+<td><code>contentwp1.5</code></td>
+</tr>
+<tr>
+<td>R5</td>
+<td>Benchmark records normalise with paired counts via domain McNemar/paired-delta, caveats and comparability; misordered W/L/T refused</td>
+<td>WP1</td>
+<td><code>application_communication</code> (<code>app-content-core</code>), <code>logical_data</code>, <code>sequence_diagram</code> (c_hld-flow)</td>
+<td><code>contentwp1.6</code></td>
+</tr>
+<tr>
+<td>R6</td>
+<td>Pinned leaderboard snapshot records revision, CSV hash, hidden-row policy, visible stats/median and <code>official_rank: false</code>, reference-only caveats</td>
+<td>WP1</td>
+<td><code>logical_data</code> (leaderboard entry), <code>application_use_case</code> (<code>auc-ingest-evidence</code>), <code>application_communication</code></td>
+<td><code>contentwp1.7</code></td>
+</tr>
+<tr>
+<td>R7</td>
+<td><code>content.figure_plan/1</code> records source→render sha256, renderer version, data refs, alt, caption, dimensions; Mermaid→SVG, chart-from-ledger and HTML 2×/full-page renderers pinned and checked</td>
+<td>WP2</td>
+<td><code>logical_data</code> (<code>do-figure-plan</code>), <code>class_diagram</code>, <code>sequence_diagram</code>, process <code>content-page-production</code></td>
+<td><code>contentwp2.1</code>, <code>contentwp2.2</code>, <code>contentwp2.3</code></td>
+</tr>
+<tr>
+<td>R8</td>
+<td>Deterministic checks gate public-safe copy, evidence/caveats, SEO/a11y + i18n policy, figure provenance and public repo/licence links</td>
+<td>WP2</td>
+<td><code>business_capability_map</code> (<code>cap-checks</code>), <code>application_use_case</code> (<code>auc-run-checks</code>), <code>process_application_realization</code>, process <code>content-review-correction</code></td>
+<td><code>contentwp2.4</code>, <code>contentwp2.5</code>, <code>contentwp4.7</code></td>
+</tr>
+<tr>
+<td>R9</td>
+<td>Browser QA (<code>media.qa_page</code> runner) produces <code>content.qa_report/1</code> with viewport, overflow, console/network, asset, anchor, click-through and legibility checks, gates delivery on matching plan sha</td>
+<td>WP3</td>
+<td><code>application_communication</code> (<code>app-browser-qa</code>), <code>logical_data</code> (<code>do-qa-report</code>), <code>application_use_case</code> (<code>auc-record-qa</code>), process <code>content-page-production</code></td>
+<td><code>contentwp3.1</code>, <code>contentwp3.2</code>, <code>contentwp3.3</code></td>
+</tr>
+<tr>
+<td>R10</td>
+<td>Sandboxed workspace build/verify runner runs only repository-admin configured profiles with no write token and no egress default, returns report and changed build outputs</td>
+<td>WP3</td>
+<td><code>application_communication</code> (<code>app-build-verify</code>), <code>process_application_realization</code>, <code>sequence_diagram</code>, process <code>content-page-production</code></td>
+<td><code>contentwp3.4</code>, <code>contentwp3.5</code></td>
+</tr>
+<tr>
+<td>R11</td>
+<td>Git delivery lane claims a branch, commits content and build outputs with bounded non-forcing retry, opens one non-draft PR, never merges, reads status once, supports governed approval/cleanup</td>
+<td>WP4</td>
+<td><code>application_communication</code> (<code>app-git-lane</code>), <code>logical_data</code> (<code>do-delivery-record</code>), <code>process_application_realization</code>, process <code>content-page-production</code></td>
+<td><code>contentwp4.4</code>, <code>contentwp4.5</code>, <code>contentwp4.6</code></td>
+</tr>
+<tr>
+<td>R12</td>
+<td>Fresh-agent roles use a versioned prompt/checklist pack; deterministic checks always block; model critique quotes findings with a bounded loop; separation of duties holds</td>
+<td>WP5</td>
+<td><code>business_capability_map</code> (<code>cap-orchestration</code>), <code>business_use_case</code>, <code>application_use_case</code>, process <code>content-review-correction</code></td>
+<td><code>contentwp5.1</code>, <code>contentwp5.2</code>, <code>contentwp5.3</code></td>
+</tr>
+<tr>
+<td>R13</td>
+<td>Seeded content card type and workflow and workbench UI expose spec, checks, QA and delivery state through actions only</td>
+<td>WP5</td>
+<td><code>business_capability_map</code> (<code>cap-workbench</code>), <code>application_communication</code> (<code>app-workflow</code>), <code>application_use_case</code> (<code>auc-workbench</code>), process <code>content-page-production</code></td>
+<td><code>contentwp5.2</code>, <code>contentwp5.4</code>, <code>contentwp5.5</code></td>
+</tr>
+<tr>
+<td>R14</td>
+<td>Versioned repo-native website adapter emits manifest/body/assets to the renderer repository beside W1's unchanged <code>site.publish_page</code> seam</td>
+<td>WP4</td>
+<td><code>application_communication</code> (<code>app-website-adapter</code>), <code>class_diagram</code>, <code>sequence_diagram</code>, process <code>content-page-production</code></td>
+<td><code>contentwp4.1</code>, <code>contentwp4.2</code>, <code>contentwp4.3</code></td>
+</tr>
+<tr>
+<td>R15</td>
+<td>Blog programme actions, five typed tables, workflows and publish pattern reused unchanged</td>
+<td>WP2</td>
+<td><code>business_capability_map</code>, <code>solution_concept</code>, <code>application_communication</code> (unchanged blog boundary)</td>
+<td><code>contentwp2.7</code>, <code>contentwp2.8</code></td>
+</tr>
+<tr>
+<td>R16</td>
+<td>Newsletter issue spec, preview/QA and approval-gated send compose <code>email.send</code>, <code>email_suppression</code> and M4 consent with no new transport and no auto-send</td>
+<td>WP4</td>
+<td><code>application_communication</code> (<code>app-newsletter-gate</code>), <code>logical_data</code> (<code>do-newsletter-issue</code>), <code>sequence_diagram</code>, process <code>content-newsletter-issue</code></td>
+<td><code>contentwp4.8</code>, <code>contentwp4.9</code></td>
+</tr>
+<tr>
+<td>R17</td>
+<td>Video-input pack hands off brief, script, storyboard, narration/VO, captions, asset manifest and timeline to M5V with no rendering action and adopts open storyboard/produce units</td>
+<td>WP4</td>
+<td><code>application_communication</code> (<code>app-video-handoff</code>), <code>logical_data</code> (<code>do-video-input-pack</code>), <code>application_use_case</code> (<code>auc-video-pack</code>), process <code>content-video-input-pack</code></td>
+<td><code>contentwp4.10</code></td>
+</tr>
+<tr>
+<td>R18</td>
+<td>Stills, audio and decks share the figure/asset plan and checks; deck theme/export stays with #2742</td>
+<td>WP2</td>
+<td><code>business_capability_map</code> (<code>cap-figures</code>), <code>logical_data</code> (<code>do-figure-plan</code>), process <code>content-page-production</code></td>
+<td><code>contentwp2.6</code></td>
+</tr>
+<tr>
+<td>R19</td>
+<td>Proposed <code>CONTENT</code> row registered by the first build unit with pinned counts/coverage and an open unit, channel specifics on existing rows, no umbrella merqi row, open issues adopted not duplicated</td>
+<td>WP1</td>
+<td><code>project_context_diagram</code> (WP1), <code>business_capability_map</code>, <code>benefits_diagram</code>, <code>solution_concept</code></td>
+<td><code>contentwp1.1</code></td>
+</tr>
+<tr>
+<td>R20</td>
+<td>Milestones deliver an M1 deterministic vertical slice, M2 orchestration/depth and M3 optional depth, proven by an end-to-end record</td>
+<td>WP5</td>
+<td><code>project_context_diagram</code> (WP1–WP5), <code>benefits_diagram</code>, <code>sequence_diagram</code>, process <code>content-page-production</code></td>
+<td><code>contentwp5.6</code>, <code>contentwp5.7</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="draft-scenarios-to-work-package-part-requirement-and-verify-target">Draft scenarios to work package, part, requirement and Verify target</h3>
+<p>One row per scenario id in the five work-package bodies (listed without the tag prefix; the tag above each <code>Scenario:</code> in the body is the <code>@verify</code> key).</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>WP</th>
+<th>Part</th>
+<th>Requirement(s)</th>
+<th>Verify target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contentwp1.1</code></td>
+<td>WP1</td>
+<td>P1</td>
+<td>R19</td>
+<td><code>crates/store/tests/seed_programme.rs::content_project_registered</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp1.2</code></td>
+<td>WP1</td>
+<td>P2</td>
+<td>R1</td>
+<td><code>crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp1.3</code></td>
+<td>WP1</td>
+<td>P2</td>
+<td>R2</td>
+<td><code>crates/actions/tests/content_spec.rs::content_brief_document</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp1.4</code></td>
+<td>WP1</td>
+<td>P3</td>
+<td>R3</td>
+<td><code>crates/actions/tests/content_evidence.rs::ledger_ingest_pinned_and_absent</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp1.5</code></td>
+<td>WP1</td>
+<td>P3</td>
+<td>R4</td>
+<td><code>crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp1.6</code></td>
+<td>WP1</td>
+<td>P4</td>
+<td>R5</td>
+<td><code>crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp1.7</code></td>
+<td>WP1</td>
+<td>P4</td>
+<td>R6</td>
+<td><code>crates/actions/tests/content_benchmarks.rs::leaderboard_snapshot_official_rank_false</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp2.1</code></td>
+<td>WP2</td>
+<td>P1</td>
+<td>R7</td>
+<td><code>crates/actions/tests/media_content_render.rs::mermaid_and_html_render_extensions</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp2.2</code></td>
+<td>WP2</td>
+<td>P2</td>
+<td>R7</td>
+<td><code>crates/actions/tests/content_figures.rs::chart_from_ledger_records_plan</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp2.3</code></td>
+<td>WP2</td>
+<td>P2</td>
+<td>R7</td>
+<td><code>crates/actions/tests/content_figures.rs::provenance_freshness_svg_safety</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp2.4</code></td>
+<td>WP2</td>
+<td>P3</td>
+<td>R8</td>
+<td><code>crates/actions/tests/content_checks.rs::copy_evidence_seo_link</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp2.5</code></td>
+<td>WP2</td>
+<td>P3</td>
+<td>R8</td>
+<td><code>crates/actions/tests/content_checks.rs::clean_content_passes_with_checklist_version</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp2.6</code></td>
+<td>WP2</td>
+<td>P4</td>
+<td>R18</td>
+<td><code>crates/actions/tests/content_multimedia_assets.rs::shared_asset_plan_and_checks</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp2.7</code></td>
+<td>WP2</td>
+<td>P4</td>
+<td>R15</td>
+<td><code>crates/actions/tests/blog_publish.rs::one_pr_no_merge</code> (exists)</td>
+</tr>
+<tr>
+<td><code>contentwp2.8</code></td>
+<td>WP2</td>
+<td>P4</td>
+<td>R15</td>
+<td><code>crates/actions/tests/blog_review.rs::b06_3_failed_review_is_counted_as_rework</code> (exists)</td>
+</tr>
+<tr>
+<td><code>contentwp3.1</code></td>
+<td>WP3</td>
+<td>P1</td>
+<td>R9</td>
+<td><code>crates/actions/tests/content_qa.rs::qa_page_runner_viewport_matrix</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp3.2</code></td>
+<td>WP3</td>
+<td>P2</td>
+<td>R9</td>
+<td><code>crates/actions/tests/content_qa.rs::qa_report_and_gate</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp3.3</code></td>
+<td>WP3</td>
+<td>P2</td>
+<td>R9</td>
+<td><code>crates/actions/tests/content_qa.rs::qa_plan_sha_gate</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp3.4</code></td>
+<td>WP3</td>
+<td>P3</td>
+<td>R10</td>
+<td><code>crates/actions/tests/content_build_verify.rs::sandbox_profile_only</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp3.5</code></td>
+<td>WP3</td>
+<td>P3</td>
+<td>R10</td>
+<td><code>crates/actions/tests/content_build_verify.rs::report_and_changed_outputs</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp4.1</code></td>
+<td>WP4</td>
+<td>P1</td>
+<td>R14</td>
+<td><code>crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp4.2</code></td>
+<td>WP4</td>
+<td>P1</td>
+<td>R14</td>
+<td><code>crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</code> (exists)</td>
+</tr>
+<tr>
+<td><code>contentwp4.3</code></td>
+<td>WP4</td>
+<td>P1</td>
+<td>R14</td>
+<td><code>crates/actions/tests/content_website_adapter.rs::contract_fixture_pinned_commit</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp4.4</code></td>
+<td>WP4</td>
+<td>P2</td>
+<td>R11</td>
+<td><code>crates/actions/tests/content_delivery.rs::commit_adopts_plan_bounded_retry</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp4.5</code></td>
+<td>WP4</td>
+<td>P2</td>
+<td>R11</td>
+<td><code>crates/actions/tests/content_delivery.rs::build_verify_one_pr_no_merge</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp4.6</code></td>
+<td>WP4</td>
+<td>P2</td>
+<td>R11</td>
+<td><code>crates/actions/tests/content_delivery.rs::status_approval_merge_cleanup</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp4.7</code></td>
+<td>WP4</td>
+<td>P2</td>
+<td>R8</td>
+<td><code>crates/actions/tests/content_public_links.rs::public_non_fork_allowlisted</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp4.8</code></td>
+<td>WP4</td>
+<td>P3</td>
+<td>R16</td>
+<td><code>crates/actions/tests/content_newsletter.rs::issue_preview_and_qa</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp4.9</code></td>
+<td>WP4</td>
+<td>P3</td>
+<td>R16</td>
+<td><code>crates/actions/tests/content_newsletter.rs::approval_gated_send_no_transport</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp4.10</code></td>
+<td>WP4</td>
+<td>P4</td>
+<td>R17</td>
+<td><code>crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp5.1</code></td>
+<td>WP5</td>
+<td>P1</td>
+<td>R12</td>
+<td><code>crates/actions/tests/content_roles.rs::prompt_pack_and_fresh_roles</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp5.2</code></td>
+<td>WP5</td>
+<td>P2</td>
+<td>R12, R13</td>
+<td><code>crates/actions/tests/content_workflow.rs::card_type_and_workflow_seeded</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp5.3</code></td>
+<td>WP5</td>
+<td>P2</td>
+<td>R12</td>
+<td><code>crates/actions/tests/content_workflow.rs::bounded_loop_deterministic_block</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp5.4</code></td>
+<td>WP5</td>
+<td>P3</td>
+<td>R13</td>
+<td><code>crates/actions/tests/content_workbench.rs::page_list_and_get_actions</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp5.5</code></td>
+<td>WP5</td>
+<td>P3</td>
+<td>R13</td>
+<td><code>apps/web/e2e/content-workbench.spec.ts::renders_status_from_actions</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp5.6</code></td>
+<td>WP5</td>
+<td>P4</td>
+<td>R20</td>
+<td><code>crates/actions/tests/content_e2e.rs::deterministic_vertical_slice</code> (to create)</td>
+</tr>
+<tr>
+<td><code>contentwp5.7</code></td>
+<td>WP5</td>
+<td>P4</td>
+<td>R20</td>
+<td><code>crates/actions/tests/content_e2e.rs::orchestration_slice_proof</code> (to create)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sequencing-and-registration">Sequencing and registration</h2>
+<ul>
+<li><strong>Creation gate.</strong> Passed: design PR #2927 merged at <code>ea4b8d2f7b</code> closing #2914, and the five work-package issues #2941–#2945 were created with bodies re-pinned to that merge sha. The design documents (plan, inception brief/analysis/architecture design, this map, the model-backed register <code>docs/architecture/content/manifest.json</code> and the five draft bodies) resolve on <code>main</code>; the live issue bodies are authoritative for status and dependencies.</li>
+<li><strong>WP1 registration checklist.</strong> WP1 carries the proposed <code>CONTENT</code> row registration: add the row to <code>seed/programme.json</code> (project count 71 → 72) and <code>seed/programme-definition.json</code>; update the four pinned count test files (<code>crates/actions/tests/programme_refresh.rs</code>, <code>crates/store/src/seed_programme.rs</code>, <code>crates/store/tests/seed_programme.rs</code>, <code>crates/store/tests/seed_runnability.rs</code>); add the planned <code>CONTENT</code> entry to <code>scripts/build-coverage.py</code> and regenerate the coverage and issues data; add the plan index row (<code>docs/plans/00-INDEX.md</code>) and inception README entry (<code>docs/plans/inception/README.md</code>); create the <code>CONTENT</code> label; and satisfy the open-unit rule in <code>docs/design/scripts/check-coverage.cjs</code> ("a non-built project has no open unit") by having the first build unit issue open in the same lane or before the registration lands (<code>python3 scripts/build-coverage.py --check</code> and <code>node docs/design/scripts/check-coverage.cjs</code>).</li>
+<li><strong>Rollup linkage.</strong> The live CONTENT rollup is #2955; #2941–#2945 are linked as its native sub-issues (read back through GraphQL). #1290 is at its 100-sub-issue limit and is not the parent; #2415 is the tranche-15 rollup scoped to the w2v coverage units.</li>
+<li><strong>Registration order.</strong> #2941 (WP1) and #2942 (WP3) were created first as the dependency-free units; WP1 registers the CONTENT row. Live <code>blocked-by</code> edges are: WP2 #2943 blocked by #2941; WP4 #2944 blocked by #2941, #2943, #2942; WP5 #2945 blocked by #2941, #2943, #2942, #2944.</li>
+<li><strong>One issue per WP.</strong> No parallel issue is opened for the same WP; a defect found mid-flight is another commit on the WP's branch, and the whole WP closes in one PR.</li>
+<li><strong>Shared registry files.</strong> <code>docs/design/data/actions.json</code>, <code>served-spec.lock.json</code> and the registry/parity tests are edited by every WP that adds an action or changes an input schema; they are sequenced through the WP order (WP1, WP3, WP2, WP4, WP5 by creation and merge order) rather than split across parallel issues for the same files.</li>
+</ul>
+<h2 id="draft-bodies">Draft bodies</h2>
+<p>The five work-package bodies are live on GitHub as #2941–#2945; the committed draft bodies pass the offline contract preview (<code>python3 -I scripts/ci/board.py --contract-body &lt;file&gt;</code> → <code>the issue content contract is complete</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Draft body</th>
+<th>Work package</th>
+<th>Live issue</th>
+<th>Contract preview</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>issues/wp1-content-contract-evidence.md</code></td>
+<td>WP1</td>
+<td>#2941</td>
+<td><code>the issue content contract is complete</code></td>
+</tr>
+<tr>
+<td><code>issues/wp2-figures-checks.md</code></td>
+<td>WP2</td>
+<td>#2943</td>
+<td><code>the issue content contract is complete</code></td>
+</tr>
+<tr>
+<td><code>issues/wp3-qa-build-verify.md</code></td>
+<td>WP3</td>
+<td>#2942</td>
+<td><code>the issue content contract is complete</code></td>
+</tr>
+<tr>
+<td><code>issues/wp4-delivery-adapters-governance.md</code></td>
+<td>WP4</td>
+<td>#2944</td>
+<td><code>the issue content contract is complete</code></td>
+</tr>
+<tr>
+<td><code>issues/wp5-orchestration-ui-proof.md</code></td>
+<td>WP5</td>
+<td>#2945</td>
+<td><code>the issue content contract is complete</code></td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/content-production/issue-map.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Definition of ready — T4 Kanban coach (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T4-definition-of-ready.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="definition-of-ready--t4-kanban-coach-retrospective-2026-11-28">Definition of ready — T4 Kanban coach (retrospective, 2026-11-28)</h1>
+<h2 id="independent">Independent</h2>
+<p>The slice's dependencies are T3, P0; no other unit's files are touched. The 2026-11-28 rework changes only T4's content pack, <code>acceptance/programme/T4.toml</code> and T4's record rows on the #854 lane.</p>
+<h2 id="negotiable">Negotiable</h2>
+<p>The outcome is fixed by the gate in <code>acceptance/programme/T4.toml</code> and <code>docs/SPEC_V2.md#12</code>; the pack's prose and the sequence of record acts were settled at delivery and are recorded rather than renegotiated here.</p>
+<h2 id="valuable">Valuable</h2>
+<p>The rework removes the 13 live v4 packages that name T4 Kanban coach: std-delivery-acceptance-criteria-t4, std-delivery-definition-of-done-t4, std-delivery-definition-of-ready-t4, std-delivery-user-stories-t4, std-pmp-project-registers-t4, std-togaf-architecture-artifact-instance-01a2028c-33a0-76d6-acd6-57365a79dd10, std-togaf-architecture-artifact-instance-01a2028c-6415-7dbb-bb08-ef2baa58aaa4, std-togaf-architecture-artifact-instance-01a2028c-94d6-7e50-9d94-9e94feda14aa, std-togaf-architecture-artifact-instance-01a2028c-c575-749c-a0c8-82c44effa477, std-togaf-architecture-artifact-instance-01a2028c-f584-75ea-90cd-b929dd945aa4, std-togaf-architecture-artifact-instance-01a2028d-27ab-7464-918c-e0e07c1a43dc, std-togaf-architecture-artifact-instance-01a2028d-57ed-7267-ab06-1a3585f3acd8, std-togaf-architecture-artifact-t4. It makes the slice's claim auditable: every clause in the gate is carried by a named gate check, and the close or active state is decided by the instrument rather than by a status field.</p>
+<h2 id="estimable">Estimable</h2>
+<p>The baseline is <code>main@e9628d61a</code>; the acceptance instrument is <code>acceptance/programme/T4.toml</code>; the work is the 13 packages the live audit derives. The WSJF inputs are business value 10, time criticality 8, risk reduction 9, job size 13, recorded in the tranche-4 refinement cadence.</p>
+<h2 id="small">Small</h2>
+<p>One project, one content pack, one slice of the #854 lane. The other tranche-4 members, the two code findings and the tranche review remain outside this slice.</p>
+<h2 id="testable">Testable</h2>
+<p>Every criterion in the acceptance-criteria document carries a verify: the 18 checks of <code>verify-project.py --project T4</code>, the content checker, and the live snapshot. None is a prose assertion.</p>
+<h2 id="dependencies">Dependencies</h2>
+<p>T4 depends on T3 for the failed-run provenance that supplies the interruption signature, and on P0 for the board card, the process spine, the action registry and the approval primitive. It hands systemic classes to T5. Governance dependencies are the approved scope baseline 01a2028d-e17b-793d-9ea2-fe4f7f8e2b72, the tranche-4 authorisation 01a22231-474d-7ce9-bc57-8bb7c99c2dbb and the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/delivery/T4-definition-of-ready.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

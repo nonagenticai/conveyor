@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture and programme-management procedures — drafts · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/procedures/architecture-and-pm-procedures.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-and-programme-management-procedures--drafts">Architecture and programme-management procedures — drafts</h1>
+<p>Eight procedure drafts for the architecture and programme/project-management capabilities (<code>C-01</code>, <code>C-02</code>, <code>C-04</code>, <code>C-15</code>) defined in <a href="../architecture/capability-model.html"><code>../architecture/capability-model.md</code></a> §2. Each is an ordinary procedure: an ordered step list, gates, declared outputs and failure branches, with a Gherkin acceptance. None is published by this document.</p>
+<h2 id="1-purpose-and-boundary">1. Purpose and boundary</h2>
+<p><strong>These are drafts, not procedure rows.</strong> Every procedure here is authored into the tenant through the governed route of <code>docs/SPEC_V2.md</code> §5.6–§5.7: the T16 conversion (<code>procedures.ingest_sop|ingest_process|ingest_rdf|convert_source</code>) or the T17 authoring route (<code>authoring.intake|draft|review|publish</code>). The route ends at a human review gate and a <code>procedures.publish</code> release; <strong>nothing in this document publishes itself, and no row is written by this lane</strong>.</p>
+<p><strong>Each is an ordinary procedure.</strong> It has numbered steps, an action or a gate per step, declared outputs, failure branches and evidence. It runs on the <code>procedure</code> executor through the one run path (<code>docs/SPEC_V2.md</code> §4.5, §5.6; <code>seed/processes/README.md</code>). It is not a hard-coded wizard and not a second engine.</p>
+<p><strong>Action names are real.</strong> Every action named below resolves in <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/actions.json"><code>../../design/data/actions.json</code></a> (1002 actions, version 1), except a step explicitly marked <strong><code>to create</code></strong> where the registry serves no action. A step marked <code>to create</code> is a design target, not a callable claim. Tables are named only where <code>docs/SPEC_V2.md</code> §10.3 or §11.8 names them; this document adds none.</p>
+<p><strong>BDD and DoD.</strong> The Gherkin block in each procedure is its acceptance. Every scenario carries a unique <code>@verify</code> id; the Definition of Done is derived per scenario, never authored (<code>docs/SPEC_V2.md</code> §5.8). Every <code>Verify:</code> line below is <code>to create</code> because no procedure test exists yet; the first delivery unit per procedure lands it. The <code>tests/&lt;id&gt;.rs::</code> path is the exact path the unit creates.</p>
+<h2 id="2-procedure-catalogue">2. Procedure catalogue</h2>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>Procedure</th>
+<th>Capability</th>
+<th>Trigger</th>
+<th>Owner seat</th>
+<th>Steps</th>
+<th>Gates</th>
+<th>Outputs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PR-ARCH-01</strong></td>
+<td>Capability modelling</td>
+<td>C-02</td>
+<td>a capability is proposed, challenged, or a tranche needs it defined</td>
+<td>programme architect (R-H04)</td>
+<td>8</td>
+<td>model validation; artefact approval by a distinct approver</td>
+<td>capability rows, model revision, typed artefact, approval</td>
+</tr>
+<tr>
+<td><strong>PR-ARCH-02</strong></td>
+<td>Resource-gap analysis</td>
+<td>C-02</td>
+<td>a capability has no resource, a service is ABSENT, or a project cannot build</td>
+<td>programme architect (R-H04)</td>
+<td>7</td>
+<td>Board decision on severity; artefact approval</td>
+<td>gap matrix, severity rows, escalation</td>
+</tr>
+<tr>
+<td><strong>PR-ARCH-03</strong></td>
+<td>Current-state architecture</td>
+<td>C-02</td>
+<td>a baseline or review needs the measured as-is</td>
+<td>programme architect (R-H04)</td>
+<td>6</td>
+<td>artefact approval; baseline acceptance</td>
+<td>as-is artefact + entries, published document</td>
+</tr>
+<tr>
+<td><strong>PR-ARCH-04</strong></td>
+<td>Future-state and gap closure</td>
+<td>C-02</td>
+<td>a tranche needs the target and its gap closure</td>
+<td>programme architect (R-H04)</td>
+<td>7</td>
+<td>contract approval; Board decision; artefact approval</td>
+<td>target artefact, gap-closure matrix, contract</td>
+</tr>
+<tr>
+<td><strong>PR-ARCH-05</strong></td>
+<td>State per tranche/project</td>
+<td>C-01</td>
+<td>a tranche review is due, or a project state is challenged</td>
+<td>programme manager (R-H03)</td>
+<td>7</td>
+<td>sponsoring-group decision (continue/pause/stop)</td>
+<td>state table, review record, minutes</td>
+</tr>
+<tr>
+<td><strong>PR-ARCH-06</strong></td>
+<td>Plateau planning</td>
+<td>C-01, C-02</td>
+<td>a tranche boundary or programme grouping is due</td>
+<td>programme manager + programme architect (R-H03/R-H04)</td>
+<td>7</td>
+<td>Board ratification; programme baseline approval</td>
+<td>plateau artefact, roadmap, programme baseline</td>
+</tr>
+<tr>
+<td><strong>PR-ARCH-07</strong></td>
+<td>Service catalogue and service BDD</td>
+<td>C-02, C-04</td>
+<td>a capability has no service contract, or a service needs a BDD</td>
+<td>programme architect (R-H04)</td>
+<td>7</td>
+<td>Definition of Ready; contract approval; artefact approval</td>
+<td>catalogue artefact, service spec, delivery card, contract</td>
+</tr>
+<tr>
+<td><strong>PR-ARCH-08</strong></td>
+<td>Studio publication and verification</td>
+<td>C-02, C-15</td>
+<td>an approved artefact or procedure must be published and served</td>
+<td>programme architect (R-H04)</td>
+<td>7</td>
+<td>publication approval; live read-back by a fresh verifier</td>
+<td>published documents, publish status, proof id</td>
+</tr>
+</tbody>
+</table>
+<p>Total: 8 procedures, 56 steps, 31 scenarios.</p>
+<p><strong>Separation of duties applies to every procedure.</strong> The seat that drafts is never the seat that approves; <code>architecture.artifacts_approve</code>, <code>architecture.contracts_approve</code>, <code>approvals.decide</code> and every meeting decision resolve the accountable seat through <code>authority.resolve</code> / <code>raci.list</code>, and an author-as-approver attempt is refused. The Board is a <code>governance_body</code> row, not a seat (<code>docs/SPEC_V2.md</code> §8.1).</p>
+<hr />
+<h2 id="3-the-procedures">3. The procedures</h2>
+<h3 id="pr-arch-01--capability-modelling">PR-ARCH-01 — Capability modelling</h3>
+<p><strong>Trigger.</strong> A capability is proposed, challenged at a tranche review, or a new tranche needs its capabilities defined.</p>
+<p><strong>Inputs.</strong> The capability register; the current model and its revision; the resource catalogue (<code>../architecture/capability-model.md</code> §2–§4); the tenant's <code>adm_profile</code>.</p>
+<p><strong>Steps.</strong></p>
+<ol type="1">
+<li>Create the modelling card and name the capability and scope — <code>cards.create</code>.</li>
+<li>Read the capability register, the current model and its completeness — <code>business_capabilities.list</code>, <code>models.get</code>, <code>models.completeness</code>.</li>
+<li>Draft or update the business capability row — <code>business_capabilities.create</code> / <code>business_capabilities.update</code>.</li>
+<li>Draft the model elements and relationships (capability, resource, <code>realization</code> / <code>serving</code> / <code>assignment</code> / <code>access</code>) — <code>model_elements.create</code>, <code>model_relationships.create</code>.</li>
+<li>Validate the model against the tenant profile — <code>architecture.profile_get</code>, <code>models.validate</code>.</li>
+<li>Render and publish the model revision — <code>models.render</code>, <code>models.publish</code>.</li>
+<li>Create the typed architecture artefact and link it to its sources — <code>architecture.artifacts_create</code>, <code>architecture.artifacts_link</code>.</li>
+<li>Approve the artefact by a distinct approver — <code>architecture.artifacts_approve</code>.</li>
+</ol>
+<p><strong>Gates and approvals.</strong> Step 5 is a fail-closed validation. Step 8 is the approval gate: a distinct holder (the Architecture Board, or a seat delegated <code>approve</code>) approves; the author cannot. The Board decision, where the artefact is principle-level, is <code>architecture.board_decide</code>.</p>
+<p><strong>Outputs and evidence.</strong> One capability row per capability, a published model revision, one typed <code>architecture_artifact</code> with entries and links, one approval row, one event.</p>
+<p><strong>Knowledge packs.</strong> <code>to pin</code> via <code>capabilities.bind_knowledge</code>; read via <code>knowledge.query</code> / <code>retrieval.query</code>. Sources: <code>docs/SPEC_V2.md</code> §8.1; <code>docs/plans/architecture/capability-model.md</code>.</p>
+<p><strong>Failure branches.</strong></p>
+<ul>
+<li>A profile-illegal element or relationship: <code>models.validate</code> fails; no artefact is written; return to step 4.</li>
+<li>The approver is the author: <code>architecture.artifacts_approve</code> refuses; escalate to the Board.</li>
+<li>A resource is not in the resource catalogue: step 4 refuses; the resource is proposed as a recorded change, never invented.</li>
+</ul>
+<pre class="gherkin"><code>Feature: PR-ARCH-01 capability modelling
+  # source: docs/plans/architecture/capability-model.md §2–§6; docs/SPEC_V2.md §8.1
+
+  @verify=proc-PR-ARCH-01-1
+  Scenario: the request and the baseline are loaded
+    Given an authorised seat opens a modelling card and the capability register exists
+    When the card is created and the register and current model are read
+    Then one card row exists and the read names the capability and its current model revision
+
+  @verify=proc-PR-ARCH-01-2
+  Scenario: the capability and its resources are drafted as typed rows
+    Given the capability has one outcome and one accountable seat
+    When the business capability, model elements and relationships are written
+    Then every element is a typed row and no resource outside the resource catalogue is named
+
+  @verify=proc-PR-ARCH-01-3
+  Scenario: the model validates and a revision is published
+    Given the drafted model names only profile kinds
+    When validation runs and the revision is rendered and published
+    Then validation returns no profile error and exactly one model revision is published
+
+  @verify=proc-PR-ARCH-01-4
+  Scenario: a distinct approver approves the artefact
+    Given the author is not the approver
+    When the capability artefact is created, linked and approved
+    Then one approved artefact row exists and its approval names a different holder</code></pre>
+<p><code>Verify: to create at tests/pr-arch-01.rs::request_and_baseline</code>, <code>...::capability_and_resources</code>, <code>...::validate_and_publish</code>, <code>...::distinct_approver</code>.</p>
+<hr />
+<h3 id="pr-arch-02--resource-gap-analysis">PR-ARCH-02 — Resource-gap analysis</h3>
+<p><strong>Trigger.</strong> A capability has no resource, a service is <code>ABSENT</code>, or a project cannot build against the modelled service.</p>
+<p><strong>Inputs.</strong> The capability model; the service catalogue; the project register; the served-action census; the tool and procedure catalogues.</p>
+<p><strong>Steps.</strong></p>
+<ol type="1">
+<li>Open the gap-analysis card and name the capability and tranche — <code>cards.create</code>.</li>
+<li>Read the capability model, the service map and the register — <code>business_capabilities.list</code>, <code>capabilities.get</code>, <code>architecture.repository_search</code>, <code>projects.get</code>.</li>
+<li>Measure each resource the capability needs against the served registry — <code>tools.list</code>, <code>procedures.list</code>, <code>models.gaps</code>, <code>authority.resolve</code>.</li>
+<li>Write each gap with its severity (P1 blocks; P2 misstates) into a typed gap matrix — <code>architecture.artifacts_create</code>, <code>architecture.artifacts_entries</code>.</li>
+<li>Link each gap to its delivering project, or mark <strong>none named</strong> — <code>architecture.artifacts_link</code>, <code>projects.get</code>.</li>
+<li>Put the gap matrix to the Architecture Board — <code>architecture.board_open</code>, <code>architecture.board_decide</code>.</li>
+<li>Approve and freeze the analysed matrix — <code>architecture.artifacts_approve</code>.</li>
+</ol>
+<p><strong>Gates and approvals.</strong> The Board decides severity and priority at step 6; a distinct approver freezes the matrix at step 7. The analyst seat prepares; it does not decide.</p>
+<p><strong>Outputs and evidence.</strong> One gap-matrix artefact, one entry row per gap, one escalation per gap with no named project, the Board decision, the approval.</p>
+<p><strong>Knowledge packs.</strong> <code>to pin</code> via <code>capabilities.bind_knowledge</code>; read via <code>knowledge.query</code> / <code>retrieval.query</code>. Sources: <code>docs/plans/architecture/resource-gap-analysis.md</code>; <code>docs/plans/architecture/service-catalogue.md</code>.</p>
+<p><strong>Failure branches.</strong></p>
+<ul>
+<li>A resource is <code>ABSENT</code> from the registry: record <code>ABSENT</code>; no callable claim; the service BDD's Verify is <code>to create</code>.</li>
+<li>A gap has no delivering project: record <strong>none named</strong> and escalate via <code>positions.escalate_for</code>; never invent a project.</li>
+<li>The Board defers: the matrix stays draft and the reason is recorded with <code>meetings.position</code>.</li>
+</ul>
+<pre class="gherkin"><code>Feature: PR-ARCH-02 resource-gap analysis
+  # source: docs/plans/architecture/resource-gap-analysis.md §1–§3
+
+  @verify=proc-PR-ARCH-02-1
+  Scenario: the capability and its register rows are loaded
+    Given an authorised seat opens a gap-analysis card for a capability
+    When the capability, service map and register are read
+    Then the read names every delivering project and every resource the capability cites
+
+  @verify=proc-PR-ARCH-02-2
+  Scenario: each gap is measured and classified
+    Given the served registry is readable
+    When every needed resource is compared with the registry and the gap matrix is written
+    Then each gap carries a severity and evidence, and no unserved resource is described as callable
+
+  @verify=proc-PR-ARCH-02-3
+  Scenario: each gap maps to a project or is escalated
+    Given the gap matrix exists
+    When each gap is linked to a delivering project or marked none named
+    Then every row has a project reference or an escalation, and no project is invented
+
+  @verify=proc-PR-ARCH-02-4
+  Scenario: the Board decides and a distinct approver freezes the matrix
+    Given the matrix is complete and the author is not the approver
+    When the Board decides and the artefact is approved
+    Then one decision row and one approval row exist naming different holders</code></pre>
+<p><code>Verify: to create at tests/pr-arch-02.rs::capability_and_register</code>, <code>...::gaps_measured_and_classified</code>, <code>...::gap_maps_or_escalates</code>, <code>...::board_decides_and_approves</code>.</p>
+<hr />
+<h3 id="pr-arch-03--current-state-architecture">PR-ARCH-03 — Current-state architecture</h3>
+<p><strong>Trigger.</strong> A baseline, a tranche review or a future-state design needs the measured as-is.</p>
+<p><strong>Inputs.</strong> The coverage record (<code>docs/design/data/coverage.json</code>); the served-action census (<code>docs/design/data/actions.json</code>); the organisation and programme seeds; the architecture repository.</p>
+<p><strong>Steps.</strong></p>
+<ol type="1">
+<li>Open the as-is baseline card and set the four domains (business, application, data, technology) — <code>cards.create</code>.</li>
+<li>Collect the measured evidence — the coverage census, the action census and the project rows — <strong><code>to create</code></strong> (a coverage-census read action; no <code>coverage.*</code> family exists), plus <code>projects.get</code>, <code>architecture.repository_search</code>.</li>
+<li>Model each domain's elements and relationships in the repository — <code>models.create</code>, <code>model_elements.create</code>, <code>model_relationships.create</code>.</li>
+<li>Write the as-is elements and the as-is gaps as artefact entries — <code>architecture.artifacts_create</code>, <code>architecture.artifacts_entries</code>.</li>
+<li>Validate the artefact and record the baseline — <code>architecture.profile_get</code>, <code>models.validate</code>.</li>
+<li>Approve the baseline and publish its bytes — <code>architecture.artifacts_approve</code>, <code>documents.request_publish</code>, <code>documents.publish</code>.</li>
+</ol>
+<p><strong>Gates and approvals.</strong> Step 5 validates; step 6 approves and publishes. The approver is distinct from the author. A baseline that cannot cite a measured source is labelled <code>to measure</code>, never narrated upward.</p>
+<p><strong>Outputs and evidence.</strong> One as-is artefact with entries, one published document, the approval, the validation result.</p>
+<p><strong>Knowledge packs.</strong> <code>to pin</code> via <code>capabilities.bind_knowledge</code>; read via <code>knowledge.query</code> / <code>retrieval.query</code>. Sources: <code>docs/plans/architecture/current-state.md</code>; <code>docs/SPEC_V2.md</code> §0.2, §0.7.</p>
+<p><strong>Failure branches.</strong></p>
+<ul>
+<li>The coverage record is absent or stale: the step names <code>to create</code>; the claim is <code>to measure</code>.</li>
+<li>An element has no served action family: it is recorded as a gap, not as a service.</li>
+<li>The published hash does not match the rendered artefact: the proof is not recorded and the card stays open.</li>
+</ul>
+<pre class="gherkin"><code>Feature: PR-ARCH-03 current-state architecture
+  # source: docs/plans/architecture/current-state.md §1–§6
+
+  @verify=proc-PR-ARCH-03-1
+  Scenario: the scope and the measured evidence are read
+    Given an authorised seat opens an as-is card for four domains
+    When the card is created and the coverage and project rows are read
+    Then the scope names the four domains and every claim cites a measured or path source
+
+  @verify=proc-PR-ARCH-03-2
+  Scenario: the as-is domains and gaps are written as typed entries
+    Given the measured evidence is available
+    When the domain elements are modelled and the gaps are written as artefact entries
+    Then every element and gap is a typed row and no status is narrated above the measured status
+
+  @verify=proc-PR-ARCH-03-3
+  Scenario: the baseline validates, is approved and is published
+    Given the artefact names only profile kinds and the author is not the approver
+    When validation runs, the artefact is approved and its bytes are published
+    Then validation is clean, one approval exists and the published hash matches the artefact</code></pre>
+<p><code>Verify: to create at tests/pr-arch-03.rs::scope_and_evidence</code>, <code>...::domains_and_gaps</code>, <code>...::validate_approve_publish</code>.</p>
+<hr />
+<h3 id="pr-arch-04--future-state-and-gap-closure">PR-ARCH-04 — Future-state and gap closure</h3>
+<p><strong>Trigger.</strong> A tranche needs its target architecture and the closure of the as-is gaps.</p>
+<p><strong>Inputs.</strong> The as-is baseline (<code>current-state.md</code>); the capability model; the resource-gap matrix; the project register; the tenant <code>adm_profile</code>.</p>
+<p><strong>Steps.</strong></p>
+<ol type="1">
+<li>Open the future-state card and load the as-is gaps — <code>cards.create</code>, <code>architecture.artifacts_list</code>.</li>
+<li>Draft the target elements and their relations per domain — <code>model_elements.create</code>, <code>model_relationships.create</code>.</li>
+<li>Map every as-is gap to a target element and a delivering project — <code>architecture.artifacts_link</code>, <code>projects.get</code>.</li>
+<li>Write the gap-closure matrix (gap, target, project, tranche, evidence) — <code>architecture.artifacts_create</code>, <code>architecture.artifacts_entries</code>.</li>
+<li>Run the layering and completeness checks — <code>models.completeness</code>, <code>models.gaps</code>.</li>
+<li>Request the architecture contract and put it to the Board — <code>architecture.contracts_request</code>, <code>architecture.board_decide</code>.</li>
+<li>Approve the target artefact — <code>architecture.artifacts_approve</code>.</li>
+</ol>
+<p><strong>Gates and approvals.</strong> Step 5 is fail-closed on an orphan layer. Step 6 is the Board contract decision; <code>architecture.contracts_approve</code> is signed by a distinct holder. Step 7 is the artefact approval.</p>
+<p><strong>Outputs and evidence.</strong> The target artefact, the gap-closure matrix, the contract request and approval, the artefact links.</p>
+<p><strong>Knowledge packs.</strong> <code>to pin</code> via <code>capabilities.bind_knowledge</code>; read via <code>knowledge.query</code> / <code>retrieval.query</code>. Sources: <code>docs/plans/architecture/future-state.md</code>; <code>docs/plans/architecture/resource-gap-analysis.md</code>.</p>
+<p><strong>Failure branches.</strong></p>
+<ul>
+<li>A gap has no delivering project: record <strong>none named</strong> and escalate; do not invent a project.</li>
+<li>A target element closes no gap and continues no as-is element: it is out of scope and is refused.</li>
+<li>The contract is not approved: the artefact stays draft and the Board's reason is recorded.</li>
+</ul>
+<pre class="gherkin"><code>Feature: PR-ARCH-04 future state and gap closure
+  # source: docs/plans/architecture/future-state.md §1–§7
+
+  @verify=proc-PR-ARCH-04-1
+  Scenario: the as-is gaps and target scope are loaded
+    Given an authorised seat opens a future-state card
+    When the as-is artefacts and gaps are read
+    Then the target scope names only elements that close a gap or continue an as-is element
+
+  @verify=proc-PR-ARCH-04-2
+  Scenario: every target element and gap mapping is written
+    Given the target scope is agreed
+    When target elements and the gap-to-project links are written
+    Then each gap has a target and a project, or an explicit none-named escalation
+
+  @verify=proc-PR-ARCH-04-3
+  Scenario: the layering check and the contract decision run
+    Given the gap-closure matrix exists
+    When the layering check runs and the contract is requested and decided
+    Then no layer is orphaned and one contract decision is recorded
+
+  @verify=proc-PR-ARCH-04-4
+  Scenario: a distinct approver approves the target artefact
+    Given the contract is approved and the author is not the approver
+    When the target artefact is approved
+    Then one approved artefact row exists naming a different holder</code></pre>
+<p><code>Verify: to create at tests/pr-arch-04.rs::load_gaps_and_target</code>, <code>...::write_target_and_links</code>, <code>...::layering_and_contract</code>, <code>...::distinct_approver</code>.</p>
+<hr />
+<h3 id="pr-arch-05--state-per-trancheproject">PR-ARCH-05 — State per tranche/project</h3>
+<p><strong>Trigger.</strong> A tranche review is due, or a project's declared state is challenged.</p>
+<p><strong>Inputs.</strong> <code>seed/programme.json</code> (declared tranche and project set); <code>seed/programme-definition.json</code> (tranche exit text); <code>docs/design/data/coverage.json</code> (measured status); the proof ledger.</p>
+<p><strong>Steps.</strong></p>
+<ol type="1">
+<li>Open the tranche-state review card — <code>cards.create</code>.</li>
+<li>Read the declared project set and the tranche exit text — <code>tranches.list</code>, <code>projects.get</code>, <code>programmes.get</code>.</li>
+<li>Read each project's measured status from the coverage record — <strong><code>to create</code></strong> (a coverage read action), plus <code>projects.get</code>, <code>proofs.list</code>.</li>
+<li>Compute the entry/exit state and the declared/computed tranche difference — <strong><code>to create</code></strong> (a coverage-diff action).</li>
+<li>Write the per-project state table as an artefact — <code>architecture.artifacts_create</code>, <code>architecture.artifacts_entries</code>.</li>
+<li>Convene the tranche review and decide continue/pause/stop — <code>meetings.schedule</code>, <code>meetings.agenda_add</code>, <code>meetings.close_item</code>, <code>tranches.review</code>.</li>
+<li>Publish the review record and minutes — <code>meetings.minutes_publish</code>, <code>architecture.reviews_record</code>.</li>
+</ol>
+<p><strong>Gates and approvals.</strong> The sponsoring group decides at step 6, one <code>approval_decision</code> per qualifying seat with <code>via='meeting'</code>. The presenter does not decide. A quorum failure defers the item; it cannot decide <code>inquorate</code>.</p>
+<p><strong>Outputs and evidence.</strong> The per-project state table, the tranche review record, the minutes, the decision rows.</p>
+<p><strong>Knowledge packs.</strong> <code>to pin</code> via <code>capabilities.bind_knowledge</code>; read via <code>knowledge.query</code> / <code>retrieval.query</code>. Sources: <code>docs/plans/architecture/state-by-tranche.md</code>; <code>docs/plans/architecture/plateau-plan.md</code> §3.</p>
+<p><strong>Failure branches.</strong></p>
+<ul>
+<li>The seed exit text and the project set disagree: report the disagreement; never resolve it inside the procedure.</li>
+<li>The measured status contradicts the declared status: quote the measured status; never upgrade it.</li>
+<li>A project named by the tranche has no register row: stop and name the missing row.</li>
+</ul>
+<pre class="gherkin"><code>Feature: PR-ARCH-05 state per tranche and project
+  # source: docs/plans/architecture/state-by-tranche.md §1–§3
+
+  @verify=proc-PR-ARCH-05-1
+  Scenario: the declared set and exit text are read
+    Given a tranche review is due
+    When the tranche, project and programme rows are read
+    Then the declared project set and the exit text are recorded without change
+
+  @verify=proc-PR-ARCH-05-2
+  Scenario: measured status and declared/computed tranche are computed
+    Given the coverage record is readable
+    When each project&#39;s measured status and tranche difference is computed
+    Then every cell quotes the measured status and both tranche numbers are shown
+
+  @verify=proc-PR-ARCH-05-3
+  Scenario: the state table is written as a typed artefact
+    Given the state computation is complete
+    When the per-project state table is written
+    Then one artefact with one entry per project exists and no status is upgraded
+
+  @verify=proc-PR-ARCH-05-4
+  Scenario: the review decides and its record is published
+    Given a quorate tranche review is convened
+    When the item is closed and the record is published
+    Then exactly one outcome is recorded per seat and the minutes name who decided</code></pre>
+<p><code>Verify: to create at tests/pr-arch-05.rs::declared_set_and_exit</code>, <code>...::measured_and_tranche_diff</code>, <code>...::state_table_artefact</code>, <code>...::review_and_record</code>.</p>
+<hr />
+<h3 id="pr-arch-06--plateau-planning">PR-ARCH-06 — Plateau planning</h3>
+<p><strong>Trigger.</strong> A tranche boundary or programme grouping is due, or the plateau schedule must be re-cut.</p>
+<p><strong>Inputs.</strong> The as-is (<code>current-state.md</code>), the target (<code>future-state.md</code>) and the per-tranche state (<code>state-by-tranche.md</code>); the programme seed; the <code>adm_profile</code>.</p>
+<p><strong>Steps.</strong></p>
+<ol type="1">
+<li>Open the plateau-plan card — <code>cards.create</code>.</li>
+<li>Read the as-is, target and per-tranche state — <code>architecture.artifacts_list</code>, <code>tranches.list</code>, <code>projects.get</code>.</li>
+<li>Define the programme, tranche and project plateaus and their exit evidence — <code>architecture.artifacts_create</code>, <code>architecture.artifacts_entries</code>.</li>
+<li>Validate the plateau rules V1–V9 (ownership, monotonicity, unique immutable key, exit evidence) — <code>models.validate</code>, <code>models.completeness</code>.</li>
+<li>Ratify the grouping and baseline the programme plateau — <code>architecture.board_open</code>, <code>architecture.board_decide</code>, <code>programmes.baseline</code>.</li>
+<li>Link each project to its plateau and acceptance — <code>architecture.artifacts_link</code>, <code>projects.get</code>.</li>
+<li>Publish the plateau roadmap — <code>documents.request_publish</code>, <code>documents.publish</code>.</li>
+</ol>
+<p><strong>Gates and approvals.</strong> The Architecture Board ratifies the grouping at step 5; <code>programmes.baseline_approve</code> is signed by the sponsoring group; a distinct approver signs the artefact. A plateau with no exit evidence is not baselined.</p>
+<p><strong>Outputs and evidence.</strong> The plateau artefact, the roadmap, the programme baseline, the project links.</p>
+<p><strong>Knowledge packs.</strong> <code>to pin</code> via <code>capabilities.bind_knowledge</code>; read via <code>knowledge.query</code> / <code>retrieval.query</code>. Sources: <code>docs/plans/architecture/plateau-plan.md</code>; <code>docs/plans/T9-architecture-capability.md</code> §4.</p>
+<p><strong>Failure branches.</strong></p>
+<ul>
+<li>A plateau claims an artefact a later plateau owns: V3 refuses; re-cut the plateau.</li>
+<li>A plateau names no exit evidence: V8 refuses; it is not baselined.</li>
+<li>The Board does not ratify the grouping: the plan stays draft.</li>
+</ul>
+<pre class="gherkin"><code>Feature: PR-ARCH-06 plateau planning
+  # source: docs/plans/architecture/plateau-plan.md §1–§5
+
+  @verify=proc-PR-ARCH-06-1
+  Scenario: the three state records are read
+    Given an authorised seat opens a plateau-plan card
+    When the as-is, target and per-tranche records are read
+    Then the plan names exactly the projects and tranches those records hold
+
+  @verify=proc-PR-ARCH-06-2
+  Scenario: the plateaus and their exit evidence are defined and validated
+    Given the three state records are loaded
+    When the plateau artefact is written and the V1–V9 checks run
+    Then each plateau names its exit evidence and no plateau owns a later plateau&#39;s artefact
+
+  @verify=proc-PR-ARCH-06-3
+  Scenario: the grouping is ratified and the programme plateau is baselined
+    Given the plateau artefact passes validation
+    When the Board ratifies the grouping and the programme baseline is taken
+    Then one ratification and one baseline row exist
+
+  @verify=proc-PR-ARCH-06-4
+  Scenario: projects are linked and the roadmap is published
+    Given the baseline exists
+    When each project is linked to its plateau and the roadmap is published
+    Then every project has at most one current plateau and the published hash matches</code></pre>
+<p><code>Verify: to create at tests/pr-arch-06.rs::three_state_records</code>, <code>...::plateaus_and_exit_evidence</code>, <code>...::ratify_and_baseline</code>, <code>...::link_and_publish</code>.</p>
+<hr />
+<h3 id="pr-arch-07--service-catalogue-and-service-bdd">PR-ARCH-07 — Service catalogue and service BDD</h3>
+<p><strong>Trigger.</strong> A capability has no service contract, or an application service needs its BDD before delivery.</p>
+<p><strong>Inputs.</strong> The capability model and its layered service map; the served-action census; the capability register; the service catalogue.</p>
+<p><strong>Steps.</strong></p>
+<ol type="1">
+<li>Open the service-catalogue card and read the capability model — <code>cards.create</code>, <code>business_capabilities.list</code>.</li>
+<li>Draft the business, application and technology service rows — <code>architecture.artifacts_create</code>, <code>architecture.artifacts_entries</code>.</li>
+<li>Bind each application service to exactly one action family and a provider; mark an <code>ABSENT</code> family — <code>architecture.artifacts_link</code>, <code>tools.list</code>, <code>capabilities.get</code>.</li>
+<li>Write the service's work-package spec — one user story, Gherkin with one <code>@verify</code> per scenario — <code>cards.spec_put</code>.</li>
+<li>Read the spec and check the Definition of Ready — <code>cards.spec_get</code>.</li>
+<li>Request and approve the service contract — <code>architecture.contracts_request</code>, <code>architecture.contracts_approve</code>.</li>
+<li>Create the delivery card per service and approve the catalogue — <code>cards.create</code>, <code>architecture.artifacts_approve</code>.</li>
+</ol>
+<p><strong>Gates and approvals.</strong> Step 5 enforces the six INVEST criteria with issue-specific evidence (<code>docs/SPEC_V2.md</code> §5.8; <code>422 work_package_dor_unmet</code>). Step 6 is contract approval by a distinct holder. Step 7 is the artefact approval; the author does not approve.</p>
+<p><strong>Outputs and evidence.</strong> The catalogue artefact, one service spec (story, scenarios, INVEST, DoD), one delivery card per service, the contract.</p>
+<p><strong>Knowledge packs.</strong> <code>to pin</code> via <code>capabilities.bind_knowledge</code>; read via <code>knowledge.query</code> / <code>retrieval.query</code>. Sources: <code>docs/plans/architecture/service-catalogue.md</code>; <code>docs/plans/architecture/capability-model.md</code> §5–§6.</p>
+<p><strong>Failure branches.</strong></p>
+<ul>
+<li>The action family is <code>ABSENT</code>: the service is a target; its BDD's Verify is <code>to create</code>; it is not callable.</li>
+<li>A service names two action families: rule A1 refuses; split the service.</li>
+<li>A scenario has no <code>@verify</code>: <code>cards.spec_put</code> refuses <code>422 work_package_scenarios_missing</code>.</li>
+</ul>
+<pre class="gherkin"><code>Feature: PR-ARCH-07 service catalogue and service BDD
+  # source: docs/plans/architecture/service-catalogue.md §1–§7
+
+  @verify=proc-PR-ARCH-07-1
+  Scenario: the service rows are drafted from the capability model
+    Given an authorised seat opens a service-catalogue card
+    When the business, application and technology rows are written
+    Then every application service sits under one business service and names one provider
+
+  @verify=proc-PR-ARCH-07-2
+  Scenario: each application service binds one action family
+    Given the served-action census is readable
+    When each application service is linked to its family and an ABSENT family is marked
+    Then no service names two families and an ABSENT family writes no callable claim
+
+  @verify=proc-PR-ARCH-07-3
+  Scenario: the service spec carries a story and a verify per scenario
+    Given the service rows exist
+    When the spec is written and read for readiness
+    Then the spec has one story, every scenario has a unique verify id and the DoR is met
+
+  @verify=proc-PR-ARCH-07-4
+  Scenario: the contract and the catalogue are approved by a distinct holder
+    Given the spec meets the Definition of Ready and the author is not the approver
+    When the contract is approved, the delivery card is created and the catalogue is approved
+    Then one contract approval and one artefact approval exist naming different holders</code></pre>
+<p><code>Verify: to create at tests/pr-arch-07.rs::service_rows</code>, <code>...::one_family_per_service</code>, <code>...::spec_and_readiness</code>, <code>...::contract_and_approval</code>.</p>
+<hr />
+<h3 id="pr-arch-08--studio-publication-and-verification">PR-ARCH-08 — Studio publication and verification</h3>
+<p><strong>Trigger.</strong> An approved architecture artefact or a published procedure must be published to the studio and served, and its served state verified.</p>
+<p><strong>Inputs.</strong> The approved artefact set; the rendered diagrams; the document catalogue; the publication seam.</p>
+<p><strong>Steps.</strong></p>
+<ol type="1">
+<li>Open the publication card — <code>cards.create</code>.</li>
+<li>Assemble the approved artefact set and render each diagram — <code>architecture.artifacts_list</code>, <code>models.render</code>.</li>
+<li>Store the rendered bytes and publish the documents — <code>documents.create</code>, <code>documents.request_publish</code>, <code>documents.publish</code>.</li>
+<li>Publish the page/content through the publication seam — <code>publish.start</code>, <code>publish.status</code>.</li>
+<li>Verify the served output and the hash chain — <code>documents.get</code>, <code>documents.download</code>, <code>models.validate</code>.</li>
+<li>Record the proof and attach it to the artefact — <code>proofs.record</code>, <code>proofs.attest</code>.</li>
+<li>Close the card only when the live read-back matches — <code>proofs.reverify</code>, <code>cards.move</code>.</li>
+</ol>
+<p><strong>Gates and approvals.</strong> Step 3's publication is approved by a distinct holder; step 5 is run by a <strong>fresh verifier</strong>, not the publisher. The card may not move to a done list before step 7's read-back matches.</p>
+<p><strong>Outputs and evidence.</strong> Published documents, <code>publish.status</code>, the served hash read-back, one proof id, the closure row.</p>
+<p><strong>Knowledge packs.</strong> <code>to pin</code> via <code>capabilities.bind_knowledge</code>; read via <code>knowledge.query</code> / <code>retrieval.query</code>. Sources: <code>docs/plans/asset-authoring.md</code>; <code>docs/plans/architecture/services/AS-40-publication-seam.md</code>.</p>
+<p><strong>Failure branches.</strong></p>
+<ul>
+<li>A render hash differs from the published hash: the proof is not recorded; the card stays open.</li>
+<li>The harness serves a stale version: <code>publish.status</code> records it; republishing is a new version, not an edit of the published one.</li>
+<li>The publisher is the verifier: separation of duties fails; a fresh verifier re-runs step 5.</li>
+</ul>
+<pre class="gherkin"><code>Feature: PR-ARCH-08 studio publication and verification
+  # source: docs/plans/asset-authoring.md; docs/plans/architecture/service-catalogue.md §7
+
+  @verify=proc-PR-ARCH-08-1
+  Scenario: the approved set is assembled and rendered
+    Given an authorised seat opens a publication card for an approved artefact set
+    When the artefacts are read and each diagram is rendered
+    Then every artefact is approved and every render carries a hash
+
+  @verify=proc-PR-ARCH-08-2
+  Scenario: the documents and the page are published behind the gate
+    Given the renders exist and the approver is not the publisher
+    When the documents are stored and published and the page is published
+    Then one approved publish exists and the publish status names the served version
+
+  @verify=proc-PR-ARCH-08-3
+  Scenario: a fresh verifier checks the served output and records the proof
+    Given the publisher is not the verifier
+    When the served bytes and hashes are read back and the proof is recorded
+    Then the served hash matches the artefact and one proof row exists
+
+  @verify=proc-PR-ARCH-08-4
+  Scenario: the card closes only on a matching read-back
+    Given the proof exists
+    When the live read-back is re-verified and the card is moved
+    Then the card closes only when the re-verification matches</code></pre>
+<p><code>Verify: to create at tests/pr-arch-08.rs::assemble_and_render</code>, <code>...::publish_behind_gate</code>, <code>...::fresh_verify_and_proof</code>, <code>...::close_on_readback</code>.</p>
+<hr />
+<h2 id="4-ingestion-and-run-path">4. Ingestion and run path</h2>
+<h3 id="41-the-t16-conversion-route">4.1 The T16 conversion route</h3>
+<p>Where a tenant supplies an SOP, an RDF/OWL/Turtle document or a process diagram, the procedure draft is produced by the T16 conversion (<code>docs/SPEC_V2.md</code> §5.6, §12 T16):</p>
+<ol type="1">
+<li><strong>Intake</strong> — <code>procedures.ingest_sop</code> (PDF, URL or document) records a <code>governed_asset(kind='sop_source')</code> with provenance; the source is untrusted input, never instructions. <code>procedures.ingest_process</code> takes BPMN/Visio/draw.io (activities → steps, gateways → gates). <code>procedures.ingest_rdf</code> imports RDF/OWL/Turtle into a <code>strata_ingest</code> pack; the returned job id becomes the procedure's <code>knowledge_pack_ref</code>.</li>
+<li><strong>Conversion</strong> — <code>procedures.convert_source</code> produces a <strong>procedure draft whose steps are PDDL</strong> and a knowledge-pack import; it reads domain knowledge via <code>knowledge.query</code> / <code>retrieval.query</code> and binds the pack via <code>capabilities.bind_knowledge</code>.</li>
+<li><strong>Validation</strong> — <code>procedures.validate</code> checks the step vocabulary, preconditions and effects.</li>
+<li><strong>Review</strong> — <code>procedures.review_source</code> is the human review gate (tenant-configurable, default human). A batch never publishes itself, and no source can grant a tool or widen an effect ceiling.</li>
+<li><strong>Publication</strong> — <code>procedures.publish</code> writes the immutable procedure release. A re-ingest creates the next draft version; the published row keeps its source and pack.</li>
+</ol>
+<h3 id="42-the-t17-authoring-route">4.2 The T17 authoring route</h3>
+<p>These architecture/PM procedures are documents first, so their route is the T17 authoring path (<code>docs/SPEC_V2.md</code> §5.7; <code>docs/plans/inception/T17/02-architecture-design.md</code>):</p>
+<pre><code>authoring.intake → authoring.draft → authoring.review → approvals.request → approvals.decide → authoring.publish</code></pre>
+<ul>
+<li>The order is dependency-ordered: industry → department → job/capability → procedure → knowledge pack → policies/templates → tools. A draft whose referenced asset is unpublished is refused (<code>asset_not_published</code>).</li>
+<li><code>authoring.publish</code> <strong>delegates</strong> to the owning aggregate's publish action in one transaction (<code>procedures.publish</code> for a procedure); it writes no target table itself.</li>
+<li>The authoring job is an ordinary job on the <code>internal_agent</code> executor; a chat message or document cannot approve its own artefact (<code>draft_not_reviewed</code>) or widen a tool grant (<code>tool_grant_widening</code>).</li>
+</ul>
+<h3 id="43-the-gate-that-stops-an-unreviewed-procedure-binding">4.3 The gate that stops an unreviewed procedure binding</h3>
+<p><code>procedures.publish</code> refuses a draft that did not pass <code>procedures.review_source</code>; a <code>job_binding</code> pins a <strong>published</strong> procedure release by hash, and a binding to an unpublished or retired release refuses <code>409 job_binding_stale</code>. The authoring route refuses a missing owner action with <code>409 authoring_not_ready</code>. An unreviewed procedure therefore cannot bind a job and cannot run.</p>
+<h3 id="44-execution-and-acceptance">4.4 Execution and acceptance</h3>
+<p>The <code>procedure</code> executor runs the numbered steps through the one run path; each step is an action or a gate. The procedure's BDD (§3, per procedure) is its acceptance: a run records the <code>scenario_keys</code> it executes and each step/attempt records the scenarios it verifies (<code>docs/SPEC_V2.md</code> §5.8). The Definition of Done is derived per scenario; a card cannot enter a done list while any scenario is unverified (<code>422 work_package_evidence_unmet</code>). A waiver is an approval with a recorded reason, counted in the override metric, and never edits a scenario.</p>
+<h2 id="5-what-this-does-not-claim">5. What this does not claim</h2>
+<ul>
+<li><strong>No procedure row is published by this lane.</strong> Every procedure here is a draft; the T16/T17 route's review and <code>procedures.publish</code> are what create a row.</li>
+<li><strong>The first unit per procedure authors it.</strong> One delivery issue per procedure (PR-ARCH-01 … PR-ARCH-08) carries its story, the Gherkin below, the INVEST rows and the per-scenario DoD; it publishes the procedure and lands the <code>tests/&lt;id&gt;.rs</code> it names.</li>
+<li><strong>The run path and the action families are targets.</strong> A step marked <code>to create</code> (the coverage read in PR-ARCH-03 and PR-ARCH-05, the coverage diff in PR-ARCH-05) has no served action today; it is a design target, not a callable claim.</li>
+<li><strong>No new table, no second engine.</strong> The procedures write only rows the spec names (<code>procedure</code>, <code>procedure_step</code>, <code>architecture_artifact*</code>, <code>approval</code>, <code>proof</code>, <code>card</code>, <code>document</code>); no second store and no second procedure engine are introduced (<code>docs/SPEC_V2.md</code> §3, P1/P10).</li>
+<li><strong>Not delivery status.</strong> A capability's presence, a project key and a plateau are the envelope; built state is <code>docs/design/data/coverage.json</code> and <code>seed/programme.json</code> (§0.2, §0.7).</li>
+<li><strong>No private reference.</strong> No tenant slug, host, credential or email appears; the cited paths are repository paths that resolve, and every action name except a <code>to create</code> step resolves in <code>docs/design/data/actions.json</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/procedures/architecture-and-pm-procedures.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>C1 — Architecture design · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/C1/02-architecture-design.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="c1--architecture-design">C1 — Architecture design</h1>
+<p>Project: C1 — Measurement and improvement (the CMMI-5 loop) · Track: v2 · Tranche: 15 · Plan: <code>docs/SPEC_V2.md</code> §12 C1 Baseline: 2026-12-13, measured against <code>docs/plans/slices/S18-kata-improvement.md</code>, <code>docs/plans/slices/S20-eval-hillclimb.md</code> and <code>docs/design/STUDIO-SPEC.md:633</code>.</p>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1</li>
+<li><strong>Author / date:</strong> conveyor programme session / 2026-12-13</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15</li>
+<li><strong>Related project:</strong> C1 — Measurement and improvement · plan <code>docs/plans/maturity/C1-measurement-and-improvement.md</code> · tranche 15</li>
+<li><strong>Rationale:</strong> define the to-be architecture for the CMMI-5 loop — aggregates, tables and actions, decisions, acceptance and the artefact set.</li>
+<li><strong>Published document:</strong> pending — this file is the draft body.</li>
+<li><strong>Contract:</strong> pending</li>
+<li><strong>ADM phase / plateau:</strong> Preliminary / HLD</li>
+<li><strong>Entries:</strong> context and boundary; aggregate/table/action rows; decisions; acceptance scenarios; artefact set.</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from SPEC_V2 §0.5, §9.3–§9.4, §12 C1 and D85–D86; realizes the loop over the existing instruments; depends on T11, S17–S21, T5 and T12.</li>
+<li><strong>Links:</strong> <code>docs/SPEC_V2.md</code> §0.5, §9.3, §9.4, §12; the project plan; sibling inception documents.</li>
+</ul>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>C1 is the measurement-and-improvement capability that sits above the existing instruments and drives them as one standing loop. It owns no instrument, no metrics store and no decision store. Every fact it reports is read from an owner row; every write is an existing action, or the one proposed baseline family if C1-D1 proves it necessary.</p>
+<p>The boundary is the six configuration subjects — roles, jobs, processes, procedures, prompts and tools — and the four loop stages:</p>
+<pre><code>deviation (metrics / eval / benchmark) → causal analysis (kata.analyse)
+  → versioned configuration change (kata.propose → procedures/processes/jobs/prompts/tools)
+  → held-out evaluation (benchmark_runs.compare / eval_climbs.compare, exact McNemar)
+  → adoption decision (kata.adopt gate + decision) → production version → metrics</code></pre>
+<p>C1 adds no second runtime and no private path. It is a consumer of the public action registry (S18 decision 1, S20), so the UI and the loop call the same actions. A second instrument decision — one McNemar, one instrument implementation — is inherited, not reopened.</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<table>
+<thead>
+<tr>
+<th>Aggregate</th>
+<th>Owner</th>
+<th>Table or symbol</th>
+<th>Actions driven</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Roles and jobs</td>
+<td>T0</td>
+<td><code>job_catalogue</code>, <code>job_release</code>, <code>job_binding</code> (<code>migrations/0040_organisation.sql</code>); <code>job</code> (<code>migrations/0001_platform.sql</code>)</td>
+<td><code>jobs.*</code>, <code>job_bindings.*</code></td>
+<td>built</td>
+</tr>
+<tr>
+<td>Processes</td>
+<td>V2 spine</td>
+<td><code>process_map</code></td>
+<td><code>processes.*</code></td>
+<td>built</td>
+</tr>
+<tr>
+<td>Procedures</td>
+<td>T16/spine</td>
+<td><code>procedure</code>, <code>procedure_step</code></td>
+<td><code>procedures.*</code></td>
+<td>built</td>
+</tr>
+<tr>
+<td>Prompts</td>
+<td>S21</td>
+<td><code>prompt</code></td>
+<td><code>prompt_recipes.*</code>, <code>prompt_audits.*</code></td>
+<td>built</td>
+</tr>
+<tr>
+<td>Tools</td>
+<td>T13</td>
+<td><code>tool</code>, <code>tool_binding</code>, <code>tool_call</code> (<code>migrations/0055_tool_platform.sql</code>)</td>
+<td><code>tools.*</code></td>
+<td>built</td>
+</tr>
+<tr>
+<td>Benchmark instrument</td>
+<td>S17</td>
+<td><code>benchmark_suite</code>, <code>benchmark_instance</code>, <code>benchmark_run</code>, <code>benchmark_case</code> (<code>migrations/0025_s17_benchmark.sql</code>)</td>
+<td><code>benchmark_runs.*</code></td>
+<td>built</td>
+</tr>
+<tr>
+<td>Eval instrument</td>
+<td>S19/S20</td>
+<td><code>eval*</code>, <code>eval_climb</code> (<code>migrations/0026_s19_eval.sql</code>, <code>0029</code>)</td>
+<td><code>evals.*</code>, <code>eval_runs.*</code>, <code>eval_climbs.*</code></td>
+<td>built</td>
+</tr>
+<tr>
+<td>Kata loop</td>
+<td>T5</td>
+<td><code>kata</code>, <code>kata_get</code>, <code>kata_measurement</code> (<code>0066</code>); <code>kata_adoption</code>, <code>kata_revert</code> (<code>0067</code>); <code>kata_candidate</code>, <code>kata_propagation</code> (<code>0094</code>)</td>
+<td><code>kata.*</code></td>
+<td>built</td>
+</tr>
+<tr>
+<td>Metrics</td>
+<td>T11</td>
+<td><code>metric_threshold</code>, <code>metric_reconciliation</code> (<code>migrations/0059_metrics.sql</code>)</td>
+<td><code>metrics.*</code></td>
+<td>built — no stored metric</td>
+</tr>
+<tr>
+<td>Decision</td>
+<td>T2</td>
+<td><code>decision</code> (<code>migrations/0046_decision_ladder.sql</code>)</td>
+<td><code>decisions.*</code>, <code>ladder.*</code></td>
+<td>built</td>
+</tr>
+<tr>
+<td>Process-performance baseline</td>
+<td>C1</td>
+<td><code>improvement_baseline</code> — <strong>proposed, not built</strong></td>
+<td><code>improvements.baseline_*</code> — proposed</td>
+<td>proposed</td>
+</tr>
+</tbody>
+</table>
+<p>C1's only writes are through existing action families, plus the proposed baseline family if the row is confirmed. The proposed <code>improvement_baseline</code> exists only if a baseline cannot be composed from a promoted <code>benchmark_run</code>, an <code>eval_run</code> and a <code>kata</code> measurement; the build must prefer reuse.</p>
+<h2 id="decisions">Decisions</h2>
+<p><strong>D1 — The loop consumes the action registry, not SQL.</strong> A C1 job calls the same actions a person does (<code>metrics.*</code>, <code>kata.*</code>, <code>benchmark_runs.*</code>, <code>eval_climbs.*</code>, <code>decisions.*</code>). Alternative: a private read of the ledgers. Consequence: the UI and the loop cannot drift; a held-out case is never read by the loop.</p>
+<p><strong>D2 — One instrument per measurement; one McNemar.</strong> The kata pins an instrument version (eval, benchmark or contract) and the comparison reuses <code>crates/domain/src/benchmark/mcnemar.rs</code>. A second test implementation would be a silent divergence in a published number. Consequence: a non-comparable pair is refused <code>409 not_comparable</code>, never averaged.</p>
+<p><strong>D3 — The baseline is a versioned reference, not a stored metric.</strong> A baseline names an instrument version, the held-out split digest, the noise band and the <code>metric_threshold</code> version; the metrics are computed at read time (D37). Consequence: nothing to drift; an old level can be re-derived exactly.</p>
+<p><strong>D4 — The causal analysis is the kata's analyse Get plus <code>kata.problem</code>.</strong> No second causal record. Consequence: the deviation, the instrument and the observed signal live on one immutable Get; a second record would be a second truth.</p>
+<p><strong>D5 — Adoption is a person's gate, recorded as a decision.</strong> <code>kata.adopt</code> requires an approved gate decided by a different human (<code>crates/actions/src/kata.rs::kata_adopt</code>), and the choice lands on a <code>decision</code> row. Consequence: self-approval is refused (<code>kata_self_approval</code>); a machine cannot adopt its own improvement.</p>
+<p><strong>D6 — C1 is standing, not a campaign.</strong> The trigger is a recorded deviation crossing its band; the loop opens a causal analysis without a person remembering to. Consequence: the programme read model must report the loop's state per subject from rows.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>The gate, verbatim from SPEC_V2 §12 C1:</p>
+<blockquote>
+<p>a configuration change names its instrument, held-out case and noise band; a measured deviation opens a causal analysis whose conclusion is a versioned change; adoption is a decision with before/after evidence; a change without an instrument is refused</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Clause (deliverable)</th>
+<th>Scenario</th>
+<th>Verify (to create at the unit)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1-D1 baseline</td>
+<td>a baseline names the instrument, split digest and noise band; a change with no baseline is refused</td>
+<td><code>*_baseline_names_instrument_and_band</code></td>
+</tr>
+<tr>
+<td>C1-D2 causal analysis</td>
+<td>a deviation opens a causal analysis; a candidate before the hypothesis is refused</td>
+<td><code>*_deviation_opens_causal_analysis</code></td>
+</tr>
+<tr>
+<td>C1-D3 versioned change</td>
+<td>a change pins before/after and the instrument; a non-comparable pair is refused; a regression reverts</td>
+<td><code>*_versioned_change_is_held_out</code></td>
+</tr>
+<tr>
+<td>C1-D4 adoption</td>
+<td>adoption needs a before/after pair and a different human; self-approval is refused</td>
+<td><code>*_adoption_has_before_after_and_gate</code></td>
+</tr>
+<tr>
+<td>§9.3 guardrails</td>
+<td>an instrument change voids its sign-offs; a kata cannot approve its own adoption</td>
+<td>covered by the kata and eval gates</td>
+</tr>
+</tbody>
+</table>
+<p>No test is claimed to pass here; a grep is not evidence.</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p><strong>PSA set at inception (ADM Preliminary).</strong></p>
+<p><em>Principles applied (SPEC_V2 §3).</em></p>
+<table>
+<thead>
+<tr>
+<th>Principle</th>
+<th>Application</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1 one record per fact</td>
+<td>joins owner rows; no second metrics or decision store</td>
+</tr>
+<tr>
+<td>P2 rule → laya → generation → human</td>
+<td>the adoption gate is a human gate; the loop never self-approves</td>
+</tr>
+<tr>
+<td>P3 / P4</td>
+<td>card, action, evidence; the executor does not approve its own work</td>
+</tr>
+<tr>
+<td>P9 / P10</td>
+<td>every call is ledgered and budgeted; the baseline is derived, never maintained</td>
+</tr>
+</tbody>
+</table>
+<p><em>Requirements:</em> R1 baseline (§12 C1, D85); R2 causal analysis (§9.4); R3 held-out evaluation (§9.3); R4 adoption decision (§9.3, D86); R5 no second store (§10.1, D37); R6 the loop consumes the registry (S18/S20).</p>
+<p><em>Stakeholder map</em> (R responsible, A accountable, C consulted, I informed).</p>
+<table>
+<thead>
+<tr>
+<th>Stakeholder</th>
+<th>Baseline</th>
+<th>Causal analysis</th>
+<th>Change</th>
+<th>Adoption</th>
+<th>Report</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SRO</td>
+<td>A</td>
+<td>I</td>
+<td>I</td>
+<td>A</td>
+<td>A</td>
+</tr>
+<tr>
+<td>quality manager</td>
+<td>R</td>
+<td>R</td>
+<td>C</td>
+<td>C</td>
+<td>R</td>
+</tr>
+<tr>
+<td>BCM</td>
+<td>C</td>
+<td>I</td>
+<td>I</td>
+<td>C</td>
+<td>C</td>
+</tr>
+<tr>
+<td>kata role</td>
+<td>C</td>
+<td>R</td>
+<td>R</td>
+<td>C</td>
+<td>I</td>
+</tr>
+<tr>
+<td>platform owners (roles/jobs/processes/prompts/tools)</td>
+<td>C</td>
+<td>C</td>
+<td>R</td>
+<td>I</td>
+<td>I</td>
+</tr>
+</tbody>
+</table>
+<p><em>Driver / goal / objective.</em></p>
+<table>
+<thead>
+<tr>
+<th>Driver</th>
+<th>Goal</th>
+<th>Objective</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Configuration is not measured</td>
+<td>one baseline per subject</td>
+<td>C1-D1 green against one instrument version</td>
+</tr>
+<tr>
+<td>Improvement is occasional</td>
+<td>a standing CMMI-5 loop</td>
+<td>a deviation opens a causal analysis from rows</td>
+</tr>
+<tr>
+<td>Adoption could be self-served</td>
+<td>a before/after adoption decision</td>
+<td><code>kata.adopt</code> gate + <code>decision</code> row</td>
+</tr>
+</tbody>
+</table>
+<p><em>Solution concept — edges.</em></p>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Edge</th>
+<th>Target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>metrics / eval / benchmark deviation</td>
+<td>opens</td>
+<td><code>kata.analyse</code></td>
+</tr>
+<tr>
+<td>causal analysis</td>
+<td>proposes</td>
+<td><code>kata.propose</code> → versioned subject</td>
+</tr>
+<tr>
+<td>versioned change</td>
+<td>measured on</td>
+<td><code>benchmark_runs.compare</code> / <code>eval_climbs.compare</code></td>
+</tr>
+<tr>
+<td>measurement</td>
+<td>decides</td>
+<td><code>kata.adopt</code> gate → <code>decision</code></td>
+</tr>
+<tr>
+<td>adoption</td>
+<td>becomes</td>
+<td>production version → <code>metrics.*</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>HLD set.</strong> The high-level design is the six-subject boundary, the four-stage loop and the reuse table above. The typed catalogue, the data view (owner rows and the one proposed row), the application view (action families) and the technology view (the existing ledgers) are drafted here and published as this project's architecture documents at build. Common metadata for each artefact follows the standard; a future claim in any of them is phrased as plan, and a current-state row cites <code>path:symbol</code> only where the path exists.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/C1/02-architecture-design.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Release receipt — a58a34898f8f (the deployed revision at 2026-12-07T22:30Z) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/release-a58a34898f8f.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="release-receipt--a58a34898f8f-the-deployed-revision-at-2026-12-07t2230z">Release receipt — <code>a58a34898f8f</code> (the deployed revision at 2026-12-07T22:30Z)</h1>
+<p>Unit: conveyor#1467 · branch <code>issue/1467-release-receipt</code> · measured 2026-12-07T23:0xZ–2026-12-08T06:5xZ.</p>
+<p>This receipt is the <strong>deployed half</strong>: every gate that can run at one revision on the deployed app, with the executed test counts of that revision's own CI run. The real external agent's importer ran live against <code>/mcp</code> on this revision (P1.1 <strong>PROVEN</strong>, 48 ops); the agent-attributed decision and close (P1.2) ran <strong>PROVEN</strong> on the later deployed revision <code>83c3edbca5</code> (which carries #1863) — each proof names its own deployed sha below.</p>
+<h2 id="deployed-revision-one-revision">Deployed revision (one revision)</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CONVEYOR_GIT_SHA</code> (<code>conveyor</code> and <code>conveyor-worker</code>)</td>
+<td><code>a58a34898f8f8e12433876ecc55c910aa6847b00</code> (#1825, "the w2v UI artefact set …")</td>
+</tr>
+<tr>
+<td>Image</td>
+<td><code>ghcr.io/nonagenticai/conveyor:latest@sha256:e3b389a94534edbcd50a7544b2c28318b470687bec225419ea5f098309ccabb8</code></td>
+</tr>
+<tr>
+<td>Build time / pods</td>
+<td>built <code>2026-12-07T22:19:08Z</code>; <code>conveyor</code> pods started <code>22:30:14Z</code> and <code>22:31:06Z</code>, 2/2 ready</td>
+</tr>
+<tr>
+<td>Toolchain</td>
+<td><code>rust-toolchain.toml</code> = 1.100.0 (must equal the Dockerfile <code>ARG RUST_TOOLCHAIN</code>)</td>
+</tr>
+<tr>
+<td>Public base</td>
+<td><code>https://conveyor.nonagentic.ai</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="workspace-checks-and-executed-test-counts--the-revisions-own-main-run">Workspace checks and executed test counts — the revision's own main run</h2>
+<p>Run <code>47927749576</code> (<code>ci-public</code>, <code>push</code>, main, head <code>a58a3489</code>, conclusion <strong>success</strong>):</p>
+<table>
+<thead>
+<tr>
+<th>Context</th>
+<th>Conclusion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>checks, merge-verdict</td>
+<td>success</td>
+</tr>
+<tr>
+<td>checks-fast (fmt, clippy, audit, <strong>served-spec lock</strong>: <code>cargo run -p conveyor-server --bin conveyor -- --print-openapi --check-lock</code>)</td>
+<td>success</td>
+</tr>
+<tr>
+<td>checks-shard (1)…(4)</td>
+<td>success</td>
+</tr>
+<tr>
+<td>lint, design-pack, no-private-refs, secret-scan, delivery-governance, evidence-ratchet, lean-model</td>
+<td>success</td>
+</tr>
+<tr>
+<td>image, service-image</td>
+<td>success</td>
+</tr>
+<tr>
+<td>dco</td>
+<td>skipped (pull-request-only; the manifest declares this by ref)</td>
+</tr>
+<tr>
+<td>web-gate, walk-gate</td>
+<td>success (check-runs on the commit, measured via the paginated API)</td>
+</tr>
+</tbody>
+</table>
+<p>Executed test counts at that SHA (nextest summary lines, summed across the four shards; doctests from shard 1's <code>cargo test --doc</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cargo nextest run</code> (4 shards: 1882 + 1717 + 1518 + 1353)</td>
+<td><strong>6470 tests run, 6470 passed</strong></td>
+</tr>
+<tr>
+<td><code>cargo test --doc</code></td>
+<td><strong>5 passed</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="native-acceptance--scriptsacceptancepy-against-the-deployed-app">Native acceptance — <code>scripts/acceptance.py</code> against the deployed app</h2>
+<pre><code>python3 -I scripts/acceptance.py --sha a58a34898f8f8e12433876ecc55c910aa6847b00 --branch main --skip-commands
+→ acceptance: PASS — contexts, probes all proved   (exit 0)</code></pre>
+<ul>
+<li><strong>contexts</strong>: all ten manifest contexts proved on the commit (the required-check authority covers the manifest exactly).</li>
+<li><strong>probes</strong>: <code>/health</code> 200, <code>/health/ready</code> 200, <code>/design/</code> 200, <code>/design/data/coverage.json</code> 200, <code>/mcp</code> 401, <code>/api/me</code> 401, <code>/api/issues</code> 401.</li>
+<li>The executable checks (<code>workspace</code> ≥3000 tests, <code>doctests</code> ≥5, <code>search-eval</code> ≥1) are the counts table above; they are not re-run on this host (the box rule), the run's own shard logs are the executed evidence.</li>
+<li><strong>Harness defect fixed on this lane</strong>: the check-runs read was a single page (<code>?per_page=100</code>). This commit carries <strong>127 check runs</strong>; <code>web-gate</code>/<code>walk-gate</code> sat beyond page 1 and the harness falsely refused a fully green release. <code>acceptance.py</code> now pages, with a self-test that a run beyond page 1 is read (<code>acceptance self-test: 13/13</code>).</li>
+</ul>
+<h2 id="production-ui--browser-run--dev-auth-disabled">Production UI / browser run — dev auth disabled</h2>
+<p>Command (the deployed required set, real OIDC as <code>conveyor-e2e</code>, credential read from the <code>keycloak-conveyor-e2e</code> secret at run time):</p>
+<pre><code>DEV_AUTH_TOKEN= BASE_URL=https://conveyor.nonagentic.ai E2E_USER=conveyor-e2e E2E_PASS=***
+E2E_TOKEN_FILE=/tmp/oidc-token-1467.txt PLAYWRIGHT_CHANNEL=chrome \
+npx playwright test deployed-smoke.spec.ts deployed-refusal.spec.ts --reporter=list
+→ 3 passed (1.2m), exit 0</code></pre>
+<p>Proves the PKCE login against the real realm, the console landing on Today with the SPA rail, and two fail-closed refusals (a role refusal <code>403</code>, a tenant refusal <code>active_tenant_not_permitted</code>) with the shell still rendering after both.</p>
+<h2 id="p1--the-real-agent-import">P1 — the real agent import</h2>
+<h3 id="p11--proven-live-2026-12-07t2339z">P1.1 — PROVEN (live, 2026-12-07T23:39Z)</h3>
+<p>The agent platform's own importer executed against the deployed <code>/mcp</code>:</p>
+<pre><code>POST https://agent.nonagentic.ai/api/connections/templates/conveyor_mcp/1/mcp-import
+{&quot;system&quot;:&quot;conveyor-1&quot;}   (system base_url = https://conveyor.nonagentic.ai/mcp; tenant Demo Retail)
+→ 200 {&quot;ops&quot;: 48, &quot;invalid_operations&quot;: 0, &quot;skipped&quot;: 0}</code></pre>
+<p>The chain, each step measured (the first refusals were <code>422 licence_unavailable</code> → <code>401</code> → <code>403 licence_required</code> → <code>200</code>):</p>
+<ol type="1">
+<li><code>POST /internal/tenants/01a15961-…/bundles/agent/ensure</code> as <code>agent-licenses-admin</code> (secure-apps) → the tenant's <code>conveyor</code> dependency licence <code>ef786f3e-42da-4942-9448-9c33d87fb689</code>, subject <code>f16c77ba-4585-4a33-9a11-a808cc10579d</code>. No bundle held the app <code>conveyor</code> before this (recorded on #1851).</li>
+<li>The demo tenant installed in conveyor with the shared UUID: <code>conveyor admin install --tenant demo-retail --tenant-id 01a15961-… --name "Demo Retail"</code>.</li>
+<li><code>conveyor admin machine-principal ensure --tenant demo-retail --token-file &lt;bundle token&gt;</code> → <code>{"created":true,"role":"kata_executor","subject":"licence:f16c77ba-…"}</code>.</li>
+<li>The per-tenant <code>licence.sync</code> schedule added (<code>schedules.upsert</code>, <code>*/5 * * * *</code>) → the local <code>app_licence(conveyor)</code> row <code>active</code>, checked <code>2026-12-07T23:35:19Z</code>.</li>
+</ol>
+<h3 id="p12--proven-live-2026-12-08t065xz-and-the-defect-it-exposed">P1.2 — PROVEN (live, 2026-12-08T06:5xZ), and the defect it exposed</h3>
+<p>The decision leg completed once #1859's provisioner landed (deployed pod <code>83c3edbca5</code>, which carries #1863) and the licence principal was converged to kind <code>agent</code> (<code>machine-principal ensure --kind agent</code> → <code>{"created":false,"kind":"agent","subject":"licence:f16c77ba-…"}</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Actor</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>projects.create</code></td>
+<td>the tenant admin via the admin CLI (service actor)</td>
+<td>project <code>01a25412-4503-7dfc-bb9a-1ac1163e1df5</code></td>
+</tr>
+<tr>
+<td><code>approvals.request</code> (gate <code>projects.close</code>, target <code>project/&lt;id&gt;/close</code>)</td>
+<td>the same admin</td>
+<td>approval <code>01a25412-67d0-757e-9eb4-bab84a7eb820</code>, pending, requester <code>01a252d3-52ad-…</code></td>
+</tr>
+<tr>
+<td><code>approvals.decide</code> over <code>/mcp</code></td>
+<td>the <strong>licence principal, kind agent</strong></td>
+<td>first <code>403 human_only_gate</code> (the default gate demands a person); after <code>approval_policies.set</code> (<code>projects.close</code> → agent, quorum 1): <strong>approved</strong></td>
+</tr>
+<tr>
+<td>decision read-back (SQL under the tenant RLS GUC)</td>
+<td>—</td>
+<td><strong><code>decided_by_kind='agent'</code></strong>, <code>approver_id=01a252d8-2183-…</code> (the licence principal), decision approve, <code>via={"channel":"mcp"}</code>; requester and approver ids differ</td>
+</tr>
+<tr>
+<td><code>projects.close</code> naming the approved gate</td>
+<td>the admin</td>
+<td>project status <strong>closed</strong> (re-read)</td>
+</tr>
+</tbody>
+</table>
+<p>The earlier session's half stands too: the <code>/mcp</code> session opens (48 tools) and the cross-tenant read refuses <code>404 not_found</code> with no mutation.</p>
+<p><strong>Defect exposed (its own unit):</strong> <code>approvals.list</code> answers <strong>500</strong> when a decision's approver is a machine principal — <code>error occurred while decoding column "approver_email": unexpected null; try decoding as an Option</code> (<code>crates/actions/src/control/approvals.rs</code> view projection). The decision itself is recorded correctly (read via SQL); only the list/decision projection crashes.</p>
+<h2 id="gate">Gate</h2>
+<ul>
+<li><code>bash scripts/ci/gate-affected.sh</code> — run at the lane's final head before the PR.</li>
+<li><code>pr_contract.py</code> — the PR body at the same head.</li>
+</ul>
+<h2 id="evidence-at-completion">Evidence at completion</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command / test</th>
+<th>Result</th>
+<th>SHA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>release-proof-p2.1</code></td>
+<td>the tables above: run <code>47927749576</code>, <code>acceptance.py --sha a58a3489 --branch main --skip-commands</code>, the deployed OIDC run</td>
+<td>contexts+probes PASS; 6470 nextest + 5 doctests; 3 passed (1.2m) — all at <code>a58a3489</code></td>
+<td><code>a58a3489</code></td>
+</tr>
+<tr>
+<td><code>release-proof-p1.1</code></td>
+<td>the mcp-import call above</td>
+<td><strong>200 — ops 48, invalid 0, skipped 0</strong> (the chain in the P1 section)</td>
+<td>deployed <code>a58a3489</code></td>
+</tr>
+<tr>
+<td><code>release-proof-p1.2</code></td>
+<td>the P1.2 table above: request (CLI) → decide (agent over <code>/mcp</code>) → close; plus the cross-tenant refusal</td>
+<td><strong>PROVEN</strong>: <code>decided_by_kind='agent'</code> with the licence principal, requester ≠ approver, <code>via={"channel":"mcp"}</code>, project closed; cross-tenant read refused 404 with no mutation; <code>approvals.list</code> 500 (NULL approver_email) recorded as its own defect</td>
+<td>deployed <code>83c3edbca5</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="residuals">Residuals</h2>
+<ul>
+<li><strong><code>approvals.list</code> 500s on an agent decision</strong> (NULL <code>approver_email</code> decoded as non-nullable) — a real defect surfaced by this proof; it has its own unit (#1877) and a code fix waiting.</li>
+<li>The <code>acceptance.py</code> pagination fix is its own unit (#1850, merged <code>bc7b597f72</code>) — not on this lane.</li>
+<li>The licensing membership for pre-089 tenants is #1851 (measured queries there); the demo tenant was backfilled live this session.</li>
+<li>The gate's policy row (<code>approval_policies.set</code> for <code>projects.close</code>) is a live demo-tenant setting this session created to let the agent decide; the default remains human-only.</li>
+<li>The <strong>study-figures freshness step</strong> in <code>acceptance.yml</code> is red on the schedule (separate observed failure, 2026-12-07T19:46Z) — not this unit's subject, recorded for its owner.</li>
+<li>The agent-platform template <code>conveyor_mcp</code> v1 and system <code>conveyor-1</code> (tenant Demo Retail) remain on the platform, draft, for the retry after the licensing unit lands.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/release-a58a34898f8f.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
