@@ -432,6 +432,7 @@ pub async fn render_timeline(params: &Value, config: &Config) -> Result<Value, C
                 config,
                 settings.master_lufs,
                 settings.true_peak_db,
+                plan.duration_seconds(),
             )
             .await?,
         ),

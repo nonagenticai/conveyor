@@ -247,7 +247,7 @@ async fn render_static_insert_enqueues_render_html_png() {
                 "document": document_id,
                 "width": 1000,
                 "height": 800,
-                "name": "B6",
+                "name": "b6",
             }),
             None,
             None,
@@ -275,7 +275,7 @@ async fn render_static_insert_enqueues_render_html_png() {
     assert_eq!(params["format"], "png", "{params}");
     assert_eq!(params["width"], 1000, "{params}");
     assert_eq!(params["height"], 800, "{params}");
-    assert_eq!(params["name"], "B6", "{params}");
+    assert_eq!(params["name"], "b6", "{params}");
     let html = params["html"].as_str().expect("the sanitized HTML");
     assert!(
         !html.to_ascii_lowercase().contains("<script"),
@@ -298,7 +298,7 @@ async fn render_static_insert_enqueues_render_html_png() {
         .as_array()
         .expect("the declared outputs");
     assert_eq!(outputs.len(), 1, "{outputs:?}");
-    assert_eq!(outputs[0]["name"], "B6.png", "{outputs:?}");
+    assert_eq!(outputs[0]["name"], "b6.png", "{outputs:?}");
     assert_eq!(outputs[0]["content_type"], "image/png", "{outputs:?}");
 }
 

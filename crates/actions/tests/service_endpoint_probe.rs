@@ -15,9 +15,6 @@ use axum::response::IntoResponse;
 use conveyor_domain::TenantId;
 use serde_json::json;
 
-/// Process-global environment and stub serialization.
-static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
 const ALLOW_LOOPBACK: &str = "CONVEYOR_PROBE_ALLOW_LOOPBACK";
 
 #[derive(Clone, Default)]
@@ -116,7 +113,7 @@ async fn register_raw(
 /// token is never echoed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_registered_service_is_probed_and_the_credential_is_never_echoed() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "probe-a", "alice", "Alice").await;
     support::set_env(ALLOW_LOOPBACK, "1");
@@ -159,7 +156,7 @@ async fn a_registered_service_is_probed_and_the_credential_is_never_echoed() {
 /// nothing.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unreachable_or_unauthorised_destination_is_typed_and_writes_nothing() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "probe-b", "alice", "Alice").await;
     support::set_env(ALLOW_LOOPBACK, "1");
@@ -228,7 +225,7 @@ async fn an_unreachable_or_unauthorised_destination_is_typed_and_writes_nothing(
 /// @verify=CONN.3 — the closed settings round-trip, and an unknown key is refused by name.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn presets_round_trip_and_unknown_keys_are_refused() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let _alice = support::seed(&pg, "probe-c", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
@@ -322,7 +319,7 @@ async fn presets_round_trip_and_unknown_keys_are_refused() {
 /// @verify=CONN.5 — clearing the token keeps the destination; a conflicting write is a 422.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn clearing_the_credential_keeps_the_endpoint() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let _alice = support::seed(&pg, "probe-d", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
@@ -404,7 +401,7 @@ async fn clearing_the_credential_keeps_the_endpoint() {
 /// socket, and a redirect is not followed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn loopback_link_local_and_metadata_targets_are_refused_and_redirects_are_not_followed() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "probe-e", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
@@ -521,7 +518,7 @@ async fn loopback_link_local_and_metadata_targets_are_refused_and_redirects_are_
 /// The probe uses the format's path and token header (Anthropic: `/v1/models` + `x-api-key`).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_probe_uses_the_format_path_and_token_header() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "probe-f", "alice", "Alice").await;
     support::set_env(ALLOW_LOOPBACK, "1");
@@ -564,7 +561,7 @@ async fn the_probe_uses_the_format_path_and_token_header() {
 /// `anthropic-version: 2023-06-01` header, with or without a token.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn anthropic_probe_sends_version_header() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "probe-anthropic-version", "alice", "Alice").await;
     support::set_env(ALLOW_LOOPBACK, "1");
@@ -648,7 +645,7 @@ async fn anthropic_probe_sends_version_header() {
 /// canonical name.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn strata_view_and_probe_accept_the_legacy_environment_aliases() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let _alice = support::seed(&pg, "probe-strata", "alice", "Alice").await;
     let (base, observed) = stub(StatusCode::OK).await;
@@ -715,7 +712,7 @@ async fn strata_view_and_probe_accept_the_legacy_environment_aliases() {
 /// tenant-chosen host.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_strata_tenant_override_without_a_sealed_token_is_unconfigured_and_quiet() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "probe-strata-token", "alice", "Alice").await;
     let (base, observed) = stub(StatusCode::OK).await;
@@ -765,7 +762,7 @@ async fn live_probe_of_the_cluster_gpu_services() {
             return;
         }
     };
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let _alice = support::seed(&pg, "probe-live", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;

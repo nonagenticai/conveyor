@@ -25,7 +25,9 @@
 # @verify=DOCS.1 — publish-data.sh --data-only stages the generated docs/ pages beside data/ in
 #                  the same bundle commit, homepage-free; both halves come from one snapshot.
 # @verify=DOCS.2 — the installer installs docs/design/docs/** from the same ref as data/**, and a
-#                  ref that carries no docs half is refused by name, changing nothing.
+#                  ref that carries no docs half is refused by name, changing nothing. A live-pack
+#                  bundle's unlisted source-rendered docs pages are ignored (not installed); an
+#                  unlisted database-derived output-*.html page is still refused by name.
 # @verify=DPPIN.6 — a full-pack pin tag installs its manifest-listed data and docs pages and
 #                   ignores extra source-derived docs pages; an unlisted data file still refuses.
 # @verify=DOCS.3 — the four live closure reviews contribute no row and no item once the writer's
@@ -182,6 +184,13 @@ git init -q --bare "$origin"
 work="$tmp/bundle-work"
 make_repo "$work"
 bundle_dir "$work"
+# A published live-pack bundle also carries source-rendered docs pages (not in the output-page
+# manifest): the installer accepts them and does not install them.
+printf '<html>rendered source doc</html>\n' >"$work/docs/design/docs/KNOWLEDGE-MEMORY.html"
+printf '{"ok":true}\n' >"$work/docs/design/docs/control.json"
+printf 'window.__documents=[];\n' >"$work/docs/design/docs/documents.js"
+mkdir -p "$work/docs/design/docs/evidence/t19f/gov"
+printf '<html>rendered source evidence</html>\n' >"$work/docs/design/docs/evidence/t19f/gov/output-evidence.html"
 push_bundle "$work" "$origin" refs/heads/design-pack-data
 
 sandbox="$tmp/sandbox"
@@ -204,6 +213,10 @@ cmp -s "$work/docs/design/docs/output-fresh.html" "$sandbox/docs/design/docs/out
   fail "SNAPDATA.1: the docs half was not installed from the bundle"
 [ ! -e "$sandbox/docs/design/docs/output-old.html" ] ||
   fail "SNAPDATA.1: a retired database-derived page survived the install"
+for extra in KNOWLEDGE-MEMORY.html control.json documents.js evidence/t19f/gov/output-evidence.html; do
+  [ ! -e "$sandbox/docs/design/docs/$extra" ] ||
+    fail "SNAPDATA.1: an unlisted rendered docs page ($extra) was installed from a live-pack bundle"
+done
 python3 -I - "$sandbox/docs/design/data/manifest.json" <<'PY'
 import json
 import sys
@@ -270,6 +283,18 @@ push_bundle "$work_unlisted" "$origin_unlisted" refs/heads/design-pack-data-unli
 refuse_case unlisted "$origin_unlisted" refs/heads/design-pack-data-unlisted extra.json
 [ ! -e "$tmp/refuse-unlisted/docs/design/data/extra.json" ] ||
   fail "SNAPDATA.2: an unlisted file was installed"
+
+# A database-derived output page the manifest does not list is still refused by name.
+origin_output_unlisted="$tmp/origin-output-unlisted.git"
+git init -q --bare "$origin_output_unlisted"
+work_output_unlisted="$tmp/bundle-output-unlisted"
+make_repo "$work_output_unlisted"
+bundle_dir "$work_output_unlisted"
+printf '<html>not indexed</html>\n' >"$work_output_unlisted/docs/design/docs/output-extra.html"
+push_bundle "$work_output_unlisted" "$origin_output_unlisted" refs/heads/design-pack-data-output-unlisted
+refuse_case output-unlisted "$origin_output_unlisted" refs/heads/design-pack-data-output-unlisted output-extra.html
+[ ! -e "$tmp/refuse-output-unlisted/docs/design/docs/output-extra.html" ] ||
+  fail "SNAPDATA.2: an unlisted output page was installed"
 
 # A file the manifest lists that is absent from the bundle.
 origin_missing="$tmp/origin-missing.git"

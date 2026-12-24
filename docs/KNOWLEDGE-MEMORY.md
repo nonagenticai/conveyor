@@ -207,6 +207,14 @@ reviewed | promoted | rejected`), and keeps the history visible through `memory.
 and ordinal-0 reviewed passage from the lesson's statement when that projection is missing or stale, enabling a
 one-off backfill of promoted lessons without re-review.
 
+**Prompt parts and preparation.** At compile time the recipe's sections are grouped into three knowledge
+parts — knowledge (`knowledge`), procedure (`system`, `process`) and context (`capability`, `role`,
+`project_card`, `memory`) — and prepared before rendering: deterministic validation and pruning,
+a laya `prompt_prepare` decision when the tenant authored that policy, and agent compaction through
+`prompt_compact@1` when a part is still over its character cap (ADR 0041; SPEC_V2 §7.7). The context
+manifest records per-part budgets and every preparation decision; late, conflicting or stale knowledge
+hits are still excluded by source admission before preparation runs.
+
 **When it is read.** At run start (the card's memory and the capability's domain knowledge are loaded into the
 run's context) and at every compiled prompt step whose prompt recipe declares a `memory` section (the selector
 comes from the recipe's `memory` section; a procedure step has no per-step `memory` field). In the compiled

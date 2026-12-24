@@ -49,17 +49,6 @@ impl ContextAnchor {
             | Self::PromptAudit(id) => id,
         }
     }
-
-    /// Parse a wire/storage anchor kind and id; an unknown kind is `None`.
-    pub fn from_parts(kind: &str, id: Uuid) -> Option<Self> {
-        match kind {
-            "run" => Some(Self::Run(id)),
-            "conversation_turn" => Some(Self::ConversationTurn(id)),
-            "eval_run" => Some(Self::EvalRun(id)),
-            "prompt_audit" => Some(Self::PromptAudit(id)),
-            _ => None,
-        }
-    }
 }
 
 /// Why a manifest write or read failed.

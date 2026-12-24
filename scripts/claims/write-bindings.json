@@ -233,6 +233,10 @@
       "class": "write",
       "target": "apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance"
     },
+    "benefits.realization_plan": {
+      "class": "write",
+      "target": "crates/actions/tests/benefit_track.rs::the_realization_plan_names_baseline_and_post_per_transition"
+    },
     "benefits.retire": {
       "class": "write",
       "target": "crates/actions/tests/benefit_lifecycle.rs::a_retired_profile_leaves_the_map"
@@ -262,7 +266,7 @@
       "target": "crates/actions/tests/blog_og_render.rs::stores_card_png"
     },
     "blog.publish": {
-      "class": "write",
+      "class": "publish",
       "target": "crates/actions/tests/blog_figures.rs::publish_accepts_figure_paths"
     },
     "blog.render": {
@@ -673,6 +677,10 @@
       "class": "write",
       "target": "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
     },
+    "decks.slide_preview": {
+      "class": "write",
+      "target": "crates/actions/tests/deck_theme.rs::slide_preview_accepts_themes_and_stores_document_mode"
+    },
     "departments.create": {
       "class": "write",
       "target": "crates/actions/tests/idempotency.rs::one_key_two_posts_replay_and_write_one_invocation_and_one_row"
@@ -721,9 +729,17 @@
       "class": "write",
       "target": "apps/server/tests/organisation_loop.rs::development_project_deploy_and_live_verify"
     },
+    "development_projects.deploy": {
+      "class": "write",
+      "target": "crates/actions/tests/development_project.rs::a_production_deploy_and_live_verify_record_the_digest_and_migration_generation"
+    },
     "development_projects.deploy_gate": {
       "class": "write",
       "target": "crates/actions/tests/development_closure_receipt.rs::an_unreproducible_live_check_is_refused"
+    },
+    "development_projects.live_verify": {
+      "class": "write",
+      "target": "crates/actions/tests/development_project.rs::a_production_deploy_and_live_verify_record_the_digest_and_migration_generation"
     },
     "development_projects.merge_gate": {
       "class": "write",
@@ -1437,6 +1453,10 @@
       "class": "write",
       "target": "crates/api/tests/ops_incident.rs::an_incident_resolves_with_a_linked_postmortem"
     },
+    "ops.k8s_scale": {
+      "class": "destructive",
+      "target": "crates/actions/tests/approval_policies.rs::a_waived_policy_covers_only_its_action"
+    },
     "ops.mitigate": {
       "class": "destructive",
       "target": "crates/api/tests/ops_incident.rs::an_incident_resolves_with_a_linked_postmortem"
@@ -1448,10 +1468,6 @@
     "ops.resolve": {
       "class": "write",
       "target": "crates/api/tests/ops_incident.rs::an_incident_resolves_with_a_linked_postmortem"
-    },
-    "ops.k8s_scale": {
-      "class": "destructive",
-      "target": "crates/actions/tests/approval_policies.rs::a_waived_policy_covers_only_its_action"
     },
     "ops.triage": {
       "class": "write",
@@ -1858,12 +1874,16 @@
       "target": "crates/actions/tests/prompt_recipes.rs::whole_prompt_budget_round_trips"
     },
     "prompt_recipes.discard": {
-      "class": "write",
+      "class": "destructive",
       "target": "crates/actions/tests/prompt_recipes.rs::discard_removes_only_a_draft_and_refuses_active_or_retired"
     },
     "prompt_recipes.retire": {
       "class": "write",
       "target": "crates/actions/tests/prompt_recipes.rs::a_version_is_a_draft_until_activated_and_activation_retires_the_previous_one"
+    },
+    "prompt_recipes.update": {
+      "class": "write",
+      "target": "crates/actions/tests/prompt_improvement.rs::update_creates_the_next_draft_from_an_active_source_and_copies_absent_fields"
     },
     "proofs.record": {
       "class": "write",
@@ -3003,13 +3023,13 @@
       "owner": "programme owner",
       "review_at": "2027-01-12"
     },
-    "ops.k8s_flag_flip": {
+    "ops.host_restart_unit": {
       "class": "destructive",
       "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal",
       "owner": "programme owner",
       "review_at": "2027-01-12"
     },
-    "ops.host_restart_unit": {
+    "ops.k8s_flag_flip": {
       "class": "destructive",
       "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal",
       "owner": "programme owner",

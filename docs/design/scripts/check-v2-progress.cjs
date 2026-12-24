@@ -383,12 +383,12 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
         ),
       "the review_missing flag is visibly marked as a warning",
     );
-    await page.locator('[data-progress="tranche-row"][data-tranche="16"] [data-v2="msp-tranche"]').click();
-    await waitForText(page, "Review · tranche 16");
-    const t16Text = await content(page);
-    check(t16Text.includes("review_missing"), "tranche 16 shows its review_missing flag rather than a false green");
+    await page.locator('[data-progress="tranche-row"][data-tranche="17"] [data-v2="msp-tranche"]').click();
+    await waitForText(page, "Review · tranche 17");
+    const t17Text = await content(page);
+    check(t17Text.includes("review_missing"), "tranche 17 shows its review_missing flag rather than a false green");
     check(
-      t16Text.includes("Recorded reviews") && /decision/i.test(t16Text),
+      t17Text.includes("Recorded reviews") && /decision/i.test(t17Text),
       "the review history table stays present",
     );
 
