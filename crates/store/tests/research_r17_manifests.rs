@@ -250,6 +250,7 @@ fn expected_entry(mapping_id: Uuid, claim_id: Uuid, from_code: &str, to_code: &s
 
 fn new_analysis_spec(project_id: Uuid, version_id: Uuid, document_id: Uuid) -> NewAnalysisSpec {
     NewAnalysisSpec {
+        use_mode: None,
         project_id,
         protocol_version_id: Some(version_id),
         method: "meta_analysis".to_owned(),

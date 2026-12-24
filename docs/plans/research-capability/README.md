@@ -350,6 +350,10 @@ composites where a typed absence is needed):**
 - **Decision ladder.** Routing/prioritisation via rule/laya; generation (extraction, summaries,
   report drafts) via LLM as drafts; acceptance via approval. An LLM never selects, classifies or
   approves.
+- **Diagnostic gate (R20-C).** An analysis spec/run carries `use_mode` `exploratory |
+  publication`. `research.analysis_decide` records the human diagnostic decision
+  (`unreviewed | accepted | rejected`, append-only, a rejected decision terminal for its run);
+  `research.output_compile` and publication refuse an exploratory, unreviewed or rejected run.
 - **Blinding and segregation of duty.** Screening decisions carry reviewer and blinded round; a
   conflict is unblinded and adjudicated by a different seat; the executor of a gate's subject
   cannot approve it (existing dual-control rule). While screening is still blinded

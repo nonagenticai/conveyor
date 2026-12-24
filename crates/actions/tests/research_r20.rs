@@ -204,3 +204,66 @@ async fn the_locator_resolve_action_round_trips_a_typed_selector() {
         .await;
     assert_eq!(status, 404, "an unknown evidence row is not found: {body}");
 }
+
+/// R20.3 — `research.analysis_spec` validates `use_mode`, and `research.analysis_decide`
+/// validates its decision vocabulary and 404s an unknown run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_analysis_decide_action_validates_its_vocabulary_and_run() {
+    let fixture = Fixture::new("research-r20-diagnostic").await;
+    let project = fixture.seed_project("diagnostic").await;
+    let hash = "ab".repeat(32);
+    let document_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, title, content_hash)
+         VALUES ($1, $2, 'Trial report', $3) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(project)
+    .bind(&hash)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed document");
+
+    let (status, body) = fixture
+        .invoke(
+            "research.analysis_spec",
+            json!({
+                "project_id": project,
+                "method": "meta_analysis",
+                "use_mode": "diagnostic",
+                "parameters": {"studies": []},
+                "inputs": [{"kind": "document", "id": document_id}]
+            }),
+        )
+        .await;
+    assert_eq!(status, 422, "an unknown use_mode is refused: {body}");
+
+    let (status, body) = fixture
+        .invoke(
+            "research.analysis_spec",
+            json!({
+                "project_id": project,
+                "method": "meta_analysis",
+                "parameters": {"studies": []},
+                "inputs": [{"kind": "document", "id": document_id}]
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "default use_mode: {body}");
+    assert_eq!(output(&body)["use_mode"], "exploratory");
+
+    let (status, body) = fixture
+        .invoke(
+            "research.analysis_decide",
+            json!({"run_id": Uuid::now_v7(), "decision": "accepted"}),
+        )
+        .await;
+    assert_eq!(status, 404, "an unknown run is not found: {body}");
+
+    let (status, body) = fixture
+        .invoke(
+            "research.analysis_decide",
+            json!({"run_id": Uuid::now_v7(), "decision": "approved"}),
+        )
+        .await;
+    assert_eq!(status, 422, "an unknown decision is refused: {body}");
+}

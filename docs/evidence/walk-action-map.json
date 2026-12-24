@@ -2418,6 +2418,7 @@
       "step": "I open \"{{WALK_ORIGIN}}/research/analysis\"",
       "why": "the destinations/research-*.js module wires these research actions on this screen and the walk shell palette opens the remaining research actions from the screen's manifest rows",
       "actions": [
+        "research.analysis_decide",
         "research.analysis_get",
         "research.analysis_run",
         "research.analysis_spec",

@@ -49,6 +49,15 @@ pub const ANALYSIS_METHODS: [&str; 15] = [
 /// The closed executor-kind vocabulary — the migration's CHECK.
 pub const EXECUTOR_KINDS: [&str; 2] = ["in_process", "engine_invoke"];
 
+/// The closed `use_mode` vocabulary (R20-C, S3): an `exploratory` spec/run is diagnostic and
+/// never publishable; a `publication` run is publishable only after an accepted diagnostic
+/// decision (migration 0280).
+pub const ANALYSIS_USE_MODES: [&str; 2] = ["exploratory", "publication"];
+
+/// The closed diagnostic-decision vocabulary (R20-C, S3): no `research_diagnostic_decision`
+/// row means `unreviewed`.
+pub const DIAGNOSTIC_DECISIONS: [&str; 3] = ["unreviewed", "accepted", "rejected"];
+
 /// The closed input-ref kind vocabulary.
 pub const ANALYSIS_INPUT_KINDS: [&str; 5] = [
     "research_evidence",
@@ -105,6 +114,8 @@ pub struct ResearchAnalysisSpecRow {
     pub protocol_version_id: Option<Uuid>,
     /// One of [`ANALYSIS_METHODS`].
     pub method: String,
+    /// `exploratory | publication` (R20-C).
+    pub use_mode: String,
     /// The estimand, free text.
     pub estimand: String,
     /// The closed method parameters (a JSON object).
@@ -121,8 +132,8 @@ pub struct ResearchAnalysisSpecRow {
     pub created_at: DateTime<Utc>,
 }
 
-const SPEC_COLUMNS: &str = "id, project_id, protocol_version_id, method, estimand, parameters, \
-                            inputs, tolerance, canonical_hash, created_by, created_at";
+const SPEC_COLUMNS: &str = "id, project_id, protocol_version_id, method, use_mode, estimand, \
+                            parameters, inputs, tolerance, canonical_hash, created_by, created_at";
 
 /// One `research_analysis_run` row.
 #[derive(Clone, Debug, sqlx::FromRow)]
@@ -137,6 +148,8 @@ pub struct ResearchAnalysisRunRow {
     pub engine: String,
     /// The engine version.
     pub engine_version: String,
+    /// `exploratory | publication`, copied from the spec (R20-C).
+    pub use_mode: String,
     /// The seed, when the engine takes one.
     pub seed: Option<i64>,
     /// The tolerance copied from the spec.
@@ -157,8 +170,8 @@ pub struct ResearchAnalysisRunRow {
     pub created_at: DateTime<Utc>,
 }
 
-const RUN_COLUMNS: &str = "id, spec_id, executor_kind, engine, engine_version, seed, tolerances, \
-                           invocation_ids, result_document_id, result_hash, manifest, \
+const RUN_COLUMNS: &str = "id, spec_id, executor_kind, engine, engine_version, use_mode, seed, \
+                           tolerances, invocation_ids, result_document_id, result_hash, manifest, \
                            manifest_hash, created_by, created_at";
 
 /// A new specification to create (or resolve to the existing row of the same content hash).
@@ -170,6 +183,8 @@ pub struct NewAnalysisSpec {
     pub protocol_version_id: Option<Uuid>,
     /// One of [`ANALYSIS_METHODS`].
     pub method: String,
+    /// `exploratory | publication`; `None` records `exploratory` (R20-C).
+    pub use_mode: Option<String>,
     /// The estimand.
     pub estimand: String,
     /// The method parameters (a JSON object).
@@ -362,6 +377,7 @@ pub fn validate_tolerance(tolerance: &Tolerance) -> Result<(), ResearchAnalysisS
 pub fn spec_canonical_hash(
     protocol_version_id: Option<Uuid>,
     method: &str,
+    use_mode: &str,
     estimand: &str,
     parameters: &Value,
     inputs: &[AnalysisInputRef],
@@ -370,6 +386,7 @@ pub fn spec_canonical_hash(
     content_hash(&json!({
         "protocol_version_id": protocol_version_id,
         "method": method,
+        "use_mode": use_mode,
         "estimand": estimand.trim(),
         "parameters": parameters,
         "inputs": inputs,
@@ -601,6 +618,15 @@ pub async fn spec_create_or_get_tx(
         // cannot be pinned, so the spec refuses it before any run exists.
         input_hash_tx(&mut *conn, tenant, item).await?;
     }
+    let use_mode = input
+        .use_mode
+        .clone()
+        .unwrap_or_else(|| "exploratory".to_owned());
+    if !ANALYSIS_USE_MODES.contains(&use_mode.as_str()) {
+        return Err(ResearchAnalysisStoreError::Invalid(
+            "use_mode is exploratory or publication",
+        ));
+    }
     let estimand = input.estimand.trim().to_owned();
     let inputs_value = serde_json::to_value(&input.inputs)
         .map_err(|_| ResearchAnalysisStoreError::Invalid("inputs could not be serialised"))?;
@@ -609,6 +635,7 @@ pub async fn spec_create_or_get_tx(
     let canonical_hash = spec_canonical_hash(
         input.protocol_version_id,
         &input.method,
+        &use_mode,
         &estimand,
         &input.parameters,
         &input.inputs,
@@ -616,9 +643,9 @@ pub async fn spec_create_or_get_tx(
     );
     let sql = format!(
         "INSERT INTO research_analysis_spec
-             (tenant_id, project_id, protocol_version_id, method, estimand, parameters, inputs,
-              tolerance, canonical_hash, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+             (tenant_id, project_id, protocol_version_id, method, use_mode, estimand, parameters,
+              inputs, tolerance, canonical_hash, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          ON CONFLICT (tenant_id, project_id, canonical_hash) DO NOTHING
          RETURNING {SPEC_COLUMNS}"
     );
@@ -627,6 +654,7 @@ pub async fn spec_create_or_get_tx(
         .bind(input.project_id)
         .bind(input.protocol_version_id)
         .bind(&input.method)
+        .bind(&use_mode)
         .bind(&estimand)
         .bind(&input.parameters)
         .bind(&inputs_value)
@@ -863,17 +891,18 @@ pub async fn run_insert_tx(
             "tolerances must be a JSON object",
         ));
     }
-    let spec_exists: Option<i32> =
-        sqlx::query_scalar("SELECT 1 FROM research_analysis_spec WHERE tenant_id = $1 AND id = $2")
-            .bind(tenant.as_uuid())
-            .bind(input.spec_id)
-            .fetch_optional(&mut *conn)
-            .await?;
-    if spec_exists.is_none() {
+    let spec_use_mode: Option<String> = sqlx::query_scalar(
+        "SELECT use_mode FROM research_analysis_spec WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(input.spec_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(use_mode) = spec_use_mode else {
         return Err(ResearchAnalysisStoreError::NotFound(
             "research analysis spec",
         ));
-    }
+    };
     let document_exists: Option<i32> =
         sqlx::query_scalar("SELECT 1 FROM document WHERE tenant_id = $1 AND id = $2")
             .bind(tenant.as_uuid())
@@ -885,10 +914,10 @@ pub async fn run_insert_tx(
     }
     let sql = format!(
         "INSERT INTO research_analysis_run
-             (tenant_id, spec_id, executor_kind, engine, engine_version, seed, tolerances,
-              invocation_ids, result_document_id, result_hash, manifest, manifest_hash,
+             (tenant_id, spec_id, executor_kind, engine, engine_version, use_mode, seed,
+              tolerances, invocation_ids, result_document_id, result_hash, manifest, manifest_hash,
               created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
          RETURNING {RUN_COLUMNS}"
     );
     Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -897,6 +926,7 @@ pub async fn run_insert_tx(
         .bind(&input.executor_kind)
         .bind(input.engine.trim())
         .bind(&input.engine_version)
+        .bind(&use_mode)
         .bind(input.seed)
         .bind(&input.tolerances)
         .bind(&input.invocation_ids)
@@ -1347,6 +1377,7 @@ pub async fn snapshot_verify_tx(
     let recomputed_spec = spec_canonical_hash(
         spec.protocol_version_id,
         &spec.method,
+        &spec.use_mode,
         &spec.estimand,
         &spec.parameters,
         &inputs,
@@ -1575,5 +1606,181 @@ pub async fn snapshot_verify_tx(
         spec,
         issues,
         external_inputs,
+    })
+}
+
+// ── R20-C — diagnostic decision and publishability (S3) ──────────────────────────────────
+
+/// One `research_diagnostic_decision` row (R20-C, S3; append-only): the human diagnostic
+/// verdict on one analysis run. The latest row per run wins; absence means `unreviewed`.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchDiagnosticDecisionRow {
+    /// Row id.
+    pub id: Uuid,
+    /// Owning tenant.
+    pub tenant_id: Uuid,
+    /// The analysis run diagnosed.
+    pub run_id: Uuid,
+    /// `unreviewed | accepted | rejected`.
+    pub decision: String,
+    /// Free-text note.
+    pub note: String,
+    /// The person who recorded the decision.
+    pub decided_by: Option<Uuid>,
+    /// When it was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+const DIAGNOSTIC_DECISION_COLUMNS: &str =
+    "id, tenant_id, run_id, decision, note, decided_by, created_at";
+
+/// Whether an analysis run may be compiled/published: the run's `use_mode` must be
+/// `publication` and its current diagnostic decision must be `accepted`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunPublishability {
+    /// `exploratory | publication`.
+    pub use_mode: String,
+    /// The current diagnostic decision (`unreviewed` when no row exists).
+    pub decision: String,
+    /// Whether the run may be published.
+    pub publishable: bool,
+    /// Why the run is refused: `exploratory`, `unreviewed` or `rejected`.
+    pub refusal: Option<&'static str>,
+}
+
+/// Record a diagnostic decision for one analysis run (append-only; latest row wins). A
+/// `rejected` decision is terminal for its run: a corrected analysis is a new run.
+pub async fn diagnostic_decision_record_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    decision: &str,
+    note: &str,
+    decided_by: Option<Uuid>,
+) -> Result<ResearchDiagnosticDecisionRow, ResearchAnalysisStoreError> {
+    if !DIAGNOSTIC_DECISIONS.contains(&decision) {
+        return Err(ResearchAnalysisStoreError::Invalid(
+            "decision is unreviewed, accepted or rejected",
+        ));
+    }
+    let run_exists: Option<i32> =
+        sqlx::query_scalar("SELECT 1 FROM research_analysis_run WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(run_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if run_exists.is_none() {
+        return Err(ResearchAnalysisStoreError::NotFound(
+            "research analysis run",
+        ));
+    }
+    // Serialise decisions for one run on an advisory lock (same pattern as the R20-AUDIT
+    // serialisation): a concurrent reject cannot race an accept.
+    let key = format!("research.diagnostic_decision:{}:{run_id}", tenant.as_uuid());
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(&key)
+        .fetch_one(&mut *conn)
+        .await?;
+    if let Some(current) = diagnostic_decision_current_tx(&mut *conn, tenant, run_id).await?
+        && current.decision == "rejected"
+        && decision != "rejected"
+    {
+        return Err(ResearchAnalysisStoreError::Invalid(
+            "a rejected diagnostic decision is terminal for its run; a corrected analysis is a new run",
+        ));
+    }
+    let sql = format!(
+        "INSERT INTO research_diagnostic_decision
+             (tenant_id, run_id, decision, note, decided_by)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING {DIAGNOSTIC_DECISION_COLUMNS}"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(run_id)
+        .bind(decision)
+        .bind(note.trim())
+        .bind(decided_by)
+        .fetch_one(&mut *conn)
+        .await?)
+}
+
+/// The current diagnostic decision of one analysis run (latest row), `None` when unreviewed.
+pub async fn diagnostic_decision_current_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Option<ResearchDiagnosticDecisionRow>, ResearchAnalysisStoreError> {
+    let sql = format!(
+        "SELECT {DIAGNOSTIC_DECISION_COLUMNS} FROM research_diagnostic_decision
+          WHERE tenant_id = $1 AND run_id = $2
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(run_id)
+        .fetch_optional(&mut *conn)
+        .await?)
+}
+
+/// The diagnostic decisions recorded for one analysis run, newest first.
+pub async fn diagnostic_decision_list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Vec<ResearchDiagnosticDecisionRow>, ResearchAnalysisStoreError> {
+    let sql = format!(
+        "SELECT {DIAGNOSTIC_DECISION_COLUMNS} FROM research_diagnostic_decision
+          WHERE tenant_id = $1 AND run_id = $2
+          ORDER BY created_at DESC, id DESC"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(run_id)
+        .fetch_all(&mut *conn)
+        .await
+        .map_err(ResearchAnalysisStoreError::from)
+}
+
+/// Whether one analysis run may be compiled or published: its `use_mode` must be `publication`
+/// and its current diagnostic decision `accepted` (R20-C, S3).
+pub async fn run_publishability_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<RunPublishability, ResearchAnalysisStoreError> {
+    let use_mode: Option<String> = sqlx::query_scalar(
+        "SELECT use_mode FROM research_analysis_run WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(use_mode) = use_mode else {
+        return Err(ResearchAnalysisStoreError::NotFound(
+            "research analysis run",
+        ));
+    };
+    let decision = diagnostic_decision_current_tx(&mut *conn, tenant, run_id)
+        .await?
+        .map(|row| row.decision)
+        .unwrap_or_else(|| "unreviewed".to_owned());
+    let refusal = if use_mode != "publication" {
+        Some("exploratory")
+    } else if decision != "accepted" {
+        if decision == "rejected" {
+            Some("rejected")
+        } else {
+            Some("unreviewed")
+        }
+    } else {
+        None
+    };
+    Ok(RunPublishability {
+        use_mode,
+        decision,
+        publishable: refusal.is_none(),
+        refusal,
     })
 }

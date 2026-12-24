@@ -6367,6 +6367,11 @@
           "action": "research.analysis_run",
           "label": "Run analysis",
           "input": {}
+        },
+        {
+          "action": "research.analysis_decide",
+          "label": "Record diagnostic decision",
+          "input": {}
         }
       ]
     },

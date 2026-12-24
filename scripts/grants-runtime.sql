@@ -159,7 +159,10 @@ BEGIN
         'strategy_claim_research',
         -- R20-A of the research capability (0279): a rights grant is an append-only override
         -- row; a changed grant is a new row and the latest one wins.
-        'research_rights_grant'
+        'research_rights_grant',
+        -- R20-C of the research capability (0280): a diagnostic decision is an append-only
+        -- verdict on one analysis run; the latest row wins.
+        'research_diagnostic_decision'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

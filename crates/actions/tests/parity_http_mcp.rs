@@ -5378,6 +5378,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("prompt_findings.apply", json!({}), None),
         plain("prompt_recipes.diff", json!({}), None),
         plain("prompt_recipes.discard", json!({}), None),
+        plain("research.analysis_decide", json!({}), None),
         plain("research.analysis_get", json!({}), None),
         plain("research.analysis_run", json!({}), None),
         plain("research.analysis_spec", json!({}), None),

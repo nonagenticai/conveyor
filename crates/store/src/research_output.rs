@@ -912,6 +912,15 @@ pub async fn compile_check_tx(
                         "an analysis run result document does not match its result_hash",
                     ));
                 }
+                // R20-C (S3): an exploratory run, or a run whose diagnostic decision is not
+                // accepted, cannot be compiled into a publication output.
+                let publishability =
+                    crate::research_analysis::run_publishability_tx(&mut *conn, tenant, run_id)
+                        .await
+                        .map_err(run_check_error)?;
+                if let Some(detail) = publishability_refusal(publishability.refusal) {
+                    return Err(ResearchOutputStoreError::Invalid(detail));
+                }
             }
             _ => {
                 return Err(ResearchOutputStoreError::Invalid(
@@ -2442,6 +2451,32 @@ pub async fn publish_check_tx(
             ));
         }
     }
+    // R20-C (S3): every analysis run in the compiled snapshot must still be a publication run
+    // with an accepted diagnostic decision (a decision recorded after compilation binds too).
+    for entry in row
+        .snapshot
+        .get("analysis_runs")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+    {
+        let Some(run_id) = entry
+            .get("id")
+            .and_then(Value::as_str)
+            .and_then(|text| Uuid::parse_str(text).ok())
+        else {
+            return Err(ResearchOutputStoreError::Invalid(
+                "the snapshot names an unparseable analysis run id",
+            ));
+        };
+        let publishability =
+            crate::research_analysis::run_publishability_tx(&mut *conn, tenant, run_id)
+                .await
+                .map_err(run_check_error)?;
+        if let Some(detail) = publishability_refusal(publishability.refusal) {
+            return Err(ResearchOutputStoreError::Invalid(detail));
+        }
+    }
     let mut dual_control = false;
     let mut signoff_roles: Vec<String> = Vec::new();
     if let Some(definition) = output_profile_definition_tx(&mut *conn, tenant, &row).await? {
@@ -2753,4 +2788,38 @@ pub async fn verify_output_tx(
         documents_verified,
         mismatches,
     })
+}
+
+// ── R20-C — analysis-run publishability refusal (S3) ─────────────────────────────────────
+
+/// The refusal detail for an analysis run that is not publishable (R20-C, S3).
+fn publishability_refusal(refusal: Option<&'static str>) -> Option<&'static str> {
+    match refusal {
+        None => None,
+        Some("exploratory") => Some(
+            "an exploratory analysis run cannot be compiled or published; record the spec with use_mode publication",
+        ),
+        Some("unreviewed") => Some(
+            "an analysis run without an accepted diagnostic decision cannot be compiled or published",
+        ),
+        Some("rejected") => Some("a rejected analysis run cannot be compiled or published"),
+        Some(_) => Some("the analysis run is not publishable"),
+    }
+}
+
+/// Map the analysis-run publishability lookup's store error into the output store's error.
+fn run_check_error(
+    error: crate::research_analysis::ResearchAnalysisStoreError,
+) -> ResearchOutputStoreError {
+    match error {
+        crate::research_analysis::ResearchAnalysisStoreError::Database(error) => {
+            ResearchOutputStoreError::Database(error)
+        }
+        crate::research_analysis::ResearchAnalysisStoreError::NotFound(_) => {
+            ResearchOutputStoreError::Invalid("an analysis run of the snapshot no longer exists")
+        }
+        crate::research_analysis::ResearchAnalysisStoreError::Invalid(detail) => {
+            ResearchOutputStoreError::Invalid(detail)
+        }
+    }
 }

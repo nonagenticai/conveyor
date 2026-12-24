@@ -282,6 +282,7 @@ async fn seed_analysis_run(
     let spec_hash = content_hash(&json!({
         "protocol_version_id": protocol_version_id,
         "method": "meta_analysis",
+        "use_mode": "publication",
         "estimand": "pooled effect",
         "parameters": parameters,
         "inputs": [],
@@ -289,9 +290,9 @@ async fn seed_analysis_run(
     }));
     let spec_id: Uuid = sqlx::query_scalar(
         "INSERT INTO research_analysis_spec
-             (tenant_id, project_id, protocol_version_id, method, estimand, parameters, inputs,
-              tolerance, canonical_hash)
-         VALUES ($1, $2, $3, 'meta_analysis', 'pooled effect', $4, '[]'::jsonb, $5, $6)
+             (tenant_id, project_id, protocol_version_id, method, use_mode, estimand, parameters,
+              inputs, tolerance, canonical_hash)
+         VALUES ($1, $2, $3, 'meta_analysis', 'publication', 'pooled effect', $4, '[]'::jsonb, $5, $6)
          RETURNING id",
     )
     .bind(tenant)
@@ -326,9 +327,9 @@ async fn seed_analysis_run(
     let manifest_hash = content_hash(&manifest);
     let run_id: Uuid = sqlx::query_scalar(
         "INSERT INTO research_analysis_run
-             (tenant_id, spec_id, executor_kind, engine, engine_version, tolerances,
+             (tenant_id, spec_id, executor_kind, engine, engine_version, use_mode, tolerances,
               result_document_id, result_hash, manifest, manifest_hash)
-         VALUES ($1, $2, 'in_process', 'conveyor-scientific', '0.1.0', $3, $4, $5, $6, $7)
+         VALUES ($1, $2, 'in_process', 'conveyor-scientific', '0.1.0', 'publication', $3, $4, $5, $6, $7)
          RETURNING id",
     )
     .bind(tenant)
@@ -341,6 +342,16 @@ async fn seed_analysis_run(
     .fetch_one(&db.super_pool)
     .await
     .expect("seed analysis run");
+    // R20-C: a publication run compiles only after an accepted diagnostic decision.
+    sqlx::query(
+        "INSERT INTO research_diagnostic_decision (tenant_id, run_id, decision, note)
+         VALUES ($1, $2, 'accepted', 'seeded accepted')",
+    )
+    .bind(tenant)
+    .bind(run_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed accepted diagnostic decision");
     (run_id, manifest_hash, result_hash)
 }
 

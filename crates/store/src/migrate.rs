@@ -1123,6 +1123,9 @@ mod tests {
                 // R20-A (conveyor#3423): per-(action x use_basis) content-rights grants
                 // (0279_research_rights_grant.sql).
                 (279, "research rights grant".to_owned()),
+                // R20-C (conveyor#3423): analysis use_mode and the append-only diagnostic
+                // decision (0280_research_diagnostic_decision.sql).
+                (280, "research diagnostic decision".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

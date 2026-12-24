@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-360 tables in 13 bounded contexts; 4484 columns; 28 core entities.
+361 tables in 13 bounded contexts; 4493 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -454,8 +454,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `narration_phrase_event` | knowledge | force | append-only | 8 | `0181_narration.sql` |
 | `narration_pronunciation_proposal` | knowledge | force | append-only | 9 | `0181_narration.sql` |
 | `procedure` | knowledge | force | mutable | 20 | `0035_process_tree.sql` |
-| `research_analysis_run` | knowledge | force | append-only | 15 | `0251_research_analysis.sql` |
-| `research_analysis_spec` | knowledge | force | append-only | 12 | `0251_research_analysis.sql` |
+| `research_analysis_run` | knowledge | force | append-only | 16 | `0251_research_analysis.sql` |
+| `research_analysis_spec` | knowledge | force | append-only | 13 | `0251_research_analysis.sql` |
 | `research_appraisal_draft` | knowledge | force | append-only | 15 | `0254_research_tools.sql` |
 | `research_claim` | knowledge | force | mutable | 26 | `0249_research_evidence.sql` |
 | `research_claim_evidence` | knowledge | force | append-only | 8 | `0249_research_evidence.sql` |
@@ -466,6 +466,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `research_dedupe_member` | knowledge | force | append-only | 6 | `0250_research_screening.sql` |
 | `research_dedupe_resolution` | knowledge | force | append-only | 9 | `0250_research_screening.sql` |
 | `research_dedupe_run` | knowledge | force | append-only | 10 | `0257_research_compat_gaps.sql` |
+| `research_diagnostic_decision` | knowledge | force | append-only | 7 | `0280_research_diagnostic_decision.sql` |
 | `research_evidence` | knowledge | force | append-only | 14 | `0249_research_evidence.sql` |
 | `research_evidence_snapshot` | knowledge | force | append-only | 9 | `0257_research_compat_gaps.sql` |
 | `research_export` | knowledge | force | append-only | 9 | `0256_research_compat.sql` |

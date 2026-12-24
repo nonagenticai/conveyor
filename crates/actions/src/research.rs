@@ -6681,6 +6681,9 @@ pub struct AnalysisSpecIn {
     /// `meta_analysis | confidence_interval | trend | formal_translate | formal_verify |
     /// lean4_check | lean4_prove`.
     pub method: String,
+    /// `exploratory | publication` (default `exploratory`; R20-C).
+    #[serde(default)]
+    pub use_mode: Option<String>,
     /// The estimand, free text.
     #[serde(default)]
     pub estimand: Option<String>,
@@ -6705,6 +6708,8 @@ pub struct AnalysisSpecOut {
     pub protocol_version_id: Option<Uuid>,
     /// The method.
     pub method: String,
+    /// `exploratory | publication` (R20-C).
+    pub use_mode: String,
     /// The estimand.
     pub estimand: String,
     /// The parameters.
@@ -6730,6 +6735,7 @@ fn analysis_spec_view(
         project_id: row.project_id,
         protocol_version_id: row.protocol_version_id,
         method: row.method.clone(),
+        use_mode: row.use_mode.clone(),
         estimand: row.estimand.clone(),
         parameters: row.parameters.clone(),
         inputs: row.inputs.clone(),
@@ -6761,6 +6767,8 @@ pub struct AnalysisRunOut {
     pub engine: String,
     /// The engine version.
     pub engine_version: String,
+    /// `exploratory | publication`, copied from the spec (R20-C).
+    pub use_mode: String,
     /// The seed, when the engine takes one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seed: Option<i64>,
@@ -6785,6 +6793,7 @@ fn analysis_run_view(row: &store::research_analysis::ResearchAnalysisRunRow) -> 
         executor_kind: row.executor_kind.clone(),
         engine: row.engine.clone(),
         engine_version: row.engine_version.clone(),
+        use_mode: row.use_mode.clone(),
         seed: row.seed,
         invocation_ids: row.invocation_ids.clone(),
         result_document_id: row.result_document_id,
@@ -8957,6 +8966,7 @@ async fn research_analysis_spec(
             project_id: input.project_id,
             protocol_version_id: input.protocol_version_id,
             method: input.method,
+            use_mode: input.use_mode,
             estimand: input.estimand.unwrap_or_default(),
             parameters: input.parameters,
             inputs,
@@ -16194,5 +16204,98 @@ async fn research_rights_check(
         attribution_required: verdict.attribution_required,
         attribution: verdict.attribution,
         link_only: verdict.link_only,
+    })
+}
+
+// ── R20-C — the analysis diagnostic decision (S3) ────────────────────────────────────────
+
+/// `research.analysis_decide` input — record the human diagnostic decision on one analysis run.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AnalysisDecideIn {
+    /// The analysis run diagnosed.
+    pub run_id: Uuid,
+    /// `unreviewed | accepted | rejected`.
+    pub decision: String,
+    /// Free-text note.
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// `research.analysis_decide` output — the recorded decision and the run's publishability.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AnalysisDecideOut {
+    /// Decision row id.
+    pub id: Uuid,
+    /// The analysis run diagnosed.
+    pub run_id: Uuid,
+    /// The decision recorded.
+    pub decision: String,
+    /// Free-text note.
+    pub note: String,
+    /// The person who recorded the decision.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided_by: Option<Uuid>,
+    /// When it was recorded.
+    pub created_at: DateTime<Utc>,
+    /// The run's `use_mode` (`exploratory | publication`).
+    pub use_mode: String,
+    /// Whether the run may now be compiled or published.
+    pub publishable: bool,
+}
+
+/// Record the human diagnostic decision on one analysis run (`unreviewed | accepted |
+/// rejected`; append-only, latest row wins, a rejected decision is terminal). An exploratory
+/// run or a run whose decision is not accepted cannot be compiled or published (R20-C, S3).
+#[crate::action(
+    name = "research.analysis_decide",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_analysis_decide(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: AnalysisDecideIn,
+) -> Result<AnalysisDecideOut, ActionError> {
+    let action = "research.analysis_decide";
+    if ctx.actor_kind != "user" {
+        return Err(ActionError::new(
+            403,
+            "diagnostic_requires_human",
+            format!(
+                "{action}: the diagnostic decision on an analysis run is a person's decision, not a {} principal's",
+                ctx.actor_kind
+            ),
+        ));
+    }
+    let row = store::research_analysis::diagnostic_decision_record_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.run_id,
+        &input.decision,
+        input.note.as_deref().unwrap_or_default(),
+        recorded_actor(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| analysis_error(error, action))?;
+    let publishability =
+        store::research_analysis::run_publishability_tx(&mut *tx, ctx.tenant, input.run_id)
+            .await
+            .map_err(|error| analysis_error(error, action))?;
+    Ok(AnalysisDecideOut {
+        id: row.id,
+        run_id: row.run_id,
+        decision: row.decision,
+        note: row.note,
+        decided_by: row.decided_by,
+        created_at: row.created_at,
+        use_mode: publishability.use_mode,
+        publishable: publishability.publishable,
     })
 }

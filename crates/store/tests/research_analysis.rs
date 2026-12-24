@@ -26,9 +26,11 @@ use conveyor_store::document::{NewDocument, create_document_tx};
 use conveyor_store::record::record_page::sha256_hex;
 use conveyor_store::research_analysis::{
     ANALYSIS_METHODS, AnalysisInputRef, ManifestParts, NewAnalysisRun, NewAnalysisSpec,
-    ResearchAnalysisStoreError, Tolerance, build_manifest, default_tolerance, input_hash_tx,
-    manifest_hash, run_get_tx, run_insert_tx, run_list_tx, snapshot_verify_tx, spec_canonical_hash,
-    spec_create_or_get_tx, spec_get_tx, values_within_tolerance,
+    ResearchAnalysisStoreError, Tolerance, build_manifest, default_tolerance,
+    diagnostic_decision_current_tx, diagnostic_decision_list_tx, diagnostic_decision_record_tx,
+    input_hash_tx, manifest_hash, run_get_tx, run_insert_tx, run_list_tx, run_publishability_tx,
+    snapshot_verify_tx, spec_canonical_hash, spec_create_or_get_tx, spec_get_tx,
+    values_within_tolerance,
 };
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -76,6 +78,7 @@ fn meta_parameters(effect_size: f64) -> Value {
 /// One spec over a document input.
 fn new_spec(project_id: Uuid, parameters: Value, document_id: Uuid) -> NewAnalysisSpec {
     NewAnalysisSpec {
+        use_mode: None,
         project_id,
         protocol_version_id: None,
         method: "meta_analysis".to_owned(),
@@ -611,6 +614,7 @@ fn spec_and_manifest_hashes_are_canonical() {
     let hash_a = spec_canonical_hash(
         None,
         "meta_analysis",
+        "exploratory",
         " pooled effect ",
         &parameters,
         &inputs,
@@ -619,6 +623,7 @@ fn spec_and_manifest_hashes_are_canonical() {
     let hash_b = spec_canonical_hash(
         None,
         "meta_analysis",
+        "exploratory",
         "pooled effect",
         &parameters,
         &inputs,
@@ -628,6 +633,7 @@ fn spec_and_manifest_hashes_are_canonical() {
     let changed = spec_canonical_hash(
         None,
         "meta_analysis",
+        "exploratory",
         "pooled effect",
         &meta_parameters(0.25),
         &inputs,
@@ -641,6 +647,7 @@ fn spec_and_manifest_hashes_are_canonical() {
     let with_tolerance = spec_canonical_hash(
         None,
         "meta_analysis",
+        "exploratory",
         "pooled effect",
         &parameters,
         &inputs,
@@ -658,6 +665,7 @@ fn spec_and_manifest_hashes_are_canonical() {
         project_id: Uuid::from_u128(2),
         protocol_version_id: None,
         method: "meta_analysis".to_owned(),
+        use_mode: "exploratory".to_owned(),
         estimand: "pooled effect".to_owned(),
         parameters: parameters.clone(),
         inputs: json!([{"kind": "document", "id": document_id}]),
@@ -886,6 +894,7 @@ async fn analysis_manifest_context_carries_versions_sources_prompts_and_superses
         &mut tx,
         tenant,
         &NewAnalysisSpec {
+            use_mode: None,
             project_id: seeded.project,
             protocol_version_id: Some(version_id),
             method: "meta_analysis".to_owned(),
@@ -1083,6 +1092,7 @@ async fn r18_manifest_carries_environment_corpus_translation_and_evidence_rights
         &mut tx,
         tenant,
         &NewAnalysisSpec {
+            use_mode: None,
             project_id: seeded.project,
             protocol_version_id: None,
             method: "meta_analysis".to_owned(),
@@ -1229,4 +1239,158 @@ async fn r18_manifest_carries_environment_corpus_translation_and_evidence_rights
         );
     }
     tx.rollback().await.expect("roll back the read");
+}
+
+/// R20.3 — an exploratory run and a publication run without an accepted diagnostic decision
+/// are refused; an accepted decision makes the publication run publishable; a rejected
+/// decision refuses it and is terminal; decisions are append-only.
+#[tokio::test]
+async fn an_exploratory_or_unreviewed_run_cannot_be_published_and_rejection_is_terminal() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-analysis-r20c").await;
+    let tenant = tenant_of(&seeded);
+    let input_hash = "cd".repeat(32);
+    let document_id =
+        seed_document(&db, seeded.tenant, "Trial report", Some(&input_hash), None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+
+    // Exploratory (the default): recorded as exploratory, never publishable.
+    let (exploratory, _) = spec_create_or_get_tx(
+        &mut tx,
+        tenant,
+        &new_spec(seeded.project, meta_parameters(0.2), document_id),
+    )
+    .await
+    .expect("create exploratory spec");
+    assert_eq!(exploratory.use_mode, "exploratory");
+    let exploratory_run = store_run(
+        &mut tx,
+        tenant,
+        seeded.project,
+        &exploratory,
+        &meta_result(),
+    )
+    .await;
+    assert_eq!(exploratory_run.use_mode, "exploratory");
+    let exploratory_check = run_publishability_tx(&mut tx, tenant, exploratory_run.id)
+        .await
+        .expect("publishability");
+    assert!(!exploratory_check.publishable);
+    assert_eq!(exploratory_check.refusal, Some("exploratory"));
+    // An exploratory run refuses an unknown decision vocabulary too.
+    let bad = diagnostic_decision_record_tx(
+        &mut tx,
+        tenant,
+        exploratory_run.id,
+        "approved",
+        "",
+        Some(seeded.user),
+    )
+    .await;
+    assert!(matches!(bad, Err(ResearchAnalysisStoreError::Invalid(_))));
+
+    // Publication spec: distinct spec hash from the exploratory spec.
+    let mut publication_input = new_spec(seeded.project, meta_parameters(0.2), document_id);
+    publication_input.use_mode = Some("publication".to_owned());
+    let (publication, _) = spec_create_or_get_tx(&mut tx, tenant, &publication_input)
+        .await
+        .expect("create publication spec");
+    assert_ne!(publication.id, exploratory.id);
+    assert_eq!(publication.use_mode, "publication");
+    let run = store_run(
+        &mut tx,
+        tenant,
+        seeded.project,
+        &publication,
+        &meta_result(),
+    )
+    .await;
+    assert_eq!(run.use_mode, "publication");
+
+    let unreviewed = run_publishability_tx(&mut tx, tenant, run.id)
+        .await
+        .expect("publishability");
+    assert!(!unreviewed.publishable);
+    assert_eq!(unreviewed.decision, "unreviewed");
+    assert_eq!(unreviewed.refusal, Some("unreviewed"));
+
+    let accepted = diagnostic_decision_record_tx(
+        &mut tx,
+        tenant,
+        run.id,
+        "accepted",
+        "checked the pooling",
+        Some(seeded.user),
+    )
+    .await
+    .expect("accept the run");
+    assert_eq!(accepted.decision, "accepted");
+    let current = diagnostic_decision_current_tx(&mut tx, tenant, run.id)
+        .await
+        .expect("current decision")
+        .expect("a decision row");
+    assert_eq!(current.id, accepted.id);
+    let publishable = run_publishability_tx(&mut tx, tenant, run.id)
+        .await
+        .expect("publishability");
+    assert!(publishable.publishable);
+    assert_eq!(publishable.refusal, None);
+
+    // A rejection refuses the run and is terminal for it.
+    diagnostic_decision_record_tx(
+        &mut tx,
+        tenant,
+        run.id,
+        "rejected",
+        "the pooled effect was misread",
+        Some(seeded.user),
+    )
+    .await
+    .expect("reject the run");
+    let rejected = run_publishability_tx(&mut tx, tenant, run.id)
+        .await
+        .expect("publishability");
+    assert!(!rejected.publishable);
+    assert_eq!(rejected.decision, "rejected");
+    assert_eq!(rejected.refusal, Some("rejected"));
+    let flip = diagnostic_decision_record_tx(
+        &mut tx,
+        tenant,
+        run.id,
+        "accepted",
+        "try again",
+        Some(seeded.user),
+    )
+    .await;
+    assert!(
+        matches!(flip, Err(ResearchAnalysisStoreError::Invalid(_))),
+        "a rejected decision is terminal for its run"
+    );
+    let history = diagnostic_decision_list_tx(&mut tx, tenant, run.id)
+        .await
+        .expect("decision history");
+    assert_eq!(
+        history.len(),
+        2,
+        "the decision rows are append-only history"
+    );
+
+    // Unknown run: not found.
+    let missing = run_publishability_tx(&mut tx, tenant, Uuid::now_v7()).await;
+    assert!(matches!(
+        missing,
+        Err(ResearchAnalysisStoreError::NotFound(_))
+    ));
+    tx.commit().await.expect("commit");
+
+    // The decision table is append-only at the database.
+    let update = sqlx::query("UPDATE research_diagnostic_decision SET decision = 'accepted'")
+        .execute(&db.super_pool)
+        .await;
+    assert!(update.is_err(), "UPDATE on a decision row must be refused");
+    let delete = sqlx::query("DELETE FROM research_diagnostic_decision")
+        .execute(&db.super_pool)
+        .await;
+    assert!(delete.is_err(), "DELETE on a decision row must be refused");
 }

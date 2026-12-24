@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 90,
-    "actions": 1374,
-    "attrs": 1258,
+    "actions": 1375,
+    "attrs": 1259,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "e2213c3a8b2395d443cbc1739a241c2836b39f2320c2e86b0368f8fbcdbeb310",
-    "actions_sha256": "ab1235789349a5d5c4f4fe8d74269bf76e2b49e64b31d135e5f215ff558f8095",
-    "actions_json_sha256": "ba876b43b798bf0523620a8836cf043e202c7d8e8c448fc649aca61d3b484d53",
+    "actions_sha256": "407022045100fa0481b64956d7016c446d424a58b664d8278077fe9ce12dc06a",
+    "actions_json_sha256": "1840ced4bbc6b7959a108b3f5785ad768e3aa0831e546e6aed9f573d3874969d",
     "scope_map_entries": 87
   },
   "routes": [
@@ -16062,6 +16062,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.analysis_decide",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:write"
       ],
       "metadata_complete": true,
       "status": "absent"

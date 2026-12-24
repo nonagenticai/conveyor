@@ -1172,7 +1172,7 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 
 ## R20 — Source-delta register implementation (session 9: all S1–S15 + conformance leftovers)
 
-**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279). Queued: R20-C, D, G, H, I, J, K, M, N, O, P, Q, R. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
+**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280). Queued: R20-C, D, G, H, I, J, K, M, N, O, P, Q, R. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
 
 **User story:** As a research sponsor, quality reviewer and legal/health-economics researcher, I
 want the ideas recorded in the session-8 source-delta register implemented as first-class
@@ -1322,12 +1322,27 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-C — analysis use_mode and diagnostic decision (S3, `@verify=R20.3`)
 
-- `research_analysis.rs`: `use_mode` (`exploratory|publication`) on spec/run, new
-  `research_diagnostic_decision` state (`unreviewed|accepted|rejected`) and action
-  `research.analysis_decide`; `research_output::compile_check_tx`/`publish_check_tx` refuse an
-  exploratory or unreviewed/rejected run.
-- Migration adds columns/CHECKs; tests in `research_analysis.rs`, `research_output.rs` and
-  `crates/actions/tests/research_r20.rs`.
+**Implemented (session 10, migration `0280_research_diagnostic_decision.sql`).**
+
+- `crates/store/src/research_analysis.rs`: `ANALYSIS_USE_MODES` (`exploratory | publication`) and
+  `use_mode` on `research_analysis_spec` and `research_analysis_run` (copied from the spec;
+  defaults `exploratory`; part of the spec canonical hash); `DIAGNOSTIC_DECISIONS`
+  (`unreviewed | accepted | rejected`) and the append-only `research_diagnostic_decision` table
+  (latest row per run wins, absence = `unreviewed`, a `rejected` decision is terminal for its
+  run); `diagnostic_decision_record_tx` (advisory-lock serialised), `_current_tx`, `_list_tx`
+  and `run_publishability_tx`; action `research.analysis_decide` (write; human-only
+  `403 diagnostic_requires_human`). `research.analysis_spec` accepts `use_mode`, the spec and
+  run outputs carry it.
+- `crates/store/src/research_output.rs`: `compile_check_tx` and `publish_check_tx` refuse a
+  snapshot whose analysis run is exploratory, unreviewed or rejected.
+- Walk catalog: `research.analysis_decide` on `/research/analysis` (`screens.json`,
+  `research_catalog.rs`, walk-action-map grant); census re-frozen (1,375 actions);
+  `data-entities.json` catalogue + glossary for the new table and `use_mode` columns.
+- Tests: `crates/store/tests/research_analysis.rs`
+  (`an_exploratory_or_unreviewed_run_cannot_be_published_and_rejection_is_terminal`) and
+  `crates/actions/tests/research_r20.rs`
+  (`the_analysis_decide_action_validates_its_vocabulary_and_run`); the output/kernel test
+  fixtures now seed publication runs with an accepted decision.
 
 ### R20-D — output withdraw/supersede and canonical counts (S4, `@verify=R20.4`)
 
