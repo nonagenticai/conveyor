@@ -572,7 +572,7 @@ async fn coverage_diff_compares_declared_and_recorded_state() {
     // An empty programme is explicit, not a zero invented by the action.
     let empty_programme: Uuid = sqlx::query_scalar(
         "INSERT INTO programme (tenant_id, name)
-         SELECT tenant_id, 'Empty coverage programme' FROM tenant WHERE slug = 'dev-a'
+         SELECT id, 'Empty coverage programme' FROM tenant WHERE slug = 'dev-a'
          RETURNING id",
     )
     .fetch_one(&fx.pg.super_pool)

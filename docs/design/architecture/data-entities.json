@@ -26718,10 +26718,7 @@
           "constraints": [
             "primary key"
           ],
-          "definition": {
-            "definition": "Primary identifier of the Compliance assessment row.",
-            "glossary_term": "id"
-          },
+          "definition": "Primary identifier of the Compliance assessment row.",
           "glossary_term": "id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -26735,10 +26732,7 @@
           "constraints": [
             "references tenant(id)"
           ],
-          "definition": {
-            "definition": "Tenant that owns the Compliance assessment row; defaults to the caller's tenant scope.",
-            "glossary_term": "tenant_id"
-          },
+          "definition": "Tenant that owns the Compliance assessment row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -26874,10 +26868,7 @@
           "nullable": false,
           "default": "1",
           "constraints": [],
-          "definition": {
-            "definition": "Optimistic-concurrency version of the Compliance assessment row.",
-            "glossary_term": "version"
-          },
+          "definition": "Optimistic-concurrency version of the Compliance assessment row.",
           "glossary_term": "version",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -26889,10 +26880,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp when the Compliance assessment row was created.",
-            "glossary_term": "created_at"
-          },
+          "definition": "Timestamp when the Compliance assessment row was created.",
           "glossary_term": "created_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -26904,10 +26892,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp of the last update to the Compliance assessment row.",
-            "glossary_term": "updated_at"
-          },
+          "definition": "Timestamp of the last update to the Compliance assessment row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -26959,10 +26944,7 @@
           "constraints": [
             "primary key"
           ],
-          "definition": {
-            "definition": "Primary identifier of the Compliance CAPA action row.",
-            "glossary_term": "id"
-          },
+          "definition": "Primary identifier of the Compliance CAPA action row.",
           "glossary_term": "id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -26976,10 +26958,7 @@
           "constraints": [
             "references tenant(id)"
           ],
-          "definition": {
-            "definition": "Tenant that owns the Compliance CAPA action row; defaults to the caller's tenant scope.",
-            "glossary_term": "tenant_id"
-          },
+          "definition": "Tenant that owns the Compliance CAPA action row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27125,10 +27104,7 @@
           "nullable": false,
           "default": "1",
           "constraints": [],
-          "definition": {
-            "definition": "Optimistic-concurrency version of the Compliance CAPA action row.",
-            "glossary_term": "version"
-          },
+          "definition": "Optimistic-concurrency version of the Compliance CAPA action row.",
           "glossary_term": "version",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27140,10 +27116,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp when the Compliance CAPA action row was created.",
-            "glossary_term": "created_at"
-          },
+          "definition": "Timestamp when the Compliance CAPA action row was created.",
           "glossary_term": "created_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27155,10 +27128,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp of the last update to the Compliance CAPA action row.",
-            "glossary_term": "updated_at"
-          },
+          "definition": "Timestamp of the last update to the Compliance CAPA action row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27198,10 +27168,7 @@
           "constraints": [
             "primary key"
           ],
-          "definition": {
-            "definition": "Primary identifier of the Compliance control row.",
-            "glossary_term": "id"
-          },
+          "definition": "Primary identifier of the Compliance control row.",
           "glossary_term": "id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27215,10 +27182,7 @@
           "constraints": [
             "references tenant(id)"
           ],
-          "definition": {
-            "definition": "Tenant that owns the Compliance control row; defaults to the caller's tenant scope.",
-            "glossary_term": "tenant_id"
-          },
+          "definition": "Tenant that owns the Compliance control row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27322,10 +27286,7 @@
           "nullable": false,
           "default": "1",
           "constraints": [],
-          "definition": {
-            "definition": "Optimistic-concurrency version of the Compliance control row.",
-            "glossary_term": "version"
-          },
+          "definition": "Optimistic-concurrency version of the Compliance control row.",
           "glossary_term": "version",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27337,10 +27298,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp when the Compliance control row was created.",
-            "glossary_term": "created_at"
-          },
+          "definition": "Timestamp when the Compliance control row was created.",
           "glossary_term": "created_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27352,10 +27310,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp of the last update to the Compliance control row.",
-            "glossary_term": "updated_at"
-          },
+          "definition": "Timestamp of the last update to the Compliance control row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27399,10 +27354,7 @@
           "constraints": [
             "primary key"
           ],
-          "definition": {
-            "definition": "Primary identifier of the Compliance control obligation row.",
-            "glossary_term": "id"
-          },
+          "definition": "Primary identifier of the Compliance control obligation row.",
           "glossary_term": "id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27417,10 +27369,7 @@
             "references tenant(id)",
             "unique (tenant_id, control_id, obligation_id)"
           ],
-          "definition": {
-            "definition": "Tenant that owns the Compliance control obligation row; defaults to the caller's tenant scope.",
-            "glossary_term": "tenant_id"
-          },
+          "definition": "Tenant that owns the Compliance control obligation row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27462,10 +27411,7 @@
           "nullable": false,
           "default": "1",
           "constraints": [],
-          "definition": {
-            "definition": "Optimistic-concurrency version of the Compliance control obligation row.",
-            "glossary_term": "version"
-          },
+          "definition": "Optimistic-concurrency version of the Compliance control obligation row.",
           "glossary_term": "version",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27477,10 +27423,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp when the Compliance control obligation row was created.",
-            "glossary_term": "created_at"
-          },
+          "definition": "Timestamp when the Compliance control obligation row was created.",
           "glossary_term": "created_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27492,10 +27435,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp of the last update to the Compliance control obligation row.",
-            "glossary_term": "updated_at"
-          },
+          "definition": "Timestamp of the last update to the Compliance control obligation row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27543,10 +27483,7 @@
           "constraints": [
             "primary key"
           ],
-          "definition": {
-            "definition": "Primary identifier of the Compliance control test row.",
-            "glossary_term": "id"
-          },
+          "definition": "Primary identifier of the Compliance control test row.",
           "glossary_term": "id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27561,10 +27498,7 @@
             "references tenant(id)",
             "unique (tenant_id, assessment_id, control_id)"
           ],
-          "definition": {
-            "definition": "Tenant that owns the Compliance control test row; defaults to the caller's tenant scope.",
-            "glossary_term": "tenant_id"
-          },
+          "definition": "Tenant that owns the Compliance control test row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27670,10 +27604,7 @@
           "nullable": false,
           "default": "1",
           "constraints": [],
-          "definition": {
-            "definition": "Optimistic-concurrency version of the Compliance control test row.",
-            "glossary_term": "version"
-          },
+          "definition": "Optimistic-concurrency version of the Compliance control test row.",
           "glossary_term": "version",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27685,10 +27616,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp when the Compliance control test row was created.",
-            "glossary_term": "created_at"
-          },
+          "definition": "Timestamp when the Compliance control test row was created.",
           "glossary_term": "created_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27700,10 +27628,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp of the last update to the Compliance control test row.",
-            "glossary_term": "updated_at"
-          },
+          "definition": "Timestamp of the last update to the Compliance control test row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27759,10 +27684,7 @@
           "constraints": [
             "primary key"
           ],
-          "definition": {
-            "definition": "Primary identifier of the Compliance exception row.",
-            "glossary_term": "id"
-          },
+          "definition": "Primary identifier of the Compliance exception row.",
           "glossary_term": "id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27776,10 +27698,7 @@
           "constraints": [
             "references tenant(id)"
           ],
-          "definition": {
-            "definition": "Tenant that owns the Compliance exception row; defaults to the caller's tenant scope.",
-            "glossary_term": "tenant_id"
-          },
+          "definition": "Tenant that owns the Compliance exception row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27981,10 +27900,7 @@
           "nullable": false,
           "default": "1",
           "constraints": [],
-          "definition": {
-            "definition": "Optimistic-concurrency version of the Compliance exception row.",
-            "glossary_term": "version"
-          },
+          "definition": "Optimistic-concurrency version of the Compliance exception row.",
           "glossary_term": "version",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -27996,10 +27912,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp when the Compliance exception row was created.",
-            "glossary_term": "created_at"
-          },
+          "definition": "Timestamp when the Compliance exception row was created.",
           "glossary_term": "created_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -28011,10 +27924,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp of the last update to the Compliance exception row.",
-            "glossary_term": "updated_at"
-          },
+          "definition": "Timestamp of the last update to the Compliance exception row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -28062,10 +27972,7 @@
           "constraints": [
             "primary key"
           ],
-          "definition": {
-            "definition": "Primary identifier of the Compliance finding row.",
-            "glossary_term": "id"
-          },
+          "definition": "Primary identifier of the Compliance finding row.",
           "glossary_term": "id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -28079,10 +27986,7 @@
           "constraints": [
             "references tenant(id)"
           ],
-          "definition": {
-            "definition": "Tenant that owns the Compliance finding row; defaults to the caller's tenant scope.",
-            "glossary_term": "tenant_id"
-          },
+          "definition": "Tenant that owns the Compliance finding row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -28256,10 +28160,7 @@
           "nullable": false,
           "default": "1",
           "constraints": [],
-          "definition": {
-            "definition": "Optimistic-concurrency version of the Compliance finding row.",
-            "glossary_term": "version"
-          },
+          "definition": "Optimistic-concurrency version of the Compliance finding row.",
           "glossary_term": "version",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -28271,10 +28172,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp when the Compliance finding row was created.",
-            "glossary_term": "created_at"
-          },
+          "definition": "Timestamp when the Compliance finding row was created.",
           "glossary_term": "created_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -28286,10 +28184,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp of the last update to the Compliance finding row.",
-            "glossary_term": "updated_at"
-          },
+          "definition": "Timestamp of the last update to the Compliance finding row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -28337,10 +28232,7 @@
           "constraints": [
             "primary key"
           ],
-          "definition": {
-            "definition": "Primary identifier of the Compliance obligation row.",
-            "glossary_term": "id"
-          },
+          "definition": "Primary identifier of the Compliance obligation row.",
           "glossary_term": "id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -28355,10 +28247,7 @@
             "references tenant(id)",
             "unique (tenant_id, framework, clause)"
           ],
-          "definition": {
-            "definition": "Tenant that owns the Compliance obligation row; defaults to the caller's tenant scope.",
-            "glossary_term": "tenant_id"
-          },
+          "definition": "Tenant that owns the Compliance obligation row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -28506,10 +28395,7 @@
           "nullable": false,
           "default": "1",
           "constraints": [],
-          "definition": {
-            "definition": "Optimistic-concurrency version of the Compliance obligation row.",
-            "glossary_term": "version"
-          },
+          "definition": "Optimistic-concurrency version of the Compliance obligation row.",
           "glossary_term": "version",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -28521,10 +28407,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp when the Compliance obligation row was created.",
-            "glossary_term": "created_at"
-          },
+          "definition": "Timestamp when the Compliance obligation row was created.",
           "glossary_term": "created_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
@@ -28536,10 +28419,7 @@
           "nullable": false,
           "default": "now()",
           "constraints": [],
-          "definition": {
-            "definition": "Timestamp of the last update to the Compliance obligation row.",
-            "glossary_term": "updated_at"
-          },
+          "definition": "Timestamp of the last update to the Compliance obligation row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",

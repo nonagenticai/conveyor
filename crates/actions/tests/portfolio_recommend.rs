@@ -301,7 +301,9 @@ async fn overlap_writes_one_combine_and_changes_nothing() {
     assert_eq!(shared, vec!["api", "cli", "docs", "portal"], "{combine}");
     assert_eq!(
         combine["evidence"]["shared_capability_domains"],
-        json!(["operations"])
+        // migration 0282 remaps the legacy `operations` domain to `organisation_governance`,
+        // and the default-domain trigger chooses it for a capability with no domain.
+        json!(["organisation_governance"])
     );
     assert_eq!(body["open"], 1, "{body}");
 

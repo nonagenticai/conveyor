@@ -2791,6 +2791,38 @@ async fn standard_type(h: &Harness, key: &str) -> Uuid {
     Uuid::parse_str(id).expect("a type id")
 }
 
+const PRINCIPLES_CATALOGUE_V5: &str =
+    include_str!("../../../docs/architecture/principles/catalogue.v5.json");
+
+/// The 33 PF-1 v5 principles as a `principles_catalog` artefact's entries: the Preliminary
+/// phase gate verifies the catalogue's keys AP-01…AP-33 and their content against the snapshot.
+fn principles_catalog_entries() -> Value {
+    let snapshot: Value =
+        serde_json::from_str(PRINCIPLES_CATALOGUE_V5).expect("the PF-1 v5 snapshot parses");
+    let rows: Vec<Value> = snapshot["entries"]
+        .as_array()
+        .expect("the PF-1 v5 snapshot entries")
+        .iter()
+        .enumerate()
+        .map(|(position, entry)| {
+            json!({
+                "axis_a": entry["id"],
+                "axis_b": entry["short_name"],
+                "value": {
+                    "statement": entry["statement"],
+                    "rationale": entry["rationale"],
+                    "implications": entry["implications"],
+                    "enforcement": entry["enforcement"],
+                    "category": entry["category"],
+                    "origin": entry["origin"],
+                },
+                "position": position,
+            })
+        })
+        .collect();
+    json!(rows)
+}
+
 async fn approved_artifact(
     h: &Harness,
     approver: &str,
@@ -2819,7 +2851,8 @@ async fn approved_artifact(
             json!([]),
             json!({ "viewpoint": "the architecture acceptance" }),
         ),
-        "catalog" | "principles_catalog" | "matrix" => (
+        "principles_catalog" => (principles_catalog_entries(), json!({})),
+        "catalog" | "matrix" => (
             json!([{ "axis_a": key, "axis_b": "value", "value": "present" }]),
             json!({}),
         ),

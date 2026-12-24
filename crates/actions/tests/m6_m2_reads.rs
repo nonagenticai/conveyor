@@ -218,6 +218,7 @@ async fn m6_agent_raci_derives_from_seat_and_binding() {
                 "capability_id": capability_id,
                 "key": "m6-agent",
                 "model_ref": "local-llm",
+                "prompt_ref": "agent@1",
                 "status": "active",
             }),
             None,
@@ -234,7 +235,11 @@ async fn m6_agent_raci_derives_from_seat_and_binding() {
             TOKEN,
             json!({
                 "chain": "line",
-                "scope_kind": "tenant",
+                // uq_position is one seat per (tenant, chain, scope ...): a second tenant-scope
+                // line seat collides with the holder seat above, so the bound seat is scoped to
+                // the capability it serves.
+                "scope_kind": "capability",
+                "scope_id": capability_id,
                 "binding_id": binding,
                 "title": "Bound agent seat",
             }),
@@ -365,6 +370,7 @@ async fn m6_capability_matrix_derives_from_existing_layers() {
                 "capability_id": capability_id,
                 "key": "matrix-agent",
                 "model_ref": "local-llm",
+                "prompt_ref": "agent@1",
                 "allowed_actions": ["cards.get"],
                 "status": "active",
             }),
@@ -590,7 +596,7 @@ async fn m6_policy_history_derives_from_audit_events_and_versions() {
             "approval_policies.set",
             TOKEN,
             json!({
-                "action": "ops.scale",
+                "action": "ops.k8s_scale",
                 "approval": "required",
                 "self_approval": "forbidden",
                 "approver_kind": "human",
@@ -646,7 +652,7 @@ async fn m6_policy_history_derives_from_audit_events_and_versions() {
         .expect("approval policies");
     let approval = approval_rows
         .iter()
-        .find(|row| row["action"] == "ops.scale")
+        .find(|row| row["action"] == "ops.k8s_scale")
         .unwrap_or_else(|| panic!("approval policy absent: {body}"));
     assert_eq!(approval["versioned"], true, "{body}");
     assert_eq!(out["version_support"]["approval_policy"], true, "{body}");

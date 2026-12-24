@@ -44,7 +44,11 @@ jobs:
   web-gate:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    # Measured 2026-12-24 (run 51632531768, 644 tests): cold toolchain install ~10m30s, server
+    # debug build ~7m30s, leptos wasm build ~8m40s, and the serial one-worker Playwright suite
+    # ~29m at ~2.7s/test — about 57m total, so the 50m ceiling cancelled the job at test 471/644
+    # with no failure. 70m leaves margin for runner variance.
+    timeout-minutes: 70
     permissions:
       contents: read
       pull-requests: read

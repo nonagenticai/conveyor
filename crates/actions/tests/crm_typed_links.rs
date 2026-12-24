@@ -276,7 +276,7 @@ fn direct_request(actor: Uuid, action: &str, input: Value) -> InvokeRequest {
 /// @verify=CRML.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn crml_1_typed_lead_links_round_trip_and_refusals() {
-    let (pg, running, seeded) = fixture().await;
+    let (pg, running, seeded, _tenant_b) = two_tenants().await;
     let (board_id, intake_id) = crm_board(&running, TOKEN).await;
     let lead_card_id = create_lead(&running, &seeded, &board_id, &intake_id).await;
     let (company_id, company_card_id) =
