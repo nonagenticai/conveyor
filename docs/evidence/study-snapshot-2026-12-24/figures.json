@@ -1,9 +1,9 @@
 {
-  "command": "scripts/ci/check-study-freshness.py parse_snapshot()/figures() over the installed fresh design-pack-data bundle 4a205e3633cd04ed4fc63a79fd34c974c79fcebe at docs/design/data/snapshot.js; the four projection files hashed as canonical JSON",
+  "command": "scripts/ci/check-study-freshness.py parse_snapshot()/figures() over the installed fresh design-pack-data bundle 17b17c4c6d95654f2860947aed115ffb9c149cbf at docs/design/data/snapshot.js; the four projection files hashed as canonical JSON",
   "figures": {
     "artefacts": {
-      "documents": 2219,
-      "documents_published": 2219,
+      "documents": 2220,
+      "documents_published": 2220,
       "governed_assets": 315,
       "plan_documents": {
         "communications-plan": 1,
@@ -210,22 +210,22 @@
     }
   },
   "manifest": {
-    "generated_at": "2026-12-24T09:27:52.722495+00:00",
-    "git_sha": "266bb7ac392a68036c5d448cc03b604bf4a7c1c3",
+    "generated_at": "2026-12-24T15:24:35.500425+00:00",
+    "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
     "migration": {
-      "description": "tool row timeout backfill rls",
-      "version": 271
+      "description": "tenant removal",
+      "version": 277
     },
     "tenant": "nonagentic"
   },
-  "measured_at": "2026-12-24T13:09:27Z",
+  "measured_at": "2026-12-24T21:09:34Z",
   "schema": "study-snapshot/v1",
   "source_files": {
-    "architecture.json": "d2bd97faec85aa1428224776c6c802abd1f9ba7e31f76323745b6f3c0fbb8f81",
-    "artefacts.json": "e697ced70cb8e39d90f5945b66e84f2df811032add7440d5abfe8dd6df6f4a0b",
-    "msp.json": "dfe57e204fb8e8e6e811bb06ff4927755a33d97819358ccdf93dc47a51da575a",
-    "programme.json": "ac76132ae156bc06101517352293ba2beea13d83f1166feac23bb6d668053fea"
+    "architecture.json": "5068694828c6682d6b60fd5ba7080cf90adb7c30b68968f47478e8e2880ae724",
+    "artefacts.json": "25aae6b77142b065a4d1024c926de8c55e20868e62ccb0790f40e677f96d4464",
+    "msp.json": "bd9f4ccbe1a876fc3392c791b3ab2ee36542404f9fc8d75d58d1f419f8d1126e",
+    "programme.json": "d3efdfc177aea5e6223491c55841a1fd1786b5cbd2b3951fc435af4ce5c7d368"
   },
   "supplementary_live_reads": null,
-  "transport": "the installed design-pack-data bundle 4a205e3633cd04ed4fc63a79fd34c974c79fcebe (offline from the worktree, no live HTTP read, no database URL, host name or secret recorded here): docs/design/data/snapshot.js carries generated_at 2026-12-24T09:27:52.722495+00:00 and git_sha 266bb7ac392a68036c5d448cc03b604bf4a7c1c3; the bundle manifest.json carries generated_at 2026-12-24T09:27:52.722495+00:00 / git_sha 266bb7ac392a68036c5d448cc03b604bf4a7c1c3 (migration 271, tool row timeout backfill rls; tenant nonagentic)"
+  "transport": "the installed design-pack-data bundle 17b17c4c6d95654f2860947aed115ffb9c149cbf (offline from the worktree, no live HTTP read, no database URL, host name or secret recorded here): docs/design/data/snapshot.js carries generated_at 2026-12-24T15:24:35.500425+00:00 and git_sha e4cf308a0d36703257601af4cb2479f18fb95129; the bundle manifest.json carries generated_at 2026-12-24T15:24:35.500425+00:00 / git_sha e4cf308a0d36703257601af4cb2479f18fb95129 (migration 277, tenant removal; tenant nonagentic)"
 }
