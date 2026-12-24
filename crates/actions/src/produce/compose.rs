@@ -140,7 +140,12 @@ pub(crate) async fn ask(
     // the outer timer keeps the action's own deadline.
     let output = match tokio::time::timeout(
         timeout,
-        gateway::complete(&registration, bearer.as_deref(), &body),
+        gateway::complete(
+            &registration,
+            bearer.as_deref(),
+            &body,
+            Some(&gateway::ModelAttribution::for_handler(ctx)),
+        ),
     )
     .await
     {
