@@ -86,6 +86,7 @@ async function state(page: Page): Promise<State> {
 }
 
 type Want = {
+  focus?: string | null;
   modal?: string | null;
   floor?: number;
   value?: { key: string; text: string };
@@ -122,6 +123,7 @@ async function waitUi(page: Page, want: Want, timeout = t(20_000)): Promise<void
       const ui = game.ui();
       const current = game.state();
       if (want.modal !== undefined && ui.modal !== want.modal) return false;
+      if (want.focus !== undefined && ui.focus !== want.focus) return false;
       if (want.floor !== undefined && ui.floor !== want.floor) return false;
       if (want.value !== undefined && (ui.values[want.value.key] ?? null) !== want.value.text) {
         return false;
@@ -259,6 +261,7 @@ test("@verify=GEMBA-TOUCH.3 the walk HUD keeps navigation and display controls r
 
   await clickNode(page, "hud.settings");
   await waitUi(page, { modal: "controls", focus: "controls.close" });
+  await expect.poll(async () => (await snapshot(page)).texts["controls.guide"]).toBe("Campus guide");
   await clickNode(page, "hud.view");
   await expect.poll(async () => (await state(page)).firstPerson).toBe(true);
   await clickNode(page, "hud.zoom-in");

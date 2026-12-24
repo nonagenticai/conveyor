@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "description": "Recorded current reusable-workflow SHAs for .github/workflows/preflight.yml. The offline pin check (scripts/ci/check-workflow-pins.py) compares the workflow's `uses:` pin against these values; no live network lookup is performed. Update this file when the upstream ci-workflows commit moves (owner action).",
+  "pins": {
+    "nonagenticai/ci-workflows/.github/workflows/rust-preflight.yml": {
+      "current_sha": "8a486b5a65243882d96d9f84772597016b87f927",
+      "recorded_at": "2026-12-22",
+      "source": "ci-workflows main, pinned in .github/workflows/preflight.yml"
+    }
+  }
+}

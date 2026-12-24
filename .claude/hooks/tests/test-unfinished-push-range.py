@@ -83,11 +83,38 @@ def _git(cwd: str, *args: str) -> str:
     return out.stdout.strip()
 
 
+def _write_config(repo: str) -> None:
+    """Write the throwaway identity config directly — one write, not three git processes."""
+    with open(os.path.join(repo, ".git", "config"), "a", encoding="utf-8") as fh:
+        fh.write(
+            "[user]\n\temail = pushrange@example.com\n\tname = Pushrange Test\n"
+            "[commit]\n\tgpgsign = false\n"
+            # The template repo is directory-copied per fixture; background auto-maintenance
+            # holds maintenance.lock briefly and races shutil.copytree. Disable it.
+            "[gc]\n\tauto = 0\n"
+            "[maintenance]\n\tauto = false\n"
+        )
+
+
+def _head_sha(repo: str) -> str:
+    """Read HEAD's commit without spawning `git rev-parse` on every fixture commit."""
+    gitdir = os.path.join(repo, ".git")
+    try:
+        with open(os.path.join(gitdir, "HEAD"), encoding="utf-8") as fh:
+            head = fh.read().strip()
+        if head.startswith("ref: "):
+            with open(os.path.join(gitdir, head[5:].strip()), encoding="utf-8") as fh:
+                sha = fh.read().strip()
+            if sha:
+                return sha
+    except OSError:
+        pass
+    return _git(repo, "rev-parse", "HEAD")
+
+
 def _init(repo: str, branch: str = "main") -> None:
     _git(repo, "init", "-q", "-b", branch)
-    _git(repo, "config", "user.email", "pushrange@example.com")
-    _git(repo, "config", "user.name", "Pushrange Test")
-    _git(repo, "config", "commit.gpgsign", "false")
+    _write_config(repo)
 
 
 def _commit(repo: str, subject: str, fname: str = "f.txt") -> str:
@@ -95,7 +122,7 @@ def _commit(repo: str, subject: str, fname: str = "f.txt") -> str:
         fh.write(subject)
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", subject)
-    return _git(repo, "rev-parse", "HEAD")
+    return _head_sha(repo)
 
 
 def _seed(branch: str, tag: str) -> str:
@@ -106,17 +133,24 @@ def _seed(branch: str, tag: str) -> str:
     return repo
 
 
-def _clone(seed: str, tag: str, origin: str = "origin") -> str:
-    dest = tempfile.mkdtemp(prefix=f"pushrange-clone-{tag}-")
+def _copy_repo(src: str, prefix: str) -> str:
+    """Copy a prepared repository; identical git state at a fraction of `git clone`'s cost."""
+    dest = tempfile.mkdtemp(prefix=prefix)
+    os.rmdir(dest)
+    shutil.copytree(src, dest, symlinks=True)
+    return dest
+
+
+def _clone_once(seed: str, prefix: str, origin: str = "origin") -> str:
+    """A real `git clone` fixture, used once as a reusable template."""
+    dest = tempfile.mkdtemp(prefix=prefix)
     os.rmdir(dest)  # clone wants an absent target
     args = ["git", "clone", "-q"]
     if origin != "origin":
         args += ["--origin", origin]
     args += [seed, dest]
     subprocess.run(args, check=True, capture_output=True, text=True)
-    _git(dest, "config", "user.email", "pushrange@example.com")
-    _git(dest, "config", "user.name", "Pushrange Test")
-    _git(dest, "config", "commit.gpgsign", "false")
+    _write_config(dest)
     return dest
 
 
@@ -137,14 +171,23 @@ def main() -> int:
             failures += 1
 
     try:
+        # Every "fresh main repo with the base commit" fixture starts from this same prepared
+        # repository; copying its directory is equivalent to re-running init + commit per case.
+        base_main_template = tempfile.mkdtemp(prefix="pushrange-base-main-")
+        repos.append(base_main_template)
+        _init(base_main_template, "main")
+        _commit(base_main_template, "base: first")
+
+        def fresh_main(prefix: str) -> str:
+            dest = _copy_repo(base_main_template, prefix)
+            repos.append(dest)
+            return dest
+
         # ---- pushrange.1/.2: no remote at all -------------------------------------------
         # The state the validator built: no remote, no upstream, no origin/main, a wip
         # commit. origin/main's hook ALLOWED it ("no upstream or origin/main bounds the
         # push"). The verdict must be a refusal that says plainly the gate checked nothing.
-        noremote = tempfile.mkdtemp(prefix="pushrange-noremote-")
-        repos.append(noremote)
-        _init(noremote, "main")
-        _commit(noremote, "base: first")
+        noremote = fresh_main("pushrange-noremote-")
         wip_sha = _commit(noremote, "wip: half done", fname="wip.txt")
 
         ok, reason = push_guard.decide("git push", noremote)
@@ -167,10 +210,7 @@ def main() -> int:
 
         # A clean-looking commit does not make the state checkable: the gate still checked
         # nothing, and "allow because it looks fine" is the silent pass this fix removes.
-        noremote_clean = tempfile.mkdtemp(prefix="pushrange-noremote-clean-")
-        repos.append(noremote_clean)
-        _init(noremote_clean, "main")
-        _commit(noremote_clean, "base: first")
+        noremote_clean = fresh_main("pushrange-noremote-clean-")
         _commit(noremote_clean, "feat: done", fname="f.txt")
         ok, reason = push_guard.decide("git push", noremote_clean)
         check(
@@ -185,7 +225,9 @@ def main() -> int:
         # REAL check — not refused as "no range", not allowed as "unbounded".
         seed_master = _seed("master", "master")
         repos.append(seed_master)
-        clone_master = _clone(seed_master, "master")
+        master_clone_template = _clone_once(seed_master, "pushrange-clone-template-master-")
+        repos.append(master_clone_template)
+        clone_master = _copy_repo(master_clone_template, "pushrange-clone-master-")
         repos.append(clone_master)
         _branch(clone_master, "feature")
         feat_sha = _commit(clone_master, "wip: half done", fname="wip.txt")
@@ -201,7 +243,7 @@ def main() -> int:
             f"denied={not ok} named-sha={feat_sha in reason}",
         )
 
-        clone_master_clean = _clone(seed_master, "master-clean")
+        clone_master_clean = _copy_repo(master_clone_template, "pushrange-clone-master-clean-")
         repos.append(clone_master_clean)
         _branch(clone_master_clean, "feature")
         _commit(clone_master_clean, "feat: add the thing", fname="f.txt")
@@ -217,7 +259,10 @@ def main() -> int:
         # default; a hard-coded `origin/main` lookup is exactly the unsatisfiable hint.
         seed_main = _seed("main", "upstream")
         repos.append(seed_main)
-        clone_upstream = _clone(seed_main, "upstream", origin="upstream")
+        upstream_clone_template = _clone_once(
+            seed_main, "pushrange-clone-template-upstream-", origin="upstream")
+        repos.append(upstream_clone_template)
+        clone_upstream = _copy_repo(upstream_clone_template, "pushrange-clone-upstream-")
         repos.append(clone_upstream)
         _branch(clone_upstream, "feature")
         up_sha = _commit(clone_upstream, "wip: half done", fname="wip.txt")
@@ -233,7 +278,8 @@ def main() -> int:
             f"denied={not ok} named-sha={up_sha in reason}",
         )
 
-        clone_upstream_clean = _clone(seed_main, "upstream-clean", origin="upstream")
+        clone_upstream_clean = _copy_repo(
+            upstream_clone_template, "pushrange-clone-upstream-clean-")
         repos.append(clone_upstream_clean)
         _branch(clone_upstream_clean, "feature")
         _commit(clone_upstream_clean, "feat: add the thing", fname="f.txt")
@@ -251,10 +297,7 @@ def main() -> int:
         # commits are allowed. (The previous verdict refused this state as "cannot verify"
         # and named `git remote set-head -a`, which exits 1 on any remote whose HEAD does
         # not name an existing branch.)
-        unfetched = tempfile.mkdtemp(prefix="pushrange-unfetched-")
-        repos.append(unfetched)
-        _init(unfetched, "main")
-        _commit(unfetched, "base: first")
+        unfetched = fresh_main("pushrange-unfetched-")
         wip2_sha = _commit(unfetched, "wip: half done", fname="wip.txt")
         _git(unfetched, "remote", "add", "origin", seed_master)
         ok, reason = push_guard.decide("git push -u origin main", unfetched)
@@ -271,10 +314,7 @@ def main() -> int:
         )
         # The same state with clean commits: the assumed set carries nothing offending, so
         # the first push is allowed instead of blocked.
-        unfetched_clean = tempfile.mkdtemp(prefix="pushrange-unfetched-clean-")
-        repos.append(unfetched_clean)
-        _init(unfetched_clean, "main")
-        _commit(unfetched_clean, "base: first")
+        unfetched_clean = fresh_main("pushrange-unfetched-clean-")
         _commit(unfetched_clean, "feat: add the thing", fname="f.txt")
         _git(unfetched_clean, "remote", "add", "origin", seed_master)
         ok, reason = push_guard.decide("git push -u origin main", unfetched_clean)
@@ -285,10 +325,7 @@ def main() -> int:
         )
 
         # ---- pushrange.9: the override escape still works where the verdict is refusal ----
-        override_repo = tempfile.mkdtemp(prefix="pushrange-override-")
-        repos.append(override_repo)
-        _init(override_repo, "main")
-        _commit(override_repo, "base: first")
+        override_repo = fresh_main("pushrange-override-")
         _commit(override_repo, "wip: parked", fname="wip.txt")
         ok, reason = push_guard.decide(
             'PUSH_OVERRIDE="pushrange: deliberate explicit-URL push" git push', override_repo
@@ -325,10 +362,7 @@ def main() -> int:
             _git(os.path.dirname(bare), "init", "-q", "--bare", bare)
             return bare
 
-        first_push = tempfile.mkdtemp(prefix="pushrange-firstpush-")
-        repos.append(first_push)
-        _init(first_push, "main")
-        _commit(first_push, "base: first")
+        first_push = fresh_main("pushrange-firstpush-")
         _commit(first_push, "feat: add the thing", fname="f.txt")
         _git(first_push, "remote", "add", "origin", _empty_remote("clean"))
         ok, reason = push_guard.decide("git push -u origin main", first_push)
@@ -338,10 +372,7 @@ def main() -> int:
             f"allowed={ok} reason={reason}",
         )
 
-        first_push_wip = tempfile.mkdtemp(prefix="pushrange-firstpush-wip-")
-        repos.append(first_push_wip)
-        _init(first_push_wip, "main")
-        _commit(first_push_wip, "base: first")
+        first_push_wip = fresh_main("pushrange-firstpush-wip-")
         fp_sha = _commit(first_push_wip, "wip: half done", fname="wip.txt")
         _git(first_push_wip, "remote", "add", "origin", _empty_remote("wip"))
         ok, reason = push_guard.decide("git push -u origin main", first_push_wip)
@@ -360,18 +391,8 @@ def main() -> int:
         # `git clone` of an empty repository records no remote-tracking ref at all, so the
         # very next push is the same first push — not a "cannot verify" dead end.
         cloned_empty_seed = _empty_remote("clone")
-        cloned_empty = tempfile.mkdtemp(prefix="pushrange-cloned-empty-")
+        cloned_empty = _clone_once(cloned_empty_seed, "pushrange-cloned-empty-")
         repos.append(cloned_empty)
-        os.rmdir(cloned_empty)
-        subprocess.run(
-            ["git", "clone", "-q", cloned_empty_seed, cloned_empty],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-        _git(cloned_empty, "config", "user.email", "pushrange@example.com")
-        _git(cloned_empty, "config", "user.name", "Pushrange Test")
-        _git(cloned_empty, "config", "commit.gpgsign", "false")
         _commit(cloned_empty, "feat: first commit in an empty repo", fname="f.txt")
         ok, reason = push_guard.decide("git push -u origin main", cloned_empty)
         check(
@@ -385,13 +406,12 @@ def main() -> int:
         # that works — and it is proven here, not assumed. `git remote set-head -a` is
         # deliberately NOT recommended by the verdict: it exits 1 whenever the remote's HEAD
         # does not name an existing branch.
-        nodbase = _clone(seed_master, "nodbase")
+        nodbase = _copy_repo(master_clone_template, "pushrange-clone-nodbase-")
         repos.append(nodbase)
         _branch(nodbase, "feature")
-        _commit(nodbase, "feat: add the thing", fname="f.txt")
+        only_feature = _commit(nodbase, "feat: add the thing", fname="f.txt")
         _git(nodbase, "update-ref", "-d", "refs/remotes/origin/HEAD")
         _git(nodbase, "update-ref", "-d", "refs/remotes/origin/master")
-        only_feature = _git(nodbase, "rev-parse", "HEAD")
         _git(nodbase, "update-ref", "refs/remotes/origin/feature", only_feature)
         ok, reason = push_guard.decide("git push -u origin feature", nodbase)
         check(
@@ -420,20 +440,12 @@ def main() -> int:
         # denied a push to upstream carrying a commit upstream already has.
         stale_origin = _seed("main", "stale-origin")
         repos.append(stale_origin)
-        upstream_seed = tempfile.mkdtemp(prefix="pushrange-upstream-seed-")
+        stale_clone_template = _clone_once(stale_origin, "pushrange-clone-template-stale-")
+        repos.append(stale_clone_template)
+        upstream_seed = _copy_repo(stale_clone_template, "pushrange-upstream-seed-")
         repos.append(upstream_seed)
-        os.rmdir(upstream_seed)
-        subprocess.run(
-            ["git", "clone", "-q", stale_origin, upstream_seed],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-        _git(upstream_seed, "config", "user.email", "pushrange@example.com")
-        _git(upstream_seed, "config", "user.name", "Pushrange Test")
-        _git(upstream_seed, "config", "commit.gpgsign", "false")
         _commit(upstream_seed, "checkpoint: published on upstream", fname="up.txt")
-        two_remotes = _clone(stale_origin, "two-remotes")
+        two_remotes = _copy_repo(stale_clone_template, "pushrange-clone-two-remotes-")
         repos.append(two_remotes)
         _git(two_remotes, "remote", "add", "upstream", upstream_seed)
         _git(two_remotes, "fetch", "-q", "upstream")

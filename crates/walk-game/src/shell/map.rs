@@ -13,7 +13,7 @@ use crate::model::building::{Building, Level};
 use crate::model::layout::{SLAB_D, SLAB_W, SLAB_X, SLAB_Z, map_floor};
 use crate::model::navigation::ClickWalk;
 use crate::model::traversal::{
-    LIFT_BACK, LIFT_DOOR, LIFT_X, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP,
+    LIFT_BACK, LIFT_DOOR, LIFT_X, Mouth, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP,
 };
 use crate::ui::render::Theme;
 use crate::ui::render::focus::UiKey;
@@ -304,31 +304,112 @@ fn show_floor(
             content,
             tokens,
             TextRole::Hint,
-            "Click open floor to walk there. Esc cancels an active route.",
+            "Pick open floor, a stair approach, the lift or the andon cord. Esc cancels the walk.",
         );
     }
     let rooms = building.rooms_on(floor);
     let layout = map_floor(&rooms);
     draw_bands(commands, tokens, plan, building, &layout.bands);
-    for (text, x, z) in [
-        (
-            "Stairs",
-            (STAIR_LEFT + STAIR_RIGHT) / 2.0,
-            (STAIR_BOTTOM + STAIR_TOP) / 2.0,
-        ),
-        ("Lift", LIFT_X, (LIFT_BACK + LIFT_DOOR) / 2.0),
-    ] {
-        landmark(commands, tokens, plan, x, z, text);
+    let lift_z = (LIFT_BACK + LIFT_DOOR) / 2.0;
+    if here.is_some() {
+        // The lift lobby in front of the doors is the walk target, not the shaft.
+        walk_landmark(
+            commands,
+            tokens,
+            plan,
+            LIFT_X,
+            lift_z,
+            "Lift",
+            "map.lift",
+            floor,
+            Vec2::new(LIFT_X, LIFT_DOOR + 0.94),
+        );
+    } else {
+        landmark(commands, tokens, plan, LIFT_X, lift_z, "Lift");
     }
-    if has_andon(floor) {
+    let stair_x = (STAIR_LEFT + STAIR_RIGHT) / 2.;
+    if here.is_some() {
+        // Pin the open approach, never the shaft. Travel between floors
+        // still requires walking through the landing.
+        for (mouth, z, direction) in [
+            (Mouth::Lower, STAIR_BOTTOM - 0.85, "Up"),
+            (Mouth::Upper, STAIR_TOP + 0.85, "Down"),
+        ] {
+            let Some(flight) = building.stairs.flight(floor, mouth) else {
+                continue;
+            };
+            let Some(next) = building.level(flight.other(floor)) else {
+                continue;
+            };
+            let marker = button::spawn_button(
+                commands,
+                plan,
+                tokens,
+                &ButtonSpec {
+                    key: format!("map.stairs.{}", direction.to_lowercase()),
+                    label: format!("{direction} · {}", next.code),
+                    kind: ButtonKind::Default,
+                },
+            );
+            commands
+                .entity(marker)
+                .insert(Node {
+                    width: Val::Px(78.),
+                    height: Val::Px(32.),
+                    margin: UiRect::left(Val::Px(-39.)).with_top(Val::Px(-16.)),
+                    border: UiRect::all(Val::Px(1.)),
+                    border_radius: BorderRadius::all(Val::Px(4.)),
+                    align_items: AlignItems::Center,
+                    justify_content: JustifyContent::Center,
+                    ..point(stair_x, z)
+                })
+                .observe(
+                    move |_: On<Activate>,
+                          mut commands: Commands,
+                          mut stack: ResMut<ModalStack>,
+                          mut map: ResMut<MapState>,
+                          active: Res<ActiveFloor>| {
+                        if active.level == floor && stack.top() == Some(KEY) {
+                            map.walk_target = Some((floor, Vec2::new(stair_x, z)));
+                            modal::close_modal(&mut commands, &mut stack, KEY);
+                        }
+                    },
+                );
+        }
+    } else {
         landmark(
             commands,
             tokens,
             plan,
-            CORD_POSITION.x,
-            CORD_POSITION.y,
-            "Andon",
+            stair_x,
+            (STAIR_BOTTOM + STAIR_TOP) / 2.,
+            "Stairs",
         );
+    }
+    if has_andon(floor) {
+        if here.is_some() {
+            // Stop inside the cord's 1.65 m inspection range on the open aisle.
+            walk_landmark(
+                commands,
+                tokens,
+                plan,
+                CORD_POSITION.x,
+                CORD_POSITION.y,
+                "Andon",
+                "map.andon",
+                floor,
+                Vec2::new(CORD_POSITION.x, CORD_POSITION.y - 0.85),
+            );
+        } else {
+            landmark(
+                commands,
+                tokens,
+                plan,
+                CORD_POSITION.x,
+                CORD_POSITION.y,
+                "Andon",
+            );
+        }
     }
     if let Some(here) = here {
         landmark(commands, tokens, plan, here.x, here.z, "You");
@@ -402,6 +483,17 @@ fn show_floor(
             }
         },
     );
+    style::spawn_line(
+        commands,
+        content,
+        tokens,
+        TextRole::Hint,
+        if has_andon(floor) {
+            "Landmarks: Lift and Andon walk you there; stairs use their buttons; You is your position."
+        } else {
+            "Landmarks: Lift walks you there; stairs use their buttons; You is your position."
+        },
+    );
     content
 }
 
@@ -443,6 +535,54 @@ pub(super) fn point(x: f32, z: f32) -> Node {
         top: Val::Percent(100.0 * (z - SLAB_Z) / SLAB_D),
         ..default()
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn walk_landmark(
+    commands: &mut Commands,
+    tokens: &Tokens,
+    plan: Entity,
+    x: f32,
+    z: f32,
+    text: &str,
+    key: &str,
+    floor: u32,
+    target: Vec2,
+) {
+    let marker = button::spawn_button(
+        commands,
+        plan,
+        tokens,
+        &ButtonSpec {
+            key: key.to_string(),
+            label: text.to_string(),
+            kind: ButtonKind::Default,
+        },
+    );
+    commands
+        .entity(marker)
+        .insert(Node {
+            width: Val::Px(78.0),
+            height: Val::Px(32.0),
+            margin: UiRect::left(Val::Px(-39.0)).with_top(Val::Px(-16.0)),
+            border: UiRect::all(Val::Px(1.0)),
+            border_radius: BorderRadius::all(Val::Px(4.0)),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            ..point(x, z)
+        })
+        .observe(
+            move |_: On<Activate>,
+                  mut commands: Commands,
+                  mut stack: ResMut<ModalStack>,
+                  mut map: ResMut<MapState>,
+                  active: Res<ActiveFloor>| {
+                if active.level == floor && stack.top() == Some(KEY) {
+                    map.walk_target = Some((floor, target));
+                    modal::close_modal(&mut commands, &mut stack, KEY);
+                }
+            },
+        );
 }
 
 fn landmark(commands: &mut Commands, tokens: &Tokens, plan: Entity, x: f32, z: f32, text: &str) {

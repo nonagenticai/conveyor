@@ -152,6 +152,12 @@ pub struct Config {
     /// `CONVEYOR_PUBLIC_TENANT` — the slug whose published rows the unauthenticated design
     /// site serves. Unset means the live window is closed: every live route answers 404.
     pub public_tenant: Option<String>,
+    /// `CONVEYOR_PUBLIC_REPOSITORY` — the `owner/name` repository slug the public design site's
+    /// live issue registry binds when the public tenant has more than one registered repository.
+    pub public_repository: Option<String>,
+    /// `CONVEYOR_DESIGN_PACK_ROOT` — the git-synced design-pack root the committed issue-registry
+    /// fallback reads before the image site root when GitHub is not configured or unreachable.
+    pub design_pack_root: Option<String>,
     /// `CONVEYOR_WEB_ROOT` — the site root the committed pack is read from. The live issue route
     /// falls back to its `design/data/issues.json` when GitHub is not configured or unreachable.
     pub web_root: Option<String>,
@@ -175,9 +181,11 @@ pub struct Config {
     /// `CONVEYOR_RUNNER_BASE_URL` — the in-cluster address a dispatched pod calls back on. Unset is
     /// fail-closed: an instruction without a callable base URL is never dispatched.
     pub runner_base_url: Option<String>,
-    /// `GITHUB_READ_TOKEN` — the read-only GitHub token the live issue route uses. It is separate
-    /// from the `publish.design` write token by design; unset is fail-soft: the committed
-    /// registry is served marked stale rather than an invented answer.
+    /// `GITHUB_READ_TOKEN` — the read-only GitHub token the standards record route reads
+    /// (`crates/api/src/record.rs`); the live issue route uses the tenant's sealed repository
+    /// credential instead, not this field. It is separate from the `publish.design` write token
+    /// by design; unset is fail-soft: the standards record route serves its committed record
+    /// marked stale rather than an invented answer.
     pub github_read_token: Option<Secret>,
     /// `CONVEYOR_GITHUB_API_BASE` — the GitHub API base; the tests point it at a stub.
     pub github_api_base: String,
@@ -243,9 +251,10 @@ impl Config {
 
     /// The integration credentials the HTTP door hands to an action (#1480).
     ///
-    /// The same `GITHUB_READ_TOKEN` the issue and record routes read, in the action surface's
-    /// type. The token is exposed here, at the client boundary, and never logged: the action's
-    /// `IntegrationSources` redacts it in `Debug`.
+    /// The same `GITHUB_READ_TOKEN` the standards record route reads (`crates/api/src/record.rs`),
+    /// in the action surface's type; the live issue route does not read it — tenant repository
+    /// reads use the sealed repository credential. The token is exposed here, at the client
+    /// boundary, and never logged: the action's `IntegrationSources` redacts it in `Debug`.
     pub fn integration_sources(&self) -> conveyor_actions::sources::IntegrationSources {
         conveyor_actions::sources::IntegrationSources {
             github_read_token: self
@@ -377,6 +386,10 @@ impl Config {
             keycloak_admin_client_secret: get("KEYCLOAK_ADMIN_CLIENT_SECRET").map(Secret),
             job_lease_secs,
             public_tenant: get("CONVEYOR_PUBLIC_TENANT"),
+            public_repository: get("CONVEYOR_PUBLIC_REPOSITORY"),
+            design_pack_root: get("CONVEYOR_DESIGN_PACK_ROOT")
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty()),
             web_root: get("CONVEYOR_WEB_ROOT"),
             git_sha: get("CONVEYOR_GIT_SHA"),
             build_time: get("CONVEYOR_BUILD_TIME"),

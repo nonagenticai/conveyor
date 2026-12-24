@@ -5,6 +5,7 @@
 //! `inventory` are wasm-only and consume it.
 
 use crate::model::building::{Building, LEVELS};
+use crate::model::collision::{Aabb2, COLLEAGUE_RADIUS, CharacterBody, CollisionMap};
 use crate::model::layout::map_floor;
 
 #[cfg(target_arch = "wasm32")]
@@ -162,9 +163,105 @@ pub fn counts(plan: &FloorPlan) -> [usize; 4] {
     StationKind::ALL.map(|kind| plan.stations.iter().filter(|s| s.kind == kind).count())
 }
 
+/// A swivel chair has a 28 cm caster radius and a back extending 30 cm.
+pub const CHAIR_WIDTH: f32 = 0.60;
+
+/// Match the rendered furniture. The walking controller adds the player's
+/// radius when sweeping, so the boxes themselves need no extra aisle margin.
+pub fn station_collider_size(kind: StationKind) -> (f32, f32) {
+    match kind {
+        StationKind::Desk | StationKind::Council => kind.footprint(),
+        StationKind::Board => (1.90, 0.36), // including the two feet
+        StationKind::Server => (1.36, 1.01), // including the front screen
+    }
+}
+
+pub fn register_station(map: &mut CollisionMap, station: &Station) {
+    let (w, d) = station_collider_size(station.kind);
+    let offset = match station.kind {
+        StationKind::Board => -0.18,
+        StationKind::Server => 0.035,
+        _ => 0.,
+    };
+    map.add(Aabb2::from_centre(station.x, station.z + offset, w, d));
+    let mut chair = |dx, dz| {
+        map.add(Aabb2::from_centre(
+            station.x + dx,
+            station.z + dz,
+            CHAIR_WIDTH,
+            CHAIR_WIDTH,
+        ));
+    };
+    match station.kind {
+        StationKind::Desk => chair(0., crate::model::seating::CHAIR_Z),
+        StationKind::Council => {
+            chair(-0.8, 0.92);
+            chair(0.8, 0.92);
+            chair(0., -0.92);
+        }
+        _ => {}
+    }
+}
+
+pub fn colleague_body(station: &Station) -> CharacterBody {
+    CharacterBody {
+        // Beside the desk, not in front of it. The old approach point (+1.55 on the aisle
+        // side) stood the figure between the camera and the monitor, so its silhouette
+        // covered the monitor's projected point: a click aimed at the workstation landed
+        // on the colleague and the destination never opened (#1970 WALK-STATIONS.1, measured
+        // at both a 0.6 m and a 2.5 m strafe). At this offset the sight line to the monitor
+        // clears the figure from the aisle side; a seated colleague still takes the chair.
+        x: station.x + crate::model::seating::STANDING_X,
+        z: station.z + crate::model::seating::STANDING_Z,
+        radius: COLLEAGUE_RADIUS,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn approach_desk_beside_chair_and_stop_at_actual_furniture() {
+        let building = Building::load();
+        let floor = plan_floor(&building, 5).unwrap();
+        let desk = floor
+            .stations
+            .iter()
+            .find(|s| s.room == "customer")
+            .unwrap();
+        let mut map = CollisionMap::default();
+        register_station(&mut map, desk);
+        let radius = crate::model::collision::AVATAR_RADIUS;
+        let approach = |x| map.resolve(desk.x + x, desk.z + 3., 0., -4., radius).1 - desk.z;
+        assert!((approach(0.) - (0.62 + 0.30 + radius)).abs() < 0.001);
+        assert!((approach(-0.73) - (0.465 + radius)).abs() < 0.001);
+        assert!((approach(0.73) - (0.465 + radius)).abs() < 0.001);
+    }
+
+    #[test]
+    fn council_chairs_block_both_sides_without_sealing_the_centre_aisle() {
+        let floor = plan_floor(&Building::load(), 1).unwrap();
+        let table = floor
+            .stations
+            .iter()
+            .find(|s| s.kind == StationKind::Council)
+            .unwrap();
+        let mut map = CollisionMap::default();
+        register_station(&mut map, table);
+        let radius = crate::model::collision::AVATAR_RADIUS;
+        for (x, side, expected) in [
+            (0., -1., 1.22),
+            (0., 1., 0.60),
+            (-0.8, 1., 1.22),
+            (0.8, 1., 1.22),
+        ] {
+            let z = map
+                .resolve(table.x + x, table.z + side * 3., 0., -side * 4., radius)
+                .1;
+            assert!(((z - table.z) * side - expected - radius).abs() < 0.001);
+        }
+    }
 
     #[test]
     fn every_room_on_every_floor_is_planned_with_its_kind() {

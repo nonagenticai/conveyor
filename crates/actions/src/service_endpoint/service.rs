@@ -8,8 +8,10 @@
 //! deployment environment variable is retained. There is no platform model fallback and no
 //! environment default for a model service.
 //!
-//! The legacy keys `llm` and `inference` normalise to `llm_medium`; `laya` normalises to
-//! `decision_model`. A row is never written under an alias.
+//! The legacy keys `llm` and `inference` normalise internally to `llm_medium`; `laya` normalises
+//! to `decision_model` for the engine's legacy service-name routing. The tenant-services API
+//! boundary accepts only the canonical catalogue keys (`lookup_canonical`) and refuses the legacy
+//! aliases as `unknown_service`. A row is never written under an alias.
 
 use std::sync::LazyLock;
 
@@ -439,8 +441,10 @@ pub fn format_definition(format: &str) -> Option<&'static FormatDefinition> {
     FORMAT_DEFINITIONS.iter().find(|item| item.name == format)
 }
 
-/// Normalise an input key: surrounding whitespace goes, and the legacy `llm` / `inference`
-/// aliases become [`INFERENCE`] (`llm_medium`) and `laya` becomes [`DECISION_MODEL`].
+/// Normalise an input key for internal engine routing: surrounding whitespace goes, and the
+/// legacy `llm` / `inference` aliases become [`INFERENCE`] (`llm_medium`) and `laya` becomes
+/// [`DECISION_MODEL`]. The tenant-services API boundary does not use this — it calls
+/// [`lookup_canonical`] and refuses aliases as `unknown_service`.
 pub fn normalise(key: &str) -> &str {
     let trimmed = key.trim();
     if trimmed.eq_ignore_ascii_case(LEGACY_INFERENCE_ALIAS)
@@ -454,15 +458,22 @@ pub fn normalise(key: &str) -> &str {
     }
 }
 
-/// The service row for `key`, after normalisation.
+/// The service row for `key`, after internal legacy-alias normalisation.
 pub fn lookup(key: &str) -> Option<&'static Service> {
     let key = normalise(key);
     SERVICES.iter().find(|service| service.key == key)
 }
 
+/// The service row whose canonical catalogue key exactly matches `key` after trimming
+/// surrounding whitespace. Case-sensitive; legacy aliases are not canonical and return `None`.
+pub fn lookup_canonical(key: &str) -> Option<&'static Service> {
+    let key = key.trim();
+    SERVICES.iter().find(|service| service.key == key)
+}
+
 /// Whether a tenant may register `key` in `tenant_service_endpoint` (every canonical key).
 pub fn is_registrable(key: &str) -> bool {
-    lookup(key).is_some_and(|service| service.tenant_registrable)
+    lookup_canonical(key).is_some_and(|service| service.tenant_registrable)
 }
 
 /// Whether `key` may read its deployment environment variable when no tenant row exists.
@@ -650,22 +661,27 @@ mod tests {
     }
 
     #[test]
-    fn legacy_aliases_normalise_to_the_canonical_keys() {
-        assert_eq!(normalise("llm"), "llm_medium");
-        assert_eq!(normalise(" LLM "), "llm_medium");
-        assert_eq!(normalise("inference"), "llm_medium");
-        assert_eq!(normalise("inference"), INFERENCE);
-        assert_eq!(normalise("laya"), DECISION_MODEL);
-        assert_eq!(lookup("llm").map(|service| service.key), Some("llm_medium"));
+    fn canonical_keys_are_the_only_registrable_keys() {
+        for key in ["llm_medium", "decision_model", "vlm", "ocr"] {
+            assert_eq!(
+                lookup_canonical(key).map(|service| service.key),
+                Some(key),
+                "{key} is canonical"
+            );
+            assert!(is_registrable(key), "{key} is registrable");
+        }
         assert_eq!(
-            lookup("inference").map(|service| service.key),
-            Some("llm_medium")
+            lookup_canonical(" decision_model ").map(|service| service.key),
+            Some("decision_model"),
+            "surrounding whitespace is trimmed"
         );
-        assert_eq!(
-            lookup("laya").map(|service| service.key),
-            Some("decision_model")
-        );
-        assert!(lookup("gpt").is_none(), "an unknown key is not a service");
+        for alias in ["llm", "inference", "laya", "LLM", "Inference", " gpt "] {
+            assert!(
+                lookup_canonical(alias).is_none(),
+                "{alias:?} is not a canonical catalogue key"
+            );
+            assert!(!is_registrable(alias), "{alias:?} is not registrable");
+        }
     }
 
     #[test]

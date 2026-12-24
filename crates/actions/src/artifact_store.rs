@@ -275,7 +275,7 @@ fn transport_error(label: &str, error: &reqwest::Error) -> ActionError {
 fn status_error(status: u16) -> ActionError {
     let cause = conveyor_domain::inference::classify_upstream_status(Some(status));
     match status {
-        408 | 425 | 429 => ActionError::upstream_throttled(SERVICE, status),
+        408 | 425 | 429 => ActionError::upstream_throttled(SERVICE, status, None),
         s if s >= 500 => ActionError::upstream_failed(SERVICE, s),
         s => ActionError::external_refused(SERVICE, s, cause.as_str()),
     }

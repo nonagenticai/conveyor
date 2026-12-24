@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "GEMBA-WALK",
   "gate": "walk",
-  "commit": "7a1cf64bebc532265c86fa677501bed182ae7a4e",
+  "commit": "b9964d7a993e70678a12853835c17d86749411d3",
   "filters": [
     "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
@@ -240,7 +240,7 @@
     "apps/walk/src/world/index.js": "sha256:d3ad3ab091e57b27d0437628e0ab09b626851fd6cc968536f523545c56281864",
     "apps/walk/src/world/port.js": "sha256:05d9fcb7c35d845c0457303482733d8a445dc99beaf11e14dbd1f293ba4abc1a",
     "apps/walk/style.css": "sha256:53006aeb32e131a77110ddad9e0cbcafa4e3f45948db71fc74fc4b4241ccbf00",
-    "docs/evidence/walk-census.json": "sha256:ccda786776b9fdc369bc2ed2a83f3c8d71c98485b55562e6c00a322e8801a4b1",
+    "docs/evidence/walk-census.json": "sha256:3aa67a690c14bca0fb89699cb05fb9257f21de458557bf58ddcbae5ca21d6e19",
     "scripts/build-v2-coverage.py": "sha256:67c9c3c5215113912d09cc68a829f119545f6414096d9aac3b87c4ab2f0d6342",
     "scripts/build-walk-coverage.py": "sha256:f9c4028b5ef3f6f39cdf7632e5da182b392af5497724030ff9ff6f9115eb9bbf",
     "scripts/ci/walk-grounding-check.py": "sha256:b95fc2d4c7637b45fbfdfedf8395db4f60e716fe74d154da4eb8eb7576b083c2"
@@ -333,7 +333,7 @@
         "apps/walk/src/world/index.test.js": 0
       },
       "exit": 0,
-      "output_digest": "sha256:a2801182ba55f4011cd1438e50cb22400b818f799745478a702f5f2b1c0a0674"
+      "output_digest": "sha256:ecb8c8a6f40ca83bd711248595aa2220cb404f3844b78a4f257f1cb595d0187e"
     },
     "playwright": {
       "command": [
@@ -342,10 +342,10 @@
         "test"
       ],
       "exit": 0,
-      "output_digest": "sha256:1055318f5006742e8b2feb21ee4413b6121bd6d54a06924542870d24957c1bd4",
-      "report_digest": "sha256:d2b5a3405ad65ab503860b472e9e4d55cf27929a6403930fae5535011bb65d34"
+      "output_digest": "sha256:537ddc34d303e9abf0996bdc1a75674bcc320d200eac6c4ed849cc252595ab7d",
+      "report_digest": "sha256:ae07a55c6f3cf8fc457af4c29bdfe59adfbe6df9fd4a45ef1dc1e95f4fe4f654"
     }
   },
-  "output_digest": "sha256:838373794442618140aee53384d23f40ca8d43a9489cc637f6d68eecceb8cb39",
-  "ran_at": "2026-12-23T06:46:21.261683+00:00"
+  "output_digest": "sha256:3abe30edac5e38333ed26d24589ce54af458da48072f0a6822c5be6f51c8f2d8",
+  "ran_at": "2026-12-23T17:56:49.497436+00:00"
 }

@@ -139,8 +139,9 @@ native SWE-bench harness, evals, evals' hillclimb and the compiled-prompt pipeli
 
 The V1 build record's last whole-tree checkpoint (2026-11-09, `docs/plans/00-INDEX.md`) measured **83 tables and
 243 actions**; S19–S21 lanes moved the registry past 290 served-spec ops that same day, so those numbers are a floor,
-not a live figure. The app is **live** at `conveyor.nonagentic.ai` on main `85487a04`, 3 pods, `/health` and
-`/health/ready` 200 on `:8930` (deploy record 2026-11-10).
+not a live figure. The app is **live** at `conveyor.nonagentic.ai`; the recorded deployment measurement of
+2026-11-10 is historical — main `85487a04`, 3 pods, `/health` and `/health/ready` 200 on `:8930` — and
+superseded: read the current revision, pods and readiness from the deployment and `/health`.
 
 V1 answers *how work is carried*. It does not answer *who the organisation is*: there is no industry, no department,
 no job, no programme cadence, no PM/coach/kata role, no self-development project and no operations perspective. A
@@ -2570,8 +2571,8 @@ ephemeral Kata execution — BYO is declarative only, so the conveyor never runs
 runner. The conveyor already owns actions, secrets, entitlements, audit and a durable job queue. One repo, one
 schema, one queue (owner direction, 2026-11-11). The mcp server remains the **agent platform's** gateway for its own
 backends; it is that platform's own roadmap, and the conveyor never routes through it. Its `coding` toolkit (repo
-provisioning, verified writes, PRs) is the reference for the conveyor's coding toolkit. The `fr` toolkit retires with
-fr at cutover (V1 D19).
+provisioning, verified writes, PRs) is the reference for the conveyor's coding toolkit. The `fr` toolkit retired
+with fr (FR retired 2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS; V1 D19).
 
 **Two paths, permanently (D59).** There is no planned convergence: the agent platform keeps its own gateway, and the
 conveyor broker is not exposed to it. "One audit path" is explicitly not a V2 goal; the conveyor's ledger covers

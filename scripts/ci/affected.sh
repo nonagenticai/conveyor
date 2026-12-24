@@ -9,11 +9,13 @@
 #
 # Default mode prints a space-separated list of package names (default) and exits 0. An empty
 # diff prints nothing. A change to the workspace root, Cargo.lock, rust-toolchain.toml,
-# Dockerfile, .dockerignore, .cargo/, docker/, .github/, scripts/ci/ or crates/platform/
-# selects every package.
+# Dockerfile, .dockerignore, .cargo/, docker/, .github/ or crates/platform/ selects every
+# package. scripts/ci/ (test harnesses and CI tooling) is not a build input: it selects no
+# package and never widens a Rust diff to the full workspace (#3488/#3495).
 #
 # --fail-closed is the CI selection mode: an empty or unreadable diff, a global/CI path, or an
-# unowned path (e.g. seed/ or README.md) selects the full package set. It prints
+# unowned path (e.g. seed/ or README.md) selects the full package set; scripts/ci/ paths are
+# package-less and select none. It prints
 # {"mode":"full"|"affected","packages":[...],"reasons":[...]}; a workspace/metadata failure
 # exits 2 without a plan so classify keeps its full four-shard defaults.
 set -euo pipefail

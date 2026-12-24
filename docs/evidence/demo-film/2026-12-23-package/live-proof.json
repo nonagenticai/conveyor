@@ -1,0 +1,1148 @@
+{
+  "deck": {
+    "byte_len": 5448,
+    "content_hash": "343fbb3f3fea532b6c176fd25492974aa0eb18f8fca0d14f8263419df091ded6",
+    "document_id": "01a2a345-3fb6-7513-9438-fac7ad949f05",
+    "format": "pdf",
+    "media_type": "application/pdf",
+    "pages": 1,
+    "sha256": "343fbb3f3fea532b6c176fd25492974aa0eb18f8fca0d14f8263419df091ded6"
+  },
+  "deployed": {
+    "blueprint": {
+      "key": "demo_video",
+      "phase_count": 21,
+      "phases": [
+        {
+          "action": "produce.brief",
+          "id": "brief"
+        },
+        {
+          "action": "media.run_gherkin",
+          "id": "demo_video_gen"
+        },
+        {
+          "action": "produce.script",
+          "id": "script_doctor"
+        },
+        {
+          "action": "produce.script",
+          "id": "claim_finish"
+        },
+        {
+          "action": "produce.script",
+          "id": "retention_plan"
+        },
+        {
+          "action": "produce.film_storyboard",
+          "id": "film_storyboard"
+        },
+        {
+          "action": "produce.vo_pack",
+          "id": "vo_pack"
+        },
+        {
+          "action": "produce.film_timeline",
+          "id": "film_timeline"
+        },
+        {
+          "action": "media.record_browser",
+          "id": "screen_capture"
+        },
+        {
+          "action": "media.capture_static_insert",
+          "id": "static_insert"
+        },
+        {
+          "action": "analyse.assess",
+          "id": "reconcile_timeline"
+        },
+        {
+          "action": "produce.script",
+          "id": "demo_video_sound_director"
+        },
+        {
+          "action": "produce.script",
+          "id": "demo_video_footage_direction"
+        },
+        {
+          "action": "produce.speech",
+          "id": "narration"
+        },
+        {
+          "action": "decks.render",
+          "id": "slides"
+        },
+        {
+          "action": "media.compile_video",
+          "id": "render"
+        },
+        {
+          "action": "produce.demo_film",
+          "id": "demo_film"
+        },
+        {
+          "action": "media.verify_recording",
+          "id": "verify_recording"
+        },
+        {
+          "action": "documents.compose",
+          "id": "growth_bundle"
+        },
+        {
+          "action": "produce.package",
+          "id": "package"
+        },
+        {
+          "action": "youtube.upload",
+          "id": "publish"
+        }
+      ]
+    },
+    "pods": [
+      {
+        "created_at": "2026-12-23T11:53:08Z",
+        "image": "ghcr.io/nonagenticai/conveyor:latest@sha256:299ab0d97cafdab557b3040e2883d690ef4ceac0fb6d2bc3873eb1a774efdb32",
+        "name": "conveyor-745fbb8d97-dndwx"
+      },
+      {
+        "created_at": "2026-12-23T11:51:26Z",
+        "image": "ghcr.io/nonagenticai/conveyor:latest@sha256:299ab0d97cafdab557b3040e2883d690ef4ceac0fb6d2bc3873eb1a774efdb32",
+        "name": "conveyor-745fbb8d97-swrnv"
+      }
+    ],
+    "procedure": {
+      "id": "01a2a322-782b-7581-8aec-94d867195c35",
+      "key": "merqi.demo_package.assemble",
+      "status": "published"
+    },
+    "process": {
+      "id": "01a2a322-4b5e-7863-85d5-c4c15f6f27d2",
+      "key": "merqi.demo_package.assemble.process",
+      "status": "published",
+      "step_count": 1,
+      "version": 1
+    },
+    "version": {
+      "action_count": 1255,
+      "actions": {
+        "decks.render": {
+          "input_fields": [
+            "as",
+            "base",
+            "deck",
+            "format",
+            "theme"
+          ],
+          "input_schema_sha256": "1259af2fcf88b861334b5fa573ad9ec3631c0cd386066e4b2873290620bfc105",
+          "kind": "internal",
+          "name": "decks.render",
+          "version": 1
+        },
+        "documents.create": {
+          "input_fields": [
+            "category",
+            "content_base64",
+            "content_type",
+            "meta",
+            "parent_document_id",
+            "project_id",
+            "title",
+            "unit"
+          ],
+          "input_schema_sha256": "8fe2c826891dcee117488287795e8522442d25769c17db670432dbae03ffef57",
+          "kind": "internal",
+          "name": "documents.create",
+          "version": 1
+        },
+        "documents.download": {
+          "input_fields": [
+            "id"
+          ],
+          "input_schema_sha256": "6370a5810a9ef6f3c7eb1abcbf95ab562e875ef0ec1395f7c6808a695e3edf36",
+          "kind": "internal",
+          "name": "documents.download",
+          "version": 1
+        },
+        "media.verify_recording": {
+          "input_fields": [
+            "caption_mode",
+            "captions_document",
+            "chapters_seconds",
+            "cleanup",
+            "deck_document",
+            "expected_duration_seconds",
+            "expected_files",
+            "expected_marks",
+            "expected_screenshots",
+            "film_document",
+            "marks_document",
+            "probe_evidence",
+            "screenshots",
+            "selector_evidence_document"
+          ],
+          "input_schema_sha256": "c7e05b77d285e4488c96dabc5d0a167f7d7eb7608f18d4ff38b523201e6dddc7",
+          "kind": "internal",
+          "name": "media.verify_recording",
+          "version": 1
+        },
+        "procedures.get": {
+          "input_fields": [
+            "key",
+            "procedure_id",
+            "version"
+          ],
+          "input_schema_sha256": "85317b7ba654bd684f3d94227a16c5e926d164e3a28a790f17cf1a1d464f5122",
+          "kind": "internal",
+          "name": "procedures.get",
+          "version": 1
+        },
+        "process_runs.start": {
+          "input_fields": [
+            "card_id",
+            "inputs",
+            "job_binding_id",
+            "parent_run_id",
+            "process_id",
+            "process_key",
+            "release_hash",
+            "step_id",
+            "workflow_step_id"
+          ],
+          "input_schema_sha256": "8bd6f0bb1f2cb775b7555b0a1ca13c5fac0d50eff64d9cb97b9607a90d93c378",
+          "kind": "internal",
+          "name": "process_runs.start",
+          "version": 1
+        },
+        "processes.get": {
+          "input_fields": [
+            "key",
+            "process_id",
+            "version"
+          ],
+          "input_schema_sha256": "aa1569962c81a5ba0a23414ecd02f7aaa489c74b9e26a5f3b01db1ea0e9cd8f1",
+          "kind": "internal",
+          "name": "processes.get",
+          "version": 1
+        },
+        "produce.blueprints": {
+          "input_fields": [],
+          "input_schema_sha256": "b159d9e99ae12aafc4cfec786f695321ce193688873ffc3ad90434b719ef59ad",
+          "kind": "internal",
+          "name": "produce.blueprints",
+          "version": 1
+        },
+        "produce.demo_film": {
+          "input_fields": [
+            "chapters",
+            "deck",
+            "output",
+            "timeline_document"
+          ],
+          "input_schema_sha256": "ca9baa1466f53bad6ec7e6af8219de5fc3e5f35045208d628aab8fb0f977ca7a",
+          "kind": "internal",
+          "name": "produce.demo_film",
+          "version": 1
+        },
+        "produce.film_storyboard": {
+          "input_fields": [
+            "brief",
+            "model",
+            "scenes",
+            "target_duration_ms"
+          ],
+          "input_schema_sha256": "56682fdf7e40f942718279c85d0e3fa87b99212bac2ef476d0ea305e75449aa2",
+          "kind": "internal",
+          "name": "produce.film_storyboard",
+          "version": 1
+        },
+        "produce.film_timeline": {
+          "input_fields": [
+            "chapters",
+            "slides",
+            "stills",
+            "storyboard_document",
+            "takes",
+            "voice_over_document"
+          ],
+          "input_schema_sha256": "2db3bfa2d348d01402baae9f9ff42b083e055ca107de0d686eab0d559b3ad3d2",
+          "kind": "internal",
+          "name": "produce.film_timeline",
+          "version": 1
+        },
+        "produce.package": {
+          "input_fields": [
+            "consumer_order",
+            "date",
+            "deployed_sha",
+            "e2e",
+            "file_map",
+            "films",
+            "gaps",
+            "live_url",
+            "name",
+            "next_version",
+            "owner_actions",
+            "readiness",
+            "selector_corpus_document",
+            "selector_totals",
+            "shared_files",
+            "target_duration_seconds",
+            "version"
+          ],
+          "input_schema_sha256": "568ff551189fd27b7eebb98136aeb4f6ebaa8d502052180cab4389fe10ae558c",
+          "kind": "internal",
+          "name": "produce.package",
+          "version": 1
+        },
+        "produce.vo_pack": {
+          "input_fields": [
+            "film",
+            "max_words_per_second",
+            "scenes",
+            "storyboard",
+            "tolerance_seconds"
+          ],
+          "input_schema_sha256": "3882427e2caedfaae2b6fe0d862c4a0f8af0f787c716e765ae0bcf25c162612f",
+          "kind": "internal",
+          "name": "produce.vo_pack",
+          "version": 1
+        }
+      },
+      "build_time": "2026-12-23T11:31:33Z",
+      "git_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6"
+    }
+  },
+  "film": {
+    "byte_len": 181253,
+    "captions_srt_document_id": "01a2a344-e172-770e-baaf-1d622399b3a8",
+    "content_hash": "265d467953338c06783158b7c1f23f99a1641a68b0f992132380c7dff647386a",
+    "deck_pptx_document_id": "01a2a345-21bd-77f6-92ea-01dec8908762",
+    "document_id": "01a2a345-1e1e-7794-a7bf-0df9b0daeca0",
+    "duration_s": 4.0,
+    "expected_duration_s": 4.0,
+    "local_ffprobe": {
+      "audio_channels": 2,
+      "audio_codec": "aac",
+      "audio_sample_rate": 48000,
+      "display_aspect_ratio": "16:9",
+      "duration_seconds": 4.026,
+      "fps": 30.0,
+      "height": 1080,
+      "pix_fmt": "yuv420p",
+      "subtitle_codec": "mov_text",
+      "video_codec": "h264",
+      "video_profile": "High",
+      "width": 1920
+    },
+    "marks_document_id": "01a2a345-1ee5-7524-9a75-3d26ad9c3ac6"
+  },
+  "finished_at": "2026-12-23T14:19:34.255770+00:00",
+  "fixture": {
+    "narrations": [
+      {
+        "byte_len": 144044,
+        "content_hash": "9c37d59ab2d57c487ce0031ab5cf8a44834615f1a692425c0891d36cb8d1ca06",
+        "data_bytes": 144044,
+        "document_id": "01a2a343-4fec-777a-ba31-46fa8a4bf5a9",
+        "response": {}
+      },
+      {
+        "byte_len": 96044,
+        "content_hash": "ec4ea4f71b28b0d22920b7ea784b25a82744e6bf37eba4da3dfae64b2956171f",
+        "data_bytes": 96044,
+        "document_id": "01a2a343-5817-721d-925b-2692ca3d6cda",
+        "response": {}
+      }
+    ],
+    "package_documents": {
+      "environment": {
+        "byte_len": 62,
+        "content_hash": "0b08dbc01de8b24060732f27a18ff7e7fe489e17e2762a96743fd5ffa52fa699",
+        "data_bytes": 62,
+        "document_id": "01a2a345-5446-74bd-b4dd-1448f3f6af3c",
+        "response": {}
+      },
+      "readiness": {
+        "byte_len": 68,
+        "content_hash": "39468f8d3a48915a001dd218b8f970975613f7ed534529c8f13aeab9871a7c80",
+        "data_bytes": 68,
+        "document_id": "01a2a345-5b62-77b9-9bda-1633130d714f",
+        "response": {}
+      },
+      "scenes": {
+        "byte_len": 57,
+        "content_hash": "fff74d7aea25a0e13d982d2f00aa2f3f0621d8c20b5cb95de10d60e9d92d8c74",
+        "data_bytes": 57,
+        "document_id": "01a2a345-627f-71b8-af8b-87ba189d03e1",
+        "response": {}
+      },
+      "selector_corpus": {
+        "byte_len": 164,
+        "content_hash": "2fa56cf105c0cf179887b7c5dd2f12b3491f30a1cef587523e18f39c9a1a0f34",
+        "data_bytes": 164,
+        "document_id": "01a2a345-4d13-77a3-bed8-c0c64c489545",
+        "response": {}
+      },
+      "shared": {
+        "byte_len": 79,
+        "content_hash": "87b93ee52d403a98b45c6b65b1a5cbf23b6c3aab56a199b7f86d3037bcc8a77b",
+        "data_bytes": 79,
+        "document_id": "01a2a345-69fe-7646-bae4-37c58b8294d8",
+        "response": {}
+      }
+    },
+    "slides": [
+      {
+        "byte_len": 460,
+        "content_hash": "c72dd4a6b37df38ce4fd95d124cff36b7b11a6d679acb1368e90bdba9e34e87f",
+        "data_bytes": 460,
+        "document_id": "01a2a343-40df-76aa-afee-fc7c6c83b037",
+        "response": {}
+      },
+      {
+        "byte_len": 460,
+        "content_hash": "3c21a872d08d37af8c5c0230269858c45d2f5cd1762cf161ec2fc145bf7b6b49",
+        "data_bytes": 460,
+        "document_id": "01a2a343-480e-764b-8fad-180e6a083bfb",
+        "response": {}
+      }
+    ],
+    "storyboard": {
+      "byte_len": 690,
+      "content_hash": "ae77c1ffa52676ceb7220be2da97f6bd16c712d8f5bd4926b8175188b12bfd13",
+      "data_bytes": 690,
+      "document_id": "01a2a343-6fa3-76ba-b29a-ddb05de13cc9"
+    }
+  },
+  "invocation": {
+    "arguments": {
+      "actor_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "evidence_dir": "docs/evidence/demo-film/2026-12-23-package",
+      "kubectl": "/tmp/conveyor-kubectl-3483",
+      "probe_evidence": "auto",
+      "tenant": "nonagentic"
+    },
+    "cli_argv": [
+      "--kubectl",
+      "/tmp/conveyor-kubectl-3483",
+      "--tenant",
+      "nonagentic",
+      "--actor-id",
+      "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "--evidence-dir",
+      "docs/evidence/demo-film/2026-12-23-package",
+      "--probe-evidence",
+      "auto"
+    ],
+    "probe_evidence": "auto"
+  },
+  "package": {
+    "delivery_manifest_document_id": "01a2a345-7614-76a7-b869-3fafd6f8680a",
+    "delivery_schema": "conveyor.delivery/1",
+    "delivery_source_hash": "40ee7f3ba57983e591aa5d7eb59beb8fd2820ec96d0387dfe907b0561d17ec0e",
+    "index_content_hash": "6d120da5ad6097a106465546f4996e5b6cf5c9fdce2be9550464ab3908bf2864",
+    "index_document_id": "01a2a345-74c1-71ae-93a3-68554809ec77",
+    "manifest_content_hash": "cda5828d93af970571c0dc7935559df9de0b3954be303a8fe986f1a65c7ce48e",
+    "manifest_document_id": "01a2a345-744d-729e-9739-11d416776ae2",
+    "manifest_schema": "conveyor.package/1",
+    "scan_findings": 0,
+    "zip_content_hash": "4e1c2fe4893ba5c9754961cba98981e2d933a0c335f4c7ea0646e38283099b03",
+    "zip_document_id": "01a2a345-7506-73c7-8f42-0f010f0bf467",
+    "zip_entries": [
+      "conveyor/README.md",
+      "deck/deck.pdf",
+      "environment/environment.md",
+      "film/captions.srt",
+      "film/demo-film.mp4",
+      "film/marks.json",
+      "film/storyboard.json",
+      "film/timeline.json",
+      "film/verification.json",
+      "scenes/scenes.md",
+      "technical/readiness.md"
+    ],
+    "zip_size_bytes": 190413
+  },
+  "passed": true,
+  "probe_evidence_mode": "auto",
+  "started_at": "2026-12-23T14:16:55.498577+00:00",
+  "steps": {
+    "decks_render": {
+      "envelope": {},
+      "output": {
+        "base64": "",
+        "bytes": 5448,
+        "document_id": "01a2a345-3fb6-7513-9438-fac7ad949f05",
+        "format": "pdf",
+        "media_type": "application/pdf",
+        "pages": 1,
+        "sha256": "343fbb3f3fea532b6c176fd25492974aa0eb18f8fca0d14f8263419df091ded6"
+      }
+    },
+    "media_capabilities": {
+      "envelope": {},
+      "output": {
+        "kinds": [
+          {
+            "effect": "read",
+            "inputs": [],
+            "kind": "media.analyze_audio"
+          },
+          {
+            "effect": "read",
+            "inputs": [],
+            "kind": "media.analyze_video"
+          },
+          {
+            "effect": "spend",
+            "inputs": [],
+            "kind": "media.captions"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.capture_static_insert"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.compile_video"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.concat_audio"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.export_captions"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.generate_deck"
+          },
+          {
+            "effect": "spend",
+            "inputs": [],
+            "kind": "media.generate_image"
+          },
+          {
+            "effect": "spend",
+            "inputs": [],
+            "kind": "media.generate_svg"
+          },
+          {
+            "effect": "spend",
+            "inputs": [],
+            "kind": "media.generate_video"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.inspect_app"
+          },
+          {
+            "effect": "spend",
+            "inputs": [],
+            "kind": "media.jeveration_text_to_image"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.mux_video"
+          },
+          {
+            "effect": "read",
+            "inputs": [],
+            "kind": "media.ocr"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.prepare_image"
+          },
+          {
+            "effect": "read",
+            "inputs": [],
+            "kind": "media.probe_video"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.produce_video"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.proxy"
+          },
+          {
+            "effect": "write",
+            "inputs": [
+              "documents",
+              "session",
+              "login",
+              "html",
+              "input",
+              "url",
+              "part_id",
+              "duration_ms",
+              "fps",
+              "width",
+              "height",
+              "allow_network",
+              "allow_private_network",
+              "steps",
+              "crf",
+              "quality_preset",
+              "output_format",
+              "recording_config",
+              "capture_scale",
+              "color_scheme",
+              "headful",
+              "slow_mo",
+              "slow_mo_ms",
+              "timeout_ms",
+              "scroll_config",
+              "record_clips",
+              "clip_dwell_ms",
+              "webhook_url",
+              "bypass_csp",
+              "hide_css",
+              "hide_selectors",
+              "wait_until"
+            ],
+            "kind": "media.record_browser"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.render_html"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.render_segment"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.render_static_insert"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.render_timeline"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.run_gherkin"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.thumbnail"
+          },
+          {
+            "effect": "spend",
+            "inputs": [],
+            "kind": "media.transcribe"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.verify_recording"
+          },
+          {
+            "effect": "write",
+            "inputs": [
+              "pages",
+              "selectors",
+              "hidden_selectors",
+              "hide_css",
+              "bypass_csp",
+              "allow_network",
+              "allow_private_network",
+              "session",
+              "login",
+              "deployed_sha"
+            ],
+            "kind": "media.verify_selectors"
+          },
+          {
+            "effect": "write",
+            "inputs": [],
+            "kind": "media.waveform"
+          },
+          {
+            "effect": "spend",
+            "inputs": [
+              "chapters",
+              "timeline_document",
+              "deck",
+              "output",
+              "width",
+              "height",
+              "fps",
+              "caption_mode",
+              "loudness_lufs",
+              "true_peak_db",
+              "subtitle_language"
+            ],
+            "kind": "produce.demo_film"
+          }
+        ]
+      }
+    },
+    "media_verify_recording": {
+      "envelope": {},
+      "output": {
+        "checked_documents": [
+          "film",
+          "captions",
+          "deck",
+          "marks"
+        ],
+        "duration_seconds": 4.026,
+        "expected_duration_seconds": 4.0,
+        "findings": [],
+        "probe_source": "ffprobe",
+        "report_content_hash": "68c1b868847c33d28b1951ac86f3a902e293e3a0b91ce89f306e79953672147b",
+        "report_document_id": "01a2a345-3252-72ac-a956-2bfdc406a6ba",
+        "report_size_bytes": 744,
+        "scan_findings": 0,
+        "shape": {
+          "aspect": "16:9",
+          "audio_channels": 2,
+          "audio_codec": "aac",
+          "audio_sample_rate": 48000,
+          "display_aspect_ratio": "16:9",
+          "duration_seconds": 4.026,
+          "fps": 30.0,
+          "height": 1080,
+          "pix_fmt": "yuv420p",
+          "subtitle_codec": "mov_text",
+          "video_codec": "h264",
+          "video_profile": "High",
+          "width": 1920
+        },
+        "verdict": "pass"
+      }
+    },
+    "produce_demo_film": {
+      "envelope": {},
+      "output": {
+        "captions_srt_document_id": "01a2a344-e172-770e-baaf-1d622399b3a8",
+        "captions_vtt_document_id": "01a2a345-01cd-7475-9170-20eb474f27e3",
+        "chapters": [
+          {
+            "duration_s": 2.0,
+            "index": 0,
+            "kind": "slide",
+            "narration_document": "01a2a343-4fec-777a-ba31-46fa8a4bf5a9",
+            "source": "0",
+            "start_s": 0.0,
+            "stretched": false,
+            "visual_document": "01a2a344-876f-7226-a3ff-dea9c64348d4"
+          },
+          {
+            "duration_s": 2.0,
+            "index": 1,
+            "kind": "still",
+            "narration_document": "01a2a343-5817-721d-925b-2692ca3d6cda",
+            "source": "01a2a343-480e-764b-8fad-180e6a083bfb",
+            "start_s": 2.0,
+            "stretched": false,
+            "visual_document": "01a2a343-480e-764b-8fad-180e6a083bfb"
+          }
+        ],
+        "deck_pdf_document_id": "01a2a345-2247-7107-83e9-f54bf1021376",
+        "deck_pptx_document_id": "01a2a345-21bd-77f6-92ea-01dec8908762",
+        "duration_s": 4.0,
+        "film_document_id": "01a2a345-1e1e-7794-a7bf-0df9b0daeca0",
+        "marks": [
+          {
+            "at_seconds": 1.0,
+            "chapter": 0,
+            "key": "intro"
+          },
+          {
+            "at_seconds": 2.5,
+            "chapter": 1,
+            "key": "outro"
+          }
+        ],
+        "marks_document_id": "01a2a345-1ee5-7524-9a75-3d26ad9c3ac6"
+      }
+    },
+    "produce_film_storyboard": {
+      "envelope": {},
+      "input": {
+        "brief": "Demo film live proof",
+        "scenes": [
+          {
+            "id": "S01",
+            "kind": "slide",
+            "narration": "Demo film live proof opening scene.",
+            "on_screen_text": "Opening",
+            "seconds": 2.0,
+            "slide": "0"
+          },
+          {
+            "id": "S02",
+            "kind": "still",
+            "narration": "Demo film live proof closing scene.",
+            "on_screen_text": "Closing",
+            "seconds": 2.0,
+            "source": "0"
+          }
+        ],
+        "target_duration_ms": 4000
+      },
+      "output": {
+        "bytes": 690,
+        "document_id": "01a2a343-6fa3-76ba-b29a-ddb05de13cc9",
+        "scene_count": 2,
+        "total_duration_ms": 4000
+      }
+    },
+    "produce_film_timeline": {
+      "envelope": {},
+      "input": {
+        "chapters": [
+          {
+            "captions": "Opening caption",
+            "key": "S01",
+            "kind": "slide",
+            "marks": [
+              {
+                "at_seconds": 1.0,
+                "key": "intro"
+              }
+            ],
+            "narration_key": "S01",
+            "seconds": 2.0,
+            "slide": "0"
+          },
+          {
+            "captions": "Closing caption",
+            "image": "S02",
+            "key": "S02",
+            "kind": "still",
+            "marks": [
+              {
+                "at_seconds": 0.5,
+                "key": "outro"
+              }
+            ],
+            "narration_key": "S02",
+            "seconds": 2.0
+          }
+        ],
+        "slides": [
+          "0"
+        ],
+        "stills": [
+          {
+            "document": "01a2a343-480e-764b-8fad-180e6a083bfb",
+            "key": "S02"
+          }
+        ],
+        "storyboard_document": "01a2a343-6fa3-76ba-b29a-ddb05de13cc9",
+        "voice_over_document": "01a2a343-8171-7665-b424-bf360ee7f769"
+      },
+      "output": {
+        "bytes": 555,
+        "chapter_count": 2,
+        "document_id": "01a2a343-8a27-746b-abe9-fd1a4d3cf0eb"
+      }
+    },
+    "produce_package": {
+      "envelope": {},
+      "input": {
+        "consumer_order": [
+          "environment/environment.md",
+          "technical/readiness.md",
+          "scenes/scenes.md"
+        ],
+        "date": "2026-12-23",
+        "deployed_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6",
+        "e2e": {
+          "checks": [
+            "live demo film composed and verified",
+            "package exported"
+          ],
+          "notes": "Live proof bundle",
+          "status": "passed"
+        },
+        "file_map": [
+          {
+            "document_id": "01a2a345-5446-74bd-b4dd-1448f3f6af3c",
+            "path": "environment/environment.md"
+          },
+          {
+            "document_id": "01a2a345-5b62-77b9-9bda-1633130d714f",
+            "path": "technical/readiness.md"
+          },
+          {
+            "document_id": "01a2a345-627f-71b8-af8b-87ba189d03e1",
+            "path": "scenes/scenes.md"
+          },
+          {
+            "document_id": "01a2a343-6fa3-76ba-b29a-ddb05de13cc9",
+            "path": "film/storyboard.json"
+          },
+          {
+            "document_id": "01a2a343-8a27-746b-abe9-fd1a4d3cf0eb",
+            "path": "film/timeline.json"
+          },
+          {
+            "document_id": "01a2a345-1ee5-7524-9a75-3d26ad9c3ac6",
+            "path": "film/marks.json"
+          },
+          {
+            "document_id": "01a2a344-e172-770e-baaf-1d622399b3a8",
+            "path": "film/captions.srt"
+          },
+          {
+            "document_id": "01a2a345-1e1e-7794-a7bf-0df9b0daeca0",
+            "path": "film/demo-film.mp4"
+          },
+          {
+            "document_id": "01a2a345-3252-72ac-a956-2bfdc406a6ba",
+            "path": "film/verification.json"
+          },
+          {
+            "document_id": "01a2a345-3fb6-7513-9438-fac7ad949f05",
+            "path": "deck/deck.pdf"
+          }
+        ],
+        "films": [
+          {
+            "duration_seconds": 4,
+            "key": "demo",
+            "persona": "Production operator",
+            "role": "operator",
+            "scenes": [
+              {
+                "duration_seconds": 2,
+                "id": "S01",
+                "status": "proven",
+                "title": "Opening"
+              },
+              {
+                "duration_seconds": 2,
+                "id": "S02",
+                "status": "proven",
+                "title": "Closing"
+              }
+            ],
+            "title": "Demo film live proof"
+          }
+        ],
+        "gaps": [
+          {
+            "key": "G-1",
+            "owner": "content",
+            "severity": "low",
+            "status": "open",
+            "summary": "One selector still pending"
+          }
+        ],
+        "live_url": "https://demo.example.com/watch",
+        "name": "demo-film-live-proof",
+        "next_version": {
+          "items": [
+            "Dutch narration"
+          ],
+          "title": "Next version"
+        },
+        "owner_actions": [
+          {
+            "action": "Approve the narrative review",
+            "due": "2026-12-24",
+            "key": "OA-1",
+            "owner": "owner",
+            "status": "open"
+          }
+        ],
+        "readiness": {
+          "deployed_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6",
+          "reasons": [
+            "3 of 4 selectors proven; 1 pending",
+            "film verified with zero findings"
+          ],
+          "status": "ready"
+        },
+        "selector_corpus_document": "01a2a345-4d13-77a3-bed8-c0c64c489545",
+        "selector_totals": {
+          "pending": 1,
+          "proven": 3,
+          "total": 4
+        },
+        "shared_files": [
+          {
+            "document_id": "01a2a345-69fe-7646-bae4-37c58b8294d8",
+            "path": "conveyor/README.md"
+          }
+        ],
+        "target_duration_seconds": 4,
+        "version": "1.0.0"
+      },
+      "output": {
+        "delivery_manifest_document_id": "01a2a345-7614-76a7-b869-3fafd6f8680a",
+        "delivery_source_hash": "40ee7f3ba57983e591aa5d7eb59beb8fd2820ec96d0387dfe907b0561d17ec0e",
+        "index_content_hash": "6d120da5ad6097a106465546f4996e5b6cf5c9fdce2be9550464ab3908bf2864",
+        "index_document_id": "01a2a345-74c1-71ae-93a3-68554809ec77",
+        "manifest_content_hash": "cda5828d93af970571c0dc7935559df9de0b3954be303a8fe986f1a65c7ce48e",
+        "manifest_document_id": "01a2a345-744d-729e-9739-11d416776ae2",
+        "scan_findings": 0,
+        "zip_content_hash": "4e1c2fe4893ba5c9754961cba98981e2d933a0c335f4c7ea0646e38283099b03",
+        "zip_document_id": "01a2a345-7506-73c7-8f42-0f010f0bf467",
+        "zip_size_bytes": 190413
+      }
+    },
+    "produce_vo_pack": {
+      "envelope": {},
+      "input": {
+        "film": "Demo film live proof",
+        "scenes": [
+          {
+            "audio_document": "01a2a343-4fec-777a-ba31-46fa8a4bf5a9",
+            "key": "S01",
+            "seconds": 2.0,
+            "text": "Demo film live proof opening scene."
+          },
+          {
+            "audio_document": "01a2a343-5817-721d-925b-2692ca3d6cda",
+            "key": "S02",
+            "seconds": 2.0,
+            "text": "Demo film live proof closing scene."
+          }
+        ],
+        "storyboard": "01a2a343-6fa3-76ba-b29a-ddb05de13cc9",
+        "tolerance_seconds": 1.0
+      },
+      "output": {
+        "documents": {
+          "S01": "01a2a343-4fec-777a-ba31-46fa8a4bf5a9",
+          "S02": "01a2a343-5817-721d-925b-2692ca3d6cda"
+        },
+        "film": "Demo film live proof",
+        "scenes": [
+          {
+            "duration_seconds": 1.5,
+            "key": "S01",
+            "seconds": 2.0,
+            "text": "Demo film live proof opening scene.",
+            "wav_document_id": "01a2a343-4fec-777a-ba31-46fa8a4bf5a9",
+            "words": 6,
+            "words_per_second": 4.0
+          },
+          {
+            "duration_seconds": 1.0,
+            "key": "S02",
+            "seconds": 2.0,
+            "text": "Demo film live proof closing scene.",
+            "wav_document_id": "01a2a343-5817-721d-925b-2692ca3d6cda",
+            "words": 6,
+            "words_per_second": 6.0
+          }
+        ],
+        "timing_document_id": "01a2a343-8171-7665-b424-bf360ee7f769",
+        "totals": {
+          "duration_seconds": 2.5,
+          "max_scene_words_per_second": 6.0,
+          "scene_count": 2,
+          "seconds": 4.0,
+          "words": 12,
+          "words_per_second": 4.8
+        }
+      }
+    }
+  },
+  "storyboard": {
+    "byte_len": 690,
+    "content_hash": "ae77c1ffa52676ceb7220be2da97f6bd16c712d8f5bd4926b8175188b12bfd13",
+    "document_id": "01a2a343-6fa3-76ba-b29a-ddb05de13cc9",
+    "scene_count": 2,
+    "scene_ids": [
+      "S01",
+      "S02"
+    ],
+    "schema": "film.storyboard/1"
+  },
+  "tenant": "nonagentic",
+  "timeline": {
+    "byte_len": 555,
+    "chapters": [
+      {
+        "captions": "Opening caption",
+        "key": "S01",
+        "kind": "slide",
+        "marks": [
+          {
+            "at_seconds": 1.0,
+            "key": "intro"
+          }
+        ],
+        "narration_document": "01a2a343-4fec-777a-ba31-46fa8a4bf5a9",
+        "seconds": 2.0
+      },
+      {
+        "captions": "Closing caption",
+        "key": "S02",
+        "kind": "still",
+        "marks": [
+          {
+            "at_seconds": 0.5,
+            "key": "outro"
+          }
+        ],
+        "narration_document": "01a2a343-5817-721d-925b-2692ca3d6cda",
+        "seconds": 2.0
+      }
+    ],
+    "content_hash": "c39d8f56ed40699c3c5baf832f2c4329a90872e62cc2b1c37c9b20c8c1b2a237",
+    "document_id": "01a2a343-8a27-746b-abe9-fd1a4d3cf0eb",
+    "schema": "film.timeline/1"
+  },
+  "unit": "conveyor#3483",
+  "verification_report": {
+    "byte_len": 744,
+    "checked_documents": [
+      "film",
+      "captions",
+      "deck",
+      "marks"
+    ],
+    "content_hash": "68c1b868847c33d28b1951ac86f3a902e293e3a0b91ce89f306e79953672147b",
+    "document_id": "01a2a345-3252-72ac-a956-2bfdc406a6ba",
+    "duration_seconds": 4.026,
+    "expected_duration_seconds": 4.0,
+    "findings": [],
+    "probe_source": "ffprobe",
+    "scan_findings": 0,
+    "shape": {
+      "aspect": "16:9",
+      "audio_channels": 2,
+      "audio_codec": "aac",
+      "audio_sample_rate": 48000,
+      "display_aspect_ratio": "16:9",
+      "duration_seconds": 4.026,
+      "fps": 30.0,
+      "height": 1080,
+      "pix_fmt": "yuv420p",
+      "subtitle_codec": "mov_text",
+      "video_codec": "h264",
+      "video_profile": "High",
+      "width": 1920
+    },
+    "verdict": "pass"
+  },
+  "verify": "DFFULL-1"
+}

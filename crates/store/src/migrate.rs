@@ -990,6 +990,27 @@ mod tests {
                 (245, "outbox idempotency".to_owned()),
                 // scaffold: 0246_release_withdraw.sql
                 (246, "release withdraw".to_owned()),
+                // conveyor#3334 (post-rollout contract drop): delete the legacy BYO endpoint
+                // alias rows (`inference`/`llm`/`laya`) and their legacy secret names, keeping
+                // the canonical `llm_medium`/`decision_model` rows and secrets
+                // (0267_tenant_service_endpoint_contract_drop.sql).
+                (267, "tenant service endpoint contract drop".to_owned()),
+                // T6 (conveyor#3326): the tenant-scoped per-repository development gate set —
+                // protected paths, required checks and the explicit auto-merge policy
+                // (0268_dev_gate_set.sql).
+                (268, "dev gate set".to_owned()),
+                // conveyor#3501: the toolkit broker and published tool row carry
+                // media.generate_image's 1,500 s budget (0269_tool_timeout_bound_1500.sql;
+                // renumbered from 0247 over main's 0267-0268 at the 2026-12-23 merge).
+                (269, "tool timeout bound 1500".to_owned()),
+                // conveyor#3532: existing published media.generate_image tool rows kept their
+                // pre-0269 timeout because publish is content-idempotent; backfill them to
+                // 1,500 s (0270_tool_row_timeout_backfill.sql).
+                (270, "tool row timeout backfill".to_owned()),
+                // conveyor#3538: 0270 matched zero rows because `tool` is FORCE RLS and the
+                // migration role carries no tenant GUC; re-apply under NO FORCE/FORCE
+                // (0271_tool_row_timeout_backfill_rls.sql).
+                (271, "tool row timeout backfill rls".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -53,6 +53,26 @@ pub(crate) fn canonical_category_slot(slot: Option<String>) -> Result<Option<Str
     .transpose()
 }
 
+/// Refuse caller-supplied content governance metadata on the generic compose/create paths. The
+/// content actions write `page_plan`, `qa_report`, `content_delivery` and `video_input_pack`
+/// directly; a caller composing one could forge a passing QA report or a delivery record.
+fn reject_server_owned_meta(meta: &Value, action: &str) -> Result<(), ActionError> {
+    if let Value::Object(map) = meta
+        && let Some(key) = map
+            .keys()
+            .find(|key| crate::content::common::is_server_owned_meta_key(key.as_str()))
+    {
+        return Err(ActionError::new(
+            422,
+            "server_owned_meta",
+            format!(
+                "{action}: meta.{key} is server-owned content governance metadata; it is written only by the content actions"
+            ),
+        ));
+    }
+    Ok(())
+}
+
 // ── documents.create ──────────────────────────────────────────────────────────────────────
 
 /// The create input: metadata plus the bytes as base64 (CONTRACT §6 — binary travels in JSON).
@@ -327,6 +347,12 @@ pub(crate) async fn create_from_bytes(
             map.insert("unit".to_owned(), json!(unit));
         }
     }
+    reject_server_owned_meta(&meta, action)?;
+    let _page_spec = crate::site::prepare_page_spec_tx(&mut *tx, ctx.tenant, &mut meta).await?;
+    let _content_brief =
+        crate::site::prepare_content_brief_tx(&mut *tx, ctx.tenant, &mut meta).await?;
+    crate::content::newsletter::prepare_newsletter_issue_tx(&mut *tx, ctx.tenant, &mut meta)
+        .await?;
 
     let created = store::document::create_document_tx(
         &mut *tx,
@@ -701,13 +727,17 @@ async fn documents_compose(
         }
         meta["generated_by"] = Value::Object(generated_by);
     }
+    reject_server_owned_meta(&meta, action)?;
     // W1 (conveyor#2652) and CONTENT WP1 (conveyor#2941): a page spec composed through the
     // documents family is validated against the legacy site.page_spec/1 or channel-neutral
     // site.page_spec/2 shape, and a content brief against content.content_brief/1; tenant and
-    // draft review status are server-owned.
+    // draft review status are server-owned. A newsletter issue is validated and canonicalised
+    // with its schema/tenant server-owned.
     let page_spec = crate::site::prepare_page_spec_tx(&mut *tx, ctx.tenant, &mut meta).await?;
     let _content_brief =
         crate::site::prepare_content_brief_tx(&mut *tx, ctx.tenant, &mut meta).await?;
+    crate::content::newsletter::prepare_newsletter_issue_tx(&mut *tx, ctx.tenant, &mut meta)
+        .await?;
     let created = store::document::create_document_tx(
         &mut *tx,
         ctx.tenant,
@@ -1208,6 +1238,20 @@ async fn documents_update(
                 ) {
                     continue;
                 }
+                // ⛔ Content governance metadata is written by the CONTENT actions and is never
+                // rewritable through the generic update path; an echoed unchanged value is
+                // tolerated so a get-modify-write round-trip still succeeds.
+                if crate::content::common::is_protected_meta_key(key.as_str())
+                    && current.meta.get(&key) != Some(&value)
+                {
+                    return Err(ActionError::new(
+                        422,
+                        "server_owned_meta",
+                        format!(
+                            "{action}: meta.{key} is server-owned content governance metadata and cannot be changed through documents.update"
+                        ),
+                    ));
+                }
                 target.insert(key, value);
             }
         }
@@ -1257,6 +1301,8 @@ async fn documents_update(
         page_spec = crate::site::prepare_page_spec_tx(&mut *tx, ctx.tenant, merged).await?;
         let _content_brief =
             crate::site::prepare_content_brief_tx(&mut *tx, ctx.tenant, merged).await?;
+        crate::content::newsletter::prepare_newsletter_issue_tx(&mut *tx, ctx.tenant, merged)
+            .await?;
     }
     let patch = DocumentPatch {
         title: input.title.map(|title| title.trim().to_owned()),

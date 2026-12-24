@@ -189,7 +189,7 @@ async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
     let tenant = a_tenant(&db).await;
     seed_secret(&db, tenant, "lean4.token", &minted_envelope()).await;
     seed_secret(&db, tenant, "image_gen.token", &minted_envelope()).await;
-    seed_secret(&db, tenant, "inference.token", "byo-raw-token").await;
+    seed_secret(&db, tenant, "llm_medium.token", "byo-raw-token").await;
 
     let stub = Stub::start(false).await;
     let client = LicenceSyncClient::new(&stub.base).expect("the licences client");
@@ -213,7 +213,7 @@ async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
             .any(|f| f.secret == "image_gen.token"),
         "the image_gen row is in the refresh walk: {report:?}"
     );
-    assert_eq!(report.skipped, vec!["inference.token"]);
+    assert_eq!(report.skipped, vec!["llm_medium.token"]);
     assert!(report.kept.is_empty(), "{report:?}");
     assert!(report.failed.is_empty(), "{report:?}");
 
@@ -239,9 +239,13 @@ async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
     assert_eq!(image_after["expires_at"], "2030-01-01T00:00:00Z");
 
     assert_eq!(
-        open_secret(&db, tenant, "inference.token").await,
+        open_secret(&db, tenant, "llm_medium.token").await,
         Some(b"byo-raw-token".to_vec()),
         "a BYO row is byte-identical"
+    );
+    assert!(
+        open_secret(&db, tenant, "inference.token").await.is_none(),
+        "the dropped legacy alias is never created by the refresh"
     );
     assert!(
         open_secret(&db, tenant, "speech.token").await.is_none(),
@@ -527,18 +531,19 @@ async fn the_refresh_runs_from_the_schedule_and_the_dispatch_arm() {
 
 const NEW_SERVICE_SECRETS: [&str; 4] = ["tts.token", "asr.token", "vlm.token", "ocr.token"];
 
-/// Existing service paths stay unchanged: inference refreshes through its bundle-token app,
-/// legacy speech keeps `speech.token` through app `speech`, and a raw laya token is skipped
-/// untouched because it is not a licences envelope.
+/// Existing service paths stay unchanged: the canonical llm_medium row refreshes through its
+/// bundle-token app, legacy speech keeps `speech.token` through app `speech`, and a raw canonical
+/// decision_model token is skipped untouched because it is not a licences envelope.
 #[tokio::test]
-async fn inference_and_legacy_speech_keep_their_bundle_mints_and_raw_laya_is_skipped() {
+async fn canonical_inference_and_legacy_speech_keep_their_bundle_mints_and_raw_decision_model_is_skipped()
+ {
     set_kek();
     let db = common::TestDb::fresh().await;
     let tenant = a_tenant(&db).await;
-    seed_secret(&db, tenant, "inference.token", &minted_envelope()).await;
+    seed_secret(&db, tenant, "llm_medium.token", &minted_envelope()).await;
     seed_secret(&db, tenant, "speech.token", &minted_envelope()).await;
-    let raw_laya = "raw-laya-internal-token";
-    seed_secret(&db, tenant, "laya.token", raw_laya).await;
+    let raw_decision_model = "raw-decision-model-internal-token";
+    seed_secret(&db, tenant, "decision_model.token", raw_decision_model).await;
 
     let stub = Stub::start(false).await;
     let client = LicenceSyncClient::new(&stub.base).expect("the licences client");
@@ -551,7 +556,7 @@ async fn inference_and_legacy_speech_keep_their_bundle_mints_and_raw_laya_is_ski
     let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;
 
     assert_eq!(report.refreshed.len(), 2, "{report:?}");
-    for secret in ["inference.token", "speech.token"] {
+    for secret in ["llm_medium.token", "speech.token"] {
         assert!(
             report
                 .refreshed
@@ -568,20 +573,25 @@ async fn inference_and_legacy_speech_keep_their_bundle_mints_and_raw_laya_is_ski
         assert_eq!(after["token"], "fresh-token", "{secret}");
         assert_eq!(after["source"], "licences", "{secret}");
     }
-    assert_eq!(report.skipped, vec!["laya.token"], "{report:?}");
+    assert_eq!(report.skipped, vec!["decision_model.token"], "{report:?}");
     assert!(report.kept.is_empty(), "{report:?}");
     assert!(report.failed.is_empty(), "{report:?}");
     assert_eq!(
-        open_secret(&db, tenant, "laya.token").await,
-        Some(raw_laya.as_bytes().to_vec()),
-        "a raw laya token is byte-identical and never forced onto a bundle"
+        open_secret(&db, tenant, "decision_model.token").await,
+        Some(raw_decision_model.as_bytes().to_vec()),
+        "a raw decision_model token is byte-identical and never forced onto a bundle"
+    );
+    assert!(
+        open_secret(&db, tenant, "inference.token").await.is_none()
+            && open_secret(&db, tenant, "laya.token").await.is_none(),
+        "the dropped legacy aliases are never created"
     );
     let calls = stub.calls();
     assert!(
         calls
             .iter()
             .any(|uri| uri.contains("/bundle-token") && uri.contains("app=inference-router")),
-        "inference keeps its bundle-token mint: {calls:?}"
+        "the canonical llm_medium row keeps its bundle-token mint: {calls:?}"
     );
     assert!(
         calls
@@ -591,7 +601,7 @@ async fn inference_and_legacy_speech_keep_their_bundle_mints_and_raw_laya_is_ski
     );
     assert!(
         !calls.iter().any(|uri| uri.contains("app=laya")),
-        "a raw laya row is never minted: {calls:?}"
+        "a raw decision_model row is never minted: {calls:?}"
     );
     assert!(
         !calls.iter().any(|uri| uri.contains("/licenses/active")),
@@ -796,10 +806,10 @@ async fn fresh_new_service_envelopes_are_kept_until_near_expiry() {
     );
 }
 
-/// @verify=TOKEN-CANONICAL.P2.1 — stale minted inference.token and llm_medium.token rows
-/// refresh together from one bundle-token mint and carry the same fresh envelope.
+/// The refresh rotates only the canonical llm_medium.token row from one bundle-token mint; a
+/// stale legacy inference.token row is left untouched.
 #[tokio::test]
-async fn refresh_rotates_canonical_and_legacy_inference_rows_from_one_mint() {
+async fn refresh_rotates_only_the_canonical_inference_row_from_one_mint() {
     set_kek();
     let db = common::TestDb::fresh().await;
     let tenant = a_tenant(&db).await;
@@ -817,28 +827,22 @@ async fn refresh_rotates_canonical_and_legacy_inference_rows_from_one_mint() {
     let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;
 
     assert_eq!(report.refreshed.len(), 1, "{report:?}");
-    assert_eq!(report.refreshed[0].secret, "inference.token");
-    assert_eq!(
-        report.refreshed[0].secrets,
-        vec!["llm_medium.token", "inference.token"]
-    );
+    assert_eq!(report.refreshed[0].secret, "llm_medium.token");
+    assert_eq!(report.refreshed[0].secrets, vec!["llm_medium.token"]);
     assert!(report.skipped.is_empty(), "{report:?}");
     assert!(report.kept.is_empty(), "{report:?}");
     assert!(report.failed.is_empty(), "{report:?}");
-    let mut envelopes = Vec::new();
-    for name in ["llm_medium.token", "inference.token"] {
-        let bytes = open_secret(&db, tenant, name)
-            .await
-            .unwrap_or_else(|| panic!("{name} row"));
-        let after: Value = serde_json::from_slice(&bytes).expect("a JSON envelope");
-        assert_eq!(after["token"], "fresh-token", "{name}");
-        assert_eq!(after["source"], "licences", "{name}");
-        assert_eq!(after["expires_at"], "2030-01-01T00:00:00Z", "{name}");
-        envelopes.push(bytes);
-    }
+    let bytes = open_secret(&db, tenant, "llm_medium.token")
+        .await
+        .expect("the canonical row");
+    let after: Value = serde_json::from_slice(&bytes).expect("a JSON envelope");
+    assert_eq!(after["token"], "fresh-token");
+    assert_eq!(after["source"], "licences");
+    assert_eq!(after["expires_at"], "2030-01-01T00:00:00Z");
     assert_eq!(
-        envelopes[0], envelopes[1],
-        "the canonical row carries the same fresh envelope as the legacy alias"
+        open_secret(&db, tenant, "inference.token").await,
+        Some(minted_envelope().into_bytes()),
+        "the dropped legacy alias is not refreshed"
     );
     let calls = stub.calls();
     assert_eq!(
@@ -847,14 +851,14 @@ async fn refresh_rotates_canonical_and_legacy_inference_rows_from_one_mint() {
             .filter(|uri| uri.contains("/bundle-token") && uri.contains("app=inference-router"))
             .count(),
         1,
-        "one mint refreshes both inference rows: {calls:?}"
+        "one mint refreshes the canonical inference row: {calls:?}"
     );
 }
 
-/// @verify=TOKEN-CANONICAL.P2.2 — stale minted laya.token and decision_model.token rows
-/// refresh together from one laya bundle-token mint.
+/// The refresh rotates only the canonical decision_model.token row from one laya bundle-token
+/// mint; a stale legacy laya.token row is left untouched.
 #[tokio::test]
-async fn refresh_rotates_canonical_and_legacy_decision_model_rows_from_one_mint() {
+async fn refresh_rotates_only_the_canonical_decision_model_row_from_one_mint() {
     set_kek();
     let db = common::TestDb::fresh().await;
     let tenant = a_tenant(&db).await;
@@ -872,23 +876,23 @@ async fn refresh_rotates_canonical_and_legacy_decision_model_rows_from_one_mint(
     let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;
 
     assert_eq!(report.refreshed.len(), 1, "{report:?}");
-    assert_eq!(report.refreshed[0].secret, "laya.token");
-    assert_eq!(
-        report.refreshed[0].secrets,
-        vec!["decision_model.token", "laya.token"]
-    );
+    assert_eq!(report.refreshed[0].secret, "decision_model.token");
+    assert_eq!(report.refreshed[0].secrets, vec!["decision_model.token"]);
     assert!(report.skipped.is_empty(), "{report:?}");
     assert!(report.failed.is_empty(), "{report:?}");
-    for name in ["decision_model.token", "laya.token"] {
-        let after: Value = serde_json::from_slice(
-            &open_secret(&db, tenant, name)
-                .await
-                .unwrap_or_else(|| panic!("{name} row")),
-        )
-        .expect("a JSON envelope");
-        assert_eq!(after["token"], "fresh-token", "{name}");
-        assert_eq!(after["source"], "licences", "{name}");
-    }
+    let after: Value = serde_json::from_slice(
+        &open_secret(&db, tenant, "decision_model.token")
+            .await
+            .expect("the canonical row"),
+    )
+    .expect("a JSON envelope");
+    assert_eq!(after["token"], "fresh-token");
+    assert_eq!(after["source"], "licences");
+    assert_eq!(
+        open_secret(&db, tenant, "laya.token").await,
+        Some(minted_envelope().into_bytes()),
+        "the dropped legacy alias is not refreshed"
+    );
     let calls = stub.calls();
     assert_eq!(
         calls
@@ -896,14 +900,14 @@ async fn refresh_rotates_canonical_and_legacy_decision_model_rows_from_one_mint(
             .filter(|uri| uri.contains("/bundle-token") && uri.contains("app=laya"))
             .count(),
         1,
-        "one mint refreshes both decision_model rows: {calls:?}"
+        "one mint refreshes the canonical decision_model row: {calls:?}"
     );
 }
 
-/// @verify=TOKEN-CANONICAL.P2.3 — a raw canonical row is never overwritten while the minted
-/// legacy alias refreshes; the raw row is reported skipped and stays byte-identical.
+/// A raw canonical BYO row is never overwritten and the stale minted legacy alias is left alone;
+/// the raw row is reported skipped and stays byte-identical.
 #[tokio::test]
-async fn refresh_skips_a_raw_canonical_token_and_rotates_the_minted_legacy_alias() {
+async fn refresh_skips_a_raw_canonical_token_and_leaves_the_legacy_alias_alone() {
     set_kek();
     let db = common::TestDb::fresh().await;
     let tenant = a_tenant(&db).await;
@@ -921,30 +925,31 @@ async fn refresh_skips_a_raw_canonical_token_and_rotates_the_minted_legacy_alias
 
     let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;
 
-    assert_eq!(report.refreshed.len(), 1, "{report:?}");
-    assert_eq!(report.refreshed[0].secret, "inference.token");
-    assert_eq!(report.refreshed[0].secrets, vec!["inference.token"]);
+    assert!(report.refreshed.is_empty(), "{report:?}");
     assert_eq!(report.skipped, vec!["llm_medium.token"], "{report:?}");
+    assert!(report.kept.is_empty(), "{report:?}");
     assert!(report.failed.is_empty(), "{report:?}");
     assert_eq!(
         open_secret(&db, tenant, "llm_medium.token").await,
         Some(raw_canonical.as_bytes().to_vec()),
-        "a raw canonical row is byte-identical"
+        "a raw canonical BYO row is byte-identical"
     );
-    let after: Value = serde_json::from_slice(
-        &open_secret(&db, tenant, "inference.token")
-            .await
-            .expect("the legacy row"),
-    )
-    .expect("a JSON envelope");
-    assert_eq!(after["token"], "fresh-token");
-    assert_eq!(after["source"], "licences");
+    assert_eq!(
+        open_secret(&db, tenant, "inference.token").await,
+        Some(minted_envelope().into_bytes()),
+        "the dropped legacy alias is left alone"
+    );
+    let calls = stub.calls();
+    assert!(
+        calls.is_empty(),
+        "a raw canonical row is never minted and the legacy alias is never refreshed: {calls:?}"
+    );
 }
 
-/// @verify=TOKEN-CANONICAL.P2.4 — a missing legacy alias is created when a minted canonical row
-/// refreshes, so both managed rows carry the same fresh envelope.
+/// A minted canonical row refreshes to the fresh envelope and the dropped legacy alias is never
+/// created.
 #[tokio::test]
-async fn refresh_creates_a_missing_alias_for_a_minted_canonical_row() {
+async fn refresh_never_creates_a_legacy_alias_for_a_minted_canonical_row() {
     set_kek();
     let db = common::TestDb::fresh().await;
     let tenant = a_tenant(&db).await;
@@ -961,20 +966,71 @@ async fn refresh_creates_a_missing_alias_for_a_minted_canonical_row() {
     let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;
 
     assert_eq!(report.refreshed.len(), 1, "{report:?}");
-    assert_eq!(
-        report.refreshed[0].secrets,
-        vec!["llm_medium.token", "inference.token"]
-    );
+    assert_eq!(report.refreshed[0].secrets, vec!["llm_medium.token"]);
     assert!(report.failed.is_empty(), "{report:?}");
     let canonical = open_secret(&db, tenant, "llm_medium.token")
         .await
         .expect("the canonical row");
-    let alias = open_secret(&db, tenant, "inference.token")
-        .await
-        .expect("the created alias row");
-    assert_eq!(canonical, alias, "both rows carry the same fresh envelope");
-    let after: Value = serde_json::from_slice(&alias).expect("a JSON envelope");
+    let after: Value = serde_json::from_slice(&canonical).expect("a JSON envelope");
     assert_eq!(after["token"], "fresh-token");
     assert_eq!(after["source"], "licences");
     assert_eq!(after["expires_at"], "2030-01-01T00:00:00Z");
+    assert!(
+        open_secret(&db, tenant, "inference.token").await.is_none(),
+        "the dropped legacy alias is never created"
+    );
+    let calls = stub.calls();
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|uri| uri.contains("/bundle-token") && uri.contains("app=inference-router"))
+            .count(),
+        1,
+        "one mint refreshes the canonical row: {calls:?}"
+    );
+}
+
+/// The canonical-only refresh: legacy alias rows alone are neither refreshed nor promoted to the
+/// canonical names, and no mint is attempted.
+#[tokio::test]
+async fn legacy_alias_only_rows_are_neither_refreshed_nor_promoted() {
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db).await;
+    for name in ["inference.token", "llm.token", "laya.token"] {
+        seed_secret(&db, tenant, name, &minted_envelope()).await;
+    }
+
+    let stub = Stub::start(false).await;
+    let client = LicenceSyncClient::new(&stub.base).expect("the licences client");
+    let clients = MintClients {
+        bundle_minter: Some(&client),
+        session_client: Some(&client),
+        ..Default::default()
+    };
+
+    let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;
+
+    assert!(report.refreshed.is_empty(), "{report:?}");
+    assert!(report.skipped.is_empty(), "{report:?}");
+    assert!(report.kept.is_empty(), "{report:?}");
+    assert!(report.failed.is_empty(), "{report:?}");
+    for name in ["llm_medium.token", "decision_model.token"] {
+        assert!(
+            open_secret(&db, tenant, name).await.is_none(),
+            "a legacy alias alone never creates the canonical {name}"
+        );
+    }
+    for name in ["inference.token", "llm.token", "laya.token"] {
+        assert_eq!(
+            open_secret(&db, tenant, name).await,
+            Some(minted_envelope().into_bytes()),
+            "the dropped legacy alias {name} is not refreshed"
+        );
+    }
+    let calls = stub.calls();
+    assert!(
+        calls.is_empty(),
+        "legacy alias rows never reach the minters: {calls:?}"
+    );
 }

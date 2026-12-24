@@ -2,10 +2,10 @@
 # @verify=PERF.10 — the full workspace suite re-runs in the PR.
 #
 # The suite itself runs in the PR's `ci` (ci-public.yml): `checks-build` compiles the workspace
-# once into an archive, and eight `checks-shard` legs consume it with
-# `nextest run --profile ci --no-tests=fail ... --partition count:N/8`. This test proves the
-# wiring that keeps that true and that the local gate executes the #2097 checks, so the PR head's
-# run is the suite's verdict rather than an assertion:
+# once into an archive and generates the runtime-balanced shard plan (#3374), and eight
+# `checks-shard` legs consume it with `nextest run --profile ci --no-tests=fail ... -E "$filter_expr"`.
+# This test proves the wiring that keeps that true and that the local gate executes the #2097
+# checks, so the PR head's run is the suite's verdict rather than an assertion:
 #   - `ci-public.yml` still carries the `checks-shard` matrix and the archive nextest invocation;
 #   - `gate-affected.sh` (the pre-PR gate this unit runs) executes the perf ledger check and the
 #     gate-text test;
@@ -22,8 +22,13 @@ grep -Fq 'nextest run' .github/workflows/ci-public.yml \
   || err "ci-public.yml no longer runs nextest"
 grep -Fq -- '--no-tests=fail' .github/workflows/ci-public.yml \
   || err "ci-public.yml no longer runs nextest with --no-tests=fail"
-grep -Fq -- '--partition "count:${SHARD}/8"' .github/workflows/ci-public.yml \
-  || err "ci-public.yml no longer partitions the archive into eight shards"
+grep -Fq -- 'scripts/ci/shard_plan.py --plan "$RUNNER_TEMP/shard-plan.json"' .github/workflows/ci-public.yml \
+  || err "ci-public.yml no longer consumes the balanced shard plan"
+grep -Fq -- '-E "$filter_expr"' .github/workflows/ci-public.yml \
+  || err "ci-public.yml no longer runs each shard's balanced filter list"
+if grep -Fq -- '--partition' .github/workflows/ci-public.yml; then
+  err "ci-public.yml still falls back to a count partition"
+fi
 grep -Fq 'nextest archive --locked --profile ci' .github/workflows/ci-public.yml \
   || err "ci-public.yml no longer builds the nextest archive in checks-build"
 grep -Fq 'perf-budgets.py --check --evidence docs/evidence/platform-perf.json' scripts/ci/gate-affected.sh \

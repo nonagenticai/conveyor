@@ -30,7 +30,7 @@ lines = path.read_text(encoding="utf-8").splitlines()
 def publish_job_if(lines: list[str]) -> str | None:
     start = None
     for i, line in enumerate(lines):
-        if re.match(r"^  publish:\s*$", line):
+        if re.match(r"^  design-pack-publish:\s*$", line):
             start = i + 1
             break
     if start is None:
@@ -149,7 +149,7 @@ def evaluate(expr: str, event: str, ref: str, private: bool) -> bool:
 
 expr = publish_job_if(lines)
 if expr is None:
-    print("publish job carries no if: guard", file=sys.stderr)
+    print("design-pack-publish job carries no if: guard", file=sys.stderr)
     sys.exit(1)
 
 cases = [
@@ -193,7 +193,7 @@ lines: list[str] = []
 in_publish = False
 replaced = False
 for line in src:
-    if re.match(r"^  publish:\s*$", line):
+    if re.match(r"^  design-pack-publish:\s*$", line):
         in_publish = True
         lines.append(line)
         continue

@@ -112,3 +112,64 @@ fn researcher_and_outline_prompts_carry_pilot_grounding_rules() {
         }
     }
 }
+
+/// `@verify=B023CMP.5` — the Rust and seeded researcher prompts name `claims` for captured
+/// external-source claims, `conveyor_claims` for repository/conveyor design claims, and require
+/// every artefact claim to be the exact text of a listed claim; the seeded definition matches
+/// the Rust builder.
+#[test]
+fn researcher_prompts_name_claims_and_conveyor_claims() {
+    let system_markers = [
+        "Put external captured-source claims in `claims`",
+        "put repository/conveyor design claims in `conveyor_claims`",
+        "Every claim MUST be listed in exactly one of `claims` or `conveyor_claims`",
+        "Every artefact \"claim\" MUST be the exact text of a claim listed in `claims` or `conveyor_claims`",
+        "\"conveyor_claims\": [{\"text\": string, \"locator\": string}]",
+        "Claims about conveyor implementation or design MUST stay out of the external source's claims",
+        "keep each external source claim within the captured published source",
+        "Open questions MUST be content questions about the subject",
+    ];
+    let user_markers = [
+        "`claims` (ONLY claims drawn from the captured external published source",
+        "`conveyor_claims` (claims about conveyor implementation or design from a repository document",
+        "with the claim equal to the EXACT text of a claim listed in `claims` or `conveyor_claims`",
+        "keep every external claim within the captured source",
+        "Open questions must be content questions only",
+    ];
+    for marker in system_markers {
+        assert!(
+            RESEARCHER_SYSTEM.contains(marker),
+            "RESEARCHER_SYSTEM misses {marker:?}"
+        );
+    }
+    for marker in user_markers {
+        assert!(
+            RESEARCHER_USER.contains(marker),
+            "RESEARCHER_USER misses {marker:?}"
+        );
+    }
+
+    let rust = definition();
+    let seeded = seeded_definition();
+    for (label, definition) in [("builder", &rust), ("seed", &seeded)] {
+        let system = prompt(definition, "researcher", 0);
+        let user = prompt(definition, "researcher", 1);
+        for marker in system_markers {
+            assert!(
+                system.contains(marker),
+                "{label} researcher system prompt misses {marker:?}"
+            );
+        }
+        for marker in user_markers {
+            assert!(
+                user.contains(marker),
+                "{label} researcher user prompt misses {marker:?}"
+            );
+        }
+        assert_eq!(
+            system, RESEARCHER_SYSTEM,
+            "{label} system matches Rust constant"
+        );
+        assert_eq!(user, RESEARCHER_USER, "{label} user matches Rust constant");
+    }
+}

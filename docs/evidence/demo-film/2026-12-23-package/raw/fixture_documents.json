@@ -1,0 +1,40 @@
+{
+  "narrations": [
+    {
+      "byte_len": 144044,
+      "content_hash": "9c37d59ab2d57c487ce0031ab5cf8a44834615f1a692425c0891d36cb8d1ca06",
+      "data_bytes": 144044,
+      "document_id": "01a2a343-4fec-777a-ba31-46fa8a4bf5a9",
+      "response": {}
+    },
+    {
+      "byte_len": 96044,
+      "content_hash": "ec4ea4f71b28b0d22920b7ea784b25a82744e6bf37eba4da3dfae64b2956171f",
+      "data_bytes": 96044,
+      "document_id": "01a2a343-5817-721d-925b-2692ca3d6cda",
+      "response": {}
+    }
+  ],
+  "slides": [
+    {
+      "byte_len": 460,
+      "content_hash": "c72dd4a6b37df38ce4fd95d124cff36b7b11a6d679acb1368e90bdba9e34e87f",
+      "data_bytes": 460,
+      "document_id": "01a2a343-40df-76aa-afee-fc7c6c83b037",
+      "response": {}
+    },
+    {
+      "byte_len": 460,
+      "content_hash": "3c21a872d08d37af8c5c0230269858c45d2f5cd1762cf161ec2fc145bf7b6b49",
+      "data_bytes": 460,
+      "document_id": "01a2a343-480e-764b-8fad-180e6a083bfb",
+      "response": {}
+    }
+  ],
+  "storyboard": {
+    "byte_len": 690,
+    "content_hash": "ae77c1ffa52676ceb7220be2da97f6bd16c712d8f5bd4926b8175188b12bfd13",
+    "data_bytes": 690,
+    "document_id": "01a2a343-6fa3-76ba-b29a-ddb05de13cc9"
+  }
+}

@@ -67,7 +67,10 @@ text = "The edition of the 30th-anniversary printing is not yet confirmed."
 A conveyor claim about a repository document is stored as `[[conveyor_claim]]` with its own
 stable id (source-less; the database row keeps `source_id = null`), never as a `[[source.claim]]`
 under a subscription source. Repository-path claims in a research reference are attributed there
-and their `[[artefact]]` names the conveyor claim stable id.
+and their `[[artefact]]` names the conveyor claim stable id; compose promotes an artefact-only
+repository-path claim into `conveyor_claims` deterministically, and an artefact claim missing from
+both claim arrays is refused `artefact_claim_unresolved` naming the source, artefact
+index/kind/ref/date and missing claim text or id.
 
 Rules the model enforces: a `[[source]]` needs an `id` that resolves in `sources.toml` and its
 capture must not be a repository document (GitHub blob/raw/tree/edit URL, raw host or repository
@@ -155,7 +158,11 @@ open_questions, dropped}}`. Dedupe key: `(source_id, normalized chapters, pages,
 case-folded quote)`. The first occurrence in document order wins; a second row with the same key but
 a different `text` or `pages` becomes a conflict entry, never a silent choice. `stable_id` is
 `c` + 12 hex of SHA-256 over `(dossier_slug, source_id, chapters, pages, normalized quote/text)`.
-Re-running on the same inputs is byte-identical.
+Re-running on the same inputs is byte-identical. `[meta].rqs` is normalized against the evidence
+the merged dossier justifies (`coherent_dossier_rqs`: design-only evidence downgrades `supports`/
+`refutes` to `context`), so the merged dossier the review certifies and `blog.publish` ships agrees
+with `blog.contract_build`'s effective RQ stances; `blog.contract_build` refuses a supplied dossier
+whose `[meta].rqs` differs from the effective contract rqs with `dossier_rqs_incoherent`.
 
 **`blog.dossier_validate`** — in `{dossier: document_id | inline, article?: {citations, declared_sources},
 sources_registry?: document_id}`; out `{ok, errors[], warnings[], coverage: {cited_then_claimed,

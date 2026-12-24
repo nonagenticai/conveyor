@@ -758,8 +758,8 @@ async fn erp_tool_dispatches_in_process_under_broker_checks() {
     let running = support::Running::start(&pg).await;
     let run_id = seed_run(&pg, a.tenant, json!({})).await;
 
-    // Publish the embedded manifests, then promote the draft `erp` toolkit to published (its
-    // seed manifest is draft until the T14 live serve-route receipt exists, like media_production).
+    // Publish the embedded manifests (the `erp` manifest is published by #3461 with its dated
+    // T14 serve-route receipt); promote the row as a no-op guard for older fixtures.
     let (status, published) = running
         .invoke("toolkits.publish", "dev:alice", json!({}), None, None, None)
         .await;
@@ -883,7 +883,8 @@ fn only_declared_internal_toolkits_may_declare_internal() {
         .find(|manifest| manifest.key == "erp")
         .expect("the erp toolkit is embedded");
     assert_eq!(erp.destination.as_deref(), Some("internal"));
-    assert_eq!(erp.status, "draft");
+    // #3461 publishes the erp toolkit once its dated T14 serve-route receipt exists.
+    assert_eq!(erp.status, "published");
     validate(erp).expect("the erp manifest validates against the registry");
     check_contract(erp)
         .expect("every erp write tool declares idempotency required and a read-back sibling");

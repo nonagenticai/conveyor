@@ -4,7 +4,8 @@
 //!
 //! The None contract (`None` means "fall through to the environment, then `unconfigured`"), the
 //! list/set/delete round trip, tenant isolation under FORCE RLS, the schema's URL/key checks, and
-//! the 0144 copy + 0145 contract over a database holding the legacy inference row.
+//! the 0157 copy + 0158 contract, 0232 canonical copy and 0267 alias drop over a database
+//! holding the legacy inference row.
 
 use crate::support;
 
@@ -29,7 +30,7 @@ async fn destination_list_set_and_delete_follow_the_none_contract() {
         .await
         .expect("scope the initial reads");
     assert_eq!(
-        destination(&mut tx, tenant, "inference")
+        destination(&mut tx, tenant, "llm_medium")
             .await
             .expect("read an absent destination"),
         None,
@@ -43,7 +44,7 @@ async fn destination_list_set_and_delete_follow_the_none_contract() {
         "no rows yet"
     );
     assert!(
-        !delete_destination(&mut tx, tenant, "inference")
+        !delete_destination(&mut tx, tenant, "llm_medium")
             .await
             .expect("delete an absent row"),
         "deleting a row that does not exist reports false"
@@ -52,18 +53,18 @@ async fn destination_list_set_and_delete_follow_the_none_contract() {
     let written = set_destination(
         &mut tx,
         tenant,
-        "inference",
+        "llm_medium",
         "https://llm.example/v1",
         None,
         seed.user,
     )
     .await
-    .expect("register inference");
-    assert_eq!(written.service, "inference");
+    .expect("register llm_medium");
+    assert_eq!(written.service, "llm_medium");
     assert_eq!(written.destination_url, "https://llm.example/v1");
     assert_eq!(written.updated_by, Some(seed.user));
     assert_eq!(
-        destination(&mut tx, tenant, "inference")
+        destination(&mut tx, tenant, "llm_medium")
             .await
             .expect("read the registered destination")
             .as_deref(),
@@ -85,20 +86,20 @@ async fn destination_list_set_and_delete_follow_the_none_contract() {
         rows.iter()
             .map(|row| row.service.as_str())
             .collect::<Vec<_>>(),
-        vec!["inference", "tts"],
+        vec!["llm_medium", "tts"],
         "list is ordered by service key"
     );
 
     let replaced = set_destination(
         &mut tx,
         tenant,
-        "inference",
+        "llm_medium",
         "https://llm.example/v2",
         None,
         seed.user,
     )
     .await
-    .expect("replace the inference destination");
+    .expect("replace the llm_medium destination");
     assert_eq!(replaced.destination_url, "https://llm.example/v2");
     assert_eq!(
         list(&mut tx, tenant)
@@ -110,18 +111,18 @@ async fn destination_list_set_and_delete_follow_the_none_contract() {
     );
 
     assert!(
-        delete_destination(&mut tx, tenant, "inference")
+        delete_destination(&mut tx, tenant, "llm_medium")
             .await
-            .expect("delete the inference row")
+            .expect("delete the llm_medium row")
     );
     assert_eq!(
-        destination(&mut tx, tenant, "inference")
+        destination(&mut tx, tenant, "llm_medium")
             .await
             .expect("read the deleted destination"),
         None
     );
     assert!(
-        !delete_destination(&mut tx, tenant, "inference")
+        !delete_destination(&mut tx, tenant, "llm_medium")
             .await
             .expect("delete the deleted row"),
         "the second delete reports false"
@@ -144,7 +145,7 @@ async fn the_registry_is_tenant_isolated_under_force_rls() {
     set_destination(
         &mut tx,
         first_tenant,
-        "inference",
+        "llm_medium",
         "https://first.example/v1",
         None,
         first.user,
@@ -157,7 +158,7 @@ async fn the_registry_is_tenant_isolated_under_force_rls() {
         .await
         .expect("scope the second tenant's reads");
     assert_eq!(
-        destination(&mut tx, second_tenant, "inference")
+        destination(&mut tx, second_tenant, "llm_medium")
             .await
             .expect("read the second tenant's destination"),
         None,
@@ -170,7 +171,7 @@ async fn the_registry_is_tenant_isolated_under_force_rls() {
             .is_empty()
     );
     assert_eq!(
-        destination(&mut tx, first_tenant, "inference")
+        destination(&mut tx, first_tenant, "llm_medium")
             .await
             .expect("name the first tenant under the second's scope"),
         None,
@@ -184,7 +185,7 @@ async fn the_registry_is_tenant_isolated_under_force_rls() {
     let forged = set_destination(
         &mut tx,
         first_tenant,
-        "inference",
+        "llm_medium",
         "https://forged.example/v1",
         None,
         second.user,
@@ -221,7 +222,7 @@ async fn the_schema_checks_reject_an_http_url_and_a_non_key_service() {
     let http = set_destination(
         &mut tx,
         tenant,
-        "inference",
+        "llm_medium",
         "http://plaintext.example/v1",
         None,
         seed.user,
@@ -268,12 +269,12 @@ async fn the_registry_accepts_the_legacy_plain_http_destination() {
 
     sqlx::query(
         "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
-         VALUES ($1, 'inference', 'http://inference-router.inference-router.svc.cluster.local:8150')",
+         VALUES ($1, 'llm_medium', 'http://inference-router.inference-router.svc.cluster.local:8150')",
     )
     .bind(seed.tenant)
     .execute(&db.super_pool)
     .await
-    .expect("the migration's copy of the live inference row must be accepted");
+    .expect("the migration's copy of the live legacy row lands under canonical llm_medium and must be accepted");
 
     let unschemed = sqlx::query(
         "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
@@ -288,10 +289,11 @@ async fn the_registry_accepts_the_legacy_plain_http_destination() {
     );
 }
 
-/// @verify=P6.4 — 0144 copies the inference row; 0145 removes the view and the retired table.
+/// @verify=P6.4 — 0157 copies the inference row; 0158 removes the view and the retired table;
+/// 0232 copies the legacy row to canonical `llm_medium`, and 0267 drops the legacy alias.
 #[tokio::test]
 async fn the_migration_copies_the_inference_row_and_contracts_the_old_table() {
-    // The prior release's schema: the single-purpose table exists and 0144 has not run.
+    // The prior release's schema: the single-purpose table exists and 0157 has not run.
     let db = support::TestDb::fresh_at(143).await;
     let seed = support::seed_tenant(&db.super_pool, "service-endpoint-migrate").await;
 
@@ -306,20 +308,57 @@ async fn the_migration_copies_the_inference_row_and_contracts_the_old_table() {
     .await
     .expect("seed the prior release's inference destination");
 
-    // Apply the real embedded set over it: 0144 expand, 0145 contract.
-    conveyor_store::migrate(&db.owner)
+    // Stop at the pre-contract-drop schema: 0157 copies the row to `inference`, 0158 removes
+    // the view/retired table, and 0232 copies it to canonical `llm_medium` while keeping the
+    // legacy alias for rollback.
+    conveyor_store::MIGRATOR
+        .run_to(238, &db.owner)
         .await
-        .expect("apply the pending migrations");
-
-    let (service, copied): (String, String) = sqlx::query_as(
-        "SELECT service, destination_url FROM tenant_service_endpoint WHERE tenant_id = $1",
+        .expect("apply the migrations through 0238");
+    let before_drop: Vec<(String, String)> = sqlx::query_as(
+        "SELECT service, destination_url FROM tenant_service_endpoint
+          WHERE tenant_id = $1 ORDER BY service",
     )
     .bind(seed.tenant)
-    .fetch_one(&db.super_pool)
+    .fetch_all(&db.super_pool)
     .await
-    .expect("read the copied registry row");
-    assert_eq!(service, "inference", "the legacy row lands under its key");
-    assert_eq!(copied, "https://legacy.example/v1");
+    .expect("read the pre-0267 registry rows");
+    assert_eq!(
+        before_drop,
+        vec![
+            (
+                "inference".to_owned(),
+                "https://legacy.example/v1".to_owned()
+            ),
+            (
+                "llm_medium".to_owned(),
+                "https://legacy.example/v1".to_owned()
+            ),
+        ],
+        "0232 copies the legacy inference row to canonical llm_medium"
+    );
+
+    // Apply the contract drop: 0267 removes the legacy alias and keeps the canonical row.
+    conveyor_store::migrate(&db.owner)
+        .await
+        .expect("apply the pending contract-drop migration");
+
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT service, destination_url FROM tenant_service_endpoint
+          WHERE tenant_id = $1 ORDER BY service",
+    )
+    .bind(seed.tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the post-drop registry rows");
+    assert_eq!(
+        rows,
+        vec![(
+            "llm_medium".to_owned(),
+            "https://legacy.example/v1".to_owned()
+        )],
+        "0267 drops the legacy inference alias and keeps the canonical llm_medium row"
+    );
 
     for gone in [
         "tenant_inference_endpoint",
@@ -332,21 +371,29 @@ async fn the_migration_copies_the_inference_row_and_contracts_the_old_table() {
             .expect("resolve the contracted relation");
         assert_eq!(
             relation, None,
-            "0145 removes {gone}; the registry is the only destination store"
+            "0158 removes {gone}; the registry is the only destination store"
         );
     }
 
-    // The copied row is the one the runtime role reads in its tenant scope.
+    // The surviving canonical row is the one the runtime role reads in its tenant scope; the
+    // dropped legacy alias is absent.
     let tenant = tenant_of(&seed);
     let mut tx = begin_scoped(&db.runtime, tenant)
         .await
         .expect("scope the copied-row read");
     assert_eq!(
-        destination(&mut tx, tenant, "inference")
+        destination(&mut tx, tenant, "llm_medium")
             .await
-            .expect("read the migrated destination")
+            .expect("read the migrated canonical destination")
             .as_deref(),
         Some("https://legacy.example/v1")
+    );
+    assert_eq!(
+        destination(&mut tx, tenant, "inference")
+            .await
+            .expect("read the dropped legacy destination"),
+        None,
+        "the legacy inference alias is gone after 0267"
     );
     tx.rollback().await.expect("roll back the read");
 }
