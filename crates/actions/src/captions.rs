@@ -437,7 +437,7 @@ async fn media_captions(
             reqwest::header::AUTHORIZATION.as_str().to_owned(),
             bearer.clone(),
         ),
-        ("X-Tenant-Id".to_owned(), bearer),
+        ("X-Tenant-Id".to_owned(), bearer.clone()),
     ];
     let job_input = serde_json::json!({
         "audio_base64": jobs::encode_base64(&loaded.bytes),

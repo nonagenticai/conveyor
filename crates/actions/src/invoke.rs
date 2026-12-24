@@ -4620,7 +4620,7 @@ async fn invoke_external(
                 }
             }
             if job_kind.is_some() {
-                job_input = Some(body.clone());
+                job_input = body.clone();
             }
             match (method, body) {
                 ("POST", Some(body)) => client.post(url.as_str()).json(&body),

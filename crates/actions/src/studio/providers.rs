@@ -293,6 +293,18 @@ pub(crate) async fn bearer_tx(
     }
 }
 
+/// The licence gate's two header pairs, for the async job legs (submit, poll, cancel).
+fn licence_header_pairs(token: &str) -> Vec<(String, String)> {
+    let bearer = format!("Bearer {token}");
+    vec![
+        (
+            reqwest::header::AUTHORIZATION.as_str().to_owned(),
+            bearer.clone(),
+        ),
+        ("X-Tenant-Id".to_owned(), bearer),
+    ]
+}
+
 /// Both headers the licence gates read: `X-Tenant-Id: Bearer <token>` first, then
 /// `Authorization` (measured #410, 2026-11-19). The bare tenant id is not a token.
 fn licence_headers(builder: reqwest::RequestBuilder, token: &str) -> reqwest::RequestBuilder {
