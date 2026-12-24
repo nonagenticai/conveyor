@@ -1,0 +1,9 @@
+{
+  "action": "tools.call",
+  "duration_ms": 3,
+  "output": {
+    "items": []
+  },
+  "request_id": "01a2a1a9-00b9-7379-b540-64571559b033",
+  "route": "serve"
+}
