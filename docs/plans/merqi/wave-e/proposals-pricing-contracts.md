@@ -60,6 +60,12 @@ acceptance events (local source only, preflight pending, live-pending; see
   the 13 sales pricing, proposal and contract actions (1412 actions / 221 families at HEAD),
   with the compiled-registry wiring (module lines, migration ledger entry, test module and
   parity samples) landed by the integration pass.
+- Existing governance ERP invoice actions (the invoice target at HEAD): `erp.invoice_create`,
+  `erp.invoice_get`, `erp.invoice_list`, `erp.invoice_update`, `erp.invoice_issue`,
+  `erp.invoice_pay`, `erp.invoice_void` (7 actions; `crates/actions/src/erp/invoice.rs`;
+  `migrations/0243_erp_register.sql`). They invoice against `erp_contract` / `erp_commitment`
+  with a caller-owned `extra` JSON document and have no link to `sales_contract` or
+  `sales_contract_acceptance`.
 
 ## What is absent or designed
 
@@ -93,7 +99,15 @@ acceptance events (local source only, preflight pending, live-pending; see
 - Still designed and not built: an e-signature integration (explicitly not claimed: the local
   acceptance flow is a person-recorded non-electronic-signature acceptance event with
   `e_signature_claimed` pinned false), an invoice workflow, and any live deployment of the
-  family. The WP-PRICE action catalog/registry wiring is landed. The default templates
+  family. **Invoice disposition (designed, not built):** the existing `erp.invoice_*` actions
+  (`crates/actions/src/erp/invoice.rs`; migration `0243_erp_register.sql`) are the target; no
+  sales-acceptance to invoice bridge is wired. Wiring one needs an owner decision on the policy
+  and mapping because `erp_invoice.contract_id` references `erp_contract` (not `sales_contract`),
+  `erp_invoice` has no schema link to `sales_contract_acceptance` (only the caller-owned `extra`
+  document), and the amount/currency/due-date source is undecided (`sales_contract.amount_cents`
+  allows 0 while `erp_invoice.amount_minor` requires > 0, and `sales_quote.total_cents` is a
+  separate record); owner decision pending, and no schema or action is invented here. The
+  WP-PRICE action catalog/registry wiring is landed. The default templates
   `proposal.default` and `contract.default` are seeded from `seed/sales-templates.json` by
   `seed_catalogue`, the M3 procedure descriptor binds the proposal/contract steps to them, and
   `opportunity.step_document` composes a governed document from an explicit `template_key` /
@@ -115,7 +129,8 @@ acceptance events (local source only, preflight pending, live-pending; see
   `docs/design/data/actions.json` at HEAD.
   The local WP-PRICE build-out adds a deterministic quote computation engine, versioned
   proposal/contract document templates and a person-recorded non-electronic-signature acceptance
-  flow; there is no e-signature integration, no invoice workflow, no second document or approval
+  flow; there is no e-signature integration, no sales-acceptance invoice bridge (the existing
+  `erp.invoice_*` actions are the target; owner decision pending), no second document or approval
   store, and no live run claimed. The sales pipeline that advances the steps is M3
   ([`sales-pipeline.md`](sales-pipeline.md)); the handover that starts it is Wave D D4.
 - **Seams:** claims → `strategy.claim_use` (the same `strategy.claim.approve` gate contract);
@@ -197,7 +212,8 @@ owner approval, #3164 and #3337.
   landed. The default templates are seeded from `seed/sales-templates.json`, the M3 step
   template reference is on the code-declared procedure descriptor, and
   `opportunity.step_document` consumes an explicit template binding; an invoice workflow is
-  not built.
+  not built (designed, not built: the existing `erp.invoice_*` actions are the target, no
+  sales-acceptance to invoice bridge exists, and the owner decision is pending).
 
 ## Local implementation status
 
@@ -223,6 +239,7 @@ ruling of 2026-12-22 adding the dedicated action family; live clauses above and 
 | WP-PRICE rules | A quote needs an approved pricing basis at its pinned version; lines must be positive (quantity >= 1, unit_amount_cents > 0); discount/tax basis points are 0..=10000 with integer half-up rounding. An acceptance requires a person actor with active tenant membership (`acceptance_requires_person`), the current subject row version (`proposal_version_superseded` / `contract_version_superseded`), the approved distinct-human gate (`proposal_not_approved` / `contract_not_approved`), no earlier acceptance (`proposal_already_accepted` / `contract_already_accepted`), and pins `e_signature_claimed` false. Template versions append immutably by `(template_kind, template_key, version)` with `template_version_conflict` on a stale base version |
 | WP-PRICE seed/template binding status | Applied locally: `seed/sales-templates.json` carries `proposal.default` and `contract.default`, `seed_catalogue` installs them idempotently at version 1, the M3 procedure descriptor binds proposal/contract `template_key`/`template_version`, and `opportunity.step_document` composes a governed document from an explicit `template_key`/`template_version` via `pricing.template_get`'s `get_template_version_tx`; `seed/processes/types/crm_lead.yaml` is unchanged (no M3 template field in the seed schema) |
 | WP-PRICE integration wiring | Landed: `pub mod pricing` in `crates/store/src/lib.rs` and `crates/actions/src/lib.rs`, the `(260, "pricing acceptance")` migration ledger entry, the `proposals_acceptance` test module entry in `crates/actions/tests/all.rs`, and the 12 actions in `docs/design/data/actions.json`, compiled registry and parity samples. Live clauses stay `live-pending`. |
+| Invoice disposition | Designed, not built: the existing `erp.invoice_create` and the other `erp.invoice_*` actions (`crates/actions/src/erp/invoice.rs`, migration `0243_erp_register.sql`) are the target; no sales-acceptance to invoice bridge is wired and the owner decision is pending on the policy/mapping (`erp_invoice.contract_id` references `erp_contract`/`erp_commitment`, not `sales_contract`; no schema link to `sales_contract_acceptance`; amount/currency/due-date source undecided). No schema or action was invented. |
 
 Runtime/preflight status: **pending** — no Rust compilation was run locally (owner direction
 2026-11-20); the offline harness and `rustfmt --check` are the only local checks run. WP-PRICE

@@ -1082,6 +1082,11 @@ def wave_e_doc_problems(text):
         "template_version",
         "M3 procedure descriptor",
         "opportunity.step_document",
+        "erp.invoice_create",
+        "crates/actions/src/erp/invoice.rs",
+        "migrations/0243_erp_register.sql",
+        "designed, not built",
+        "owner decision pending",
     ):
         if needle not in text:
             problems.append(f"{WAVE_E_DOC} must name {needle!r}")
@@ -1089,6 +1094,7 @@ def wave_e_doc_problems(text):
         "prepared pending peer seed coordination",
         "WP-PRICE integration pending",
         "reported for the integration pass",
+        "no invoice workflow",
     ):
         if stale in text:
             problems.append(f"{WAVE_E_DOC} still carries stale wording: {stale!r}")
@@ -1661,6 +1667,16 @@ else:
             "wave-e doc live-pending upgraded",
             "must not claim 'live-verified'",
             replace_in(WAVE_E_DOC, "live-pending", "live-verified"),
+        ),
+        (
+            "wave-e doc invoice target removed",
+            "must name 'erp.invoice_create'",
+            replace_in(WAVE_E_DOC, "erp.invoice_create", "erp.invoice_unknown"),
+        ),
+        (
+            "wave-e doc stale no-invoice wording restored",
+            "stale wording: 'no invoice workflow'",
+            regex_in(WAVE_E_DOC, r"\Z", "\n\nno invoice workflow\n"),
         ),
         (
             "design applied seed template removed",

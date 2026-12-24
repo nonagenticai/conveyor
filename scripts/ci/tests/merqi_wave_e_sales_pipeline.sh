@@ -30,8 +30,9 @@
 #                 crm_contact/crm_company card types; contact.links reads back; tests cover
 #                 WVE.2.5.
 # @verify=WVE.2.6 the M3 procedure set (demo, pricing, proposal, contract, onboarding) is declared
-#                 in the store with document/approval/paid flags and exposed by pipeline.create
-#                 and pipeline.get; tests cover WVE.2.6.
+#                 in the store with document/approval/paid flags, seeded as the `sales.m3` content
+#                 procedure template bound to M3_PROCEDURE_KEY, and exposed by pipeline.create and
+#                 pipeline.get; tests cover WVE.2.6.
 # @verify=WVE.2.7 deal.open/deal.close/deal.get over the deal table, with the won close gated on
 #                 the approved contract step; tests cover WVE.2.7.
 # @verify=WVE.2.8 tenant scoping: every table has ENABLE + FORCE RLS with tenant_isolation, the
@@ -41,7 +42,8 @@
 #                 INVEST DoR, per-scenario DoD) are present and every live clause stays
 #                 live-pending; negative fixtures (live_status done, forged claimed: true,
 #                 dropped scenario, dropped RLS policy, dropped action, removed licence gate,
-#                 invented action token) are refused.
+#                 invented action token, dropped M3 seed template, mismatched seed key, reordered
+#                 seed stages, unknown seed action, dropped template binding) are refused.
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 set -euo pipefail
@@ -72,6 +74,7 @@ SALES_REL = "crates/actions/src/sales.rs"
 DEST_REL = "docs/plans/merqi/M3/acceptance/destinations.md"
 ACTIONS_JSON = "docs/design/data/actions.json"
 HARNESS_REL = "scripts/ci/tests/merqi_wave_e_sales_pipeline.sh"
+SEED_REL = "seed/content-produce-procedures.json"
 
 TABLES = [
     "sales_pipeline",
@@ -486,6 +489,117 @@ def sales_problems(text):
         problems.append(f"{rel}: missing fail-closed sales.guard codes")
     return problems
 
+def seed_problems(text, store_text, actions):
+    rel = SEED_REL
+    problems = []
+    if not text or not text.strip():
+        return [f"{rel}: missing or empty"]
+    try:
+        document = json.loads(text)
+    except json.JSONDecodeError as exc:
+        return [f"{rel}: invalid JSON: {exc}"]
+    constant = re.search(r'M3_PROCEDURE_KEY:\s*&str\s*=\s*"([^"]+)"', store_text or "")
+    if not constant:
+        return [f"{STORE_REL}: missing the M3_PROCEDURE_KEY constant"]
+    key = constant.group(1)
+    stages_match = re.search(
+        r'M3_STAGES:\s*\[&str;\s*\d+\]\s*=\s*\[([^\]]*)\]', store_text or ""
+    )
+    if not stages_match:
+        return [f"{STORE_REL}: missing the M3_STAGES constant"]
+    stages = re.findall(r'"([^"]+)"', stages_match.group(1))
+    if len(stages) != 5:
+        problems.append(f"{STORE_REL}: M3_STAGES must list five stages, found {stages}")
+    entries = []
+    for section in ("stages", "procedures"):
+        rows = document.get(section)
+        if not isinstance(rows, list):
+            problems.append(f"{rel}: {section} is not an array")
+            continue
+        for row in rows:
+            if isinstance(row, dict) and row.get("key") == key:
+                entries.append((section, row))
+    if len(entries) != 1:
+        problems.append(
+            f"{rel}: expected exactly one M3 procedure template bound to "
+            f"M3_PROCEDURE_KEY {key!r}, found {len(entries)}"
+        )
+        return problems
+    section, row = entries[0]
+    if section != "procedures":
+        problems.append(f"{rel}: the M3 template {key!r} must live in the procedures array")
+    for field in ("title", "description"):
+        if not isinstance(row.get(field), str) or not row[field].strip():
+            problems.append(f"{rel}: the M3 template {key!r} lacks a non-empty {field}")
+    steps = row.get("steps")
+    if not isinstance(steps, list) or not steps:
+        problems.append(f"{rel}: the M3 template {key!r} has no steps")
+        return problems
+    if len(steps) != len(stages):
+        problems.append(
+            f"{rel}: the M3 template {key!r} has {len(steps)} steps for "
+            f"{len(stages)} canonical stages"
+        )
+    actual_stages = [step.get("stage") for step in steps if isinstance(step, dict)]
+    if actual_stages != stages:
+        problems.append(
+            f"{rel}: the M3 template stage order {actual_stages!r} does not match "
+            f"M3_STAGES {stages!r}"
+        )
+    expected_actions = [
+        "opportunity.paid_step",
+        "pricing.quote_compute",
+        "opportunity.step_document",
+        "opportunity.step_document",
+        "opportunity.advance",
+    ]
+    expected_templates = {2: "proposal.default", 3: "contract.default"}
+    for index, step in enumerate(steps):
+        if not isinstance(step, dict):
+            problems.append(f"{rel}: M3 template step {index + 1} is not an object")
+            continue
+        action = step.get("action")
+        if not isinstance(action, str) or not action:
+            problems.append(f"{rel}: M3 template step {index + 1} names no action")
+            continue
+        if action not in actions:
+            problems.append(
+                f"{rel}: M3 template step {index + 1} action {action!r} is not in {ACTIONS_JSON}"
+            )
+        if index < len(expected_actions) and action != expected_actions[index]:
+            problems.append(
+                f"{rel}: M3 template step {index + 1} action {action!r} is not "
+                f"{expected_actions[index]!r}"
+            )
+        if not isinstance(step.get("inspection"), dict):
+            problems.append(f"{rel}: M3 template step {index + 1} lacks an inspection")
+        if not isinstance(step.get("acceptance_criteria"), list) or not step["acceptance_criteria"]:
+            problems.append(f"{rel}: M3 template step {index + 1} lacks acceptance criteria")
+        if not isinstance(step.get("outputs"), list) or not step["outputs"]:
+            problems.append(f"{rel}: M3 template step {index + 1} lacks outputs")
+        template = step.get("input_template")
+        if not isinstance(template, dict) or not template:
+            problems.append(f"{rel}: M3 template step {index + 1} lacks an input template")
+            continue
+        if index == 0 and template.get("stage") != "demo":
+            problems.append(f"{rel}: M3 template demo step must pin input stage 'demo'")
+        if index in expected_templates:
+            if template.get("template_key") != expected_templates[index]:
+                problems.append(
+                    f"{rel}: M3 template {stages[index]} step must bind template_key "
+                    f"{expected_templates[index]!r}"
+                )
+            if template.get("template_version") != "current":
+                problems.append(
+                    f"{rel}: M3 template {stages[index]} step must bind template_version 'current'"
+                )
+            if template.get("stage") != stages[index]:
+                problems.append(
+                    f"{rel}: M3 template {stages[index]} step must pin input stage "
+                    f"{stages[index]!r}"
+                )
+    return problems
+
 def loaded():
     errors = []
     actions = load_actions_json(errors)
@@ -496,6 +610,7 @@ def loaded():
         ACTIONS_REL: read_file(ACTIONS_REL, errors),
         TESTS_REL: read_file(TESTS_REL, errors),
         SALES_REL: read_file(SALES_REL, errors),
+        SEED_REL: read_file(SEED_REL, errors),
     }
     return errors, actions, texts
 
@@ -506,6 +621,7 @@ def scenario_problems(tag, texts, actions):
     store = texts[STORE_REL]
     act = texts[ACTIONS_REL]
     tests = texts[TESTS_REL]
+    seed = texts[SEED_REL]
     if tag == "WVE.2.1":
         problems += doc_problems(doc, actions)
         problems += migration_problems(mig)
@@ -574,6 +690,7 @@ def scenario_problems(tag, texts, actions):
         problems += store_problems(store)
         problems += action_problems(act)
         problems += test_problems(tests)
+        problems += seed_problems(seed, store, actions)
         for stage in ("demo", "pricing", "proposal", "contract", "onboarding"):
             if f'"{stage}"' not in store:
                 problems.append(f"{STORE_REL}: M3 procedure set missing stage {stage!r}")
@@ -581,6 +698,12 @@ def scenario_problems(tag, texts, actions):
             problems.append(f"{ACTIONS_REL}: missing pipeline.create/pipeline.get")
         if "wve_2_6_m3_procedure_set_and_stage_order" not in tests:
             problems.append(f"{TESTS_REL}: missing the M3 procedure set test")
+        for needle in (
+            "m3_procedure_template_is_seeded_in_the_content_seed",
+            "seeded_m3_procedure_template_publishes_for_a_tenant",
+        ):
+            if needle not in tests:
+                problems.append(f"{TESTS_REL}: missing the seeded M3 template test {needle}")
     elif tag == "WVE.2.7":
         problems += doc_problems(doc, actions)
         problems += migration_problems(mig)
@@ -610,6 +733,7 @@ def scenario_problems(tag, texts, actions):
         problems += action_problems(act)
         problems += store_problems(store)
         problems += test_problems(tests)
+        problems += seed_problems(seed, store, actions)
     else:
         failures = [f"unknown scenario {tag}"]
         fail_and_exit(failures)
@@ -617,6 +741,17 @@ def scenario_problems(tag, texts, actions):
 
 def negative_fixtures(texts, actions):
     """Mutated defects must be refused with the intended reason."""
+    def mutate_seed(mutator):
+        def apply(t):
+            document = json.loads(t[SEED_REL])
+            mutator(document)
+            t[SEED_REL] = json.dumps(document)
+
+        return apply
+
+    def m3_row(document):
+        return next(row for row in document["procedures"] if row.get("key") == "sales.m3")
+
     fixtures = [
         (
             "live_status done",
@@ -660,6 +795,39 @@ def negative_fixtures(texts, actions):
             "invented shipped action token",
             lambda t: t.__setitem__(DOC_REL, t[DOC_REL].replace("## What is absent or designed", "- Invented capability: `contact.respond`.\n\n## What is absent or designed", 1)),
             "not in docs/design/data/actions.json",
+        ),
+        (
+            "missing M3 seed procedure template",
+            mutate_seed(lambda d: d.__setitem__(
+                "procedures",
+                [row for row in d["procedures"] if row.get("key") != "sales.m3"],
+            )),
+            "expected exactly one M3 procedure template",
+        ),
+        (
+            "mismatched M3 seed template key",
+            mutate_seed(lambda d: m3_row(d).__setitem__("key", "sales.unknown")),
+            "bound to M3_PROCEDURE_KEY",
+        ),
+        (
+            "reordered M3 seed template stages",
+            mutate_seed(lambda d: m3_row(d)["steps"].__setitem__(slice(2, 4), list(reversed(m3_row(d)["steps"][2:4])))),
+            "stage order",
+        ),
+        (
+            "unknown action in M3 seed template",
+            mutate_seed(lambda d: m3_row(d)["steps"][0].__setitem__("action", "opportunity.unknown")),
+            "is not in docs/design/data/actions.json",
+        ),
+        (
+            "dropped M3 proposal template binding",
+            mutate_seed(lambda d: m3_row(d)["steps"][2]["input_template"].pop("template_key")),
+            "proposal.default",
+        ),
+        (
+            "dropped M3 onboarding step",
+            mutate_seed(lambda d: m3_row(d)["steps"].pop()),
+            "canonical stages",
         ),
     ]
     accepted = []

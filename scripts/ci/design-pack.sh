@@ -628,6 +628,9 @@ DATA=(
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.1"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.2"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.3"
+  # session 29 (2026-12-24): wire the orphan CONTENT harnesses (WP2 8 scenarios, WP4 10).
+  "bash scripts/ci/tests/content_wp2.sh"
+  "bash scripts/ci/tests/content_wp4.sh"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.4"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.5"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.6"

@@ -68,29 +68,41 @@ pipeline exists.
   approval gate already in place (a pending gate is enough to open; `deal.close` won still needs
   the approved gate); an opportunity at an earlier stage, `onboarding`, `won` or `lost` is
   refused `409 sales_deal_not_ready`.
+- Seeded M3 procedure template (local source): `seed/content-produce-procedures.json` carries
+  one `procedures` row keyed sales.m3 with five steps in the M3 stage order (demo, pricing,
+  proposal, contract, onboarding) naming registered actions (`opportunity.paid_step`,
+  `pricing.quote_compute`, `opportunity.step_document`, `opportunity.advance`), bound to
+  `store::sales_pipeline::M3_PROCEDURE_KEY`; the content-procedure seed
+  (`crates/store/src/process_seed.rs`) installs it per tenant as a published SOP and matching
+  published process.
 
 ## What is absent or designed
 
 - Registered locally at HEAD but absent as live capability: the `opportunity.*`, `deal.*`,
   `pipeline.*`, `contact.*` and `company.*` namespaces (16 actions) are in
   `docs/design/data/actions.json` and the compiled registry since `d89a876a4b`, but no live
-  invocation has run. There is no live published M3 procedure set (the `crm_lead` seed
-  procedure is types data only), no live M3 sales run, and no live contact/company relation in
-  any deployed database.
+  invocation has run. There is no live published M3 procedure set on a deployed tenant (the M3
+  procedure template is seeded locally in `seed/content-produce-procedures.json` and the
+  `crm_lead` seed procedure is types data only), no live M3 sales run, and no live
+  contact/company relation in any deployed database.
 - Locally built in WP-E1 (source landed, runtime pending): the typed `contact_company_link`
   relation closing gap G5; the typed company/contact/opportunity/deal records beside the
   existing cards (D5: no second CRM store); the M3 procedure set (`sales.m3`: demo, pricing,
-  proposal, contract, onboarding); governed proposal/contract documents behind server-side
-  approval gates; and the licence-gated, metered paid demo step (`sales_paid_step` usage kind).
+  proposal, contract, onboarding) seeded as the `sales.m3` procedure template in
+  `seed/content-produce-procedures.json` and bound to `M3_PROCEDURE_KEY`; governed
+  proposal/contract documents behind server-side approval gates; and the licence-gated, metered
+  paid demo step (`sales_paid_step` usage kind).
 - Designed locally from the M3 brief: a qualified lead from the marketing handover becomes a
   governed typed sales card (`crm_lead` + `opportunity`), the demo, pricing, proposal, contract
   and onboarding steps are governed procedures with documents and approvals, and every step is
   the same auditable record the rest of the programme uses. The pipeline is a project board;
   the work rides the existing Portfolio & plan destinations (D5), with no new walk room and no
   external CRM (D4).
-- Seams still not built: a live published M3 procedure set and live proposal/pricing/contract
-  templates (the document generation is a governed store write in the local action, not a live
-  run; proposals/pricing/contracts detail is [`proposals-pricing-contracts.md`](proposals-pricing-contracts.md)).
+- Seams still not built: a live deployed M3 procedure run, live publication of the M3 procedure
+  set, and live proposal/pricing/contract templates (the M3 template is seeded locally and the
+  default templates are seeded from `seed/sales-templates.json`; the document generation is a
+  governed store write in the local action, not a live run; proposals/pricing/contracts detail
+  is [`proposals-pricing-contracts.md`](proposals-pricing-contracts.md)).
 
 ## Local definition
 
@@ -193,7 +205,9 @@ Verify: `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh`
 - **related M6:** only if M1 confirms an autonomy-governance gap; **related M4:** the lead
   handover contract; **ruling 26** defers the M3 pipeline and needs **owner approval** to build.
 - **Sales surface at HEAD:** `sales.advance` and `sales.approve` (#2719) are the existing steps
-  this pipeline extends; the live M3 procedure set itself is not built or published.
+  this pipeline extends; the M3 procedure template is seeded locally in
+  `seed/content-produce-procedures.json` (key `sales.m3`) while the live M3 procedure set is not
+  published on a deployed tenant.
 - **Live blockers:** **#3164** (C-U6 published-model bindings), **#3337** (tenant A package),
   the Wave D live run and owner approval.
 
@@ -213,7 +227,8 @@ ruling 26 / owner approval, #3164, #3337 and the M2 contract.
   head.
 - No live typed contact/company card link, no live published M3 procedure set and no live sales
   step exist or are claimed (the `crm_lead`/`crm_contact`/`crm_company` seed types and the
-  `crm_lead` seed procedure exist as seed data only).
+  `crm_lead` seed procedure exist as seed data only; the M3 procedure template is seeded locally
+  in `seed/content-produce-procedures.json` as source, not a live published procedure).
 - The dedicated `pricing.*`/`proposal.*`/`contract.*` family is defined and registered locally
   in [`proposals-pricing-contracts.md`](proposals-pricing-contracts.md) and remains
   live-pending; beyond the local `opportunity.step_document` governed document write no live
@@ -231,8 +246,9 @@ pending.
 |---|---|
 | Migration `0247_sales_pipeline.sql` | `migrations/0247_sales_pipeline.sql` — `sales_pipeline`, `company`, `contact`, `contact_company_link` (G5 typed card relation), `opportunity`, `deal`, `sales_step`; every table ENABLE + FORCE RLS with `tenant_isolation`; tenant-composite FKs and CHECK constraints; `usage_event.kind` widened to `sales_paid_step` |
 | Store | `crates/store/src/sales_pipeline.rs` — `_tx` helpers bound to `tenant.as_uuid()`, typed card insert, M3 procedure constants (`sales.m3`; demo, pricing, proposal, contract, onboarding) |
+| Procedure seed template | `seed/content-produce-procedures.json` — `procedures` row `sales.m3` (title "M3 sales procedure"; five steps in M3 stage order demo, pricing, proposal, contract, onboarding bound to `opportunity.paid_step`, `pricing.quote_compute`, `opportunity.step_document` with `proposal.default`/`contract.default`, and `opportunity.advance`), key bound to `store::sales_pipeline::M3_PROCEDURE_KEY`, installed per tenant as a published SOP and matching published process by the look-up-first content-procedure seed (`crates/store/src/process_seed.rs`) |
 | Actions | `crates/actions/src/sales_pipeline.rs` — `pipeline.create`, `pipeline.get`, `company.create`, `company.get`, `contact.create`, `contact.get`, `contact.link_company`, `contact.links`, `opportunity.create`, `opportunity.get`, `opportunity.advance`, `opportunity.step_document`, `opportunity.paid_step`, `deal.open`, `deal.close`, `deal.get` (all internal, tenant-scoped) |
-| Tests | `crates/actions/tests/sales_pipeline.rs` — WVE.2.1–WVE.2.8 acceptance tests (source-complete; runtime pending preflight) |
+| Tests | `crates/actions/tests/sales_pipeline.rs` — WVE.2.1–WVE.2.8 acceptance tests plus the seeded M3 procedure template tests (`m3_procedure_template_is_seeded_in_the_content_seed`, `seeded_m3_procedure_template_publishes_for_a_tenant`; source-complete; runtime pending preflight) |
 | Harness | `scripts/ci/tests/merqi_wave_e_sales_pipeline.sh` — offline static checks and negative fixtures, prints `ok: WVE.2.x` |
 | Shared wiring (landed in `d89a876a4b`) | `pub mod sales_pipeline;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; `(247, "sales pipeline".to_owned())` in `crates/store/src/migrate.rs`; test module in `crates/actions/tests/all.rs`; `docs/design/data/actions.json` regenerated with the 16 actions; compiled registry at 1243 actions with parity samples at that landing (1412 actions / 221 families at HEAD after the session 21 integration) |
 | Step ledger and deal readiness | Document-bearing steps move `active` -> `pending_approval` -> `completed` when the approval gate is approved and the stage is left or a won deal closes (`approved` and `refused` stay valid recorded states); `deal.open` only at the `contract` stage with the contract document and approval gate in place, refusing earlier stages, `onboarding`, `won` and `lost` |
@@ -273,7 +289,7 @@ a lead can be sold through conveyor without leaving the auditable record.
 | WVE.2.3 | Local static harness green (licence check ordered before usage write, `sales_paid_step` kind widened and metered; test asserts the HTTP `403 licence_required` boundary and the handler's own `403 sales_licence_refused` gate via the internal invoke path); runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.3` |
 | WVE.2.4 | Local static harness green (existing destinations reused, no new route); runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.4` |
 | WVE.2.5 | Local static harness green (typed link table, card-type verification, refusal codes); runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.5` |
-| WVE.2.6 | Local static harness green (procedure constants and ordered advance); runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.6` |
+| WVE.2.6 | Local static harness green (procedure constants, ordered advance, the seeded `sales.m3` template bound to `M3_PROCEDURE_KEY` and its stage/template bindings; negative seed fixtures refused); runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.6` |
 | WVE.2.7 | Local static harness green (deal open only at contract with its document gate, won close and contract approval gate, contract step completed on win, bound-job self-approval refused); runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.7` |
 | WVE.2.8 | Local static harness green (RLS policies and tenant bindings); runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.8` |
 | WVE.2.9 | Local static harness green (implementation record, BDD delivery item, live-pending honesty, negative fixtures); `merqi_wave_e_definitions.sh WVE.2` green; runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.9` |

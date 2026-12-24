@@ -2695,3 +2695,165 @@ async fn m3_list_reads_page_filter_scope_tenant_and_refuse_unknown_fields() {
         assert_eq!(output(&foreign)["items"], json!([]), "{action}: {foreign}");
     }
 }
+
+/// The committed canonical `sales.m3` procedure template from the content-procedure seed.
+fn m3_procedure_template() -> Value {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let path = format!("{root}/../../seed/content-produce-procedures.json");
+    let raw = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("read {path}: {error}"));
+    let document: Value =
+        serde_json::from_str(&raw).unwrap_or_else(|error| panic!("parse {path}: {error}"));
+    let mut rows = Vec::new();
+    for section in ["stages", "procedures"] {
+        let entries = document[section]
+            .as_array()
+            .unwrap_or_else(|| panic!("{section} is an array in {path}"));
+        for row in entries {
+            if row["key"] == json!(conveyor_store::sales_pipeline::M3_PROCEDURE_KEY) {
+                rows.push((section, row.clone()));
+            }
+        }
+    }
+    assert_eq!(
+        rows.len(),
+        1,
+        "the canonical sales.m3 procedure template appears exactly once in {path}"
+    );
+    assert_eq!(
+        rows[0].0, "procedures",
+        "the canonical sales.m3 template lives in the procedures array"
+    );
+    rows[0].1.clone()
+}
+
+/// @verify=WVE.2.6
+#[test]
+fn m3_procedure_template_is_seeded_in_the_content_seed() {
+    let template = m3_procedure_template();
+    assert!(!text(&template, "title").trim().is_empty());
+    assert!(!text(&template, "description").trim().is_empty());
+    let steps = template["steps"]
+        .as_array()
+        .expect("the seeded sales.m3 template has steps");
+    assert_eq!(
+        steps.len(),
+        conveyor_store::sales_pipeline::M3_PROCEDURE.len(),
+        "the seeded template carries one step for each canonical M3 stage"
+    );
+    for (index, definition) in conveyor_store::sales_pipeline::M3_PROCEDURE
+        .iter()
+        .enumerate()
+    {
+        let step = &steps[index];
+        assert_eq!(
+            step["stage"],
+            json!(definition.stage),
+            "step {} carries its canonical M3 stage: {step}",
+            index + 1
+        );
+        let action = step["action"]
+            .as_str()
+            .unwrap_or_else(|| panic!("step {} action in {step}", index + 1));
+        assert!(
+            registry().get(action).is_some(),
+            "the seeded sales.m3 template names a registered action: {action}"
+        );
+        assert!(
+            step["input_template"].is_object(),
+            "step {} carries an input template: {step}",
+            index + 1
+        );
+        assert!(
+            step["acceptance_criteria"]
+                .as_array()
+                .is_some_and(|items| !items.is_empty()),
+            "step {} carries acceptance criteria: {step}",
+            index + 1
+        );
+        assert!(
+            step["outputs"]
+                .as_array()
+                .is_some_and(|items| !items.is_empty()),
+            "step {} names its outputs: {step}",
+            index + 1
+        );
+    }
+    assert_eq!(steps[0]["action"], json!("opportunity.paid_step"));
+    assert!(
+        conveyor_store::sales_pipeline::M3_PROCEDURE[0].paid,
+        "the demo stage is the paid step"
+    );
+    assert_eq!(steps[1]["action"], json!("pricing.quote_compute"));
+    for (index, template_key, stage) in [
+        (2usize, "proposal.default", "proposal"),
+        (3usize, "contract.default", "contract"),
+    ] {
+        let step = &steps[index];
+        assert_eq!(step["action"], json!("opportunity.step_document"));
+        assert_eq!(step["input_template"]["stage"], json!(stage));
+        assert_eq!(step["input_template"]["template_key"], json!(template_key));
+        assert_eq!(step["input_template"]["template_version"], json!("current"));
+    }
+    assert_eq!(steps[4]["action"], json!("opportunity.advance"));
+}
+
+/// @verify=WVE.2.6
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_m3_procedure_template_publishes_for_a_tenant() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the catalogue vocabulary the content seed installs alongside");
+    let counts = conveyor_store::process_seed::apply_all(&pg.runtime, seeded.tenant)
+        .await
+        .expect("the content-procedure seed applies");
+    assert!(
+        counts.sops > 0 && counts.processes > 0,
+        "the seed created procedure and process rows: {counts:?}"
+    );
+    let template = m3_procedure_template();
+    let key = conveyor_store::sales_pipeline::M3_PROCEDURE_KEY;
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the seeded sales.m3 check");
+    let sop = conveyor_store::procedure::published_by_key_tx(&mut tx, seeded.tenant, key)
+        .await
+        .expect("resolve the published sales.m3 SOP")
+        .expect("the seeded sales.m3 SOP is published");
+    assert_eq!(sop.status, "published");
+    assert_eq!(sop.key, key);
+    assert_eq!(sop.title, text(&template, "title"));
+    let process = conveyor_store::process::published_by_key_tx(&mut tx, seeded.tenant, key)
+        .await
+        .expect("resolve the published sales.m3 process")
+        .expect("the seeded sales.m3 process is published");
+    assert_eq!(process.status, "published");
+    let steps = conveyor_store::process::list_steps_tx(&mut tx, seeded.tenant, process.id)
+        .await
+        .expect("list the seeded sales.m3 process steps");
+    let template_steps = template["steps"].as_array().expect("template steps");
+    assert_eq!(steps.len(), template_steps.len());
+    let actions: Vec<String> = steps
+        .iter()
+        .map(|step| step.action.clone().unwrap_or_default())
+        .collect();
+    let template_actions: Vec<String> = template_steps
+        .iter()
+        .map(|step| {
+            step["action"]
+                .as_str()
+                .unwrap_or_else(|| panic!("template step action in {step}"))
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(
+        actions, template_actions,
+        "the seeded sales.m3 process carries the template steps in order"
+    );
+    assert!(
+        steps.iter().all(|step| step.procedure_id.is_some()),
+        "every seeded sales.m3 step binds a published SOP"
+    );
+    tx.commit().await.expect("commit the seeded sales.m3 check");
+}

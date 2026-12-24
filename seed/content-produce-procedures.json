@@ -5118,6 +5118,157 @@
           }
         }
       ]
+    },
+    {
+      "key": "sales.m3",
+      "title": "M3 sales procedure",
+      "description": "M3 sales pipeline procedure over the existing sales pipeline actions: demo, pricing, proposal, contract and onboarding.",
+      "serves": [],
+      "steps": [
+        {
+          "action": "opportunity.paid_step",
+          "stage": "demo",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the tenant licence allows the paid demo step before any spend and the usage unit is recorded once against the tenant"
+          ],
+          "outputs": [
+            "step_id",
+            "opportunity_id",
+            "card_id",
+            "stage",
+            "licence_status",
+            "metered",
+            "usage_kind",
+            "usage_subject",
+            "quantity"
+          ],
+          "input_template": {
+            "opportunity_id": "{{run.inputs.opportunity_id}}",
+            "stage": "demo"
+          }
+        },
+        {
+          "action": "pricing.quote_compute",
+          "stage": "pricing",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the pricing quote snapshot is computed from an approved pricing basis with explicit integer totals and a content hash"
+          ],
+          "outputs": [
+            "id",
+            "pricing_basis_id",
+            "opportunity_id",
+            "currency",
+            "subtotal_cents",
+            "discount_cents",
+            "tax_cents",
+            "total_cents",
+            "content_hash"
+          ],
+          "input_template": {
+            "pricing_basis_id": "{{run.inputs.pricing_basis_id}}",
+            "title": "{{run.inputs.quote_title}}",
+            "opportunity_id": "{{run.inputs.opportunity_id}}",
+            "discount_bps": "{{run.inputs.discount_bps}}",
+            "tax_bps": "{{run.inputs.tax_bps}}",
+            "lines": "{{run.inputs.lines}}"
+          }
+        },
+        {
+          "action": "opportunity.step_document",
+          "stage": "proposal",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the proposal is stored as a governed versioned document composed from proposal.default and parked on the sales.proposal approval gate"
+          ],
+          "outputs": [
+            "step_id",
+            "opportunity_id",
+            "card_id",
+            "stage",
+            "document_id",
+            "document_version",
+            "content_hash",
+            "approval_id",
+            "approval_status",
+            "gate",
+            "target"
+          ],
+          "input_template": {
+            "opportunity_id": "{{run.inputs.opportunity_id}}",
+            "stage": "proposal",
+            "title": "{{run.inputs.proposal_title}}",
+            "template_key": "proposal.default",
+            "template_version": "current"
+          }
+        },
+        {
+          "action": "opportunity.step_document",
+          "stage": "contract",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the contract is stored as a governed versioned document composed from contract.default and parked on the sales.contract approval gate"
+          ],
+          "outputs": [
+            "step_id",
+            "opportunity_id",
+            "card_id",
+            "stage",
+            "document_id",
+            "document_version",
+            "content_hash",
+            "approval_id",
+            "approval_status",
+            "gate",
+            "target"
+          ],
+          "input_template": {
+            "opportunity_id": "{{run.inputs.opportunity_id}}",
+            "stage": "contract",
+            "title": "{{run.inputs.contract_title}}",
+            "template_key": "contract.default",
+            "template_version": "current"
+          }
+        },
+        {
+          "action": "opportunity.advance",
+          "stage": "onboarding",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "leaving the onboarding stage advances the opportunity to won and records the onboarding step completed"
+          ],
+          "outputs": [
+            "opportunity_id",
+            "card_id",
+            "from_stage",
+            "stage",
+            "from_version",
+            "version",
+            "step_id",
+            "step_status"
+          ],
+          "input_template": {
+            "opportunity_id": "{{run.inputs.opportunity_id}}",
+            "evidence": "{{run.inputs.evidence}}"
+          }
+        }
+      ]
     }
   ],
   "families": [

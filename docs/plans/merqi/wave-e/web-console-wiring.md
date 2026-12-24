@@ -26,8 +26,10 @@ row or live state is claimed by this note.
   filtered by `strategy_set_id`), `strategy.icp_get` for personas and segments, and
   `strategy.icp_match` for the deterministic profiling read; a `measured: false` /
   `evidence_state: "unmeasured"` answer is rendered explicitly with its server reason and no
-  score is computed or invented. The old dedicated-action honest absence is removed; the honest
-  note now names only the read that remains absent at HEAD (no strategy set list).
+  score is computed or invented. The old dedicated-action honest absence is removed; the
+  strategy-set picker reads the tenant's sets with `strategy.set_list` and one set with
+  `strategy.set_get` (with an id fallback when `strategy.set_list` is not in the role's manifest),
+  so no strategy read is claimed absent at HEAD.
 - `apps/web/src/screens/marketing.rs` — the campaign management panel reads
   `campaign.list` for campaign selection, `campaign.lifecycle_get` for lifecycle and schedule,
   `campaign.target_list` and `campaign.member_list`, `campaign.budget_get` and
