@@ -193,12 +193,24 @@ test("[four-state][error] a failed tools read is the error panel, with a retry",
 // @verify=t14-tools-page-lists-registry — the rows come from the live `tools.list`, not a fixture.
 test("[four-state][happy] the catalogue renders a live published tool", async ({ page, request }) => {
   const published = await toolkit(request);
-  const cataloguePage = await invoke<{ items: { toolkit: string; tool: string }[] }>(
-    request,
-    "tools.list",
-    { page: { limit: 200 } },
-  );
-  const row = cataloguePage.items.find((item) => item.toolkit === published.key);
+  // The embedded manifests publish more than one 200-row page, and `coding` is published first
+  // (oldest rows, so outside the newest-first first page). Read every page the way the screen's
+  // `read_all_nested_rows` does, not just page one.
+  const items: { toolkit: string; tool: string }[] = [];
+  let cursor: string | undefined;
+  for (let pages = 0; pages < 50; pages += 1) {
+    const input = cursor
+      ? { page: { limit: 200, cursor } }
+      : { page: { limit: 200 } };
+    const cataloguePage = await invoke<{
+      items: { toolkit: string; tool: string }[];
+      next_cursor?: string | null;
+    }>(request, "tools.list", input);
+    items.push(...cataloguePage.items);
+    if (!cataloguePage.next_cursor) break;
+    cursor = cataloguePage.next_cursor;
+  }
+  const row = items.find((item) => item.toolkit === published.key);
   expect(row, "the published coding toolkit has at least one tool").toBeTruthy();
 
   await page.goto("/tools");

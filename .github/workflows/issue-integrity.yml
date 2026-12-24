@@ -1,0 +1,105 @@
+name: issue-integrity
+
+# Durable, record-driven GitHub issue integrity gate (owner decisions 2026-12-22).
+#
+# MEASURED PROBLEM. An issue closed in GitHub is read as delivery by the programme record, yet
+# nothing checked the closure against the protocol: a `unit` issue could be closed as completed
+# with no merged closing PR, no adoption record and no recorded evidence; a NOT_PLANNED closure
+# could stand on the bare state reason; and a new unit issue could be opened without binding to
+# its programme hierarchy (tranche -> project -> work package).
+#
+# RULES.
+#   - closed event: `scripts/ci/issue_integrity.py` classifies the closure. A premature closure
+#     is REOPENED and commented with the exact gaps and the `<!-- issue-integrity:closure -->`
+#     marker (idempotent; a repeated run posts no duplicate). A completed unit needs a merged
+#     closing PR (`Closes/Fixes/Resolves #N`, merged closedByPullRequestsReferences, or
+#     `scripts/proof/adopted.json`) or a recorded completion class (`record`, `already`,
+#     `covered by`, `supersede`, explicit `duplicate`, recorded decision); the forward-only
+#     issue content contract's DoD/scenario gaps also reopen a post-contract completion.
+#     NOT_PLANNED needs an explicit recorded disposition (`duplicate of #N`, `superseded by #N`,
+#     `replaced by #N`, `owner decision`, `decision #N`, `not planned because ... #N`).
+#   - opened/edited/reopened events: a unit issue created on/after 2026-12-22 is checked for
+#     hierarchy binding: exactly one known project-key label; Programme Tranche equal to the
+#     project's tranche; every `wp:<uuid>` a work_package of that project (and at least one when
+#     the project has WBS work packages); milestone `T<tranche>`. Gaps are commented with the
+#     `<!-- issue-integrity:hierarchy -->` marker; older issues are informational only.
+#   - historical remediation is `python3 scripts/ci/issue_integrity.py --reopen-premature`
+#     (dry-run by default, `--apply` to comment and reopen the premature set).
+#
+# The rule text is `docs/plans/03-DELIVERY.md` § Closure rule and § Hierarchy binding. The
+# verdict is carried by the comment/reopen, so a non-instrument refusal keeps the run green;
+# exit 2 (the instrument could not see its subject) fails the run and is never read as a pass.
+
+on:
+  issues:
+    types: [opened, edited, reopened, closed]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "The issue number to check"
+        required: true
+        type: string
+      event:
+        description: "Event to check: closed, opened, edited or reopened"
+        required: true
+        default: closed
+        type: choice
+        options: [closed, opened, edited, reopened]
+      apply:
+        description: "Apply the verdict (comment and reopen a premature closure)"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: issue-integrity-${{ inputs.issue_number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  integrity:
+    name: Check issue integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The one write is scoped to the job that needs it: zizmor's excessive-permissions audit
+    # fails a workflow-level `issues: write` (the same rule board.yml and issue-dor.yml follow).
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          # The code that writes to issues must be the merged version, never a PR head.
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.14.10"
+      - name: Check issue integrity
+        # Inputs and context go through env, never interpolated into the script.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ inputs.issue_number || github.event.issue.number }}
+          EVENT: ${{ inputs.event || github.event.action }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set +e
+          args=(--repo "$REPO" --issue "$NUMBER" --event "$EVENT")
+          # Issues events have no dispatch input; the gate applies by default there.
+          if [ "${APPLY:-true}" = "true" ]; then
+            args+=(--apply)
+          fi
+          python3 scripts/ci/issue_integrity.py "${args[@]}"
+          rc=$?
+          # 0 = valid, or the verdict was applied; 1 = gaps/premature (the comment and reopen
+          # carry the verdict); 2 = the instrument is broken and must not read as a pass.
+          if [ "$rc" -eq 2 ]; then
+            exit 2
+          fi
+          exit 0

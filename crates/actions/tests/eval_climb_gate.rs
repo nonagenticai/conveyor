@@ -356,6 +356,39 @@ async fn bind_prompt_subject(pg: &support::Pg, tenant: TenantId, eval_id: &str) 
     tx.commit().await.expect("commit");
 }
 
+/// Insert one candidate prompt version (with one literal system section) directly into the
+/// catalogue for the climb-target tests.
+async fn insert_prompt_version(
+    pg: &support::Pg,
+    tenant: TenantId,
+    key: &str,
+    version: i32,
+    status: &str,
+) {
+    let prompt_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO prompt (tenant_id, key, version, status, title)
+         VALUES ($1, $2, $3, $4, 'Candidate prompt')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(key)
+    .bind(version)
+    .bind(status)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert a candidate prompt version");
+    sqlx::query(
+        "INSERT INTO prompt_section
+             (tenant_id, prompt_id, position, source_kind, required, template, selector)
+         VALUES ($1, $2, 1, 'system', true, 'Answer briefly.', '{}'::jsonb)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(prompt_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the candidate prompt section");
+}
+
 /// The `eval.case.run` jobs a run owns.
 async fn case_jobs(pg: &support::Pg, tenant: TenantId, run_id: &str) -> Vec<String> {
     let prefix = format!("{run_id}:%");
@@ -900,6 +933,16 @@ async fn a_prompt_climb_round_binds_a_recipe_version_before_a_run_exists() {
         "the refusal carries the typed code: {body}"
     );
 
+    // (c2) A different recipe key is refused: the candidate must version the eval's own recipe.
+    let (status, body) = prompt_cost_round(&running, &climb_id, Some("copilot_system@1")).await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        body["errors"].as_array().is_some_and(|errors| errors
+            .iter()
+            .any(|error| error["field"] == "target" && error["code"] == "prompt_key_mismatch")),
+        "a target of another key is refused on `target`: {body}"
+    );
+
     // No run row for any refused round: every refusal precedes run creation.
     let eval_uuid = Uuid::parse_str(&eval_id).expect("eval uuid");
     let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
@@ -914,10 +957,11 @@ async fn a_prompt_climb_round_binds_a_recipe_version_before_a_run_exists() {
     tx.commit().await.expect("commit");
     assert_eq!(runs, 0, "a refused prompt_climb target creates no run row");
 
-    // (d) Bound: a target distinct from the eval's own pin resolves, and the target pin — not the
+    // (d) Bound: a candidate version of the eval's own key resolves, and the target pin — not the
     // eval's `prompt_ref`/`environment.prompt` default — is snapshotted into `environment.prompt`.
-    // The eval is bound to `prompt_audit@1`; this round binds `copilot_system@1`.
-    let (status, body) = prompt_cost_round(&running, &climb_id, Some("copilot_system@1")).await;
+    // The eval is bound to `prompt_audit@1`; this round binds the draft candidate `prompt_audit@2`.
+    insert_prompt_version(&pg, seeded.tenant, "prompt_audit", 2, "draft").await;
+    let (status, body) = prompt_cost_round(&running, &climb_id, Some("prompt_audit@2")).await;
     assert_eq!(status, 201, "{body}");
     assert_eq!(body["output"]["round"], 1);
     let run_id =
@@ -932,16 +976,16 @@ async fn a_prompt_climb_round_binds_a_recipe_version_before_a_run_exists() {
             .expect("read the round's environment");
     tx.commit().await.expect("commit");
     assert_eq!(
-        environment["prompt"], "copilot_system@1",
+        environment["prompt"], "prompt_audit@2",
         "the round's environment snapshots the bound target pin, not the eval's own pin: \
          {environment}"
     );
 }
 
-/// A `prompt_climb` target that resolves to a non-active recipe version is refused with the typed
+/// A `prompt_climb` target that resolves to a `retired` recipe version is refused with the typed
 /// `prompt_not_active` error before any run row exists.
 #[tokio::test]
-async fn a_prompt_climb_round_refuses_a_non_active_target_before_a_run_exists() {
+async fn a_prompt_climb_round_refuses_a_retired_target_before_a_run_exists() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
@@ -951,17 +995,10 @@ async fn a_prompt_climb_round_refuses_a_non_active_target_before_a_run_exists() 
     approve_plan(&running, &eval_id).await;
     seed_baseline(&pg, seeded.tenant, &eval_id, &version_id).await;
 
-    // The target pin exists in the tenant's catalogue but is no longer active.
-    sqlx::query(
-        "UPDATE prompt SET status = 'retired'
-          WHERE tenant_id = $1 AND key = 'copilot_system' AND version = 1",
-    )
-    .bind(seeded.tenant_id)
-    .execute(&pg.super_pool)
-    .await
-    .expect("retire the target recipe");
+    // A same-key version exists in the tenant's catalogue but is retired.
+    insert_prompt_version(&pg, seeded.tenant, "prompt_audit", 2, "retired").await;
 
-    let (status, body) = prompt_cost_round(&running, &climb_id, Some("copilot_system@1")).await;
+    let (status, body) = prompt_cost_round(&running, &climb_id, Some("prompt_audit@2")).await;
     assert_eq!(status, 422, "{body}");
     let errors = body["errors"].as_array().expect("field errors");
     assert!(
@@ -971,7 +1008,7 @@ async fn a_prompt_climb_round_refuses_a_non_active_target_before_a_run_exists() 
         "the refusal names `target` with prompt_not_active: {body}"
     );
     assert!(
-        body.to_string().contains("copilot_system@1") && body.to_string().contains("retired"),
+        body.to_string().contains("prompt_audit@2") && body.to_string().contains("retired"),
         "the refusal names the pin and its status: {body}"
     );
 
@@ -987,16 +1024,13 @@ async fn a_prompt_climb_round_refuses_a_non_active_target_before_a_run_exists() 
     .await
     .expect("count round runs");
     tx.commit().await.expect("commit");
-    assert_eq!(
-        runs, 0,
-        "a non-active prompt_climb target creates no run row"
-    );
+    assert_eq!(runs, 0, "a retired prompt_climb target creates no run row");
 }
 
-/// A `prompt_climb` target that resolves to a `draft` recipe version is refused exactly like a
-/// `retired` one: `prompt_not_active` before any run row exists.
+/// A `prompt_climb` target that resolves to a `draft` version of the eval's own key is accepted
+/// as a candidate: the round snapshots the candidate pin while the eval's baseline stays active.
 #[tokio::test]
-async fn a_prompt_climb_round_refuses_a_draft_target_before_a_run_exists() {
+async fn a_prompt_climb_round_accepts_a_draft_candidate_target_of_the_same_key() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
@@ -1006,42 +1040,50 @@ async fn a_prompt_climb_round_refuses_a_draft_target_before_a_run_exists() {
     approve_plan(&running, &eval_id).await;
     seed_baseline(&pg, seeded.tenant, &eval_id, &version_id).await;
 
-    // The target pin exists in the tenant's catalogue but is a draft, not active.
-    sqlx::query(
-        "UPDATE prompt SET status = 'draft'
-          WHERE tenant_id = $1 AND key = 'copilot_system' AND version = 1",
-    )
-    .bind(seeded.tenant_id)
-    .execute(&pg.super_pool)
-    .await
-    .expect("move the target recipe to draft");
+    // The target pin is a draft candidate of the eval's own recipe key.
+    insert_prompt_version(&pg, seeded.tenant, "prompt_audit", 2, "draft").await;
 
-    let (status, body) = prompt_cost_round(&running, &climb_id, Some("copilot_system@1")).await;
-    assert_eq!(status, 422, "{body}");
-    let errors = body["errors"].as_array().expect("field errors");
-    assert!(
-        errors
-            .iter()
-            .any(|error| error["field"] == "target" && error["code"] == "prompt_not_active"),
-        "the refusal names `target` with prompt_not_active: {body}"
-    );
-    assert!(
-        body.to_string().contains("copilot_system@1") && body.to_string().contains("draft"),
-        "the refusal names the pin and its status: {body}"
-    );
-
-    let eval_uuid = Uuid::parse_str(&eval_id).expect("eval uuid");
+    let (status, body) = prompt_cost_round(&running, &climb_id, Some("prompt_audit@2")).await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(body["output"]["round"], 1);
+    let run_id =
+        Uuid::parse_str(body["output"]["run_id"].as_str().expect("run id")).expect("run uuid");
     let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
-    let runs: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM eval_run WHERE tenant_id = $1 AND eval_id = $2 AND round > 0",
-    )
-    .bind(seeded.tenant.as_uuid())
-    .bind(eval_uuid)
-    .fetch_one(&mut *tx)
-    .await
-    .expect("count round runs");
+    let environment: Value =
+        sqlx::query_scalar("SELECT environment FROM eval_run WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant.as_uuid())
+            .bind(run_id)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("read the round's environment");
+    let baseline: Option<String> =
+        sqlx::query_scalar("SELECT prompt_ref FROM eval WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant.as_uuid())
+            .bind(Uuid::parse_str(&eval_id).expect("eval uuid"))
+            .fetch_one(&mut *tx)
+            .await
+            .expect("read the eval's baseline pin");
+    let summary: Value =
+        sqlx::query_scalar("SELECT summary FROM eval_run WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant.as_uuid())
+            .bind(run_id)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("read the round's summary");
     tx.commit().await.expect("commit");
-    assert_eq!(runs, 0, "a draft prompt_climb target creates no run row");
+    assert_eq!(
+        environment["prompt"], "prompt_audit@2",
+        "the round snapshots the draft candidate target: {environment}"
+    );
+    assert_eq!(
+        baseline.as_deref(),
+        Some("prompt_audit@1"),
+        "the eval's baseline stays on its active version"
+    );
+    assert_eq!(
+        summary["baseline_prompt"], "prompt_audit@1",
+        "the round records both the active baseline pin and the candidate target: {summary}"
+    );
 }
 
 /// A `prompt_climb` round on a non-`prompt` eval is refused: the runner compiles

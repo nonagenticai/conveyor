@@ -93,12 +93,6 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "benefits.realization_plan": {
-      "class": "fixture",
-      "reason": "input fixture absent (benefit_id: no discovery is declared for benefits.realization_plan)",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
     "benefits.strategy": {
       "class": "fixture",
       "reason": "input fixture absent (benefit_id: no discovery is declared for benefits.strategy)",
@@ -274,37 +268,37 @@
       "review_at": "2027-01-12"
     },
     "content.copy_check": {
-      "class": "intake",
+      "class": "missing",
       "reason": "new CONTENT WP2 action (#2943); declared at main after the 06:37 intake sweep; awaiting a deployed revision sweep",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "content.evidence_check": {
-      "class": "intake",
+      "class": "missing",
       "reason": "new CONTENT WP2 action (#2943); declared at main after the 06:37 intake sweep; awaiting a deployed revision sweep",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "content.figure_check": {
-      "class": "intake",
+      "class": "missing",
       "reason": "new CONTENT WP2 action (#2943); declared at main after the 06:37 intake sweep; awaiting a deployed revision sweep",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "content.page_status": {
-      "class": "intake",
+      "class": "missing",
       "reason": "new CONTENT WP4 action (#2944); declared at main after the 06:37 intake sweep; awaiting a deployed revision sweep",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "content.public_link_check": {
-      "class": "intake",
+      "class": "missing",
       "reason": "new CONTENT WP4 action (#2944); declared at main after the 06:37 intake sweep; awaiting a deployed revision sweep",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "content.seo_a11y_check": {
-      "class": "intake",
+      "class": "missing",
       "reason": "new CONTENT WP2 action (#2943); declared at main after the 06:37 intake sweep; awaiting a deployed revision sweep",
       "owner": "release-manager",
       "review_at": "2027-01-12"
@@ -339,25 +333,7 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "decks.slide_preview": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [deck:empty_deck]",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "development_projects.deploy": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "development_projects.github_state": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "development_projects.live_verify": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -946,7 +922,7 @@
       "review_at": "2027-01-12"
     },
     "surfaces.show": {
-      "class": "intake",
+      "class": "missing",
       "reason": "no live invocation yet: the action is new on this branch and not yet served by the deployed manifest",
       "owner": "release-manager",
       "review_at": "2027-01-12"
@@ -1042,7 +1018,7 @@
       "review_at": "2027-01-12"
     },
     "youtube.video_status": {
-      "class": "intake",
+      "class": "missing",
       "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
       "owner": "release-manager",
       "review_at": "2027-01-12"

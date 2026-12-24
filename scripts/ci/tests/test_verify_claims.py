@@ -1437,7 +1437,7 @@ class WriteProofs(unittest.TestCase):
         effects = {row["subject"]: effect for row, effect in module.write_claim_rows(ledger())}
         self.assertEqual(
             {effect: sum(1 for item in effects.values() if item == effect)
-             for effect in ("write", "destructive", "spend", "send")},
+             for effect in ("write", "publish", "destructive", "spend", "send")},
             # Measured 2026-12-11 on the tree that merged origin/main, from the deployed
             # manifest's Tier-A effect classes and the recorded run: the merged manifest serves
             # media.generate_deck, media.mux_video and storyboards.fork (write) and
@@ -1473,16 +1473,12 @@ class WriteProofs(unittest.TestCase):
             # Re-measured 2026-12-21 after merging #3177: the GitHub channel's write action
             # development_projects.sync_github adds one write claim: 623 writes, 45 destructive,
             # 28 spend, one send.
-            # Re-measured after merging #3200's media.jeveration_text_to_image (spend) with
-            # main's #3177 and the agent-platform adoption lane (#3353-#3356) adds 31
-            # authoring/ERP/release/run write actions and 3 ERP payment spend actions;
-            # merged with CONTENT WP4 (#2944), CONTENT WP2 (#2943) and the T6 development
-            # gate-set (#3326/#3327): 666 writes, 45 destructive, 32 spend, two send.
-            # Re-measured 2026-12-23 from the post-deploy live read sweep (#3461): the deployed
-            # manifest serves `authoring.draft_catalogue` as write (the pre-deploy row carried no
-            # measured effect), adding one write claim on top of main's 666: 667 writes,
-            # 45 destructive, 32 spend, two send.
-            {"write": 667, "destructive": 45, "spend": 32, "send": 2},
+            # Re-measured at the 2026-12-23 merge of main's #3542/#3530/#3543 (667 writes,
+            # 45 destructive, 32 spend, two send) with this lane's #3382 effect classes
+            # (blog.publish is the publish class; prompt_recipes.discard destructive;
+            # prompt_recipes.update write): 666 writes, one publish, 46 destructive, 32 spend,
+            # two send.
+            {"write": 666, "publish": 1, "destructive": 46, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1506,6 +1502,17 @@ class WriteProofs(unittest.TestCase):
                 if name not in targets
             },
         }
+        # #3382: a declared write-class action with no measured effect is refused unless the map
+        # classifies it, so this complete fixture names those rows as residuals too.
+        declared = module.declared_action_effects(ROOT)
+        for name, effect in declared.items():
+            if effect in module.WRITE_CLASSES and name not in effects and name not in targets:
+                document["residuals"][name] = {
+                    "class": effect,
+                    "reason": "declared write-class action with no measured effect in this fixture",
+                    "owner": "solution-architect",
+                    "review_at": "2027-01-12",
+                }
         with tempfile.TemporaryDirectory() as tmp:
             path = pathlib.Path(tmp) / "write-bindings.json"
             path.write_text(json.dumps(document), encoding="utf-8")
@@ -1597,17 +1604,19 @@ class WriteProofs(unittest.TestCase):
         # and #3138's T17 slice binds its new authoring.draft_catalogue action:
         # 560 bindings and 130 residuals reproduce.
         # Re-measured 2026-12-21 after merging main's #3143/#3138 write bindings with #3059's
-        # Re-measured 2026-12-21 after merging main's #3143/#3138 write bindings with #3059's
         # four YouTube write bindings, #3177's GitHub channel write binding and #3200's
         # media.jeveration_text_to_image (spend):
         # 566 bindings and 130 residuals reproduce.
         # Re-measured after merging CONTENT WP4/WP2 and the T6 development gate-set with the
-        # agent-platform adoption lane (#3353-#3356): 597 bindings and 146 residuals reproduce.
+        # agent-platform adoption lane (#3353-#3356) and this lane's #3382 classifications
+        # (decks.slide_preview bound, blog.publish publish class, benefits.realization_plan and
+        # development_projects.deploy/live_verify bound to their executed tests):
+        # 602 bindings and 146 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("597 bindings and 146 residuals reproduce", generated.stdout)
+        self.assertIn("602 bindings and 146 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
@@ -1771,6 +1780,544 @@ class WriteProofs(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("remediation", result.stderr)
         self.assertEqual((self.root / "docs" / "evidence" / "claims.json").read_bytes(), before)
+
+    def test_a_ledger_effect_that_disagrees_with_the_declaration_is_refused(self) -> None:
+        module = load_verify_claims()
+        declarations = self.root / "crates" / "actions" / "src"
+        declarations.mkdir(parents=True, exist_ok=True)
+        (declarations / "widgets.rs").write_text(
+            '#[crate::action(\n    name = "widgets.create",\n    effect = "write"\n)]\n'
+            '#[crate::action(\n    name = "widgets.destroy",\n    effect = "destructive"\n)]\n'
+            '#[crate::action(\n    name = "widgets.publish",\n    effect = "publish"\n)]\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            module.declared_action_effects(self.root),
+            {
+                "widgets.create": "write",
+                "widgets.destroy": "destructive",
+                "widgets.publish": "publish",
+            },
+        )
+        # The declaration is destructive; a stale ledger row still says write.
+        stale = write_document()
+        stale["rows"][1]["evidence"]["detail"]["effect"] = "write"
+        failures = module.check_rows(stale, staleness=False, root=self.root)
+        self.assertTrue(
+            any(
+                "action:widgets.destroy" in failure
+                and "'write'" in failure
+                and "'destructive'" in failure
+                for failure in failures
+            ),
+            failures,
+        )
+        failures, _ = module.check_writes(stale, write_bindings(), self.root)
+        self.assertTrue(
+            any(
+                "action:widgets.destroy" in failure and "declared effect" in failure
+                for failure in failures
+            ),
+            failures,
+        )
+        # A binding class that disagrees with the declared effect is refused too.
+        consistent = write_document()
+        bad_bindings = write_bindings()
+        bad_bindings["bindings"]["widgets.destroy"]["class"] = "write"
+        failures, _ = module.check_writes(consistent, bad_bindings, self.root)
+        self.assertTrue(
+            any(
+                "action:widgets.destroy" in failure
+                and "binding class 'write'" in failure
+                and "declared effect 'destructive'" in failure
+                for failure in failures
+            ),
+            failures,
+        )
+        # #3382: publish is a proof class of its own (crates/proof-core), so a stale `write`
+        # observation of a declared `publish` action is refused like any other disagreement.
+        publish = write_document()
+        publish["rows"].append(write_row("widgets.publish", "write"))
+        failures = module.check_rows(publish, staleness=False, root=self.root)
+        self.assertTrue(
+            any(
+                "action:widgets.publish" in failure
+                and "'write'" in failure
+                and "'publish'" in failure
+                for failure in failures
+            ),
+            failures,
+        )
+        agree = write_document()
+        agree["rows"].append(write_row("widgets.publish", "publish"))
+        self.assertEqual(module.check_rows(agree, staleness=False, root=self.root), [])
+
+    # @verify=PFG.1
+    def test_blog_publish_declaration_ledger_and_binding_agree_on_publish(self) -> None:
+        # #3382 P1: the declaration is `publish` (the canonical Effect scale ranks publish above
+        # write), the ledger observation is refreshed to that class, and the binding says
+        # publish; verify-claims --check passes on the real ledger.
+        module = load_verify_claims()
+        declared = module.declared_action_effects(ROOT)
+        self.assertEqual(declared.get("blog.publish"), "publish")
+        row = next(
+            item for item in ledger()["rows"] if item.get("id") == "action:blog.publish"
+        )
+        self.assertEqual(module.evidence_effect(row), "publish")
+        self.assertEqual(row["verdict"], "PROVEN")
+        bindings = json.loads(
+            (ROOT / "scripts" / "claims" / "write-bindings.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(bindings["bindings"]["blog.publish"]["class"], "publish")
+        result = run(sys.executable, "-I", "scripts/verify-claims.py", "--check")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    # @verify=PFG.2
+    def test_a_declared_proof_class_action_without_a_measured_effect_is_classified(self) -> None:
+        # #3382 P2: a declared write-class action whose ledger row has no measured effect is
+        # refused until the bindings map classifies it with the declared class.
+        module = load_verify_claims()
+        declared = {"widgets.create": "write"}
+        unmeasured = write_document()
+        unmeasured["rows"][0]["evidence"] = {"detail": {}}
+        unmeasured = {"version": 1, "schema": "claims/v1", "evidence_window_days": 30,
+                      "rows": [unmeasured["rows"][0]]}
+        # No classification: refused by check_rows when a bindings document is supplied, and by
+        # check_writes.
+        failures = module.check_rows(
+            unmeasured, staleness=False, root=self.root, declared_effects=declared,
+            bindings={"schema": 1, "bindings": {}, "residuals": {}},
+        )
+        self.assertTrue(
+            any(
+                "action:widgets.create" in failure
+                and "no measured ledger effect" in failure
+                and "no binding or residual classification" in failure
+                for failure in failures
+            ),
+            failures,
+        )
+        unresolved = {
+            "schema": 1,
+            "bindings": {
+                "widgets.create": {
+                    "class": "write",
+                    "target": "crates/api/tests/absent.rs::widgets_create_round_trip",
+                }
+            },
+            "residuals": {},
+        }
+        failures, _ = module.check_writes(
+            unmeasured, unresolved, self.root, declared_effects=declared
+        )
+        self.assertTrue(
+            any(
+                "action:widgets.create" in failure and "does not resolve" in failure
+                for failure in failures
+            ),
+            failures,
+        )
+        # A matching binding with a resolving target classifies it.
+        bound = {
+            "schema": 1,
+            "bindings": {
+                "widgets.create": {
+                    "class": "write",
+                    "target": "crates/api/tests/writes.rs::widgets_create_round_trip",
+                }
+            },
+            "residuals": {},
+        }
+        self.assertEqual(
+            module.check_rows(
+                unmeasured, staleness=False, root=self.root, declared_effects=declared,
+                bindings=bound,
+            ),
+            [],
+        )
+        failures, _ = module.check_writes(unmeasured, bound, self.root, declared_effects=declared)
+        self.assertEqual(failures, [])
+        # A class that disagrees with the declaration is refused, not accepted as classification.
+        wrong_class = {
+            "schema": 1,
+            "bindings": {},
+            "residuals": {
+                "widgets.create": {
+                    "class": "destructive",
+                    "reason": "owned gap",
+                    "owner": "programme owner",
+                    "review_at": "2027-01-12",
+                }
+            },
+        }
+        failures = module.check_rows(
+            unmeasured, staleness=False, root=self.root, declared_effects=declared,
+            bindings=wrong_class,
+        )
+        self.assertTrue(
+            any(
+                "action:widgets.create" in failure and "disagrees with the declaration" in failure
+                for failure in failures
+            ),
+            failures,
+        )
+        # A named owned residual with the declared class classifies it too.
+        residual = {
+            "schema": 1,
+            "bindings": {},
+            "residuals": {
+                "widgets.create": {
+                    "class": "write",
+                    "reason": "needs a live tenant execution",
+                    "owner": "solution-architect",
+                    "review_at": "2027-01-12",
+                }
+            },
+        }
+        self.assertEqual(
+            module.check_rows(
+                unmeasured, staleness=False, root=self.root, declared_effects=declared,
+                bindings=residual,
+            ),
+            [],
+        )
+        # Real tree: every declared proof-class action is measured or classified, and the five
+        # actions from #3382 are named (decks.slide_preview bound, studio.propose residual).
+        real_declared = module.declared_action_effects(ROOT)
+        real_bindings = json.loads(
+            (ROOT / "scripts" / "claims" / "write-bindings.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            module.unclassified_declared_actions(
+                ledger(), real_declared, real_bindings, ROOT
+            ),
+            [],
+        )
+        for name in ("approvals.escalate", "authoring.draft_catalogue", "decks.slide_preview",
+                     "pm.baseline"):
+            self.assertIn(name, real_bindings["bindings"], name)
+            self.assertEqual(
+                real_bindings["bindings"][name]["class"], real_declared[name], name
+            )
+        self.assertIn("studio.propose", real_bindings["residuals"])
+        self.assertEqual(
+            real_bindings["residuals"]["studio.propose"]["class"],
+            real_declared["studio.propose"],
+        )
+        result = run(sys.executable, "-I", "scripts/verify-claims.py", "--writes")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("unbound 0", result.stdout)
+        self.assertIn("publish 1", result.stdout)
+
+    def test_record_runs_refreshes_the_effect_from_declaration_or_binding(self) -> None:
+        module = load_verify_claims()
+        runs_file = self.root / "runs.json"
+        runs_file.write_text("{}", encoding="utf-8")
+
+        def log_source(run_id: str) -> str | None:
+            path = self.logs / f"{run_id}.log"
+            return path.read_text(encoding="utf-8") if path.is_file() else None
+
+        # No declaration: the binding class is authoritative, never the stale prior detail.
+        ledger_document = write_document()
+        ledger_document["rows"][0]["evidence"]["detail"]["effect"] = "destructive"
+        passed = {
+            "schema": 1,
+            "runs": [
+                {
+                    "action": "widgets.create",
+                    "test": "widgets_create_round_trip",
+                    "revision": "abc1234",
+                    "run_id": "run-9",
+                    "status": "passed",
+                }
+            ],
+        }
+        proven, failed, ignored, failures = module.record_runs(
+            ledger_document, passed, write_bindings(), self.root, runs_file,
+            now="2026-12-10T00:00:00+00:00", log_source=log_source,
+        )
+        self.assertEqual((proven, failed, ignored, failures), (1, 0, 0, []), failures)
+        row = next(
+            item for item in ledger_document["rows"] if item["id"] == "action:widgets.create"
+        )
+        self.assertEqual(row["evidence"]["detail"]["effect"], "write")
+
+        # With a declaration: the declared effect overrides a stale prior detail.
+        declarations = self.root / "crates" / "actions" / "src"
+        declarations.mkdir(parents=True, exist_ok=True)
+        (declarations / "widgets.rs").write_text(
+            '#[crate::action(\n    name = "widgets.create",\n    effect = "write"\n)]\n'
+            '#[crate::action(\n    name = "widgets.destroy",\n    effect = "destructive"\n)]\n',
+            encoding="utf-8",
+        )
+        ledger_document = write_document()
+        ledger_document["rows"][1]["evidence"]["detail"]["effect"] = "write"
+        failed_run = {
+            "schema": 1,
+            "runs": [
+                {
+                    "action": "widgets.destroy",
+                    "test": "widgets_destroy_round_trip",
+                    "revision": "abc1234",
+                    "run_id": "run-10",
+                    "status": "failed",
+                    "remediation_issue": "#2084",
+                }
+            ],
+        }
+        proven, failed, ignored, failures = module.record_runs(
+            ledger_document, failed_run, write_bindings(), self.root, runs_file,
+            now="2026-12-10T00:00:00+00:00", log_source=log_source,
+        )
+        self.assertEqual((proven, failed, ignored, failures), (0, 1, 0, []), failures)
+        row = next(
+            item for item in ledger_document["rows"] if item["id"] == "action:widgets.destroy"
+        )
+        self.assertEqual(row["verdict"], "FALSE")
+        self.assertEqual(row["evidence"]["detail"]["effect"], "destructive")
+
+        # A binding class that disagrees with the declared effect is refused, not recorded.
+        bad_bindings = write_bindings()
+        bad_bindings["bindings"]["widgets.destroy"]["class"] = "write"
+        ledger_document = write_document()
+        proven, failed, ignored, failures = module.record_runs(
+            ledger_document, failed_run, bad_bindings, self.root, runs_file,
+            now="2026-12-10T00:00:00+00:00", log_source=log_source,
+        )
+        self.assertTrue(
+            any(
+                "binding class 'write'" in failure and "declared effect 'destructive'" in failure
+                for failure in failures
+            ),
+            failures,
+        )
+        row = next(
+            item for item in ledger_document["rows"] if item["id"] == "action:widgets.destroy"
+        )
+        self.assertEqual(row["verdict"], "UNPROVEN")
+
+    def test_a_write_run_row_must_cite_a_registered_run(self) -> None:
+        module = load_verify_claims()
+        runs_path = self.root / "scripts" / "claims" / "write-runs.json"
+        runs_path.write_text(
+            json.dumps(
+                {
+                    "schema": 1,
+                    "runs": [
+                        {
+                            "test": "widgets_create_round_trip",
+                            "revision": "abc1234",
+                            "run_id": "50000000001",
+                            "status": "passed",
+                        }
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        def write_run_ledger(run_id: str, verdict: str = "PROVEN") -> dict:
+            document = write_document()
+            row = document["rows"][0]
+            row["verdict"] = verdict
+            row["verified_by"] = "github-actions"
+            row["remediation_issue"] = "#2084" if verdict == "FALSE" else None
+            row["evidence"] = {
+                "probe_id": "write-run",
+                "sha256": "0" * 64,
+                "revision": "abc1234",
+                "test": "widgets_create_round_trip",
+                "run_id": run_id,
+                "recorded_at": "2026-12-10T00:00:00+00:00",
+                "detail": {
+                    "effect": "write",
+                    "status": "passed" if verdict == "PROVEN" else "failed",
+                    "target": "crates/api/tests/writes.rs::widgets_create_round_trip",
+                },
+            }
+            return document
+
+        matching = write_run_ledger("50000000001")
+        self.assertEqual(
+            module.check_rows(matching, staleness=False, root=self.root), []
+        )
+        failures, _ = module.check_writes(
+            matching, write_bindings(), self.root
+        )
+        self.assertEqual(failures, [])
+
+        missing = write_run_ledger("50729823466")
+        failures = module.check_rows(missing, staleness=False, root=self.root)
+        self.assertTrue(
+            any(
+                "action:widgets.create" in failure
+                and "50729823466" in failure
+                and "write-runs.json" in failure
+                for failure in failures
+            ),
+            failures,
+        )
+        failures, _ = module.check_writes(missing, write_bindings(), self.root)
+        self.assertTrue(
+            any(
+                "action:widgets.create" in failure and "write-runs.json" in failure
+                for failure in failures
+            ),
+            failures,
+        )
+
+        # The register's status must agree with the verdict too.
+        runs_path.write_text(
+            json.dumps(
+                {
+                    "schema": 1,
+                    "runs": [
+                        {
+                            "test": "widgets_create_round_trip",
+                            "revision": "abc1234",
+                            "run_id": "50000000001",
+                            "status": "failed",
+                        }
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
+        failures = module.check_rows(matching, staleness=False, root=self.root)
+        self.assertTrue(
+            any("as failed, not 'passed'" in failure for failure in failures), failures
+        )
+
+        # The CLI --writes gate refuses an unregistered citation and accepts a registered one.
+        claims_path = self.root / "docs" / "evidence" / "claims.json"
+        claims_path.write_text(json.dumps(matching), encoding="utf-8")
+        runs_path.write_text(
+            json.dumps(
+                {
+                    "schema": 1,
+                    "runs": [
+                        {
+                            "test": "widgets_create_round_trip",
+                            "revision": "abc1234",
+                            "run_id": "50000000001",
+                            "status": "passed",
+                        }
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
+        result = self.cli(
+            "--writes", "--bindings", "scripts/claims/write-bindings.json"
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        claims_path.write_text(
+            json.dumps(write_run_ledger("50729823466")), encoding="utf-8"
+        )
+        result = self.cli(
+            "--writes", "--bindings", "scripts/claims/write-bindings.json"
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("action:widgets.create", result.stderr)
+        self.assertIn("write-runs.json", result.stderr)
+
+    def test_recording_unproven_refreshes_effect_and_clears_write_run_evidence(self) -> None:
+        declarations = self.root / "crates" / "actions" / "src"
+        declarations.mkdir(parents=True, exist_ok=True)
+        (declarations / "prompt.rs").write_text(
+            '#[crate::action(\n    name = "prompt_recipes.discard",\n    effect = "destructive"\n)]\n'
+            '#[crate::action(\n    name = "prompt_findings.apply",\n    effect = "write"\n)]\n',
+            encoding="utf-8",
+        )
+
+        def prompt_row(name: str, test: str) -> dict:
+            return {
+                "id": f"action:{name}",
+                "kind": "action",
+                "subject": name,
+                "title": name,
+                "source": "docs/design/data/actions.json",
+                "claim": "the action does what its schema says",
+                "probe": "invoke it and read the result back",
+                "claimed_status": "unrecorded",
+                "verdict": "PROVEN",
+                "reason": f"the bound test {test} passed at 638f5cc8 (run 50729823466)",
+                "verified_by": "github-actions ci-public.yml #50729823466",
+                "remediation_issue": None,
+                "evidence": {
+                    "probe_id": "write-run",
+                    "sha256": "bccd22abd0920052a585034732eb4717d8d87b4408d14a2b870e490e822accc7",
+                    "revision": "638f5cc83611c6228646c98ca642a074fb71275c",
+                    "test": test,
+                    "run_id": "50729823466",
+                    "recorded_at": "2026-12-21T06:01:24+00:00",
+                    "detail": {
+                        "effect": "write",
+                        "status": "passed",
+                        "target": f"crates/actions/tests/{test.rsplit('_', 1)[0]}.rs::{test}",
+                    },
+                },
+            }
+
+        claims_path = self.root / "docs" / "evidence" / "claims.json"
+        claims_path.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "schema": "claims/v1",
+                    "evidence_window_days": 30,
+                    "rows": [
+                        prompt_row(
+                            "prompt_recipes.discard",
+                            "discard_removes_only_a_draft_and_refuses_active_or_retired",
+                        ),
+                        prompt_row(
+                            "prompt_findings.apply",
+                            "apply_moves_accepted_to_applied_and_creates_a_draft_version",
+                        ),
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
+        for name, effect in (
+            ("prompt_recipes.discard", "destructive"),
+            ("prompt_findings.apply", "write"),
+        ):
+            result = self.cli(
+                "--record",
+                f"action:{name}",
+                "--verdict",
+                "UNPROVEN",
+                "--reason",
+                "the cited write run 50729823466 is absent from write-runs.json",
+                "--remediation",
+                "#2997",
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+        recorded = json.loads(claims_path.read_text(encoding="utf-8"))
+        for name, effect in (
+            ("prompt_recipes.discard", "destructive"),
+            ("prompt_findings.apply", "write"),
+        ):
+            row = next(
+                item for item in recorded["rows"] if item["id"] == f"action:{name}"
+            )
+            evidence = row["evidence"]
+            self.assertEqual(row["verdict"], "UNPROVEN")
+            self.assertEqual(row["remediation_issue"], "#2997")
+            self.assertIn("50729823466", row["reason"])
+            for stale in ("run_id", "revision", "test"):
+                self.assertNotIn(stale, evidence)
+            self.assertIsNone(evidence["sha256"])
+            self.assertEqual(evidence["detail"], {"effect": effect})
+            self.assertEqual(evidence["probe_id"], f"action:{name}")
+        module = load_verify_claims()
+        self.assertEqual(
+            module.check_rows(recorded, staleness=False, root=self.root), []
+        )
 
     # @verify=WRITE.5
     def test_the_scratch_receipt_proves_a_round_trip(self) -> None:
@@ -2085,7 +2632,7 @@ class ReadProof(unittest.TestCase):
         # (write, destructive, spend, send) is a different proof: a bound test run or a scratch
         # receipt, gated by `--writes` (#2084). It carries no read receipt, so it is not a read
         # and is not here.
-        write_classes = {"write", "destructive", "spend", "send"}
+        write_classes = {"write", "publish", "destructive", "spend", "send"}
         return [
             row
             for row in ledger()["rows"]
@@ -2326,6 +2873,77 @@ class ReadProof(unittest.TestCase):
                     ("prompt_recipes.list", {"input": {}}),
                     ("prompt_recipes.list", {"input": {"key": "agent"}}),
                 ],
+            )
+        finally:
+            module.http = original
+
+    def test_context_manifest_get_anchor_resolves_from_the_run_list(self) -> None:
+        # #2997: context.manifest_get is only provable by the live sweep when its required
+        # anchor_id resolves from a real run; the first anchor_kind enum value is `run`.
+        module = load_verify_claims()
+        requests: list[tuple[str, dict]] = []
+        run_id = "00000000-0000-0000-0000-000000000007"
+
+        def fake_http(method, url, token, body=None, timeout=15, tenant=None, headers=False):
+            action = url.split("/api/actions/", 1)[1].split("/", 1)[0]
+            requests.append((action, body))
+            if action != "runs.list":
+                raise AssertionError(f"unexpected discovery call to {action}")
+            document = {
+                "output": {"items": [{"id": run_id}], "next_cursor": None},
+                "request_id": "r",
+                "duration_ms": 1,
+            }
+            return 200, json.dumps(document).encode()
+
+        original = module.http
+        schema = {
+            "type": "object",
+            "required": ["anchor_kind", "anchor_id"],
+            "properties": {
+                "anchor_kind": {
+                    "type": "string",
+                    "enum": ["run", "conversation_turn", "eval_run", "prompt_audit"],
+                },
+                "anchor_id": {"type": "string", "format": "uuid"},
+            },
+        }
+        module.http = fake_http
+        try:
+            value, missing = module.synth_input(
+                schema,
+                schema,
+                "context.manifest_get",
+                {},
+                module.make_resolver("token", "https://example.test", "tenant"),
+            )
+            self.assertEqual(missing, "")
+            self.assertEqual(value, {"anchor_kind": "run", "anchor_id": run_id})
+            self.assertEqual(requests, [("runs.list", {"input": {}})])
+
+            # No run on the tenant: the probe reports the missing fixture, never invents an id.
+            requests.clear()
+
+            def empty_http(method, url, token, body=None, timeout=15, tenant=None, headers=False):
+                requests.append((url.split("/api/actions/", 1)[1].split("/", 1)[0], body))
+                document = {
+                    "output": {"items": [], "next_cursor": None},
+                    "request_id": "r",
+                    "duration_ms": 1,
+                }
+                return 200, json.dumps(document).encode()
+
+            module.http = empty_http
+            value, missing = module.synth_input(
+                schema,
+                schema,
+                "context.manifest_get",
+                {},
+                module.make_resolver("token", "https://example.test", "tenant"),
+            )
+            self.assertEqual(value, {})
+            self.assertTrue(
+                missing.startswith("input fixture absent (anchor_id)"), missing
             )
         finally:
             module.http = original
