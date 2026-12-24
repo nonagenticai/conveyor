@@ -174,7 +174,7 @@ fn researcher_prompts_name_claims_and_conveyor_claims() {
     }
 }
 
-/// `@verify=B023COV.3` — the researcher and outline prompts require every brief artefact to be
+/// `@verify=B023ART.3` — the researcher and outline prompts require every brief artefact to be
 /// covered with a claim and matching repo_path artefact (canonical ref without a section suffix,
 /// no invented locator) and require requirement-not-built framing for requirement/specification
 /// documents; the compose/merge node inputs carry the brief artefacts and the seed mirrors Rust.

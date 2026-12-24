@@ -1596,7 +1596,7 @@ fn model_output_omitting_spec_v2(capture_id: Uuid) -> Value {
     })
 }
 
-/// `@verify=B023COV.1` — a brief repo_path artefact `docs/SPEC_V2.md §4.7 computed queues`
+/// `@verify=B023ART.1` — a brief repo_path artefact `docs/SPEC_V2.md §4.7 computed queues`
 /// omitted by the researcher gets a conveyor claim derived from the SPEC_V2 document and a
 /// kind repo_path artefact whose ref canonicalizes to `docs/SPEC_V2.md` with no section suffix or
 /// bogus locator, while the external source claim and GEMBA repo claims keep their split.
@@ -1705,7 +1705,7 @@ async fn brief_spec_v2_compose_adds_omitted_repo_path_artefact() {
     );
 }
 
-/// `@verify=B023COV.2` — merge covers the brief repo_path artefact even when research output
+/// `@verify=B023ART.2` — merge covers the brief repo_path artefact even when research output
 /// omits it (including an empty research list), canonicalizes the ref to docs/SPEC_V2.md, keeps
 /// the lean source claim and GEMBA repo_path claims separate, attaches adopted/2026-11-11
 /// metadata, frames the claim as a requirement/specification, and invents no chapter locator.

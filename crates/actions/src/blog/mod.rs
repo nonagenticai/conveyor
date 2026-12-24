@@ -1539,7 +1539,7 @@ fn canonicalize_research_claim_locator(
                 .map(str::trim)
                 .unwrap_or("");
             if text.as_deref() == Some(claim_key.as_str())
-                && repository_locator_path(locator) == target_path
+                && repository_locator_path(locator).as_deref() == target_path.as_deref()
             {
                 object.insert(
                     "locator".to_owned(),
@@ -1792,7 +1792,7 @@ fn discover_fallback_groups(dossiers: &[Dossier]) -> Vec<BriefRepoGroup> {
                 .filter(|label| !label.is_empty());
             for artefact in &dossier.artefact {
                 if artefact.kind.as_deref() != Some("repo_path")
-                    || conveyor_blog::normalize(&artefact.claim) != claim_key
+                    || conveyor_blog::normalize(&artefact.claim) != claim_key.as_str()
                 {
                     continue;
                 }
