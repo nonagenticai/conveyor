@@ -1,5 +1,109 @@
 # Research capability — next session (long-lift lane)
 
+## Session handoff (2026-12-24, session 11 — R20 closed: G/H/I/J/K/M/N/O, audit-14 test, static-only)
+
+**State:** `.worktrees/research-capability`, branch `lane/research-capability`, clean tree,
+local commits only (no push, no PR, no GitHub mutation — owner static-only working mode).
+`origin/main` merged early to `266bb7ac39` (`7a4c6765ef`); no new main migrations; lane
+migrations are now `0272`–`0290`; next free `0291`.
+
+**Commits this session (10):**
+- `7a4c6765ef` merge origin/main `266bb7ac39` (claims.json union resolved: main's T6/T7 rows).
+- `2a48a6baee` **R20-I** (S9) migration `0284_research_terminology_release_pin.sql`: optional
+  `ConceptRef(system, release, code)` pin on both mapping sides (`from_system`, `from_release`,
+  `to_system`, `to_release`) with completeness CHECKs and store validation; manifest entry
+  carries the pin only when set (legacy hash unchanged); `mapping_diff_tx` + action
+  `research.mapping_diff`.
+- `237efb9024` **R20-O** (S15) migration `0285_research_proposal_bundle.sql`: `ProposalBundle`
+  (classification, calibrated confidence, alternatives, validation issues) on extraction
+  proposals and appraisal drafts; structural store validator +
+  `research_profile::validate_proposal_bundle` against the profile's optional
+  `proposal_bundle` schema; inputs/outputs extended.
+- `0c3619fd99` **R20-M** (S13) migration `0286_research_field_provenance.sql`: append-only
+  `research_field_provenance` (RFC 6901 pointer, presence/typed absence, completeness, evidence,
+  locator); actions `research.provenance_set|provenance_get`.
+- `6c9462ca6b` **R20-N** (S14) migration
+  `0287_research_bitemporal.sql`: half-open `valid_from/valid_to/known_from/known_to` on
+  claim/observation/guideline, `research_bitemporal.rs`, `*_list_as_of_tx` with `as_of` /
+  `valid_at`, action inputs/outputs extended.
+- `b99b8c95e2` **R20-G** (S7) migration `0288_research_object.sql`: `research_object` /
+  `research_object_member` (one primary report, included-only, citation precondition store +
+  trigger); `research_object.rs`; actions `research.object_create|object_add|object_get|object_list`.
+- `181886233c` **R20-K** (S11) migration `0289_research_source_surveillance.sql`: `research_source.authority_level`
+  (`unverified|declared|verified|primary`); packs `country-packs`, `field-packs` (catalogue 10);
+  append-only `research_surveillance_check` + action `research.surveillance_check` (reports
+  change, never auto-withdraws).
+- `f32c6d252e` **R20-H + R20-J** (S8/S10) migration `0290_research_synthesis_survival_methods.sql`:
+  `apps/scientific/src/stats.rs` REML/HK, prediction interval, Egger, PET-PEESE, raw-arm
+  measures with zero-cell handling, WLS meta-regression, Kaplan–Meier/RMST, partitioned
+  survival, EVPI/CEAC/CEAF; methods +7 (`meta_regression`, `raw_arm_meta`, `survival_fit`,
+  `partitioned_survival`, `evpi`, `ceac`, `ceaf`), `meta_analysis` optional `estimator`;
+  packs `evidence-synthesis` / `health-economics` updated; `ECONOMIC_MODEL_METHODS` 6→11.
+- `ee0ffe9321` session-11 audit test — idempotent `research.source_capture` reuse
+  (`crates/actions/tests/research_r20.rs`).
+
+**R20 is closed:** all 18 `@verify` slices (R20.1–R20.18) implemented.
+
+**Validated this session (static only — no compile, no tests, no browser):**
+- `cargo fmt --all -- --check`; `scripts/ci/early-gate.sh`; migration ledger (290); registry
+  invariants (1,391 actions); data architecture (368 tables, 4,599 columns); data governance;
+  agent wiring; walk coverage `--check --game` (90 routes / 1,391 actions, 0 gaps); walk
+  grounding routes; ui-parity; claims `--check`; action-residuals `--check`; T14 toolkit-gate
+  `--check`; walk npm tests (ran after R20-I only).
+- **Stale and recorded for deep validation:** `served-spec.lock.json` (1426 ops; missing the
+  session-11 actions: `research.mapping_diff`, `research.provenance_get|provenance_set`,
+  `research.object_add|object_create|object_get|object_list`,
+  `research.surveillance_check`); GEMBA-WALK receipt; T2-gate receipt; all Rust tests written
+  or changed this session (never compiled/run); clippy.
+
+**Blind fixture/API changes for the deep-validation compile pass:**
+- `NewResearchClaim`, `NewResearchObservation`, `NewResearchGuideline` gained
+  `bitemporal: BitemporalInterval` (all 26 constructors in src/tests updated with `default()`).
+- `NewResearchSource` gained `authority_level: Option<String>` (13 constructors updated with
+  `None`).
+- `NewExtractionProposal` / `NewAppraisalDraft` gained `bundle: ProposalBundle` (8 constructors
+  in `research_tools.rs` updated with `default()`); outputs gained 4 bundle fields.
+- `NewResearchMapping` / `ResearchMappingRow` / `ResearchMappingViewRow` / `MappingOut` gained
+  `from_system/from_release/to_system/to_release`.
+- Claim/observation/guideline rows and outputs gained `valid_from/valid_to/known_from/known_to`;
+  `ObservationListIn`/`ClaimListIn`/`GuidelineGetIn` gained `as_of`/`valid_at`;
+  `*_propose` / `guideline_register` gained the four interval inputs.
+- `meta_analysis` output gained `estimator`, `tau2_reml`, `prediction_interval`.
+- `RESEARCH_PACK_KEYS` 8→10; `ANALYSIS_METHODS` 15→22; `ECONOMIC_MODEL_METHODS` 6→11.
+- New test modules registered in `crates/store/tests/all.rs` (`research_object`,
+  `research_surveillance`) and `crates/actions/tests/all.rs` (`research_object`).
+- New tests: `crates/store/tests/research_object.rs`, `research_surveillance.rs`,
+  `research_protocol.rs` (release diff), `research_evidence.rs` (field provenance, bitemporal),
+  `research_tools.rs` (bundle validator), `research_pack.rs` (packs);
+  `crates/actions/tests/research_object.rs`, `research_mapping.rs` (R20.9),
+  `research_profile_schema.rs` (bundle), `research_r20.rs` (provenance, bitemporal,
+  surveillance, audit-14), `research_analysis_engines.rs` (meta_regression/HK, raw arms,
+  survival, partitioned survival, EVPI/CEAC/CEAF).
+
+**Audit-fix test backfill status:** session-10 list minus audit-14 is STILL QUEUED — audit-2
+(pinned publication policy), audit-3 (unblinding seat union), audit-4 (`source_resolve` display
+leak), audit-5 (output evidence collection + document source rights), audit-6/7 (human-only
+unblind/adjudicate, unblinded visibility; needs an agent/service principal fixture), audit-8
+(profile rights defaults on search_run/source_capture/import_create), audit-10..13 (race
+serialisation + source_resolve advisory lock). PLAN.md § R20-AUDIT lists the behaviours.
+
+**Deep-validation checklist (on owner request):**
+1. `cargo-guard.py` check / `clippy -D warnings` (store, actions, server, web, walk-game,
+   walk-world, apps/scientific, all targets).
+2. Postgres 19 suites: the whole research store + action set, plus every new suite/assertion
+   listed above; check the 0284–0290 CHECKs/triggers against fixtures (0287 interval defaults,
+   0288 citation trigger on test fixtures inserting members, 0289 authority default, 0290
+   method CHECK widening).
+3. Rebuild the server binary; `served-spec-lock.sh --write`; walk-grounding `--actions
+   --served`; GEMBA-WALK `--run`/`--check`; T2 gate `--run`/`--check`; `gate-affected.sh`.
+4. The single PR remains owner-gated.
+
+**Environment recipe:** unchanged from session 8 (Postgres 19 docker on 55432/55433, Redis 8
+56379, RustFS, `cargo-guard build -p conveyor-server`, betterleaks 1.10.1 first on PATH for
+commits).
+
+---
+
 ## Session handoff (2026-12-24, session 10 — R20 kernel+trust slices A/C/D/P/Q/R, audit-fix tests, static-only)
 
 **State:** `.worktrees/research-capability`, branch `lane/research-capability`, clean tree,
