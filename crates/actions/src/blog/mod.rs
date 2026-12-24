@@ -6600,12 +6600,19 @@ async fn blog_research_compose(
     })?;
     let research = normalize_research_captures_tx(&mut *tx, ctx.tenant, research).await?;
     let mut brief_artefacts = input.artefacts.clone();
-    brief_artefacts.extend(
-        input
-            .plan
-            .iter()
-            .flat_map(|item| item.artefact_ids.iter().cloned()),
-    );
+    for item in &input.plan {
+        if item.artefact_ids.is_empty() {
+            brief_artefacts.extend(
+                item.artefacts
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|artefact| !artefact.is_empty())
+                    .map(str::to_owned),
+            );
+        } else {
+            brief_artefacts.extend(item.artefact_ids.iter().cloned());
+        }
+    }
     let research =
         cover_brief_repo_artefacts_in_research_tx(&mut *tx, &ctx, research, &brief_artefacts)
             .await?;
