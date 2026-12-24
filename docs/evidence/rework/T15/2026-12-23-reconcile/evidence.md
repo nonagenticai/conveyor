@@ -19,8 +19,8 @@ at main@2389a9f0e0.
   output commit-provenance gap and retrospective bulk authoring pending the shared mechanism
   #2918. The 2026-12-21 snapshot now records commit provenance on all 36 outputs.
 - **Acceptance receipt.** `docs/evidence/rework/T15.json` is `verdict: green` (17 checks, 0
-  failures; snapshot git sha `72c77c5a27489948b2b6206ed51f05f20bb28f02`, generated
-  2026-12-16T22:26:36Z); `crates/actions/tests/openapi31.rs::an_openapi31_typed_ref_is_refused`
+  failures; refreshed at the integrated head 2026-12-24: snapshot git sha
+  `2389a9f0e0f096227887f3befdd169557f41d6c6`, generated 2026-12-24T06:30:47Z); `crates/actions/tests/openapi31.rs::an_openapi31_typed_ref_is_refused`
   and `crates/actions/tests/tool_promotion.rs::a_promotion_stamps_the_platform_version` are in
   the tree at HEAD (see item 2 and item 4 below).
 - **Issues.** Issue #3139 is `CLOSED` (snapshot issue registry, updated

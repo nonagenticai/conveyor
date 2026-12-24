@@ -106,12 +106,17 @@ def held_checks(pack, needle):
     return items
 
 
+def closed_carrier_refs(items):
+    joined = " ".join(items)
+    return [tag for tag in ("#3136", "#3134") if tag in joined]
+
+
 def check_recon1():
     m = tomllib.loads(text("acceptance/programme/T12.toml"))
     items = (m.get("project") or {}).get("acceptance_open") or m.get("acceptance_open") or []
     assert len(items) == 2, f"T12 acceptance_open has {len(items)} items"
+    assert closed_carrier_refs(items) == [], "T12 acceptance_open cites a closed carrier"
     joined = " ".join(items)
-    assert "#3136" not in joined and "#3134" not in joined, "T12 acceptance_open cites a closed carrier"
     assert "p42: applier" in joined and "No T12/BCM acceptance verdict" in joined, "T12 residuals missing"
     assert "2026-12-23 re-measure (issue #3479)" in m["project"]["gate"], "gate text lacks the re-measure"
     ev = text("docs/plans/T12/evidence.md")
@@ -119,11 +124,12 @@ def check_recon1():
     pe = text("docs/evidence/rework/T12/2026-12-23-acceptance/evidence.md")
     assert pe.count("PARTIALLY discharged") >= 2, "T12 pack lacks the two partial verdicts"
     gate_selftest("scripts/check-t12-loop-gate.py")
-    # Negative: re-attaching a closed carrier to the manifest is refused.
+    # Negative: the same predicate refuses a re-attached closed carrier.
     mut = copy.deepcopy(m)
     mut["project"]["acceptance_open"][0] = mut["project"]["acceptance_open"][0] + " (carried by #3136)"
-    bad = "#3136" in " ".join(mut["project"]["acceptance_open"])
-    assert bad, "mutation did not reach the check"
+    assert closed_carrier_refs(mut["project"]["acceptance_open"]) == ["#3136"], (
+        "closed carrier reference was not refused"
+    )
 
 
 def check_recon2():
@@ -220,15 +226,31 @@ def check_recon6():
     assert open_items(body.replace("## Open items\n\nNone.", "## Open items\n\n- residual")) != []
 
 
+NEW_REVIEW_OUTPUTS = (
+    "01a2a33d-e184-71f1-915b-ec870b7b4c62",
+    "01a2a33e-6e40-7522-9d21-00a70d3f9b07",
+    "01a2a33e-bd23-75c0-9583-402d3c249a88",
+    "01a2a33f-123f-7147-a70c-e6eea8b1eba4",
+    "01a2a343-fc40-7362-a7c5-62eaade011b3",
+    "01a2a344-84ab-767c-b26d-999a5583661d",
+)
+
+
+def missing_review_output_rows(rows):
+    return [
+        doc_id
+        for doc_id in NEW_REVIEW_OUTPUTS
+        if rows.get(f"output:{doc_id}") is None
+        or rows[f"output:{doc_id}"].get("verdict") == "PROVEN"
+        or rows[f"output:{doc_id}"].get("remediation_issue") != "#2997"
+    ]
+
+
 def check_recon7():
     data = json.loads(text("docs/evidence/claims.json"))
     rows = {r["id"]: r for r in data["rows"]}
     assert len(data["rows"]) >= 3650, f"claims rows {len(data['rows'])}"
-    for doc_id in ("01a2a33d-e184-71f1-915b-ec870b7b4c62", "01a2a33e-6e40-7522-9d21-00a70d3f9b07",
-                   "01a2a33e-bd23-75c0-9583-402d3c249a88", "01a2a33f-123f-7147-a70c-e6eea8b1eba4",
-                   "01a2a343-fc40-7362-a7c5-62eaade011b3", "01a2a344-84ab-767c-b26d-999a5583661d"):
-        r = rows.get(f"output:{doc_id}")
-        assert r is not None and r.get("verdict") != "PROVEN" and r.get("remediation_issue") == "#2997", f"output:{doc_id} row"
+    assert missing_review_output_rows(rows) == [], f"new output rows: {missing_review_output_rows(rows)}"
     for k in ("T13", "T14", "T15", "T6"):
         assert rows[f"project:{k}"]["verdict"] == "PROVEN", f"project:{k}"
     t20 = rows["project:T20"]
@@ -243,9 +265,16 @@ def check_recon7():
     r = subprocess.run([sys.executable, "-I", "scripts/closure-open-items.py", "--check"], cwd=ROOT,
                        capture_output=True, text=True)
     assert r.returncode == 0, f"closure-open-items --check exit {r.returncode}: {r.stderr[-200:]}"
-    # Negative: dropping a new output row from an in-memory copy is caught by the same assertion.
-    mutated = {k: v for k, v in rows.items() if k != "output:01a2a33d-e184-71f1-915b-ec870b7b4c62"}
-    assert "output:01a2a33d-e184-71f1-915b-ec870b7b4c62" not in mutated
+    # Negative: dropping a new output row from an in-memory copy is refused by the same predicate.
+    mutated = {k: v for k, v in rows.items() if k != f"output:{NEW_REVIEW_OUTPUTS[0]}"}
+    assert missing_review_output_rows(mutated) == [NEW_REVIEW_OUTPUTS[0]], (
+        "a missing new output row was not refused"
+    )
+
+
+def readme_toolkit_counts(readme):
+    m = re.search(r"carries (\d+) published and (\d+) draft toolkits", readme)
+    return (int(m.group(1)), int(m.group(2))) if m else None
 
 
 def check_recon8():
@@ -256,12 +285,15 @@ def check_recon8():
     draft = statuses.count("draft")
     assert (published, draft) == (15, 2), f"seed counts {(published, draft)}"
     readme = text("docs/design/README.md")
-    assert f"{published} published and {draft} draft toolkits" in readme, "README toolkit counts do not match seed"
+    assert readme_toolkit_counts(readme) == (published, draft), (
+        f"README toolkit counts {readme_toolkit_counts(readme)} do not match seed {(published, draft)}"
+    )
     note = text("docs/evidence/rework/3479/gate-remote-pack-data-ref.md")
     assert "moot" in note.lower(), "PACK_DATA_REF finding is not recorded as moot"
-    # Negative: the old 13/2 sentence is not accepted.
+    # Negative: the old 13/2 sentence is parsed and refused by the same predicate.
     old = readme.replace(f"{published} published and {draft} draft toolkits", "13 published and 2 draft toolkits")
-    assert f"{published} published and {draft} draft toolkits" not in old
+    assert old != readme, "mutation did not change the README sentence"
+    assert readme_toolkit_counts(old) == (13, 2) != (published, draft), "old README counts were not refused"
 
 
 CHECKS = {

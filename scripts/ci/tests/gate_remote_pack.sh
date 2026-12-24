@@ -178,6 +178,49 @@ got="$(full_pack_ref)"
 [ "$(git --git-dir="$FULL_REMOTE" rev-parse refs/gate/head)" = "$HEAD_SHA" ] \
   && ok "gatefix.1 full wrapper still pushed exact HEAD with no pack ref" || bad "gatefix.1 full refs/gate/head mismatch (absent case)"
 
+# 2d. @verify=gatefix.2 (#3479) — the design-pack-data staging ref the bootstrap pin mode installs
+#     follows the same origin-first rule: current origin tip over a stale local branch, local
+#     fallback, and no ref when neither exists.
+full_data_ref() {
+  git --git-dir="$FULL_REMOTE" rev-parse --verify --quiet refs/heads/design-pack-data 2>/dev/null || true
+}
+# (a) both refs exist: stale local design-pack-data = OLD, origin/design-pack-data = a fresh commit.
+git -C "$REPO" update-ref refs/heads/design-pack-data "$OLD_SHA"
+git -C "$REPO" checkout -q -b dp-new-tmp main
+printf 'new data\n' > "$REPO/data.txt"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m data-new
+DATA_NEW_SHA="$(git -C "$REPO" rev-parse HEAD)"
+git -C "$REPO" checkout -q main
+git -C "$REPO" branch -q -D dp-new-tmp
+git -C "$REPO" update-ref refs/remotes/origin/design-pack-data "$DATA_NEW_SHA"
+git --git-dir="$FULL_REMOTE" update-ref -d refs/heads/design-pack-data 2>/dev/null || true
+out="$(run_full_wrapper 2>&1)" && rc=0 || rc=$?
+[ "$rc" -eq 0 ] && ok "gatefix.2 full wrapper exits 0 with both design-pack-data refs present" || bad "gatefix.2 full wrapper exit $rc: $out"
+got="$(full_data_ref)"
+if [ "$got" = "$DATA_NEW_SHA" ] && [ "$got" != "$OLD_SHA" ]; then
+  ok "gatefix.2 full wrapper pushed origin design-pack-data tip, not stale local OLD"
+else
+  bad "gatefix.2 full wrapper pushed design-pack-data=$got (want $DATA_NEW_SHA, not $OLD_SHA)"
+fi
+# (b) only the local design-pack-data exists (no origin remote-tracking ref, no origin remote).
+git --git-dir="$FULL_REMOTE" update-ref -d refs/heads/design-pack-data
+git -C "$REPO" update-ref -d refs/remotes/origin/design-pack-data
+out="$(run_full_wrapper 2>&1)" && rc=0 || rc=$?
+[ "$rc" -eq 0 ] && ok "gatefix.2 full wrapper exits 0 with local-only design-pack-data" || bad "gatefix.2 full fallback exit $rc: $out"
+got="$(full_data_ref)"
+[ "$got" = "$OLD_SHA" ] \
+  && ok "gatefix.2 full local-only fallback still pushes local design-pack-data" \
+  || bad "gatefix.2 full fallback pushed design-pack-data=$got (want $OLD_SHA)"
+# (c) neither exists: no design-pack-data ref is created, push still succeeds.
+git --git-dir="$FULL_REMOTE" update-ref -d refs/heads/design-pack-data
+git -C "$REPO" update-ref -d refs/heads/design-pack-data
+out="$(run_full_wrapper 2>&1)" && rc=0 || rc=$?
+[ "$rc" -eq 0 ] && ok "gatefix.2 full wrapper exits 0 with no design-pack-data anywhere" || bad "gatefix.2 full absent exit $rc: $out"
+got="$(full_data_ref)"
+[ -z "$got" ] && ok "gatefix.2 full no design-pack-data ref created when none resolves" \
+  || bad "gatefix.2 full unexpected design-pack-data=$got"
+
 # 3. @verify=gatefix.1 — the pack fixture is registered in the design-pack gate list.
 if grep -Fq 'bash scripts/ci/tests/gate_remote_pack.sh' "$TOP/scripts/ci/design-pack.sh"; then
   ok "gatefix.1 gate_remote_pack.sh is registered in design-pack.sh DATA"
