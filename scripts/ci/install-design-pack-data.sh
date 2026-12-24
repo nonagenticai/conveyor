@@ -3,11 +3,16 @@
 # generated docs/ pages) from a bundle ref into docs/design/, verified against the bundle's own
 # manifest.
 #
-# The bundle is what `docs/design/scripts/publish-data.sh --data-only` writes: the snapshot's
+# The bundle is what `docs/design/scripts/publish-data.sh --data-only` writes — the snapshot's
 # data files, its platform pages (named `../docs/<file>`), and their `manifest.json` (schema
 # `design-snapshot/v1`, one entry per file with its sha256 and byte length — the same index
 # `docs/design/scripts/check-data.cjs` enforces and `docs/design/scripts/repin-manifest.py`
-# re-pins).
+# re-pins) — or a published live-pack commit (`design-pack-live` / the
+# `design-pack-data-at/<main-sha>` tag), which carries the same data half and manifest-listed
+# pages plus the source-rendered docs pages (`*.html`, `documents.*`, `control.json`) that are
+# neither database-derived nor indexed. Those extra rendered docs pages are ignored: they are
+# never installed, and only an unlisted database-derived page (`output-*.html`, `outputs.js`)
+# is a refusal.
 #
 # The design pack's live ref has ONE writer (#1675): the publish workflow. A dispatch with
 # `data_ref` names a bundle ref here (PACK_DATA_REF); push and schedule runs default PACK_DATA_REF
@@ -25,7 +30,11 @@
 #   - the ref carries no docs/design/docs half (never a silent data-only mixed pack);
 #   - a manifest entry's file is absent from the bundle (data or docs);
 #   - a file's sha256 (or byte length) does not match its manifest entry;
-#   - a file under docs/design/data or docs/design/docs is not listed in the manifest.
+#   - a file under docs/design/data is not listed in the manifest;
+#   - a database-derived docs file (a top-level `output-*.html` page or `outputs.js`) is not
+#     listed in the manifest. (Source-rendered docs pages a live pack carries beyond the manifest,
+#     including subdirectory pages such as `evidence/.../output-*.html`, are ignored, not
+#     installed: see above.)
 #
 # What is installed: every verified data file except the tracked inputs `actions.json` and
 # `issues.json` (the branch's own), every verified docs page the manifest names, and a manifest
@@ -177,10 +186,25 @@ for path in unlisted:
 if unlisted:
     sys.exit(1)
 
+def database_derived_docs(rel: str) -> bool:
+    """The docs half's database-derived files: the top-level output pages and their index.
+
+    Rendered source documents can also be named output-*.html (for example
+    evidence/t19f/gov/output-evidence.html); they live in subdirectories and are not
+    database-derived, so only the top-level pages and outputs.js count."""
+    return rel == "outputs.js" or (
+        "/" not in rel and rel.startswith("output-") and rel.endswith(".html")
+    )
+
+
 unlisted_docs = [
-    path.relative_to(docs).as_posix()
-    for path in sorted(docs.rglob("*"))
-    if path.is_file() and path.relative_to(docs).as_posix() not in docs_installed
+    rel
+    for rel in (
+        path.relative_to(docs).as_posix()
+        for path in sorted(docs.rglob("*"))
+        if path.is_file()
+    )
+    if rel not in docs_installed and database_derived_docs(rel)
 ]
 for path in unlisted_docs:
     print(
