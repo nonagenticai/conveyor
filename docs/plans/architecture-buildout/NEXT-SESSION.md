@@ -9,15 +9,18 @@ the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
 > **State 2026-12-24 (session 28, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
-> `origin/main` was merged at `4a736587e2` (merge `3ac1bab42d`, 11 commits incl. #3538 RLS
+> `origin/main` was merged twice: `4a736587e2` (merge `3ac1bab42d`, 11 commits incl. #3538 RLS
 > backfill 0271, #3523/#3537 claims self-heal, #3508 FR retirement, #3530 speech catalogue,
-> #3361 closure follow-up). Main's `0267`–`0271` keep their numbers; the lane block is
+> #3361 closure follow-up) and `a7116cb9d8` (merge `0df641d4d3`, 9 commits incl. #3555/#3535/
+> #3553/#3552/#3517/#3551/#3540/#3559; no migration changes). Main's `0267`–`0271` keep their
+> numbers; the lane block is
 > `0272`–`0281` (**276** migration files, highest `0281_produce_qc_result.sql`, vector pin 281,
 > next free **0282**; verified by applying all 276 on a fresh PG19 database + `--dev-seed`).
 > Data architecture 370 tables / 4611 columns / 28 core / 13 contexts / 1752 glossary terms /
 > 357 force-RLS. **1412 actions** / 221 families; `served-spec.lock.json` 1469 operations;
-> walk census 88 routes; claims ledger **3801 rows** (3103 PROVEN, 698 gaps; derived output
-> rows self-heal from the installed index per #3523/#3537), 311 residuals; proof 44 sources /
+> walk census 88 routes; claims ledger **3807 rows** (3120 PROVEN, 684 UNPROVEN, 2 HONEST-EMPTY,
+> 1 MISSING; derived output rows self-heal from the installed index per #3523/#3537), 311
+> residuals; proof 44 sources /
 > 177 scenarios (2 proved, 174 extraction-wall, 1 spec-mismatch, 0 contradicted); `svc-12.4`
 > binding names `ops.k8s_scale`.
 > **Live ADR seed (owner-authorized) executed:** `seed-adr-register.py --apply` created 2 /
@@ -32,19 +35,19 @@ architecture capability is the most important part of the conveyor, followed by 
 > reads, M4.1 discovery procedure, `gtm.loop` template, M3 list reads + `/sales`, `produce.qc`
 > deck-output QC + direct-result persistence (`0281_produce_qc_result.sql`), campaign QC direct
 > results.
-> **Validated locally at session-28 HEAD `a1f28ddc17` / audit-fix commit `4d01eddc3d` (all local; no GitHub writes):** fmt 0; workspace clippy 0; 276 migrations + seeds on fresh PG19; 301 integration tests across 19 modules passed 0 failed; GEMBA-WALK 55/55 exit 0; full web Playwright suite 644 tests exercised with every unique test passing; proof/claims/ADM/package/data-architecture/model/coverage/docs harnesses green; validator-deep round-1 findings fixed. Full evidence in `STATE.md` session-28 entry.
+> **Validated locally at session-28 HEAD `a1f28ddc17` / audit-fix commit `4d01eddc3d`, refreshed after merge `0df641d4d3` (all local; no GitHub writes):** fmt 0; workspace clippy 0; 276 migrations + seeds on fresh PG19; 301 integration tests across 19 modules passed 0 failed; GEMBA-WALK 55/55 exit 0; full web Playwright suite 644 tests exercised with every unique test passing; proof/claims/ADM/package/data-architecture/model/coverage/docs harnesses green; validator-deep round-1 findings fixed. Full evidence in `STATE.md` session-28 entry.
 > **Next (pushing session — not done here; no GitHub writes this session):** FF-push the lane to
 > `origin/issue/3151-architecture-model-chain`, update PR #3449 body (Resume HEAD, counts above,
 > ADR-0042 wording, DoD rows — draft at `/tmp/s28-pr-3449-body-update.md`), then preflight/web-gate
 > verdicts and the PR merge. **External blocker:** required contexts `design-pack` / `checks`
-> (plus `policy`, `design-data`) stay red until the live seed is on main and the operator
-> re-pushes the 121-row `design-pack-data` bundle + dispatches `design-pack-publish`
-> (`data_ref=refs/heads/design-pack-data`, runbook
-> `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`); PR CI pins
-> `design-pack-live` `e17e5f33` (2,209 outputs / 311 assets) and reports `adr_missing_row`
-> `adr-0041/0042` on this branch's decision sources; `PROGRAMME-PROGRESS.md` and the study
-> snapshot are kept matching `e17e5f33`, and a post-merge publisher must re-measure them to
-> 2,215 / 315 on the 121-row bundle.
+> (plus `policy`, `design-data`) stay red until the live ADR 0042 seed is published on main:
+> the operator re-pushes the 121-row `design-pack-data` bundle `472a5de788f2` (or a current
+> rebuild) and dispatches `design-pack-publish` (`data_ref=refs/heads/design-pack-data`, runbook
+> `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`). `design-pack-live`
+> is now `ec3995b681` (bundle `d63966eb6c`, 2026-12-23: 2,215 outputs / 313 governed assets /
+> 119 ADR rows) and the dossier/study evidence match it; it lacks the ADR 0042 row, so this
+> branch's decision source reports `adr_orphan_row adr-0042` until the publisher runs; the
+> publisher must then re-measure governed assets to 315.
 
 ## Scope boundary — the standard's own evolution
 
