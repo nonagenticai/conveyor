@@ -3,9 +3,12 @@
 ## Session handoff (2026-12-24, session 12 — audit-test backfill + deep validation to PR-ready)
 
 **State:** `.worktrees/research-capability`, branch `lane/research-capability`, local commits
-only (no push, no PR, no GitHub mutation). `origin/main` merged twice this session: first
-`0501b79945` then `003ba7b132` (main's `0273_jeveration_price.sql` renumbered to `0292` on the
-lane; migrations are now `0272`–`0292`; next free `0293`). Owner decisions for this session:
+only (no push, no PR, no GitHub mutation). `origin/main` merged three times this session:
+`0501b79945`, `003ba7b132`, then `40713a935b`. After the final merge main's
+`0272_slot_sync_secret_trigger.sql` and `0273_jeveration_price.sql` are restored at main's
+numbers and the lane's own 19 migrations are renumbered to `0274`–`0292` (gate-affected check 3b
+refuses a branch that deletes an applied main migration); next free `0293`. Numbers in earlier
+session notes below are the numbers of those sessions. Owner decisions for this session:
 write the audit-2..13 blind tests then deep-validate everything; fix everything until green;
 re-record all three receipts (served-spec lock, GEMBA-WALK, T2).
 
@@ -18,8 +21,8 @@ re-record all three receipts (served-spec lock, GEMBA-WALK, T2).
   search_run/source_capture/import_create, generated-draft document source rights,
   protocol-version lock serialisation, concurrent source_resolve; `canonical_counts`/
   `canonical_counts_hash` defined; `AssertSqlSafe`; `EconomicSample.run`.
-- `78847e4575` store deep-validation fixes: migration `0291` restores the 0252 output guard
-  tuple (publication fields move only on `compiled -> published`); runtime grant on the 0281
+- `78847e4575` store deep-validation fixes: migration `0292` restores the 0252 output guard
+  tuple (publication fields move only on `compiled -> published`); runtime grant on the 0282
   withdrawal/succession columns; corpus-pin query joins `research_protocol`; `run_list_tx`
   selects `use_mode`; fixture updates (templates, corpus amendment, observation gate approval,
   seeded authority counts 3->5, packs 8->10, methods 15->22); clippy fixes.
@@ -32,9 +35,11 @@ re-record all three receipts (served-spec lock, GEMBA-WALK, T2).
 - `b6b239b0b9` T2 decision-ladder receipt re-recorded (22/22); `c51bd6d3e6` GEMBA-WALK receipt
   re-recorded (55/55); `f2ff288079` design-pack data truth (claims evidence objects on the 117
   lane action rows, coverage, 82-project dossier, 1391-action census); `2b96843834` merge
-  origin/main `003ba7b132` (migration renumbered 0273->0292, conflicts resolved/regenerated);
-  `cb47e0d255` post-merge claims/coverage/project receipts (T2/T4/T16 gate receipts re-recorded,
-  T14 content-block digests updated); README/closure-record draft count (16 published, 2 draft).
+  origin/main `003ba7b132` (conflicts resolved/regenerated); `cb47e0d255` post-merge
+  claims/coverage/project receipts (T2/T4/T16 gate receipts re-recorded, T14 content-block
+  digests updated); `e90da0e0b9` README/closure-record draft count (16 published, 2 draft);
+  `2d832ebdef` merge origin/main `40713a935b` (clean); `71dbdc2583` restore main's 0272/0273
+  migrations and renumber the lane's own migrations to 0274–0292.
 
 **Validated this session (local, deep):**
 - Compile: `cargo-guard check -p conveyor-store -p conveyor-actions -p conveyor-scientific
