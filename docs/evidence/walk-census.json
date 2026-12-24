@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 90,
-    "actions": 1379,
-    "attrs": 1263,
+    "actions": 1381,
+    "attrs": 1265,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "e2213c3a8b2395d443cbc1739a241c2836b39f2320c2e86b0368f8fbcdbeb310",
-    "actions_sha256": "b7835ec520c8f110c48f982c5ace5fb7c0430eaaf932e37e30d6836aa65b8e32",
-    "actions_json_sha256": "82c4aa704d1222098b11173c542432eed7a3b4507aa287c023acb5f61d2858e4",
+    "actions_sha256": "d332b4ac934fd82f2a6ae09f47386ec48d364e04f0c575e5863867c639935faa",
+    "actions_json_sha256": "0cf69b7449cc2d1ab41cc8abe0433ddd688e2fde44177fa2286238e06deaa32c",
     "scope_map_entries": 87
   },
   "routes": [
@@ -16307,6 +16307,21 @@
       "status": "absent"
     },
     {
+      "name": "research.contradictions",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "research.corpus_add",
       "source": "attr",
       "kind": "internal",
@@ -17650,6 +17665,21 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 60000,
+      "scopes": [
+        "research:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.verification_run",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
       "scopes": [
         "research:write"
       ],

@@ -2391,6 +2391,7 @@
         "research.claim_reject",
         "research.claim_supersede",
         "research.claim_trace",
+        "research.contradictions",
         "research.evidence_capture",
         "research.evidence_get",
         "research.evidence_list",
@@ -2412,7 +2413,8 @@
         "research.observation_supersede",
         "research.rights_check",
         "research.rights_get",
-        "research.rights_set"
+        "research.rights_set",
+        "research.verification_run"
       ]
     },
     {

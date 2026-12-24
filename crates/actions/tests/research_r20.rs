@@ -400,3 +400,53 @@ async fn the_acceptance_gate_actions_open_one_pending_gate_and_validate_inputs()
         format!("research_appraisal_draft/{draft_id}")
     );
 }
+
+/// R20.17 — the contradiction report 404s an unknown protocol version; the verification pass
+/// validates its items and 404s an unknown evidence row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_contradiction_and_verification_actions_validate_inputs() {
+    let fixture = Fixture::new("research-r20-q").await;
+    let project = fixture.seed_project("verification").await;
+    let version = fixture.seed_protocol_version(project, "verification").await;
+
+    let (status, body) = fixture
+        .invoke(
+            "research.contradictions",
+            json!({"protocol_version_id": Uuid::now_v7()}),
+        )
+        .await;
+    assert_eq!(status, 404, "unknown protocol version: {body}");
+    let (status, body) = fixture
+        .invoke(
+            "research.contradictions",
+            json!({"protocol_version_id": version}),
+        )
+        .await;
+    assert_eq!(status, 200, "no contradictions: {body}");
+    assert_eq!(output(&body)["pairs"].as_array().map(Vec::len), Some(0));
+
+    let (status, body) = fixture
+        .invoke(
+            "research.verification_run",
+            json!({
+                "project_id": project,
+                "protocol_version_id": version,
+                "items": [],
+                "evidence_ids": []
+            }),
+        )
+        .await;
+    assert_eq!(status, 422, "an empty item list is refused: {body}");
+    let (status, body) = fixture
+        .invoke(
+            "research.verification_run",
+            json!({
+                "project_id": project,
+                "protocol_version_id": version,
+                "items": [{"question": "q", "answer": "a", "locators": []}],
+                "evidence_ids": [Uuid::now_v7()]
+            }),
+        )
+        .await;
+    assert_eq!(status, 404, "unknown evidence row: {body}");
+}

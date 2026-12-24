@@ -165,7 +165,10 @@ BEGIN
         'research_diagnostic_decision',
         -- R20-P of the research capability (0282): the extraction acceptance and appraisal
         -- judgement outcomes of the two human-only phase gates are append-only facts.
-        'research_extraction_acceptance', 'research_appraisal_judgement'
+        'research_extraction_acceptance', 'research_appraisal_judgement',
+        -- R20-Q of the research capability (0283): a verification pass over a hash-pinned
+        -- evidence set is an append-only fact.
+        'research_verification_run'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

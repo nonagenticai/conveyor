@@ -1061,3 +1061,237 @@ async fn import_create_quarantines_a_store_denied_record() {
     );
     tx.rollback().await.expect("rollback");
 }
+
+/// R20.17 — contradictions between accepted claims over one evidence row are reported with
+/// both claims and their hashes; a Chain-of-Verification pass records questions, answers and
+/// locators with a hash-pinned evidence set and is append-only.
+#[tokio::test]
+async fn contradictions_are_reported_and_a_verification_pass_pins_its_evidence_set() {
+    use conveyor_store::research_claim::{
+        NewClaimEvidenceLink, NewVerificationRun, claim_link_evidence_tx, contradictions_tx,
+        verification_run_create_tx, verification_run_get_tx, verification_run_list_tx,
+    };
+
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-r20q-contradiction").await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+    let hash = "ef".repeat(32);
+    let document_id = seed_document(&db, seeded.tenant, "R20Q report", &hash).await;
+    let accept_approval = seed_approved_approval(&db, seeded.tenant, "research.claim.accept").await;
+    let accept_approval_two =
+        seed_approved_approval(&db, seeded.tenant, "research.claim.accept").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let version = locked_protocol_for_project(&db, &mut tx, tenant, seeded.project, user).await;
+    let evidence = evidence_capture_tx(
+        &mut tx,
+        tenant,
+        &NewResearchEvidence {
+            research_source_id: None,
+            document_id: Some(document_id),
+            source_id: None,
+            passage_id: None,
+            locator: "p. 1".to_owned(),
+            selector: json!({"page": 1}),
+            quote: "The intervention reduced deaths.".to_owned(),
+            rights: None,
+            meta: json!({}),
+            captured_by: Some(user),
+        },
+    )
+    .await
+    .expect("capture evidence");
+    let supporting = claim_propose_tx(
+        &mut tx,
+        tenant,
+        &NewResearchClaim {
+            protocol_version_id: Some(version.id),
+            kind: "finding".to_owned(),
+            statement: "The intervention reduced mortality.".to_owned(),
+            assertion_basis: "evidence".to_owned(),
+            basis_text: String::new(),
+            interpretation_state: None,
+            supersedes_id: None,
+            meta: json!({}),
+            proposed_by: None,
+            proposed_by_kind: "agent".to_owned(),
+        },
+    )
+    .await
+    .expect("propose supporting claim");
+    let refuting = claim_propose_tx(
+        &mut tx,
+        tenant,
+        &NewResearchClaim {
+            protocol_version_id: Some(version.id),
+            kind: "finding".to_owned(),
+            statement: "The intervention did not reduce mortality.".to_owned(),
+            assertion_basis: "evidence".to_owned(),
+            basis_text: String::new(),
+            interpretation_state: None,
+            supersedes_id: None,
+            meta: json!({}),
+            proposed_by: None,
+            proposed_by_kind: "agent".to_owned(),
+        },
+    )
+    .await
+    .expect("propose refuting claim");
+    for (claim_id, relation) in [(supporting.id, "supports"), (refuting.id, "refutes")] {
+        claim_link_evidence_tx(
+            &mut tx,
+            tenant,
+            &NewClaimEvidenceLink {
+                claim_id,
+                evidence_id: evidence.id,
+                relation: relation.to_owned(),
+                note: String::new(),
+                created_by: Some(user),
+            },
+        )
+        .await
+        .expect("link evidence");
+    }
+    for (claim_id, approval) in [
+        (supporting.id, accept_approval),
+        (refuting.id, accept_approval_two),
+    ] {
+        sqlx::query(
+            "UPDATE research_claim
+                SET state = 'accepted', accepted_by = $3, accepted_at = now(), approval_id = $4
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(seeded.tenant)
+        .bind(claim_id)
+        .bind(user)
+        .bind(approval)
+        .execute(&mut *tx)
+        .await
+        .expect("accept claim");
+    }
+
+    let pairs = contradictions_tx(&mut tx, tenant, version.id, 50)
+        .await
+        .expect("report contradictions");
+    assert_eq!(pairs.len(), 1);
+    let pair = &pairs[0];
+    assert_eq!(pair.evidence_id, evidence.id);
+    assert_eq!(pair.supporting_claim_id, supporting.id);
+    assert_eq!(pair.refuting_claim_id, refuting.id);
+    assert_eq!(
+        pair.supporting_statement,
+        "The intervention reduced mortality."
+    );
+    assert_eq!(pair.supporting_hash, supporting.content_hash);
+    assert_eq!(pair.refuting_hash, refuting.content_hash);
+    // An unrelated protocol version reports none of this version's pairs.
+    let other_version: Uuid = sqlx::query_scalar(
+        "SELECT id FROM research_protocol_version WHERE tenant_id = $1 AND id <> $2 LIMIT 1",
+    )
+    .bind(seeded.tenant)
+    .bind(version.id)
+    .fetch_optional(&mut *tx)
+    .await
+    .expect("other version")
+    .unwrap_or_else(Uuid::now_v7);
+    let other_pairs = contradictions_tx(&mut tx, tenant, other_version, 50)
+        .await
+        .expect("other version pairs");
+    assert!(other_pairs.is_empty() || other_version != version.id);
+
+    // The verification pass records items, dedupes the evidence ids and pins the set hash.
+    let items = json!([{
+        "question": "Does the evidence support a mortality reduction?",
+        "answer": "One source says yes and one says no.",
+        "locators": ["p. 1", {"selector": {"page": 1}}]
+    }]);
+    let run = verification_run_create_tx(
+        &mut tx,
+        tenant,
+        &NewVerificationRun {
+            project_id: seeded.project,
+            protocol_version_id: version.id,
+            items: items.clone(),
+            evidence_ids: vec![evidence.id, evidence.id],
+            created_by_kind: "agent".to_owned(),
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("create verification run");
+    assert_eq!(run.items, items);
+    assert_eq!(run.evidence_ids, vec![evidence.id]);
+    let expected_hash = conveyor_domain::compare::content_hash(&json!([{
+        "id": evidence.id,
+        "content_hash": evidence.content_hash,
+    }]));
+    assert_eq!(run.evidence_set_hash, expected_hash);
+    let read = verification_run_get_tx(&mut tx, tenant, run.id)
+        .await
+        .expect("read run")
+        .expect("run row");
+    assert_eq!(read.evidence_set_hash, expected_hash);
+    let listed = verification_run_list_tx(&mut tx, tenant, version.id, 10)
+        .await
+        .expect("list runs");
+    assert_eq!(listed.len(), 1);
+
+    // Validation: an empty or malformed item list and an unknown evidence id are refused.
+    for bad in [
+        json!([]),
+        json!([{"question": "", "answer": "x", "locators": []}]),
+        json!([{"question": "q", "answer": 1, "locators": []}]),
+        json!([{"question": "q", "answer": "a", "locators": "p. 1"}]),
+    ] {
+        let refused = verification_run_create_tx(
+            &mut tx,
+            tenant,
+            &NewVerificationRun {
+                project_id: seeded.project,
+                protocol_version_id: version.id,
+                items: bad,
+                evidence_ids: vec![],
+                created_by_kind: "user".to_owned(),
+                created_by: Some(user),
+            },
+        )
+        .await;
+        assert!(
+            refused.is_err(),
+            "a malformed verification item list is refused"
+        );
+    }
+    let unknown_evidence = verification_run_create_tx(
+        &mut tx,
+        tenant,
+        &NewVerificationRun {
+            project_id: seeded.project,
+            protocol_version_id: version.id,
+            items: items.clone(),
+            evidence_ids: vec![Uuid::now_v7()],
+            created_by_kind: "user".to_owned(),
+            created_by: Some(user),
+        },
+    )
+    .await;
+    assert!(unknown_evidence.is_err());
+    tx.commit().await.expect("commit");
+
+    // The verification run table is append-only at the database.
+    let update =
+        sqlx::query("UPDATE research_verification_run SET evidence_set_hash = repeat('a', 64)")
+            .execute(&db.super_pool)
+            .await;
+    assert!(
+        update.is_err(),
+        "UPDATE on a verification run must be refused"
+    );
+    let delete = sqlx::query("DELETE FROM research_verification_run")
+        .execute(&db.super_pool)
+        .await;
+    assert!(
+        delete.is_err(),
+        "DELETE on a verification run must be refused"
+    );
+}

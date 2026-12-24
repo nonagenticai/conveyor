@@ -1133,6 +1133,9 @@ mod tests {
                 // outcome rows of the two human-only phase gates
                 // (0282_research_acceptance_gates.sql).
                 (282, "research acceptance gates".to_owned()),
+                // R20-Q (conveyor#3423): the append-only Chain-of-Verification pass record
+                // (0283_research_verification_run.sql).
+                (283, "research verification run".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

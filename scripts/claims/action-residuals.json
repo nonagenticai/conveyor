@@ -831,6 +831,12 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "research.contradictions": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "research.corpus_add": {
       "class": "unclassified",
       "reason": "no probe recorded",
@@ -1336,6 +1342,12 @@
       "review_at": "2027-01-12"
     },
     "research.source_resolve": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "research.verification_run": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",

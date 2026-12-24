@@ -937,3 +937,291 @@ pub async fn claims_citing_evidence_tx(
     .await?;
     Ok(rows)
 }
+
+// ── R20-Q — contradiction reporting and Chain-of-Verification (S17) ──────────────────────
+
+/// One reported contradiction: two accepted claims of one protocol version whose evidence
+/// links point at the same evidence row with opposite polarity (`supports` vs `refutes`).
+#[derive(Clone, Debug)]
+pub struct ContradictionPair {
+    /// The evidence row both claims cite.
+    pub evidence_id: Uuid,
+    /// The accepted claim whose link supports the evidence.
+    pub supporting_claim_id: Uuid,
+    /// The accepted claim whose link refutes the evidence.
+    pub refuting_claim_id: Uuid,
+    /// The supporting claim's statement.
+    pub supporting_statement: String,
+    /// The refuting claim's statement.
+    pub refuting_statement: String,
+    /// The supporting claim's content hash.
+    pub supporting_hash: String,
+    /// The refuting claim's content hash.
+    pub refuting_hash: String,
+}
+
+/// The closed verification-item shape: each item is an object `{question, answer, locators}`
+/// with a non-empty `question`, a string `answer` and an array of locators (strings or
+/// objects). Returns the validation detail when malformed.
+pub fn validate_verification_items(items: &Value) -> Result<(), &'static str> {
+    let Some(rows) = items.as_array() else {
+        return Err("items must be a JSON array of {question, answer, locators}");
+    };
+    if rows.is_empty() {
+        return Err("at least one verification item is required");
+    }
+    if rows.len() > 200 {
+        return Err("at most 200 verification items per run");
+    }
+    for item in rows {
+        let Some(object) = item.as_object() else {
+            return Err("each verification item must be a JSON object");
+        };
+        let question = object
+            .get("question")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or("");
+        if question.is_empty() {
+            return Err("each verification item needs a non-empty question");
+        }
+        if !object.get("answer").is_some_and(Value::is_string) {
+            return Err("each verification item needs a string answer");
+        }
+        match object.get("locators") {
+            Some(Value::Array(locators))
+                if locators
+                    .iter()
+                    .all(|locator| locator.is_string() || locator.is_object()) => {}
+            _ => return Err("each verification item needs a locators array of strings or objects"),
+        }
+    }
+    Ok(())
+}
+
+/// One `research_verification_run` row (R20-Q; append-only): a Chain-of-Verification pass over
+/// a hash-pinned evidence set.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchVerificationRunRow {
+    /// Row id.
+    pub id: Uuid,
+    /// Owning tenant.
+    pub tenant_id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the pass belongs to.
+    pub protocol_version_id: Uuid,
+    /// `[{question, answer, locators}]`.
+    pub items: Value,
+    /// The evidence ids the pass read.
+    pub evidence_ids: Vec<Uuid>,
+    /// The canonical hash of the pinned evidence set (`[{id, content_hash}]`, sorted by id).
+    pub evidence_set_hash: String,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+const VERIFICATION_RUN_COLUMNS: &str = "id, tenant_id, project_id, protocol_version_id, items, \
+                                        evidence_ids, evidence_set_hash, created_by, \
+                                        created_by_kind, created_at";
+
+/// The input of [`verification_run_create_tx`].
+#[derive(Clone, Debug)]
+pub struct NewVerificationRun {
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the pass belongs to.
+    pub protocol_version_id: Uuid,
+    /// `[{question, answer, locators}]`.
+    pub items: Value,
+    /// The evidence ids the pass read.
+    pub evidence_ids: Vec<Uuid>,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+}
+
+/// Report the accepted claims of one protocol version that support and refute the same
+/// evidence row (R20-Q, S17): every pair links to its evidence id once, ordered by evidence
+/// id then claim ids, at most `limit` (clamped 1..=200).
+pub async fn contradictions_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    protocol_version_id: Uuid,
+    limit: i64,
+) -> Result<Vec<ContradictionPair>, ResearchClaimStoreError> {
+    let limit = limit.clamp(1, 200);
+    let rows: Vec<(Uuid, Uuid, Uuid, String, String, String, String)> = sqlx::query_as(
+        "SELECT a.evidence_id, ca.id, cb.id, ca.statement, cb.statement, ca.content_hash,
+                cb.content_hash
+           FROM research_claim_evidence a
+           JOIN research_claim_evidence b
+             ON b.tenant_id = a.tenant_id
+            AND b.evidence_id = a.evidence_id
+            AND b.relation = 'refutes'
+            AND b.claim_id <> a.claim_id
+           JOIN research_claim ca
+             ON ca.tenant_id = a.tenant_id AND ca.id = a.claim_id
+            AND ca.state = 'accepted' AND ca.protocol_version_id = $2
+           JOIN research_claim cb
+             ON cb.tenant_id = b.tenant_id AND cb.id = b.claim_id
+            AND cb.state = 'accepted' AND cb.protocol_version_id = $2
+          WHERE a.tenant_id = $1 AND a.relation = 'supports'
+          GROUP BY a.evidence_id, ca.id, cb.id, ca.statement, cb.statement, ca.content_hash,
+                   cb.content_hash
+          ORDER BY a.evidence_id, ca.id, cb.id
+          LIMIT $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .bind(limit)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(
+            |(
+                evidence_id,
+                supporting_claim_id,
+                refuting_claim_id,
+                supporting_statement,
+                refuting_statement,
+                supporting_hash,
+                refuting_hash,
+            )| ContradictionPair {
+                evidence_id,
+                supporting_claim_id,
+                refuting_claim_id,
+                supporting_statement,
+                refuting_statement,
+                supporting_hash,
+                refuting_hash,
+            },
+        )
+        .collect())
+}
+
+/// Record a Chain-of-Verification pass: the questions, answers and locators, with the
+/// evidence set pinned by its canonical hash (`[{id, content_hash}]`, sorted by id). The
+/// protocol version must belong to the project and every evidence id must exist in the
+/// tenant (duplicates collapse to one pinned id, sorted).
+pub async fn verification_run_create_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewVerificationRun,
+) -> Result<ResearchVerificationRunRow, ResearchClaimStoreError> {
+    if !["user", "agent", "service"].contains(&input.created_by_kind.as_str()) {
+        return Err(ResearchClaimStoreError::Invalid(
+            "created_by_kind is user, agent or service",
+        ));
+    }
+    if let Err(detail) = validate_verification_items(&input.items) {
+        return Err(ResearchClaimStoreError::Invalid(detail));
+    }
+    let version_exists: Option<i32> = sqlx::query_scalar(
+        "SELECT 1 FROM research_protocol_version v
+           JOIN research_protocol p ON p.tenant_id = v.tenant_id AND p.id = v.protocol_id
+          WHERE v.tenant_id = $1 AND v.id = $2 AND p.project_id = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(input.protocol_version_id)
+    .bind(input.project_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if version_exists.is_none() {
+        return Err(ResearchClaimStoreError::NotFound(
+            "research protocol version",
+        ));
+    }
+    let mut evidence_ids: Vec<Uuid> = input.evidence_ids.clone();
+    evidence_ids.sort();
+    evidence_ids.dedup();
+    if evidence_ids.len() > 500 {
+        return Err(ResearchClaimStoreError::Invalid(
+            "at most 500 evidence ids per verification run",
+        ));
+    }
+    let mut pinned: Vec<(Uuid, String)> = Vec::with_capacity(evidence_ids.len());
+    for evidence_id in &evidence_ids {
+        let hash: Option<String> = sqlx::query_scalar(
+            "SELECT content_hash FROM research_evidence WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(evidence_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        let Some(hash) = hash else {
+            return Err(ResearchClaimStoreError::NotFound("research evidence"));
+        };
+        pinned.push((*evidence_id, hash));
+    }
+    let evidence_set_hash = content_hash(&json!(
+        pinned
+            .iter()
+            .map(|(id, hash)| json!({"id": id, "content_hash": hash}))
+            .collect::<Vec<_>>()
+    ));
+    let sql = format!(
+        "INSERT INTO research_verification_run
+             (tenant_id, project_id, protocol_version_id, items, evidence_ids, evidence_set_hash,
+              created_by, created_by_kind)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING {VERIFICATION_RUN_COLUMNS}"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(input.project_id)
+        .bind(input.protocol_version_id)
+        .bind(&input.items)
+        .bind(&evidence_ids)
+        .bind(&evidence_set_hash)
+        .bind(input.created_by)
+        .bind(&input.created_by_kind)
+        .fetch_one(&mut *conn)
+        .await?)
+}
+
+/// Read one verification run of this tenant.
+pub async fn verification_run_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Option<ResearchVerificationRunRow>, ResearchClaimStoreError> {
+    let sql = format!(
+        "SELECT {VERIFICATION_RUN_COLUMNS} FROM research_verification_run
+          WHERE tenant_id = $1 AND id = $2"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(run_id)
+        .fetch_optional(&mut *conn)
+        .await?)
+}
+
+/// List one protocol version's verification runs, newest first.
+pub async fn verification_run_list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    protocol_version_id: Uuid,
+    limit: i64,
+) -> Result<Vec<ResearchVerificationRunRow>, ResearchClaimStoreError> {
+    let limit = limit.clamp(1, 200);
+    let sql = format!(
+        "SELECT {VERIFICATION_RUN_COLUMNS} FROM research_verification_run
+          WHERE tenant_id = $1 AND protocol_version_id = $2
+          ORDER BY created_at DESC, id DESC
+          LIMIT $3"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(protocol_version_id)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await
+        .map_err(ResearchClaimStoreError::from)
+}

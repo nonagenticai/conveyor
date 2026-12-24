@@ -15,7 +15,7 @@ const RESEARCH_PATHS: [&str; 6] = [
 
 const BUSINESS_PATH: &str = "/research/business";
 
-const RESEARCH_ACTIONS: [&str; 105] = [
+const RESEARCH_ACTIONS: [&str; 107] = [
     "research.analysis_decide",
     "research.analysis_get",
     "research.analysis_run",
@@ -32,6 +32,7 @@ const RESEARCH_ACTIONS: [&str; 105] = [
     "research.claim_reject",
     "research.claim_supersede",
     "research.claim_trace",
+    "research.contradictions",
     "research.corpus_add",
     "research.corpus_create",
     "research.corpus_get",
@@ -122,6 +123,7 @@ const RESEARCH_ACTIONS: [&str; 105] = [
     "research.source_get",
     "research.source_register",
     "research.source_resolve",
+    "research.verification_run",
     "research.web_capture",
 ];
 

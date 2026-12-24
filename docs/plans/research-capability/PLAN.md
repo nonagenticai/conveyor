@@ -1172,7 +1172,7 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 
 ## R20 — Source-delta register implementation (session 9: all S1–S15 + conformance leftovers)
 
-**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282). Queued: R20-C, D, G, H, I, J, K, M, N, O, P, Q, R. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
+**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283). Queued: R20-C, D, G, H, I, J, K, M, N, O, P, Q, R. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
 
 **User story:** As a research sponsor, quality reviewer and legal/health-economics researcher, I
 want the ideas recorded in the session-8 source-delta register implemented as first-class
@@ -1486,9 +1486,21 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-Q — contradiction reporting and Chain-of-Verification (leftover, `@verify=R20.17`)
 
-- `research_claim.rs`: contradiction detection over `refutes`/`supports` links returns conflicting
-  claim pairs; verification pass records questions, answers and locators with a hash-pinned
-  evidence set; actions `research.contradictions`, `research.verification_run`; tests.
+**Implemented (session 10, migration `0283_research_verification_run.sql`).**
+
+- `crates/store/src/research_claim.rs`: `contradictions_tx` returns the accepted claims of one
+  protocol version that support and refute the same evidence row (pairs with both statements
+  and content hashes, ordered by evidence id then claim ids); the append-only
+  `research_verification_run` table records a Chain-of-Verification pass —
+  `verification_run_create_tx` validates `items` (`[{question, answer, locators}]`, 1..=200),
+  dedupes/sorts `evidence_ids`, resolves every evidence row and pins the canonical
+  `evidence_set_hash` (`content_hash([{id, content_hash}])`); `_get_tx` / `_list_tx`.
+- Actions `research.contradictions` (read) and `research.verification_run` (write); walk
+  catalog `/research/evidence` names both; census re-frozen (1,381 actions); catalogue/glossary.
+- Tests: `crates/store/tests/research_r19.rs`
+  (`contradictions_are_reported_and_a_verification_pass_pins_its_evidence_set`) and
+  `crates/actions/tests/research_r20.rs`
+  (`the_contradiction_and_verification_actions_validate_inputs`).
 
 ### R20-R — released canonical-hash profile (leftover, `@verify=R20.18`)
 

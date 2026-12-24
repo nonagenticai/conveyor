@@ -6209,6 +6209,16 @@
           "input": {}
         },
         {
+          "action": "research.contradictions",
+          "label": "Report contradictions",
+          "input": {}
+        },
+        {
+          "action": "research.verification_run",
+          "label": "Record verification pass",
+          "input": {}
+        },
+        {
           "action": "research.appraisal_judge",
           "label": "Judge appraisal draft",
           "input": {}

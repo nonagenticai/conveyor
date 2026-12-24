@@ -16711,3 +16711,184 @@ async fn research_appraisal_judge(
     )
     .await
 }
+
+// ── R20-Q — contradiction reporting and Chain-of-Verification ─────────────────────────────
+
+/// `research.contradictions` input — report the conflicting claim pairs of one protocol
+/// version.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ContradictionsIn {
+    /// The protocol version whose accepted claims are compared.
+    pub protocol_version_id: Uuid,
+    /// Maximum pairs returned (default 50, at most 200).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// One reported contradiction between two accepted claims.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ContradictionPairOut {
+    /// The evidence row both claims cite.
+    pub evidence_id: Uuid,
+    /// The claim whose evidence link supports the row.
+    pub supporting_claim_id: Uuid,
+    /// The claim whose evidence link refutes the row.
+    pub refuting_claim_id: Uuid,
+    /// The supporting claim's statement.
+    pub supporting_statement: String,
+    /// The refuting claim's statement.
+    pub refuting_statement: String,
+    /// The supporting claim's content hash.
+    pub supporting_hash: String,
+    /// The refuting claim's content hash.
+    pub refuting_hash: String,
+}
+
+/// `research.contradictions` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ContradictionsOut {
+    /// The conflicting claim pairs, ordered by evidence id then claim ids.
+    pub pairs: Vec<ContradictionPairOut>,
+}
+
+/// Report the accepted claims that support and refute the same evidence row (R20-Q, S17).
+#[crate::action(
+    name = "research.contradictions",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_contradictions(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ContradictionsIn,
+) -> Result<ContradictionsOut, ActionError> {
+    let action = "research.contradictions";
+    let limit = input.limit.unwrap_or(50);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    let version_exists: Option<i32> = sqlx::query_scalar(
+        "SELECT 1 FROM research_protocol_version WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(ctx.tenant.as_uuid())
+    .bind(input.protocol_version_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, action))?;
+    if version_exists.is_none() {
+        return Err(ActionError::resource_not_found(
+            "such research protocol version",
+        ));
+    }
+    let pairs = store::research_claim::contradictions_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.protocol_version_id,
+        limit,
+    )
+    .await
+    .map_err(|error| claim_error(error, action))?;
+    Ok(ContradictionsOut {
+        pairs: pairs
+            .into_iter()
+            .map(|pair| ContradictionPairOut {
+                evidence_id: pair.evidence_id,
+                supporting_claim_id: pair.supporting_claim_id,
+                refuting_claim_id: pair.refuting_claim_id,
+                supporting_statement: pair.supporting_statement,
+                refuting_statement: pair.refuting_statement,
+                supporting_hash: pair.supporting_hash,
+                refuting_hash: pair.refuting_hash,
+            })
+            .collect(),
+    })
+}
+
+/// `research.verification_run` input — record one Chain-of-Verification pass.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct VerificationRunIn {
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the pass belongs to.
+    pub protocol_version_id: Uuid,
+    /// `[{question, answer, locators}]` (at least one item, at most 200).
+    pub items: Value,
+    /// The evidence ids the pass read (at most 500; duplicates collapse).
+    #[serde(default)]
+    pub evidence_ids: Vec<Uuid>,
+}
+
+/// `research.verification_run` output — the recorded pass with its pinned evidence set hash.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct VerificationRunOut {
+    /// Run id.
+    pub run_id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the pass belongs to.
+    pub protocol_version_id: Uuid,
+    /// `[{question, answer, locators}]`.
+    pub items: Value,
+    /// The pinned evidence ids (sorted, deduplicated).
+    pub evidence_ids: Vec<Uuid>,
+    /// The canonical hash of the pinned evidence set.
+    pub evidence_set_hash: String,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// Record a Chain-of-Verification pass: questions, answers and locators over a hash-pinned
+/// evidence set (R20-Q, S17).
+#[crate::action(
+    name = "research.verification_run",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_verification_run(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: VerificationRunIn,
+) -> Result<VerificationRunOut, ActionError> {
+    let action = "research.verification_run";
+    let row = store::research_claim::verification_run_create_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_claim::NewVerificationRun {
+            project_id: input.project_id,
+            protocol_version_id: input.protocol_version_id,
+            items: input.items,
+            evidence_ids: input.evidence_ids,
+            created_by_kind: proposed_kind(&ctx.actor_kind),
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| claim_error(error, action))?;
+    Ok(VerificationRunOut {
+        run_id: row.id,
+        project_id: row.project_id,
+        protocol_version_id: row.protocol_version_id,
+        items: row.items,
+        evidence_ids: row.evidence_ids,
+        evidence_set_hash: row.evidence_set_hash,
+        created_at: row.created_at,
+    })
+}
