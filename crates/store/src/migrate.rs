@@ -1089,24 +1089,29 @@ mod tests {
                 // pre-0269 timeout because publish is content-idempotent; backfill them to
                 // 1,500 s (0270_tool_row_timeout_backfill.sql).
                 (270, "tool row timeout backfill".to_owned()),
+                // conveyor#3538: 0270 matched zero rows because `tool` is FORCE RLS and the
+                // migration role carries no tenant GUC; re-apply under NO FORCE/FORCE
+                // (0271_tool_row_timeout_backfill_rls.sql).
+                (271, "tool row timeout backfill rls".to_owned()),
+                AD
                 // R16-A of the research capability (conveyor#3423): mapping validity interval
-                // and licence/display class (0271_research_terminology_mapping_metadata.sql).
-                (271, "research terminology mapping metadata".to_owned()),
+                // and licence/display class (0272_research_terminology_mapping_metadata.sql).
+                (272, "research terminology mapping metadata".to_owned()),
                 // R16-A of the research capability (conveyor#3423): job catalogue keys are
-                // unique per industry rather than per tenant (0272_job_industry_key.sql).
-                (272, "job industry key".to_owned()),
+                // unique per industry rather than per tenant (0273_job_industry_key.sql).
+                (273, "job industry key".to_owned()),
                 // R16 audit fix: a reopened screening conflict clears its prior unblinding
-                // record so a fresh unblinding can proceed (0273_research_screening_conflict_reopen.sql).
-                (273, "research screening conflict reopen".to_owned()),
+                // record so a fresh unblinding can proceed (0274_research_screening_conflict_reopen.sql).
+                (274, "research screening conflict reopen".to_owned()),
                 // R16 audit fix: runtime DELETE is revoked on the research parent rows and the
                 // immutable version rows refuse DELETE so no cascade removes history
-                // (0274_research_immutable_parent_delete.sql).
-                (274, "research immutable parent delete".to_owned()),
+                // (0275_research_immutable_parent_delete.sql).
+                (275, "research immutable parent delete".to_owned()),
                 // R19-A audit fix: the research lifecycle and settlement state machines are
                 // enforced at the database (protocol/profile lifecycle triggers, frozen
                 // settlement stamps) and the import record carries the `rights_denied`
-                // quarantine reason (0275_research_r19_guards.sql).
-                (275, "research r19 guards".to_owned()),
+                // quarantine reason (0276_research_r19_guards.sql).
+                (276, "research r19 guards".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

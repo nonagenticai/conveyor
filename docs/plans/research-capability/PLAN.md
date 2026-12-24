@@ -1083,11 +1083,11 @@ Feature: Research kernel enforces its declared contracts
   gate effect in `apply_research_gate_effect_tx` return `Invalid`/`422 invalid_value` instead
   of defaulting open.
 - **R19-A2 storage-rights enforcement** (`@verify=R19.1`, `crates/actions/src/research.rs`,
-  `research_compat.rs`, migration 0275): `research.source_resolve` and
+  `research_compat.rs`, migration 0276): `research.source_resolve` and
   `research.source_capture` refuse `store: false` rights with `409 rights_denied`;
   `research.import_create` quarantines such a record with the new closed-set reason
   `rights_denied`.
-- **R19-A3 lifecycle and settlement guards** (`@verify=R19.2`, migration 0275):
+- **R19-A3 lifecycle and settlement guards** (`@verify=R19.2`, migration 0276):
   `research_protocol_version` accepts only `draft -> locked` (with a real approved
   `research.protocol.lock` approval) and `locked/superseded -> superseded` with lock stamps
   frozen; `research_profile_version` accepts only `draft -> active` with activation stamps and
@@ -1118,13 +1118,13 @@ updates in `crates/store/tests/{research_output,research_profiles,research_scree
   proposal; `source_capture` uses `research.web_capture` or an existing hash-pinned document
   (no direct strata_ingest/docling invoke); `dedupe_cluster` records caller-supplied candidate
   clusters; §4.6 names the manifest fields actually recorded and lists what is not; vocabularies
-  include `uncertain`/`rejected`/`unavailable`; engine names, migration numbers (0271/0272),
+  include `uncertain`/`rejected`/`unavailable`; engine names, migration numbers (0272/0273),
   R1–R18, activation templates and process-file list corrected.
 - **R19-B2 seeded read grant** (`@verify=R19.1`, `seed/organisation.json`,
   `seed/processes/types/research_publication.yaml`): the four seeded role grant lists and the
   publication process gain `research.output_export_list` (`max_side_effect: read`).
 - **R19-B3 generated catalogue** (`@verify=R19.2`): `data-entities.json` regenerated for the
-  widened quarantine-reason CHECK (migration 0275).
+  widened quarantine-reason CHECK (migration 0276).
 
 ### Source-delta register (AHTAPol / archived repos — unincorporated ideas, not in this lane)
 
@@ -1159,7 +1159,7 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 ### R19 file-ownership map
 
 - Store + migration: `crates/store/src/{research_profile,research_output,research_screening,research_compat,migrate}.rs`,
-  `migrations/0275_research_r19_guards.sql`, store tests `research_r19.rs` + fixture updates.
+  `migrations/0276_research_r19_guards.sql`, store tests `research_r19.rs` + fixture updates.
 - Actions: `crates/actions/src/research.rs`, `crates/actions/tests/research_r19.rs`.
 - Docs: `docs/plans/research-capability/{README,PLAN,SCIENTIFIC-COMPAT}.md`.
 - Seed: `seed/organisation.json`, `seed/processes/types/research_publication.yaml`.
