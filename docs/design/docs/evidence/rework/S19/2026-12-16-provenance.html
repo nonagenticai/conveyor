@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S19 — output and closure provenance (measured 2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S19/2026-12-16-provenance.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s19--output-and-closure-provenance-measured-2026-12-16">S19 — output and closure provenance (measured 2026-12-16)</h1>
+<p>Unit #2884, P2. (P1 measured the manifest red on <code>S19-review</code> independently — see <code>2026-12-16-status-reopen.md</code>.) Measured against the installed design-pack data snapshot <code>refs/heads/design-pack-data</code> (<code>e399b0e908221b11c44ce4db6040e431d34720c8</code>, <code>outputs.js</code> <code>generated_at</code> 2026-12-16T14:38:59Z).</p>
+<h2 id="measured-state--35-s19-outputs">Measured state — 35 S19 outputs</h2>
+<ul>
+<li><code>gate</code>: 35 of 35 outputs carry a recorded gate id (<code>provenance.gate</code>).</li>
+<li><code>commit</code>: 0 of 35 outputs carry a recorded commit — <code>provenance.commit</code> is <code>null</code> for every S19 output, and all 35 rendered pages carry <code>data-provenance-commit="unrecorded"</code> / <code>Rendered from unrecorded</code>.</li>
+<li><code>owner</code>: 35 of 35 carry <code>georgiedekker</code>; no test account.</li>
+<li><code>retrospective</code>: 10 of 35 outputs are retrospective bulk authoring (<code>retrospective</code> in the title, the tranche-8 rework).</li>
+<li><code>placeholder</code> / thin body: 0 of 35 (0 thin; 2 rendered-SVG figure pages excluded from the thin-body rule by construction). The lowercase noun "placeholder" appears once in <code>project-registers</code> prose (a risk "hidden behind a placeholder"), which is narrative, not a placeholder marker; no page carries a TODO/TBD/FIXME/PLACEHOLDER marker.</li>
+<li><code>Gate unrecorded</code>: 0 of 35 pages render the literal string; the page provenance block renders the gate id and <code>Rendered from unrecorded</code>.</li>
+</ul>
+<p><code>node docs/design/scripts/check-outputs.cjs</code> exits 0: 2167 page(s) and the index agree, and its <code>--self-test</code> passes. The shared <code>check-outputs.cjs</code> on this branch does not yet require recorded gate + commit provenance and the live outputs carry no commit; that mechanism is delivered by the shared design-pack provenance unit (#2918, branch <code>origin/issue/2918-output-provenance</code>) and is outside this unit's file-disjoint scope (shared pack files, <code>docs/design/data/*</code>, and outputs are not edited here).</p>
+<h2 id="honest-p2-verdict">Honest P2 verdict</h2>
+<p><strong>FAIL (gap recorded, not passed):</strong> every S19 output lacks a recorded commit provenance (35/35) and 10/35 are retrospective bulk-authored outputs. P2 passes only when every output carries a recorded gate and commit and no closure evidence relies on retrospective bulk authoring. The live project row is reopened to <code>active</code> with this gap recorded (see <code>2026-12-16-status-reopen.md</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S19/2026-12-16-provenance.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

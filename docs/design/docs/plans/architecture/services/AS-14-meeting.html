@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-14 — Meeting · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-14-meeting.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-14--meeting">AS-14 — Meeting</h1>
+<p>Layer: application · Capability: <strong>C-05</strong> Decision forums · Business service: <strong>BS-05</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>meetings.schedule</code>, <code>_open</code>, <code>_invite</code>, <code>_respond</code></td>
+<td>convene a meeting and collect attendance</td>
+</tr>
+<tr>
+<td><code>meetings.agenda_add</code>, <code>_position</code>, <code>_defer</code>, <code>_close_item</code></td>
+<td>agenda items and their outcome</td>
+</tr>
+<tr>
+<td><code>meetings.close</code>, <code>_minutes_publish</code>, <code>_get</code>, <code>_list</code>, <code>_type_get</code>, <code>_type_list</code></td>
+<td>closure, minutes and the type policy</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>meeting chair</strong>, I want <strong>one typed meeting whose agenda items resolve into recorded decisions under a stated quorum and decision rule</strong>, so that <strong>a decision names the forum that produced it, without a second decision store</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Meeting
+  # source: capability-model.md §5 (AS-14); action family meetings.*
+
+  @verify=svc-14.1
+  Scenario: a qualifying item is decided by the meeting&#39;s rule
+    Given an open meeting of a type with a quorum and a decision rule
+    And the qualifying seats have responded
+    When meetings.close_item is invoked for an agenda item
+    Then one decision row is written per qualifying seat
+    And the item outcome is derived by the type&#39;s rule
+
+  @verify=svc-14.2
+  Scenario: an item missing a required department is deferred
+    Given a meeting type that requires a department that is absent
+    When meetings.close_item is invoked
+    Then the item is deferred as inquorate
+    And no decision row is written
+
+  @verify=svc-14.3
+  Scenario: a meeting cannot lower a linked approval&#39;s control
+    Given an agenda item linked to an approval with dual control and evidence
+    When meetings.close_item is invoked to waive that evidence
+    Then the call is refused
+    And the approval&#39;s policy is unchanged
+
+  @verify=svc-14.4
+  Scenario: an asynchronous seat decision is recorded as the meeting&#39;s
+    Given an invited seat acting over MCP instead of the web room
+    When that seat responds to the item
+    Then the decision row records via=&#39;meeting&#39;
+    And the item&#39;s arithmetic is recomputed</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-14.1</code></td>
+<td><code>cargo test -p conveyor-api --test meetings_decision</code></td>
+</tr>
+<tr>
+<td><code>svc-14.2</code></td>
+<td><code>cargo test -p conveyor-api --test meetings_attendance</code></td>
+</tr>
+<tr>
+<td><code>svc-14.3</code></td>
+<td><code>cargo test -p conveyor-api --test meetings_policy</code></td>
+</tr>
+<tr>
+<td><code>svc-14.4</code></td>
+<td><code>cargo test -p conveyor-api --test meetings_human_seat</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>meeting rows and the <code>via='meeting'</code> decision path are its own; it reuses the approval primitive without changing it</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (one decision per qualifying seat) is fixed; the type authoring route is T19F</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-05; today's approvals have no record of the forum that produced them</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td><code>meetings.*</code> is in <code>actions.json</code>; six meeting test files exist in <code>crates/api/tests</code></td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-14.1</code></td>
+<td>one decision row per qualifying seat</td>
+<td><code>cargo test -p conveyor-api --test meetings_decision</code></td>
+</tr>
+<tr>
+<td><code>svc-14.2</code></td>
+<td>inquorate deferral, no decision row</td>
+<td><code>cargo test -p conveyor-api --test meetings_attendance</code></td>
+</tr>
+<tr>
+<td><code>svc-14.3</code></td>
+<td>refusal, approval policy unchanged</td>
+<td><code>cargo test -p conveyor-api --test meetings_policy</code></td>
+</tr>
+<tr>
+<td><code>svc-14.4</code></td>
+<td><code>via='meeting'</code> and recomputed arithmetic</td>
+<td><code>cargo test -p conveyor-api --test meetings_human_seat</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-1</strong> (no second decision store) and <strong>INV-SVC-7</strong>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-14-meeting.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

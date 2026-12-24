@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche 10 — the exit and the review that authorises tranche 11 (#1043) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-10.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-10--the-exit-and-the-review-that-authorises-tranche-11-1043">Tranche 10 — the exit and the review that authorises tranche 11 (#1043)</h1>
+<p>Recorded live on 2026-11-30. Lane <code>issue/1043-tranche-10-review</code>; the review acts ran through the deployed pod (<code>CONVEYOR_GIT_SHA d23efc0e8</code>).</p>
+<h2 id="the-record-after-the-run">The record, after the run</h2>
+<table>
+<thead>
+<tr>
+<th>Tranche</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td><strong>closed</strong></td>
+<td><code>review_at 2026-11-30T08:10:48Z</code>; review <code>01a22b81-b988-7e56-9e59-663baf15b359</code> (<code>continue</code>)</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>authorised</strong></td>
+<td><code>authorisation_review_id 01a22b81-b988-7e56-9e59-663baf15b359</code></td>
+</tr>
+</tbody>
+</table>
+<p>The review gate: approval <code>01a22b81-b342-73c7-a722-20a00910ac83</code> (<code>tranches.review</code>, approve, requester <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code> ≠ approver <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), decided as a <strong>rule</strong> under the standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>. The published review document is <code>01a22b81-bf67-71c3-a762-fc93a79fe226</code> (<code>tranche-review</code>, project P0 <code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>, unit <code>tranche-10</code>), published <code>2026-11-30T08:10:54Z</code>, with the four headings (Evidence, Benefit status, Risk and issue register, Decision). The Decision line cites the review id, not the tranche row.</p>
+<h2 id="the-tranche-10-exit-this-review-consumed">The tranche-10 exit this review consumed</h2>
+<p>Snapshot <code>3323818ee583ba5f4e5efcf28aeb9e64a75e6180</code> — the factory's post-write head, re-read read-only for this review (migration 116, manifest sha256 <code>effe73bc52f4663a453cc57a0c764992535fe0a4f67147b2e9c4f27d679c0414</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Receipt</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S12</td>
+<td>green</td>
+<td>18</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>green</td>
+<td>18</td>
+</tr>
+</tbody>
+</table>
+<p><code>python3 scripts/check-tranche-exit.py --tranche 10 --snapshot &lt;post&gt;/data</code> exits 0: <em>every member is green and fresh</em>. The derived register over the same snapshot, built from the v1 ledger at <code>3323818ee</code>, returns <strong>zero</strong> open member packages at any severity (36 packages total; the three T5 findings <code>v1-p93-1</code>, <code>v1-w1b-3</code> and <code>v1-p119-1</code> carry their <code>resolved_by</code> entries at that head).</p>
+<h2 id="the-readiness-the-exit-rests-on">The readiness the exit rests on</h2>
+<p>Live since #964's promotion: four cadences at <code>tranche-10</code> (<code>01a22b54-b5d7…</code>, <code>01a22b54-c248…</code>, <code>01a22b54-cec0…</code>, <code>01a22b54-db0f…</code>), both PI documents published P0/unit <code>tranche-10</code> (<code>01a22b54-e6b5…</code>, <code>01a22b54-f493…</code>), the plan approval <code>01a22b55-1dc9…</code>, and the retro lesson <code>01a22b55-4114…</code>. The refinement's WSJF inputs are S12 <code>{8,7,6,8}</code> and T5 <code>{9,6,9,13}</code>.</p>
+<h2 id="notes">Notes</h2>
+<ul>
+<li>The factory's first T5 pass was <code>RECEIPT_RED</code> on the three long-standing code packages; the resolutions are recorded in <code>docs/evidence/v1-conformance-findings.json</code> at <code>3323818ee</code> and the receipts were re-rendered green at that sha. The review consumed that final head.</li>
+<li>The zero-open measure must be derived from the ledger at the exit head: measuring the same snapshot from an older checkout still shows those three rows open. That is a measurement artefact, not a record difference.</li>
+<li>The factory ran live under #964 before its PR (#1074) merged; the live act, not the PR merge, is what this review consumes — the same order as tranches 4–9.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/tranche-10.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

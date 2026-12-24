@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The U1–U16 rework review and schedule · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/12-unit-rework-and-schedule.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-u1u16-rework-review-and-schedule">The U1–U16 rework review and schedule</h1>
+<p>Status: Complete · Date: 2026-12-02 · Baseline: <code>main@f072d0ecf</code> plus D78 and the inventory at <code>issue/1246@85ea5aa00</code> (PR #1248) · Owner direction: 2026-12-02 · Unit: #1251 · Record: <code>docs/plans/GEMBA-WALK.md</code> §9 · Inventory: <code>11-backend-feature-inventory.md</code> §7</p>
+<p>The inventory proposes U1–U16 and says a review step schedules them. This is that review. It maps each unit to the work already delivered or in flight, names the rework D78 forces on built code, and orders the units in tranches. It builds nothing: every unit below keeps its own issue and PR.</p>
+<h2 id="1-method-and-baseline">1. Method and baseline</h2>
+<ul>
+<li><strong>Sources.</strong> The inventory's U1–U16 (<code>11-backend-feature-inventory.md</code> §7), D78 (<code>docs/SPEC_V2.md</code>), the T20 plan's U1–U7, the registry (<code>docs/design/data/actions.json</code>, 658 names), the migrations (tail <code>0121</code>), the seeds, and GitHub (issues and PRs in every state; branch heads from <code>git ls-remote</code>).</li>
+<li><strong>States.</strong> <code>delivered</code> — the actions and screens exist and the owning issue closed; <code>in-flight</code> — a claimed issue or a pushed branch carries the work; <code>partial</code> — a surface exists but the unit's requirement is not met; <code>absent</code> — nothing exists.</li>
+<li><strong>Baseline.</strong> Code <code>main@f072d0ecf7becccaef02c258a2a5c3fffdba08bf</code>; the D78 and inventory content at <code>issue/1246@85ea5aa005889a9e8cec4fc0859383074073d3e3</code> (PR #1248, which lands before this unit). Measured 2026-12-02.</li>
+</ul>
+<h2 id="2-the-review">2. The review</h2>
+<table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>Required surface</th>
+<th>Existing work</th>
+<th>Verdict</th>
+<th>Rework</th>
+<th>Remaining</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U1</td>
+<td>A document or artefact family for the Business Model Canvas, Operating Model and Go-To-Market; reads, writes and both clients</td>
+<td>No registry action: a strategy/BMC/market/canvas match is 0 of 658; the 79-category output standard has no BMC, OM or GTM category and refuses unknown categories; no slice plan or issue owns it (the owner's strategy plans are separate)</td>
+<td>absent</td>
+<td>None built; the output standard must gain the three categories, or a new artefact kind, before a room can render them</td>
+<td>The whole unit; the three Strategic 2 rooms stay gated until the owner's strategy plans land</td>
+</tr>
+<tr>
+<td>U2</td>
+<td>A presence store, read and stream; who-is-working; stop; the pause-inject-resume <code>runs.nudge</code>; agent-to-agent messaging; the HUD in both clients</td>
+<td>No presence action (0 of 658); <code>runs.*</code> (create/start/finish/cancel/get/list) makes <code>runs.cancel</code> the stop; no nudge action and no executor step-boundary hook; agent-to-agent messaging is the unbuilt #1169 collaboration layer; the walk's P7 B5 is gated</td>
+<td>absent</td>
+<td>None built; the nudge needs an executor change at the step or tool boundary and presence needs a store, a read and a topic</td>
+<td>Design first, then the store/read/stream, <code>runs.nudge</code>, the executor hook, agent-to-agent messaging and both HUDs</td>
+</tr>
+<tr>
+<td>U3</td>
+<td>Host and OS metrics (CPU, memory, disk), deployed-dependency health (Postgres, MinIO, Keycloak, registry, inference and external endpoints), a whole-stack read and two-tier access</td>
+<td>The ops reads (<code>ops.pods</code>, <code>ops.deployments</code>, <code>ops.events</code>, <code>ops.logs</code>, <code>ops.flux_status</code>, <code>ops.ci_status</code>) and the host reads (<code>ops.host_status</code>, <code>ops.host_logs</code>, <code>ops.host_restart_unit</code>) exist with four gated writes; T7 (#170–#172, #434) built the cluster and host tabs</td>
+<td>partial</td>
+<td>None of the reads conflicts; no CPU, memory, disk or OS metric read exists and no dependency-health read exists</td>
+<td>The metric family, the dependency-health read, the whole-stack read, the two-tier access and both clients</td>
+</tr>
+<tr>
+<td>U4</td>
+<td>A human holder update (exists), agent executor re-binding, the HR research-to-define-to-hire flow and both clients</td>
+<td><code>positions.update</code> carries <code>holder_user_id</code> (<code>crates/actions/src/positions.rs:153</code>) but <code>PositionUpdateIn</code> has no <code>binding_id</code>, so the executor binding is create-only; <code>job_catalogue.create/update/retire</code>, <code>job_releases.publish</code>, <code>job_bindings.create/retire</code> and <code>positions.create</code> exist; T20 U1–U3 are closed (#1130/#1136/#1141); no hire screen</td>
+<td>partial</td>
+<td><code>positions.update</code> must accept the agent executor binding; the hire flow composes the existing catalogue and position actions</td>
+<td>The re-binding field, the research/define/hire flow and both clients</td>
+</tr>
+<tr>
+<td>U5</td>
+<td>Lease, live-run and deployed-revision detail plus a build-identity read</td>
+<td><code>runs.*</code>, <code>workers.list</code> (queue counts and hosts), <code>jobs.list</code>, <code>audit.list</code>, <code>licences.get</code>, <code>tenants.get</code>, <code>billing.summary</code>, <code>schedules.*</code>, <code>events.list</code> and <code>metrics.*</code> exist; <code>/health</code> and <code>/metrics</code>; the build sha is only in the design snapshot; <code>/settings/admin</code> reads <code>workers.list</code></td>
+<td>partial</td>
+<td>None conflicts; the lease, live-run and deployed-revision read and the build-identity action are absent</td>
+<td>The new read and action, the Basement −1 room and the admin screen</td>
+</tr>
+<tr>
+<td>U6</td>
+<td>No backend; the frozen census and <code>positions.chart</code>; the walk P7 B1–B2</td>
+<td>The walk client, <code>apps/walk/src/world/*</code> (canvas-2D and the <code>crates/walk-world</code> ECS), the 56-route registry and the P6 gate exist; the nine-floor building graph, stairs, lifts and per-floor load/unload are not built; no P7 issue exists</td>
+<td>partial</td>
+<td>The world is a single-floor canvas; the nine-floor graph (floors, rooms, stairs, lifts and the Kata tower) is new</td>
+<td>P7 B1 (the nine-floor world) and B2 (roles and figures); the renderer target is ADR 0026's</td>
+</tr>
+<tr>
+<td>U7</td>
+<td>No backend; the walk subscribes to the andon events and shows the cord on every floor</td>
+<td><code>andon.engage</code> and <code>andon.release</code> and the tenant-topic <code>andon.engaged</code>/<code>andon.released</code> events exist; <code>apps/walk/src</code> has no andon subscription or cord; the state read is U15</td>
+<td>partial</td>
+<td>None; P7 B3 is new client work</td>
+<td>The subscription and the cord; hydration waits on U15</td>
+</tr>
+<tr>
+<td>U8</td>
+<td>A portfolio row, <code>portfolio_id</code> on programme and project, solo projects, actions, read models and both clients; supersedes D49</td>
+<td><code>portfolio.in_flight</code> is a computed read with no portfolio row (<code>crates/actions/src/spine/mod.rs:2570</code>); <code>programme</code> has no portfolio column; <code>project.programme_id</code> is nullable; the position <code>scope_kind</code> enum has no portfolio (<code>migrations/0119_organisation_position.sql:40</code>); <code>/portfolio</code> is a roll-up; D78 decides the model and lands with #1248</td>
+<td>partial</td>
+<td>The in-flight read becomes a read over first-class portfolios; add the portfolio table, the <code>portfolio_id</code> columns and the portfolio position scope; the programme and project reads follow</td>
+<td>Design first, then the migration, the actions, the read models and both clients</td>
+</tr>
+<tr>
+<td>U9</td>
+<td>A tenant incident queue, a runbook marker and an on-call read</td>
+<td>The five <code>ops.incident*</code> writes exist; incidents are cards; <code>cards.list</code> requires a <code>board_id</code>, so there is no tenant list; runbooks are published procedures with no marker; on-call and security reads are 0 of 658; <code>/operations</code> names the gap (<code>apps/web/src/screens/operations.rs:8-10</code>)</td>
+<td>partial</td>
+<td>None conflicts; the three reads are absent</td>
+<td>The tenant incident list, the runbook marker, the on-call read and both clients</td>
+</tr>
+<tr>
+<td>U10</td>
+<td>A coach queue read, lesson reads and the kata SSE topic</td>
+<td>Four <code>coach.*</code> writes, three <code>lessons.*</code> (promote/propose/review) and fourteen <code>kata.*</code> actions exist; no coach get or list, no lesson list or get and no kata topic; <code>/improve</code> renders the writes it has</td>
+<td>partial</td>
+<td>None conflicts; the reads and the topic are absent</td>
+<td>The coach queue, the lesson reads, the topic and both clients</td>
+</tr>
+<tr>
+<td>U11</td>
+<td>Kata application, cluster and host target surfaces and instruments over the ops writes</td>
+<td>Fourteen <code>kata.*</code> actions exist; <code>Surface</code> is procedure, prompt, knowledge, tool, job_config and code (<code>crates/domain/src/kata.rs:24-31</code>); the ops writes (<code>ops.restart</code>, <code>ops.scale</code>, <code>ops.rollback</code>, <code>ops.flag_flip</code>, <code>ops.host_restart_unit</code>) exist but are not kata-addressable; no infrastructure instrument</td>
+<td>partial</td>
+<td>Extend <code>Surface</code> and the kata target and instrument model; wire the existing ops writes</td>
+<td>The three target surfaces, the instruments, the adoption gate and both clients</td>
+</tr>
+<tr>
+<td>U12</td>
+<td>The chart, RACI and authority screens and the walk rooms (T20 U5)</td>
+<td>#1182 is blocked by #1169 (collaboration) and #1194 (one human, every seat); #1194 is blocked by #1169 and #1175, whose PR #1176 merged; <code>positions.chart</code>, <code>raci.matrix</code> and <code>authority.list</code> exist; T20 U1–U3 are closed (#1130/#1136/#1141); <code>/organisation</code> is a list with no chart or RACI screen</td>
+<td>in-flight</td>
+<td>None; #1182's plan is written; #1194's #1175 blocker is stale, but #1169 is real</td>
+<td>#1194 and #1182 after #1169; then #1183 closes T20</td>
+</tr>
+<tr>
+<td>U13</td>
+<td>A documents and artefact browser (the backend exists)</td>
+<td><code>documents.*</code> (16 actions), <code>artifacts.list</code> and <code>architecture.artifacts_*</code> exist; <code>apps/web/src/app.rs</code> has no <code>/documents</code> route; the artefact tab lives inside ADM</td>
+<td>partial</td>
+<td>None</td>
+<td>The route and screen, the walk destination and its spec</td>
+</tr>
+<tr>
+<td>U14</td>
+<td>Collaboration requests, message threads, seat addressing and the three queues, plus multi-agent task assignment on work packages; meetings are present</td>
+<td>#1169 is claimed; branch <code>issue/1169-collaboration-layer</code> is ahead 6 / behind 6 with no PR; it adds migration <code>0122</code> and ten actions (668) in five parts; <code>meetings.*</code> (14) and <code>messages.send</code> are live; <code>cards.assign</code> binds one <code>job_binding</code> and one live root run</td>
+<td>in-flight</td>
+<td>#1169 must be rebased on main and its registry and census mirrors re-run; its five parts cover the collaboration layer but not the multi-agent assignment on work packages, which is this unit's remainder</td>
+<td>Finish #1169 (P1–P5); then the multi-agent assignment on work packages and the agent-to-agent loop bound; both clients</td>
+</tr>
+<tr>
+<td>U15</td>
+<td><code>scope_kind</code> and <code>scope_id</code> on the andon state, tenant-configurable, and a state/history read so a fresh client hydrates</td>
+<td><code>andon_state</code> is a tenant singleton (<code>migrations/0002_domain.sql:362</code>); <code>andon.engage</code> and <code>andon.release</code> and the tenant-topic events exist; enforcement covers <code>runs.create</code>, <code>workflow_runs.start</code>, <code>process_runs.start</code>, <code>cards.assign</code> and worker claims; no state or history read; <code>/operations</code> has the andon tab</td>
+<td>partial</td>
+<td>The singleton becomes a scoped model; the actions and events carry the scope; the enforcement applies per scope</td>
+<td>Design first, then the migration, the actions, the state/history read and both clients</td>
+</tr>
+<tr>
+<td>U16</td>
+<td>The nine staff departments, the C-level, staff, change, Kanban and Kata seats and the fixed role set as seed data</td>
+<td><code>seed/organisation.json</code> carries five software departments (delivery, verification, operations, project office, improvement) and engineering jobs; <code>departments.create</code>, <code>job_catalogue.create</code> and <code>positions.create</code> can create the model; the chart is #1182</td>
+<td>partial</td>
+<td>The seed's five departments are not the vision's nine; the fixed role set and the template/import are absent</td>
+<td>The template data, the import and both clients</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-the-rework-register">3. The rework register</h2>
+<p>Every row below is built code or data that the owner's 2026-12-02 direction changes. A unit that touches the row must carry the rework; none is done here.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Built surface</th>
+<th>Conflict</th>
+<th>Rework</th>
+<th>Unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td><code>portfolio.in_flight</code> (<code>crates/actions/src/spine/mod.rs:2570</code>)</td>
+<td>It computes the in-flight set from every project and programme; D78 makes the portfolio a first-class row and the in-flight set a read over its members</td>
+<td>Add the <code>portfolio</code> table and <code>portfolio_id</code>; rewrite the read; backfill a default portfolio</td>
+<td>U8</td>
+</tr>
+<tr>
+<td>R2</td>
+<td><code>andon_state</code> (<code>migrations/0002_domain.sql:362</code>)</td>
+<td>Its primary key is <code>tenant_id</code>: one cord per tenant, with no scope and no history</td>
+<td>Add <code>scope_kind</code> and <code>scope_id</code>, the tenant-configurable scope set, the state/history read and the events' scope</td>
+<td>U15</td>
+</tr>
+<tr>
+<td>R3</td>
+<td>Position <code>scope_kind</code> (<code>migrations/0119_organisation_position.sql:40</code>, <code>docs/plans/T20-org-charts-and-chain-of-command.md:73</code>)</td>
+<td>The enum is tenant, department, programme, project, work_package and capability; a portfolio is not a seat scope</td>
+<td>Add the portfolio scope and its columns and constraints</td>
+<td>U8, U12</td>
+</tr>
+<tr>
+<td>R4</td>
+<td>Kata <code>Surface</code> (<code>crates/domain/src/kata.rs:24-31</code>)</td>
+<td>Six surfaces: procedure, prompt, knowledge, tool, job_config and code; D78 extends them to the application, cluster and host</td>
+<td>Extend the enum, the target model, the instruments and the adoption gate</td>
+<td>U11</td>
+</tr>
+<tr>
+<td>R5</td>
+<td><code>seed/organisation.json</code></td>
+<td>Five software departments and engineering jobs; the vision is nine staff departments and a fixed role set</td>
+<td>Author the nine-department template and the fixed roles; import it</td>
+<td>U16</td>
+</tr>
+<tr>
+<td>R6</td>
+<td>Branch <code>issue/1169-collaboration-layer</code></td>
+<td>Ahead 6 / behind 6, no PR; ten actions (668) and migration <code>0122</code> reserved; the branch predates D78 and #1248</td>
+<td>Rebase on main, re-run the registry invariants and the census freeze, finish P1–P5</td>
+<td>U14</td>
+</tr>
+<tr>
+<td>R7</td>
+<td>T20 blockers #1182 and #1194</td>
+<td>#1194 names #1169 and #1175; #1175's PR #1176 merged, so only #1169 remains; #1182 names #1169 and #1194</td>
+<td>Re-measure the blocks after #1169; #1194 is claimable, then #1182; #1183 closes T20</td>
+<td>U12</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-the-schedule">4. The schedule</h2>
+<table>
+<thead>
+<tr>
+<th>Tranche</th>
+<th>Units</th>
+<th>Design-first</th>
+<th>Gate</th>
+<th>Unblocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td>U14, U8, U15, U2</td>
+<td>yes — U8, U15, U2</td>
+<td>The unit's PR is green with its spec; a registry-changing unit re-freezes the census in its own PR</td>
+<td>The portfolio model behind the portfolio offices; the andon state for U7; the presence HUD; #1194 and #1182 (U12) after U14</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>U3, U9, U10, U5</td>
+<td>no</td>
+<td>The read exists and both clients render it; the refusal path is shown verbatim</td>
+<td>The operations and basement rooms (U11) and the incident desk</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>U12, U13, U4, U11, U16</td>
+<td>no</td>
+<td>The screens and destinations are green; the chart feeds U16's seats</td>
+<td>The org chart and RACI; the documents browser; the hire flow; the kata full stack; the organisation template</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>U6, U7</td>
+<td>no</td>
+<td>The walk P7 B1–B3 lands behind its own spec; U7 waits on U15's state read</td>
+<td>The nine-floor world and the cord on every floor</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>U1</td>
+<td>yes — the owner's strategy plans</td>
+<td>The owner's strategy plans land the artefact family</td>
+<td>The three Strategic 2 rooms</td>
+</tr>
+</tbody>
+</table>
+<p>The order is the evidence's: T1 finishes the one in-flight unit and takes the three model decisions that everything else reads (portfolio, andon scope, presence); T2 adds the independent operations reads; T3 extends the clients and the model; T4 is the walk's own building; U1 waits for surface that does not exist in the repository.</p>
+<h2 id="5-the-issue-map">5. The issue map</h2>
+<table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>Issue</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U1</td>
+<td>— (the owner's separate strategy plans)</td>
+<td>external</td>
+</tr>
+<tr>
+<td>U2</td>
+<td>#1259</td>
+<td>created by this unit</td>
+</tr>
+<tr>
+<td>U3</td>
+<td>to create at T2</td>
+<td>—</td>
+</tr>
+<tr>
+<td>U4</td>
+<td>to create at T3</td>
+<td>—</td>
+</tr>
+<tr>
+<td>U5</td>
+<td>to create at T2</td>
+<td>—</td>
+</tr>
+<tr>
+<td>U6</td>
+<td>to create at T4</td>
+<td>—</td>
+</tr>
+<tr>
+<td>U7</td>
+<td>to create at T4</td>
+<td>—</td>
+</tr>
+<tr>
+<td>U8</td>
+<td>#1257</td>
+<td>created by this unit</td>
+</tr>
+<tr>
+<td>U9</td>
+<td>to create at T2</td>
+<td>—</td>
+</tr>
+<tr>
+<td>U10</td>
+<td>to create at T2</td>
+<td>—</td>
+</tr>
+<tr>
+<td>U11</td>
+<td>to create at T3</td>
+<td>—</td>
+</tr>
+<tr>
+<td>U12</td>
+<td>#1182 (blocked by #1169 and #1194)</td>
+<td>existing</td>
+</tr>
+<tr>
+<td>U13</td>
+<td>to create at T3</td>
+<td>—</td>
+</tr>
+<tr>
+<td>U14</td>
+<td>#1169</td>
+<td>existing, claimed</td>
+</tr>
+<tr>
+<td>U15</td>
+<td>#1258</td>
+<td>created by this unit</td>
+</tr>
+<tr>
+<td>U16</td>
+<td>to create at T3</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>The three new T1 issues are created by #1251 and cite this document. U12's #1182 and U14's #1169 already exist; the review does not duplicate or adopt them.</p>
+<h2 id="6-links">6. Links</h2>
+<ul>
+<li>The inventory: <code>11-backend-feature-inventory.md</code> §7 (U1–U16), §9 (the owner's decisions).</li>
+<li>The decision: <code>docs/SPEC_V2.md</code> D78 (the owner's 2026-12-02 mechanics; D49 superseded in part).</li>
+<li>The plan: <code>docs/plans/GEMBA-WALK.md</code> §9 (the building matrix) and §7 P7.</li>
+<li>The in-flight chain: <code>docs/plans/T20-org-charts-and-chain-of-command.md</code> §8 U4–U7.</li>
+<li>The registry: <code>docs/design/data/actions.json</code>; the migrations tail <code>0121</code>.</li>
+<li>The walk: <code>docs/design/GEMBA-WALK-SPEC.md</code> §4.1; <code>docs/design/GEMBA-WALK-ECS.md</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/GEMBA-WALK/12-unit-rework-and-schedule.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CI cost — nextest test-step timings and the #20 completion record · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/2026-11-11-ci-cost-nextest.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="ci-cost--nextest-test-step-timings-and-the-20-completion-record">CI cost — nextest test-step timings and the #20 completion record</h1>
+<p>Durable completion evidence for the closed CI-cost issue <strong>#20</strong> ("CI cost: caller switches to nextest over a shared per-job Postgres"), recorded by closure follow-up <strong>#3362</strong>. Every value below is quoted from the closed #20 issue record (<code>nonagenticai/conveyor</code> issue #20 body and comments annotated <code>re-created from the private repo</code>); nothing is inferred from the replacement caller.</p>
+<h2 id="first-measured-run--timeout-values-unchanged">First measured run — timeout values (unchanged)</h2>
+<p>The first measured run kept the caller's timeouts unchanged. The values are recovered from the #20 issue record, Definition of done:</p>
+<blockquote>
+<ul class="task-list">
+<li><label><input type="checkbox" />Timeouts unchanged for the first measured run (<code>test_timeout_minutes: 55</code>, <code>checks_timeout_minutes: 70</code>); tightened only from the measurement.</label></li>
+</ul>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+<th>Recovered from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_timeout_minutes</code></td>
+<td>55</td>
+<td>#20 issue body, Definition of done line 70</td>
+</tr>
+<tr>
+<td><code>checks_timeout_minutes</code></td>
+<td>70</td>
+<td>#20 issue body, Definition of done line 70</td>
+</tr>
+</tbody>
+</table>
+<p>The legacy <code>.github/workflows/ci.yml</code> does not exist in this repository at the issue baseline <code>main@fcc615abf6591f9a8b242b48d4b94cf2a16abc4d</code> (<code>git cat-file -e</code> fails); it existed only in the wiped private repository (referenced in #20 as blob <code>72bf2117cc</code>). The replacement public caller is <code>.github/workflows/ci-public.yml</code>. Because the 55/70 values are recovered from the closed #20 issue record, no owner-recorded amendment is needed for this record.</p>
+<h2 id="measured-test-step-timings-beforeafter">Measured test-step timings (before/after)</h2>
+<table>
+<thead>
+<tr>
+<th>Measurement</th>
+<th>Run</th>
+<th>Head / merge</th>
+<th>Result</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline, docs-only</td>
+<td><code>42976528048</code></td>
+<td>—</td>
+<td>job 31m5s; test step <strong>25.4 min</strong></td>
+<td>#20 Baseline and comments</td>
+</tr>
+<tr>
+<td>Post-change, green</td>
+<td><code>42998918171</code></td>
+<td><code>babc0af</code>; PR #34 merged as <code>e976cedd</code></td>
+<td>test step <strong>22m27s</strong> (nextest execution 14m51s + compilation) against the 25.4-min baseline; nextest <code>Summary [890.507s] 1229 tests run: 1229 passed (1 slow), 5 skipped</code>; doctests for <code>conveyor_server</code>, <code>conveyor_store</code>, <code>conveyor_web</code>, <code>conveyor_workflow</code>; <code>TEST_DATABASE_URL</code> from the archetype, no harness Postgres container</td>
+<td>#20 completion comment (<code>&lt;!-- completion --&gt;</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Additional recovered run records from #20 (not the acceptance pair):</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Head</th>
+<th>Recorded result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>42989609916</code></td>
+<td><code>0213f8d</code></td>
+<td>test step 10m37s, aborted at 1047/1229 by shm failures; job total 19m26s</td>
+</tr>
+<tr>
+<td><code>42995623647</code></td>
+<td><code>a377cf0</code></td>
+<td>1049/1229 passed, 2 failed with <code>53100 could not resize shared memory segment … No space left on device</code></td>
+</tr>
+<tr>
+<td><code>42985077337</code></td>
+<td><code>a67f9be</code></td>
+<td>red: <code>XX000 tuple concurrently updated</code> at <code>a_bound_run_may_lower_a_cap</code></td>
+</tr>
+<tr>
+<td><code>42986905237</code></td>
+<td><code>dbe2ee8</code></td>
+<td>red: same <code>XX000</code> failure at <code>an_agent_node_runs_the_capped_loop_and_traces_every_call</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="provenance">Provenance</h2>
+<ul>
+<li>Source issue #20 (<code>closed</code>), body and comments (the completion comment is re-created from the private repository record). The timeout values are on the body's Definition of done line; the baseline and post-change timings are on the body Baseline/Current state and the completion comment.</li>
+<li>Legacy caller absent from this tree at the issue baseline; <code>.github/workflows/ci-public.yml</code> is the replacement public caller.</li>
+<li>Issue baseline: <code>main@fcc615abf6591f9a8b242b48d4b94cf2a16abc4d</code> (#3362).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/2026-11-11-ci-cost-nextest.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

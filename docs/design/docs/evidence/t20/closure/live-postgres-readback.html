@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — live Postgres forward-only read-back (issue #3142, T20P1.2) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t20/closure/live-postgres-readback.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--live-postgres-forward-only-read-back-issue-3142-t20p12">T20 — live Postgres forward-only read-back (issue #3142, T20P1.2)</h1>
+<ul>
+<li>Captured: 2026-12-21T05:44:48Z</li>
+<li>Delivery head: <code>2aaaf2dd37a1053a04ed87af047cb2b6f2887920</code> (slice <code>slice/spec-v2-wave2/3142-t20</code>, base lane head <code>214200a300</code>)</li>
+<li>Channel: sanctioned SSH tunnel from this workstation to the control-plane host's Postgres (<code>ssh -i &lt;ssh-key&gt; -N -L &lt;local-port&gt;:127.0.0.1:5432 &lt;admin&gt;@&lt;control-host&gt;</code>), read-only SELECTs only. Writes: none.</li>
+<li>Tenant GUC: <code>set app.current_tenant='01a1cf6d-23af-7e0e-8b07-89c8f06bafb4'</code> (tenant <code>nonagentic</code>) — FORCE RLS applies to the runtime role, so every schema/table query ran with the tenant GUC set.</li>
+<li>Roles: schema/table/column queries as <code>conveyor_runtime</code> (RLS enforced); the migration ledger read as <code>conveyor_migrate</code> (the runtime role has no privilege on <code>_sqlx_migrations</code>).</li>
+<li>Connection settings (no credential written): host <code>127.0.0.1</code> port <code>55480</code> database <code>conveyor</code>; runtime role <code>conveyor_runtime</code>, ledger role <code>conveyor_migrate</code>.</li>
+</ul>
+<h2 id="query-1--the-three-t20-migrations-in-_sqlx_migrations-forward-only-ledger">Query 1 — the three T20 migrations in <code>_sqlx_migrations</code> (forward-only ledger)</h2>
+<pre class="sql"><code>-- role: conveyor_migrate
+select version, description, success, installed_on, encode(checksum,&#39;hex&#39;) as checksum
+from _sqlx_migrations where version in (119,121,122) order by version;</code></pre>
+<p>Result:</p>
+<pre><code>119|organisation position|t|2026-12-01 07:03:01.729207+01|5058af3d1915c71a177fd9343b3b5fca72bd45830016af3f21a57e08d25ee2f457fbc115f6bd041dd2a5e201811d4155
+121|organisation raci|t|2026-12-01 16:28:50.190342+01|69816cc8fc885bc3e2b388a6b273fbea9ef7b38b9639400661f20d82cc566c1480214440f58cb3042f57cf8063969db7
+122|collaboration|t|2026-12-02 15:21:24.173003+01|a384f7623381356ed39e56f0f6b55f711bc134b9108d9e7924c1b2938b7656e6f14777ff71b5752f1993550dbf5890e5</code></pre>
+<p>Ledger state: <code>select max(version), count(*) from _sqlx_migrations;</code></p>
+<pre><code>233|228</code></pre>
+<p>Migration 0119 (<code>organisation position</code>) was installed 2026-12-01, 0121 (<code>organisation raci</code>) 2026-12-01, 0122 (<code>collaboration</code>) 2026-12-02, all <code>success = t</code>. Later forward migrations add columns to <code>position</code> (0123 <code>portfolio_id</code>; 0144 <code>value_stream_id</code>/<code>tranche_id</code>/<code>team_id</code>; 0209 constraints) and never recreate the T20 tables; the schema read below is the current live one.</p>
+<h2 id="query-2--the-t20-tables-and-their-force-rls-state">Query 2 — the T20 tables and their FORCE RLS state</h2>
+<pre class="sql"><code>set app.current_tenant=&#39;01a1cf6d-23af-7e0e-8b07-89c8f06bafb4&#39;;
+select c.relname, c.relrowsecurity, c.relforcerowsecurity
+from pg_class c join pg_namespace n on n.oid=c.relnamespace
+where n.nspname=&#39;public&#39; and c.relname in
+  (&#39;position&#39;,&#39;position_authority&#39;,&#39;position_delegation&#39;,&#39;raci_assignment&#39;,
+   &#39;collaboration_request&#39;,&#39;message_thread&#39;,&#39;message&#39;)
+order by c.relname;</code></pre>
+<p>Result (<code>relname|relrowsecurity|relforcerowsecurity</code>):</p>
+<pre><code>collaboration_request|t|t
+message|t|t
+message_thread|t|t
+position|t|t
+position_authority|t|t
+position_delegation|t|t
+raci_assignment|t|t</code></pre>
+<p>Every T20 table exists in the live database with RLS enabled and forced; <code>message</code> also carries its RLS from migration 0005.</p>
+<h2 id="query-3--message-seat-addressing-columns-added-by-0122">Query 3 — <code>message</code> seat-addressing columns added by 0122</h2>
+<pre class="sql"><code>set app.current_tenant=&#39;01a1cf6d-23af-7e0e-8b07-89c8f06bafb4&#39;;
+select column_name, data_type, is_nullable
+from information_schema.columns
+where table_schema=&#39;public&#39; and table_name=&#39;message&#39;
+  and column_name in (&#39;from_position_id&#39;,&#39;to_position_id&#39;,&#39;thread_id&#39;,&#39;intent&#39;)
+order by column_name;</code></pre>
+<p>Result (<code>column_name|data_type|is_nullable</code>):</p>
+<pre><code>from_position_id|uuid|YES
+intent|text|YES
+thread_id|uuid|YES
+to_position_id|uuid|YES</code></pre>
+<h2 id="query-4--column-count-per-t20-table">Query 4 — column count per T20 table</h2>
+<pre class="sql"><code>set app.current_tenant=&#39;01a1cf6d-23af-7e0e-8b07-89c8f06bafb4&#39;;
+select table_name, count(*) from information_schema.columns
+where table_schema=&#39;public&#39; and table_name in
+  (&#39;position&#39;,&#39;position_authority&#39;,&#39;position_delegation&#39;,&#39;raci_assignment&#39;,
+   &#39;collaboration_request&#39;,&#39;message_thread&#39;)
+group by table_name order by table_name;</code></pre>
+<p>Result (<code>table_name|column_count</code>):</p>
+<pre><code>collaboration_request|13
+message_thread|14
+position|23
+position_authority|8
+position_delegation|10
+raci_assignment|10</code></pre>
+<h2 id="verdict">Verdict</h2>
+<p>The live primary carries migrations <strong>0119</strong>, <strong>0121</strong> and <strong>0122</strong> applied forward-only (<code>_sqlx_migrations.success = t</code>), the tables <code>position</code>, <code>position_authority</code>, <code>position_delegation</code>, <code>raci_assignment</code>, <code>collaboration_request</code>, <code>message_thread</code> exist, and <code>message</code> carries the four seat-addressing columns <code>from_position_id</code>, <code>to_position_id</code>, <code>thread_id</code>, <code>intent</code>. All T20 tables have FORCE RLS.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t20/closure/live-postgres-readback.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
