@@ -1311,10 +1311,12 @@ mod tests {
 
     #[test]
     fn findings_are_sorted_so_two_runs_agree() {
+        // Three kinds outside the ArchiMate profile, so each element yields exactly one
+        // out_of_profile_kind finding for the ordering assertion.
         let mut snapshot = snapshot(vec![
-            element("business_interaction", Uuid::now_v7(), "A"),
-            element("business_event", Uuid::now_v7(), "B"),
-            element("meaning", Uuid::now_v7(), "C"),
+            element("widget", Uuid::now_v7(), "A"),
+            element("gadget", Uuid::now_v7(), "B"),
+            element("sprocket", Uuid::now_v7(), "C"),
         ]);
         snapshot.normalize();
         let first = check(&snapshot, &archimate::PROFILE, &HashMap::new());
