@@ -697,6 +697,7 @@ async fn scripted_steps_record_one_flow() {
 
 /// @verify=DF-U1.2 — the live-time recording is H.264 yuv420p at the requested width/height/fps
 /// and the marks artefact names each chapter key with an `at_seconds` number.
+/// @verify=DV2-3.1 — marks use the captured frame time, so each mark lies inside the clip.
 #[tokio::test]
 async fn recording_is_h264_mp4_with_marks() {
     require_browser_tools();
@@ -744,7 +745,14 @@ async fn recording_is_h264_mp4_with_marks() {
         .expect("finale at_seconds is a number");
     assert!(
         finale >= start,
-        "marks are ordered in wall-clock time: {start} -> {finale}"
+        "marks are ordered in captured-frame time: {start} -> {finale}"
+    );
+    let duration = result["duration_seconds"]
+        .as_f64()
+        .expect("the encoded duration is a number");
+    assert!(
+        finale <= duration + 1e-6,
+        "a frame-aligned mark lies inside the encoded clip: mark {finale}s, duration {duration}s"
     );
 
     let info = probe_stream(&output).await;
