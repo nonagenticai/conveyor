@@ -561,7 +561,7 @@ async fn the_probe_uses_the_format_path_and_token_header() {
 }
 
 /// @verify=TSFU.4.1 — an `anthropic_messages` probe carries `x-api-key` and the required
-/// `anthropic-version: 2023-06-01` header.
+/// `anthropic-version: 2023-06-01` header, with or without a token.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn anthropic_probe_sends_version_header() {
     let _serial = SERIAL.lock().await;
@@ -613,6 +613,32 @@ async fn anthropic_probe_sends_version_header() {
     );
     assert_eq!(observed.bearer(), None);
     assert!(!body.to_string().contains("tok-anthropic-version"));
+
+    // A tokenless anthropic_messages probe still carries the required version header.
+    sqlx::query("DELETE FROM secret WHERE tenant_id = $1 AND name = 'llm_medium.token'")
+        .bind(alice.tenant_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("remove the llm_medium credential");
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.test",
+            "dev:alice",
+            json!({"service": "llm_medium"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["state"], "reachable", "{body}");
+    assert_eq!(observed.api_key(), None, "no token is sent");
+    assert_eq!(observed.bearer(), None, "no token is sent");
+    assert_eq!(
+        observed.anthropic_version().as_deref(),
+        Some("2023-06-01"),
+        "a tokenless anthropic probe still carries the Anthropic version header"
+    );
 
     support::unset_env(ALLOW_LOOPBACK);
 }

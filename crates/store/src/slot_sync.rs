@@ -142,8 +142,9 @@ pub async fn mark_succeeded_tx(
 
 /// Mark one outbox row skipped successfully (no strata call was made), recording `reason`.
 ///
-/// The row completes as `succeeded` with the skip reason in `last_error` so the skip is
-/// observable without fabricating a push or failing the outbox (conveyor#3533 P1).
+/// The row completes as `succeeded` with the skip reason in `last_error` and its `attempts`
+/// incremented, so the skip is observable without fabricating a push or failing the outbox
+/// (conveyor#3533 P1).
 pub async fn mark_skipped_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
