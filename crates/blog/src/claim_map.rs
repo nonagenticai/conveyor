@@ -1114,6 +1114,23 @@ pub fn process_leak_reason(visible: &str) -> Option<&'static str> {
                 "word count",
             ),
             pattern(r"(?i)\(\s*\d+\s+words?\s*\)", "word count"),
+            // Bare word-count commentary in capture/process context (`the captured page returned
+            // only 44 words?`), without flagging ordinary prose such as `in other words` or an
+            // essay-length statement. Only/just/merely and capture/return/extract verbs or page
+            // nouns supply the process context.
+            pattern(
+                r"(?i)\b(?:captured?|capture|returned|retrieved|fetched|pages?|extract(?:ed|ion)?|excerpt|contains?|contained|yield(?:s|ed)?)\b[^.!?]{0,80}\b\d+\s+words?\b",
+                "word count",
+            ),
+            pattern(
+                r"(?i)\b\d+\s+words?\b[^.!?]{0,80}\b(?:captured?|capture|returned|retrieved|fetched|pages?|extract(?:ed|ion)?|excerpt)\b",
+                "word count",
+            ),
+            pattern(r"(?i)\b(?:only|just|merely)\s+\d+\s+words?\b", "word count"),
+            pattern(
+                r"(?i)\b\d+\s*-\s*word\s+(?:capture|pages?|source|extract|excerpt|text)\b",
+                "word count",
+            ),
             pattern(
                 r"(?i)\bcould not be (?:read|extracted|fetched|measured)\b",
                 "unreadable-source commentary",
