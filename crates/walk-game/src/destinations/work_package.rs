@@ -61,27 +61,33 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
                 format!("Project · {name}"),
             );
         }
-        ReadStatus::Failed(problem) => line(
-            commands,
-            parent,
-            tokens,
-            "wp.project",
-            format!("Project unavailable · {problem}"),
-        ),
-        ReadStatus::Denied => line(
-            commands,
-            parent,
-            tokens,
-            "wp.project",
-            "The project read is not in this role's manifest.",
-        ),
-        ReadStatus::Idle | ReadStatus::Loading => line(
-            commands,
-            parent,
-            tokens,
-            "wp.project",
-            "Reading the project…",
-        ),
+        ReadStatus::Failed(problem) => {
+            line(
+                commands,
+                parent,
+                tokens,
+                "wp.project",
+                format!("Project unavailable · {problem}"),
+            );
+        }
+        ReadStatus::Denied => {
+            line(
+                commands,
+                parent,
+                tokens,
+                "wp.project",
+                "The project read is not in this role's manifest.",
+            );
+        }
+        ReadStatus::Idle | ReadStatus::Loading => {
+            line(
+                commands,
+                parent,
+                tokens,
+                "wp.project",
+                "Reading the project…",
+            );
+        }
     }
 
     let runs = match state::read_status(RUNS_READ) {
@@ -133,7 +139,7 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
             "wp.story.empty",
             "No work-package spec is stored for this card.",
         ),
-    }
+    };
 
     let invest = work_package::invest_rows(spec.get("dor").unwrap_or(&Value::Null));
     line(

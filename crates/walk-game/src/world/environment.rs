@@ -22,6 +22,7 @@ use bevy::render::render_resource::{
 };
 
 use crate::model::sky;
+use crate::model::traversal::{LIFT_WIDTH, Shaft};
 
 /// The specular cube's face size at mip 0.
 const SPECULAR_FACE: u32 = 64;
@@ -128,7 +129,6 @@ pub(super) fn fixture_spill(
     level: u32,
 ) {
     use crate::building::scene::{ACOUSTIC_RAFTS, ROOM_HEIGHT};
-    use crate::model::traversal::{LIFT_DOOR, LIFT_WIDTH, LIFT_X, Shaft};
 
     let mut positions = Vec::new();
     let mut normals = Vec::new();

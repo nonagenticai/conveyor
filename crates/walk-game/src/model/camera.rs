@@ -4,7 +4,7 @@ use super::{
     collision::{Aabb2, COLLEAGUE_RADIUS, CollisionMap},
     lift::Lift,
     locomotion::recover_boom_distance,
-    traversal::{LIFT_DOOR, LIFT_X, floor_base},
+    traversal::floor_base,
 };
 use crate::building::{StationKind, station_collider_size};
 use bevy_math::Vec3;
@@ -323,6 +323,7 @@ pub fn clear_reach_lifts(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::traversal::{LIFT_DOOR, LIFT_X};
     #[test]
     fn lens_preserves_screen_speed_and_returns_to_the_original_view() {
         let mut frame = Framing::default();

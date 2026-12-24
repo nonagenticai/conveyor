@@ -7,7 +7,7 @@ use crate::model::traversal::{StairFlight, floor_base};
 
 use super::{ActiveFloor, Avatar, PendingFloor, PhysicalArrival};
 
-pub use crate::model::lift::{LiftPhase, near_lift};
+pub use crate::model::lift::LiftPhase;
 
 #[derive(Resource, Default)]
 pub struct Travel {

@@ -616,13 +616,8 @@ pub(super) fn apply_presses(
     };
     let p = avatar.translation;
     while let Some(press) = presses.0.pop_front() {
-        match press.apply_cars(
-            &mut travel.lifts.main,
-            &mut travel.lifts.kata,
-            active.level,
-            p.x,
-            p.z,
-        ) {
+        let lifts = &mut travel.lifts;
+        match press.apply_cars(&mut lifts.main, &mut lifts.kata, active.level, p.x, p.z) {
             PressOutcome::Handled => {}
             PressOutcome::InspectRoom => inspect.0 += 1,
             PressOutcome::ChangeFloor(target) => {

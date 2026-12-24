@@ -402,7 +402,6 @@ mod tests {
     #[test]
     fn the_press_resolver_addresses_each_shaft_and_ignores_unserved_stops() {
         use crate::model::simulation::{Press, PressOutcome};
-        let mut lifts = Lifts::default();
         let kata_lobby = (KATA_LIFT_X, Shaft::Kata.door() + 0.5);
         let mut main = Lift::default();
         let mut kata = Lift::for_shaft(Shaft::Kata);
