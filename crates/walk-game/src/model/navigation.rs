@@ -324,17 +324,18 @@ pub(super) struct Clearance<'a> {
 
 impl<'a> Clearance<'a> {
     pub(super) fn new(map: &CollisionMap, characters: &'a [CharacterBody]) -> Self {
-        let cabins = Shaft::ALL.map(|shaft| shaft.cabin());
+        // Same-floor navigation keeps clear of the vertical routes, whose transitions
+        // require the player's own stair or lift controls. The main cabin stays a planning
+        // obstacle; the Kata cabin is not one because it sits by the west corridor and the
+        // walk's own collision stops a body at its doors, as the stops test pins.
+        let main_cabin = Shaft::Main.cabin();
         Self {
             bounds: map.bounds.expand(-CLEARANCE),
-            // Same-floor navigation keeps clear of the vertical routes, whose transitions
-            // require the player's own stair or lift controls.
             solids: map
                 .solids
                 .iter()
                 .copied()
-                .chain([stairwell()])
-                .chain(cabins)
+                .chain([stairwell(), main_cabin])
                 .map(|solid| solid.expand(CLEARANCE))
                 .collect(),
             characters,
