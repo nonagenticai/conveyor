@@ -15,7 +15,7 @@ const RESEARCH_PATHS: [&str; 6] = [
 
 const BUSINESS_PATH: &str = "/research/business";
 
-const RESEARCH_ACTIONS: [&str; 112] = [
+const RESEARCH_ACTIONS: [&str; 116] = [
     "research.analysis_decide",
     "research.analysis_get",
     "research.analysis_run",
@@ -68,6 +68,10 @@ const RESEARCH_ACTIONS: [&str; 112] = [
     "research.mapping_propose",
     "research.media_search",
     "research.media_transcript",
+    "research.object_add",
+    "research.object_create",
+    "research.object_get",
+    "research.object_list",
     "research.object_revise",
     "research.observation_accept",
     "research.observation_list",

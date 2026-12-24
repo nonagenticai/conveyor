@@ -171,7 +171,10 @@ BEGIN
         'research_verification_run',
         -- R20-M of the research capability (0286): a field-provenance row is an append-only
         -- fact; a corrected provenance is a new row.
-        'research_field_provenance'
+        'research_field_provenance',
+        -- R20-G of the research capability (0288): a study grouping and its members are
+        -- append-only facts.
+        'research_object', 'research_object_member'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

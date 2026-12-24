@@ -1172,7 +1172,7 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 
 ## R20 — Source-delta register implementation (session 9: all S1–S15 + conformance leftovers)
 
-**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Implemented session 11: R20-I (`@verify=R20.9`, migration 0284), R20-O (`@verify=R20.15`, migration 0285), R20-M (`@verify=R20.13`, migration 0286), R20-N (`@verify=R20.14`, migration 0287). Queued: R20-G, H, J, K. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
+**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Implemented session 11: R20-I (`@verify=R20.9`, migration 0284), R20-O (`@verify=R20.15`, migration 0285), R20-M (`@verify=R20.13`, migration 0286), R20-N (`@verify=R20.14`, migration 0287), R20-G (`@verify=R20.7`, migration 0288). Queued: R20-H, J, K. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
 
 **User story:** As a research sponsor, quality reviewer and legal/health-economics researcher, I
 want the ideas recorded in the session-8 source-delta register implemented as first-class
@@ -1397,11 +1397,22 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-G — ResearchObject study grouping (S7, `@verify=R20.7`)
 
-- New `crates/store/src/research_object.rs`, table `research_object`/`research_object_member`
-  (one primary report, included-only membership, citation precondition), actions
-  `research.object_create`, `research.object_add`, `research.object_get`, `research.object_list`;
-  migration 028x + grants + seed process/toolkit entries.
-- Tests: `crates/store/tests/research_object.rs`, `crates/actions/tests/research_object.rs`.
+**Implemented (session 11, migration `0288_research_object.sql`).**
+
+- `crates/store/src/research_object.rs`: `research_object` and `research_object_member`
+  (append-only, tenant RLS, runtime grants revoked UPDATE/DELETE): one primary report per
+  object (`research_object_member_one_primary_idx`), included-only role vocabulary
+  (`primary | included`), exactly one of document/source/evidence target per member, and the
+  citation precondition (a member joins only when at least one `research_evidence` row cites
+  it — store check and `research_object_member_citation` trigger).
+  `object_create_tx`, `object_add_member_tx`, `object_get_tx` (members primary first),
+  `object_list_tx`.
+- Actions `research.object_create`, `research.object_add`, `research.object_get`,
+  `research.object_list`; walk catalog `/research/evidence` names all four; census re-frozen
+  (1,390 actions). Toolkit seed entries are not extended (the R20-Q/R/M/N actions likewise carry
+  no toolkit tool row).
+- Tests: `crates/store/tests/research_object.rs` and
+  `crates/actions/tests/research_object.rs`.
 
 ### R20-H — evidence-synthesis depth (S8, `@verify=R20.8`)
 

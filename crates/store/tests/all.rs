@@ -154,6 +154,8 @@ mod research_governance;
 mod research_hash_profile;
 #[path = "research_legal.rs"]
 mod research_legal;
+#[path = "research_object.rs"]
+mod research_object;
 #[path = "research_orchestration.rs"]
 mod research_orchestration;
 #[path = "research_org_template.rs"]

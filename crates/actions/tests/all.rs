@@ -786,6 +786,8 @@ mod research_evidence;
 mod research_governance;
 #[path = "research_mapping.rs"]
 mod research_mapping;
+#[path = "research_object.rs"]
+mod research_object;
 #[path = "research_pack.rs"]
 mod research_pack;
 #[path = "research_profile_schema.rs"]

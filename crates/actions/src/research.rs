@@ -17775,3 +17775,340 @@ async fn research_provenance_get(
         rows: rows.iter().map(field_provenance_view).collect(),
     })
 }
+
+// ── R20-G — ResearchObject study grouping ────────────────────────────────────────────────
+
+/// `research.object_create` input — create one study grouping (`R20-G`, S7).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ObjectCreateIn {
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version of the project's protocol.
+    pub protocol_version_id: Uuid,
+    /// The study title.
+    pub title: String,
+    /// Free description.
+    #[serde(default)]
+    pub description: Option<String>,
+    /// Free metadata (a JSON object).
+    #[serde(default)]
+    pub meta: Option<Value>,
+}
+
+/// One member of a research object.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ObjectMemberOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The object the member belongs to.
+    pub object_id: Uuid,
+    /// `primary | included`.
+    pub role: String,
+    /// The member document, when the member is a document.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<Uuid>,
+    /// The member bibliographic source, when the member is a source.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub research_source_id: Option<Uuid>,
+    /// The member evidence row, when the member is an evidence row.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence_id: Option<Uuid>,
+    /// Free note.
+    pub note: String,
+    /// Who added the member.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One research object with its members, as every read returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ObjectOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the grouping is anchored to.
+    pub protocol_version_id: Uuid,
+    /// The study title.
+    pub title: String,
+    /// Free description.
+    pub description: String,
+    /// Free metadata (a JSON object).
+    pub meta: Value,
+    /// Who created it.
+    pub created_by: Option<Uuid>,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// The members (primary first).
+    pub members: Vec<ObjectMemberOut>,
+}
+
+/// `research.object_create` output — the created research object.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ObjectCreateOut {
+    /// The created research object.
+    pub object: ObjectOut,
+}
+
+/// `research.object_add` input — add one cited report to a study grouping.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ObjectAddIn {
+    /// The research object.
+    pub object_id: Uuid,
+    /// `primary | included` (included-only membership).
+    pub role: String,
+    /// The member document, when the member is a document.
+    #[serde(default)]
+    pub document_id: Option<Uuid>,
+    /// The member bibliographic source, when the member is a source.
+    #[serde(default)]
+    pub research_source_id: Option<Uuid>,
+    /// The member evidence row, when the member is an evidence row.
+    #[serde(default)]
+    pub evidence_id: Option<Uuid>,
+    /// Free note.
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// `research.object_add` output — the added member.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ObjectAddOut {
+    /// The added member.
+    pub member: ObjectMemberOut,
+}
+
+/// `research.object_get` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ObjectGetIn {
+    /// The research object to read.
+    pub object_id: Uuid,
+}
+
+/// `research.object_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ObjectListIn {
+    /// Narrow to one project.
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    /// Maximum objects (1–200, default 50).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.object_list` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ObjectListOut {
+    /// The matching research objects, newest first.
+    pub objects: Vec<ObjectOut>,
+}
+
+fn object_member_view(row: &store::research_object::ResearchObjectMemberRow) -> ObjectMemberOut {
+    ObjectMemberOut {
+        id: row.id,
+        object_id: row.object_id,
+        role: row.role.clone(),
+        document_id: row.document_id,
+        research_source_id: row.research_source_id,
+        evidence_id: row.evidence_id,
+        note: row.note.clone(),
+        created_by: row.created_by,
+        created_at: row.created_at,
+    }
+}
+
+fn object_view(row: &store::research_object::ResearchObjectViewRow) -> ObjectOut {
+    let members: Vec<ObjectMemberOut> =
+        serde_json::from_value(row.members.clone()).unwrap_or_default();
+    ObjectOut {
+        id: row.id,
+        project_id: row.project_id,
+        protocol_version_id: row.protocol_version_id,
+        title: row.title.clone(),
+        description: row.description.clone(),
+        meta: row.meta.clone(),
+        created_by: row.created_by,
+        created_by_kind: row.created_by_kind.clone(),
+        created_at: row.created_at,
+        members,
+    }
+}
+
+fn object_error(
+    error: store::research_object::ResearchObjectStoreError,
+    action: &str,
+) -> ActionError {
+    use store::research_object::ResearchObjectStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),
+        E::Invalid(detail) => invalid("object", "invalid_value", detail),
+        E::PrimaryExists => ActionError::new(
+            409,
+            "object_primary_exists",
+            "the research object already has its primary report",
+        ),
+        E::MemberExists => ActionError::new(
+            409,
+            "object_member_exists",
+            "the report is already a member of the research object",
+        ),
+    }
+}
+
+/// Create one `ResearchObject` study grouping (`R20-G`, `@verify=R20.7`).
+#[crate::action(
+    name = "research.object_create",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_object_create(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ObjectCreateIn,
+) -> Result<HandlerOutput<ObjectCreateOut>, ActionError> {
+    let action = "research.object_create";
+    let meta = json_object_or_empty(input.meta, "meta")?;
+    let row = store::research_object::object_create_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_object::NewResearchObject {
+            project_id: input.project_id,
+            protocol_version_id: input.protocol_version_id,
+            title: input.title,
+            description: input.description.unwrap_or_default(),
+            meta,
+            created_by: recorded_actor(ctx.actor_id),
+            created_by_kind: proposed_kind(&ctx.actor_kind),
+        },
+    )
+    .await
+    .map_err(|error| object_error(error, action))?;
+    let members: Vec<ObjectMemberOut> = Vec::new();
+    Ok(HandlerOutput::created(ObjectCreateOut {
+        object: ObjectOut {
+            id: row.id,
+            project_id: row.project_id,
+            protocol_version_id: row.protocol_version_id,
+            title: row.title,
+            description: row.description,
+            meta: row.meta,
+            created_by: row.created_by,
+            created_by_kind: row.created_by_kind,
+            created_at: row.created_at,
+            members,
+        },
+    }))
+}
+
+/// Add one cited report (document, source or evidence row) to a `ResearchObject` (`R20-G`,
+/// `@verify=R20.7`).
+#[crate::action(
+    name = "research.object_add",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_object_add(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ObjectAddIn,
+) -> Result<HandlerOutput<ObjectAddOut>, ActionError> {
+    let action = "research.object_add";
+    let row = store::research_object::object_add_member_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_object::NewObjectMember {
+            object_id: input.object_id,
+            role: input.role.trim().to_owned(),
+            document_id: input.document_id,
+            research_source_id: input.research_source_id,
+            evidence_id: input.evidence_id,
+            note: input.note.unwrap_or_default(),
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| object_error(error, action))?;
+    Ok(HandlerOutput::created(ObjectAddOut {
+        member: object_member_view(&row),
+    }))
+}
+
+/// Read one `ResearchObject` with its members (`R20-G`, `@verify=R20.7`).
+#[crate::action(
+    name = "research.object_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_object_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ObjectGetIn,
+) -> Result<ObjectOut, ActionError> {
+    let action = "research.object_get";
+    let row = store::research_object::object_get_tx(&mut *tx, ctx.tenant, input.object_id)
+        .await
+        .map_err(|error| object_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such research object"))?;
+    Ok(object_view(&row))
+}
+
+/// List the tenant's `ResearchObject` study groupings (`R20-G`, `@verify=R20.7`).
+#[crate::action(
+    name = "research.object_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_object_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ObjectListIn,
+) -> Result<ObjectListOut, ActionError> {
+    let action = "research.object_list";
+    let limit = input.limit.unwrap_or(50);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    let rows =
+        store::research_object::object_list_tx(&mut *tx, ctx.tenant, input.project_id, limit)
+            .await
+            .map_err(|error| object_error(error, action))?;
+    Ok(ObjectListOut {
+        objects: rows.iter().map(object_view).collect(),
+    })
+}

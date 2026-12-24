@@ -6337,6 +6337,26 @@
           "action": "research.provenance_set",
           "label": "Record field provenance",
           "input": {}
+        },
+        {
+          "action": "research.object_add",
+          "label": "Add study member",
+          "input": {}
+        },
+        {
+          "action": "research.object_create",
+          "label": "Create research object",
+          "input": {}
+        },
+        {
+          "action": "research.object_get",
+          "label": "Research object",
+          "input": {}
+        },
+        {
+          "action": "research.object_list",
+          "label": "Research objects",
+          "input": {}
         }
       ]
     },

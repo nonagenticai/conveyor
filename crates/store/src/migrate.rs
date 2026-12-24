@@ -1148,6 +1148,9 @@ mod tests {
                 // R20-N (conveyor#3423): the half-open valid-time and knowledge-time intervals
                 // on claims, observations and ordinary guidelines (0287_research_bitemporal.sql).
                 (287, "research bitemporal".to_owned()),
+                // R20-G (conveyor#3423): the ResearchObject study grouping and its
+                // included-only, citation-preconditioned members (0288_research_object.sql).
+                (288, "research object".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
