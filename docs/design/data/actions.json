@@ -1060,6 +1060,8 @@
     "research.flow",
     "research.guideline_get",
     "research.guideline_register",
+    "research.hash_profile_get",
+    "research.hash_profile_verify",
     "research.import_create",
     "research.import_get",
     "research.locator_resolve",

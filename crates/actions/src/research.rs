@@ -16892,3 +16892,160 @@ async fn research_verification_run(
         created_at: row.created_at,
     })
 }
+
+// ── R20-R — the released canonical-hash profile ──────────────────────────────────────────
+
+/// `research.hash_profile_get` input (no arguments).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct HashProfileGetIn {}
+
+/// One conformance fixture of the canonical-hash profile.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct HashFixtureOut {
+    /// Fixture name.
+    pub name: String,
+    /// The exact canonical JSON of the fixture value.
+    pub canonical: String,
+    /// The SHA-256 of the canonical JSON.
+    pub sha256: String,
+}
+
+/// `research.hash_profile_get` output — the released canonical JSON/hash profile.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct HashProfileGetOut {
+    /// The profile id (`conveyor.research.canonical_hash`).
+    pub id: String,
+    /// The profile version.
+    pub version: u32,
+    /// The digest algorithm (`sha256`).
+    pub algorithm: String,
+    /// The canonicalisation the profile pins.
+    pub canonicalisation: String,
+    /// What the profile is pinned in.
+    pub pins: Vec<String>,
+    /// The canonical hash of the profile definition itself.
+    pub profile_hash: String,
+    /// The conformance fixtures.
+    pub fixtures: Vec<HashFixtureOut>,
+}
+
+/// Read the released canonical-hash profile: identity, version, canonicalisation, pins and
+/// conformance fixtures (R20-R, `@verify=R20.18`).
+#[crate::action(
+    name = "research.hash_profile_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_hash_profile_get(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    _input: HashProfileGetIn,
+) -> Result<HashProfileGetOut, ActionError> {
+    let fixtures = store::research_hash_profile::fixtures()
+        .into_iter()
+        .map(|fixture| HashFixtureOut {
+            name: fixture.name.to_owned(),
+            canonical: fixture.canonical.to_owned(),
+            sha256: fixture.sha256.to_owned(),
+        })
+        .collect();
+    Ok(HashProfileGetOut {
+        id: store::research_hash_profile::PROFILE_ID.to_owned(),
+        version: store::research_hash_profile::PROFILE_VERSION,
+        algorithm: store::research_hash_profile::HASH_ALGORITHM.to_owned(),
+        canonicalisation: store::research_hash_profile::CANONICALISATION.to_owned(),
+        pins: store::research_hash_profile::PROFILE_PINS
+            .iter()
+            .map(|pin| (*pin).to_owned())
+            .collect(),
+        profile_hash: store::research_hash_profile::profile_hash(),
+        fixtures,
+    })
+}
+
+/// `research.hash_profile_verify` input — verify a value under the released hash profile.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct HashProfileVerifyIn {
+    /// The value to canonicalise and hash.
+    pub value: Value,
+    /// The profile id to verify against (default the released profile).
+    #[serde(default)]
+    pub profile_id: Option<String>,
+    /// The profile version to verify against (default the released version).
+    #[serde(default)]
+    pub profile_version: Option<u32>,
+    /// The expected hash to compare against, when any.
+    #[serde(default)]
+    pub expected_hash: Option<String>,
+}
+
+/// `research.hash_profile_verify` output — the verified hash and conformance result.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct HashProfileVerifyOut {
+    /// The profile id verified against.
+    pub profile_id: String,
+    /// The profile version verified against.
+    pub profile_version: u32,
+    /// The SHA-256 of the canonical JSON of the value.
+    pub sha256: String,
+    /// The expected hash supplied, when any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expected_hash: Option<String>,
+    /// Whether the computed hash equals the expected hash (true when none was supplied).
+    pub matches: bool,
+    /// The conformance fixtures checked.
+    pub conformance_fixtures: usize,
+    /// True when the profile is known, the fixtures pass and the hash matches.
+    pub verified: bool,
+}
+
+/// Verify a value under the released canonical-hash profile: the named profile id/version must
+/// be the released one, the conformance fixtures must pass, and the recomputed SHA-256 must
+/// equal `expected_hash` when supplied (R20-R, `@verify=R20.18`).
+#[crate::action(
+    name = "research.hash_profile_verify",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_hash_profile_verify(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: HashProfileVerifyIn,
+) -> Result<HashProfileVerifyOut, ActionError> {
+    let profile_id = input
+        .profile_id
+        .unwrap_or_else(|| store::research_hash_profile::PROFILE_ID.to_owned());
+    let profile_version = input
+        .profile_version
+        .unwrap_or(store::research_hash_profile::PROFILE_VERSION);
+    let verification = store::research_hash_profile::verify(
+        &input.value,
+        &profile_id,
+        profile_version,
+        input.expected_hash.as_deref(),
+    )
+    .map_err(|detail| invalid("profile", "invalid_value", detail))?;
+    Ok(HashProfileVerifyOut {
+        profile_id: verification.profile_id,
+        profile_version: verification.profile_version,
+        sha256: verification.sha256,
+        expected_hash: verification.expected_hash,
+        matches: verification.matches,
+        conformance_fixtures: verification.conformance_fixtures,
+        verified: verification.verified,
+    })
+}

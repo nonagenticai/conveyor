@@ -15,7 +15,7 @@ const RESEARCH_PATHS: [&str; 6] = [
 
 const BUSINESS_PATH: &str = "/research/business";
 
-const RESEARCH_ACTIONS: [&str; 107] = [
+const RESEARCH_ACTIONS: [&str; 109] = [
     "research.analysis_decide",
     "research.analysis_get",
     "research.analysis_run",
@@ -54,6 +54,8 @@ const RESEARCH_ACTIONS: [&str; 107] = [
     "research.flow",
     "research.guideline_get",
     "research.guideline_register",
+    "research.hash_profile_get",
+    "research.hash_profile_verify",
     "research.import_create",
     "research.import_get",
     "research.manifest_build",

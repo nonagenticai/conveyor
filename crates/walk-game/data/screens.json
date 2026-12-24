@@ -6392,6 +6392,16 @@
           "action": "research.analysis_decide",
           "label": "Record diagnostic decision",
           "input": {}
+        },
+        {
+          "action": "research.hash_profile_get",
+          "label": "Read canonical hash profile",
+          "input": {}
+        },
+        {
+          "action": "research.hash_profile_verify",
+          "label": "Verify a canonical hash",
+          "input": {}
         }
       ]
     },

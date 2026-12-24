@@ -521,7 +521,7 @@ existing contract; no new building level.
 
 **Acceptance.**
 - `@verify=R10.1` every research action is reachable and schema-rendered in the walk parity
-  instrument — every `research.*` action (100 at R20-A) is named explicitly in the seven research
+  instrument — every `research.*` action (109 at R20-R) is named explicitly in the seven research
   screens of `crates/walk-game/data/screens.json` (asserted natively by
   `crates/walk-game/tests/research_catalog.rs` and statically by
   `python3 scripts/build-walk-coverage.py --check --game`, gaps 0).
@@ -1172,7 +1172,7 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 
 ## R20 — Source-delta register implementation (session 9: all S1–S15 + conformance leftovers)
 
-**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283). Queued: R20-C, D, G, H, I, J, K, M, N, O, P, Q, R. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
+**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Queued: R20-G, H, I, J, K, M, N, O. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
 
 **User story:** As a research sponsor, quality reviewer and legal/health-economics researcher, I
 want the ideas recorded in the session-8 source-delta register implemented as first-class
@@ -1504,9 +1504,24 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-R — released canonical-hash profile (leftover, `@verify=R20.18`)
 
-- `crates/store/src/research_hash_profile.rs`: versioned canonical JSON/hash profile pinned in
-  manifests and outputs; `research.hash_profile_get`, `research.hash_profile_verify`; conformance
-  fixtures; `SCIENTIFIC-COMPAT.md` alignment.
+**Implemented (session 10, no migration — store module + actions).**
+
+- `crates/store/src/research_hash_profile.rs`: `PROFILE_ID` (`conveyor.research.canonical_hash`)
+  `PROFILE_VERSION` 1, `HASH_ALGORITHM` `sha256`, the canonicalisation statement, the
+  `PROFILE_PINS`, six conformance fixtures (`fixtures()`, `run_conformance_fixtures()`),
+  `profile_definition()` / `profile_hash()`, `pin()` (`{"id","version"}`), `hash_value`,
+  `verify_profile` and `verify` (unknown profile/version refused, fixtures re-run, expected
+  hash compared).
+- The pin (`hash_profile: {id, version}`) is recorded in the analysis manifest
+  (`build_manifest_with_context`), the output manifest and compiled artifact
+  (`build_output_manifest_with_context`, `build_artifact_tx`) and the evidence-snapshot
+  manifest (`evidence_snapshot_manifest_tx`).
+- Actions `research.hash_profile_get` and `research.hash_profile_verify` (read); walk catalog
+  `/research/analysis` names both; census re-frozen (1,383 actions); `SCIENTIFIC-COMPAT.md`
+  alignment section.
+- Tests: `crates/store/tests/research_hash_profile.rs` (fixtures, canonical determinism,
+  verification mismatch/unknown profile, manifest pin) and `crates/actions/tests/research_r20.rs`
+  (`the_hash_profile_actions_report_the_profile_and_verify_a_hash`).
 
 ### R20-AUDIT — session-9 fresh adversarial audit fixes (confirmed defects)
 

@@ -1216,6 +1216,7 @@ pub async fn build_artifact_tx(
     }
     Ok(json!({
         "schema": ARTIFACT_SCHEMA,
+        "hash_profile": crate::research_hash_profile::pin(),
         "snapshot": row.snapshot,
         "snapshot_hash": row.snapshot_hash,
         "template": {
@@ -2289,6 +2290,7 @@ pub fn build_output_manifest_with_context(
 ) -> Value {
     json!({
         "schema": MANIFEST_SCHEMA,
+        "hash_profile": crate::research_hash_profile::pin(),
         "snapshot": row.snapshot,
         "snapshot_hash": row.snapshot_hash,
         "protocol": context.protocol,

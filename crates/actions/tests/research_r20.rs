@@ -450,3 +450,60 @@ async fn the_contradiction_and_verification_actions_validate_inputs() {
         .await;
     assert_eq!(status, 404, "unknown evidence row: {body}");
 }
+
+/// R20.18 — the hash-profile actions return the released profile with its fixtures, verify a
+/// canonical value against its expected hash and refuse an unknown profile.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_hash_profile_actions_report_the_profile_and_verify_a_hash() {
+    let fixture = Fixture::new("research-r20-r-hash").await;
+
+    let (status, body) = fixture.invoke("research.hash_profile_get", json!({})).await;
+    assert_eq!(status, 200, "hash profile get: {body}");
+    let out = output(&body);
+    assert_eq!(out["id"], "conveyor.research.canonical_hash");
+    assert_eq!(out["version"], 1);
+    assert_eq!(out["algorithm"], "sha256");
+    assert_eq!(
+        out["fixtures"].as_array().map(Vec::len),
+        Some(6),
+        "the six conformance fixtures"
+    );
+    assert_eq!(out["profile_hash"].as_str().map(str::len), Some(64));
+
+    let (status, body) = fixture
+        .invoke(
+            "research.hash_profile_verify",
+            json!({
+                "value": {"b": 2, "a": 1},
+                "expected_hash": "43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777"
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "hash profile verify: {body}");
+    let out = output(&body);
+    assert_eq!(out["verified"], true);
+    assert_eq!(out["matches"], true);
+    assert_eq!(
+        out["sha256"],
+        "43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777"
+    );
+    assert_eq!(out["conformance_fixtures"], 6);
+
+    let (status, body) = fixture
+        .invoke(
+            "research.hash_profile_verify",
+            json!({"value": {"b": 2, "a": 1}, "expected_hash": "0".repeat(64)}),
+        )
+        .await;
+    assert_eq!(status, 200, "a mismatched hash still answers: {body}");
+    assert_eq!(output(&body)["verified"], false);
+    assert_eq!(output(&body)["matches"], false);
+
+    let (status, body) = fixture
+        .invoke(
+            "research.hash_profile_verify",
+            json!({"value": {}, "profile_id": "other.profile"}),
+        )
+        .await;
+    assert_eq!(status, 422, "an unknown profile is refused: {body}");
+}

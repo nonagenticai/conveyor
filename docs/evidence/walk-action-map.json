@@ -2426,6 +2426,8 @@
         "research.analysis_get",
         "research.analysis_run",
         "research.analysis_spec",
+        "research.hash_profile_get",
+        "research.hash_profile_verify",
         "research.manifest_build",
         "research.snapshot_verify"
       ]

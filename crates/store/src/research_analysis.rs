@@ -415,6 +415,7 @@ pub fn build_manifest_with_context(
 ) -> Value {
     json!({
         "schema": MANIFEST_SCHEMA,
+        "hash_profile": crate::research_hash_profile::pin(),
         "spec_hash": spec.canonical_hash,
         "protocol_version_id": spec.protocol_version_id,
         "protocol": context.protocol,

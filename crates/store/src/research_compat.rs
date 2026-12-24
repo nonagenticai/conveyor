@@ -1439,6 +1439,7 @@ pub async fn evidence_snapshot_manifest_tx(
         .unwrap_or(Value::Null);
     let manifest = json!({
         "schema": EVIDENCE_SNAPSHOT_SCHEMA,
+        "hash_profile": crate::research_hash_profile::pin(),
         "protocol_version_id": protocol_version_id,
         "intended_use": intended_use.unwrap_or(""),
         "protocol": protocol_value,

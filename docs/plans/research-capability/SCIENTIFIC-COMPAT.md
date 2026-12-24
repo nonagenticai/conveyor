@@ -84,3 +84,24 @@ route family is now `covered` or `app-only by design`.
    by this lane; compatibility work adds rows to `covered`/`partial` here first.
 4. The two apps stay on their own Postgres databases: no HTTP client couples `apps/scientific`
    to the conveyor kernel in this lane (owner decision 2026-12-22).
+
+
+## Canonical-hash profile (R20-R)
+
+Every research hash — the evidence-snapshot manifest, the analysis manifest, the output
+manifest and the compiled artifact — is computed with the released
+`conveyor.research.canonical_hash` profile **version 1** and records its pin
+(`"hash_profile": {"id": "conveyor.research.canonical_hash", "version": 1}`):
+
+- the canonical form is the RFC 8785 subset of `conveyor_domain::compare::canonical_json`
+  (object keys sorted by UTF-16 code unit, no whitespace, `serde_json` string escaping and
+  number rendering) hashed with SHA-256 lowercase hex;
+- `crates/store/src/research_hash_profile.rs` carries six conformance fixtures whose exact
+  canonical JSON and digest are recomputed by `run_conformance_fixtures()` — a canonicaliser
+  change that moves a fixture is a profile version change, never a silent edit;
+- `research.hash_profile_get` returns the profile definition and fixtures;
+  `research.hash_profile_verify` verifies a value against an expected hash and re-runs the
+  fixtures (an unknown profile id or version is refused with `422 invalid_value`).
+
+A consumer (`apps/scientific` or any later verifier) that recomputes a research hash must pin
+the same profile id and version and carry the same canonicalisation.

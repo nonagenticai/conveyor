@@ -150,6 +150,8 @@ mod research_consumers;
 mod research_evidence;
 #[path = "research_governance.rs"]
 mod research_governance;
+#[path = "research_hash_profile.rs"]
+mod research_hash_profile;
 #[path = "research_legal.rs"]
 mod research_legal;
 #[path = "research_orchestration.rs"]

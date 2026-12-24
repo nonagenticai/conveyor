@@ -350,6 +350,11 @@ composites where a typed absence is needed):**
 - **Decision ladder.** Routing/prioritisation via rule/laya; generation (extraction, summaries,
   report drafts) via LLM as drafts; acceptance via approval. An LLM never selects, classifies or
   approves.
+- **Canonical-hash profile (R20-R).** Every research hash uses the released
+  `conveyor.research.canonical_hash` profile version 1 (RFC 8785 subset canonical JSON +
+  SHA-256); the `hash_profile {id, version}` block is pinned in the evidence-snapshot, analysis
+  and output manifests; `research.hash_profile_get` returns the profile and its six conformance
+  fixtures and `research.hash_profile_verify` verifies a value against an expected hash.
 - **Contradictions and Chain-of-Verification (R20-Q).** `research.contradictions` reports the
   accepted claims that support and refute the same evidence row; `research.verification_run`
   records a Chain-of-Verification pass (questions, answers, locators) over an evidence set

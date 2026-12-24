@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 90,
-    "actions": 1381,
-    "attrs": 1265,
+    "actions": 1383,
+    "attrs": 1267,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "e2213c3a8b2395d443cbc1739a241c2836b39f2320c2e86b0368f8fbcdbeb310",
-    "actions_sha256": "d332b4ac934fd82f2a6ae09f47386ec48d364e04f0c575e5863867c639935faa",
-    "actions_json_sha256": "0cf69b7449cc2d1ab41cc8abe0433ddd688e2fde44177fa2286238e06deaa32c",
+    "actions_sha256": "8ef05dd7c00eb0f4b7637d203cc3f9289ec8f01bb04d7198acae264894934d02",
+    "actions_json_sha256": "f43292c2e799724329db4520952841949d4c27779062c5a1b545295f82c19ee0",
     "scope_map_entries": 87
   },
   "routes": [
@@ -16632,6 +16632,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "research:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.hash_profile_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.hash_profile_verify",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:read"
       ],
       "metadata_complete": true,
       "status": "absent"
