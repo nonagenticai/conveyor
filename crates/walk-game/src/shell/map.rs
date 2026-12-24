@@ -96,7 +96,16 @@ pub(crate) fn sync(
     } else {
         None
     };
-    let content = show_floor(&mut commands, tokens, view.parent, &building.0, level, here);
+    let compact = style::compact_viewport(&windows, &scale);
+    let content = show_floor(
+        &mut commands,
+        tokens,
+        view.parent,
+        &building.0,
+        level,
+        here,
+        compact,
+    );
     view.content = Some((view.floor, content));
 }
 
@@ -242,6 +251,7 @@ fn show_floor(
     building: &Building,
     level: &Level,
     here: Option<Vec3>,
+    compact: bool,
 ) -> Entity {
     let content = commands
         .spawn(Node {
