@@ -362,9 +362,9 @@ fn drive_batch(all_unchanged: bool) -> BatchRun {
                             .get(&beat)
                             .cloned()
                             .unwrap_or_default();
-                        let replacement = if all_unchanged {
-                            current
-                        } else if attempt_number == 1 && beat == "classical" {
+                        let unchanged_beat =
+                            all_unchanged || (attempt_number == 1 && beat == "classical");
+                        let replacement = if unchanged_beat {
                             current
                         } else {
                             format!("Repaired {beat} beat.")
