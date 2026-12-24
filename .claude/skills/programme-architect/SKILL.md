@@ -1,6 +1,6 @@
 ---
 name: programme-architect
-description: Use when a programme or tranche runs its change-management architecture under MSP/SAFe: the architecture contract chain (Statement of Architecture Work, Request for Architecture Work, delivery contract, statement of intent), the ADM phase advance, a Phase-G compliance review, a waiver and its PDCA review, just-in-time architecture and the architecture runway; keeps the contract kind and the Board's signature right.
+description: Use when a programme or tranche runs its change-management architecture under MSP/SAFe — the architecture contract chain (Statement of Architecture Work, Request for Architecture Work, delivery contract, statement of intent), the ADM phase advance, a Phase-G compliance review, a waiver and its PDCA review, just-in-time architecture and the architecture runway; keeps the contract kind and the Board's signature right.
 allowed-actions:
   - architecture.artifacts_create
   - architecture.artifacts_entries
