@@ -245,11 +245,11 @@ run_ledger() {
     return 1
   fi
   case "$out" in
-    *"245 migrations match the ledger"*)
-      echo "ok: $id check-migration-ledger.py --check exits 0 with 245 migrations"
+    *"247 migrations match the ledger"*)
+      echo "ok: $id check-migration-ledger.py --check exits 0 with 247 migrations"
       ;;
     *)
-      echo "FAIL: $id check-migration-ledger.py --check did not report 245 migrations"
+      echo "FAIL: $id check-migration-ledger.py --check did not report 247 migrations"
       return 1
       ;;
   esac

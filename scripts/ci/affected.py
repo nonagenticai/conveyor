@@ -7,7 +7,10 @@ selects every member that depends on it, however deep.
 The default mode preserves the local caller contract (empty diff prints nothing, an unrelated
 unowned path is ignored). `--fail-closed` is the CI mode (#2805): an empty/unreadable diff, a
 global/CI path, or an unowned changed path selects every package; only a readable diff whose
-paths are owned and non-global returns the owning closure. It prints a JSON plan object:
+paths are owned and non-global returns the owning closure. `scripts/ci/` is not a build input
+for any crate: its test harnesses and tooling select no package, so a new harness cannot widen
+a small Rust diff to the whole workspace (#3488/#3495 — full closure timed preflight out, rc
+124). It prints a JSON plan object:
 {"mode": "full"|"affected", "packages": [...], "reasons": [...]}. If the workspace metadata
 itself cannot be read it exits 2 without a plan, so classify keeps its full four-shard defaults.
 """
@@ -29,10 +32,14 @@ GLOBAL_FILES = {
 }
 GLOBAL_PREFIXES = (
     ".cargo/",
-    "scripts/ci/",
     "crates/platform/",
     ".github/",
     "docker/",
+)
+# Not build inputs for any workspace crate: shell/python harnesses under scripts/ci/tests/ and
+# the other scripts/ci/ tooling select no package (never the full workspace, never "unowned").
+IGNORED_PREFIXES = (
+    "scripts/ci/",
 )
 
 
@@ -116,6 +123,11 @@ def is_global(path: str) -> bool:
     return path in GLOBAL_FILES or path.startswith(GLOBAL_PREFIXES)
 
 
+def is_ignored(path: str) -> bool:
+    """A package-less path that must not select packages or count as unowned in CI."""
+    return path.startswith(IGNORED_PREFIXES)
+
+
 def fail_closed(args) -> int:
     try:
         repo = root()
@@ -137,7 +149,9 @@ def fail_closed(args) -> int:
             reasons.append("empty diff")
     else:
         globals_ = sorted({path for path in files if is_global(path)})
-        unowned = sorted({path for path in files if owner(path, dirs) is None})
+        unowned = sorted(
+            {path for path in files if owner(path, dirs) is None and not is_ignored(path)}
+        )
         if globals_:
             selected = set(packages)
             mode = "full"

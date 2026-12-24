@@ -58,6 +58,8 @@ mod model_tiers;
 mod provider_status;
 #[path = "reasoning_dialect.rs"]
 mod reasoning_dialect;
+#[path = "reasoning_only.rs"]
+mod reasoning_only;
 #[path = "reload.rs"]
 mod reload;
 #[path = "replay_canary.rs"]

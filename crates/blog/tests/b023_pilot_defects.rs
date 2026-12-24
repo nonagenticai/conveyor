@@ -159,3 +159,27 @@ fn evidence_level_and_capture_grounding_rules() {
         short_capture
     ));
 }
+
+const SPEC_V2_HEADER_DOC: &str = "# SPEC V2 — conveyor: the organisational operating model\n\nwhen in doubt take the least efficient route.\nPrelude line 1.\nPrelude line 2.\nPrelude line 3.\nPrelude line 4.\nPrelude line 5.\nPrelude line 6.\nPrelude line 7.\nPrelude line 8.\nPrelude line 9.\nPrelude line 10.\nPrelude line 11.\nPrelude line 12.\nPrelude line 13.\nPrelude line 14.\nPrelude line 15.\n**Date:** 2026-11-11 · **Status:** adopted 2026-11-26 · the V2 model is implemented and operating\n\n**Adoption record (2026-11-26).** This document is the adopted V2 operating model.\n";
+
+/// `@verify=B023DSGN.2` — the SPEC_V2-style metadata line past the title block yields
+/// `capture_status=adopted; capture_date=2026-11-11` and is classified as an unbuilt requirement.
+#[test]
+fn spec_v2_header_yields_adopted_status_and_date() {
+    assert_eq!(
+        SPEC_V2_HEADER_DOC
+            .lines()
+            .position(|line| line.starts_with("**Date:**")),
+        Some(18),
+        "the fixture places the SPEC_V2 metadata line at line 19"
+    );
+    let meta = parse_capture_metadata(SPEC_V2_HEADER_DOC);
+    assert_eq!(meta.status.as_deref(), Some("adopted"));
+    assert_eq!(meta.document_date.as_deref(), Some("2026-11-11"));
+    assert!(meta.status_is_unbuilt());
+    assert!(meta.status_is_requirement());
+    let note = meta.canonical_note().expect("canonical note");
+    assert_eq!(note, "capture_status=adopted; capture_date=2026-11-11");
+    let parsed = conveyor_blog::CaptureMetadata::from_note(&note);
+    assert_eq!(parsed, meta);
+}

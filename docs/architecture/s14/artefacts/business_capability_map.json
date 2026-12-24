@@ -6,7 +6,7 @@
   "model": "models/b_hld.archimate.json",
   "view": "view-capability-map",
   "title": "S14 — Business capability map",
-  "purpose": "The independent deployment and its own rollback, composed under one capability; the old services keep running and are not a replacement target.",
+  "purpose": "The independent deployment and its own rollback, composed under one capability; FR is retired (2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS) and the old services are not a replacement target.",
   "scope": "S14 — Independent deployment (docs/plans/slices/S14-cutover.md § 1, § 5, § 6 step 10; the record's capability map row).",
   "stakeholders": [
     "SRO",
