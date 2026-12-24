@@ -98,3 +98,10 @@ migration rollback boundary has the refusal test
 (`crates/actions/tests/development_project.rs::an_application_rollback_across_a_non_additive_migration_is_refused`)
 but no live exercise; the live receipt covers one migration boundary (`migration_generation`
 233).
+
+**Owner decision, 2026-12-24 (#80).** The 2026-11-27 live rollback through the deployment
+repository and the GitOps reconcile path is accepted as P3.2 evidence; the 2026-12-21 conveyor
+applier drill (`docs/evidence/t6/production-deploy-rollback.json`) is the recorded applier-path
+proof. The non-additive-migration live rollback remains the one recorded residual: its refusal
+test is in `crates/actions/tests/development_project.rs` and no live destructive-migration
+rollback is claimed.

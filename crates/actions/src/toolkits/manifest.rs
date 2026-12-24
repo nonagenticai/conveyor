@@ -102,8 +102,8 @@ const RAW: &[(&str, &str)] = &[
         "unlimited_svg",
         include_str!("../../../../seed/toolkits/unlimited_svg.json"),
     ),
-    // Jeveration's text-to-image capability: draft until a dated live probe and one recorded
-    // live call exist (T14's publication gate names published toolkits only).
+    // Jeveration's text-to-image capability: published by #3439 with its dated T14 live probe
+    // and one recorded live call.
     (
         "jeveration",
         include_str!("../../../../seed/toolkits/jeveration.json"),

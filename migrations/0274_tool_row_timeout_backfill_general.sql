@@ -1,4 +1,4 @@
--- 0273_tool_row_timeout_backfill_general.sql — generalise the published tool timeout
+-- 0274_tool_row_timeout_backfill_general.sql — generalise the published tool timeout
 -- backfill beyond media.generate_image (conveyor#3563).
 --
 -- `toolkits.publish` is content-idempotent (an unchanged manifest returns `unchanged` and

@@ -1014,11 +1014,16 @@ mod tests {
                 // conveyor#3533 P2: a change to a slot-synced `<service>.token` secret enqueues
                 // slot sync (0272_slot_sync_secret_trigger.sql).
                 (272, "slot sync secret trigger".to_owned()),
+                // Owner decision 2026-12-22: price the Jeveration image surface at $0.04 per
+                // image, mirroring the `image_gen` gpt-image-1 unit rate in 0047
+                // (0273_jeveration_price.sql; renumbered from 0269 over main's 0269-0272 at the
+                // 2026-12-24 merge).
+                (273, "jeveration price".to_owned()),
                 // conveyor#3563: generalise the published tool timeout backfill beyond
                 // media.generate_image to every action whose budget moved
-                // (0273_tool_row_timeout_backfill_general.sql; renumbered from 0272 over main's
-                // 0272 slot sync secret trigger at the 2026-12-24 merge).
-                (273, "tool row timeout backfill general".to_owned()),
+                // (0274_tool_row_timeout_backfill_general.sql; renumbered from 0272 over main's
+                // 0272 slot sync trigger and 0273 jeveration price at the 2026-12-24 merges).
+                (274, "tool row timeout backfill general".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
