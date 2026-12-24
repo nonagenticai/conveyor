@@ -14,6 +14,7 @@ mod journey;
 pub mod layout;
 pub mod lift;
 pub mod locomotion;
+pub mod messages;
 pub mod navigation;
 pub mod observations;
 pub mod picking;
