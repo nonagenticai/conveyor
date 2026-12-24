@@ -211,6 +211,7 @@ pub(super) fn page(
                             &h.room,
                             &format!("{floor} · {}", room.label),
                             Some(source.clone()),
+                            super::super::notebook::Seed::None,
                         );
                     }
                 },

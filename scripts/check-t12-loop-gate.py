@@ -12,21 +12,34 @@
     project → deploy → operations incident → lesson, all audited, within budget;
     one benefit is baselined before its transition and measured after it, with
     the delta attributable to the operational area' — remains open on two
-    recorded items: the rollback exercise receipt does not record the command run
-    and the production rollback through the deployment repository and GitOps
-    remains GATED (carried by #3136); the live benefit clause has no recorded
-    acceptance verdict: the B-LOOP baseline is withdrawn and the measured post of
-    34.51 h misses the 15 h target (carried by #3134). The 2026-12-20 acceptance
-    decision (issue #3132) discharged P7's live half (live receipt 2026-12-04 to
-    2026-12-06) and the conveyor-side `429 tool_budget_exceeded` spend gate with
-    the ADR 0032 budget binding, and reopened T12. This text states the delivered
-    capability and the open acceptance; it does not claim the acceptance met.
+    recorded residual items after the 2026-12-23 re-measure of the closed-carrier
+    evidence (docs/evidence/t6/production-deploy-rollback.json,
+    docs/evidence/t10/live/): the production rollback exercise through the
+    deployment repository and GitOps remains GATED
+    (docs/evidence/receipts/2094/P4-runtime-rollback.md, p42: applier); the
+    delivered rollback receipt docs/evidence/t6/production-deploy-rollback.json
+    exercises the disposable t6-drill workload through
+    development_projects.rollback/ops.k8s_rollback and records the failed
+    live-verify command and the rollback_exercise read-back, not the
+    deployment-repository/GitOps route. No T12/BCM acceptance verdict on the live
+    benefit delta is recorded: B-LOOP is realized under the approved
+    benefit_profile gate 01a29796-1bad-7f9a-8ee9-d6c1f65a4e1c with baseline
+    10.0 h and post 34.51 h against the 15 h target, but the live row still
+    carries the withdrawn 10.0 h baseline (sourced to docs/plans/T12/evidence.md,
+    which does not contain it) and the delta is not claimed. The 2026-12-20
+    acceptance decision (issue #3132) discharged P7's live half (live receipt
+    2026-12-04 to 2026-12-06) and the conveyor-side `429 tool_budget_exceeded`
+    spend gate with the ADR 0032 budget binding, and reopened T12; the
+    2026-12-23 re-measure (issue #3479) on the closed-carrier evidence keeps T12
+    active on these two residuals. This text states the delivered capability and
+    the open acceptance; it does not claim the acceptance met.
 
 This script binds the capability clauses of that gate to the named tests in the harness that
-prove them, checks that the harness drives the registered action surface, and checks that the
-two remaining open acceptance items stay in the gate text and the structured `acceptance_open`
-list. The self-test does not claim the acceptance is met: it proves which executable tests
-discharge the delivered capability and keeps the open items visible.
+prove them, checks that the harness drives the registered action surface, checks that the two
+measured residual acceptance items stay in the gate text and the structured `acceptance_open`
+list with no closed-issue carrier, and binds each residual to its delivered evidence. The
+self-test does not claim the acceptance is met: it proves which executable tests discharge the
+delivered capability and keeps the residuals visible.
 
 Modes:
   --self-test  assert every capability clause maps to named existing tests, the harness drives
@@ -129,22 +142,34 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
 #: The capability clauses the manifest gate declares, in order (each must carry a mapping).
 REQUIRED_CLAUSES: tuple[str, ...] = tuple(CLAUSES)
 
-#: The two open acceptance items the gate records after the 2026-12-20 acceptance decision
-#: (issue #3132); this check never hides them behind a pass.
+#: The two measured residual acceptance items the gate records after the 2026-12-23 re-measure
+#: (issue #3479) of the closed-carrier evidence; this check never hides them behind a pass.
 OPEN_ITEMS: tuple[str, ...] = (
-    "the rollback exercise receipt does not record the command run and the production rollback "
-    "through the deployment repository and GitOps remains GATED (carried by #3136)",
-    "the live benefit clause has no recorded acceptance verdict: the B-LOOP baseline is withdrawn "
-    "and the measured post of 34.51 h misses the 15 h target (carried by #3134)",
+    "the production rollback exercise through the deployment repository and GitOps remains "
+    "GATED (docs/evidence/receipts/2094/P4-runtime-rollback.md, p42: applier); the delivered "
+    "rollback receipt docs/evidence/t6/production-deploy-rollback.json exercises the disposable "
+    "t6-drill workload through development_projects.rollback/ops.k8s_rollback and records the "
+    "failed live-verify command and the rollback_exercise read-back, not the "
+    "deployment-repository/GitOps route",
+    "No T12/BCM acceptance verdict on the live benefit delta is recorded: B-LOOP is realized "
+    "under the approved benefit_profile gate 01a29796-1bad-7f9a-8ee9-d6c1f65a4e1c with baseline "
+    "10.0 h and post 34.51 h against the 15 h target, but the live row still carries the "
+    "withdrawn 10.0 h baseline (sourced to docs/plans/T12/evidence.md, which does not contain "
+    "it) and the delta is not claimed",
 )
 
-#: Statements of the 2026-12-20 decision that must stay in the gate text: the two items
-#: discharged on recorded evidence and the reopen decision.
+#: Statements of the 2026-12-20 and 2026-12-23 decisions that must stay in the gate text: the
+#: items discharged on recorded evidence, the reopen decision, and the re-measure keeping active.
 DISCHARGE_STATEMENTS: tuple[str, ...] = (
     "discharged P7's live half (live receipt 2026-12-04 to 2026-12-06)",
     "the conveyor-side `429 tool_budget_exceeded` spend gate with the ADR 0032 budget binding",
     "reopened T12",
+    "the 2026-12-23 re-measure (issue #3479) on the closed-carrier evidence keeps T12 active on these two residuals",
 )
+
+#: The closed carrier issues the 2026-12-20 decision named; they closed on 2026-12-21 and must
+#: not reappear as open carriers in the gate text or the acceptance_open list.
+CLOSED_CARRIERS: tuple[str, ...] = ("#3136", "#3134")
 
 #: The file-qualified test filters a recorded run must carry, in order.
 TESTS: tuple[str, ...] = tuple(
@@ -202,8 +227,82 @@ def harness_problems() -> list[str]:
     return problems
 
 
+def residual_evidence_problems() -> list[str]:
+    """Bind each measured residual to the delivered evidence it rests on."""
+    problems: list[str] = []
+    receipt_path = ROOT / "docs/evidence/t6/production-deploy-rollback.json"
+    try:
+        receipt = json.loads(read_text(receipt_path))
+    except (OSError, json.JSONDecodeError) as error:
+        problems.append(f"the rollback receipt is unreadable: {error}")
+        receipt = {}
+    if receipt.get("schema") != "conveyor-t6-production-receipt/v1":
+        problems.append("the rollback receipt does not carry the conveyor-t6-production-receipt/v1 schema")
+    rollback = receipt.get("rollback") if isinstance(receipt.get("rollback"), dict) else {}
+    deployed = rollback.get("deployed_digest")
+    restored = rollback.get("restored_digest")
+    if not (deployed and restored and deployed != restored):
+        problems.append("the rollback receipt does not record both distinct digests")
+    if rollback.get("health_status") != 200 or rollback.get("serving_digest") != restored:
+        problems.append("the rollback receipt does not record health 200 at the restored digest")
+    read_back = rollback.get("read_back") if isinstance(rollback.get("read_back"), dict) else {}
+    ops_rollback = read_back.get("ops_rollback") if isinstance(read_back.get("ops_rollback"), dict) else {}
+    if read_back.get("step") != "rollback_exercise" or not ops_rollback.get("checks"):
+        problems.append("the rollback receipt does not record the rollback_exercise read-back and ops_rollback checks")
+    deploy = receipt.get("deploy") if isinstance(receipt.get("deploy"), dict) else {}
+    workloads = " ".join(str(value or "") for value in (deploy.get("deployment"), read_back.get("deployment")))
+    if "t6-drill" not in workloads:
+        problems.append("the rollback receipt does not name the disposable t6-drill workload")
+    p4 = ROOT / "docs/evidence/receipts/2094/P4-runtime-rollback.md"
+    p4_text = read_text(p4) if p4.is_file() else ""
+    for marker in ("p42: applier", "GATED", "deployment repository and GitOps"):
+        if marker not in p4_text:
+            problems.append(
+                f"the P4 runtime rollback receipt no longer records {marker!r}; the production residual is not GATED"
+            )
+    benefits_path = ROOT / "docs/evidence/t10/live/benefits-list.json"
+    try:
+        benefits = json.loads(read_text(benefits_path))
+        items = benefits.get("items") or []
+    except (OSError, json.JSONDecodeError) as error:
+        problems.append(f"the benefits read-back is unreadable: {error}")
+        items = []
+    loop = next((item for item in items if isinstance(item, dict) and item.get("reference") == "B-LOOP"), None)
+    if loop is None or loop.get("status") != "realized":
+        problems.append("the benefits read-back does not record B-LOOP as realized")
+    elif (loop.get("target") or {}).get("value") != 15.0:
+        problems.append("the benefits read-back does not record the B-LOOP 15 h target")
+    approvals_path = ROOT / "docs/evidence/t10/live/approvals.json"
+    try:
+        approvals = json.loads(read_text(approvals_path))
+    except (OSError, json.JSONDecodeError) as error:
+        problems.append(f"the benefit approval read-back is unreadable: {error}")
+        approvals = []
+    loop_gate = next(
+        (
+            row
+            for row in approvals
+            if isinstance(row, dict) and row.get("id") == "01a29796-1bad-7f9a-8ee9-d6c1f65a4e1c"
+        ),
+        None,
+    )
+    if loop_gate is None or loop_gate.get("gate") != "benefit_profile" or loop_gate.get("status") != "approved":
+        problems.append("the approvals read-back does not record the approved B-LOOP benefit_profile gate")
+    elif not any(
+        str(decision.get("approver_id") or "") == "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+        for decision in loop_gate.get("decisions") or []
+    ):
+        problems.append("the B-LOOP benefit_profile gate is not decided by the approver 01a1e8a7")
+    evidence = ROOT / "docs" / "plans" / "T12" / "evidence.md"
+    evidence_text = normalise(read_text(evidence)) if evidence.is_file() else ""
+    for item in OPEN_ITEMS:
+        if normalise(item) not in evidence_text:
+            problems.append("docs/plans/T12/evidence.md does not record the residual item")
+    return problems
+
+
 def mapping_problems() -> list[str]:
-    """The gate's shape: every clause mapped, every named test defined, open items recorded."""
+    """The gate's shape: every clause mapped, every named test defined, residuals recorded."""
     problems: list[str] = []
     gate = manifest_gate()
     if not gate:
@@ -220,7 +319,7 @@ def mapping_problems() -> list[str]:
             problems.append(f"clause {clause!r} is not a declared gate clause")
     for item in OPEN_ITEMS:
         if normalise(item) not in gate:
-            problems.append(f"recorded open acceptance item {item!r} is missing from the gate")
+            problems.append(f"recorded residual acceptance item {item!r} is missing from the gate")
     for statement in DISCHARGE_STATEMENTS:
         if normalise(statement) not in gate:
             problems.append(
@@ -229,10 +328,19 @@ def mapping_problems() -> list[str]:
     structured = manifest().get("project", {}).get("acceptance_open")
     if not isinstance(structured, list) or [str(item) for item in structured] != list(OPEN_ITEMS):
         problems.append(
-            "the manifest acceptance_open list does not equal the two recorded open items"
+            "the manifest acceptance_open list does not equal the two recorded residual items"
         )
-    if "remains open on two recorded items" not in gate:
-        problems.append("the gate does not record that the acceptance remains open on two items")
+    for carrier in CLOSED_CARRIERS:
+        if carrier in gate:
+            problems.append(f"the gate names the closed carrier {carrier} as an open carrier")
+        if any(carrier in str(item) for item in (structured or [])):
+            problems.append(
+                f"the manifest acceptance_open list names the closed carrier {carrier}"
+            )
+    if "remains open on two recorded residual items" not in gate:
+        problems.append(
+            "the gate does not record that the acceptance remains open on two measured residuals"
+        )
     if "it does not claim the acceptance met" not in gate:
         problems.append("the gate does not state that it makes no claim that the acceptance met")
     sources: dict[str, set[str]] = {}
@@ -250,11 +358,12 @@ def mapping_problems() -> list[str]:
             if name not in sources[path]:
                 problems.append(f"{name} is not defined as a #[tokio::test] in {path}")
     problems.extend(harness_problems())
+    problems.extend(residual_evidence_problems())
     return problems
 
 
 def binding_problems() -> list[str]:
-    """The manifest must bind this check into its gate_checks."""
+    """The manifest must bind this check into its gate_checks and keep the project active."""
     problems: list[str] = []
     data = manifest()
     project = data.get("project", {})
@@ -270,6 +379,9 @@ def binding_problems() -> list[str]:
         rows[0].get("command")
     ):
         problems.append(f"{CHECK_ID} does not run check-t12-loop-gate.py --self-test")
+    project_row = [check for check in data.get("check", []) if str(check.get("id")) == "T12-project"]
+    if len(project_row) != 1 or str(project_row[0].get("status")) != "active":
+        problems.append("the manifest does not keep the T12-project check active")
     return problems
 
 

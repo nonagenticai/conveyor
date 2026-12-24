@@ -36038,7 +36038,7 @@
       "remediation_issue": "#2997",
       "source": "published outputs index",
       "subject": "closure-review",
-      "title": "135 closure-review outputs",
+      "title": "141 closure-review outputs",
       "verdict": "PROVEN",
       "verified_by": "verify-claims --outputs --recategorize"
     },
@@ -103267,6 +103267,102 @@
       "verified_by": null
     },
     {
+      "category": "closure-review",
+      "claim": "the closure-review 'Closure review — T20 Org charts, the chain of command and RACI (reconciliation, 2026-12-23)' is true of the live record",
+      "claimed_status": "unrecorded",
+      "evidence": null,
+      "id": "output:01a2a33d-e184-71f1-915b-ec870b7b4c62",
+      "kind": "output",
+      "probe": "read the page fact by fact against the live record and map each acceptance row to a PROVEN action or screen claim",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2997",
+      "source": "published outputs index",
+      "subject": "01a2a33d-e184-71f1-915b-ec870b7b4c62",
+      "title": "Closure review — T20 Org charts, the chain of command and RACI (reconciliation, 2026-12-23)",
+      "verdict": "UNPROVEN",
+      "verified_by": null
+    },
+    {
+      "category": "closure-review",
+      "claim": "the closure-review 'Closure review — T14 Estate toolkits (acceptance reconciliation, 2026-12-23)' is true of the live record",
+      "claimed_status": "unrecorded",
+      "evidence": null,
+      "id": "output:01a2a33e-6e40-7522-9d21-00a70d3f9b07",
+      "kind": "output",
+      "probe": "read the page fact by fact against the live record and map each acceptance row to a PROVEN action or screen claim",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2997",
+      "source": "published outputs index",
+      "subject": "01a2a33e-6e40-7522-9d21-00a70d3f9b07",
+      "title": "Closure review — T14 Estate toolkits (acceptance reconciliation, 2026-12-23)",
+      "verdict": "UNPROVEN",
+      "verified_by": null
+    },
+    {
+      "category": "closure-review",
+      "claim": "the closure-review 'Closure review — T13 Tool platform (reconciliation, 2026-12-23)' is true of the live record",
+      "claimed_status": "unrecorded",
+      "evidence": null,
+      "id": "output:01a2a33e-bd23-75c0-9583-402d3c249a88",
+      "kind": "output",
+      "probe": "read the page fact by fact against the live record and map each acceptance row to a PROVEN action or screen claim",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2997",
+      "source": "published outputs index",
+      "subject": "01a2a33e-bd23-75c0-9583-402d3c249a88",
+      "title": "Closure review — T13 Tool platform (reconciliation, 2026-12-23)",
+      "verdict": "UNPROVEN",
+      "verified_by": null
+    },
+    {
+      "category": "closure-review",
+      "claim": "the closure-review 'Closure review — T15 Tool authoring and BYO (reconciliation, 2026-12-23)' is true of the live record",
+      "claimed_status": "unrecorded",
+      "evidence": null,
+      "id": "output:01a2a33f-123f-7147-a70c-e6eea8b1eba4",
+      "kind": "output",
+      "probe": "read the page fact by fact against the live record and map each acceptance row to a PROVEN action or screen claim",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2997",
+      "source": "published outputs index",
+      "subject": "01a2a33f-123f-7147-a70c-e6eea8b1eba4",
+      "title": "Closure review — T15 Tool authoring and BYO (reconciliation, 2026-12-23)",
+      "verdict": "UNPROVEN",
+      "verified_by": null
+    },
+    {
+      "category": "closure-review",
+      "claim": "the closure-review 'Closure review — T6 Development project (acceptance reconciliation, 2026-12-23)' is true of the live record",
+      "claimed_status": "unrecorded",
+      "evidence": null,
+      "id": "output:01a2a343-fc40-7362-a7c5-62eaade011b3",
+      "kind": "output",
+      "probe": "read the page fact by fact against the live record and map each acceptance row to a PROVEN action or screen claim",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2997",
+      "source": "published outputs index",
+      "subject": "01a2a343-fc40-7362-a7c5-62eaade011b3",
+      "title": "Closure review — T6 Development project (acceptance reconciliation, 2026-12-23)",
+      "verdict": "UNPROVEN",
+      "verified_by": null
+    },
+    {
+      "category": "closure-review",
+      "claim": "the closure-review 'Closure review — T7 Operations (acceptance reconciliation, 2026-12-23)' is true of the live record",
+      "claimed_status": "unrecorded",
+      "evidence": null,
+      "id": "output:01a2a344-84ab-767c-b26d-999a5583661d",
+      "kind": "output",
+      "probe": "read the page fact by fact against the live record and map each acceptance row to a PROVEN action or screen claim",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2997",
+      "source": "published outputs index",
+      "subject": "01a2a344-84ab-767c-b26d-999a5583661d",
+      "title": "Closure review — T7 Operations (acceptance reconciliation, 2026-12-23)",
+      "verdict": "UNPROVEN",
+      "verified_by": null
+    },
+    {
       "claim": "the project A1 is delivered to its acceptance row",
       "claimed_status": "planned",
       "evidence": {
@@ -103322,7 +103418,7 @@
     },
     {
       "claim": "the project BLOG-PROGRAMME is delivered to its acceptance row",
-      "claimed_status": "planned",
+      "claimed_status": "unproven",
       "evidence": {
         "detail": {
           "checks": 1,
@@ -104758,19 +104854,19 @@
         "detail": {
           "checks": 18,
           "schema": "project-acceptance/v1",
-          "snapshot_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45"
+          "snapshot_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6"
         },
         "file": "docs/evidence/rework/T12.json",
         "probe_id": "projects",
         "recorded_at": null,
-        "sha256": "c9675ea8a23c5e1599933f0d17e1055aa314e02e5afa2de808c5fe62f44e1bf4"
+        "sha256": "9003b28f0ab11a855e85af48f1aeb9ff4951b8018f7fc8b9532a62e0d55fb196"
       },
       "id": "project:T12",
       "kind": "project",
       "manifest": "acceptance/programme/T12.toml",
       "plan": "docs/SPEC_V2.md#12",
       "probe": "acceptance/programme/T12.toml gate_checks: T12-project, T12-baseline, T12-charter, T12-contract, T12-review, T12-waivers, T12-pi-cadence, T12-pi-plan, T12-pi-objectives, T12-wsjf, T12-demo-credits, T12-lessons, T12-product, T12-artefact-standard, T12-rework, T12-loop-gate",
-      "reason": "the acceptance receipt is red: acceptance-open (P0): the acceptance manifest declares open acceptance: the rollback exercise receipt does not record the command run and the production rollback through the deployment repository and GitOps remains GATED (carried by #3136)",
+      "reason": "the acceptance receipt is red: acceptance-open (P0): the acceptance manifest declares open acceptance: the production rollback exercise through the deployment repository and GitOps remains GATED (docs/evidence/receipts/2094/P4-runtime-rollback.md, p42: applier); the delivered rollback receipt docs/evidence/t6/production-deploy-rollback.json exercises the disposable t6-drill workload through development_projects.rollback/ops.k8s_rollback and records the failed live-verify command and the rollback_exercise read-back, not the deployment-repository/GitOps route",
       "remediation_issue": "#2997",
       "source": "seed/programme.json",
       "subject": "T12",
@@ -104785,24 +104881,24 @@
         "detail": {
           "checks": 17,
           "schema": "project-acceptance/v1",
-          "snapshot_sha": "19aaf470b5dbe14bbde83f5e5e6b199114e37332"
+          "snapshot_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6"
         },
         "file": "docs/evidence/rework/T13.json",
         "probe_id": "projects",
-        "recorded_at": null,
-        "sha256": "9ff1be28cf93ec539cb82aa3118d14df6ccd4a2a2ee03912dee62889add0ea96"
+        "recorded_at": "2026-12-24T06:29:57.172288+00:00",
+        "sha256": "d2db0e7ff1ec21963a0e75c8bba375c1e52f5fe9866a933bc6d49d99335a48ce"
       },
       "id": "project:T13",
       "kind": "project",
       "manifest": "acceptance/programme/T13.toml",
       "plan": "docs/SPEC_V2.md#12",
       "probe": "acceptance/programme/T13.toml gate_checks: T13-project, T13-baseline, T13-charter, T13-contract, T13-review, T13-waivers, T13-pi-cadence, T13-pi-plan, T13-pi-objectives, T13-wsjf, T13-demo-credits, T13-lessons, T13-product, T13-artefact-standard, T13-rework, T13-tool-platform-gate",
-      "reason": "the published closure review lists an open item: v1-p116-1, the P1 package on the project receipt, is resolved at commit 68a38449a with `crates/actions/tests/sop_ingestion.rs::a_missing_operation_opens_a_tool_request_and_binds_once_published`: the missing operation opens a `tool_request` card naming the operation, the process and its steps, and a re-validation after a toolkit publication reports the pin with no open request. The following remain open and are not waived by this review: no production tool_binding writer (v1-p111-1); the storage round trip falling back to the in-memory store when no endpoint is configured (v1-p1110-1); the destructive execution path proved only for its refusal; the kag-era toolkit and V1 external-action migration recorded but not exercised by a live call; and the sub-features of v1-w4a-5, v1-p111-3, v1-p118-2 and v1-w4a-6. Each carries an owner in the registers and a review date of 2026-12-15, so the tranche-3 review sees them rather than a closure that hides them.",
-      "remediation_issue": "#2997",
+      "reason": "acceptance receipt green: 17 checks passed; probed 2026-12-24T06:29:57.172288+00:00",
+      "remediation_issue": null,
       "source": "seed/programme.json",
       "subject": "T13",
       "title": "Tool platform",
-      "verdict": "UNPROVEN",
+      "verdict": "PROVEN",
       "verified_by": "verify-project.py (acceptance manifest)"
     },
     {
@@ -104812,24 +104908,24 @@
         "detail": {
           "checks": 17,
           "schema": "project-acceptance/v1",
-          "snapshot_sha": "19aaf470b5dbe14bbde83f5e5e6b199114e37332"
+          "snapshot_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6"
         },
         "file": "docs/evidence/rework/T14.json",
         "probe_id": "projects",
-        "recorded_at": null,
-        "sha256": "fb299843e6d13befb5649eddbbf5cbed43bc11f79c472d4629f5a519623ea905"
+        "recorded_at": "2026-12-24T06:30:24.920364+00:00",
+        "sha256": "8985ca27e3dfcd3d76d15a5a470851c27d2dc91f74428b8be254ebab995ae00a"
       },
       "id": "project:T14",
       "kind": "project",
       "manifest": "acceptance/programme/T14.toml",
       "plan": "docs/SPEC_V2.md#12",
       "probe": "acceptance/programme/T14.toml gate_checks: T14-project, T14-baseline, T14-charter, T14-contract, T14-review, T14-waivers, T14-pi-cadence, T14-pi-plan, T14-pi-objectives, T14-wsjf, T14-demo-credits, T14-lessons, T14-product, T14-artefact-standard, T14-rework, T14-toolkit-gate",
-      "reason": "the published closure review lists an open item: `scientific_processor` probe and one live call. Owner: the T14/T15 estate lane. Next step: publish the scientific toolkit, run its probe and one live call, scale it up and back, and record the result. 2. The four draft toolkits (`worker_management`, `billing`, `artifacts`, `retrieval`) remain drafts by design and are outside the published gate. 3. The 2026-11-26 receipts record the executed run's six-toolkit catalogue; the live closure re-measured four published toolkits, and the difference is the replay/live divergence this record now carries.",
-      "remediation_issue": "#2997",
+      "reason": "acceptance receipt green: 17 checks passed; probed 2026-12-24T06:30:24.920364+00:00",
+      "remediation_issue": null,
       "source": "seed/programme.json",
       "subject": "T14",
       "title": "Estate toolkits",
-      "verdict": "UNPROVEN",
+      "verdict": "PROVEN",
       "verified_by": "verify-project.py (acceptance manifest)"
     },
     {
@@ -104839,24 +104935,24 @@
         "detail": {
           "checks": 17,
           "schema": "project-acceptance/v1",
-          "snapshot_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02"
+          "snapshot_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6"
         },
         "file": "docs/evidence/rework/T15.json",
         "probe_id": "projects",
-        "recorded_at": null,
-        "sha256": "caa84e8c52c714bb92e73c267a0100ad2506953694da8ebe2841a4128227d70b"
+        "recorded_at": "2026-12-24T07:32:56.814869+00:00",
+        "sha256": "dd3ebdbbeb9ab1b052393940240ece07021c47cf37923274d8415c0780efd7d8"
       },
       "id": "project:T15",
       "kind": "project",
       "manifest": "acceptance/programme/T15.toml",
       "plan": "docs/SPEC_V2.md#12",
       "probe": "acceptance/programme/T15.toml gate_checks: T15-project, T15-baseline, T15-charter, T15-contract, T15-review, T15-waivers, T15-pi-cadence, T15-pi-plan, T15-pi-objectives, T15-wsjf, T15-demo-credits, T15-lessons, T15-product, T15-artefact-standard, T15-rework, T15-tool-gate",
-      "reason": "the published closure review lists an open item: The V1 `/tools` surface is the legacy surface and is not evidence for T15. A promotion returns `requested` and does not stamp a platform version, which is a design refusal. Caller-supplied URLs are refused and an archived-kag binding is not claimed. The design's dedicated 3.1 fixture (`crates/actions/tests/openapi31.rs`) was not created: the parse half is exercised by the 3.1 samples in `tool_authoring.rs`, the typed-refusal half is unproven, and risk T15-R1 remains open in the register. Tranche 12's authorisation is not claimed here; it is the #1044 programme chain's act, and the P0 package remains until that decision is recorded.",
-      "remediation_issue": "#2997",
+      "reason": "acceptance receipt green: 17 checks passed; probed 2026-12-24T07:32:56.814869+00:00",
+      "remediation_issue": null,
       "source": "seed/programme.json",
       "subject": "T15",
       "title": "Tool authoring and BYO",
-      "verdict": "UNPROVEN",
+      "verdict": "PROVEN",
       "verified_by": "verify-project.py (acceptance manifest)"
     },
     {
@@ -105028,19 +105124,19 @@
         "detail": {
           "checks": 12,
           "schema": "project-acceptance/v1",
-          "snapshot_sha": "19aaf470b5dbe14bbde83f5e5e6b199114e37332"
+          "snapshot_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6"
         },
         "file": "docs/evidence/rework/T20.json",
         "probe_id": "projects",
         "recorded_at": null,
-        "sha256": "dbbfa1e34d7c063769f0bf8cdd29bca0721a927bcd434759fa6c6083d2a573d5"
+        "sha256": "aac1b056be454080f34da87e8732a31680450bd05641174be54061c9e2803912"
       },
       "id": "project:T20",
       "kind": "project",
       "manifest": "acceptance/programme/T20.toml",
       "plan": "docs/plans/T20-org-charts-and-chain-of-command.md",
       "probe": "acceptance/programme/T20.toml gate_checks: T20-project, T20-script-delivery, T20-script-model-source, T20-script-artefact-pack, T20-script-design-doc, T20-chart-projections, T20-escalation, T20-one-accountable, T20-sole-holder, T20-benefit-accountable-seat, T20-chain-gate",
-      "reason": "the published closure review lists an open item: U5's walk Organisation routes (`/organisation/chart`, `/organisation/raci`, `/organisation/positions/:id`) and the view-preset assertion are not proved by the four `apps/web` specs; NOT-RUN in this unit with reason: separate open follow-up #3191.",
+      "reason": "no approved closure gate for the project",
       "remediation_issue": "#2997",
       "source": "seed/programme.json",
       "subject": "T20",
@@ -105136,24 +105232,24 @@
         "detail": {
           "checks": 17,
           "schema": "project-acceptance/v1",
-          "snapshot_sha": "5824076361585e43160c627955e0bf59f3850275"
+          "snapshot_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6"
         },
         "file": "docs/evidence/rework/T6.json",
         "probe_id": "projects",
-        "recorded_at": null,
-        "sha256": "2c33b97df38e714fcdf5718d1e89188a1ee24ae24909cff2e0a120c8321f946a"
+        "recorded_at": "2026-12-24T06:31:56.656439+00:00",
+        "sha256": "f8ea63a2f683f0fe1768c63b9bd22b52f33e5f52f193b50c0834e2da8ce2f868"
       },
       "id": "project:T6",
       "kind": "project",
       "manifest": "acceptance/programme/T6.toml",
       "plan": "docs/SPEC_V2.md#12",
       "probe": "acceptance/programme/T6.toml gate_checks: T6-project, T6-baseline, T6-charter, T6-contract, T6-review, T6-waivers, T6-pi-cadence, T6-pi-plan, T6-pi-objectives, T6-wsjf, T6-demo-credits, T6-lessons, T6-product, T6-artefact-standard, T6-rework, T6-dev-gate",
-      "reason": "the published closure review lists an open item: The live rollback was exercised through the deployment repository and the GitOps reconcile path, not through conveyor's own deploy applier; the applier gap stands and is another unit's scope.",
-      "remediation_issue": "#2997",
+      "reason": "acceptance receipt green: 17 checks passed; probed 2026-12-24T06:31:56.656439+00:00",
+      "remediation_issue": null,
       "source": "seed/programme.json",
       "subject": "T6",
       "title": "Development project",
-      "verdict": "UNPROVEN",
+      "verdict": "PROVEN",
       "verified_by": "verify-project.py (acceptance manifest)"
     },
     {
@@ -105161,21 +105257,21 @@
       "claimed_status": "built",
       "evidence": {
         "detail": {
-          "checks": 19,
+          "checks": 20,
           "schema": "project-acceptance/v1",
-          "snapshot_sha": "5824076361585e43160c627955e0bf59f3850275"
+          "snapshot_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6"
         },
         "file": "docs/evidence/rework/T7.json",
         "probe_id": "projects",
         "recorded_at": null,
-        "sha256": "c5cc5d95b4a6dd2d07b3070a513ef258a7b45a5323f825d7e51cb0b8f8625de2"
+        "sha256": "6acb34e979759598a249177804a5079c8ad831e97398f9bd612a3a966c441e33"
       },
       "id": "project:T7",
       "kind": "project",
       "manifest": "acceptance/programme/T7.toml",
       "plan": "docs/SPEC_V2.md#12",
       "probe": "acceptance/programme/T7.toml gate_checks: T7-project, T7-baseline, T7-charter, T7-contract, T7-review, T7-waivers, T7-pi-cadence, T7-pi-plan, T7-pi-objectives, T7-wsjf, T7-demo-credits, T7-lessons, T7-product, T7-artefact-standard, T7-rework, T7-closure-outputs, T7-closure-gate, T7-ops-gate",
-      "reason": "the published closure review lists an open item: The cluster live proof is deploy-bound: `scripts/ops-live-proof.sh` needs the operator CLI (`$HOME/.claude/skills/conveyor-api/scripts/conveyor-ctl`), which is absent on this box, and the deployed conveyor is digest `sha256:60898434…` (rollout 2026-11-21T04:38Z). `the_live_read_returns_the_pod_list` is skipped by its own harness env gate. Neither is claimed as executed.",
+      "reason": "the acceptance receipt is red: manifest-status (P0): the manifest declares an active project but gates on T7-closure-outputs, T7-closure-gate; an active project records no closure — declare status = \"closed\" or drop the closure checks",
       "remediation_issue": "#2997",
       "source": "seed/programme.json",
       "subject": "T7",

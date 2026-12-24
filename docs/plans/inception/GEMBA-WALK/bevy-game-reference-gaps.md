@@ -2,6 +2,98 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Clickable notices modal · 2026-12-23
+
+Open **Controls** and activate **Notices**. A nested modal lists the look asset manifest, the
+character and demo model licences and the OFL font files, each with a button to open its served
+path in the tab; closing returns to Controls.
+
+- The [Controls modal](../../../../crates/walk-game/src/shell/settings.rs) opens a nested
+  `notices` layer on the [modal stack](../../../../crates/walk-game/src/ui/render/widgets/modal.rs),
+  and the [platform runtime](../../../../crates/walk-game/src/platform/runtime.rs) opens only
+  served `assets/` notice paths — no mock archive is imported.
+- The compact checks in [ui.spec.ts](../../../../crates/walk-game/e2e/ui.spec.ts) assert the
+  notices button, the five entries, the closing focus return to Controls and the nested close.
+
+**Still open** Physical phone readability and the 390 CSS pixel read-through remain open. The
+local API returned 502, so authenticated tenant workflows remain unverified.
+
+## Authored hair silhouettes and tied-hair motion depth · 2026-12-23
+
+Each character model now carries six authored hair cuts alongside the original, and the tied
+ponytail adds a lateral counter-sway and a walk-locked tip harmonic.
+
+- The [hair cuts](../../../../crates/walk-game/src/world/character/hair.rs) reshape the existing
+  textured hair cards in bind space for two more silhouettes per model (a swept undercut and a
+  centre-parted wave for Sam; a mid-length sweep and a low full tail for Maya), without new
+  models or rigs.
+- The [tied-hair motion](../../../../crates/walk-game/src/model/character_motion/hair.rs) keeps
+  the two damped bends, adds a lateral counter-sway while walking and turning, and feeds a bounded
+  tip harmonic; the native tests keep the seam, hitch, clamp and settle guarantees.
+
+**Still open** Hair motion still uses two weighted bends with no strand collision, cloth
+simulation, voice synchronisation or cross-floor pedestrian travel. The cast still shares two
+base rigs. The local API returned 502. Authenticated tenant workflows and physical phones
+remain unverified.
+
+## Notebook editing, follow-up threads and round summaries · 2026-12-23
+
+Open a station notebook and use **Edit** to change a saved observation, read a follow-up chain
+three generations deep, or **Round summary** to draft a summary naming the stops the round
+visited.
+
+- The [observation model](../../../../crates/walk-game/src/model/observations.rs) adds the
+  station-owned edit payload (`documents.update` with the loaded version), a
+  multi-generation [follow-up thread](../../../../crates/walk-game/src/model/observations.rs)
+  that stops at a missing, foreign or cyclic link, and a round-summary draft helper; its
+  native tests cover all three.
+- The [notebook](../../../../crates/walk-game/src/world/notebook.rs) renders the full validated
+  chain, edits the loaded draft through the granted `documents.update` action, and seeds the
+  form from the visited stops the [round](../../../../crates/walk-game/src/model/round.rs)
+  recorded.
+
+**Still open** Direct evidence attachments, publishing or revision history in the notebook and
+live tenant persistence remain open. The local API returned 502, so authenticated tenant
+workflows remain unverified.
+
+## Narrow screens, 200 percent zoom and focus return · 2026-12-23
+
+Measure the game at 390 CSS pixels and raise the game zoom to 200 percent. Dialogs scroll
+instead of clipping, the map stacks its floor list above the plan, the lift selector uses two
+columns, and closing a dialog returns focus to the control that opened it.
+
+- The [UI zoom clamp](../../../../crates/walk-game/src/ui/render/mod.rs) now tops out at 200
+  percent in the keyboard shortcuts, the [Controls buttons](../../../../crates/walk-game/src/shell/settings.rs)
+  and the palette.
+- [Modal dialogs](../../../../crates/walk-game/src/ui/render/widgets/modal.rs) scroll, the
+  [map](../../../../crates/walk-game/src/shell/map.rs) stacks in its compact layout, the
+  [lift selector](../../../../crates/walk-game/src/shell/lift_panel.rs) uses two columns and the
+  [inbox](../../../../crates/walk-game/src/shell/inbox.rs) tabs wrap.
+- [Focus return](../../../../crates/walk-game/src/ui/render/focus.rs) restores the opening
+  control when a dialog closes. The compact checks in
+  [ui.spec.ts](../../../../crates/walk-game/e2e/ui.spec.ts) cover 390 × 844 at 200 percent zoom.
+
+**Still open** Physical iOS and Android devices, browser zoom, orientation changes and switching
+apps mid-gesture remain open. The local API returned 502, so authenticated tenant workflows
+remain unverified.
+
+## Ranked targeting for colleagues and stations · 2026-12-23
+
+Walk up to a colleague or a desk on any floor and press **E**, or click the same subject with the
+pointer. The prompt and the pointer pick now resolve through one ranker, so an occluded or
+out-of-range subject is targetable from neither path.
+
+- The [targeting ranker](../../../../crates/walk-game/src/model/targeting.rs) scores each
+  candidate by range, facing and static visibility with a stable key tie-break, and its native
+  tests cover nearer-wins, first-person facing, occlusion and tie order.
+- The [keyboard prompt](../../../../crates/walk-game/src/world/input.rs) and the
+  [pointer picks](../../../../crates/walk-game/src/building/scene.rs) both call it; the
+  [sightline rule](../../../../crates/walk-game/src/world/mod.rs) is the same `clear_reach`
+  check the nameplates use.
+
+**Still open** Physical-device checks for partial obstructions and live tenant labels remain
+open. The local API returned 502, so authenticated tenant workflows remain unverified.
+
 ## Map landmark actions · 2026-12-23
 
 On Operations 1, press **M** and choose **Lift** or **Andon** on the floor plan. The map closes
@@ -34,9 +126,9 @@ guide section under the control table.
 - The compact HUD checks in [ui.spec.ts](../../../../crates/walk-game/e2e/ui.spec.ts) assert the
   guide heading renders in the Controls modal.
 
-**Still open** A clickable notices modal, the 390 CSS pixel and 200 percent zoom read-through, and
-physical phone readability remain open. The local API returned 502, so authenticated tenant
-workflows remain unverified.
+**Still open** The clickable notices modal landed in the 2026-12-23 notice slice; physical phone
+readability remains open. The local API returned 502, so authenticated tenant workflows remain
+unverified.
 
 ## Clean camera view, hair motion and colleague exchanges · 2026-12-21
 
@@ -49,7 +141,7 @@ On Operations 1, start a walk to **Pia Field** and press **C**. Watch her turn, 
 
 The production build served 9,071,113 gzip-compressed Wasm bytes. All 318 native tests, 21 full-quality Chrome scenarios and four additional gameplay captures passed. Checks included restoring the HUD by touch, dragging across hidden controls, map access, animation loading, visits and seating. Formatting, native and Wasm Clippy, targeted TypeScript and diff checks passed.
 
-**Still open** Hair motion uses two weighted bends. There is no strand collision, cloth simulation, voice synchronization or cross-floor pedestrian travel. The cast still shares two base rigs. The local API returned 502. Authenticated tenant workflows and physical phones remain unverified.
+**Still open** Hair motion uses two weighted bends (extended with lateral counter-sway and a tip harmonic in the 2026-12-23 slice). There is no strand collision, cloth simulation, voice synchronization or cross-floor pedestrian travel. The cast still shares two base rigs. The local API returned 502. Authenticated tenant workflows and physical phones remain unverified.
 
 ## Conversation portraits and two-stop walks · 2026-12-21
 
@@ -113,7 +205,7 @@ The release build passed 302 native tests and 13 full-quality Chrome scenarios a
 
 Press **O** or tap **Notes** during a conversation. Closing the notebook returns to the colleague. **Follow up** saves a separate workspace draft with a parent document ID. On subsequent visits, the notebook retrieves one preceding entry and checks the station, ID and document status before rendering it. **Remove link** keeps the typed text. Retrying an unchanged save in the open form reuses the same idempotency key. Closing the form discards that key.
 
-**Job activity → Record observation** links a draft to the selected ledger row. The [reference](../../../../crates/walk-game/src/model/observations.rs) carries only validated run and call UUIDs, tool name and toolkit version. Inputs, results and evidence stay in the ledger. **Open run** requires run access. Document metadata can be edited elsewhere and serves only as a reference. Direct evidence attachments, round summaries, tracing multiple generations of follow-ups and editing existing observations remain open.
+**Job activity → Record observation** links a draft to the selected ledger row. The [reference](../../../../crates/walk-game/src/model/observations.rs) carries only validated run and call UUIDs, tool name and toolkit version. Inputs, results and evidence stay in the ledger. **Open run** requires run access. Document metadata can be edited elsewhere and serves only as a reference. The later notebook edit, follow-up thread and round-summary slice adds editing through `documents.update`, a validated multi-generation thread and a round summary draft; direct evidence attachments remain open.
 
 [Colleague behavior](../../../../crates/walk-game/src/model/character_motion/attention.rs) waits for a stable approach before greeting. One nearby colleague turns, pauses work, nods and looks away. Standing colleagues can wave. Conversation gestures alternate hands with coordinated head, neck and shoulder movement. Idle pairs vary the pause before replying. Facial animation is covered in the later conversation pass above.
 
@@ -286,9 +378,9 @@ The [Chrome scenarios](../../../../crates/walk-game/e2e/navigation.world.spec.ts
 | Gap | Current Bevy behavior | Acceptance for a later implementation |
 | --- | --- | --- |
 | Touch walking and camera | Implemented on the compact Bevy HUD in this worktree. Steer continuously with the thumbstick and drag with another finger to turn. Tap Use for the nearby E action, or tap a target through Bevy picking. A drag cancels the click. Cancellation, focus loss and hiding the page release held input. | Check physical iOS and Android devices, landscape and larger touch screens. Test changes in orientation, browser zoom and switching apps mid-gesture. The pad follows the compact layout, so a wide tablet has no pad. |
-| Narrow screens and accessibility | The mock reflows sidebars into touch controls and manages modal focus in the DOM. Bevy has keyboard focus, contrast and compact layouts, and the explicit game zoom control tops out at 160 percent. The canvas is distinct from the accessible Leptos UI. | Measure the game at 390 CSS pixels and at 200 percent browser zoom. Check reachable controls, full content and focus return, including in the lift selector, map, inbox and long work sheets. The stick is 112 px across and Use is 48 px at default scale. Check the remaining HUD buttons and overlap at other zoom levels. |
+| Narrow screens and accessibility | The mock reflows sidebars into touch controls and manages modal focus in the DOM. Bevy has keyboard focus, contrast and compact layouts, and the explicit game zoom control reaches 200 percent. Dialogs scroll, the compact map stacks its floor list above the plan, the lift selector uses two columns, inbox tabs wrap, and closing a dialog returns focus to the opening control. The canvas is distinct from the accessible Leptos UI. | Check physical touch devices, browser zoom, orientation changes and HUD overlap at other zoom levels; the 390 CSS pixel and 200 percent game-zoom checks sit in `ui.spec.ts`. |
 | First-person reticle and camera reset | Bevy has first and third person, camera orbit, wheel zoom and obstruction avoidance. The mock puts a crosshair in first person and provides a recenter/reset in its overview. Reset view in Controls or R restores default yaw, pitch and distance while retaining the current camera mode and player position. The first-person reticle follows the E target on colleagues and devices, returning to a centre dot when no target projects. Entering first person while seated faces the monitor. | Check targeting near overlapping desks and lift doors. Verify the reset on touch devices and at different zoom levels. |
-| Visible colleague cues and targeting | The mock highlights one visible colleague and shows their name and role. Bevy scores nearby colleagues by distance and facing. First person excludes colleagues behind the walker and hides the player label. The nearby conversation target gets a name and role. Inspection isolates a station. Outside interaction range overlapping plates give priority to nearer colleagues. A closer shoulder camera frames the pair during conversation. Nameplates check static clearance to the camera, including lift door positions. Colleague labels hide on stairs and while riding. The active speaker has priority over the player marker. Nameplates and the reticle compensate for interface zoom. Keyboard proximity and pointer picking use different target selection paths. | Rank eligible subjects by range, facing and visibility. Check partial obstructions and keep the prompt and pointer action consistent. |
+| Visible colleague cues and targeting | The mock highlights one visible colleague and shows their name and role. Bevy scores nearby colleagues and stations through one shared [targeting ranker](../../../../crates/walk-game/src/model/targeting.rs) by range, facing and static visibility (`clear_reach`) with a stable key tie-break; the keyboard prompt and pointer pick call the same resolver. First person excludes colleagues behind the walker and hides the player label. The nearby conversation target gets a name and role. Inspection isolates a station. Outside interaction range overlapping plates give priority to nearer colleagues. A closer shoulder camera frames the pair during conversation. Nameplates check static clearance to the camera, including lift door positions. Colleague labels hide on stairs and while riding. The active speaker has priority over the player marker. Nameplates and the reticle compensate for interface zoom. | Check partial obstructions on physical devices and keep the prompt and pointer action consistent; the shared resolver and its native tests cover the static sightline. |
 | Transit wayfinding | Bevy has physical stairs, a working passenger lift and an in-car stop selector. Its HUD can call the lift and open the selector. Physical signs identify the stair destinations and the lift floor. Guided visits show the destination during the ride. The mock also names both stair landings and shows the destination during a ride and on arrival. Its minimap depicts stairs, cabin footprints and Andon. Bevy's minimap shows stairs and lift symbols, with a live heading, route pin, colleague markers and an Andon marker where available. The north-up map names both stair endpoints and the lift target, shows camera direction and estimates remaining distance for the active leg. On the current floor the floor plan's Lift and Andon markers are buttons that walk there, and a legend line names the landmarks. | Verify the landmark actions on physical touch devices and at 200 percent zoom. |
 | Dedicated Kata lift | The specification calls for a second lift serving the Kata tower. Both the mock's physical walk and Bevy have one modeled passenger car. The Kata offices and workbenches are reachable by the normal lift, stairs or shortcuts. | Configure and ride an independent Kata car between its supported stops. Verify door, occupancy, collision and arrival state for both cars. Treat this as a specification gap. |
 | Flow and activity at a glance | The mock has a persistent flow state, latest event and Activity journal. Bevy has the physical Andon, its state/history panel and an inbox. Stream state is available on the platform diagnostic surface. The HUD has no tenant activity journal, flow/connection indicator, or dedicated meeting queue shortcut. | Show current flow and connection state to the signed-in user and open a permission-scoped journal with links to governed records. Provide a clear shortcut to pending meetings and approvals. |

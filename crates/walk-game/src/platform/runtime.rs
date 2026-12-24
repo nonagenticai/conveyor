@@ -363,6 +363,14 @@ impl DocumentDraft {
     }
 }
 
+/// Opens one served notice or licence path in the browser tab (#3527 BGG.5). Only the game's
+/// own `assets/` paths are reachable; no action, credential or tenant data is sent.
+pub fn open_notice(path: &str) {
+    if path.starts_with("assets/") && !path.contains("..") {
+        let _ = call("assign", &[JsValue::from_str(&format!("/{path}"))]);
+    }
+}
+
 /// The generic action call (P6, `platform/API.md`): any action the manifest grants. The
 /// idempotency rule is the manifest's own, `if_match` is the caller's held version, and
 /// `approval_id` is sent only when the caller holds one (a destructive action's gate).

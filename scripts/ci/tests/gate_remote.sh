@@ -13,7 +13,7 @@ BIN="$SB/bin"
 REMOTE="$SB/remote.git"
 mkdir -p "$REPO/scripts/ci/tests" "$REPO/docs/design/scripts" "$REPO/scripts/proof" "$BIN"
 cp scripts/ci/gate-affected.sh scripts/ci/gate-remote.sh scripts/ci/gate-remote-runner.sh \
-  scripts/ci/gate-stamp.sh "$REPO/scripts/ci/"
+  scripts/ci/gate-stamp.sh scripts/ci/shard_s3_profile.py "$REPO/scripts/ci/"
 chmod +x "$REPO"/scripts/ci/*.sh
 
 # ── stubs for the local (inner-sentinel) gate path ──────────────────────────────────────────

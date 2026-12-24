@@ -61,6 +61,102 @@ pub fn linked(
     Ok(doc)
 }
 
+/// The edited payload for one saved observation: the document must still belong to the
+/// station's unpublished unit, and the 500-character rule matches `compose`. Only the body
+/// changes; the title, station metadata and unpublished state stay as they are (#3527 BGG.3).
+pub fn edit(room: &str, doc: &Value, text: &str) -> Result<Value, &'static str> {
+    if document_id(room, doc).is_none() {
+        return Err("This entry is unavailable.");
+    }
+    if doc["publishable"].as_bool() != Some(false) {
+        return Err("Published observations can only be edited by an admin.");
+    }
+    let id = doc["id"]
+        .as_str()
+        .filter(|id| uuid(id))
+        .ok_or("Reopen the original observation.")?;
+    let version = doc["version"]
+        .as_i64()
+        .ok_or("Reopen the original observation.")?;
+    edit_payload(id, version, text)
+}
+
+/// The `documents.update` input for one observation body, with the optimistic-concurrency
+/// version the caller loaded. Keeps only the id, body and nothing else (#3527 BGG.3).
+pub fn edit_payload(id: &str, version: i64, text: &str) -> Result<Value, &'static str> {
+    if !uuid(id) || version < 1 {
+        return Err("Reopen the original observation.");
+    }
+    let text = text.trim();
+    if text.is_empty() {
+        return Err("Enter an observation first.");
+    }
+    if text.chars().count() > 500 {
+        return Err("Shorten the observation to 500 characters.");
+    }
+    Ok(json!({ "id": id, "version": version, "body": text }))
+}
+
+/// The follow-up chain, newest first: the starting document and every valid ancestor in
+/// `ancestors` (id -> document), all at the same station. A missing or foreign parent ends the
+/// chain, and a repeated id stops a cycle (#3527 BGG.3).
+pub fn thread(
+    room: &str,
+    start: &Value,
+    ancestors: &std::collections::BTreeMap<String, Value>,
+) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let Some(first) = document_id(room, start) else {
+        return out;
+    };
+    let mut id = first.to_owned();
+    let mut seen = vec![id.clone()];
+    let mut current = start.clone();
+    loop {
+        if let Some(text) = entry(room, &id, &current) {
+            out.push((id.clone(), text));
+        }
+        let Some(parent) = parent_id(&current) else {
+            break;
+        };
+        if seen.iter().any(|seen| seen == parent) {
+            break;
+        }
+        let Some(doc) = ancestors.get(parent) else {
+            break;
+        };
+        let Some(valid) = document_id(room, doc) else {
+            break;
+        };
+        if valid != parent {
+            break;
+        }
+        seen.push(valid.to_owned());
+        id = valid.to_owned();
+        current = doc.clone();
+    }
+    out
+}
+
+/// One round summary draft naming the stops the round visited. It is a normal unpublished
+/// station observation with the round's stops in its metadata; nothing is saved automatically
+/// (#3527 BGG.3).
+pub fn round_summary(room: &str, station: &str, stops: &[String]) -> Result<Value, &'static str> {
+    let names: Vec<&str> = stops
+        .iter()
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .collect();
+    if names.is_empty() {
+        return Err("Visit a station before writing a round summary.");
+    }
+    let text = format!("Round summary · visited {}", names.join(", "));
+    let mut doc = compose(room, station, &text)?;
+    doc["title"] = json!(format!("Gemba round summary · {station}"));
+    doc["meta"]["gemba_round"] = json!(names);
+    Ok(doc)
+}
+
 /// Follow-ups are separate documents. The parent is loaded independently,
 /// with the same station and workspace checks as the latest observation.
 pub fn follow_up(
@@ -181,5 +277,74 @@ mod tests {
         doc["status"] = json!("active");
         doc["meta"]["gemba_station"] = json!("op8");
         assert!(document_id("op9", &doc).is_none());
+    }
+
+    #[test]
+    fn edit_keeps_station_ownership_and_unpublished_state() {
+        let id = "3d68b146-375f-4d40-8ae6-40ff54465428";
+        let mut doc = compose("op9", "Desk", "Check fixture").unwrap();
+        doc["id"] = json!(id);
+        doc["kind"] = json!("document");
+        doc["status"] = json!("active");
+        doc["version"] = json!(4);
+        let payload = edit("op9", &doc, "  Edited body  ").unwrap();
+        assert_eq!(payload["id"], json!(id));
+        assert_eq!(payload["version"], json!(4));
+        assert_eq!(payload["body"], "Edited body");
+        assert!(payload.get("publishable").is_none());
+        assert!(edit("op8", &doc, "Wrong station").is_err());
+        assert!(edit("op9", &doc, "   ").is_err());
+        assert!(edit("op9", &doc, &"é".repeat(501)).is_err());
+        doc["publishable"] = json!(true);
+        assert!(edit("op9", &doc, "Published").is_err());
+    }
+
+    #[test]
+    fn thread_walks_multiple_generations_and_rejects_cycles_and_foreign_parents() {
+        let ids = [
+            "11111111-1111-4111-8111-111111111111",
+            "22222222-2222-4222-8222-222222222222",
+            "33333333-3333-4333-8333-333333333333",
+        ];
+        let base = |id: &str, parent: Option<&str>, body: &str| {
+            let mut doc = compose("op9", "Desk", body).unwrap();
+            doc["id"] = json!(id);
+            doc["kind"] = json!("document");
+            doc["status"] = json!("active");
+            if let Some(parent) = parent {
+                doc["meta"]["gemba_parent"] = json!(parent);
+            }
+            doc
+        };
+        let newest = base(ids[0], Some(ids[1]), "Newest");
+        let middle = base(ids[1], Some(ids[2]), "Middle");
+        let oldest = base(ids[2], None, "Oldest");
+        let mut ancestors = std::collections::BTreeMap::new();
+        ancestors.insert(ids[1].to_owned(), middle);
+        ancestors.insert(ids[2].to_owned(), oldest);
+        let chain = thread("op9", &newest, &ancestors);
+        assert_eq!(chain.len(), 3);
+        assert!(chain[0].1.contains("Newest"));
+        assert!(chain[2].1.contains("Oldest"));
+        // A foreign-station ancestor ends the chain at the valid prefix.
+        let mut foreign = ancestors.clone();
+        let mut wrong = base(ids[2], None, "Wrong");
+        wrong["meta"]["gemba_station"] = json!("op8");
+        foreign.insert(ids[2].to_owned(), wrong);
+        assert_eq!(thread("op9", &newest, &foreign).len(), 2);
+        // A cycle stops instead of looping forever.
+        let mut looped = ancestors.clone();
+        let cyclic = base(ids[2], Some(ids[0]), "Oldest");
+        looped.insert(ids[2].to_owned(), cyclic);
+        assert_eq!(thread("op9", &newest, &looped).len(), 3);
+    }
+
+    #[test]
+    fn round_summary_names_the_visited_stops_without_saving() {
+        let draft = round_summary("op9", "Desk", &["op1".into(), "op4".into()]).unwrap();
+        assert!(draft["body"].as_str().unwrap().contains("op1, op4"));
+        assert_eq!(draft["publishable"], json!(false));
+        assert_eq!(draft["meta"]["gemba_round"], json!(["op1", "op4"]));
+        assert!(round_summary("op9", "Desk", &[]).is_err());
     }
 }
