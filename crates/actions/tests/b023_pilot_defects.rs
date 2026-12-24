@@ -1831,7 +1831,7 @@ async fn brief_spec_v2_merge_adds_omitted_repo_path_artefact_with_adopted_metada
             "documents": [],
             "research": [],
             "artefacts": ["docs/SPEC_V2.md §4.7 computed queues"],
-            "meta": meta
+            "meta": meta.clone()
         }),
     )
     .await
@@ -1855,5 +1855,84 @@ async fn brief_spec_v2_merge_adds_omitted_repo_path_artefact_with_adopted_metada
     assert!(
         empty_note.contains("capture_date=2026-11-11"),
         "{empty_note}"
+    );
+
+    // Compose without a GitHub transport writes the non-content fallback; a later merge with
+    // the document transport upgrades the fallback claim, attaches metadata and keeps the ref.
+    let fallback_composed = call_no_github(
+        &pg,
+        &seeded,
+        "blog.research_compose",
+        json!({
+            "items": [{"output": model_output_omitting_spec_v2(capture_id).to_string()}],
+            "plan": spec_v2_plan(),
+            "sources": ["imai-gemba-kaizen"]
+        }),
+    )
+    .await
+    .expect("compose without GitHub falls back");
+    assert_eq!(fallback_composed.status, 200, "{}", fallback_composed.body);
+    let fallback_research = fallback_composed.body["output"]["research"].clone();
+    assert!(
+        fallback_research[0]["artefacts"]
+            .as_array()
+            .is_some_and(|artefacts| artefacts.iter().any(|artefact| {
+                artefact.get("kind").and_then(Value::as_str) == Some("repo_path")
+                    && artefact.get("ref").and_then(Value::as_str) == Some("docs/SPEC_V2.md")
+            })),
+        "the fallback compose still covers the brief repo_path artefact: {fallback_research}"
+    );
+    let upgraded = call_with_github(
+        &pg,
+        &seeded,
+        &stub,
+        "blog.dossier_merge",
+        json!({
+            "documents": [],
+            "research": fallback_research,
+            "meta": meta
+        }),
+    )
+    .await
+    .expect("merge without the brief list upgrades the fallback from the document");
+    assert_eq!(upgraded.status, 201, "{}", upgraded.body);
+    let upgraded_toml = upgraded.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("toml");
+    let upgraded_dossier = Dossier::parse_toml(upgraded_toml).expect("dossier parses");
+    let upgraded_claim = upgraded_dossier
+        .conveyor_claim
+        .iter()
+        .find(|claim| {
+            let lower = claim.text.to_ascii_lowercase();
+            lower.contains("computed") && lower.contains("queue")
+        })
+        .unwrap_or_else(|| {
+            panic!(
+                "the fallback claim is upgraded from the SPEC_V2 document: {:?}",
+                upgraded_dossier.conveyor_claim
+            )
+        });
+    assert!(
+        upgraded_claim
+            .text
+            .starts_with("The adopted specification records:"),
+        "{}",
+        upgraded_claim.text
+    );
+    let upgraded_artefact = upgraded_dossier
+        .artefact
+        .iter()
+        .find(|artefact| artefact.reference == "docs/SPEC_V2.md")
+        .expect("the upgraded dossier keeps the SPEC_V2 repo_path artefact");
+    assert_eq!(upgraded_artefact.kind.as_deref(), Some("repo_path"));
+    let upgraded_note = upgraded_artefact.note.as_deref().expect("note");
+    assert!(
+        upgraded_note.contains("capture_status=adopted"),
+        "{upgraded_note}"
+    );
+    assert!(
+        upgraded_note.contains("capture_date=2026-11-11"),
+        "{upgraded_note}"
     );
 }

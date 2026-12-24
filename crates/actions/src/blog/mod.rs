@@ -1645,8 +1645,7 @@ async fn cover_brief_repo_artefacts_in_research_tx(
             &mut cache,
         )
         .await;
-        let model_claim = find_research_claim_for_path(&research, &group.path);
-        let mut model_claim = model_claim;
+        let mut model_claim = find_research_claim_for_path(&research, &group.path);
         for brief in group.briefs.iter().skip(covered) {
             let canonical_ref =
                 canonical_repo_document_ref(&group.repo, &group.path, group.pin.as_deref());
@@ -1697,8 +1696,9 @@ fn artefact_covers_repo_target(
     repo: &crate::integrations::github::RepoRef,
     path: &str,
 ) -> bool {
-    repo_document_target(reference)
-        .is_some_and(|(target_repo, target_path, _)| target_repo == *repo && target_path == path)
+    repo_document_target(reference).is_some_and(|(target_repo, target_path, _)| {
+        target_repo == *repo && target_path.as_str() == path
+    })
 }
 
 /// Replace a compose fallback claim with the document-derived claim when the merge action can
@@ -1762,6 +1762,74 @@ fn dossiers_have_fallback_for_group(dossiers: &[Dossier], group: &BriefRepoGroup
         .any(|claim| fallbacks.contains(&conveyor_blog::normalize(&claim.text)))
 }
 
+/// Reconstruct the brief repository-path targets a composed fallback claim covers when the
+/// merge caller did not pass the brief artefacts (for example research composed without a GitHub
+/// transport and merged directly with the brief list omitted).
+fn discover_fallback_groups(dossiers: &[Dossier]) -> Vec<BriefRepoGroup> {
+    const FALLBACK_PREFIX: &str = "The brief requires evidence from the ";
+    const SECTION_PREFIX: &str =
+        "The brief requires evidence from the repository document section ";
+    let mut groups: BTreeMap<
+        (String, String, String),
+        (
+            crate::integrations::github::RepoRef,
+            String,
+            Option<String>,
+            Vec<String>,
+        ),
+    > = BTreeMap::new();
+    for dossier in dossiers {
+        for claim in &dossier.conveyor_claim {
+            let trimmed = claim.text.trim();
+            if !trimmed.starts_with(FALLBACK_PREFIX) {
+                continue;
+            }
+            let claim_key = conveyor_blog::normalize(trimmed);
+            let selector = trimmed
+                .strip_prefix(SECTION_PREFIX)
+                .and_then(|label| label.strip_suffix('.'))
+                .map(str::trim)
+                .filter(|label| !label.is_empty());
+            for artefact in &dossier.artefact {
+                if artefact.kind.as_deref() != Some("repo_path")
+                    || conveyor_blog::normalize(&artefact.claim) != claim_key
+                {
+                    continue;
+                }
+                let Some((repo, path, pin)) = repo_document_target(&artefact.reference) else {
+                    continue;
+                };
+                let brief = match selector {
+                    Some(label) => format!("{path} §{label}"),
+                    None => path.clone(),
+                };
+                let key = (repo.owner.clone(), repo.name.clone(), path.clone());
+                let entry = groups
+                    .entry(key)
+                    .or_insert_with(|| (repo, path, pin.clone(), Vec::new()));
+                if entry.2.is_none() {
+                    entry.2 = pin;
+                }
+                entry.3.push(brief);
+            }
+        }
+    }
+    groups
+        .into_values()
+        .map(|(repo, path, pin, mut briefs)| {
+            briefs.sort();
+            briefs.dedup();
+            BriefRepoGroup {
+                repo,
+                path,
+                pin,
+                briefs,
+            }
+        })
+        .filter(|group| !group.briefs.is_empty())
+        .collect()
+}
+
 /// Deterministic brief repo_path coverage on the merged dossiers (the merge action): adds a
 /// dossier conveyor claim and `repo_path` artefact for every brief repository-path target not yet
 /// represented, even when compose had no research reference to attach it to, and refreshes a
@@ -1772,7 +1840,31 @@ async fn cover_brief_repo_artefacts_in_dossiers_tx(
     mut dossiers: Vec<Dossier>,
     brief_artefacts: &[String],
 ) -> Result<Vec<Dossier>, ActionError> {
-    let groups = brief_repo_groups(brief_artefacts);
+    let mut groups = brief_repo_groups(brief_artefacts);
+    for discovered in discover_fallback_groups(&dossiers) {
+        if let Some(existing) = groups
+            .iter_mut()
+            .find(|group| group.repo == discovered.repo && group.path == discovered.path)
+        {
+            for brief in discovered.briefs {
+                let selector = repo_artefact_selector(&brief);
+                if !existing
+                    .briefs
+                    .iter()
+                    .any(|known| repo_artefact_selector(known) == selector)
+                {
+                    existing.briefs.push(brief);
+                }
+            }
+            existing.briefs.sort();
+            existing.briefs.dedup();
+            if existing.pin.is_none() {
+                existing.pin = discovered.pin;
+            }
+        } else {
+            groups.push(discovered);
+        }
+    }
     if groups.is_empty() {
         return Ok(dossiers);
     }

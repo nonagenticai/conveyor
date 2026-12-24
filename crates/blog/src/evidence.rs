@@ -470,7 +470,7 @@ fn split_sentences(text: &str) -> Vec<String> {
                 .get(index + 1)
                 .is_some_and(|next| next.is_ascii_digit());
             if at_boundary && !(character == '.' && (previous_digit || next_digit)) {
-                let sentence: String = characters[start..=index].iter().collect();
+                let sentence: String = characters[start..=index].iter().copied().collect();
                 let sentence = sentence.trim();
                 if !sentence.is_empty() {
                     sentences.push(sentence.to_owned());
@@ -480,7 +480,7 @@ fn split_sentences(text: &str) -> Vec<String> {
         }
         index += 1;
     }
-    let sentence: String = characters[start..].iter().collect();
+    let sentence: String = characters[start..].iter().copied().collect();
     let sentence = sentence.trim();
     if !sentence.is_empty() {
         sentences.push(sentence.to_owned());
