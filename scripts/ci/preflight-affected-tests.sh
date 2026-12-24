@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# preflight-affected-tests.sh — diff-scoped Rust tests for preflight.yml after clippy.
+# preflight-affected-tests.sh — standalone diff-scoped Rust test harness.
 #
-# The reusable rust-preflight workflow runs fmt + clippy on every push to a work branch. With
-# `test_after_lint: true` it starts Postgres 19 and Redis, exports TEST_DATABASE_URL/REDIS_URL,
-# and invokes this script. The script:
+# #3332 made preflight.yml lint/compile only: it runs fmt + clippy and does not invoke this
+# script (neither does gate-affected.sh; the diff-scoped local tests are gate-affected.sh's own).
+# The script and its fixture (scripts/ci/tests/preflight_affected_tests.sh) remain for a
+# reusable rust-preflight call that opts into `test_after_lint: true`, which starts Postgres 19
+# and Redis, exports TEST_DATABASE_URL/REDIS_URL, and invokes this script. The script:
 #   1. diffs the branch against origin/main (fetching the base in a shallow GitHub checkout);
 #   2. exits 0 fast without compiling when every changed path is docs, a script, workflow config
 #      or an acceptance manifest — the same Rust-surface predicate as gate-affected.sh;

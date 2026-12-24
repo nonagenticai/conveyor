@@ -68,8 +68,11 @@ base="$(git -C "$tmp/repo" rev-parse HEAD)"
 echo "# index" > "$tmp/repo/CLAUDE.md"
 git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -qm claude-md
 if (cd "$tmp/repo" && bash scripts/skill_diff.sh "$base" HEAD); then ok "@verify=SK3 a CLAUDE.md index diff is a skill diff"; else bad "@verify=SK3 CLAUDE.md index diff"; fi
+# #3332 moved the check onto run_named (which records the check as failed and refuses the gate),
+# so the legacy `|| failed=1` suffix is gone; assert the check still runs under the gate's
+# failure-recording wrapper.
 if grep -q 'scripts/ci/skill_diff.sh' scripts/ci/gate-affected.sh \
-   && grep -A3 'skill_diff.sh' scripts/ci/gate-affected.sh | grep -q 'check-skills.py --check || failed=1'; then
+   && grep -q 'run_named "check 5: check-skills" python3 scripts/check-skills.py --check' scripts/ci/gate-affected.sh; then
   ok "@verify=SK3 gate-affected.sh runs the check and fails the gate on it"
 else
   bad "@verify=SK3 gate-affected.sh wiring"

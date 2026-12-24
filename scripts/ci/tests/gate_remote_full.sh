@@ -58,21 +58,32 @@ cat > "$BIN/docker" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$FAKE_DOCKER_CALLS"
 case "${1:-}" in
+  info) exit "${FAKE_DOCKER_INFO_RC:-0}" ;;
   run)
     n="$(cat "$FAKE_DOCKER_COUNT" 2>/dev/null || echo 0)"
     n=$((n + 1))
     echo "$n" > "$FAKE_DOCKER_COUNT"
+    case "$*" in
+      *postgres:19*) port=15432 ;;
+      *rustfs*) port=19000 ;;
+      *)
+        r="$(cat "$FAKE_DOCKER_REDIS_COUNT" 2>/dev/null || echo 0)"
+        r=$((r + 1))
+        echo "$r" > "$FAKE_DOCKER_REDIS_COUNT"
+        if [ "$r" -eq 1 ]; then port=16379; else port=16380; fi
+        ;;
+    esac
+    printf 'cid%s %s\n' "$n" "$port" >> "$FAKE_DOCKER_PORTS"
     echo "cid$n"
     ;;
   port)
-    case "${2:-}" in
-      cid1) echo "127.0.0.1:15432" ;;
-      cid2) echo "127.0.0.1:16379" ;;
-      cid3) echo "127.0.0.1:16380" ;;
-      *) echo "127.0.0.1:19999" ;;
-    esac
+    awk -v cid="$2" '$1 == cid { print "127.0.0.1:" $2 }' "$FAKE_DOCKER_PORTS"
     ;;
 esac
+exit 0
+EOF
+cat > "$BIN/curl" <<'EOF'
+#!/usr/bin/env bash
 exit 0
 EOF
 cat > "$BIN/redis-server" <<'EOF'
@@ -136,6 +147,8 @@ export FAKE_GUARD_CALLS="$SB/guard-calls"
 export FAKE_CARGO_CALLS="$SB/cargo-calls"
 export FAKE_DOCKER_CALLS="$SB/docker-calls"
 export FAKE_DOCKER_COUNT="$SB/docker-count"
+export FAKE_DOCKER_PORTS="$SB/docker-ports"
+export FAKE_DOCKER_REDIS_COUNT="$SB/docker-redis-count"
 export FAKE_REDIS_CALLS="$SB/redis-calls"
 export FAKE_REDIS_PORTS="$SB/redis-ports"
 export FAKE_BETTERLEAKS_CALLS="$SB/betterleaks-calls"
@@ -144,6 +157,7 @@ export FAKE_TARGET="$SB/target"
 
 reset_markers() {
   rm -f "$FAKE_GUARD_CALLS" "$FAKE_CARGO_CALLS" "$FAKE_DOCKER_CALLS" "$FAKE_DOCKER_COUNT" \
+    "$FAKE_DOCKER_PORTS" "$FAKE_DOCKER_REDIS_COUNT" \
     "$FAKE_REDIS_CALLS" "$FAKE_REDIS_PORTS" "$FAKE_BETTERLEAKS_CALLS" "$FAKE_PG_CALLS" \
     "$SB/design-pack-args" "$SB/ratchet-calls" "$SB/registry-calls"
 }
@@ -187,7 +201,7 @@ with open(os.environ["FAKE_REGISTRY_CALLS"], "a") as fh:
 sys.exit(0)'
 write_stub "$REPO/.claude/hooks/tests/test-guards.py" 'import sys
 sys.exit(0)'
-cp "$TOP/scripts/ci/gate.sh" "$REPO/scripts/ci/gate.sh"
+cp "$TOP/scripts/ci/gate.sh" "$TOP/scripts/ci/gate-services.sh" "$REPO/scripts/ci/"
 chmod +x "$REPO"/scripts/ci/*.sh "$REPO"/scripts/ci/tests/*.sh
 
 git -C "$REPO" init -q -b main
@@ -219,8 +233,22 @@ export FAKE_TARGET="$SB/target"
 
 run_gate_sandbox() { # $1 = PATH prefix; rest = gate.sh args
   local path_prefix="$1"; shift
-  ( cd "$REPO" && env PATH="$path_prefix:$CLEAN_PATH" CARGO_GUARD="$BIN/cargo-guard" \
-      bash scripts/ci/gate.sh "$@" )
+  case " $* " in
+    *" --native-services "*)
+      # --native-services promises no Docker; the S3 wire proof needs a caller-supplied endpoint.
+      ( cd "$REPO" && env PATH="$path_prefix:$CLEAN_PATH" CARGO_GUARD="$BIN/cargo-guard" \
+          CONVEYOR_S3_ENDPOINT="http://s3.caller.example:9300" \
+          CONVEYOR_S3_ACCESS_KEY=caller-key CONVEYOR_S3_SECRET_KEY=caller-secret \
+          CONVEYOR_S3_BUCKET=caller-bucket \
+          bash scripts/ci/gate.sh "$@" )
+      ;;
+    *)
+      ( cd "$REPO" && env -u CONVEYOR_S3_ENDPOINT -u CONVEYOR_S3_ACCESS_KEY \
+          -u CONVEYOR_S3_SECRET_KEY -u CONVEYOR_S3_BUCKET \
+          PATH="$path_prefix:$CLEAN_PATH" CARGO_GUARD="$BIN/cargo-guard" \
+          bash scripts/ci/gate.sh "$@" )
+      ;;
+  esac
 }
 
 # 1. Local Docker default path is unchanged: no native flag uses Docker services, betterleaks
@@ -231,10 +259,11 @@ out="$(run_gate_sandbox "$BIN" 2>&1)" && rc=0 || rc=$?
 [ "$rc" -eq 0 ] && ok "default gate path exits 0" || { bad "default gate path exit $rc: $out"; }
 case "$out" in *"gate: OK"*) ok "default gate reached gate: OK" ;; *) bad "default gate did not print gate: OK" ;; esac
 runs="$(grep -c '^run ' "$FAKE_DOCKER_CALLS" 2>/dev/null || true)"
-[ "$runs" -eq 3 ] && ok "default path starts three Docker services (PG + 2 Redis)" || bad "default path Docker run count $runs"
+[ "$runs" -eq 4 ] && ok "default path starts four Docker services (PG + 2 Redis + RustFS)" || bad "default path Docker run count $runs"
 case "$out" in *"TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:15432/postgres"*) ok "default path uses Docker PG port" ;; *) bad "default path PG URL missing" ;; esac
 case "$out" in *"REDIS_URL=redis://127.0.0.1:16379/"*) ok "default path uses Docker Redis port" ;; *) bad "default path Redis URL missing" ;; esac
 case "$out" in *"TEST_REDIS_PRIVATE_URL=redis://127.0.0.1:16380/"*) ok "default path uses Docker private Redis port" ;; *) bad "default path private Redis URL missing" ;; esac
+case "$out" in *"CONVEYOR_S3_ENDPOINT=http://127.0.0.1:"*) ok "default path exports the Docker RustFS S3 endpoint" ;; *) bad "default path S3 endpoint missing" ;; esac
 [ ! -s "$FAKE_PG_CALLS" ] && ok "default path runs no native postgres binary" || bad "default path touched native postgres"
 [ ! -s "$FAKE_REDIS_CALLS" ] && ok "default path runs no native redis-server" || bad "default path touched native redis"
 [ "$(cat "$FAKE_DESIGN_PACK_ARGS")" = "--data" ] && ok "default path design-pack is online --data" || bad "default design-pack args: $(cat "$FAKE_DESIGN_PACK_ARGS")"
@@ -253,6 +282,7 @@ out="$( export GATE_NEXTEST_THREADS=2; run_gate_sandbox "$BIN:$BIN_BL" --native-
 [ "$rc" -eq 0 ] && ok "native-services gate exits 0" || { bad "native-services exit $rc: $out"; }
 case "$out" in *"gate: OK"*) ok "native-services gate reached gate: OK" ;; *) bad "native-services did not print gate: OK" ;; esac
 [ ! -s "$FAKE_DOCKER_CALLS" ] && ok "native-services mode invokes no Docker" || bad "native-services invoked docker: $(cat "$FAKE_DOCKER_CALLS")"
+case "$out" in *"using caller-supplied CONVEYOR_S3_ENDPOINT=http://s3.caller.example:9300 unchanged"*) ok "native-services uses the caller S3 endpoint unchanged" ;; *) bad "native-services did not keep the caller S3 endpoint" ;; esac
 grep -q '^initdb ' "$FAKE_PG_CALLS" 2>/dev/null && ok "native mode runs initdb" || bad "native mode did not run initdb"
 grep -q '^pg_ctl .*start' "$FAKE_PG_CALLS" 2>/dev/null && ok "native mode starts PostgreSQL via pg_ctl" || bad "native mode did not start pg_ctl"
 if [ -f "$FAKE_REDIS_PORTS" ] && [ "$(wc -l < "$FAKE_REDIS_PORTS" | tr -d ' ')" = "2" ]; then
@@ -286,6 +316,30 @@ grep -q -- '-j 2' "$FAKE_GUARD_CALLS" 2>/dev/null && ok "bounded nextest threads
 grep -q '^dir --redact' "$FAKE_BETTERLEAKS_CALLS" 2>/dev/null && ok "native mode runs betterleaks 1.10.1 scan" || bad "betterleaks scan not run"
 grep -q '^--base origin/main' "$FAKE_RATCHET_CALLS" 2>/dev/null && ok "gate.sh runs the evidence ratchet" || bad "evidence ratchet not run: $(cat "$FAKE_RATCHET_CALLS" 2>/dev/null || true)"
 grep -q '^--repo \. --quiet' "$FAKE_REGISTRY_CALLS" 2>/dev/null && ok "gate.sh runs registry invariants" || bad "registry invariants not run"
+
+# --native-services with no caller S3: when Docker is available the RustFS endpoint starts
+# through it (the remote gate path), and the gate still passes; when Docker is unavailable the
+# gate refuses by name before any service starts.
+reset_markers
+no_s3_out="$(cd "$REPO" && env -u CONVEYOR_S3_ENDPOINT -u CONVEYOR_S3_ACCESS_KEY -u CONVEYOR_S3_SECRET_KEY -u CONVEYOR_S3_BUCKET \
+  PATH="$BIN:$BIN_BL:$CLEAN_PATH" CARGO_GUARD="$BIN/cargo-guard" bash scripts/ci/gate.sh --native-services --no-fetch 2>&1)" && no_s3_rc=0 || no_s3_rc=$?
+if [ "$no_s3_rc" -eq 0 ] \
+   && grep -q '^run .*rustfs/rustfs' "$FAKE_DOCKER_CALLS" 2>/dev/null \
+   && printf '%s' "$no_s3_out" | grep -q 'CONVEYOR_S3_ENDPOINT=http://127.0.0.1:'; then
+  ok "native-services without caller S3 starts RustFS through Docker when Docker is available"
+else
+  bad "native-services Docker RustFS rc=$no_s3_rc docker=$(tr '\n' ' ' < "$FAKE_DOCKER_CALLS" 2>/dev/null) out=$(printf '%s' "$no_s3_out" | tr '\n' ' ' | head -c 300)"
+fi
+reset_markers
+no_s3_out="$(cd "$REPO" && env -u CONVEYOR_S3_ENDPOINT -u CONVEYOR_S3_ACCESS_KEY -u CONVEYOR_S3_SECRET_KEY -u CONVEYOR_S3_BUCKET \
+  FAKE_DOCKER_INFO_RC=1 \
+  PATH="$BIN:$BIN_BL:$CLEAN_PATH" CARGO_GUARD="$BIN/cargo-guard" bash scripts/ci/gate.sh --native-services --no-fetch 2>&1)" && no_s3_rc=0 || no_s3_rc=$?
+if [ "$no_s3_rc" -ne 0 ] && printf '%s' "$no_s3_out" | grep -q 'neither Docker nor CONVEYOR_S3_ENDPOINT is available' \
+   && [ ! -s "$FAKE_REDIS_PORTS" ] && [ ! -s "$FAKE_PG_CALLS" ]; then
+  ok "native-services without caller S3 or Docker refuses by name before services start"
+else
+  bad "native-services no S3/no Docker rc=$no_s3_rc redis=$(cat "$FAKE_REDIS_PORTS" 2>/dev/null | wc -l | tr -d ' ') out=$(printf '%s' "$no_s3_out" | tr '\n' ' ' | head -c 300)"
+fi
 
 # 3. betterleaks requirement: remote/native path refuses missing or wrong version; --require-betterleaks
 #    enforces it without native services too; and the provision stream checks 1.10.1.
@@ -554,7 +608,8 @@ ARE="$SB/affected-repo"
 ABIN="$SB/affected-bin"
 mkdir -p "$ARE/scripts/ci/tests" "$ARE/scripts/proof" "$ARE/docs/design/scripts" \
   "$ARE/docs/design/data" "$ABIN"
-cp "$TOP/scripts/ci/gate-affected.sh" "$TOP/scripts/ci/gate-stamp.sh" "$ARE/scripts/ci/"
+cp "$TOP/scripts/ci/gate-affected.sh" "$TOP/scripts/ci/gate-stamp.sh" \
+  "$TOP/scripts/ci/shard_s3_profile.py" "$ARE/scripts/ci/"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$ARE/scripts/ci/design-pack.sh"
 printf 'import sys\nsys.exit(0)\n' > "$ARE/scripts/check-migration-ledger.py"
 printf 'import sys\nsys.exit(0)\n' > "$ARE/scripts/proof/collect_units.py"

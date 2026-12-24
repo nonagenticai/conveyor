@@ -290,6 +290,27 @@ affected_test_packages() {
   bash scripts/ci/affected.sh --base "$1" --head "$2"
 }
 
+# Whether the exact selected cargo/nextest targets include the real-S3 wire proof (#1744). The
+# wire package/target names live in one place — scripts/ci/shard_s3_profile.py, the same
+# predicate ci-public's checks-shard selector uses — and the selection is fed in its
+# `-p <pkg> [--test <target>]` argv-line shape so a renamed or added wire target cannot drift
+# between CI and the local gate. Returns 0 when S3 is needed, 1 when not, 2 when the predicate
+# could not be evaluated (the caller refuses by name instead of running wire tests against the
+# in-memory backend).
+selection_needs_s3() {
+  local script_dir helper rc=0 detail
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  helper="$script_dir/shard_s3_profile.py"
+  [ -f "$helper" ] || return 2
+  command -v python3 >/dev/null 2>&1 || return 2
+  detail="$(python3 -I "$helper" 2>&1)" || rc=$?
+  case "$rc" in
+    0) return 0 ;;
+    1) return 1 ;;
+    *) echo "selection_needs_s3: ${detail:-shard_s3_profile.py exited $rc}" >&2; return 2 ;;
+  esac
+}
+
 # Published migration files this diff changed or deleted, from `git diff --name-status` lines
 # (`<status>\t<path>`, or `<status>\t<old>\t<new>` for a rename/copy). Only an addition (`A`) is
 # allowed under `migrations/`: sqlx records every applied migration's checksum and refuses a
@@ -1370,6 +1391,29 @@ $files"
   CONST_MATCHES="$(printf '%s\n' "$CONST_MATCHES" | sed '/^$/d' | sort -u)"
 fi
 
+# Check 2's selection is resolved once here, before any service start, so the S3 wire decision
+# inspects the exact targets check 2 will run (the narrowed const_test_specs route, or its
+# affected.sh --files fallback); check 2 reuses these values and prints the same refusal names.
+CHECK2_MODE="none"
+CHECK2_SPECS=""
+CHECK2_PKGS=""
+CHECK2_FAIL=""
+if [ -n "$CONST_MATCHES" ]; then
+  if CHECK2_SPECS="$(const_test_specs $(printf '%s' "$CONST_MATCHES" | tr '\n' ' '))" && [ -n "$CHECK2_SPECS" ]; then
+    CHECK2_PKGS="$(printf '%s\n' "$CHECK2_SPECS" | cut -f1 | sort -u | tr '\n' ' ' | sed 's/ $//')"
+    CHECK2_MODE="narrowed"
+  else
+    CHECK2_SPECS=""
+    CHECK2_MODE="fallback"
+    if ! CHECK2_PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$CONST_MATCHES" | tr '\n' ' ')")"; then
+      CHECK2_FAIL="closure"
+      CHECK2_PKGS=""
+    elif [ -z "$CHECK2_PKGS" ]; then
+      CHECK2_FAIL="unmapped"
+    fi
+  fi
+fi
+
 NEED_TEST_SERVICES=0
 if [ -n "$CONST_MATCHES" ] || { [ -n "$RUST_SURFACE" ] && [ -n "$TEST_PKGS" ]; }; then
   NEED_TEST_SERVICES=1
@@ -1377,66 +1421,147 @@ fi
 if [ "$NEED_TEST_SERVICES" = 1 ]; then
   REFUSE_CHECK_NAME="check 2b"
   REFUSE_FAILURE="check 2b: affected tests (no service runtime)"
+  S3_REFUSE_FAILURE="check 2b: affected tests (no S3 endpoint)"
   if [ -z "$TEST_PKGS" ] && [ -n "$CONST_MATCHES" ]; then
     REFUSE_CHECK_NAME="check 2"
     REFUSE_FAILURE="check 2: changed-constant tests (no service runtime)"
+    S3_REFUSE_FAILURE="check 2: changed-constant tests (no S3 endpoint)"
   fi
   NEED_SERVICES_PG=0
   NEED_SERVICES_REDIS=0
   NEED_SERVICES_PRIVATE_REDIS=0
   [ -n "${TEST_DATABASE_URL:-}" ] || NEED_SERVICES_PG=1
   [ -n "${REDIS_URL:-}" ] || NEED_SERVICES_REDIS=1
+  # The S3 wire tests (#1744) refuse the in-memory backend. Decide from the exact selection
+  # check 2 (narrowed or fallback) and check 2b will run, through the shared CI predicate.
+  SELECTION_LINES=""
+  if [ -n "$CONST_MATCHES" ]; then
+    if [ "$CHECK2_MODE" = "narrowed" ]; then
+      while IFS=$'\t' read -r p kind t; do
+        [ -n "$p" ] || continue
+        case "$kind" in
+          lib|bin) ;;
+          test) SELECTION_LINES="${SELECTION_LINES}-p $p --test $t"$'\n' ;;
+          *) SELECTION_LINES="${SELECTION_LINES}-p $p"$'\n' ;;
+        esac
+      done <<< "$CHECK2_SPECS"
+    elif [ -n "$CHECK2_PKGS" ]; then
+      for p in $CHECK2_PKGS; do SELECTION_LINES="${SELECTION_LINES}-p $p"$'\n'; done
+    fi
+  fi
+  if [ -n "$RUST_SURFACE" ] && [ -n "$TEST_PKGS" ]; then
+    for p in $TEST_PKGS; do SELECTION_LINES="${SELECTION_LINES}-p $p"$'\n'; done
+  fi
+  SELECTION_NEEDS_S3=0
+  if [ -n "$SELECTION_LINES" ]; then
+    s3_pred_rc=0
+    printf '%s' "$SELECTION_LINES" | selection_needs_s3 || s3_pred_rc=$?
+    case "$s3_pred_rc" in
+      0) SELECTION_NEEDS_S3=1 ;;
+      1) SELECTION_NEEDS_S3=0 ;;
+      *)
+        echo "REFUSED $REFUSE_CHECK_NAME: cannot decide whether the selected tests include the S3 wire proof (scripts/ci/shard_s3_profile.py failed)"
+        failed=1; record_failure "$S3_REFUSE_FAILURE"
+        refuse_now
+        ;;
+    esac
+  fi
+  NEED_SERVICES_S3=0
+  if [ "$SELECTION_NEEDS_S3" = 1 ] && [ -z "${CONVEYOR_S3_ENDPOINT:-}" ]; then
+    NEED_SERVICES_S3=1
+  fi
+  # A caller-supplied endpoint must be complete (the wire tests read all four CONVEYOR_S3_*
+  # variables) and never run beside an inherited in-memory backend choice.
+  if [ "$SELECTION_NEEDS_S3" = 1 ] && [ -n "${CONVEYOR_S3_ENDPOINT:-}" ]; then
+    s3_caller_missing=""
+    if [ "$GATE_SERVICES_LIB" = 1 ] && command -v gate_services_s3_caller_missing >/dev/null 2>&1; then
+      s3_caller_missing="$(gate_services_s3_caller_missing)"
+    else
+      [ -n "${CONVEYOR_S3_ACCESS_KEY:-}" ] || s3_caller_missing="$s3_caller_missing CONVEYOR_S3_ACCESS_KEY"
+      [ -n "${CONVEYOR_S3_SECRET_KEY:-}" ] || s3_caller_missing="$s3_caller_missing CONVEYOR_S3_SECRET_KEY"
+      [ -n "${CONVEYOR_S3_BUCKET:-}" ] || s3_caller_missing="$s3_caller_missing CONVEYOR_S3_BUCKET"
+      s3_caller_missing="${s3_caller_missing# }"
+    fi
+    if [ -n "$s3_caller_missing" ]; then
+      echo "REFUSED $REFUSE_CHECK_NAME: caller-supplied CONVEYOR_S3_ENDPOINT=${CONVEYOR_S3_ENDPOINT} is incomplete: the selected targets include the S3 wire proof, which needs CONVEYOR_S3_ACCESS_KEY, CONVEYOR_S3_SECRET_KEY and CONVEYOR_S3_BUCKET; missing: $s3_caller_missing"
+      failed=1; record_failure "$S3_REFUSE_FAILURE"
+      refuse_now
+    fi
+    unset CONVEYOR_S3_BACKEND || true
+  fi
   # The FLUSHALL rehearsal needs its own Redis (#3332). Provision it beside a provisioned shared
   # Redis unless the caller already named one, matching gate.sh's TEST_REDIS_PRIVATE_URL.
   if [ "$NEED_SERVICES_REDIS" = 1 ] && [ -z "${TEST_REDIS_PRIVATE_URL:-}" ]; then
     NEED_SERVICES_PRIVATE_REDIS=1
   fi
-  if [ "$NEED_SERVICES_PG" = 0 ] && [ "$NEED_SERVICES_REDIS" = 0 ]; then
+  if [ "$NEED_SERVICES_PG" = 0 ] && [ "$NEED_SERVICES_REDIS" = 0 ] && [ "$NEED_SERVICES_S3" = 0 ]; then
     echo "test services: using caller-supplied TEST_DATABASE_URL and REDIS_URL unchanged (no services started)"
   else
-    if [ "$NEED_SERVICES_PG" = 0 ]; then
-      echo "test services: using caller-supplied TEST_DATABASE_URL unchanged; provisioning Redis"
-    elif [ "$NEED_SERVICES_REDIS" = 0 ]; then
-      echo "test services: using caller-supplied REDIS_URL unchanged; provisioning PostgreSQL 19"
-    fi
-    SERVICE_RUNTIME=""
-    if [ "$GATE_SERVICES_LIB" != 1 ]; then
-      SERVICE_ERROR="no test-service provider (scripts/ci/gate-services.sh is missing) and no service runtime available: Docker daemon or native PostgreSQL 19 + redis-server; set TEST_DATABASE_URL and REDIS_URL to already-running services"
-    elif ! SERVICE_RUNTIME="$(gate_services_detect_runtime "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS")"; then
-      SERVICE_ERROR="$(gate_services_runtime_error "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS")"
+    if [ "$NEED_SERVICES_PG" = 0 ] && [ "$NEED_SERVICES_REDIS" = 0 ]; then
+      echo "test services: using caller-supplied TEST_DATABASE_URL and REDIS_URL unchanged; provisioning the S3 wire endpoint"
     else
-      SERVICE_ERROR=""
-    fi
-    if [ -n "$SERVICE_ERROR" ]; then
-      echo "REFUSED $REFUSE_CHECK_NAME: the affected tests need the test services, but $SERVICE_ERROR"
-      failed=1; record_failure "$REFUSE_FAILURE"
-      refuse_now
-    fi
-    if [ "$NEED_SERVICES_PG" = 1 ] && [ "$NEED_SERVICES_REDIS" = 1 ]; then
-      echo "==> starting ephemeral PostgreSQL 19 and Redis on private random local ports ($SERVICE_RUNTIME)"
-    elif [ "$NEED_SERVICES_PG" = 1 ]; then
-      echo "==> starting ephemeral PostgreSQL 19 on a private random local port ($SERVICE_RUNTIME)"
-    else
-      echo "==> starting ephemeral Redis on a private random local port ($SERVICE_RUNTIME)"
-    fi
-    if ! gate_services_start "$SERVICE_RUNTIME" "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS" "$NEED_SERVICES_PRIVATE_REDIS"; then
-      echo "REFUSED $REFUSE_CHECK_NAME: failed to start ephemeral PostgreSQL 19/Redis ($SERVICE_RUNTIME); set TEST_DATABASE_URL and REDIS_URL to already-running services"
-      failed=1; record_failure "$REFUSE_FAILURE"
-      gate_services_cleanup
-      refuse_now
-    fi
-    if [ "$NEED_SERVICES_PG" = 1 ]; then
-      export TEST_DATABASE_URL="postgres://postgres:postgres@127.0.0.1:${GATE_SERVICES_PG_PORT}/postgres"
-    fi
-    if [ "$NEED_SERVICES_REDIS" = 1 ]; then
-      export REDIS_URL="redis://127.0.0.1:${GATE_SERVICES_REDIS_PORT}/"
-      if [ "$NEED_SERVICES_PRIVATE_REDIS" = 1 ]; then
-        export TEST_REDIS_PRIVATE_URL="redis://127.0.0.1:${GATE_SERVICES_PRIVATE_REDIS_PORT}/"
+      if [ "$NEED_SERVICES_PG" = 0 ]; then
+        echo "test services: using caller-supplied TEST_DATABASE_URL unchanged; provisioning Redis"
+      elif [ "$NEED_SERVICES_REDIS" = 0 ]; then
+        echo "test services: using caller-supplied REDIS_URL unchanged; provisioning PostgreSQL 19"
       fi
+      SERVICE_RUNTIME=""
+      if [ "$GATE_SERVICES_LIB" != 1 ]; then
+        SERVICE_ERROR="no test-service provider (scripts/ci/gate-services.sh is missing) and no service runtime available: Docker daemon or native PostgreSQL 19 + redis-server; set TEST_DATABASE_URL and REDIS_URL to already-running services"
+      elif ! SERVICE_RUNTIME="$(gate_services_detect_runtime "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS")"; then
+        SERVICE_ERROR="$(gate_services_runtime_error "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS")"
+      else
+        SERVICE_ERROR=""
+      fi
+      if [ -n "$SERVICE_ERROR" ]; then
+        echo "REFUSED $REFUSE_CHECK_NAME: the affected tests need the test services, but $SERVICE_ERROR"
+        failed=1; record_failure "$REFUSE_FAILURE"
+        refuse_now
+      fi
+      if [ "$NEED_SERVICES_PG" = 1 ] && [ "$NEED_SERVICES_REDIS" = 1 ]; then
+        echo "==> starting ephemeral PostgreSQL 19 and Redis on private random local ports ($SERVICE_RUNTIME)"
+      elif [ "$NEED_SERVICES_PG" = 1 ]; then
+        echo "==> starting ephemeral PostgreSQL 19 on a private random local port ($SERVICE_RUNTIME)"
+      else
+        echo "==> starting ephemeral Redis on a private random local port ($SERVICE_RUNTIME)"
+      fi
+      if ! gate_services_start "$SERVICE_RUNTIME" "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS" "$NEED_SERVICES_PRIVATE_REDIS"; then
+        echo "REFUSED $REFUSE_CHECK_NAME: failed to start ephemeral PostgreSQL 19/Redis ($SERVICE_RUNTIME); set TEST_DATABASE_URL and REDIS_URL to already-running services"
+        failed=1; record_failure "$REFUSE_FAILURE"
+        gate_services_cleanup
+        refuse_now
+      fi
+      if [ "$NEED_SERVICES_PG" = 1 ]; then
+        export TEST_DATABASE_URL="postgres://postgres:postgres@127.0.0.1:${GATE_SERVICES_PG_PORT}/postgres"
+      fi
+      if [ "$NEED_SERVICES_REDIS" = 1 ]; then
+        export REDIS_URL="redis://127.0.0.1:${GATE_SERVICES_REDIS_PORT}/"
+        if [ "$NEED_SERVICES_PRIVATE_REDIS" = 1 ]; then
+          export TEST_REDIS_PRIVATE_URL="redis://127.0.0.1:${GATE_SERVICES_PRIVATE_REDIS_PORT}/"
+        fi
+      fi
+      echo "    TEST_DATABASE_URL=$TEST_DATABASE_URL"
+      echo "    REDIS_URL=${REDIS_URL:-}"
+      echo "    TEST_REDIS_PRIVATE_URL=${TEST_REDIS_PRIVATE_URL:-}"
     fi
-    echo "    TEST_DATABASE_URL=$TEST_DATABASE_URL"
-    echo "    REDIS_URL=${REDIS_URL:-}"
-    echo "    TEST_REDIS_PRIVATE_URL=${TEST_REDIS_PRIVATE_URL:-}"
+    if [ "$NEED_SERVICES_S3" = 1 ]; then
+      S3_ERROR=""
+      if [ "$GATE_SERVICES_LIB" != 1 ] || ! command -v gate_services_start_s3 >/dev/null 2>&1; then
+        S3_ERROR="no S3 service provider (scripts/ci/gate-services.sh is missing) and CONVEYOR_S3_ENDPOINT is unset; set CONVEYOR_S3_ENDPOINT, CONVEYOR_S3_ACCESS_KEY, CONVEYOR_S3_SECRET_KEY and CONVEYOR_S3_BUCKET, or start Docker"
+      elif ! gate_services_start_s3; then
+        S3_ERROR="could not start the RustFS S3-compatible endpoint (Docker/RustFS unavailable); set CONVEYOR_S3_ENDPOINT, CONVEYOR_S3_ACCESS_KEY, CONVEYOR_S3_SECRET_KEY and CONVEYOR_S3_BUCKET to an already-running endpoint"
+      fi
+      if [ -n "$S3_ERROR" ]; then
+        echo "REFUSED $REFUSE_CHECK_NAME: the affected tests need an S3-compatible endpoint (the selected targets include the real S3 wire proof), but $S3_ERROR"
+        failed=1; record_failure "$S3_REFUSE_FAILURE"
+        if [ "$GATE_SERVICES_LIB" = 1 ]; then gate_services_cleanup; fi
+        refuse_now
+      fi
+      echo "    CONVEYOR_S3_ENDPOINT=$CONVEYOR_S3_ENDPOINT"
+      echo "    CONVEYOR_S3_BUCKET=${CONVEYOR_S3_BUCKET:-}"
+    elif [ "$SELECTION_NEEDS_S3" = 1 ]; then
+      echo "test services: using caller-supplied CONVEYOR_S3_ENDPOINT=${CONVEYOR_S3_ENDPOINT} unchanged (no S3 service started)"
+    fi
   fi
 fi
 
@@ -1655,26 +1780,25 @@ if [ -n "$CONSTS" ]; then
       echo "REFUSED check 2: these tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one)"
       failed=1; record_failure "check 2: changed-constant tests (no TEST_DATABASE_URL)"
     else
-      # Prefer the matched files' own cargo targets (package + test target), never the
-      # reverse-dependency closure. Fall back to `affected.sh` only when a file cannot be
-      # mapped, so an unmapped path can never silently run no check.
+      # Resolved once before the 1e service decision (CHECK2_*), so the S3 wire decision saw the
+      # exact selection this block runs. Prefer the matched files' own cargo targets (package +
+      # test target), never the reverse-dependency closure; fall back to `affected.sh` only when
+      # a file cannot be mapped, so an unmapped path can never silently run no check.
       CONST_SPECS=""
       PKGS=""
-      if CONST_SPECS="$(const_test_specs $(printf '%s' "$MATCHES" | tr '\n' ' '))" && [ -n "$CONST_SPECS" ]; then
-        PKGS="$(printf '%s\n' "$CONST_SPECS" | cut -f1 | sort -u | tr '\n' ' ' | sed 's/ $//')"
-      else
-        CONST_SPECS=""
+      if [ "$CHECK2_MODE" = "fallback" ]; then
         echo "check 2: could not map the matching tests to workspace targets; falling back to the affected closure" >&2
-        if ! PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$MATCHES" | tr '\n' ' ')")"; then
+        if [ "$CHECK2_FAIL" = "closure" ]; then
           echo "REFUSED check 2: scripts/ci/affected.sh failed to map the matching tests to a package"
           failed=1; record_failure "check 2: affected closure"
-          PKGS=""
-        elif [ -z "$PKGS" ]; then
+        elif [ "$CHECK2_FAIL" = "unmapped" ]; then
           echo "REFUSED check 2: could not map the matching tests to a package"
           failed=1; record_failure "check 2: changed-constant tests (unmapped package)"
         fi
       fi
-      if [ -n "$PKGS" ]; then
+      if [ -n "$CHECK2_PKGS" ]; then
+        CONST_SPECS="$CHECK2_SPECS"
+        PKGS="$CHECK2_PKGS"
         echo "check 2: the matching tests' packages: $PKGS"
         run_check "check 2: changed-constant tests" run_package_tests "$PKGS" "$CONST_SPECS"
       fi

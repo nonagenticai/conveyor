@@ -446,12 +446,12 @@ gate.
 
 - Commit freely on the issue branch (commits are free). A push to `issue/**`, `lane/**` or
   `slice/**` automatically runs `preflight.yml` — the GitHub-hosted compile/lint loop (free, no
-  required status; after fmt + clippy it runs the diff-scoped affected Rust tests via
-  `scripts/ci/preflight-affected-tests.sh` with Postgres 19 and Redis, and docs/scripts-only
-  diffs exit 0 without compiling). The PR suite (`ci-public.yml`) triggers only on `pull_request`,
-  `merge_group` and `push: main`, so a branch push runs no PR CI; pushing to "see CI" (the PR
-  suite) is banned. The compile verdict arrives from the preflight triggered by the push you make
-  anyway.
+  required status; it runs fmt + clippy only, runs no tests and needs no service images, and a
+  docs/scripts-only diff exits 0 without compiling). The PR suite (`ci-public.yml`) triggers only
+  on `pull_request`, `merge_group` and `push: main`, so a branch push runs no PR CI; pushing to
+  "see CI" (the PR suite) is banned. The compile verdict arrives from the preflight triggered by
+  the push you make anyway. The test verdict is the ci-public shards on the PR and the local
+  diff-scoped `gate-affected.sh` run before opening it.
 - A push carries a **completed** slice whose own check exited 0 at that HEAD; the claim marker is
   the only push before the work. A push is never a checkpoint. A pushed branch you will not resume
   is named, with the next step, in the handoff.
@@ -645,9 +645,10 @@ gh pr create --base main --head issue/N-<slug> \
   by design, accepted by the `merge_proven.py` proof since #2844/#2846 (#2844 closed); the #2803
   service-image PR path gate is live (landed, U3). No local Rust compilation: `preflight.yml`
   (automatic on a push to `issue/**`, `lane/**`, `slice/**`, or `gh workflow run preflight.yml
-  --ref <branch>`) is the compile/lint verdict, writes no required status, and runs conveyor's
-  diff-scoped affected tests after lint through `scripts/ci/preflight-affected-tests.sh`
-  (Postgres 19 + Redis provided by the reusable workflow; docs/scripts-only diffs skip).
+  --ref <branch>`) is the compile/lint verdict only (fmt + clippy, no test step, no service
+  images), writes no required status, and docs/scripts-only diffs skip. The diff-scoped tests
+  run locally through `scripts/ci/gate-affected.sh`; the PR test verdict is ci-public.
+  `scripts/ci/preflight-affected-tests.sh` is a standalone harness neither of them invokes.
 - **Landed CI units U1–U6 (live):** #2804 U1 `checks-early`; #2844/#2846 U2 designed
   merge-group skip accepted by `merge_proven.py` (#2844 closed); #2803 U3 service-image PR path
   gate; #2805 U4 affected-package shard selection; #2852 U5 web/walk proven-push skip and
