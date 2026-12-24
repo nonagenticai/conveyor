@@ -195,55 +195,72 @@ _gate_services_start_redis() { # <port> <dir>
   redis-cli -p "$port" ping >/dev/null 2>&1
 }
 
-_gate_services_s3_unavailable() {
-  echo "gate-services: S3 unavailable (${1:-unknown}); continuing without CONVEYOR_S3_*"
-}
+: "${GATE_SERVICES_S3_REASON:=}"
 
-# Isolated RustFS on a free host port (never 9000, so sibling sessions' cvcheck-rustfs cannot
-# collide). Mirrors ci-public.yml lines 1731-1760, including the SSE-S3 master key, the `rc`
-# alias and the bucket creation. Failure is reported and non-fatal.
+# Isolated RustFS on an ephemeral loopback port (never the fixed 9000, so sibling sessions'
+# containers cannot collide). Mirrors ci-public.yml's S3 wire proof: same image (pulled through
+# scripts/ci/docker-pull-retry.sh when present, as CI does), SSE-S3 master key, `rc` alias and
+# bucket. On failure it sets GATE_SERVICES_S3_REASON to the step that failed and returns non-zero;
+# callers decide whether that is soft (legacy --with-s3 auto) or hard (gate_services_start_s3).
 _gate_services_start_s3() {
   local image="${GATE_SERVICES_RUSTFS_IMAGE:-mirror.gcr.io/rustfs/rustfs:1.1.0}"
   local name="gate-rustfs-$$"
   # base64("0123456789abcdef0123456789abcdef") — the CI workflow's fixed 32-byte SSE-S3 key.
   local master_key="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
-  local port="" i=0 healthy=0 aliased=0
+  local port="" cid="" i=0 healthy=0 aliased=0
+  local s3dir pulls pulls_rc=0 pull_log attempt_budget
 
+  GATE_SERVICES_S3_REASON=""
   if ! command -v docker >/dev/null 2>&1; then
-    _gate_services_s3_unavailable "docker not installed"
+    GATE_SERVICES_S3_REASON="docker not installed"
     return 1
   fi
   if ! docker info >/dev/null 2>&1; then
-    _gate_services_s3_unavailable "docker daemon unavailable"
-    return 1
-  fi
-  if ! port="$(_gate_services_free_ports 1)"; then
-    _gate_services_s3_unavailable "cannot select a free port (python3 unavailable)"
-    return 1
-  fi
-  if ! _gate_services_valid_port "$port"; then
-    _gate_services_s3_unavailable "free-port selection returned '$port'"
+    GATE_SERVICES_S3_REASON="docker daemon unavailable"
     return 1
   fi
   if ! docker image inspect "$image" >/dev/null 2>&1; then
-    if ! docker pull "$image" >/dev/null 2>&1; then
-      _gate_services_s3_unavailable "cannot pull $image"
+    s3dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    if [ -f "$s3dir/docker-pull-retry.sh" ]; then
+      attempt_budget="${GATE_S3_PULL_ATTEMPTS:-3}"
+      pull_log="$(mktemp "${TMPDIR:-/tmp}/gate-rustfs-pull.XXXXXX")"
+      DOCKER_PULL_ATTEMPTS="$attempt_budget" bash "$s3dir/docker-pull-retry.sh" "$image" \
+        >"$pull_log" 2>&1 || pulls_rc=$?
+      if [ "$pulls_rc" -ne 0 ]; then
+        pulls="$(grep -v '^[[:space:]]*$' "$pull_log" 2>/dev/null | tail -1 || true)"
+        rm -f "$pull_log"
+        GATE_SERVICES_S3_REASON="cannot pull $image (docker-pull-retry.sh failed after $attempt_budget attempt(s)${pulls:+: $pulls})"
+        return 1
+      fi
+      rm -f "$pull_log"
+    elif ! docker pull "$image" >/dev/null 2>&1; then
+      GATE_SERVICES_S3_REASON="cannot pull $image"
       return 1
     fi
   fi
-  if ! docker run -d --rm --name "$name" \
+  # Ephemeral host port: let Docker choose a free loopback port and read it back from the
+  # container (the same pattern the Docker PostgreSQL/Redis starts use). There is no pre-picked
+  # port another process could take between selection and bind.
+  if ! cid="$(docker run -d --rm --name "$name" \
       -e RUSTFS_ACCESS_KEY=conveyor \
       -e RUSTFS_SECRET_KEY=conveyor-dev-secret \
       -e RUSTFS_SSE_S3_MASTER_KEY="$master_key" \
-      -p "127.0.0.1:${port}:9000" "$image" >/dev/null 2>&1; then
-    _gate_services_s3_unavailable "cannot run $image"
+      -p "127.0.0.1::9000" "$image" 2>/dev/null)"; then
+    GATE_SERVICES_S3_REASON="cannot run $image"
     return 1
   fi
   GATE_SERVICES_RUSTFS_CONTAINER="$name"
+  port="$(docker port "$cid" 9000/tcp 2>/dev/null | head -1 | sed 's/.*://')"
+  if ! _gate_services_valid_port "$port"; then
+    docker rm -f "$name" >/dev/null 2>&1 || true
+    GATE_SERVICES_RUSTFS_CONTAINER=""
+    GATE_SERVICES_S3_REASON="RustFS container has no usable loopback port (got '$port')"
+    return 1
+  fi
 
   if command -v curl >/dev/null 2>&1; then
     while [ "$i" -lt 120 ]; do
-      if curl -fsS -o /dev/null "http://127.0.0.1:${port}/health" >/dev/null 2>&1; then
+      if curl -fsS --max-time 2 -o /dev/null "http://127.0.0.1:${port}/health" >/dev/null 2>&1; then
         healthy=1
         break
       fi
@@ -263,7 +280,7 @@ _gate_services_start_s3() {
   if [ "$healthy" != "1" ]; then
     docker rm -f "$name" >/dev/null 2>&1 || true
     GATE_SERVICES_RUSTFS_CONTAINER=""
-    _gate_services_s3_unavailable "RustFS did not become healthy on 127.0.0.1:${port}"
+    GATE_SERVICES_S3_REASON="RustFS did not become healthy on 127.0.0.1:${port}"
     return 1
   fi
 
@@ -280,13 +297,13 @@ _gate_services_start_s3() {
   if [ "$aliased" != "1" ]; then
     docker rm -f "$name" >/dev/null 2>&1 || true
     GATE_SERVICES_RUSTFS_CONTAINER=""
-    _gate_services_s3_unavailable "RustFS rc alias setup failed"
+    GATE_SERVICES_S3_REASON="RustFS rc alias setup failed"
     return 1
   fi
   if ! docker exec "$name" rc bucket create ci-proof/conveyor-documents >/dev/null 2>&1; then
     docker rm -f "$name" >/dev/null 2>&1 || true
     GATE_SERVICES_RUSTFS_CONTAINER=""
-    _gate_services_s3_unavailable "RustFS bucket creation failed"
+    GATE_SERVICES_S3_REASON="RustFS bucket creation failed"
     return 1
   fi
 
@@ -295,6 +312,45 @@ _gate_services_start_s3() {
   export CONVEYOR_S3_SECRET_KEY="conveyor-dev-secret"
   export CONVEYOR_S3_BUCKET="conveyor-documents"
   GATE_SERVICES_S3_PORT="$port"
+  return 0
+}
+
+# gate_services_s3_caller_missing — the CONVEYOR_S3_* companions still unset beside a
+# caller-supplied CONVEYOR_S3_ENDPOINT, space-separated (empty when the set is complete). The
+# S3 wire tests `expect` all four, so the local gates refuse a partial set by name before any
+# compile instead of letting the test binary panic on a missing variable.
+gate_services_s3_caller_missing() {
+  local missing=""
+  [ -n "${CONVEYOR_S3_ACCESS_KEY:-}" ] || missing="$missing CONVEYOR_S3_ACCESS_KEY"
+  [ -n "${CONVEYOR_S3_SECRET_KEY:-}" ] || missing="$missing CONVEYOR_S3_SECRET_KEY"
+  [ -n "${CONVEYOR_S3_BUCKET:-}" ] || missing="$missing CONVEYOR_S3_BUCKET"
+  printf '%s\n' "${missing# }"
+}
+
+# gate_services_start_s3 — the local gates' hard-fail contract over _gate_services_start_s3.
+# A caller-supplied CONVEYOR_S3_ENDPOINT is used unchanged, provided the three companion
+# variables the wire tests require are also set (a partial set refuses by name here instead of
+# panicking inside the test binary); an inherited in-memory backend choice is cleared. Otherwise
+# RustFS must start; a failure returns non-zero naming the step that failed, instead of the soft
+# "continuing without CONVEYOR_S3_*" the legacy flag path uses.
+gate_services_start_s3() {
+  local missing=""
+  if [ -n "${CONVEYOR_S3_ENDPOINT:-}" ]; then
+    missing="$(gate_services_s3_caller_missing)"
+    if [ -n "$missing" ]; then
+      echo "gate-services: caller-supplied CONVEYOR_S3_ENDPOINT=${CONVEYOR_S3_ENDPOINT} is incomplete: set $missing (the S3 wire tests read all four CONVEYOR_S3_* variables)" >&2
+      return 1
+    fi
+    unset CONVEYOR_S3_BACKEND || true
+    echo "test services: using caller-supplied CONVEYOR_S3_ENDPOINT=${CONVEYOR_S3_ENDPOINT} unchanged (no S3 service started)"
+    return 0
+  fi
+  if ! _gate_services_start_s3; then
+    echo "gate-services: the S3 wire tests need a RustFS endpoint, but ${GATE_SERVICES_S3_REASON:-Docker/RustFS could not provide one} and CONVEYOR_S3_ENDPOINT is unset; set CONVEYOR_S3_ENDPOINT, CONVEYOR_S3_ACCESS_KEY, CONVEYOR_S3_SECRET_KEY and CONVEYOR_S3_BUCKET" >&2
+    return 1
+  fi
+  unset CONVEYOR_S3_BACKEND || true
+  echo "test services: RustFS S3 endpoint at ${CONVEYOR_S3_ENDPOINT} (bucket ${CONVEYOR_S3_BUCKET})"
   return 0
 }
 
@@ -489,8 +545,8 @@ _gate_services_start_legacy() {
   fi
 
   if [ "$with_s3" != "no" ] && [ -z "${CONVEYOR_S3_ENDPOINT:-}" ]; then
-    if _gate_services_start_s3; then
-      :
+    if ! _gate_services_start_s3; then
+      echo "gate-services: S3 unavailable (${GATE_SERVICES_S3_REASON:-unknown}); continuing without CONVEYOR_S3_*"
     fi
   fi
 

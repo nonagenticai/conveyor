@@ -87,6 +87,9 @@ pub mod rules {
     pub const SOURCES_DECLARED_NOT_CITED: &str = "sources.declared_not_cited";
     /// `sources.origins_empty`
     pub const SOURCES_ORIGINS_EMPTY: &str = "sources.origins_empty";
+    /// `sources.external_uncited` — an external/classical assertion sentence carries no citation
+    /// to a dossier source claim.
+    pub const SOURCES_EXTERNAL_UNCITED: &str = "sources.external_uncited";
     /// `date.order`
     pub const DATE_ORDER: &str = "date.order";
     /// `date.format`

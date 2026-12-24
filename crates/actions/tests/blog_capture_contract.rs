@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 const CAPTURE_URL: &str = "https://example.test/captured-page";
-const CAPTURE_BODY: &str = "# Captured page\n\nStatic text for the capture index.\n";
+const CAPTURE_BODY: &str = "# Captured page\n\nA bounded queue sets the pace of the whole line.\nThroughput is set by the slowest station.\nStatic text for the capture index.\n";
 const SLUG: &str = "lineage-article";
 const PNG_1X1: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const ARTICLE_HTML: &str = "<!--build\n\

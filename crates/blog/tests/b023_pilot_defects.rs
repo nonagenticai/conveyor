@@ -102,6 +102,7 @@ fn merge_conveyor_claim_model_and_design_evidence() {
         slug: merged.dossier.meta.slug.clone(),
         body: "Presence is a computed read projected from live run and lease state, never a stored heartbeat.".to_owned(),
         dossier_toml: merged.dossier.to_toml().expect("renders"),
+        sections: None,
     })
     .expect("claim map parses");
     let sentence = mapped.sentences.first().expect("one sentence");

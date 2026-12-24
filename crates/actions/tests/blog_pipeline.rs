@@ -1404,12 +1404,12 @@ fn article_draft() -> String {
     serde_json::to_string(&json!({
         "sections": [
             {"id": "claim", "text": PIPELINE_CLAIM},
-            {"id": "classical", "text": padded_beat("The classical account treats throughput as the sum of local speeds.", 22)},
-            {"id": "transfer", "text": padded_beat("The analogy does not transfer past local speed.", 22)},
-            {"id": "mechanism", "text": padded_beat("A bounded queue bounds the work in flight.", 22)},
-            {"id": "evidence", "text": format!("It cites {{{{cite:goldratt-goal, ch. 4, pp. 1-2}}}} and {{{{cite:msp-5, § Local efficiencies}}}}. {}", padded_beat("The measurement holds for the bounded queue.", 22))},
-            {"id": "frontier", "text": padded_beat("A shallower queue that still saturates would prove this wrong.", 22)},
-            {"id": "action", "text": padded_beat("Measure the queue, not the station.", 22)},
+            {"id": "classical", "text": padded_beat("The classical account treats throughput as the sum of local speeds. {{cite:goldratt-goal, ch. 4, pp. 1-2}}", 22)},
+            {"id": "transfer", "text": padded_beat("The analogy does not transfer past local speed. {{cite:goldratt-goal, ch. 4, pp. 1-2}}", 22)},
+            {"id": "mechanism", "text": padded_beat("A bounded queue bounds the work in flight. {{cite:goldratt-goal, ch. 4, pp. 1-2}}", 22)},
+            {"id": "evidence", "text": format!("It cites {{{{cite:goldratt-goal, ch. 4, pp. 1-2}}}} and {{{{cite:msp-5, § Local efficiencies}}}}. {}", padded_beat("The measurement holds for the bounded queue. {{cite:goldratt-goal, ch. 4, pp. 1-2}}", 22))},
+            {"id": "frontier", "text": padded_beat("A shallower queue that still saturates would prove this wrong. {{cite:goldratt-goal, ch. 4, pp. 1-2}}", 22)},
+            {"id": "action", "text": padded_beat("Measure the queue, not the station. {{cite:goldratt-goal, ch. 4, pp. 1-2}}", 22)},
         ],
         "questions": [
             {"question": "Why a queue?", "answer": "It bounds the work in flight."},
@@ -1448,7 +1448,14 @@ async fn seed_pipeline_captures(fixture: &PipelineFixture) {
         .await
         .expect("scoped capture tx");
     for source_id in ["goldratt-goal", "msp-5"] {
-        let body = format!("# Capture for {source_id}\n\nEvidence text for {source_id}.\n");
+        let body = match source_id {
+            "goldratt-goal" => format!(
+                "# Capture for {source_id}\n\n{PIPELINE_CLAIM}\nA bounded queue bounds the work in flight.\nLocal speed does not raise the throughput of the line.\nEvidence text for {source_id}.\n"
+            ),
+            _ => format!(
+                "# Capture for {source_id}\n\nThe doctrine of local efficiencies hides the constraint.\nA named boundary keeps the analogy honest.\nOne observation would falsify the claim.\nEvidence text for {source_id}.\n"
+            ),
+        };
         let hash = conveyor_blog::sha256_hex(body.as_bytes());
         let url = pipeline_capture_url(source_id);
         conveyor_store::document::create_document_tx(

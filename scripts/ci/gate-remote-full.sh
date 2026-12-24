@@ -10,7 +10,10 @@
 # private checkout on the remote host (~/gate/<repo>), checks out the exact HEAD there, runs
 # gate.sh --native-services --no-fetch with a private cargo target, host PostgreSQL 19 + two
 # Redis instances, bounded build/test concurrency and one gate at a time, streams its output and
-# returns its exact exit code.
+# returns its exact exit code. The full suite's S3 wire tests need a RustFS endpoint: the host
+# needs a running Docker daemon for gate.sh to start RustFS (or a caller-supplied CONVEYOR_S3_*
+# endpoint reachable from the host); without either, gate.sh refuses by name before any service
+# starts.
 #
 # With a comma-separated host list (two or more hosts), the wrapper probes each host, pushes the
 # refs to the reachable ones, and runs the runner on each with WAIT=0 so a held lock (exit 75)
@@ -136,6 +139,11 @@ else
 fi
 if command -v redis-server >/dev/null 2>&1; then echo "provision: redis-server present"; else echo "provision: redis-server missing" >&2; fail=1; fi
 if [ -x "$HOME/.claude/scripts/cargo-guard.py" ]; then echo "provision: cargo-guard.py present"; else echo "provision: $HOME/.claude/scripts/cargo-guard.py missing" >&2; fail=1; fi
+if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  echo "provision: Docker present (the full gate starts RustFS for the S3 wire tests)"
+else
+  echo "provision: note — Docker unavailable; the full gate's S3 wire tests need a RustFS endpoint, so gate.sh will refuse unless a CONVEYOR_S3_* endpoint is supplied on the host"
+fi
 if command -v cargo-nextest >/dev/null 2>&1; then
   echo "provision: cargo-nextest present ($(cargo-nextest nextest --version 2>/dev/null | head -1))"
 else
