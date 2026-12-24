@@ -3272,7 +3272,19 @@ fn film_slide_json(slide: &DeckSlideIn) -> Result<Value, ActionError> {
     match layout {
         "title" => {
             map.insert("title".to_owned(), json!(slide.title.clone()));
-            map.insert("subtitle".to_owned(), Value::Null);
+            match slide
+                .subtitle
+                .as_deref()
+                .map(str::trim)
+                .filter(|subtitle| !subtitle.is_empty())
+            {
+                Some(subtitle) => {
+                    map.insert("subtitle".to_owned(), json!(subtitle));
+                }
+                None => {
+                    map.insert("subtitle".to_owned(), Value::Null);
+                }
+            }
         }
         "bullets" => {
             map.insert("title".to_owned(), json!(slide.title.clone()));
