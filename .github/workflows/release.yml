@@ -2,7 +2,7 @@
 #
 # Why this file exists: `ci-public.yml` triggers on `push: [main]` only, so a `v*` tag starts no
 # run at all and the repository has no release path. Here the full suite (`verify`) and an SBOM
-# plus a vulnerability scan of the built image (`supply-chain`) must pass before `publish` pushes
+# plus a vulnerability scan of the built image (`supply-chain`) must pass before `release-publish` pushes
 # the image and creates the GitHub release. A `workflow_dispatch` defaults to `dry_run: true` and
 # publishes nothing.
 #
@@ -28,7 +28,7 @@ on:
         type: string
         required: false
 
-# Least privilege at the workflow level; `publish` carries the writes it needs. Zizmor's
+# Least privilege at the workflow level; `release-publish` carries the writes it needs. Zizmor's
 # `excessive-permissions` gate refuses workflow-level writes (the same reason ci-public.yml
 # scopes packages: write to its publishing jobs).
 permissions:
@@ -224,8 +224,8 @@ jobs:
 
   # The only job that publishes. A tag push publishes; a dispatch publishes only when the operator
   # sets `dry_run: false` explicitly.
-  publish:
-    name: publish
+  release-publish:
+    name: release-publish
     needs: [verify, supply-chain]
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest

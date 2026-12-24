@@ -681,3 +681,504 @@ async fn merge_refuses_implementation_claim_under_external_capture() {
     .expect("definition-only claim merges");
     assert_eq!(merged.status, 201, "{}", merged.body);
 }
+
+/// `@verify=B023RUN2.4` — the merged dossier carries the effective contract RQs: design-only
+/// evidence downgrades the brief's `RQ-8:supports` to `RQ-8:context` in both the merged dossier
+/// `[meta].rqs` and `blog.contract_build`, an observed dossier keeps `supports`, and a mismatched
+/// supplied dossier is refused `dossier_rqs_incoherent`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn merge_normalizes_dossier_rqs_to_effective_contract_stances() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023run2rq", "alice", "Alice").await;
+    let vocabulary = serde_json::to_value(homepage_vocabulary()).expect("vocabulary JSON");
+
+    let design_with_rqs = DESIGN_CONTRACT_DOSSIER
+        .replace(
+            "title = \"Conveyor makes the state of AI work visible on its boards without asking anyone.\"",
+            "title = \"Conveyor makes the state of AI work visible on its boards without asking anyone.\"\nrqs = [\"RQ-8:supports\"]",
+        )
+        .replace(
+            "claim = \"c222222222222\"",
+            "claim = \"Presence is a computed read projected from live run and lease state, never a stored heartbeat.\"",
+        );
+    let legacy_design_dossier = design_with_rqs.clone();
+    let merged = call_no_github(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({"documents": [{"toml": design_with_rqs}]}),
+    )
+    .await
+    .expect("design dossier merge");
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let design_toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("merged dossier toml");
+    let design_dossier = Dossier::parse_toml(design_toml).expect("merged dossier parses");
+    assert_eq!(
+        design_dossier.meta.rqs,
+        vec!["RQ-8:context".to_owned()],
+        "design-only evidence downgrades supports to context in the merged dossier [meta]"
+    );
+
+    let manifest = json!({
+        "title": "How visual management sets the pace",
+        "description": "A development note on how visual management sets the pace of the whole line and which local efficiencies do not transfer to it.",
+        "roles": "principal-admin:primary",
+        "topics": "throughput, determinism",
+        "evidence": "demonstrated",
+        "share_text": "Visual management sets the pace of the whole line. #throughput"
+    });
+    let contract_input = json!({
+        "vocabulary": vocabulary.clone(),
+        "manifest": manifest,
+        "slug": "visual-management-visible-without-asking",
+        "claim": "Conveyor makes the state of AI work visible on its boards without asking anyone.",
+        "series": "origins",
+        "audience": "leader",
+        "rqs": ["RQ-8:supports"],
+        "sources": ["msp-5"],
+        "dossier_toml": design_toml,
+        "published": "2026-12-19",
+        "updated": "2026-12-19",
+    });
+    let contract = call_no_github(&pg, &seeded, "blog.contract_build", contract_input.clone())
+        .await
+        .unwrap_or_else(|error| {
+            panic!("contract_build refused: {} — {}", error.code, error.detail)
+        });
+    assert_eq!(contract.status, 200, "{}", contract.body);
+    assert_eq!(contract.body["output"]["evidence"], json!("hypothesis"));
+    assert_eq!(contract.body["output"]["rqs"], json!("RQ-8:context"));
+    assert_eq!(
+        design_dossier.meta.rqs,
+        vec![
+            contract.body["output"]["rqs"]
+                .as_str()
+                .expect("contract rqs")
+                .to_owned()
+        ],
+        "merged dossier [meta].rqs and contract rqs agree"
+    );
+
+    // An observed (dated metric) dossier keeps the brief's supports stance in both places.
+    let observed_with_rqs = r#"
+[meta]
+slug = "visual-management-visible-without-asking"
+title = "Conveyor makes the state of AI work visible on its boards without asking anyone."
+rqs = ["RQ-8:supports"]
+
+[[source]]
+id = "msp-5"
+kind = "secondary"
+
+[[source.claim]]
+text = "Visual management places work status in plain view so status is understood at a glance."
+kind = "secondary"
+chapters = "ch. 1"
+
+[[conveyor_claim]]
+text = "A measured result."
+stable_id = "c333333333333"
+
+[[artefact]]
+claim = "A measured result."
+kind = "metric"
+ref = "metric:rework-rate"
+date = "2026-12-19"
+"#;
+    let observed_merged = call_no_github(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({"documents": [{"toml": observed_with_rqs}]}),
+    )
+    .await
+    .expect("observed dossier merge");
+    assert_eq!(observed_merged.status, 201, "{}", observed_merged.body);
+    let observed_toml = observed_merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("merged observed toml");
+    let observed_dossier = Dossier::parse_toml(observed_toml).expect("observed dossier parses");
+    assert_eq!(
+        observed_dossier.meta.rqs,
+        vec!["RQ-8:supports".to_owned()],
+        "an observed dossier keeps supports"
+    );
+    let mut observed_contract_input = contract_input.clone();
+    observed_contract_input["manifest"]["evidence"] = json!("measured");
+    observed_contract_input["dossier_toml"] = json!(observed_toml);
+    let observed_contract =
+        call_no_github(&pg, &seeded, "blog.contract_build", observed_contract_input)
+            .await
+            .expect("observed contract_build");
+    assert_eq!(observed_contract.status, 200, "{}", observed_contract.body);
+    assert_eq!(
+        observed_contract.body["output"]["rqs"],
+        json!("RQ-8:supports")
+    );
+    assert_eq!(observed_dossier.meta.rqs, vec!["RQ-8:supports".to_owned()]);
+
+    // A legacy dossier whose [meta].rqs was not normalized would disagree with the effective
+    // contract rqs; contract_build refuses it fast rather than letting review fail later.
+    let mut legacy_contract_input = contract_input;
+    legacy_contract_input["dossier_toml"] = json!(legacy_design_dossier);
+    let mismatch = call_no_github(&pg, &seeded, "blog.contract_build", legacy_contract_input)
+        .await
+        .expect_err("a mismatched dossier rqs is refused");
+    assert_eq!(mismatch.status, 422, "{mismatch:?}");
+    assert!(
+        mismatch
+            .errors
+            .iter()
+            .any(|error| { error.field == "rqs" && error.code == "dossier_rqs_incoherent" }),
+        "the refusal names dossier_rqs_incoherent: {:?}",
+        mismatch.errors
+    );
+    let mismatch_detail = mismatch
+        .errors
+        .iter()
+        .find(|error| error.code == "dossier_rqs_incoherent")
+        .map(|error| error.detail.as_str())
+        .unwrap_or("");
+    assert!(
+        mismatch_detail.contains("RQ-8:context") && mismatch_detail.contains("RQ-8:supports"),
+        "the refusal names both stance lists: {mismatch_detail}"
+    );
+}
+
+/// `@verify=B023CMP.3` — the run-01a2a119 artefact-only shape (claims holding only the captured
+/// lean.org definition, two repo_path artefacts carrying design-doc claims in `artefact.claim`,
+/// and no `conveyor_claims`) composes into canonical research and merges through
+/// `normalize_research_entry` / `blog.dossier_merge` with no model retry; the claims-list,
+/// conveyor_claims-list and artefact-only shapes produce byte-identical dossiers.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn artefact_only_repo_claims_compose_and_merge_deterministically() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023cmp3", "alice", "Alice").await;
+    let capture_id = store_capture(&pg, &seeded, LEAN_BODY, LEAN_URL).await;
+    let external_claim = "Visual management places tools, parts, production activities and indicators in plain view so work status is understood at a glance.";
+    let presence_claim = "Presence is a computed read projected from live run and lease state, never a stored heartbeat.";
+    let stream_claim = "Presence is published on a tenant-wide SSE topic on every run transition, making work flow visible in real time.";
+    let repo_path = "docs/design/GEMBA-WALK-PRESENCE.md";
+    let presence_locator = format!("{repo_path} §1 Presence");
+    let stream_locator = format!("{repo_path} §2 The stream");
+    let artefacts = json!([
+        {"claim": presence_claim, "kind": "repo_path", "ref": repo_path, "date": "2026-12-19"},
+        {"claim": stream_claim, "kind": "repo_path", "ref": repo_path, "date": "2026-12-19"}
+    ]);
+    let external = json!({"text": external_claim, "locator": "Visual Management definition"});
+    let base = json!({
+        "source_id": "imai-gemba-kaizen",
+        "kind": "secondary",
+        "capture": {"document_id": capture_id.to_string(), "url": LEAN_URL},
+        "open_questions": []
+    });
+    let mut claims_list = base.clone();
+    claims_list["claims"] = json!([
+        external.clone(),
+        {"text": presence_claim, "locator": presence_locator.clone()},
+        {"text": stream_claim, "locator": stream_locator.clone()}
+    ]);
+    claims_list["artefacts"] = artefacts.clone();
+    let mut conveyor_list = base.clone();
+    conveyor_list["claims"] = json!([external.clone()]);
+    conveyor_list["conveyor_claims"] = json!([
+        {"text": presence_claim, "locator": presence_locator.clone()},
+        {"text": stream_claim, "locator": stream_locator.clone()}
+    ]);
+    conveyor_list["artefacts"] = artefacts.clone();
+    let mut artefact_only = base;
+    artefact_only["claims"] = json!([external]);
+    artefact_only["artefacts"] = artefacts.clone();
+
+    let plan = json!([{
+        "id": "research-1",
+        "question": "RQ-8:supports",
+        "source_ids": ["imai-gemba-kaizen"],
+        "artefact_ids": [
+            format!("nonagenticai/conveyor {repo_path} §1 Presence"),
+            format!("nonagenticai/conveyor {repo_path} §2 The stream")
+        ],
+        "sources": "imai-gemba-kaizen",
+        "artefacts": format!("nonagenticai/conveyor {repo_path} §1 Presence, nonagenticai/conveyor {repo_path} §2 The stream")
+    }]);
+    let meta = json!({
+        "slug": "visual-management-visible-without-asking",
+        "title": "Conveyor makes the state of AI work visible on its boards without asking anyone.",
+        "series": "origins",
+        "rqs": ["RQ-8:context"]
+    });
+
+    let mut research_by_shape = Vec::new();
+    let mut dossiers = Vec::new();
+    for (label, entry) in [
+        ("claims-list", claims_list),
+        ("conveyor_claims-list", conveyor_list),
+        ("artefact-only", artefact_only),
+    ] {
+        let composed = call_no_github(
+            &pg,
+            &seeded,
+            "blog.research_compose",
+            json!({
+                "items": [{"output": entry.to_string()}],
+                "plan": plan.clone(),
+                "sources": ["imai-gemba-kaizen"]
+            }),
+        )
+        .await
+        .unwrap_or_else(|error| {
+            panic!("{label} compose refused: {} — {}", error.code, error.detail)
+        });
+        assert_eq!(composed.status, 200, "{label}: {}", composed.body);
+        let research = composed.body["output"]["research"][0].clone();
+        assert_eq!(
+            research["claims"].as_array().map(Vec::len),
+            Some(1),
+            "{label}: only the external claim stays in claims: {research}"
+        );
+        assert_eq!(
+            research["claims"][0]["text"],
+            json!(external_claim),
+            "{label}"
+        );
+        assert_eq!(
+            research["conveyor_claims"].as_array().map(Vec::len),
+            Some(2),
+            "{label}: both repo-path claims are conveyor_claims: {research}"
+        );
+        research_by_shape.push((label, research.clone()));
+
+        let merged = call_no_github(
+            &pg,
+            &seeded,
+            "blog.dossier_merge",
+            json!({"documents": [], "research": [research], "meta": meta.clone()}),
+        )
+        .await
+        .unwrap_or_else(|error| panic!("{label} merge refused: {} — {}", error.code, error.detail));
+        assert_eq!(merged.status, 201, "{label}: {}", merged.body);
+        let toml = merged.body["output"]["dossier"]["toml"]
+            .as_str()
+            .expect("toml")
+            .to_owned();
+        let sha = merged.body["output"]["dossier"]["sha256"]
+            .as_str()
+            .expect("sha256")
+            .to_owned();
+        let dossier = Dossier::parse_toml(&toml).expect("merged dossier parses");
+        let source = dossier.source.first().expect("the captured source");
+        assert_eq!(source.id, "imai-gemba-kaizen");
+        assert_eq!(source.claim.len(), 1, "{label}: one external source claim");
+        assert_eq!(source.claim[0].text, external_claim, "{label}");
+        assert!(
+            !source.claim.iter().any(|claim| {
+                claim.text == presence_claim
+                    || claim.text == stream_claim
+                    || claim
+                        .sections
+                        .as_deref()
+                        .is_some_and(conveyor_blog::is_repository_locator)
+            }),
+            "{label}: no repository-path claim is under the subscription source"
+        );
+        assert_eq!(
+            dossier.conveyor_claim.len(),
+            2,
+            "{label}: two conveyor claims"
+        );
+        for claim in &dossier.conveyor_claim {
+            assert!(
+                claim
+                    .stable_id
+                    .as_deref()
+                    .is_some_and(|id| id.starts_with('c') && id.len() == 13),
+                "{label}: conveyor claim stable id: {claim:?}"
+            );
+        }
+        let presence = dossier
+            .conveyor_claim
+            .iter()
+            .find(|claim| claim.text == presence_claim)
+            .expect("presence conveyor claim");
+        let presence_id = presence.stable_id.as_deref().expect("stable id");
+        assert_eq!(dossier.artefact.len(), 2, "{label}: two artefacts");
+        assert!(
+            dossier
+                .artefact
+                .iter()
+                .any(|artefact| artefact.claim == presence_id
+                    && artefact.kind.as_deref() == Some("repo_path")
+                    && artefact.reference == repo_path),
+            "{label}: the repo_path artefact names the conveyor claim stable id"
+        );
+        dossiers.push((label, sha, toml));
+    }
+
+    for (index, (label, research)) in research_by_shape.iter().enumerate() {
+        assert_eq!(
+            research, &research_by_shape[0].1,
+            "{label} canonical research equals claims-list"
+        );
+        let _ = index;
+    }
+    for (label, sha, toml) in &dossiers {
+        assert_eq!(
+            sha, &dossiers[0].1,
+            "{label} dossier sha256 equals claims-list"
+        );
+        assert_eq!(
+            toml, &dossiers[0].2,
+            "{label} dossier toml equals claims-list"
+        );
+    }
+}
+
+/// `@verify=B023CMP.4` — a direct `blog.dossier_merge` research reference whose artefact claim is
+/// missing from `claims` and `conveyor_claims` refuses 422 `artefact_claim_unresolved` naming the
+/// source, artefact index/kind/ref/date and missing claim text/id, and pointing at `claims` /
+/// `conveyor_claims` as the declaration arrays.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dossier_merge_unresolved_artefact_names_artefact_and_claim() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023cmp4", "alice", "Alice").await;
+    let capture_id = store_capture(&pg, &seeded, LEAN_BODY, LEAN_URL).await;
+    let external_claim = "Visual management places tools, parts, production activities and indicators in plain view so work status is understood at a glance.";
+    let meta = json!({"slug": "unresolved-artefact", "title": "Unresolved artefact"});
+
+    let missing_metric = call_no_github(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({
+            "documents": [],
+            "research": [{
+                "source_id": "imai-gemba-kaizen",
+                "kind": "secondary",
+                "capture": {"document_id": capture_id.to_string(), "url": LEAN_URL},
+                "claims": [{"text": external_claim, "locator": "Visual Management definition"}],
+                "artefacts": [{
+                    "claim": "A measured result.",
+                    "kind": "metric",
+                    "ref": "metric:rework-rate",
+                    "date": "2026-12-19"
+                }]
+            }],
+            "meta": meta.clone()
+        }),
+    )
+    .await
+    .expect_err("an unresolved metric artefact refuses");
+    assert_eq!(missing_metric.status, 422, "{missing_metric:?}");
+    assert_eq!(
+        missing_metric.code, "artefact_claim_unresolved",
+        "{missing_metric:?}"
+    );
+    for marker in [
+        "imai-gemba-kaizen",
+        "artefact[0]",
+        "metric",
+        "metric:rework-rate",
+        "2026-12-19",
+        "A measured result.",
+        "claims",
+        "conveyor_claims",
+    ] {
+        assert!(
+            missing_metric.detail.contains(marker),
+            "detail {:?} names {marker:?}",
+            missing_metric.detail
+        );
+    }
+
+    // Direct merge consumes the canonical form: a repo_path artefact whose claim was never
+    // promoted into conveyor_claims is refused in detail rather than guessed.
+    let repo_claim = "Presence is a computed read projected from live run and lease state, never a stored heartbeat.";
+    let missing_repo = call_no_github(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({
+            "documents": [],
+            "research": [{
+                "source_id": "imai-gemba-kaizen",
+                "kind": "secondary",
+                "capture": {"document_id": capture_id.to_string(), "url": LEAN_URL},
+                "claims": [{"text": external_claim, "locator": "Visual Management definition"}],
+                "artefacts": [{
+                    "claim": repo_claim,
+                    "kind": "repo_path",
+                    "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+                    "date": "2026-12-19"
+                }]
+            }],
+            "meta": meta.clone()
+        }),
+    )
+    .await
+    .expect_err("an unresolved repo_path artefact directly at merge refuses");
+    assert_eq!(
+        missing_repo.code, "artefact_claim_unresolved",
+        "{missing_repo:?}"
+    );
+    for marker in [
+        "artefact[0]",
+        "repo_path",
+        "docs/design/GEMBA-WALK-PRESENCE.md",
+        "2026-12-19",
+        repo_claim,
+        "conveyor_claims",
+    ] {
+        assert!(
+            missing_repo.detail.contains(marker),
+            "detail {:?} names {marker:?}",
+            missing_repo.detail
+        );
+    }
+}
+
+const SPEC_V2_DOC: &str = "# SPEC V2 — conveyor: the organisational operating model\n\nwhen in doubt take the least efficient route.\nPrelude line 1.\nPrelude line 2.\nPrelude line 3.\nPrelude line 4.\nPrelude line 5.\nPrelude line 6.\nPrelude line 7.\nPrelude line 8.\nPrelude line 9.\nPrelude line 10.\nPrelude line 11.\nPrelude line 12.\nPrelude line 13.\nPrelude line 14.\nPrelude line 15.\n**Date:** 2026-11-11 · **Status:** adopted 2026-11-26 · the V2 model is implemented and operating\n\n**Adoption record (2026-11-26).** This document is the adopted V2 operating model.\n";
+
+/// `@verify=B023DSGN.3` — merge resolves a section-suffixed repo_path ref to docs/SPEC_V2.md,
+/// keeps the observation date and attaches capture_status=adopted / capture_date=2026-11-11.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn merge_reads_spec_v2_header_status_and_document_date() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023dsgn3", "alice", "Alice").await;
+    let stub = blog_support::GitHubStub::start().await;
+    stub.set_file("docs/SPEC_V2.md", SPEC_V2_DOC);
+    let dossier_toml = r#"
+[meta]
+slug = "visual-management-visible-without-asking"
+title = "Conveyor makes the state of AI work visible on its boards without asking anyone."
+
+[[conveyor_claim]]
+text = "Conveyor's shared work surface is three computed reads over card, run and lease rows, with no separate table."
+
+[[artefact]]
+claim = "Conveyor's shared work surface is three computed reads over card, run and lease rows, with no separate table."
+kind = "repo_path"
+ref = "nonagenticai/conveyor docs/SPEC_V2.md, §4.7 Multiple org charts and the chain of command, at origin/main"
+date = "2026-12-23"
+"#;
+    let merged = call_with_github(
+        &pg,
+        &seeded,
+        &stub,
+        "blog.dossier_merge",
+        json!({"documents": [{"toml": dossier_toml}]}),
+    )
+    .await
+    .expect("merge");
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("toml");
+    let dossier = Dossier::parse_toml(toml).expect("dossier parses");
+    let artefact = dossier.artefact.first().expect("artefact");
+    assert_eq!(artefact.date, "2026-12-23", "observation date stays");
+    let note = artefact.note.as_deref().expect("metadata note");
+    assert!(note.contains("capture_status=adopted"), "{note}");
+    assert!(note.contains("capture_date=2026-11-11"), "{note}");
+}

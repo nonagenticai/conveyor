@@ -18,6 +18,8 @@ mod capability_scheduling;
 mod capture_write;
 #[path = "catalogue.rs"]
 mod catalogue;
+#[path = "cost_sink.rs"]
+mod cost_sink;
 #[path = "empty_completion.rs"]
 mod empty_completion;
 #[path = "hint_canary.rs"]
@@ -56,12 +58,16 @@ mod model_tiers;
 mod provider_status;
 #[path = "reasoning_dialect.rs"]
 mod reasoning_dialect;
+#[path = "reasoning_only.rs"]
+mod reasoning_only;
 #[path = "reload.rs"]
 mod reload;
 #[path = "replay_canary.rs"]
 mod replay_canary;
 #[path = "router_defects.rs"]
 mod router_defects;
+#[path = "router_remaining.rs"]
+mod router_remaining;
 #[path = "routing_budget.rs"]
 mod routing_budget;
 #[path = "stage_metrics.rs"]

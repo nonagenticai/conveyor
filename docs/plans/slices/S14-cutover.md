@@ -1,7 +1,7 @@
 ---
 slice: S14
-title: Independent deployment — deploy, seed, coexist with fr / RM / Planka
-status: rewritten (2026-11-29, #29) — independent deployment and coexistence; the old services are separate and may keep running
+title: Independent deployment — deploy, seed, coexist with RM / Planka (FR retired 2026-12-23)
+status: rewritten (2026-11-29, #29) — independent deployment and coexistence; FR is retired (2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS); RM/Planka are separate and not a gate
 depends_on: [S00, S06b, S12, S13]
 spec_sections: ["§3 D1/D7/D8/D13/D16", "§3 D19", "§4.5", "§8 S14", "§9"]
 adds_tables: []
@@ -22,11 +22,12 @@ host and identity realm; seeded; a fresh tenant runs the required new-product pr
 acceptance map passes; one real `agent` task over `/mcp` passes against the deployed service; and
 the new service's own rollback is tested.
 
-The old fr / requirements_management / Planka services are **separate systems**. They may run
-concurrently with the new conveyor, and no change to, inactivity of, or equivalence with them is a
-precondition, a step or a gate of this slice. The owner scope correction of 2026-11-10 is
-authoritative (`docs/evidence/2026-11-10-plan-audit.md` §Scope correction); SPEC D1, D7, D13 and
-D16 are read through it.
+The old fr / requirements_management / Planka services are **separate systems**. FR is retired
+(2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS), so there is no live fr service to
+coexist with; RM and Planka remain separate systems, and no change to, inactivity of, or
+equivalence with them is a precondition, a step or a gate of this slice. The owner scope correction
+of 2026-11-10 is authoritative (`docs/evidence/2026-11-10-plan-audit.md` §Scope correction); SPEC
+D1, D7, D13 and D16 are read through it.
 
 ## 2. Starting state — preconditions are executable, not asserted
 
@@ -77,7 +78,7 @@ re-authoring; the old `mcp_server` and the agent's existing registration; `licen
 |---|---|
 | repo | `nonagenticai/conveyor` (the archived prior repo keeps its historical name; it is not this service) |
 | namespace / service | `conveyor` / `conveyor.conveyor.svc.cluster.local:8930` |
-| host (D16) | `conveyor.nonagentic.ai` — a **new** host; the old fr host keeps its old app and is not re-pointed |
+| host (D16) | `conveyor.nonagentic.ai` — a **new** host; FR is retired (2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS), so the old `fr.nonagentic.ai` host is gone, not re-pointed |
 | DB | `conveyor`; `conveyor_migrate` owns the schema; `conveyor_runtime` is `NOSUPERUSER NOBYPASSRLS` |
 | URLs | `DATABASE_URL` → PgBouncer; `DATABASE_MIGRATE_URL` → the primary |
 | PgBouncer | `conveyor = host=<primary> port=5432 dbname=conveyor pool_size=12` |
@@ -109,7 +110,7 @@ unexpected status fails the gate.
 | Search relevance | the search surface | a seeded corpus | the relevance eval beats its baseline | `cargo test -p conveyor-api --test search_eval -- --ignored` |
 | Required browser flows | the web UI | the deployed app and the OIDC test user; dev-auth disabled | the required screens and refusals work with real OIDC | `npx playwright install chromium`; `BASE_URL="$BASE" npx playwright test -c apps/web/playwright.config.ts` |
 | Health and auth surfaces | the app | the deployed service | `/health` 200, `/health/ready` 200, `/design/` 200, `/mcp` 401, `/api/me` 401 | `python3 scripts/acceptance.py --sha "$(git rev-parse HEAD)" --base-url "$BASE"` |
-| Coexistence | the new deployment and the old services | both running | the new namespace/service/database/roles/host/secret are distinct; the old host and its records are unchanged; nothing waits on the old services | `kubectl -n conveyor get deploy,svc`; the database/role assertion; the acceptance probes; the old host still answers its own health check (assert presence, never absence) |
+| Coexistence | the new deployment; FR retired (2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS) | the new deployment only | the new namespace/service/database/roles/host/secret are distinct; no `fr` host or workload remains to probe; nothing waits on the old services | `kubectl -n conveyor get deploy,svc`; the database/role assertion; the acceptance probes |
 
 ## 6. Build order
 
@@ -153,9 +154,10 @@ unexpected status fails the gate.
     old registration. Import the deployed `/mcp` tool list, use the tenant licence, complete a
     question, an approval and a completion, and check a cross-tenant refusal. The old `mcp_server`
     and the agent's other backends are untouched (D19).
-13. **Coexistence verification.** The new host and the old host are both live; identities, routes,
-    registrations and data ownership are distinct; nothing in the new service waits on the old
-    services.
+13. **Coexistence verification.** The new host is live; FR is retired (2026-12-23 audit: realm
+    `fr` removed, no `fr` workloads or DNS), so there is no old fr host to verify; identities,
+    routes, registrations and data ownership remain distinct, and nothing in the new service waits
+    on the old services.
 14. **Runbook.** The new service's image/configuration/database recovery, with the check that proves
     it runnable. No data migration in either direction.
 
@@ -199,10 +201,11 @@ test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/api/actions/runs.c
 test "$(curl -s -o /tmp/andon-release.json -w '%{http_code}' -X POST "$BASE/api/actions/andon.release/invocations" \
       -H "content-type: application/json" -H "authorization: Bearer $TOK" -d '{"input":{}}')" = 200 && jq -e . /tmp/andon-release.json >/dev/null
 
-# 6. Coexistence: the new service exists with its own identity; the old host still serves its own app.
+# 6. Coexistence: the new service exists with its own identity. FR is retired (2026-12-23 audit:
+# realm `fr` removed, no `fr` workloads or DNS), so there is no live old-fr host to probe here.
 kubectl -n conveyor get deploy,svc
 test -n "$(kubectl -n conveyor get deploy conveyor -o name)"
-curl -s -o /dev/null -w '%{http_code}\n' https://fr.nonagentic.ai/health   # the old host is not this service's gate
+# Historical only: the old https://fr.nonagentic.ai/health host is gone with FR (retired 2026-12-23).
 
 # 7. The new-service rollback drill receipt (step 10) is present and timed ≤ 15 min.
 test -s docs/evidence/S14-rollback-<date>.md && grep -qE '^minutes: ([0-9]|1[0-5])$' docs/evidence/S14-rollback-<date>.md
@@ -215,8 +218,10 @@ reachability sample is provenance; the native map is what decides acceptance.
 
 1. **The archived repository owns the old name.** If the name is ever re-created, the archived repo
    is renamed rather than deleted; history is not forfeited.
-2. **The old host keeps the old app.** `fr.nonagentic.ai` is not re-pointed; the new host is
-   additive. Re-pointing early is split-brain, not coexistence.
+2. **FR and its old host are retired (2026-12-23 audit).** Realm `fr` is removed and no `fr`
+   workloads or DNS remain; `fr.nonagentic.ai` is gone, not re-pointed. The old-app-host
+   coexistence note is historical: `conveyor.nonagentic.ai` is the host, and there is no
+   split-brain old host left.
 3. **Stranding the agent platform.** D19 replaces the shared HMAC channel with a licence bearer on
    the conveyor's own `/mcp`. The tool surface and the task contract are versioned like an external
    API; a renamed tool or a changed schema is a recorded decision.
@@ -224,8 +229,9 @@ reachability sample is provenance; the native map is what decides acceptance.
    produced record is not migrated back.
 5. **Rollback is the new service's own** image, configuration and database recovery — never the old
    system's restoration.
-6. **The old services are independent.** No inactivity, equivalence or reachability check gates
-   this slice; the old services may keep running indefinitely.
+6. **The old services are independent.** FR is retired (2026-12-23 audit: realm `fr` removed, no
+   `fr` workloads or DNS); RM and Planka remain separate. No inactivity, equivalence or
+   reachability check gates this slice.
 7. **Historical `probe:` acceptances are provenance.** They are not the acceptance gate; the native
    map is.
 8. **The ext_authz allowlist is an enumeration** — the conveyor host is not added to
@@ -234,21 +240,26 @@ reachability sample is provenance; the native map is what decides acceptance.
 ## 9. Decisions closed here
 
 1. The archived prior repository is renamed, never deleted; the operator authorises.
-2. There is no warm window and no drop point of no return: coexistence is indefinite.
-3. Deployment is host-parallel: the new host is additive; the old host is never re-pointed.
+2. There is no warm window and no drop point of no return; FR is retired (2026-12-23 audit: realm
+   `fr` removed, no `fr` workloads or DNS) and the new service runs independently of the old systems.
+3. Deployment is host-parallel: the new host is additive; the old `fr.nonagentic.ai` host is gone
+   with FR (retired 2026-12-23) and was never re-pointed.
 4. The agent seam is D19: a tenant licence bearer on the conveyor's own `/mcp`; the old
    `mcp_server` and its other backends are untouched.
 5. No old data is copied; the conveyor starts empty (D7); recovery concerns its own database.
 6. The evidence is the V4 release receipt and the native harness; where a named receipt is absent,
    the row is unmet, never asserted.
-7. No observation window and no old-system gate; the old services are not this slice's business.
-8. The old services remain independently operable; the new service has no dependency on them.
+7. No observation window and no old-system gate; FR is retired (2026-12-23 audit) and the old
+   systems are not this slice's business.
+8. FR is retired (2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS); the new service
+   has no dependency on any old service.
 
 ## 10. Open questions
 
 1. **Who signs the release receipt and the go decision?** Default: George, in writing, after the
    V2 checks and the rollback drill are green.
-2. **Is there an observation window?** Default: none; coexistence is indefinite.
+2. **Is there an observation window?** Default: none; FR is retired (2026-12-23 audit) and the new
+   service runs independently.
 3. **Are the old repositories or systems changed later?** Default: untouched; any change is a
    separate, later decision.
 4. **First `super_admin`** — default `georgedekker`'s Keycloak subject.

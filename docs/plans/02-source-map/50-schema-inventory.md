@@ -1,5 +1,9 @@
 # 50 — Source schema inventory (live, 2026-11-07)
 
+**FR status (2026-12-23 audit): FR is retired — realm `fr` removed, no `fr` workloads or DNS; no
+`fr` database/schema remains on master Postgres.** The `fr` schema list and row counts below are the
+historical 2026-11-07 reading.
+
 Measured on **2026-11-07** from master Postgres (`sudo -u postgres psql -d <db>`, `\dt`), not from migrations.
 This file is the **raw inventory** only: the complete `public` table lists, verbatim. The **total disposition** —
 where each table lands (a target entity, or the dropped list with a reason) — lives in
@@ -16,7 +20,7 @@ and c.relkind in ('r','p','v','m') group by relkind`.
 Bookkeeping tables are listed for completeness and are **not** domain surfaces: `_migration_effects`,
 `_migrations`, `pg_stat_statements`, `pg_stat_statements_info`, `alembic_version`, `migration`, `migration_lock`.
 
-## fr — database `fr` (86 domain tables)
+## fr — database `fr` (86 domain tables; historical 2026-11-07, FR retired 2026-12-23)
 
 action_idempotency, agent_members, agent_runtime_sessions, agent_sessions, analytics_rollup_meta, analytics_rollups,
 andon_state, andon_state_history, approval_callback_urls, approval_decisions, approvals, asset_assignments,
@@ -60,7 +64,8 @@ storage_usage, task, task_list, uploaded_file, user_account, webhook
 - `kanban.card = 5`, `kanban.board = 4`, `kanban.custom_field_value = 0`, `kanban.label = 0`, `kanban.task = 0` —
   **test data only**; usage cannot be inferred from it.
 - `fr.approvals = 0`, `fr.approval_decisions = 0`, `fr.card_drafts = 0`, `fr.card_phase_lease = 0`,
-  `fr.conveyor_flow_runs = 693` — the app is idle; only the run history is non-empty.
+  `fr.conveyor_flow_runs = 693` — historical 2026-11-07 reading; the app was idle and only the run
+  history was non-empty (FR retired 2026-12-23).
 - `requirements_api.pm_card_types = 293`, `pm_project_type_card_types = 282`, `pm_capabilities = 68`,
   `pm_project_types = 26` — real catalogue data.
 - `n8n.workflow_entity = 348` (332 active) with 2,904 Planka nodes, 746 requirements nodes, 1,342 coding nodes.

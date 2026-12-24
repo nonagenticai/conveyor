@@ -10,7 +10,8 @@ use bevy::prelude::*;
 use bevy::text::FontSource;
 use bevy::world_serialization::WorldAssetRoot;
 
-use crate::building::materials::{Art, mip_chain};
+use crate::building::materials::Art;
+use crate::model::art::mip_chain;
 use crate::world::FloorRoot;
 use crate::world::LookStats;
 use crate::world::environment;
@@ -35,15 +36,15 @@ pub(crate) struct PalmsDressed;
 
 /// A fixed terrace beyond the curtain wall. The near crowns frame the view while the far
 /// crowns sit in the haze, so both layers move against the skyline at different rates.
-const TERRACE_HEIGHT: f32 = 2.8;
+pub(crate) const TERRACE_HEIGHT: f32 = 2.8;
 // World x, depth, scale and rotation about the trunk.
-const PALMS: [(f32, f32, f32, f32); 7] = [
+pub(crate) const PALMS: [(f32, f32, f32, f32); 7] = [
     (-22.0, 27.0, 7.5, 0.3),
     (-20.0, 48.0, 8.3, 1.8),
-    (-10.0, 37.0, 7.0, 0.9),
-    (1.0, 53.0, 8.7, 2.4),
+    (-14.0, 31.0, 7.0, 0.9),
+    (3.0, 46.0, 8.7, 2.4),
     (8.0, 25.0, 8.0, 0.6),
-    (19.0, 43.0, 7.2, 1.5),
+    (13.0, 36.0, 7.2, 1.5),
     (27.0, 31.0, 7.7, 2.8),
 ];
 
@@ -203,7 +204,7 @@ fn add_mips(images: &mut Assets<Image>, handle: &Handle<Image>) {
     if image.texture_descriptor.mip_level_count > 1 {
         return;
     }
-    let Some(data) = image.data.as_ref() else {
+    let Some(data) = image.data.take() else {
         return;
     };
     let width = image.texture_descriptor.size.width;

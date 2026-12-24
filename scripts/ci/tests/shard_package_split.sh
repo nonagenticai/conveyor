@@ -5,8 +5,9 @@
 # Measured 2026-12-14, run 49219288642: every `checks-shard` job compiled the whole workspace
 # (~844 test executables, ~117 GB into `target`). #2546 via #2635 split whole packages and
 # targets across four shards; #1893 replaces that with one `checks-build` archive compile fanned
-# out to eight shards, each consuming the archive with `--partition count:N/8`. No shard invokes
-# `scripts/ci/shard_packages.py`, selects packages, or compiles the workspace.
+# out to eight shards, each consuming the archive with its runtime-balanced shard-plan filter
+# list (#3374). No shard invokes `scripts/ci/shard_packages.py`, selects packages, compiles the
+# workspace, or falls back to `--partition count:N/8`.
 #
 # Offline and seconds: the workflow file is parsed directly, no network, no compilation.
 set -euo pipefail
@@ -76,10 +77,16 @@ def gaps(build_text: str, shard_text: str, shard_exec_text: str, doc_text: str,
         out.append("checks-shard does not create its archive extraction directory")
     if 'ln -s "$RUNNER_TEMP/nextest-archive-extract/target" "$GITHUB_WORKSPACE/target"' not in shard_text:
         out.append("checks-shard does not link the workspace target to the extracted target")
-    if '--partition "count:${SHARD}/8"' not in shard_text:
-        out.append("checks-shard does not partition --partition count:N/8")
-    if '--partition "count:${SHARD}/4"' in shard_text or "count:N/4" in shard_text:
-        out.append("checks-shard still pins the retired four-way case partition")
+    if "scripts/ci/shard_plan.py" not in build_text or "name: shard-plan" not in build_text:
+        out.append("checks-build does not generate and upload the balanced shard plan")
+    if "name: shard-plan" not in shard_text:
+        out.append("checks-shard does not download the balanced shard plan")
+    if "scripts/ci/shard_plan.py --plan" not in shard_text:
+        out.append("checks-shard does not consume the balanced shard plan")
+    if '-E "$filter_expr"' not in shard_text:
+        out.append("checks-shard does not pass its balanced filter list to nextest")
+    if "--partition" in shard_text or "count:${SHARD}" in shard_text or "count:N/8" in shard_text:
+        out.append("checks-shard still falls back to a count partition")
     if "shard_packages" in shard_text or "--packages" in shard_text:
         out.append("checks-shard still generates package-partitioned arguments")
     if re.search(r"\bcargo\s+(?:build|test|nextest|clippy|fmt|audit|run)\b", shard_exec_text):
@@ -98,8 +105,8 @@ if problems:
     for problem in problems:
         print(f"FAIL: {problem}", file=sys.stderr)
     raise SystemExit(1)
-print("ok: the workflow compiles once into an archive and eight shards consume it with count:N/8")
-print("ok: no job invokes scripts/ci/shard_packages.py, compiles in a shard, or keeps a shard doctest")
+print("ok: the workflow compiles once into an archive and eight shards consume it with the balanced shard plan")
+print("ok: no job invokes scripts/ci/shard_packages.py, compiles in a shard, keeps a shard doctest, or falls back to count:N/8")
 
 
 # Mutation controls: each mutant removes exactly what one case asserts.
@@ -115,8 +122,18 @@ mutants = {
         "name: nextest-archive\n          path: ${{ runner.temp }}",
         "name: other-archive\n          path: ${{ runner.temp }}",
     ),
-    "the eight-way partition reverted": workflow.replace(
-        '--partition "count:${SHARD}/8"', '--partition "count:${SHARD}/4"'
+    "count:N/8 fallback restored": workflow.replace(
+        '            -E "$filter_expr" \\\n',
+        '            -E "$filter_expr" \\\n            --partition "count:${SHARD}/8" \\\n',
+        1,
+    ),
+    "balanced shard plan download removed": workflow.replace(
+        "      - name: download the runtime-balanced shard plan\n"
+        "        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2\n"
+        "        with:\n"
+        "          name: shard-plan\n",
+        "      - name: skipped download\n",
+        1,
     ),
     "a shard compile restored": workflow.replace(
         '"$RUNNER_TEMP/cargo-nextest" nextest run --profile ci',

@@ -172,26 +172,26 @@
         },
         "source_files": {
           "crates/actions/src/broker.rs": "sha256:26ff76dc2133fc62e1c9fd52cd62c17f5b93ea999dd89cd9f7b4bab124958e43",
-          "crates/actions/src/integrations/external.rs": "sha256:3b96f30f360f8d72347f25075a08af2d59c9a779b9f4ba7c8bd2f6beed1a4905",
-          "crates/actions/src/integrations/objects.rs": "sha256:47736af4ef18c4fec75a68a21269f65356be85b4e7037d055673e97e105970f7",
-          "crates/actions/src/invoke.rs": "sha256:16bb0efbd707d034965b22c2de61579e8031bce71ee8623e0ba44a1f0231a60d",
           "crates/actions/src/storage.rs": "sha256:97c290d0104f504e10b7226433ed4d0bcbf15b321e5ac3b7007eeef929096758",
           "crates/actions/src/storage_actions.rs": "sha256:f87a9377ab6b3b6dcbf37c11057a40f1185cc2107c86dcc95a9897896df24fe8",
+          "crates/actions/src/integrations/objects.rs": "sha256:47736af4ef18c4fec75a68a21269f65356be85b4e7037d055673e97e105970f7",
+          "crates/actions/src/integrations/external.rs": "sha256:3b96f30f360f8d72347f25075a08af2d59c9a779b9f4ba7c8bd2f6beed1a4905",
+          "crates/actions/src/invoke.rs": "sha256:2abf82de18bb9a111db7c3a62284ab45bb2d3193d4e11eb4167bda4e36e190e7",
           "crates/actions/src/toolkits/usage.rs": "sha256:c62b3f4d203ae1f25dbf6e2b810c1fc87af2af331fd3aa83e60bbf537f015ab2",
           "crates/store/src/tool.rs": "sha256:24576212e461ac146d09850bf63a41bbd7cb0a11610a2e62dd34243501a645ac",
-          "docs/evidence/rework/T13/s3-wire-proof.json": "sha256:33178e99f878034940f57f84791a92b2ffabad32d11441b0f434e0ea521c95ca",
-          "scripts/prove-s3.sh": "sha256:40981eafd3ef00bc432a752d3af4067d3d955924cb4a139d47384c5b05d10bce"
+          "scripts/prove-s3.sh": "sha256:40981eafd3ef00bc432a752d3af4067d3d955924cb4a139d47384c5b05d10bce",
+          "docs/evidence/rework/T13/s3-wire-proof.json": "sha256:33178e99f878034940f57f84791a92b2ffabad32d11441b0f434e0ea521c95ca"
         },
         "test_files": {
+          "crates/actions/tests/tool_platform.rs": "sha256:ff335f2ee59566a0492d0839c2c7b3b13db064965638a5fe72fca3d4ee8a8c36",
           "crates/actions/tests/coding_jobs.rs": "sha256:257e7df8fe5776fd03ae34ba82ff37b61c2f76e1ddcb51f0ded9fabea8b55b9a",
-          "crates/actions/tests/s3_wire.rs": "sha256:4c6da07709b81bd4ab81aa83e01784cc4df04fe39fd60ae0b88178e18e25be31",
+          "crates/actions/tests/tool_job_path.rs": "sha256:07b6f537bf45b5661b2d3ab5b220e82539dab3a2f71b9f2745e12bb6f0615b11",
+          "crates/api/tests/externals_declared.rs": "sha256:c187748da9d7e31204f954947057f6692d0d867e1cd50ba22cd3e5fa80e3044c",
+          "crates/actions/tests/tool_ledger.rs": "sha256:262198549bbbe3a4ae04b4a4c3addfb2198e568594b5a7dfa08fa09e54182951",
           "crates/actions/tests/tool_execution_destructive.rs": "sha256:1fa855de92e953bb322a642f4e86840edf972dbd52d48c118fb739ea008ebc37",
           "crates/actions/tests/tool_input_schema.rs": "sha256:2919bf36e198294b738ed69e98422d07d4a4b3d8f03f808e1ec576b8bb9b0222",
-          "crates/actions/tests/tool_job_path.rs": "sha256:07b6f537bf45b5661b2d3ab5b220e82539dab3a2f71b9f2745e12bb6f0615b11",
           "crates/actions/tests/tool_job_storage.rs": "sha256:e7fd68c902cf9fdc727caf3bb8e6a3650be277346771fe99f3d7d9e1bf8c0455",
-          "crates/actions/tests/tool_ledger.rs": "sha256:262198549bbbe3a4ae04b4a4c3addfb2198e568594b5a7dfa08fa09e54182951",
-          "crates/actions/tests/tool_platform.rs": "sha256:ff335f2ee59566a0492d0839c2c7b3b13db064965638a5fe72fca3d4ee8a8c36",
-          "crates/api/tests/externals_declared.rs": "sha256:c187748da9d7e31204f954947057f6692d0d867e1cd50ba22cd3e5fa80e3044c"
+          "crates/actions/tests/s3_wire.rs": "sha256:4c6da07709b81bd4ab81aa83e01784cc4df04fe39fd60ae0b88178e18e25be31"
         },
         "tests_passed": [
           "crates/actions/tests/tool_platform.rs::a_bound_job_calls_coding_through_the_broker",

@@ -17,9 +17,14 @@ live issue registry (or its committed fallback), joined to the conveyor's own ca
 unit with no real card is shown as **not intaken**. V1 surfaces implemented in the Rust app are
 unlabelled.
 The registry is served live by the app at `/design/data/issues.json`
-(`crates/api/src/issues.rs`, a 30 s cache) when the deployment carries a read-only GitHub token.
-The committed `data/issues.json` is the **build-time fallback**: its payload carries
-`source: file`, `stale: true` and its age, and no page renders it as a live read.
+(`crates/api/src/issues.rs`, a 30 s cache) from the public tenant's registered repository — the
+explicit `CONVEYOR_PUBLIC_REPOSITORY` binding when the tenant has several repositories, otherwise
+the single/default binding. An ambiguous binding is surfaced as a payload `warning`
+(`issue-registry-repository-ambiguous`) and the fallback is marked stale; it is never silently
+guessed. The committed `data/issues.json` is the **build-time fallback**: the app reads it from
+the git-synced design-pack root (`CONVEYOR_DESIGN_PACK_ROOT`, `/pack/current/docs`) first and
+then the image root (`CONVEYOR_WEB_ROOT`, `/srv/site`); its payload carries `source: file`,
+`stale: true` and its age, and no page renders it as a live read.
 The `issue-registry` workflow (`.github/workflows/issue-registry.yml`) refreshes that fallback on
 a schedule, on every push to main and on issue changes, landing the result through one auto-merged
 refresh pull request (#3041); `scripts/fetch-issues.sh` remains runnable by hand to reproduce a
@@ -480,6 +485,13 @@ anchors: the public page makes no GitHub call and no `/api/` request. The issue 
 The console lists the `feedback`-labelled issues on the Projects destination and can **intake** one
 into a project's intake lane (`cards.create` carrying `meta.issue`); the issue stays the GitHub
 unit and is not modified.
+
+## Media narration runbook
+
+The speech voice catalogue and its language selection, including the Dutch Piper voice used by
+the OpenPlanner demo-film narration, are documented in
+[voice-catalogue.md](../runbooks/voice-catalogue.md). The catalogue's `nl-NL` entry is the
+selection the deck and film narration consumers use.
 
 ## Retired studies
 

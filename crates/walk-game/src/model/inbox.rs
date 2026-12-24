@@ -137,12 +137,14 @@ impl Position {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub(crate) struct Notes {
     pub messages: Vec<Note>,
+    pub next_cursor: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub(crate) struct Note {
     pub id: String,
     pub from_position_id: Option<String>,
+    pub to_position_id: Option<String>,
     pub thread_id: Option<String>,
     pub intent: Option<String>,
     pub body: String,

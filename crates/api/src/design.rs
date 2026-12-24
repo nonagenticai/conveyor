@@ -384,7 +384,7 @@ async fn build_or_cached(state: &AppState, slug: &str) -> Result<(Arc<SiteView>,
         return Err(Reason::UnknownTenant);
     };
 
-    let issues = issues_registry();
+    let issues = issues_registry(state);
     let view = site_view(
         &state.pool,
         SiteArgs {
@@ -420,11 +420,11 @@ async fn build_or_cached(state: &AppState, slug: &str) -> Result<(Arc<SiteView>,
 }
 
 /// The committed issue registry beside the pack, when the image carries one.
-fn issues_registry() -> Value {
-    let path = crate::web::web_root()
-        .map(|root| root.join("design/data/issues.json"))
-        .filter(|path| path.is_file());
-    let Some(path) = path else {
+///
+/// Uses the same design-pack-root-before-image-root precedence as the public issue route
+/// (`crate::issues::committed_path`), so `/design/data/snapshot.js` embeds the same registry.
+fn issues_registry(state: &AppState) -> Value {
+    let Some(path) = crate::issues::committed_path(state) else {
         return json!({"issues": []});
     };
     std::fs::read_to_string(&path)

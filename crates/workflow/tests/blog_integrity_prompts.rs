@@ -231,3 +231,179 @@ fn outline_prompt_requires_evidence_rq_coherence() {
     assert!(system.contains("coherent with the brief rqs stances"));
     assert!(system.contains("do not set hypothesis"));
 }
+
+/// `@verify=B023RUN2.7` — the divergent writer and synthesiser prompts forbid capture-status and
+/// capture-metadata vocabulary in prose while requiring natural design attribution, and the seeded
+/// `blog.divergent_authoring` definition mirrors both prompts.
+#[test]
+fn writer_and_synthesizer_ban_capture_status_vocabulary() {
+    let markers = [
+        "capture status",
+        "captured as of",
+        "capture_status",
+        "capture_date",
+        "capture metadata",
+        "a design document dated 2026-12-02 proposes",
+        "the presence system is designed as",
+        "never write capture-status or capture-metadata vocabulary",
+    ];
+    for (label, prompt) in [
+        ("WRITER_SYSTEM", WRITER_SYSTEM),
+        ("SYNTHESISER_SYSTEM", SYNTHESISER_SYSTEM),
+    ] {
+        for marker in markers {
+            assert!(
+                prompt.contains(marker),
+                "{label} misses {marker:?}: {prompt}"
+            );
+        }
+    }
+
+    let seeded = seeded_definition(AUTHORING_KEY);
+    for (node, label) in [("core", "writer"), ("synthesise", "synthesizer")] {
+        let system = seeded
+            .node(node)
+            .and_then(|node| node.input_template.as_ref())
+            .and_then(|template| template["messages"][0]["content"].as_str())
+            .unwrap_or_else(|| panic!("seeded {node} system prompt"));
+        for marker in markers {
+            assert!(
+                system.contains(marker),
+                "seeded {label} system prompt misses {marker:?}"
+            );
+        }
+    }
+    assert_seed_matches_rust(AUTHORING_KEY, &divergent_authoring_definition());
+    assert_seed_matches_rust(REVIEW_KEY, &review_definition());
+}
+
+/// `@verify=B023RUN2.8` — the verifier, editor and fixer prompts state concretely that honest
+/// design attribution passes and present-tense unhedged claims fail `unbuilt_as_built`, and forbid
+/// capture-status vocabulary in prose.
+#[test]
+fn review_prompts_carry_design_attribution_guidance() {
+    let markers = [
+        "is designed as",
+        "designed as",
+        "a design document dated 2026-12-02 proposes",
+        "present-tense unhedged implementation claim",
+        "unbuilt_as_built",
+        "'capture status'",
+        "'captured as of'",
+    ];
+    for (label, prompt) in [
+        ("VERIFIER_SYSTEM", VERIFIER_SYSTEM),
+        ("VERIFIER_USER", VERIFIER_USER),
+        ("EDITOR_SYSTEM", EDITOR_SYSTEM),
+        ("FIXER_SYSTEM", FIXER_SYSTEM),
+    ] {
+        for marker in markers {
+            assert!(
+                prompt.contains(marker),
+                "{label} misses {marker:?}: {prompt}"
+            );
+        }
+    }
+
+    let seeded = seeded_definition(REVIEW_KEY);
+    for (node, message) in [
+        ("verify", 0),
+        ("editor", 0),
+        ("editor1", 0),
+        ("fix1", 0),
+        ("fix2", 0),
+        ("fix3", 0),
+    ] {
+        let content = seeded
+            .node(node)
+            .and_then(|node| node.input_template.as_ref())
+            .and_then(|template| template["messages"][message]["content"].as_str())
+            .unwrap_or_else(|| panic!("seeded {node} message {message}"));
+        assert!(
+            content.contains("is designed as")
+                && content.contains("a design document dated 2026-12-02 proposes"),
+            "seeded {node} system prompt misses design-attribution guidance"
+        );
+    }
+}
+
+/// `@verify=B023DSGN.5` — the divergent writer/judge/synthesiser and the verifier/editor/fixer
+/// prompts require adopted/requirement/spec framing (rejecting absolutist guarantees, prevents
+/// drift, is sound, real claims and present-tense mechanism projection unless attributed or backed
+/// by implementation evidence), and the seeded catalogue mirrors the Rust builders.
+#[test]
+fn design_and_requirement_framing_is_required_in_prompts() {
+    let markers = [
+        "adopted",
+        "requirement",
+        "prevents drift",
+        "is sound",
+        "real and valuable",
+        "crates/",
+        "built implementation evidence",
+        "present-tense",
+    ];
+    for (label, prompt) in [
+        ("WRITER_SYSTEM", WRITER_SYSTEM),
+        ("JUDGE_SYSTEM", JUDGE_SYSTEM),
+        ("SYNTHESISER_SYSTEM", SYNTHESISER_SYSTEM),
+        ("VERIFIER_SYSTEM", VERIFIER_SYSTEM),
+        ("VERIFIER_USER", VERIFIER_USER),
+        ("EDITOR_SYSTEM", EDITOR_SYSTEM),
+        ("FIXER_SYSTEM", FIXER_SYSTEM),
+    ] {
+        let lower = prompt.to_ascii_lowercase();
+        for marker in markers {
+            assert!(
+                lower.contains(marker),
+                "{label} misses {marker:?}: {prompt}"
+            );
+        }
+    }
+
+    assert_seed_matches_rust(AUTHORING_KEY, &divergent_authoring_definition());
+    assert_seed_matches_rust(REVIEW_KEY, &review_definition());
+
+    let authoring = seeded_definition(AUTHORING_KEY);
+    for node in ["core", "judge", "synthesise"] {
+        let content = authoring
+            .node(node)
+            .and_then(|node| node.input_template.as_ref())
+            .and_then(|template| template["messages"][0]["content"].as_str())
+            .unwrap_or_else(|| panic!("seeded authoring node {node} system prompt"));
+        let lower = content.to_ascii_lowercase();
+        for marker in markers {
+            assert!(
+                lower.contains(marker),
+                "seeded authoring {node} misses {marker:?}"
+            );
+        }
+    }
+
+    let review = seeded_definition(REVIEW_KEY);
+    for (node, message) in [
+        ("verify", 0),
+        ("verify", 1),
+        ("editor", 0),
+        ("editor1", 0),
+        ("editor2", 0),
+        ("editor3", 0),
+        ("fix1", 0),
+        ("fix1", 1),
+        ("fix2", 0),
+        ("fix3", 0),
+    ] {
+        let content = review
+            .node(node)
+            .and_then(|node| node.input_template.as_ref())
+            .and_then(|template| template["messages"][message]["content"].as_str())
+            .unwrap_or_else(|| panic!("seeded review node {node} message {message}"));
+        let lower = content.to_ascii_lowercase();
+        for marker in markers {
+            assert!(
+                lower.contains(marker),
+                "seeded review {node} message {message} misses {marker:?}"
+            );
+        }
+    }
+}

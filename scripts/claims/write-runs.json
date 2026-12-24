@@ -1105,6 +1105,13 @@
    "log_file": "logs/48587426050.log"
   },
   {
+   "test": "ask_raises_an_approval_answered_by_decide",
+   "revision": "c4e32e9a20ab3ae23cd6094f93a79b73e335f3d6",
+   "run_id": "51213572169",
+   "status": "passed",
+   "runner": "github-actions ci #51213572169 (PR #3429 head, checks-shard 1-8 success)"
+  },
+  {
    "test": "assigning_a_ready_work_package_starts_the_run",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
@@ -1465,6 +1472,13 @@
    "log_file": "logs/48587426050.log"
   },
   {
+   "test": "erp_rows_are_tenant_isolated",
+   "revision": "c4e32e9a20ab3ae23cd6094f93a79b73e335f3d6",
+   "run_id": "51213572169",
+   "status": "passed",
+   "runner": "github-actions ci #51213572169 (PR #3429 head, checks-shard 1-8 success)"
+  },
+  {
    "test": "eval_cases_create_update_delete_and_list_never_return_the_answer_key",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
@@ -1716,6 +1730,13 @@
    "log_file": "logs/48587426050.log"
   },
   {
+   "test": "near_duplicate_catalogue_assets_unchanged",
+   "revision": "c4e32e9a20ab3ae23cd6094f93a79b73e335f3d6",
+   "run_id": "51213572169",
+   "status": "passed",
+   "runner": "github-actions ci #51213572169 (PR #3429 head, checks-shard 1-8 success)"
+  },
+  {
    "test": "nfr_profile_roundtrip",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
@@ -1802,6 +1823,13 @@
    "status": "passed",
    "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
    "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "payment_requires_spend_budget_and_approval_audit_no_values",
+   "revision": "c4e32e9a20ab3ae23cd6094f93a79b73e335f3d6",
+   "run_id": "51213572169",
+   "status": "passed",
+   "runner": "github-actions ci #51213572169 (PR #3429 head, checks-shard 1-8 success)"
   },
   {
    "test": "pi_commitments_roundtrip",
@@ -1899,6 +1927,13 @@
    "log_file": "logs/48587426050.log"
   },
   {
+   "test": "proposal_accept_drafts_and_never_publishes",
+   "revision": "c4e32e9a20ab3ae23cd6094f93a79b73e335f3d6",
+   "run_id": "51213572169",
+   "status": "passed",
+   "runner": "github-actions ci #51213572169 (PR #3429 head, checks-shard 1-8 success)"
+  },
+  {
    "test": "publish_accepts_figure_paths",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
@@ -1977,6 +2012,13 @@
    "status": "passed",
    "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
    "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "retire_is_terminal_tears_down_and_hides",
+   "revision": "c4e32e9a20ab3ae23cd6094f93a79b73e335f3d6",
+   "run_id": "51213572169",
+   "status": "passed",
+   "runner": "github-actions ci #51213572169 (PR #3429 head, checks-shard 1-8 success)"
   },
   {
    "test": "reuse_is_searchable_across_plateaus",
@@ -2081,6 +2123,13 @@
    "status": "passed",
    "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
    "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "terminal_states_and_refund_bound",
+   "revision": "c4e32e9a20ab3ae23cd6094f93a79b73e335f3d6",
+   "run_id": "51213572169",
+   "status": "passed",
+   "runner": "github-actions ci #51213572169 (PR #3429 head, checks-shard 1-8 success)"
   },
   {
    "test": "the_action_supersede_keeps_the_catalogue_complete",
@@ -2315,6 +2364,13 @@
    "log_file": "logs/48587426050.log"
   },
   {
+   "test": "waived_question_is_recorded_and_named",
+   "revision": "c4e32e9a20ab3ae23cd6094f93a79b73e335f3d6",
+   "run_id": "51213572169",
+   "status": "passed",
+   "runner": "github-actions ci #51213572169 (PR #3429 head, checks-shard 1-8 success)"
+  },
+  {
    "test": "webhook_crud_is_write_once_and_the_card_move_envelope_is_exact",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
@@ -2329,6 +2385,13 @@
    "status": "passed",
    "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
    "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "withdrawn_release_leaves_lists_and_refuses_apply",
+   "revision": "c4e32e9a20ab3ae23cd6094f93a79b73e335f3d6",
+   "run_id": "51213572169",
+   "status": "passed",
+   "runner": "github-actions ci #51213572169 (PR #3429 head, checks-shard 1-8 success)"
   }
  ]
 }

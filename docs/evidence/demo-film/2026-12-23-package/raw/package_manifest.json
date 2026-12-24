@@ -1,0 +1,183 @@
+{
+  "consumer_order": [
+    "environment/environment.md",
+    "technical/readiness.md",
+    "scenes/scenes.md"
+  ],
+  "date": "2026-12-23",
+  "deployed_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6",
+  "e2e": {
+    "checks": [
+      "live demo film composed and verified",
+      "package exported"
+    ],
+    "notes": "Live proof bundle",
+    "status": "passed"
+  },
+  "file_map": [
+    {
+      "content_hash": "0b08dbc01de8b24060732f27a18ff7e7fe489e17e2762a96743fd5ffa52fa699",
+      "content_type": "text/markdown",
+      "document_id": "01a2a345-5446-74bd-b4dd-1448f3f6af3c",
+      "path": "environment/environment.md",
+      "shared": false,
+      "size_bytes": 62
+    },
+    {
+      "content_hash": "39468f8d3a48915a001dd218b8f970975613f7ed534529c8f13aeab9871a7c80",
+      "content_type": "text/markdown",
+      "document_id": "01a2a345-5b62-77b9-9bda-1633130d714f",
+      "path": "technical/readiness.md",
+      "shared": false,
+      "size_bytes": 68
+    },
+    {
+      "content_hash": "fff74d7aea25a0e13d982d2f00aa2f3f0621d8c20b5cb95de10d60e9d92d8c74",
+      "content_type": "text/markdown",
+      "document_id": "01a2a345-627f-71b8-af8b-87ba189d03e1",
+      "path": "scenes/scenes.md",
+      "shared": false,
+      "size_bytes": 57
+    },
+    {
+      "content_hash": "ae77c1ffa52676ceb7220be2da97f6bd16c712d8f5bd4926b8175188b12bfd13",
+      "content_type": "application/json",
+      "document_id": "01a2a343-6fa3-76ba-b29a-ddb05de13cc9",
+      "path": "film/storyboard.json",
+      "shared": false,
+      "size_bytes": 690
+    },
+    {
+      "content_hash": "c39d8f56ed40699c3c5baf832f2c4329a90872e62cc2b1c37c9b20c8c1b2a237",
+      "content_type": "application/json",
+      "document_id": "01a2a343-8a27-746b-abe9-fd1a4d3cf0eb",
+      "path": "film/timeline.json",
+      "shared": false,
+      "size_bytes": 555
+    },
+    {
+      "content_hash": "1f298a573f5969da711acb37f874db6838864ddb1ef485bbe870e7901ee90a66",
+      "content_type": "application/json",
+      "document_id": "01a2a345-1ee5-7524-9a75-3d26ad9c3ac6",
+      "path": "film/marks.json",
+      "shared": false,
+      "size_bytes": 91
+    },
+    {
+      "content_hash": "d0ae611f570ffab80815241cf5957e43f043a7521aae804134b89dbaa43a66b1",
+      "content_type": "application/x-subrip",
+      "document_id": "01a2a344-e172-770e-baaf-1d622399b3a8",
+      "path": "film/captions.srt",
+      "shared": false,
+      "size_bytes": 98
+    },
+    {
+      "content_hash": "265d467953338c06783158b7c1f23f99a1641a68b0f992132380c7dff647386a",
+      "content_type": "video/mp4",
+      "document_id": "01a2a345-1e1e-7794-a7bf-0df9b0daeca0",
+      "path": "film/demo-film.mp4",
+      "shared": false,
+      "size_bytes": 181253
+    },
+    {
+      "content_hash": "68c1b868847c33d28b1951ac86f3a902e293e3a0b91ce89f306e79953672147b",
+      "content_type": "application/json",
+      "document_id": "01a2a345-3252-72ac-a956-2bfdc406a6ba",
+      "path": "film/verification.json",
+      "shared": false,
+      "size_bytes": 744
+    },
+    {
+      "content_hash": "343fbb3f3fea532b6c176fd25492974aa0eb18f8fca0d14f8263419df091ded6",
+      "content_type": "application/pdf",
+      "document_id": "01a2a345-3fb6-7513-9438-fac7ad949f05",
+      "path": "deck/deck.pdf",
+      "shared": false,
+      "size_bytes": 5448
+    },
+    {
+      "content_hash": "87b93ee52d403a98b45c6b65b1a5cbf23b6c3aab56a199b7f86d3037bcc8a77b",
+      "content_type": "text/markdown",
+      "document_id": "01a2a345-69fe-7646-bae4-37c58b8294d8",
+      "path": "conveyor/README.md",
+      "shared": true,
+      "size_bytes": 79
+    }
+  ],
+  "films": [
+    {
+      "duration_seconds": 4,
+      "key": "demo",
+      "persona": "Production operator",
+      "role": "operator",
+      "scenes": [
+        {
+          "duration_seconds": 2,
+          "id": "S01",
+          "status": "proven",
+          "title": "Opening"
+        },
+        {
+          "duration_seconds": 2,
+          "id": "S02",
+          "status": "proven",
+          "title": "Closing"
+        }
+      ],
+      "status_summary": {
+        "proven": 2
+      },
+      "title": "Demo film live proof"
+    }
+  ],
+  "gaps": [
+    {
+      "key": "G-1",
+      "owner": "content",
+      "severity": "low",
+      "status": "open",
+      "summary": "One selector still pending"
+    }
+  ],
+  "live_url": "https://demo.example.com/watch",
+  "name": "demo-film-live-proof",
+  "next_version": {
+    "items": [
+      "Dutch narration"
+    ],
+    "title": "Next version"
+  },
+  "owner_actions": [
+    {
+      "action": "Approve the narrative review",
+      "due": "2026-12-24",
+      "key": "OA-1",
+      "owner": "owner",
+      "status": "open"
+    }
+  ],
+  "readiness": {
+    "deployed_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6",
+    "reasons": [
+      "3 of 4 selectors proven; 1 pending",
+      "film verified with zero findings"
+    ],
+    "status": "ready"
+  },
+  "scan": {
+    "findings": [],
+    "scanned_entries": 13
+  },
+  "schema": "conveyor.package/1",
+  "selector_corpus_document": "01a2a345-4d13-77a3-bed8-c0c64c489545",
+  "selector_totals": {
+    "pending": 1,
+    "proven": 3,
+    "total": 4
+  },
+  "shared_files": [
+    "conveyor/README.md"
+  ],
+  "target_duration_seconds": 4,
+  "version": "1.0.0"
+}

@@ -192,7 +192,7 @@ pub struct ToolManifest {
     ///
     /// The class resolves into the published `timeout_secs` column — fast = 30 s,
     /// standard = 300 s, slow = 1,200 s — at publish time. Absent falls back to the action's own
-    /// `timeout_ms`, clamped to the column's 1..=1,200 bound, so a manifest that never declares a
+    /// `timeout_ms`, clamped to the column's 1..=1,500 bound, so a manifest that never declares a
     /// class hashes and publishes exactly as it did before the field existed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_class: Option<String>,
@@ -203,10 +203,10 @@ pub struct ToolManifest {
     pub scope_echo: Option<ScopeEchoManifest>,
 }
 
-/// The published `timeout_secs` ceiling (1..=1,200 s). It equals the broker's own limit
+/// The published `timeout_secs` ceiling (1..=1,500 s). It equals the broker's own limit
 /// (`tools.call` / `tools.resume`) and the `tool.timeout_secs` CHECK, so a row above it could
 /// never be reached: the narrower caller would give up first.
-pub const TOOL_TIMEOUT_SECS_CAP: i32 = 1_200;
+pub const TOOL_TIMEOUT_SECS_CAP: i32 = 1_500;
 
 /// The seconds a declared timeout class resolves to (P5, #2359).
 pub const TIMEOUT_CLASS_FAST_SECS: i32 = 30;
@@ -227,7 +227,7 @@ pub fn timeout_class_secs(class: &str) -> Option<i32> {
 
 impl ToolManifest {
     /// The published timeout in seconds (P5, #2359): a declared class wins; absent falls back to
-    /// the action's own `timeout_ms`, clamped to 1..=1,200 so the row cannot exceed the budget the
+    /// the action's own `timeout_ms`, clamped to 1..=1,500 so the row cannot exceed the budget the
     /// broker would honour. An unknown class cannot reach publish — [`validate`] refuses it — and
     /// conservatively resolves to the fallback here.
     pub fn resolved_timeout_secs(&self, action_timeout_ms: u32) -> i32 {

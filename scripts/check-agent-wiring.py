@@ -21,8 +21,8 @@ are the issue's four plus the wiring invariants the P1 and #2591 decisions recor
      only follow deployment; the binding refuses it until the toolkit publishes, and the flag
      must be removed once the manifest is `published`. While the published internal toolkit
      carries its dated serve-route receipt (#3286) the flag may stay on until the live binding
-     is recorded (`media_production` receipt 2026-12-21); a published toolkit without that
-     receipt still refuses the flag.
+     is recorded (`media_production` was armed by #3436, receipt 2026-12-21); a published
+     toolkit without that receipt still refuses the flag.
   R4 role text — every bound role's `bound_roles` agents carry `role_text` (ADR 0028).
   R5 models — every declared agent names a non-empty model/model_ref drawn from the served
      alias list in `seed/model-aliases.json`. This is an offline check: the document mirrors the
@@ -695,12 +695,6 @@ def self_test() -> int:
             ).update({"pending_live": True, "toolkit_key": "coding"}),
         ),
         (
-            "R3 grant",
-            "../docs/evidence/t14/live/2026-12-21/14-call-media_production.json",
-            "delete",
-            None,
-        ),
-        (
             "R4 role text",
             "role-agents.json",
             "json",
@@ -800,11 +794,46 @@ def self_test() -> int:
             red = check(case_root)
             if not any(error.startswith(rule) for error in red):
                 failures.append(f"self-test: {rule} stayed green on its forbidden fixture: {red}")
+        # #3286/#3436: a pending_live grant on a published internal toolkit is allowed only
+        # while its dated serve-route receipt is committed. The armed tree carries no
+        # pending_live grant, so the receipt-deleted fixture marks media_producer pending_live
+        # in the copy and removes the receipt; the check must refuse it.
+        transitional = Path(tmp) / "case-r3-receipt-deleted"
+        shutil.copytree(base, transitional)
+        grants_path = transitional / "seed" / "agent-grants.json"
+        grants_doc = load_json(grants_path)
+        next(
+            grant
+            for grant in grants_doc["grants"]
+            if grant["agent_key"] == "media_producer"
+        )["pending_live"] = True
+        grants_path.write_text(json.dumps(grants_doc, indent=2) + "\n", encoding="utf-8")
+        receipt = (
+            transitional
+            / "docs"
+            / "evidence"
+            / "t14"
+            / "live"
+            / "2026-12-21"
+            / "14-call-media_production.json"
+        )
+        if not receipt.is_file():
+            failures.append(
+                "self-test: R3 grant fixture cannot delete the missing media_production receipt"
+            )
+        else:
+            receipt.unlink()
+            red = check(transitional)
+            if not any(error.startswith("R3 grant") for error in red):
+                failures.append(
+                    "self-test: R3 grant stayed green on its receipt-deleted pending_live "
+                    f"fixture: {red}"
+                )
     if failures:
         for failure in failures:
             print(f"FAIL: {failure}", file=sys.stderr)
         return 1
-    print(f"OK: self-test — {len(cases)} forbidden fixtures red, the tree green")
+    print(f"OK: self-test — {len(cases) + 1} forbidden fixtures red, the tree green")
     return 0
 
 

@@ -364,7 +364,7 @@ async fn eval_subject_kind_check_carries_prompt_and_the_pin_rule() {
 /// the queue on a frozen vector here.
 ///
 /// @verify=JPRICE.1 — the embedded ledger and the migrations directory agree, including the
-/// Jeveration price migration 0269 above the active lanes' reserved gaps 0239-0268.
+/// Jeveration price migration 0272, above the reserved gaps 0232 and 0247-0266.
 #[tokio::test]
 async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
     let db = support::TestDb::fresh().await;
@@ -402,13 +402,13 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
 /// whether or not the owning lane has landed, so this test is green before and after it.
 const RESERVED_GAPS: [i64; 9] = [6, 84, 87, 217, 218, 219, 220, 221, 222];
 
-/// Numbers reserved for other in-flight lanes on this branch, per the 2026-12-22 reservation
-/// table (conveyor#3441): `lane/architecture-buildout` holds 0239–0266 and
-/// `lane/self-development` 0267–0268, so this branch's Jeveration price migration takes the next
-/// free number, 0269. Reserved gaps stay allowed whether or not the owning lane has landed.
-const IN_FLIGHT_GAPS: [i64; 30] = [
-    239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257,
-    258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268,
+/// Numbers held by another in-flight lane on this branch alone: C-U1's `0232`
+/// (capability domain vocabulary) has not merged yet, and C-U2 ships `0233_trace_link_meta.sql`.
+/// 247–266 are the reserved gap created when the self-development migrations were renumbered to
+/// `0267`–`0268` above main's `0246` per conveyor#3441; other in-flight lanes hold ranges there.
+const IN_FLIGHT_GAPS: [i64; 21] = [
+    232, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264,
+    265, 266,
 ];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit

@@ -142,14 +142,21 @@ fn ready_dor() -> Value {
 
 const FEATURE: &str = "Feature: the work package\n\n  @verify=V1\n  Scenario: the first part\n    Given a work package\n    When the first part is executed\n    Then the first scenario passes\n";
 
+/// Seal the tenant's canonical `decision_model.token` so `request.classify` reaches its service.
 async fn seal_laya_token(pg: &support::Pg, tenant: conveyor_domain::TenantId) {
     let mut tx = begin_scoped(&pg.runtime, tenant)
         .await
-        .expect("scope the laya token");
-    store::secret::create_secret_tx(&mut tx, tenant, "laya.token", b"test-laya-token", "tenant")
-        .await
-        .expect("seal the laya token");
-    tx.commit().await.expect("commit the laya token");
+        .expect("scope the decision_model token");
+    store::secret::create_secret_tx(
+        &mut tx,
+        tenant,
+        "decision_model.token",
+        b"test-laya-token",
+        "tenant",
+    )
+    .await
+    .expect("seal the decision_model token");
+    tx.commit().await.expect("commit the decision_model token");
 }
 
 async fn ensure_delivery_card_type(pg: &support::Pg, seeded: &support::Seeded) {

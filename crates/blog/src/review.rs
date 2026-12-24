@@ -8,6 +8,9 @@
 //!   no quote is refused ([`validate_verdict`]); [`Verdict::Unverifiable`] is recorded and never
 //!   converted to `PASS` ([`Verdict::publication_state`]).
 //! * [`apply_fixer`] changes only the failing beat; every other beat is returned byte-identical.
+//!   The `claim` beat carries the frozen manifest claim and is never a fixer target: the renderer
+//!   requires the contract claim verbatim in that beat, so rewording it can only fail
+//!   `claim_absent_from_lede`.
 //! * [`request_verdict`] refuses the authoring run certifying its own draft (independence is run
 //!   identity).
 //! * [`RecheckLoop`] bounds the re-check at [`MAX_ATTEMPTS`] attempts; the third failure is a
@@ -198,11 +201,16 @@ pub struct FixerRequest {
     pub slice_claim_ids: Vec<String>,
 }
 
+/// The beat that carries the frozen manifest claim verbatim; never a fixer target.
+pub const FROZEN_CLAIM_BEAT: &str = "claim";
+
 /// Why the fixer was refused.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FixerError {
     /// The failing beat is not in the article.
     UnknownBeat(String),
+    /// The fixer tried to rewrite the frozen manifest claim beat.
+    FrozenClaim,
 }
 
 impl std::fmt::Display for FixerError {
@@ -211,17 +219,26 @@ impl std::fmt::Display for FixerError {
             Self::UnknownBeat(beat) => {
                 write!(f, "unknown_beat: '{beat}' is not a beat of the article")
             }
+            Self::FrozenClaim => write!(
+                f,
+                "frozen_claim_immutable: the claim beat carries the frozen manifest claim and the \
+                 fixer may not change it"
+            ),
         }
     }
 }
 
 impl std::error::Error for FixerError {}
 
-/// Apply a fix: only the failing beat changes; every other beat is returned byte-identical.
+/// Apply a fix: only the failing beat changes; every other beat is returned byte-identical. The
+/// frozen `claim` beat is refused: the renderer requires the contract claim verbatim there.
 pub fn apply_fixer(
     sections: &ArticleSections,
     request: &FixerRequest,
 ) -> Result<ArticleSections, FixerError> {
+    if request.failing_beat == FROZEN_CLAIM_BEAT {
+        return Err(FixerError::FrozenClaim);
+    }
     if !sections.beats.contains_key(&request.failing_beat) {
         return Err(FixerError::UnknownBeat(request.failing_beat.clone()));
     }

@@ -340,12 +340,19 @@ DATA=(
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
+  # #3438: the v2.js toolkit fixture, ribbon and STUDIO-SPEC Tool estate counts follow
+  # seed/toolkits without a stale hard-coded count pair; the same check runs here so CI refuses
+  # fixture drift when a toolkit manifest is added or published.
+  "bash scripts/ci/tests/design_pack_readiness_truth.sh DPT3.1"
   # conveyor#2783: the end-to-end lineage read model — the data.lineage_query scenarios and
   # the committed gap register, the served operation mirrors and the read-model source bindings.
   "bash scripts/ci/tests/data_lineage.sh"
   # #2285: the database-derived data bundle — verified install, refusals, the no-input carry and
   # the --data-only producer — plus the PACK_DATA_REF materialisation order.
   "bash scripts/ci/tests/design_pack_data.sh"
+  # #3463: PR gates pin the design-pack data snapshot to the immutable design-pack-data-at/<sha>
+  # tag at their base instead of the shared mutable staging ref; the publisher tags every publish.
+  "bash scripts/ci/tests/design_pack_pin.sh"
   # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
   # walk/publish scope and the sanctioned publisher dispatch.
   "bash scripts/ci/tests/pre_merge_validation.sh"
@@ -400,6 +407,12 @@ DATA=(
   # #3042: every open closure-review item has an OPEN owner (ledger + registry), the 16 P1 item
   # texts are carried by 5 distinct OPEN unit issues, and the Rust close-gate witness is present.
   "bash scripts/ci/tests/closure_item_owner.sh"
+  # #3064/#3065/#3066: the T10, T2 and T4 closure P1 findings are carried by their OPEN owner
+  # units and the delivered code/test witnesses exist in the tree. (#3068's harness stays out of
+  # the standing gate while its two S07 findings are blocked.)
+  "bash scripts/ci/tests/closure_t10_governance_gates.sh"
+  "bash scripts/ci/tests/closure_t2_decision_ladder.sh"
+  "bash scripts/ci/tests/closure_t4_systemic_kata.sh"
   # #2237: every closure-reopen-debt scenario id is bound to its executed live receipt in the
   # tree, so a cleaned closure review cannot outlive its proof.
   "bash scripts/ci/tests/test_closure_live_receipts.sh"
@@ -410,6 +423,8 @@ DATA=(
   "bash scripts/ci/tests/seed_workflows.sh --rls"
   "bash scripts/ci/tests/seed_workflows.sh --retention"
   "bash scripts/ci/tests/seed_workflows.sh --decisions"
+  # #2970/#3459: the retired seedproof scaffolding stays absent and this guard is wired in.
+  "bash scripts/ci/tests/seed_scaffolding_retired.sh"
   "bash scripts/ci/tests/package_c_review.sh"
   # #2592: T17's one reproducing gate command (the closure review's item 1).
   "bash scripts/ci/tests/t17_gate.sh"
@@ -514,9 +529,10 @@ DATA=(
 # `design-data` matrix job. Contiguous slices keep every producer/consumer pair ordered (for
 # example check-registers writes $RUNNER_TEMP/conformance/registers.json then
 # check-evidence-ratchet reads it), and each job has its own checkout and RUNNER_TEMP so groups
-# cannot race on shared outputs. Every DATA command runs in exactly one group; `--data` remains
-# the serial local/one-job list. `data_part_lines N` is the single source for both the runner
-# and the self-test's exact-partition assertion.
+# cannot race on shared outputs. Every DATA command runs in exactly one group. Local `--data`
+# runs the same three groups concurrently too, with a per-part RUNNER_TEMP and the shared-output
+# writers/readers below run in one serial barrier (see run_data_parallel). `data_part_lines N`
+# is the single source for both the runner and the self-test's exact-partition assertion.
 DATA_PARTS=3
 data_part_lines() {
   local part="$1" total=${#DATA[@]} start end count
@@ -528,6 +544,32 @@ data_part_lines() {
   end=$(( part * total / DATA_PARTS ))
   count=$(( end - start ))
   printf '%s\n' "${DATA[@]:start:count}"
+}
+
+# Commands in DATA that mutate shared working-tree build outputs while they run, or read the
+# files those writers replace. Local `--data` runs the three parts concurrently in one checkout
+# (CI gives each matrix job its own checkout), so these commands are lifted out of the parallel
+# workers and run serially in their original DATA order: asset_authoring_register temporarily
+# rewrites and restores docs/plans/asset-authoring.md (read by model-artefacts, check-docs and
+# build-docs); design_pack_ref rewrites docs/design/data/assessment.json and manifest.json (read
+# by check-data). The 3 workers each get their own RUNNER_TEMP, so $RUNNER_TEMP/conformance is
+# never shared. Every writer precedes its readers in DATA, so the barrier preserves the serial
+# contract.
+DATA_SHARED_WRITERS=(
+  "bash scripts/ci/tests/asset_authoring_register.sh"
+  "bash scripts/ci/tests/design_pack_ref.sh"
+)
+DATA_SHARED_READERS=(
+  "node docs/design/scripts/check-data.cjs"
+  "node docs/design/scripts/check-docs.cjs"
+  "python3 docs/design/scripts/build-docs.py --check"
+)
+data_command_is_shared_io() {
+  local cmd="$1" entry
+  for entry in "${DATA_SHARED_WRITERS[@]}" "${DATA_SHARED_READERS[@]}"; do
+    [ "$entry" = "$cmd" ] && return 0
+  done
+  return 1
 }
 
 # PRECHECK — the admission-control subset (#2657). `checks-shard` needs `design-precheck`
@@ -688,9 +730,10 @@ dp_reap_worker_groups() {
 }
 
 # run_parallel_list — bounded concurrent scheduler for INDEPENDENT checks (the surfaces list,
-# #1895). The DATA list stays on the serial `run_list`: several of its commands write shared
-# outputs ($RUNNER_TEMP/conformance, the docs/design/data snapshot), so two workers would race.
-# The eight surface checkers are read-only against the prebuilt pack, so they may run together.
+# #1895). The eight surface checkers are read-only against the prebuilt pack, so they may run
+# together. The DATA list has its own scheduler, run_data_parallel below: the three CI data parts
+# run concurrently, each with an isolated RUNNER_TEMP, and the commands that write or read shared
+# working-tree build outputs run in a serial barrier preserving DATA order.
 #
 # Measured from the 10m35s design-pack job: 310 s of the 501 s of command time is the serial
 # surfaces phase, critical path check-v2 at 123 s. Requirements this keeps:
@@ -826,18 +869,199 @@ run_parallel_list() {
   return 0
 }
 
-# materialise_snapshot — the database-derived half only: fetch the carried ref and, when
-# PACK_DATA_REF names a bundle, install its data and docs halves. This is the ~20 s half of
-# build_pack; the source-derived regeneration below it is the ~2m15s half the precheck skips.
-materialise_snapshot() {
-  bash scripts/ci/fetch-design-pack.sh
+# run_data_parallel — local `--data` runs the three CI data parts concurrently in one checkout.
+# Each part worker gets its own RUNNER_TEMP (so part 1's $RUNNER_TEMP/conformance outputs are
+# isolated and no other part can race on them), runs its part's commands sequentially, and
+# captures every command's stdout/stderr/exit/elapsed by its data-list index. The commands in
+# DATA_SHARED_WRITERS/READERS are lifted out of the parallel workers and run serially in their
+# original DATA order after the workers join (the writers precede their readers in DATA, and the
+# barrier stops at the first failure unless DESIGN_PACK_REPORT_ALL=1). Finally every executed
+# command is replayed in DATA-list order with the timed/run_list line shape, the same completion
+# line and the same `design-pack: FAILED (data) — <cmd>` failure messages. Exit status is 1 when
+# any command fails, 0 otherwise. Bash 3.2 compatible: indexed arrays only, no mapfile/wait -n.
+data_capture() {
+  local idx="$1" cmd="${DATA[$1]}" start rc=0 elapsed
+  start=$SECONDS
+  bash -c "$cmd" >"$dp_tmpdir/out.$idx" 2>"$dp_tmpdir/err.$idx" || rc=$?
+  elapsed=$((SECONDS - start))
+  printf '%s\n' "$rc" >"$dp_tmpdir/rc.$idx"
+  printf '%s\n' "$elapsed" >"$dp_tmpdir/el.$idx"
+  return "$rc"
+}
+
+run_data_worker() {
+  local label="$1"; shift
+  local worker_temp="$dp_tmpdir/runner.$label"
+  mkdir -p "$worker_temp"
+  export RUNNER_TEMP="$worker_temp"
+  local idx rc
+  for idx in "$@"; do
+    rc=0
+    data_capture "$idx" || rc=$?
+    if [ "$rc" -ne 0 ] && [ "${DESIGN_PACK_REPORT_ALL:-0}" != "1" ]; then
+      break
+    fi
+  done
+  return 0
+}
+
+run_data_parallel() {
+  local label="data"
+  local total=${#DATA[@]}
+  local p1_end=$(( total / DATA_PARTS ))
+  local p2_end=$(( (2 * total) / DATA_PARTS ))
+  local -a part1=() part2=() part3=() serial=()
+  local idx cmd rc el earliest_failure=""
+  for ((idx = 0; idx < total; idx++)); do
+    cmd="${DATA[$idx]}"
+    if data_command_is_shared_io "$cmd"; then
+      serial+=("$idx")
+    elif [ "$idx" -lt "$p1_end" ]; then
+      part1+=("$idx")
+    elif [ "$idx" -lt "$p2_end" ]; then
+      part2+=("$idx")
+    else
+      part3+=("$idx")
+    fi
+  done
+  dp_tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/design-pack-data.XXXXXX")"
+  local start=$SECONDS
+  local -a pids=()
+  local pid
+  if [ "${#part1[@]}" -gt 0 ]; then
+    ( run_data_worker part1 "${part1[@]}" ) &
+    pids+=("$!")
+  fi
+  if [ "${#part2[@]}" -gt 0 ]; then
+    ( run_data_worker part2 "${part2[@]}" ) &
+    pids+=("$!")
+  fi
+  if [ "${#part3[@]}" -gt 0 ]; then
+    ( run_data_worker part3 "${part3[@]}" ) &
+    pids+=("$!")
+  fi
+  if [ "${#pids[@]}" -gt 0 ]; then
+    for pid in "${pids[@]}"; do
+      wait "$pid" || true
+    done
+  fi
+  # The earliest failure already recorded decides how far the serial barrier proceeds when
+  # REPORT_ALL is off: no command after a failure would have run in the serial list.
+  for ((idx = 0; idx < total; idx++)); do
+    if [ -f "$dp_tmpdir/rc.$idx" ] && [ "$(cat "$dp_tmpdir/rc.$idx")" -ne 0 ]; then
+      earliest_failure="$idx"
+      break
+    fi
+  done
+  if [ "${DESIGN_PACK_REPORT_ALL:-0}" = "1" ]; then
+    if [ "${#serial[@]}" -gt 0 ]; then
+      for idx in "${serial[@]}"; do
+        rc=0
+        data_capture "$idx" || rc=$?
+      done
+    fi
+  elif [ "${#serial[@]}" -gt 0 ]; then
+    if [ -z "$earliest_failure" ]; then
+      for idx in "${serial[@]}"; do
+        rc=0
+        data_capture "$idx" || rc=$?
+        if [ "$rc" -ne 0 ]; then break; fi
+      done
+    else
+      for idx in "${serial[@]}"; do
+        [ "$idx" -lt "$earliest_failure" ] || break
+        rc=0
+        data_capture "$idx" || rc=$?
+        if [ "$rc" -ne 0 ]; then break; fi
+      done
+    fi
+  fi
+  # Replay every command that ran in DATA order, with the exact timed/run_list line shape.
+  for ((idx = 0; idx < total; idx++)); do
+    [ -f "$dp_tmpdir/rc.$idx" ] || continue
+    cmd="${DATA[$idx]}"
+    rc="$(cat "$dp_tmpdir/rc.$idx")"
+    el="$(cat "$dp_tmpdir/el.$idx")"
+    printf '==> %s\n' "$cmd"
+    cat "$dp_tmpdir/out.$idx"
+    cat "$dp_tmpdir/err.$idx" >&2
+    if [ "$rc" -eq 0 ]; then
+      printf '==> [%ss] %s\n' "$el" "$cmd"
+    else
+      printf '==> [%ss] %s (FAILED)\n' "$el" "$cmd" >&2
+    fi
+  done
+  local -a failed=()
+  for ((idx = 0; idx < total; idx++)); do
+    if [ -f "$dp_tmpdir/rc.$idx" ] && [ "$(cat "$dp_tmpdir/rc.$idx")" -ne 0 ]; then
+      failed+=("$idx")
+    fi
+  done
+  if [ "${#failed[@]}" -ne 0 ]; then
+    for idx in "${failed[@]}"; do
+      printf 'design-pack: FAILED (%s) — %s\n' "$label" "${DATA[$idx]}" >&2
+    done
+    if [ "${DESIGN_PACK_REPORT_ALL:-0}" = "1" ]; then
+      echo "design-pack: ${#failed[@]} ${label} check(s) failed (REPORT-ALL)" >&2
+    fi
+    rm -rf "$dp_tmpdir"
+    return 1
+  fi
+  printf '==> [%ss] %s list complete (%s command(s))\n' "$((SECONDS - start))" "$label" "$total"
+  rm -rf "$dp_tmpdir"
+  return 0
+}
+
+# materialise_design_pack_data — install the database-derived bundle onto the carried ref.
+#   PACK_DATA_REF names one explicitly (#2285): the publisher dispatch's `data_ref`, or the
+#     current refs/heads/design-pack-data staging ref on the publisher's push/schedule (#2964).
+#   PACK_DATA_PIN=1 is the PR-gate mode (#3463): resolve the immutable
+#     refs/tags/design-pack-data-at/<sha> tag at or below the base ($PACK_BASE_SHA, or the
+#     merge-base with origin/main) and install that commit. A tag never moves, so a concurrent
+#     publish cannot change the snapshot this checkout is validated against. The shared staging
+#     branch is never read in pin mode; with no tag published yet the build carries the
+#     workflow-published ref's data half (bootstrap).
+# A no-op returns 0: the caller's fetch already carried the published ref's data half.
+materialise_design_pack_data() {
   if [ -n "${PACK_DATA_REF:-}" ]; then
     bash scripts/ci/install-design-pack-data.sh "$PACK_DATA_REF"
+    return 0
   fi
+  if [ "${PACK_DATA_PIN:-0}" = "1" ]; then
+    local sha="" rc=0
+    sha="$(bash scripts/ci/resolve-design-pack-data.sh)" || rc=$?
+    if [ "$rc" -eq 0 ] && [ -n "$sha" ]; then
+      bash scripts/ci/install-design-pack-data.sh "$sha"
+      return 0
+    fi
+    if [ "$rc" -ne 3 ]; then
+      echo "design-pack: resolve-design-pack-data.sh failed (exit $rc)" >&2
+      return "$rc"
+    fi
+    echo "design-pack: no design-pack-data-at tag at or before the base — carrying the published ref's data half" >&2
+  fi
+  return 0
+}
+
+# materialise_snapshot — the database-derived half only: fetch the carried ref and, when
+# PACK_DATA_REF names a bundle or PACK_DATA_PIN=1 resolves one, install its data and docs
+# halves. This is the ~20 s half of build_pack; the source-derived regeneration below it is
+# the ~2m15s half the precheck skips.
+materialise_snapshot() {
+  bash scripts/ci/fetch-design-pack.sh
+  materialise_design_pack_data
 }
 
 build_pack() {
-  [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && return 0
+  # DESIGN_PACK_PREBUILT=1 is a workflow-step signal for this file's own modes: the CI data /
+  # surfaces jobs unpack the artifact built once by design-pack-build. A harness that sources
+  # this file with DESIGN_PACK_LIB_ONLY=1 calls build_pack explicitly to observe its calls, so
+  # a job-wide PREBUILT env must never turn that call into a silent no-op (#3332 design-data
+  # group 2: SNAPDATA.3, DPPIN.3 and the gate_remote_full offline-calls check all failed only in
+  # CI because DESIGN_PACK_PREBUILT=1 leaked into the nested harnesses).
+  if [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && [ "${DESIGN_PACK_LIB_ONLY:-0}" != "1" ]; then
+    return 0
+  fi
   # --no-fetch (the remote full gate on a host with no origin) materialises the pack from a
   # local ref only — fetch-design-pack.sh --offline reads refs/heads/design-pack-live or an
   # existing main/HEAD — and rebuilds from source without touching the network.
@@ -846,16 +1070,15 @@ build_pack() {
     bash scripts/ci/build-design-pack.sh --no-fetch
     return 0
   fi
-  # PACK_DATA_REF — the publish dispatch's `data_ref` (#2285), or the current
-  # refs/heads/design-pack-data ref on push/schedule (#2964) — installs the database-derived
-  # bundle between the carried ref's fetch and the source-derived build. The fetch runs here
-  # (rather than inside build-design-pack.sh) so the installer layers the bundle on exactly the
-  # ref it read; --no-fetch then builds without a second network read. Without PACK_DATA_REF
-  # (a dispatch with empty data_ref, or a local --no-fetch run) the single-build path carries
-  # the observed ref's data half unchanged (SNAPDATA.3).
-  if [ -n "${PACK_DATA_REF:-}" ]; then
+  # PACK_DATA_REF or PACK_DATA_PIN installs the database-derived bundle between the carried
+  # ref's fetch and the source-derived build. The fetch runs here (rather than inside
+  # build-design-pack.sh) so the installer layers the bundle on exactly the ref it read;
+  # --no-fetch then builds without a second network read. With neither set (a dispatch with
+  # empty data_ref, or a local --no-fetch run) the single-build path carries the observed ref's
+  # data half unchanged (SNAPDATA.3).
+  if [ -n "${PACK_DATA_REF:-}" ] || [ "${PACK_DATA_PIN:-0}" = "1" ]; then
     bash scripts/ci/fetch-design-pack.sh
-    bash scripts/ci/install-design-pack-data.sh "$PACK_DATA_REF"
+    materialise_design_pack_data
     bash scripts/ci/build-design-pack.sh --no-fetch
     return 0
   fi
@@ -872,7 +1095,7 @@ case "$MODE" in
   --data)
     [ "$LIST" = 1 ] && { list_for --data; exit 0; }
     build_pack
-    run_list data "${DATA[@]}"
+    run_data_parallel
     echo "design-pack: data OK"
     ;;
   --surfaces)
@@ -903,6 +1126,9 @@ case "$MODE" in
     # half of build_pack), no playwright. DESIGN_PACK_PREBUILT=1 means the caller already holds
     # the materialised snapshot (the local fixtures), never that it may skip a check.
     [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] || materialise_snapshot
+    # #3523: record the derived UNPROVEN row for any published output the ledger lacks before
+    # the precheck runs verify-claims --check against the installed outputs index.
+    python3 -I scripts/verify-claims.py --intake-missing-outputs
     run_list precheck "${PRECHECK[@]}"
     echo "design-pack: precheck OK"
     ;;

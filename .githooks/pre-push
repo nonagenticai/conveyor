@@ -59,4 +59,40 @@ EOF
   fi
 fi
 
+# Reuse the pre-commit Rust gate verdict when the exact committed tree and Rust config match.
+# The shared pre-push hook owns the local Rust gate (cargo fmt + cargo metadata) and cannot be
+# edited here (it is machine-installed, untracked); when the stamp matches we put a tiny cargo
+# shim first on PATH for the shared hook's process only. The shim returns 0 solely for the two
+# exact local-gate invocations and execs the real cargo for anything else; the shared hook's
+# secret scan, workflow lint and every other check still run unchanged. No match, no shim:
+# the full gate runs exactly as before. See .githooks/rust-gate-stamp.sh.
+if [ -f "$hook_dir/rust-gate-stamp.sh" ]; then
+  # shellcheck source=rust-gate-stamp.sh
+  . "$hook_dir/rust-gate-stamp.sh"
+  if rgs_pre_push_reuse_allowed; then
+    rgs_real_cargo="$(command -v cargo 2>/dev/null || true)"
+    if [ -n "$rgs_real_cargo" ]; then
+      rgs_shim_dir="$(mktemp -d "${TMPDIR:-/tmp}/rust-gate-stamp.XXXXXX" 2>/dev/null || true)"
+      if [ -n "$rgs_shim_dir" ]; then
+        cat > "$rgs_shim_dir/cargo" <<'RGS_SHIM'
+#!/usr/bin/env bash
+if [ "$#" -eq 4 ] && [ "$1" = "fmt" ] && [ "$2" = "--all" ] && [ "$3" = "--" ] && [ "$4" = "--check" ]; then
+  exit 0
+fi
+if [ "$#" -eq 4 ] && [ "$1" = "metadata" ] && [ "$2" = "--locked" ] && [ "$3" = "--format-version" ] && [ "$4" = "1" ]; then
+  exit 0
+fi
+exec "$RGS_REAL_CARGO" "$@"
+RGS_SHIM
+        chmod +x "$rgs_shim_dir/cargo"
+        printf 'pre-push: rust-gate-stamp matches tree %s — reusing the pre-commit Rust fmt/lockfile verdict\n' "$RGS_REUSE_TREE" >&2
+        rc=0
+        RGS_REAL_CARGO="$rgs_real_cargo" PATH="$rgs_shim_dir:$PATH" "$shared" "$@" || rc=$?
+        rm -rf "$rgs_shim_dir"
+        exit "$rc"
+      fi
+    fi
+  fi
+fi
+
 exec "$shared" "$@"

@@ -1591,7 +1591,7 @@ async fn laya_verdict(
                 }
             }
         }
-        // A 5xx, a timeout, an unconfigured service or a missing `laya.token`: the judge is
+        // A 5xx, a timeout, an unconfigured service or a missing `decision_model.token`: the judge is
         // unavailable. It is an outage, never a rejection (D28).
         Err(error) => {
             tracing::warn!(

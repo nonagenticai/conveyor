@@ -5,6 +5,7 @@
 
 use crate::support;
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use conveyor_actions::toolkits::manifest::manifests;
@@ -287,4 +288,174 @@ fn committed_serve_route_receipt_is_accepted_for_the_published_toolkit() {
         "the receipt's tool {tool:?} is one of the toolkit's tools"
     );
     assert_eq!(tool, "media_production.media_capabilities");
+}
+
+const PRODUCTION_EVIDENCE_DAY: &str = "2026-12-23";
+
+/// @verify=DFGRANT-1.2
+///
+/// The dated production evidence under `docs/evidence/t14/live/2026-12-23/` records the deployed
+/// `toolkits.publish` wave that published `media_production`, a live `tools.probe` for that
+/// toolkit, the enabled `media_producer` `tool_bindings.list` binding pinned to the published
+/// version, and the published catalogue read-back proving the binding resolves the deployed v3
+/// 91-tool set (#3436). The seed manifest carries 92 tools after #3435 added
+/// `media_render_mermaid`; that tool ships with the next published toolkit version.
+#[test]
+fn production_publication_evidence_records_published_probe_and_binding() {
+    let day = repo_root()
+        .join("docs/evidence/t14/live")
+        .join(PRODUCTION_EVIDENCE_DAY);
+    let publish = load_json(&day.join("00-publish.json"));
+    let published = publish["toolkits"]
+        .as_array()
+        .unwrap_or_else(|| panic!("publish toolkits array: {publish}"))
+        .iter()
+        .find(|row| row["key"] == "media_production")
+        .unwrap_or_else(|| panic!("the publish wave names no media_production row: {publish}"));
+    assert_eq!(published["status"], json!("published"), "{published}");
+    let published_version = published["toolkit_version"]
+        .as_i64()
+        .expect("published toolkit version");
+    assert!(published_version > 0, "{published}");
+    assert!(
+        matches!(
+            published["outcome"].as_str(),
+            Some("created" | "version_bumped" | "status_changed" | "unchanged")
+        ),
+        "publish outcome: {published}"
+    );
+
+    let probe = load_json(&day.join("01-probe-media_production.json"));
+    assert_eq!(probe["dry_run"], json!(true), "report-only probe: {probe}");
+    let probe_row = probe["toolkits"]
+        .as_array()
+        .unwrap_or_else(|| panic!("probe toolkits array: {probe}"))
+        .iter()
+        .find(|row| row["key"] == "media_production")
+        .unwrap_or_else(|| panic!("the live probe names no media_production row: {probe}"));
+    assert_eq!(
+        probe_row["probe"],
+        json!("live"),
+        "the probe is live: {probe_row}"
+    );
+    assert_eq!(
+        probe_row["service"],
+        json!("media_production"),
+        "{probe_row}"
+    );
+    assert_eq!(
+        probe_row["toolkit_version"].as_i64(),
+        Some(published_version),
+        "the probe version matches the published version: {probe_row}"
+    );
+    assert_eq!(probe_row["bindings_disabled"], json!(0), "{probe_row}");
+
+    // The enabled agent-targeted binding and the request that read it back.
+    let binding_input = load_json(&day.join("02-bindings-media_producer-input.json"));
+    assert_eq!(
+        binding_input["input"]["enabled"],
+        json!(true),
+        "the read-back queried enabled bindings only: {binding_input}"
+    );
+    let binding_list = load_json(&day.join("02-bindings-media_producer.json"));
+    let items = binding_list["items"]
+        .as_array()
+        .unwrap_or_else(|| panic!("bindings page items: {binding_list}"));
+    let matching: Vec<&Value> = items
+        .iter()
+        .filter(|item| item["toolkit_key"] == "media_production")
+        .collect();
+    assert_eq!(
+        matching.len(),
+        1,
+        "exactly one enabled media_production binding for the media_producer agent: {binding_list}"
+    );
+    let binding = matching[0];
+    assert_eq!(binding["enabled"], json!(true), "{binding}");
+    assert_eq!(binding["effect_ceiling"], json!("spend"), "{binding}");
+    assert_eq!(
+        binding["toolkit_version"].as_i64(),
+        Some(published_version),
+        "the binding pins the published version: {binding}"
+    );
+    let capability_agent_id = binding["capability_agent_id"]
+        .as_str()
+        .expect("binding capability_agent_id");
+    assert!(
+        Uuid::parse_str(capability_agent_id).is_ok(),
+        "binding agent id is a uuid: {binding}"
+    );
+    assert_eq!(
+        binding_input["input"]["capability_agent_id"],
+        json!(capability_agent_id),
+        "the read-back queried the bound agent: {binding_input}"
+    );
+
+    // The resolved tool set from the live published catalogue read-back: the deployed v3
+    // 91-tool set at the pinned version and effect ceiling. The manifest carries 92 tools after
+    // #3435 added `media_render_mermaid`, which is not in the live v3 catalogue evidence.
+    let mut resolved: BTreeSet<String> = BTreeSet::new();
+    let mut pages = 0usize;
+    for entry in std::fs::read_dir(&day).expect("read the evidence day") {
+        let path = entry.expect("evidence entry").path();
+        let name = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or_default();
+        if !name.starts_with("03-tools-list-page-")
+            || path.extension().and_then(|ext| ext.to_str()) != Some("json")
+        {
+            continue;
+        }
+        pages += 1;
+        let page = load_json(&path);
+        for item in page["items"]
+            .as_array()
+            .unwrap_or_else(|| panic!("tools.list items: {page}"))
+        {
+            if item["toolkit"] == "media_production"
+                && item["toolkit_version"].as_i64() == Some(published_version)
+            {
+                let effect = item["effect"].as_str().unwrap_or_default();
+                assert!(
+                    matches!(effect, "read" | "write" | "spend"),
+                    "no tool sits above the spend ceiling: {item}"
+                );
+                let tool = item["tool"]
+                    .as_str()
+                    .expect("catalogue tool key")
+                    .to_owned();
+                assert!(
+                    resolved.insert(tool),
+                    "duplicate media_production tool in the catalogue read: {item}"
+                );
+            }
+        }
+    }
+    assert!(
+        pages >= 1,
+        "the dated evidence carries the tools.list read-back pages"
+    );
+    let manifest = load_json(&repo_root().join("seed/toolkits/media_production.json"));
+    let expected: BTreeSet<String> = manifest["tools"]
+        .as_array()
+        .expect("manifest tools")
+        .iter()
+        .map(|tool| tool["key"].as_str().expect("manifest tool key").to_owned())
+        .collect();
+    let added_in_3435: BTreeSet<String> = ["media_render_mermaid".to_owned()].into_iter().collect();
+    assert_eq!(
+        expected.len(),
+        92,
+        "the published media_production manifest names 92 tools"
+    );
+    assert!(
+        added_in_3435.is_subset(&expected),
+        "the manifest carries media_render_mermaid added by #3435: {expected:?}"
+    );
+    let live_v3: BTreeSet<String> = expected.difference(&added_in_3435).cloned().collect();
+    assert_eq!(
+        resolved, live_v3,
+        "the enabled binding resolves exactly the deployed v3 91-tool set"
+    );
 }

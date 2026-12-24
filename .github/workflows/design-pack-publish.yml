@@ -4,6 +4,13 @@
 # force-updates refs/heads/design-pack-live. A failed generation never reaches the push, so the
 # previous ref stands (the walk-live / record-live pattern, #1195).
 #
+# #3463: after a successful push to design-pack-live this job also pushes the immutable tag
+# refs/tags/design-pack-data-at/<GITHUB_SHA> at the same commit. PR gates resolve that tag at
+# their base commit (scripts/ci/resolve-design-pack-data.sh) instead of reading the shared
+# mutable staging branch refs/heads/design-pack-data, so one publish cannot change what another
+# session's PR is validated against. The strict conformance gate runs before the push as part
+# of the publish fence, so a bundle inconsistent with main never gets a tag.
+#
 # The database-derived halves (the live snapshot: data/ and its generated docs/ pages) refresh
 # only through this one writer: an owner runs docs/design/scripts/publish-data.sh --data-only,
 # pushes the bundle to refs/heads/design-pack-data, and dispatches this workflow with data_ref
@@ -63,7 +70,7 @@ permissions:
   contents: read
 
 jobs:
-  publish:
+  design-pack-publish:
     # #2636: one writer, main only. A workflow_dispatch on a branch (run 49321056864, branch
     # issue/2414-reauthor-population) force-updated refs/heads/design-pack-live; every event's
     # ref must be refs/heads/main before this job may build and push the shared pack.
@@ -135,6 +142,10 @@ jobs:
             else
               bash scripts/ci/design-pack.sh --data
             fi
+            # #3463 publish fence: the strict conformance audit must also accept main + the
+            # candidate bundle before the snapshot becomes visible (the tag/ref update below
+            # never runs on a refusal). A bundle referencing records absent from main stops here.
+            bash scripts/ci/conformance-gate.sh
             # #1568: the mock's Build Control page reads this snapshot. It is measured at
             # publish time from the authenticated Actions token; every unreadable field is
             # recorded as unknown and named in the snapshot's errors, never fabricated. A failed
@@ -149,7 +160,22 @@ jobs:
             if git push \
               --force-with-lease="refs/heads/design-pack-live:${current}" \
               "$remote" "$commit:refs/heads/design-pack-live"; then
-              echo "design-pack-live: published $commit (attempt $attempt)"
+              # #3463: pin the published commit to the main commit it was validated against.
+              # PR gates install refs/tags/design-pack-data-at/<base-sha> (resolve-design-pack-
+              # data.sh), not the shared mutable staging branch, so a snapshot is immutable once
+              # tagged and a later publish never changes what an older base resolves to. The tag
+              # is created once and never moved (#1446: this workflow never force-pushes anything).
+              pin_ref="refs/tags/design-pack-data-at/${GITHUB_SHA}"
+              existing_pin=$(git ls-remote origin "$pin_ref" | cut -f1)
+              if [ -z "$existing_pin" ]; then
+                if ! git push "$remote" "$commit:$pin_ref"; then
+                  echo "design-pack-data-at: failed to push $pin_ref at $commit" >&2
+                  exit 1
+                fi
+              elif [ "$existing_pin" != "$commit" ]; then
+                echo "design-pack-data-at: $pin_ref already pins $existing_pin (immutable); leaving it" >&2
+              fi
+              echo "design-pack-live: published $commit (attempt $attempt); pinned $pin_ref"
               exit 0
             fi
             echo "design-pack-live: lease refused; rebuilding on the new base (attempt $attempt)" >&2

@@ -120,13 +120,13 @@ impl HostDispatch<'_> {
     }
 }
 
-/// The request's normalised `Host`. Empty when the header is absent or not UTF-8.
-fn request_host(headers: &HeaderMap) -> String {
-    headers
-        .get(header::HOST)
-        .and_then(|value| value.to_str().ok())
-        .map(normalize_host)
-        .unwrap_or_default()
+/// HTTP/2 can carry the authority in the URI without a Host header. Both
+/// the gate and the static router must make the same dispatch decision.
+fn request_host(headers: &HeaderMap, uri: &Uri) -> String {
+    match headers.get(header::HOST) {
+        Some(host) => host.to_str().map(normalize_host).unwrap_or_default(),
+        None => uri.host().map(normalize_host).unwrap_or_default(),
+    }
 }
 
 /// The game host's hard boundary, applied **outside** the router.
@@ -139,7 +139,9 @@ pub(crate) async fn game_host_gate(
     request: Request,
     next: Next,
 ) -> Response {
-    if state.config.is_game_host(&request_host(request.headers()))
+    if state
+        .config
+        .is_game_host(&request_host(request.headers(), request.uri()))
         && is_operator_surface(request.uri().path())
     {
         let method = request.method().clone();
@@ -162,7 +164,7 @@ pub(crate) async fn not_found_or_web(
     uri: Uri,
     headers: HeaderMap,
 ) -> Response {
-    let host = request_host(&headers);
+    let host = request_host(&headers, &uri);
     let game = state.config.is_game_host(&host);
     // The live window answers first on the operator origin: these paths must come from
     // Postgres, never from a stale file baked into the image. It has no business on the game
@@ -183,6 +185,7 @@ pub(crate) async fn not_found_or_web(
         design_root.as_deref(),
         &method,
         &uri,
+        &headers,
     )
     .await
     {
@@ -216,6 +219,7 @@ pub(crate) async fn serve(
         design_root,
         method,
         uri,
+        &HeaderMap::new(),
     )
     .await
 }
@@ -238,6 +242,7 @@ async fn serve_host(
     design_root: Option<&Path>,
     method: &Method,
     uri: &Uri,
+    headers: &HeaderMap,
 ) -> Option<Response> {
     if *method != Method::GET && *method != Method::HEAD {
         return None;
@@ -279,6 +284,11 @@ async fn serve_host(
         let relative = sanitize(path)?;
         if relative.extension().is_some() {
             let file = root.join("game").join(&relative);
+            if let Some(ext @ ("wasm" | "js" | "css" | "glb")) =
+                relative.extension().and_then(|ext| ext.to_str())
+            {
+                return game_asset(&file, ext, method, headers).await;
+            }
             if let Ok(bytes) = tokio::fs::read(&file).await {
                 return Some(file_response(
                     file.extension().and_then(|ext| ext.to_str()).unwrap_or(""),
@@ -446,6 +456,57 @@ fn sanitize(path: &str) -> Option<PathBuf> {
     Some(out)
 }
 
+/// Stream the large game files with backpressure. Tower handles conditional
+/// reads, HEAD, and gzip negotiation against the image's prebuilt sidecars.
+/// Local checkouts with only the original files remain usable.
+async fn game_asset(
+    file: &Path,
+    extension: &str,
+    method: &Method,
+    headers: &HeaderMap,
+) -> Option<Response> {
+    let mut request = Request::new(Body::empty());
+    *request.method_mut() = method.clone();
+    *request.headers_mut() = headers.clone();
+    let mut service = tower_http::services::ServeFile::new(file);
+    if headers.contains_key(header::ACCEPT_ENCODING) {
+        // ServeFile also accepts an orphan .gz. A local rebuild or overlay can
+        // leave yesterday's glue or module behind, so require a current pair.
+        let (source, compressed) = tokio::join!(
+            tokio::fs::metadata(file),
+            tokio::fs::metadata(file.with_added_extension("gz"))
+        );
+        let source = source.ok()?;
+        if let Ok(sidecar) = compressed
+            && sidecar.is_file()
+            && sidecar.len() > 0
+            && let (Ok(raw), Ok(gzip)) = (source.modified(), sidecar.modified())
+            // Some gzip implementations preserve timestamps only to
+            // microseconds, even on nanosecond filesystems.
+            && raw.duration_since(gzip).unwrap_or_default().as_micros() == 0
+        {
+            service = service.precompressed_gzip();
+        }
+    }
+    let mut response = service.try_call(request).await.ok()?.map(Body::new);
+    if response.status() == StatusCode::NOT_FOUND {
+        return None;
+    }
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static(content_type(extension)),
+    );
+    // Include Vary on 304s too. Stable names must revalidate so a new
+    // loader never compiles a cached previous version of its wasm module.
+    headers.insert(header::VARY, HeaderValue::from_static("Accept-Encoding"));
+    headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("public, no-cache"),
+    );
+    Some(response)
+}
+
 fn content_type(extension: &str) -> &'static str {
     match extension {
         "html" => "text/html; charset=utf-8",
@@ -455,8 +516,11 @@ fn content_type(extension: &str) -> &'static str {
         "json" | "map" => "application/json; charset=utf-8",
         "svg" => "image/svg+xml",
         "png" => "image/png",
+        "glb" => "model/gltf-binary",
+        "jpg" | "jpeg" => "image/jpeg",
         "ico" => "image/x-icon",
         "woff2" => "font/woff2",
+        "ttf" => "font/ttf",
         "txt" => "text/plain; charset=utf-8",
         _ => "application/octet-stream",
     }
@@ -969,6 +1033,88 @@ mod tests {
         }
     }
 
+    #[test]
+    fn http2_authority_selects_the_same_host_as_http1() {
+        let uri = Uri::from_static("https://GAME.example:443/config.json");
+        let mut headers = HeaderMap::new();
+        assert_eq!(request_host(&headers, &uri), "game.example");
+        headers.insert(header::HOST, HeaderValue::from_static("game.example:443"));
+        assert_eq!(
+            request_host(&headers, &Uri::from_static("/config.json")),
+            "game.example"
+        );
+        assert_eq!(request_host(&HeaderMap::new(), &Uri::from_static("/")), "");
+    }
+
+    #[tokio::test]
+    async fn game_assets_negotiate_gzip_and_revalidate() {
+        let root =
+            std::env::temp_dir().join(format!("conveyor-web-game-gzip-{}", std::process::id()));
+        tokio::fs::create_dir_all(&root).await.unwrap();
+        let file = root.join("game.wasm");
+        tokio::fs::write(&file, b"raw").await.unwrap();
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::ACCEPT_ENCODING,
+            HeaderValue::from_static("br, gzip"),
+        );
+        let raw = game_asset(&file, "wasm", &Method::GET, &headers)
+            .await
+            .unwrap();
+        assert!(!raw.headers().contains_key(header::CONTENT_ENCODING));
+        assert_eq!(body_text(raw).await, "raw");
+        tokio::fs::write(root.join("game.wasm.gz"), b"compressed")
+            .await
+            .unwrap();
+        for method in [Method::GET, Method::HEAD] {
+            let response = game_asset(&file, "wasm", &method, &headers).await.unwrap();
+            assert_eq!(response.headers()[header::CONTENT_TYPE], "application/wasm");
+            assert_eq!(response.headers()[header::CONTENT_ENCODING], "gzip");
+            assert_eq!(response.headers()[header::VARY], "Accept-Encoding");
+            assert_eq!(response.headers()[header::CONTENT_LENGTH], "10");
+            let modified = response.headers()[header::LAST_MODIFIED].clone();
+            assert_eq!(
+                body_text(response).await,
+                if method == Method::HEAD {
+                    ""
+                } else {
+                    "compressed"
+                }
+            );
+            let mut cached = headers.clone();
+            cached.insert(header::IF_MODIFIED_SINCE, modified);
+            let fresh = game_asset(&file, "wasm", &method, &cached).await.unwrap();
+            assert_eq!(fresh.status(), StatusCode::NOT_MODIFIED);
+            assert_eq!(fresh.headers()[header::VARY], "Accept-Encoding");
+        }
+        headers.insert(
+            header::ACCEPT_ENCODING,
+            HeaderValue::from_static("gzip;q=0"),
+        );
+        let raw = game_asset(&file, "wasm", &Method::GET, &headers)
+            .await
+            .unwrap();
+        assert!(!raw.headers().contains_key(header::CONTENT_ENCODING));
+        assert_eq!(body_text(raw).await, "raw");
+
+        headers.insert(header::ACCEPT_ENCODING, HeaderValue::from_static("gzip"));
+        std::fs::File::open(root.join("game.wasm.gz"))
+            .unwrap()
+            .set_modified(std::time::SystemTime::UNIX_EPOCH)
+            .unwrap();
+        let stale = game_asset(&file, "wasm", &Method::GET, &headers)
+            .await
+            .unwrap();
+        assert_eq!(body_text(stale).await, "raw");
+        tokio::fs::remove_file(&file).await.unwrap();
+        assert!(
+            game_asset(&file, "wasm", &Method::GET, &headers)
+                .await
+                .is_none()
+        );
+        let _ = tokio::fs::remove_dir_all(&root).await;
+    }
+
     #[tokio::test]
     async fn the_game_host_serves_the_game_tree() {
         let root =
@@ -1005,6 +1151,7 @@ mod tests {
                 None,
                 &Method::GET,
                 &Uri::from_static(path),
+                &HeaderMap::new(),
             )
             .await
             .unwrap_or_else(|| panic!("{path} is a game path"));
@@ -1020,6 +1167,7 @@ mod tests {
             None,
             &Method::GET,
             &Uri::from_static("/platform.js"),
+            &HeaderMap::new(),
         )
         .await
         .expect("the platform bridge");
@@ -1037,6 +1185,7 @@ mod tests {
             None,
             &Method::GET,
             &Uri::from_static("/pkg/walk_game_bg.wasm"),
+            &HeaderMap::new(),
         )
         .await
         .expect("the game wasm");
@@ -1058,6 +1207,7 @@ mod tests {
                 None,
                 &Method::GET,
                 &Uri::from_static("/pkg/missing.js"),
+                &HeaderMap::new(),
             )
             .await
             .is_none(),
@@ -1072,6 +1222,7 @@ mod tests {
             None,
             &Method::GET,
             &Uri::from_static("/config.json"),
+            &HeaderMap::new(),
         )
         .await
         .expect("the config");
@@ -1086,6 +1237,7 @@ mod tests {
             None,
             &Method::GET,
             &Uri::from_static("/walk/portfolio?x=1"),
+            &HeaderMap::new(),
         )
         .await
         .expect("the legacy redirect");
@@ -1107,6 +1259,7 @@ mod tests {
             None,
             &Method::GET,
             &Uri::from_static("/walk/portfolio"),
+            &HeaderMap::new(),
         )
         .await
         .expect("the legacy redirect");
@@ -1143,6 +1296,7 @@ mod tests {
                 None,
                 &Method::GET,
                 &Uri::from_static(path),
+                &HeaderMap::new(),
             )
             .await
             .unwrap_or_else(|| panic!("{path} is a redirect"));

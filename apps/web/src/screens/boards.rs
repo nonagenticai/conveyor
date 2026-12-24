@@ -79,6 +79,12 @@ struct BoardShared {
     /// refetch cannot recreate the form and lose what a person has typed.
     new_card_name: RwSignal<std::collections::HashMap<String, String>>,
     new_card_type: RwSignal<std::collections::HashMap<String, String>>,
+    /// Custom-field row drafts, keyed by card id. The resource-driven render recreates each
+    /// `FieldRow` on an SSE replay/refetch, so the chosen field, typed value and armed clear
+    /// live here and a remount restores them instead of wiping the in-progress interaction.
+    field_pick: RwSignal<std::collections::HashMap<String, String>>,
+    field_values: RwSignal<std::collections::HashMap<String, String>>,
+    field_pending_clear: RwSignal<std::collections::HashMap<String, String>>,
     /// The new-lane draft lives above the resource-driven render, like the card drafts: a
     /// refetch recreates `NewLaneForm` and must not lose the typed name.
     new_lane_name: RwSignal<String>,
@@ -111,6 +117,9 @@ struct BoardCtx {
     archived: RwSignal<Vec<CardOut>>,
     new_card_name: RwSignal<std::collections::HashMap<String, String>>,
     new_card_type: RwSignal<std::collections::HashMap<String, String>>,
+    field_pick: RwSignal<std::collections::HashMap<String, String>>,
+    field_values: RwSignal<std::collections::HashMap<String, String>>,
+    field_pending_clear: RwSignal<std::collections::HashMap<String, String>>,
     new_lane_name: RwSignal<String>,
     new_lane_kind: RwSignal<String>,
     new_label_name: RwSignal<String>,
@@ -581,6 +590,9 @@ pub fn BoardScreen() -> impl IntoView {
     let archived = RwSignal::new(Vec::<CardOut>::new());
     let new_card_name = RwSignal::new(std::collections::HashMap::<String, String>::new());
     let new_card_type = RwSignal::new(std::collections::HashMap::<String, String>::new());
+    let field_pick = RwSignal::new(std::collections::HashMap::<String, String>::new());
+    let field_values = RwSignal::new(std::collections::HashMap::<String, String>::new());
+    let field_pending_clear = RwSignal::new(std::collections::HashMap::<String, String>::new());
     let new_lane_name = RwSignal::new(String::new());
     let new_lane_kind = RwSignal::new("active".to_owned());
     let new_label_name = RwSignal::new(String::new());
@@ -608,6 +620,12 @@ pub fn BoardScreen() -> impl IntoView {
         let _ = board_id();
         pending_refetch.set(false);
         archived.set(Vec::new());
+        field_pick.set(std::collections::HashMap::new());
+        field_values.set(std::collections::HashMap::new());
+        field_pending_clear.set(std::collections::HashMap::new());
+        // A dialog armed on the previous board must not keep deferring the next board's SSE
+        // refetches after its rows are gone.
+        archive_open.set(false);
         new_lane_name.set(String::new());
         new_lane_kind.set("active".to_owned());
         new_label_name.set(String::new());
@@ -640,6 +658,9 @@ pub fn BoardScreen() -> impl IntoView {
         archived,
         new_card_name,
         new_card_type,
+        field_pick,
+        field_values,
+        field_pending_clear,
         new_lane_name,
         new_lane_kind,
         new_label_name,
@@ -682,6 +703,9 @@ fn BoardBody(data: BoardData, shared: BoardShared) -> impl IntoView {
         archived: shared.archived,
         new_card_name: shared.new_card_name,
         new_card_type: shared.new_card_type,
+        field_pick: shared.field_pick,
+        field_values: shared.field_values,
+        field_pending_clear: shared.field_pending_clear,
         new_lane_name: shared.new_lane_name,
         new_lane_kind: shared.new_lane_kind,
         new_label_name: shared.new_label_name,
@@ -1519,6 +1543,9 @@ fn FieldsPanel(board: BoardCtx) -> impl IntoView {
     let dialog_open = board.archive_open;
     let pending_refetch = board.pending_refetch;
     let drag = board.drag;
+    let field_pick = board.field_pick;
+    let field_values = board.field_values;
+    let field_pending_clear = board.field_pending_clear;
     let board_id = board.board_id.clone();
     let field_list = board.fields.clone();
     let field_rows = board.fields;
@@ -1605,6 +1632,9 @@ fn FieldsPanel(board: BoardCtx) -> impl IntoView {
                                 dialog_open=dialog_open
                                 drag=drag
                                 pending_refetch=pending_refetch
+                                field_pick=field_pick
+                                field_values=field_values
+                                field_pending_clear=field_pending_clear
                             />
                         }).collect_view()}
                     </div>
@@ -1623,22 +1653,36 @@ fn FieldRow(
     dialog_open: RwSignal<bool>,
     drag: RwSignal<Option<(String, i64)>>,
     pending_refetch: RwSignal<bool>,
+    field_pick: RwSignal<std::collections::HashMap<String, String>>,
+    field_values: RwSignal<std::collections::HashMap<String, String>>,
+    field_pending_clear: RwSignal<std::collections::HashMap<String, String>>,
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
-    let pick = RwSignal::new(String::new());
-    let content = RwSignal::new(String::new());
+    // The row's state lives in the screen's shared maps, keyed by card id, for the same reason
+    // the new-card drafts do: the resource-driven render recreates this row on every SSE
+    // replay/refetch, and row-local signals would wipe the choice, the typed value and an open
+    // clear dialog mid-interaction.
     let set_id = card_id.clone();
-    let clear_id = card_id;
+    let set_pick_id = card_id.clone();
+    let set_value_id = card_id.clone();
     let set_fields = fields.clone();
-    let pending_clear = RwSignal::new(Option::<String>::None);
 
     let set = move |_| {
-        let field_id = pick.get_untracked();
+        let field_id = field_pick
+            .get_untracked()
+            .get(&set_pick_id)
+            .cloned()
+            .unwrap_or_default();
         let Some(field) = set_fields.iter().find(|field| field.id == field_id) else {
             warn(ctx, "Choose a field first.");
             return;
         };
-        let value = match field_content(&field.kind, &content.get_untracked()) {
+        let raw = field_values
+            .get_untracked()
+            .get(&set_value_id)
+            .cloned()
+            .unwrap_or_default();
+        let value = match field_content(&field.kind, &raw) {
             Ok(value) => value,
             Err(message) => {
                 warn(ctx, &message);
@@ -1658,34 +1702,84 @@ fn FieldRow(
             || {},
         );
     };
-    let clear = move |_| {
-        let field_id = pick.get_untracked();
-        if field_id.is_empty() {
-            warn(ctx, "Choose a field first.");
-            return;
+    let clear = {
+        let card_id = card_id.clone();
+        move |_| {
+            let field_id = field_pick
+                .get_untracked()
+                .get(&card_id)
+                .cloned()
+                .unwrap_or_default();
+            if field_id.is_empty() {
+                warn(ctx, "Choose a field first.");
+                return;
+            }
+            // #285: clearing a value is destructive — the previous value is gone — so it takes the
+            // approval path like every other destructive call, armed through the evidence dialog.
+            field_pending_clear.update(|map| {
+                map.insert(card_id.clone(), field_id);
+            });
+            dialog_open.set(true);
         }
-        // #285: clearing a value is destructive — the previous value is gone — so it takes the
-        // approval path like every other destructive call, armed through the evidence dialog.
-        pending_clear.set(Some(field_id));
-        dialog_open.set(true);
     };
+    let pick_value = {
+        let card_id = card_id.clone();
+        move || field_pick.get().get(&card_id).cloned().unwrap_or_default()
+    };
+    let pick_input = {
+        let card_id = card_id.clone();
+        move |event| {
+            let value = event_target_value(&event);
+            field_pick.update(|map| {
+                map.insert(card_id.clone(), value);
+            });
+        }
+    };
+    let value_text = {
+        let card_id = card_id.clone();
+        move || {
+            field_values
+                .get()
+                .get(&card_id)
+                .cloned()
+                .unwrap_or_default()
+        }
+    };
+    let value_input = {
+        let card_id = card_id.clone();
+        move |event| {
+            let value = event_target_value(&event);
+            field_values.update(|map| {
+                map.insert(card_id.clone(), value);
+            });
+        }
+    };
+    let dialog_card = card_id;
+    let option_card = dialog_card.clone();
 
     view! {
         <div class="formrow">
             <span>{card_name}</span>
-            <select on:change=move |event| pick.set(event_target_value(&event))>
+            <select prop:value=pick_value on:change=pick_input>
                 <option value="">"Choose a field"</option>
                 {fields.iter().map(|field| {
                     let value = field.id.clone();
+                    let option_field = field.id.clone();
+                    let option_row = option_card.clone();
                     let label = format!("{} · {}", field.name, field.kind);
-                    view! { <option value=value>{label}</option> }
+                    view! {
+                        <option value=value selected=move || {
+                            field_pick.get().get(&option_row).cloned().unwrap_or_default()
+                                == option_field
+                        }>{label}</option>
+                    }
                 }).collect_view()}
             </select>
             <label class="filter">
                 <span>"Field value"</span>
                 <input
-                    prop:value=move || content.get()
-                    on:input=move |event| content.set(event_target_value(&event))
+                    prop:value=value_text
+                    on:input=value_input
                 />
             </label>
             {ctx.has_action("custom_fields.set_value").then(|| view! {
@@ -1694,16 +1788,20 @@ fn FieldRow(
             {ctx.has_action("custom_fields.clear_value").then(|| view! {
                 <button class="btn small" on:click=clear>"Clear"</button>
             })}
-            {move || pending_clear.get().map(|field_id| {
+            {move || field_pending_clear.get().get(&dialog_card).cloned().map(|field_id| {
                 let ctx_now = ctx;
-                let card_id = clear_id.clone();
+                let card_id = dialog_card.clone();
+                let confirm_card_id = dialog_card.clone();
+                let cancel_card_id = dialog_card.clone();
                 view! {
                     <EvidenceDialog
                         title="Clear the field value".to_owned()
                         action="custom_fields.clear_value".to_owned()
                         on_confirm=Callback::new(move |evidence: GateEvidence| {
                             let ctx = ctx_now;
-                            pending_clear.set(None);
+                            field_pending_clear.update(|map| {
+                                map.remove(&confirm_card_id);
+                            });
                             dialog_open.set(false);
                             // The outcome closure refetches unconditionally, covering any event
                             // dropped while the dialog was open.
@@ -1721,7 +1819,9 @@ fn FieldRow(
                             );
                         })
                         on_cancel=Callback::new(move |_: ()| {
-                            pending_clear.set(None);
+                            field_pending_clear.update(|map| {
+                                map.remove(&cancel_card_id);
+                            });
                             dialog_open.set(false);
                             flush_pending_refetch(resource, drag, pending_refetch);
                         })

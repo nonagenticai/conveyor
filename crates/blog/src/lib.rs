@@ -58,7 +58,7 @@ pub mod review;
 
 pub use capture_status::{
     CAPTURE_DATE_KEY, CAPTURE_STATUS_KEY, CaptureMetadata, annotate_note, apply_to_dossier,
-    is_unbuilt_status, parse_capture_metadata,
+    is_requirement_status, is_unbuilt_status, parse_capture_metadata,
 };
 pub use check::{CheckEvidence, CheckInput, CheckReport, check, dossier_ledger_path};
 pub use claim_map::{
@@ -69,9 +69,10 @@ pub use index_check::{IndexArticle, IndexCheckInput, IndexCheckReport, index_che
 pub use ledger::{DossierSourceLocators, dossier_source_ids, dossier_source_locators};
 pub use render::{Beat, Draft, Question, RenderContract, RenderError, render};
 pub use review::{
-    ArticleSections, Attempt, CertificationError, Decision, EditorVerdict, FixerError,
-    FixerRequest, LoopError, MAX_ATTEMPTS, RecheckLoop, Row, Verdict, VerdictError, apply_fixer,
-    beat_for_check_rule, beat_for_text, changed_beats, request_verdict, validate_verdict,
+    ArticleSections, Attempt, CertificationError, Decision, EditorVerdict, FROZEN_CLAIM_BEAT,
+    FixerError, FixerRequest, LoopError, MAX_ATTEMPTS, RecheckLoop, Row, Verdict, VerdictError,
+    apply_fixer, beat_for_check_rule, beat_for_text, changed_beats, request_verdict,
+    validate_verdict,
 };
 
 pub use contract::{

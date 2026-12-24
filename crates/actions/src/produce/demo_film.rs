@@ -301,10 +301,14 @@ pub struct DeckSlideIn {
     pub layout: Option<String>,
     /// The slide's title; must not be empty.
     pub title: String,
+    /// The optional subtitle, for the `title` layout only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subtitle: Option<String>,
     /// The bullet lines, for the `bullets` layout.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bullets: Vec<String>,
-    /// Speaker notes, one paragraph per line (`notes` and `image` layouts).
+    /// Speaker notes, one paragraph per line; carried by every layout (`notes` inline, the
+    /// others through the deck's notes sidecar).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
     /// The image caption (`image` layout).
@@ -677,7 +681,12 @@ fn deck_slide_model(slide: &DeckSlideIn) -> Result<conveyor_deck::Slide, ActionE
     match deck_slide_layout(slide) {
         "title" => Ok(conveyor_deck::Slide::Title {
             title: slide.title.clone(),
-            subtitle: None,
+            subtitle: slide
+                .subtitle
+                .as_deref()
+                .map(str::trim)
+                .filter(|subtitle| !subtitle.is_empty())
+                .map(str::to_owned),
         }),
         "bullets" => Ok(conveyor_deck::Slide::Bullets {
             title: Some(slide.title.clone()),
@@ -788,10 +797,6 @@ fn validate_deck(deck: &DeckIn) -> Result<(), ActionError> {
             ));
         }
         let layout = deck_slide_layout(slide);
-        let notes_present = slide
-            .notes
-            .as_deref()
-            .is_some_and(|notes| !notes.trim().is_empty());
         let caption_present = slide
             .caption
             .as_deref()
@@ -829,11 +834,13 @@ fn validate_deck(deck: &DeckIn) -> Result<(), ActionError> {
                         "the `title` layout carries no bullets",
                     ));
                 }
-                if notes_present {
+                if let Some(subtitle) = &slide.subtitle
+                    && subtitle.chars().count() > MAX_DECK_TEXT_CHARS
+                {
                     return Err(invalid(
-                        &format!("{at}.notes"),
-                        "invalid_value",
-                        "the `title` layout carries no speaker notes; use the `notes` layout",
+                        &format!("{at}.subtitle"),
+                        "too_long",
+                        format!("must be at most {MAX_DECK_TEXT_CHARS} characters"),
                     ));
                 }
                 refuse_image_fields(slide)?;
@@ -846,11 +853,15 @@ fn validate_deck(deck: &DeckIn) -> Result<(), ActionError> {
                         "the `bullets` layout needs at least 1 bullet",
                     ));
                 }
-                if notes_present {
+                if slide
+                    .subtitle
+                    .as_deref()
+                    .is_some_and(|subtitle| !subtitle.trim().is_empty())
+                {
                     return Err(invalid(
-                        &format!("{at}.notes"),
+                        &format!("{at}.subtitle"),
                         "invalid_value",
-                        "the `bullets` layout carries no speaker notes; use the `notes` layout",
+                        "only the `title` layout carries a subtitle",
                     ));
                 }
                 refuse_image_fields(slide)?;
@@ -863,6 +874,17 @@ fn validate_deck(deck: &DeckIn) -> Result<(), ActionError> {
                         "the `notes` layout carries no bullets",
                     ));
                 }
+                if slide
+                    .subtitle
+                    .as_deref()
+                    .is_some_and(|subtitle| !subtitle.trim().is_empty())
+                {
+                    return Err(invalid(
+                        &format!("{at}.subtitle"),
+                        "invalid_value",
+                        "only the `title` layout carries a subtitle",
+                    ));
+                }
                 refuse_image_fields(slide)?;
             }
             "image" => {
@@ -871,6 +893,17 @@ fn validate_deck(deck: &DeckIn) -> Result<(), ActionError> {
                         &format!("{at}.bullets"),
                         "invalid_value",
                         "the `image` layout carries no bullets",
+                    ));
+                }
+                if slide
+                    .subtitle
+                    .as_deref()
+                    .is_some_and(|subtitle| !subtitle.trim().is_empty())
+                {
+                    return Err(invalid(
+                        &format!("{at}.subtitle"),
+                        "invalid_value",
+                        "only the `title` layout carries a subtitle",
                     ));
                 }
                 match (&slide.image_document, &slide.image_base64) {
@@ -3239,7 +3272,19 @@ fn film_slide_json(slide: &DeckSlideIn) -> Result<Value, ActionError> {
     match layout {
         "title" => {
             map.insert("title".to_owned(), json!(slide.title.clone()));
-            map.insert("subtitle".to_owned(), Value::Null);
+            match slide
+                .subtitle
+                .as_deref()
+                .map(str::trim)
+                .filter(|subtitle| !subtitle.is_empty())
+            {
+                Some(subtitle) => {
+                    map.insert("subtitle".to_owned(), json!(subtitle));
+                }
+                None => {
+                    map.insert("subtitle".to_owned(), Value::Null);
+                }
+            }
         }
         "bullets" => {
             map.insert("title".to_owned(), json!(slide.title.clone()));
@@ -3279,6 +3324,9 @@ fn generate_deck_slide_json(slide: &DeckSlideIn) -> Result<Value, ActionError> {
     let mut map = Map::new();
     map.insert("layout".to_owned(), json!(layout));
     map.insert("title".to_owned(), json!(slide.title.clone()));
+    if let Some(subtitle) = &slide.subtitle {
+        map.insert("subtitle".to_owned(), json!(subtitle.clone()));
+    }
     if !slide.bullets.is_empty() {
         map.insert("bullets".to_owned(), json!(slide.bullets.clone()));
     }

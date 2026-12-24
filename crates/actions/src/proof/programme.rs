@@ -92,8 +92,9 @@ use super::render;
 /// vocabulary; and for the deep-duplication workflow lane: §11.3 now names the `redundancy`
 /// batch kind and its `coding.redundancy/1` structural-candidate document, and the
 /// `code_duplication_analysis` process's redundancy dispatch; the model is unchanged, so this
-/// is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "bd4c9b54acbff8f54dcffaf66dc777c4572789af37b06375b07d4a3413a67f87";
+/// is a spec re-pin, not a model edit; re-pinned again for #3508, where the FR retirement
+/// wording changed (the `fr` toolkit retired with fr; V1 D19) and the model is unchanged.
+pub const SPEC_V2_SHA256: &str = "c44deeac2e5453293ca6df537cedee6a94a0126c6de6af3a6d1a22708ab527f6";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
