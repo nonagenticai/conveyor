@@ -550,7 +550,7 @@ pub async fn grant_set_tx(
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) \
          RETURNING {GRANT_COLUMNS}"
     );
-    sqlx::query_as::<_, ResearchRightsGrantRow>(&sql)
+    sqlx::query_as::<_, ResearchRightsGrantRow>(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(&input.subject_kind)
         .bind(input.subject_id)
@@ -595,7 +595,7 @@ pub async fn grant_list_tx(
             AND ($3::uuid IS NULL OR subject_id = $3) \
           ORDER BY created_at DESC, id DESC"
     );
-    sqlx::query_as::<_, ResearchRightsGrantRow>(&sql)
+    sqlx::query_as::<_, ResearchRightsGrantRow>(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(subject_kind)
         .bind(subject_id)
@@ -627,7 +627,7 @@ pub async fn grant_candidates_tx(
                  OR (subject_kind = $3 AND subject_id IS NOT DISTINCT FROM $4)) \
           ORDER BY created_at DESC, id DESC"
     );
-    sqlx::query_as::<_, ResearchRightsGrantRow>(&sql)
+    sqlx::query_as::<_, ResearchRightsGrantRow>(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(action)
         .bind(subject_kind)

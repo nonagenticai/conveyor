@@ -340,6 +340,27 @@ async fn resolve_template_tx(
     Ok((None, content_hash(&template), template))
 }
 
+/// The canonical producer-flow counts of one output snapshot (`R20-D`): the number of claims,
+/// observations and analysis runs the snapshot pins.
+pub fn canonical_counts(snapshot: &Value) -> Value {
+    fn count(snapshot: &Value, key: &str) -> usize {
+        snapshot
+            .get(key)
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len)
+    }
+    json!({
+        "claims": count(snapshot, "claims"),
+        "observations": count(snapshot, "observations"),
+        "analysis_runs": count(snapshot, "analysis_runs"),
+    })
+}
+
+/// The SHA-256 of the canonical counts object (`R20-D`), pinned in manifests and artifacts.
+pub fn canonical_counts_hash(snapshot: &Value) -> String {
+    content_hash(&canonical_counts(snapshot))
+}
+
 /// Sort, reject duplicates and return ids in canonical order.
 fn canonical_ids(
     ids: Vec<Uuid>,

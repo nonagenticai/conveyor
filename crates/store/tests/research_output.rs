@@ -23,9 +23,10 @@ use conveyor_store::research_output::{
     apply_output_publish_tx, build_artifact_tx, build_output_manifest,
     build_output_manifest_with_context, built_in_template, canonical_counts, canonical_counts_hash,
     compile_check_tx, create_publication_asset_tx, manifest_hash, mark_compiled_tx,
-    output_approvals_tx, output_get_tx, output_list_tx, output_manifest_context_tx,
-    output_supersede_tx, output_withdraw_tx, prepare_tx, publish_check_tx, render_csv, render_html,
-    render_json, template_for_output_tx, verify_output_tx,
+    missing_output_signoffs_tx, output_approvals_tx, output_evidence_rights_tx, output_get_tx,
+    output_list_tx, output_manifest_context_tx, output_supersede_tx, output_withdraw_tx,
+    prepare_tx, publish_check_tx, render_csv, render_html, render_json, template_for_output_tx,
+    verify_output_tx,
 };
 use conveyor_store::research_profile::{
     NewResearchProfile, NewResearchProfilePin, NewResearchProfileVersion, profile_activate_tx,
@@ -2217,4 +2218,326 @@ async fn a_published_output_is_withdrawn_or_superseded_and_counts_drift_is_detec
     assert_eq!(withdrawn.supersedes_id, Some(row_a.id));
     let _ = compiled_b;
     tx.commit().await.expect("commit withdraw B");
+}
+
+/// R20-AUDIT-2 — the publication policy and sign-off roles come from the output's pinned
+/// profile version (`template_profile_version_id`), never from the project's pin at decision
+/// time: re-pinning the project to a laxer profile after compilation cannot drop the gates.
+#[tokio::test]
+async fn pinned_publication_policy_survives_a_later_laxer_pin() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-output-pinned-policy").await;
+    let tenant = tenant_of(&seeded);
+    let (_protocol_id, version_id, _hash) = seed_protocol_version(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        seeded.user,
+        "pinned-policy",
+    )
+    .await;
+    seed_claim(
+        &db,
+        seeded.tenant,
+        version_id,
+        seeded.user,
+        "accepted",
+        "Supported claim.",
+    )
+    .await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let strict = profile_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfile {
+            key: "r20audit-strict".to_owned(),
+            name: "Strict publication profile".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("strict profile");
+    let strict_version = profile_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfileVersion {
+            profile_id: strict.id,
+            definition: json!({"publication": {"dual_control": true, "signoff": ["clinical"]}}),
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("strict profile version");
+    let strict_active = profile_activate_tx(&mut tx, tenant, strict_version.id, Some(seeded.user))
+        .await
+        .expect("activate strict");
+    profile_pin_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfilePin {
+            project_id: seeded.project,
+            profile_version_id: strict_active.id,
+            pinned_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("pin strict");
+    let (row, _) = prepare_tx(
+        &mut tx,
+        tenant,
+        &NewResearchOutput {
+            protocol_version_id: version_id,
+            corpus_version_id: None,
+            claim_ids: None,
+            observation_ids: None,
+            analysis_run_ids: None,
+            template_name: None,
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .expect("prepare");
+    let compiled = compile_output(&mut tx, tenant, seeded.project, row.id).await;
+    assert_eq!(compiled.status, "compiled");
+    assert_eq!(
+        compiled.template_profile_version_id,
+        Some(strict_active.id),
+        "the output records the profile version it was prepared under"
+    );
+
+    // Re-pin the project to a laxer profile after the output was compiled.
+    let lax = profile_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfile {
+            key: "r20audit-lax".to_owned(),
+            name: "Lax publication profile".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("lax profile");
+    let lax_version = profile_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfileVersion {
+            profile_id: lax.id,
+            definition: json!({"publication": {"dual_control": false, "signoff": []}}),
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("lax profile version");
+    let lax_active = profile_activate_tx(&mut tx, tenant, lax_version.id, Some(seeded.user))
+        .await
+        .expect("activate lax");
+    profile_pin_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfilePin {
+            project_id: seeded.project,
+            profile_version_id: lax_active.id,
+            pinned_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("pin lax");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 2");
+    let check = publish_check_tx(&mut tx, tenant, row.id)
+        .await
+        .expect("publish check");
+    assert!(
+        check.dual_control,
+        "the output's pinned strict profile still requires dual control"
+    );
+    assert_eq!(check.signoff_roles, vec!["clinical".to_owned()]);
+    let missing = missing_output_signoffs_tx(&mut tx, tenant, &check.row, &check.signoff_roles)
+        .await
+        .expect("missing signoffs");
+    assert_eq!(
+        missing,
+        vec!["clinical".to_owned()],
+        "the strict profile's sign-off role is still required"
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// R20-AUDIT-5 — the evidence rights of an output include the evidence behind indirect
+/// analysis inputs: an observation input resolves to its evidence row and a claim input to its
+/// linked evidence rows, so compile/export rights checks see the whole transitive set.
+#[tokio::test]
+async fn output_evidence_rights_include_evidence_behind_indirect_analysis_inputs() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-output-indirect-rights").await;
+    let tenant = tenant_of(&seeded);
+    let (_protocol_id, version_id, _hash) =
+        seed_protocol_version(&db, seeded.tenant, seeded.project, seeded.user, "indirect").await;
+
+    let hidden_hash = "cd".repeat(32);
+    let hidden_document: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, content_hash)
+         VALUES ($1, 'Hidden evidence document', $2) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(&hidden_hash)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed hidden document");
+    let hidden_evidence: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_evidence (tenant_id, document_id, locator, content_hash, rights)
+         VALUES ($1, $2, 'p. 1', $3, '{\"display\": false}'::jsonb) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(hidden_document)
+    .bind(&hidden_hash)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed hidden evidence");
+
+    let observation: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_observation
+             (tenant_id, protocol_version_id, evidence_id, subject, field, value, content_hash)
+         VALUES ($1, $2, $3, 'subject', 'effect', '{\"value\": 0.2}'::jsonb, $4) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(version_id)
+    .bind(hidden_evidence)
+    .bind("ef".repeat(32))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed observation");
+
+    let claim: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_claim
+             (tenant_id, protocol_version_id, kind, statement, assertion_basis, content_hash)
+         VALUES ($1, $2, 'finding', 'Supported claim.', 'evidence', $3) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(version_id)
+    .bind(content_hash(&json!({"statement": "Supported claim."})))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed claim");
+    sqlx::query(
+        "INSERT INTO research_claim_evidence (tenant_id, claim_id, evidence_id, relation)
+         VALUES ($1, $2, $3, 'supports')",
+    )
+    .bind(seeded.tenant)
+    .bind(claim)
+    .bind(hidden_evidence)
+    .execute(&db.super_pool)
+    .await
+    .expect("link claim evidence");
+
+    // One analysis run (seeded through the known-good helper) whose spec names the observation
+    // and the claim as inputs — no direct evidence input. The evidence behind both must still
+    // be collected.
+    let (seed_run, _manifest_hash, _result_hash) = seed_analysis_run(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        version_id,
+        json!({"ok": true}),
+    )
+    .await;
+    let parameters = json!({"studies": []});
+    let tolerance = json!({"relative": 1e-9, "absolute": 1e-12});
+    let inputs = json!([
+        {"kind": "research_observation", "id": observation},
+        {"kind": "research_claim", "id": claim}
+    ]);
+    let spec_hash = content_hash(&json!({
+        "protocol_version_id": version_id,
+        "method": "meta_analysis",
+        "use_mode": "publication",
+        "estimand": "pooled effect",
+        "parameters": parameters,
+        "inputs": inputs,
+        "tolerance": tolerance,
+    }));
+    let spec_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_analysis_spec
+             (tenant_id, project_id, protocol_version_id, method, use_mode, estimand, parameters,
+              inputs, tolerance, canonical_hash)
+         VALUES ($1, $2, $3, 'meta_analysis', 'publication', 'pooled effect', $4, $5, $6, $7)
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(version_id)
+    .bind(&parameters)
+    .bind(&inputs)
+    .bind(&tolerance)
+    .bind(&spec_hash)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed indirect analysis spec");
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_analysis_run
+             (tenant_id, spec_id, executor_kind, engine, engine_version, use_mode, tolerances,
+              result_document_id, result_hash, manifest, manifest_hash)
+         SELECT tenant_id, $3, executor_kind, engine, engine_version, use_mode, tolerances,
+                result_document_id, result_hash, manifest, manifest_hash
+           FROM research_analysis_run
+          WHERE tenant_id = $1 AND id = $2
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seed_run)
+    .bind(spec_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed indirect analysis run");
+    sqlx::query(
+        "INSERT INTO research_diagnostic_decision (tenant_id, run_id, decision, note)
+         VALUES ($1, $2, 'accepted', 'seeded accepted')",
+    )
+    .bind(seeded.tenant)
+    .bind(run)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed accepted diagnostic decision");
+
+    let snapshot = json!({"schema": "conveyor.research.output_snapshot/1", "indirect": true});
+    let output_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_output
+             (tenant_id, project_id, protocol_version_id, analysis_run_ids, snapshot,
+              snapshot_hash, template_name, status, created_by_kind)
+         VALUES ($1, $2, $3, ARRAY[$4]::uuid[], $5, $6, 'default', 'prepared', 'user')
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(version_id)
+    .bind(run)
+    .bind(&snapshot)
+    .bind(content_hash(&snapshot))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed prepared output");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let row = output_get_tx(&mut tx, tenant, output_id)
+        .await
+        .expect("output get")
+        .expect("the seeded output");
+    let rights = output_evidence_rights_tx(&mut tx, tenant, &row)
+        .await
+        .expect("collect evidence rights");
+    let hidden = rights
+        .iter()
+        .find(|(id, _)| *id == hidden_evidence)
+        .unwrap_or_else(|| {
+            panic!("the evidence behind the indirect inputs is collected: {rights:?}")
+        });
+    assert_eq!(hidden.1, json!({"display": false}));
+    tx.rollback().await.expect("rollback");
 }

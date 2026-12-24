@@ -1543,3 +1543,311 @@ async fn database_gate_guards_require_the_approved_gate_of_the_right_kind() {
     .await
     .expect("an approved claim gate accepts the row");
 }
+
+/// R20-AUDIT-3 — an assigned reviewer seat that has not decided yet is still a reviewer seat:
+/// the seat set is the union of the item's assignments and its decisions, so an assigned seat
+/// cannot unblind or adjudicate its own item.
+#[tokio::test]
+async fn an_assigned_seat_that_has_not_decided_cannot_unblind_its_own_item() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-r20-audit-seats").await;
+    let tenant = tenant_of(&seeded);
+    let reviewer_a = seeded.user;
+    let reviewer_b = seeded.other_user;
+    let reviewer_c = seed_user(&db, "r20-undecided").await;
+    let seat_a = seed_seat(&db, seeded.tenant, "Reviewer A", Some(reviewer_a), None).await;
+    let seat_b = seed_seat(
+        &db,
+        seeded.tenant,
+        "Reviewer B",
+        Some(reviewer_b),
+        Some(seat_a),
+    )
+    .await;
+    let seat_c = seed_seat(
+        &db,
+        seeded.tenant,
+        "Reviewer C",
+        Some(reviewer_c),
+        Some(seat_b),
+    )
+    .await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let protocol = protocol_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProtocol {
+            key: "r20-audit-seats".to_owned(),
+            title: "R20 audit seat protocol".to_owned(),
+            description: String::new(),
+            project_id: None,
+            meta: json!({}),
+            created_by: Some(reviewer_a),
+        },
+    )
+    .await
+    .expect("create the protocol");
+    let version = protocol_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProtocolVersion {
+            protocol_id: protocol.id,
+            definition: screening_definition(),
+            created_by: Some(reviewer_a),
+        },
+    )
+    .await
+    .expect("create the protocol version");
+    let approval = seed_approved_approval(&db, seeded.tenant, "research.protocol.lock").await;
+    apply_protocol_lock_tx(&mut tx, tenant, version.id, approval, Some(reviewer_a))
+        .await
+        .expect("lock the protocol version");
+    let source = source_register_tx(
+        &mut tx,
+        tenant,
+        &NewResearchSource {
+            kind: "report".to_owned(),
+            title: "R20 audit trial".to_owned(),
+            authors: json!([]),
+            year: Some(2025),
+            meta: json!({}),
+            rights: json!({}),
+            origin: json!({}),
+            source_id: None,
+            document_id: None,
+            created_by: Some(reviewer_a),
+            authority_level: None,
+        },
+    )
+    .await
+    .expect("register the source")
+    .id;
+    let assign_a = assignment_assign_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningAssignment {
+            protocol_version_id: version.id,
+            source_id: source,
+            stage: "title_abstract".to_owned(),
+            round_number: 1,
+            reviewer_position_id: seat_a,
+            assigned_by: Some(reviewer_a),
+        },
+    )
+    .await
+    .expect("assign seat A")
+    .id;
+    let assign_b = assignment_assign_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningAssignment {
+            protocol_version_id: version.id,
+            source_id: source,
+            stage: "title_abstract".to_owned(),
+            round_number: 1,
+            reviewer_position_id: seat_b,
+            assigned_by: Some(reviewer_a),
+        },
+    )
+    .await
+    .expect("assign seat B")
+    .id;
+    // Seat C is assigned but has not decided yet.
+    assignment_assign_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningAssignment {
+            protocol_version_id: version.id,
+            source_id: source,
+            stage: "title_abstract".to_owned(),
+            round_number: 1,
+            reviewer_position_id: seat_c,
+            assigned_by: Some(reviewer_a),
+        },
+    )
+    .await
+    .expect("assign seat C");
+    decision_decide_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningDecision {
+            assignment_id: assign_a,
+            decision: "include".to_owned(),
+            reason_code: String::new(),
+            rationale: "included".to_owned(),
+            decided_by_user_id: Some(reviewer_a),
+            decided_by_kind: "user".to_owned(),
+            supersedes_decision_id: None,
+        },
+    )
+    .await
+    .expect("reviewer A includes");
+    decision_decide_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningDecision {
+            assignment_id: assign_b,
+            decision: "exclude".to_owned(),
+            reason_code: "not_population".to_owned(),
+            rationale: "excluded".to_owned(),
+            decided_by_user_id: Some(reviewer_b),
+            decided_by_kind: "user".to_owned(),
+            supersedes_decision_id: None,
+        },
+    )
+    .await
+    .expect("reviewer B excludes");
+    let conflict = conflict_list_tx(&mut tx, tenant, version.id, Some("open"))
+        .await
+        .expect("list conflicts")
+        .into_iter()
+        .next()
+        .expect("one open conflict");
+
+    let refused = conflict_unblind_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningUnblind {
+            conflict_id: conflict.id,
+            adjudicator_position_id: seat_c,
+            actor: Some(reviewer_c),
+            reason: "adjudication".to_owned(),
+        },
+    )
+    .await;
+    assert!(
+        matches!(
+            refused,
+            Err(ResearchScreeningStoreError::AdjudicationSameSeat)
+        ),
+        "an assigned seat that has not decided is a reviewer seat and cannot unblind its own item: {refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// R20-AUDIT-10..12 — screening mutations serialise on the protocol-version row: a concurrent
+/// decision blocks while another transaction holds the version row and proceeds once it
+/// commits (decisions, unblinding, adjudication, completion and dedupe share that lock).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn screening_mutations_serialise_on_the_protocol_version_row() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-r20-audit-lock").await;
+    let tenant = tenant_of(&seeded);
+    let reviewer_a = seeded.user;
+    let seat_a = seed_seat(&db, seeded.tenant, "Reviewer A", Some(reviewer_a), None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let protocol = protocol_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProtocol {
+            key: "r20-audit-lock".to_owned(),
+            title: "R20 audit lock protocol".to_owned(),
+            description: String::new(),
+            project_id: None,
+            meta: json!({}),
+            created_by: Some(reviewer_a),
+        },
+    )
+    .await
+    .expect("create the protocol");
+    let version = protocol_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProtocolVersion {
+            protocol_id: protocol.id,
+            definition: screening_definition(),
+            created_by: Some(reviewer_a),
+        },
+    )
+    .await
+    .expect("create the protocol version");
+    let approval = seed_approved_approval(&db, seeded.tenant, "research.protocol.lock").await;
+    apply_protocol_lock_tx(&mut tx, tenant, version.id, approval, Some(reviewer_a))
+        .await
+        .expect("lock the protocol version");
+    let source = source_register_tx(
+        &mut tx,
+        tenant,
+        &NewResearchSource {
+            kind: "report".to_owned(),
+            title: "R20 lock trial".to_owned(),
+            authors: json!([]),
+            year: Some(2025),
+            meta: json!({}),
+            rights: json!({}),
+            origin: json!({}),
+            source_id: None,
+            document_id: None,
+            created_by: Some(reviewer_a),
+            authority_level: None,
+        },
+    )
+    .await
+    .expect("register the source")
+    .id;
+    let assignment_id = assignment_assign_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningAssignment {
+            protocol_version_id: version.id,
+            source_id: source,
+            stage: "title_abstract".to_owned(),
+            round_number: 1,
+            reviewer_position_id: seat_a,
+            assigned_by: Some(reviewer_a),
+        },
+    )
+    .await
+    .expect("assign seat A")
+    .id;
+    let version_id = version.id;
+    tx.commit().await.expect("commit the fixture");
+
+    // Hold the protocol version row exactly as `lock_protocol_version_tx` does.
+    let mut holder = db.super_pool.begin().await.expect("holder tx");
+    sqlx::query(
+        "SELECT id FROM research_protocol_version WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
+    )
+    .bind(seeded.tenant)
+    .bind(version_id)
+    .fetch_optional(&mut *holder)
+    .await
+    .expect("lock the protocol version row");
+
+    let runtime = db.runtime.clone();
+    let tenant_uuid = seeded.tenant;
+    let handle = tokio::spawn(async move {
+        let scoped = TenantId::from_uuid(tenant_uuid).expect("tenant");
+        let mut tx = begin_scoped(&runtime, scoped).await.expect("scope");
+        let outcome = decision_decide_tx(
+            &mut tx,
+            scoped,
+            &NewScreeningDecision {
+                assignment_id,
+                decision: "include".to_owned(),
+                reason_code: String::new(),
+                rationale: "included".to_owned(),
+                decided_by_user_id: Some(reviewer_a),
+                decided_by_kind: "user".to_owned(),
+                supersedes_decision_id: None,
+            },
+        )
+        .await;
+        tx.rollback().await.ok();
+        outcome.is_ok()
+    });
+
+    tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+    assert!(
+        !handle.is_finished(),
+        "the concurrent decision blocks on the protocol-version row lock"
+    );
+    holder.commit().await.expect("release the lock");
+    let decided = tokio::time::timeout(std::time::Duration::from_secs(10), handle)
+        .await
+        .expect("the decision finishes once the lock is released")
+        .expect("task joins");
+    assert!(decided, "the decision succeeds after the lock is released");
+}

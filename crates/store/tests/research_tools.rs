@@ -712,11 +712,13 @@ async fn extraction_acceptance_and_appraisal_judgement_rows_are_append_only_outc
         "research_extraction_acceptance",
         "research_appraisal_judgement",
     ] {
-        let update = sqlx::query(&format!("UPDATE {table} SET decision = 'rejected'"))
-            .execute(&db.super_pool)
-            .await;
+        let update = sqlx::query(sqlx::AssertSqlSafe(format!(
+            "UPDATE {table} SET decision = 'rejected'"
+        )))
+        .execute(&db.super_pool)
+        .await;
         assert!(update.is_err(), "UPDATE on {table} must be refused");
-        let delete = sqlx::query(&format!("DELETE FROM {table}"))
+        let delete = sqlx::query(sqlx::AssertSqlSafe(format!("DELETE FROM {table}")))
             .execute(&db.super_pool)
             .await;
         assert!(delete.is_err(), "DELETE on {table} must be refused");
@@ -743,7 +745,7 @@ fn proposal_bundle_validator_enforces_shape_and_profile_schema() {
             &definition,
             classification,
             confidence,
-            &value,
+            &alternatives,
             &json!(["issue"]),
         )
     };

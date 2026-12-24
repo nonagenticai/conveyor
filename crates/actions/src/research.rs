@@ -8984,6 +8984,7 @@ fn economic_samples(
     params
         .iter()
         .map(|sample| conveyor_scientific::stats::EconomicSample {
+            run: sample.run.unwrap_or(0),
             strategy: sample.strategy.clone(),
             cost: sample.cost,
             qaly: sample.qaly,

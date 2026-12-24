@@ -35,6 +35,14 @@ fn tenant_of(seeded: &support::Seeded) -> TenantId {
     TenantId::from_uuid(seeded.tenant).expect("tenant")
 }
 
+fn territory_check<'a>(territory: Option<&'a str>, at: DateTime<Utc>) -> UseCheck<'a> {
+    UseCheck {
+        territory,
+        attribution: None,
+        at: Some(at),
+    }
+}
+
 #[test]
 fn each_use_basis_is_evaluated_on_its_own_flag() {
     let rights = json!({
@@ -88,20 +96,28 @@ fn each_use_basis_is_evaluated_on_its_own_flag() {
 fn territory_attribution_expiry_and_link_only_are_honoured() {
     let territorial = json!({"store": true, "territories": ["NL", "EU"]});
     let at_now = at("2026-12-01T00:00:00Z");
-    let check = |territory: Option<&str>| UseCheck {
-        territory,
-        attribution: None,
-        at: Some(at_now),
-    };
-    assert!(evaluate_use(&territorial, "*", "store", &check(Some("nl"))).allowed);
-    let refused = evaluate_use(&territorial, "*", "store", &check(Some("US")));
+    assert!(
+        evaluate_use(
+            &territorial,
+            "*",
+            "store",
+            &territory_check(Some("nl"), at_now)
+        )
+        .allowed
+    );
+    let refused = evaluate_use(
+        &territorial,
+        "*",
+        "store",
+        &territory_check(Some("US"), at_now),
+    );
     assert!(!refused.allowed);
     assert_eq!(refused.reason, Some("territory"));
-    let missing = evaluate_use(&territorial, "*", "store", &check(None));
+    let missing = evaluate_use(&territorial, "*", "store", &territory_check(None, at_now));
     assert!(!missing.allowed);
     assert_eq!(missing.reason, Some("territory"));
     let world = json!({"territory": "world"});
-    assert!(evaluate_use(&world, "*", "store", &check(Some("US"))).allowed);
+    assert!(evaluate_use(&world, "*", "store", &territory_check(Some("US"), at_now)).allowed);
 
     let attributed =
         json!({"display": true, "attribution_required": true, "attribution": "© Trial"});
