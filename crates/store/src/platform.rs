@@ -533,21 +533,25 @@ fn platform_actor(
     }
 }
 
+/// The raw column tuple both member reads decode: `(user_id, email, display_name, role,
+/// user_status, version, created_at)`.
+type MemberRecord = (
+    Uuid,
+    Option<String>,
+    String,
+    String,
+    String,
+    i64,
+    DateTime<Utc>,
+);
+
 /// Every member of one tenant, oldest first.
 ///
 /// `membership` is FORCE RLS: the read opens the tenant's scoped transaction, so a foreign
 /// user id can never appear.
 pub async fn members(pool: &PgPool, tenant: TenantId) -> Result<Vec<MemberSummary>, PlatformError> {
     let mut tx = begin_scoped(pool, tenant).await?;
-    let rows: Vec<(
-        Uuid,
-        Option<String>,
-        String,
-        String,
-        String,
-        i64,
-        DateTime<Utc>,
-    )> = sqlx::query_as(
+    let rows: Vec<MemberRecord> = sqlx::query_as(
         "SELECT m.user_id, u.email, u.display_name, m.role, u.status, m.version,
                     m.created_at
                FROM membership m
