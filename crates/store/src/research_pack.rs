@@ -19,7 +19,11 @@
 //!   sources; no canonical regulatory entity);
 //! * `terminology-mapping` — cross-vocabulary mapping claims and their relation vocabulary;
 //! * `market-research` — business market/customer evidence, experiment outcomes and the
-//!   applicability appraisal (R14-A).
+//!   applicability appraisal (R14-A);
+//! * `country-packs` — country-scoped official source packs with authority-verification
+//!   levels and the surveillance check (R20-K);
+//! * `field-packs` — field-scoped source packs (health, legal, business, computer science)
+//!   and the surveillance check (R20-K).
 //!
 //! An installed pack is one append-only tenant row (`research_pack`): installing is an insert
 //! (idempotent by key), and there is no edit or uninstall. The definitions name no canonical
@@ -31,7 +35,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 /// The closed built-in capability-pack key vocabulary (the order of the catalogue).
-pub const RESEARCH_PACK_KEYS: [&str; 8] = [
+pub const RESEARCH_PACK_KEYS: [&str; 10] = [
     "systematic-review",
     "evidence-synthesis",
     "appraisal",
@@ -40,6 +44,8 @@ pub const RESEARCH_PACK_KEYS: [&str; 8] = [
     "guideline-intelligence",
     "terminology-mapping",
     "market-research",
+    "country-packs",
+    "field-packs",
 ];
 
 /// One built-in capability pack: its identity, description and definition.
@@ -255,6 +261,56 @@ pub fn research_pack_spec(key: &str) -> Option<ResearchPackSpec> {
                     "primitives": [
                         "research_source", "research_evidence", "research_observation",
                         "research_claim", "research_analysis_spec", "research_analysis_run"
+                    ]
+                }
+            }),
+        }),
+        "country-packs" => Some(ResearchPackSpec {
+            key: "country-packs",
+            name: "Country source packs",
+            description: "Country-scoped official source packs: national authorities, \
+                          official registers and gazettes with authority-verification levels \
+                          (unverified, declared, verified, primary) and the surveillance check.",
+            definition: json!({
+                "layer": "capability_pack",
+                "version": 1,
+                "provides": {
+                    "methods": ["surveillance_check"],
+                    "frameworks": ["authority_level"],
+                    "schemas": ["country_source_pack"],
+                    "primitives": [
+                        "research_source", "research_surveillance_check"
+                    ],
+                    "country_packs": [
+                        {"country": "PL", "authority": "national_authority", "level": "primary"},
+                        {"country": "EU", "authority": "eu_agency", "level": "primary"},
+                        {"country": "GB", "authority": "national_authority", "level": "primary"},
+                        {"country": "US", "authority": "federal_agency", "level": "primary"}
+                    ]
+                }
+            }),
+        }),
+        "field-packs" => Some(ResearchPackSpec {
+            key: "field-packs",
+            name: "Field source packs",
+            description: "Field-scoped source packs for healthcare, legal, business and \
+                          computer-science research with authority-verification levels and \
+                          the surveillance check.",
+            definition: json!({
+                "layer": "capability_pack",
+                "version": 1,
+                "provides": {
+                    "methods": ["surveillance_check"],
+                    "frameworks": ["authority_level"],
+                    "schemas": ["field_source_pack"],
+                    "primitives": [
+                        "research_source", "research_surveillance_check"
+                    ],
+                    "field_packs": [
+                        {"field": "healthcare", "level": "primary"},
+                        {"field": "legal", "level": "primary"},
+                        {"field": "business", "level": "verified"},
+                        {"field": "computer-science", "level": "verified"}
                     ]
                 }
             }),

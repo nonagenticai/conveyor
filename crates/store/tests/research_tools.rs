@@ -517,6 +517,7 @@ async fn a_source_is_deduplicated_by_identifier() {
             source_id: None,
             document_id: None,
             created_by: Some(seeded.user),
+            authority_level: None,
         },
     )
     .await

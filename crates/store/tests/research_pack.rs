@@ -14,6 +14,7 @@ use conveyor_store::research_pack::{
     RESEARCH_PACK_KEYS, ResearchPackStoreError, pack_get_tx, pack_install_tx, pack_list_tx,
     research_pack_catalogue, research_pack_spec,
 };
+use serde_json::json;
 
 fn tenant_of(seeded: &support::Seeded) -> TenantId {
     TenantId::from_uuid(seeded.tenant).expect("tenant")
@@ -185,4 +186,31 @@ async fn packs_are_rls_scoped_and_append_only() {
     .await
     .expect("the pack row is intact");
     assert_eq!(name, "Critical appraisal");
+}
+
+/// R20.11 — the country and field source packs join the built-in catalogue with their
+/// authority-level and surveillance metadata.
+#[test]
+fn country_and_field_packs_are_in_the_built_in_catalogue() {
+    assert_eq!(RESEARCH_PACK_KEYS.len(), 10);
+    assert!(RESEARCH_PACK_KEYS.contains(&"country-packs"));
+    assert!(RESEARCH_PACK_KEYS.contains(&"field-packs"));
+    let catalogue = research_pack_catalogue();
+    assert_eq!(catalogue.len(), 10);
+    let country = research_pack_spec("country-packs").expect("country-packs spec");
+    assert_eq!(country.key, "country-packs");
+    let country_def = &country.definition["provides"];
+    assert_eq!(country_def["methods"], json!(["surveillance_check"]));
+    assert!(
+        country_def["country_packs"]
+            .as_array()
+            .is_some_and(|packs| packs.iter().any(|pack| pack["level"] == "primary"))
+    );
+    let field = research_pack_spec("field-packs").expect("field-packs spec");
+    let field_def = &field.definition["provides"];
+    assert!(
+        field_def["field_packs"]
+            .as_array()
+            .is_some_and(|packs| packs.iter().any(|pack| pack["field"] == "legal"))
+    );
 }

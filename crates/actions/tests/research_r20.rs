@@ -791,3 +791,87 @@ async fn bitemporal_actions_round_trip_and_filter_by_as_of() {
         .await;
     assert_eq!(status, 422, "a malformed as_of is refused: {refused}");
 }
+
+/// R20.11 — a source registers with its authority-verification level and the surveillance
+/// check action reports change on a gone (404) source without withdrawing it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn surveillance_check_action_reports_change_without_withdrawing() {
+    let fixture = Fixture::new("research-r20-surveillance").await;
+
+    let (status, body) = fixture
+        .invoke(
+            "research.source_register",
+            json!({
+                "kind": "guideline",
+                "title": "National guideline",
+                "rights": {"store": true, "process": true, "display": true},
+                "authority_level": "primary",
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "source_register with authority level: {body}");
+    let out = output(&body);
+    assert_eq!(out["authority_level"], json!("primary"));
+    let source_id = out["id"].as_str().expect("source id").to_owned();
+
+    let (status, refused) = fixture
+        .invoke(
+            "research.source_register",
+            json!({
+                "kind": "guideline",
+                "title": "Unknown authority",
+                "authority_level": "trusted",
+            }),
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "an unknown authority level is refused: {refused}"
+    );
+
+    let first_hash = "a1".repeat(32);
+    let (status, first) = fixture
+        .invoke(
+            "research.surveillance_check",
+            json!({
+                "research_source_id": source_id,
+                "outcome": "unchanged",
+                "http_status": 200,
+                "content_hash": first_hash,
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "first surveillance check: {first}");
+    assert_eq!(output(&first)["change_detected"], json!(false));
+    assert_eq!(output(&first)["withdrawn"], json!(false));
+
+    let (status, gone) = fixture
+        .invoke(
+            "research.surveillance_check",
+            json!({
+                "research_source_id": source_id,
+                "outcome": "gone",
+                "http_status": 404,
+                "detail": "HTTP 404",
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "gone surveillance check: {gone}");
+    assert_eq!(output(&gone)["change_detected"], json!(true));
+    assert_eq!(output(&gone)["withdrawn"], json!(false));
+    assert_eq!(output(&gone)["previous_hash"], json!(first_hash));
+
+    let (status, source) = fixture
+        .invoke("research.source_get", json!({"source_id": source_id}))
+        .await;
+    assert_eq!(status, 200, "the source is not withdrawn: {source}");
+    assert_eq!(output(&source)["authority_level"], json!("primary"));
+
+    let (status, refused) = fixture
+        .invoke(
+            "research.surveillance_check",
+            json!({"research_source_id": source_id, "outcome": "withdrawn"}),
+        )
+        .await;
+    assert_eq!(status, 422, "an unknown outcome is refused: {refused}");
+}

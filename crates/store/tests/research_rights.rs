@@ -270,6 +270,7 @@ async fn seed_source_and_evidence(
             source_id: None,
             document_id: None,
             created_by: Some(user),
+            authority_level: None,
         },
     )
     .await

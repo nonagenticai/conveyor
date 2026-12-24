@@ -6357,6 +6357,11 @@
           "action": "research.object_list",
           "label": "Research objects",
           "input": {}
+        },
+        {
+          "action": "research.surveillance_check",
+          "label": "Run surveillance check",
+          "input": {}
         }
       ]
     },

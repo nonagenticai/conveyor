@@ -164,6 +164,7 @@ async fn register_source(tx: &mut PgConnection, tenant: TenantId, user: Uuid, ti
             source_id: None,
             document_id: None,
             created_by: Some(user),
+            authority_level: None,
         },
     )
     .await

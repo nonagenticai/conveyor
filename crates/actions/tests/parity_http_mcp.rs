@@ -5494,6 +5494,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("research.source_get", json!({}), None),
         plain("research.source_register", json!({}), None),
         plain("research.source_resolve", json!({}), None),
+        plain("research.surveillance_check", json!({}), None),
         plain("research.verification_run", json!({}), None),
         plain("research.web_capture", json!({}), None),
         plain("review.artifacts", json!({}), None),

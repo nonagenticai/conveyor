@@ -1172,7 +1172,7 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 
 ## R20 — Source-delta register implementation (session 9: all S1–S15 + conformance leftovers)
 
-**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Implemented session 11: R20-I (`@verify=R20.9`, migration 0284), R20-O (`@verify=R20.15`, migration 0285), R20-M (`@verify=R20.13`, migration 0286), R20-N (`@verify=R20.14`, migration 0287), R20-G (`@verify=R20.7`, migration 0288). Queued: R20-H, J, K. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
+**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Implemented session 11: R20-I (`@verify=R20.9`, migration 0284), R20-O (`@verify=R20.15`, migration 0285), R20-M (`@verify=R20.13`, migration 0286), R20-N (`@verify=R20.14`, migration 0287), R20-G (`@verify=R20.7`, migration 0288), R20-K (`@verify=R20.11`, migration 0289). Queued: R20-H, J. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
 
 **User story:** As a research sponsor, quality reviewer and legal/health-economics researcher, I
 want the ideas recorded in the session-8 source-delta register implemented as first-class
@@ -1447,9 +1447,26 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-K — country/field source packs and surveillance (S11, `@verify=R20.11`)
 
-- `research_pack.rs`/`research_source.rs`: authority-verification levels on sources, country and
-  field packs, surveillance check action that reports change and never auto-withdraws on 404;
-  migration + seed pack data; tests in `research_pack.rs`, `research_search.rs`.
+**Implemented (session 11, migration `0289_research_source_surveillance.sql`).**
+
+- `research_source.authority_level` (`unverified | declared | verified | primary`, default
+  `unverified`) accepted by `research.source_register` and returned by every source read.
+- `research_pack.rs`: two new built-in packs — `country-packs` (country-scoped official source
+  packs with authority levels) and `field-packs` (healthcare, legal, business and
+  computer-science source packs); catalogue is now 10 packs.
+- `crates/store/src/research_source.rs`: append-only `research_surveillance_check` table with
+  `surveillance_check_record_tx` / `_list_tx` — records the outcome
+  (`unchanged | changed | gone | unreachable`), HTTP status, validators, content hash and the
+  previous hash, derives `change_detected`; a `gone` (404) or `unreachable` outcome is reported
+  and never auto-withdraws the source (no mutation of `research_source` or evidence).
+- Action `research.surveillance_check` (write); walk catalog `/research/evidence` names it;
+  census re-frozen (1,391 actions).
+- Tests: `crates/store/tests/research_pack.rs`
+  (`country_and_field_packs_are_in_the_built_in_catalogue`),
+  `crates/store/tests/research_surveillance.rs`
+  (`surveillance_check_reports_change_and_never_auto_withdraws`) and
+  `crates/actions/tests/research_r20.rs`
+  (`surveillance_check_action_reports_change_without_withdrawing`).
 
 ### R20-L — inter-rater reliability (S12, `@verify=R20.12`)
 

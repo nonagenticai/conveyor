@@ -1151,6 +1151,9 @@ mod tests {
                 // R20-G (conveyor#3423): the ResearchObject study grouping and its
                 // included-only, citation-preconditioned members (0288_research_object.sql).
                 (288, "research object".to_owned()),
+                // R20-K (conveyor#3423): the source authority-verification level and the
+                // append-only surveillance check record (0289_research_source_surveillance.sql).
+                (289, "research source surveillance".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

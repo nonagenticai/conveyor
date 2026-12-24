@@ -860,6 +860,7 @@ async fn unblinding_and_adjudication_enforce_seat_and_reason_vocabulary() {
             source_id: None,
             document_id: None,
             created_by: Some(reviewer_a),
+            authority_level: None,
         },
     )
     .await

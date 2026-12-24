@@ -10891,6 +10891,54 @@
       "definition": "Identifier of the research object a membership row belongs to.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "authority_level",
+      "definition": "How far the issuing authority of a research source was verified: unverified, declared, verified or primary (R20-K).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "change_detected",
+      "definition": "Whether a surveillance check detected a change on the checked source.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_surveillance_check",
+      "definition": "The research_surveillance_check table stores one append-only surveillance observation of a registered research source; a check reports change and never auto-withdraws (R20-K, #3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "checked_by",
+      "definition": "Identifier of the actor that ran a check.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "checked_by_kind",
+      "definition": "The kind of actor that ran a check (user, agent or service).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "etag",
+      "definition": "The ETag value seen when a resource was checked or captured.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "last_modified",
+      "definition": "The Last-Modified value seen when a resource was checked or captured.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "previous_hash",
+      "definition": "The latest content hash of the same target recorded before this check.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     }
   ],
   "external_stores": [
@@ -68337,6 +68385,251 @@
           "default": "now()",
           "constraints": [],
           "definition": "Registration instant of the record.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "authority_level",
+          "type": "text",
+          "nullable": false,
+          "default": "'unverified'",
+          "constraints": [
+            "check: ( authority_level IN ('unverified', 'declared', 'verified', 'primary') )"
+          ],
+          "definition": "How far the issuing authority was verified: unverified, declared, verified or primary (R20-K).",
+          "glossary_term": "authority_level",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_surveillance_check",
+      "context": "knowledge",
+      "created_in": "0289_research_source_surveillance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The research_surveillance_check table stores one append-only surveillance observation of a registered research source: the HTTP status, ETag, Last-Modified and content hash seen, the outcome and whether a change was detected; a check reports change and never auto-withdraws (R20-K, #3423).",
+      "glossary_term": "research_surveillance_check",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_source",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the surveillance check.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references research_source(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "research_source_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_source(tenant_id, id)"
+          ],
+          "definition": "The surveillance-checked research source.",
+          "glossary_term": "research_source_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "outcome",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (outcome IN ('unchanged', 'changed', 'gone', 'unreachable'))"
+          ],
+          "definition": "The surveillance outcome: unchanged, changed, gone or unreachable.",
+          "glossary_term": "outcome",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "change_detected",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [],
+          "definition": "Whether the surveillance check detected a change.",
+          "glossary_term": "change_detected",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "http_status",
+          "type": "integer",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (http_status IS NULL OR (http_status >= 100 AND http_status <= 599))"
+          ],
+          "definition": "The HTTP status seen by the check, when a request was made.",
+          "glossary_term": "http_status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "etag",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The ETag value seen by the check, when any.",
+          "glossary_term": "etag",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "last_modified",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The Last-Modified value seen by the check, when any.",
+          "glossary_term": "last_modified",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (content_hash IS NULL OR content_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "The content hash seen by the check, when computed.",
+          "glossary_term": "content_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "previous_hash",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (previous_hash IS NULL OR previous_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "The latest content hash of the same source recorded before this check.",
+          "glossary_term": "previous_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "detail",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Free detail recorded with the surveillance check.",
+          "glossary_term": "detail",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "checked_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the actor that ran the surveillance check.",
+          "glossary_term": "checked_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "checked_by_kind",
+          "type": "text",
+          "nullable": false,
+          "default": "'user'",
+          "constraints": [
+            "check: (checked_by_kind IN ('user', 'agent', 'service'))"
+          ],
+          "definition": "The kind of actor that ran the check (user, agent or service).",
+          "glossary_term": "checked_by_kind",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "checked_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the surveillance check ran.",
+          "glossary_term": "checked_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Instant the surveillance check row was recorded.",
           "glossary_term": "created_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",

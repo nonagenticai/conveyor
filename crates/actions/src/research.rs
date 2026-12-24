@@ -921,6 +921,9 @@ pub struct SourceOut {
     pub created_by: Option<Uuid>,
     /// Registration instant.
     pub created_at: DateTime<Utc>,
+    /// How far the issuing authority was verified (`unverified | declared | verified |
+    /// primary`) (`R20-K`).
+    pub authority_level: String,
 }
 
 /// One research protocol identity.
@@ -1212,6 +1215,10 @@ pub struct SourceRegisterIn {
     /// The immutable `document` to link, if any.
     #[serde(default)]
     pub document_id: Option<Uuid>,
+    /// How far the issuing authority was verified (`unverified | declared | verified |
+    /// primary`, default `unverified`) (`R20-K`).
+    #[serde(default)]
+    pub authority_level: Option<String>,
 }
 
 /// `research.source_get` input.
@@ -1458,6 +1465,7 @@ fn source_view(row: &ResearchSourceRow) -> SourceOut {
         content_hash: row.content_hash.clone(),
         created_by: row.created_by,
         created_at: row.created_at,
+        authority_level: row.authority_level.clone(),
     }
 }
 
@@ -1686,6 +1694,7 @@ async fn research_source_register(
             source_id: input.source_id,
             document_id: input.document_id,
             created_by: recorded_actor(ctx.actor_id),
+            authority_level: input.authority_level,
         },
     )
     .await
@@ -12083,6 +12092,7 @@ async fn research_source_resolve(
             source_id: None,
             document_id: None,
             created_by: recorded_actor(ctx.actor_id),
+            authority_level: None,
         },
     )
     .await
@@ -12805,6 +12815,7 @@ async fn research_repo_capture(
                 source_id: None,
                 document_id: Some(document_id),
                 created_by: recorded_actor(ctx.actor_id),
+                authority_level: None,
             },
         )
         .await
@@ -16343,6 +16354,7 @@ async fn research_search_run(
                         source_id: None,
                         document_id: None,
                         created_by,
+                        authority_level: None,
                     },
                 )
                 .await
@@ -18111,4 +18123,131 @@ async fn research_object_list(
     Ok(ObjectListOut {
         objects: rows.iter().map(object_view).collect(),
     })
+}
+
+// ── R20-K — source surveillance check ─────────────────────────────────────────────────────
+
+/// `research.surveillance_check` input — record one surveillance observation of a source
+/// (`R20-K`, S11). The check reports change and never auto-withdraws on a 404.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SurveillanceCheckIn {
+    /// The surveillance-checked research source.
+    pub research_source_id: Uuid,
+    /// `unchanged | changed | gone | unreachable`.
+    pub outcome: String,
+    /// The HTTP status seen (for example 404 for a gone source), when a request was made.
+    #[serde(default)]
+    pub http_status: Option<i32>,
+    /// The ETag seen, when any.
+    #[serde(default)]
+    pub etag: Option<String>,
+    /// The Last-Modified value seen, when any.
+    #[serde(default)]
+    pub last_modified: Option<String>,
+    /// The content hash seen (lowercase sha256), when computed.
+    #[serde(default)]
+    pub content_hash: Option<String>,
+    /// Free detail.
+    #[serde(default)]
+    pub detail: Option<String>,
+}
+
+/// `research.surveillance_check` output — the recorded check. `withdrawn` is always `false`:
+/// the check reports change and never auto-withdraws the source or its evidence.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct SurveillanceCheckOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The surveillance-checked research source.
+    pub research_source_id: Uuid,
+    /// `unchanged | changed | gone | unreachable`.
+    pub outcome: String,
+    /// Whether the check detected a change.
+    pub change_detected: bool,
+    /// Always `false`: the check never auto-withdraws (a withdrawal is a separate human act).
+    pub withdrawn: bool,
+    /// The HTTP status seen, when a request was made.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub http_status: Option<i32>,
+    /// The ETag seen, when any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub etag: Option<String>,
+    /// The Last-Modified value seen, when any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_modified: Option<String>,
+    /// The content hash seen, when computed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_hash: Option<String>,
+    /// The latest content hash of the same source recorded before this check, when any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub previous_hash: Option<String>,
+    /// Free detail.
+    pub detail: String,
+    /// When the check ran.
+    pub checked_at: DateTime<Utc>,
+}
+
+/// Record one surveillance check on a registered source: the outcome and any detected change
+/// are reported as an append-only fact and the source is never auto-withdrawn — a `gone` (404)
+/// or `unreachable` outcome reports the change only (`R20-K`, `@verify=R20.11`).
+#[crate::action(
+    name = "research.surveillance_check",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_surveillance_check(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: SurveillanceCheckIn,
+) -> Result<HandlerOutput<SurveillanceCheckOut>, ActionError> {
+    let action = "research.surveillance_check";
+    let outcome = input.outcome.trim();
+    if !store::research_source::SURVEILLANCE_OUTCOMES.contains(&outcome) {
+        return Err(invalid(
+            "outcome",
+            "invalid_value",
+            format!(
+                "outcome is one of {}",
+                store::research_source::SURVEILLANCE_OUTCOMES.join(", ")
+            ),
+        ));
+    }
+    let row = store::research_source::surveillance_check_record_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_source::NewSurveillanceCheck {
+            research_source_id: input.research_source_id,
+            outcome: outcome.to_owned(),
+            http_status: input.http_status,
+            etag: input.etag,
+            last_modified: input.last_modified,
+            content_hash: input.content_hash,
+            detail: input.detail.unwrap_or_default(),
+            checked_by: recorded_actor(ctx.actor_id),
+            checked_by_kind: proposed_kind(&ctx.actor_kind),
+        },
+    )
+    .await
+    .map_err(|error| source_error(error, action))?;
+    Ok(HandlerOutput::created(SurveillanceCheckOut {
+        id: row.id,
+        research_source_id: row.research_source_id,
+        outcome: row.outcome,
+        change_detected: row.change_detected,
+        withdrawn: false,
+        http_status: row.http_status,
+        etag: row.etag,
+        last_modified: row.last_modified,
+        content_hash: row.content_hash,
+        previous_hash: row.previous_hash,
+        detail: row.detail,
+        checked_at: row.checked_at,
+    }))
 }

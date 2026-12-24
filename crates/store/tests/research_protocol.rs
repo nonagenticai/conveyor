@@ -307,6 +307,7 @@ async fn sealed_corpus_version_refuses_member_changes_and_returns_its_member_has
             source_id: None,
             document_id: Some(document_id),
             created_by: Some(user),
+            authority_level: None,
         },
     )
     .await
@@ -325,6 +326,7 @@ async fn sealed_corpus_version_refuses_member_changes_and_returns_its_member_has
             source_id: None,
             document_id: Some(document_id),
             created_by: Some(user),
+            authority_level: None,
         }),
         "the source pins the canonical hash of the bibliographic record"
     );
@@ -631,6 +633,7 @@ async fn cross_tenant_reads_return_zero_and_unscoped_writes_are_refused_by_rls()
             source_id: None,
             document_id: Some(document_id),
             created_by: Some(a.user),
+            authority_level: None,
         },
     )
     .await

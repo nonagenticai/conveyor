@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 90,
-    "actions": 1390,
-    "attrs": 1274,
+    "actions": 1391,
+    "attrs": 1275,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "e2213c3a8b2395d443cbc1739a241c2836b39f2320c2e86b0368f8fbcdbeb310",
-    "actions_sha256": "2d17dbfbb18c31320c842157aebca25fe3aa6baac77ec9cfd19640856fa4fe3b",
-    "actions_json_sha256": "4c45a0ecc04e1608022c1e7dd108f97bd7802dc85a30459ff67fea8238fb14bc",
+    "actions_sha256": "54287b249b9d62770f1e92fed3101292c4f7028bd48366646a94a3f527186268",
+    "actions_json_sha256": "e565bba8bd7a81f21d21104f1e1f0e860409cb52c0f17c9fea73dd49370b7aa2",
     "scope_map_entries": 87
   },
   "routes": [
@@ -17800,6 +17800,21 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 60000,
+      "scopes": [
+        "research:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.surveillance_check",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
       "scopes": [
         "research:write"
       ],

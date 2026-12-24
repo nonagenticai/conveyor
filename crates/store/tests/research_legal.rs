@@ -415,6 +415,7 @@ async fn a_regulation_document_captures_without_a_canonical_regulatory_model() {
             source_id: None,
             document_id: Some(document_id),
             created_by: Some(user),
+            authority_level: None,
         },
     )
     .await

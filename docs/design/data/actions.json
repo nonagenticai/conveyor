@@ -1138,6 +1138,7 @@
     "research.source_get",
     "research.source_register",
     "research.source_resolve",
+    "research.surveillance_check",
     "research.verification_run",
     "research.web_capture",
     "retrieval.query",

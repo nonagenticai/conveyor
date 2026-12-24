@@ -174,7 +174,9 @@ BEGIN
         'research_field_provenance',
         -- R20-G of the research capability (0288): a study grouping and its members are
         -- append-only facts.
-        'research_object', 'research_object_member'
+        'research_object', 'research_object_member',
+        -- R20-K of the research capability (0289): a surveillance check is an append-only fact.
+        'research_surveillance_check'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

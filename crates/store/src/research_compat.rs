@@ -562,6 +562,7 @@ fn validate_import_record(
         source_id: None,
         document_id: None,
         created_by: None,
+        authority_level: None,
     })
 }
 

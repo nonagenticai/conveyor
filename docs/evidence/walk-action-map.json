@@ -2421,6 +2421,7 @@
         "research.rights_check",
         "research.rights_get",
         "research.rights_set",
+        "research.surveillance_check",
         "research.verification_run"
       ]
     },
