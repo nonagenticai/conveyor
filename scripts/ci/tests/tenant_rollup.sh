@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # tenant_rollup.sh — #2441 connections / tenant-provisioning acceptance harness.
 #
-# @verify=RUP-TENANT.1 — seven registered rows and typed probe states; live harness NOT-RUN without env
-# @verify=RUP-TENANT.2 — measured consumer calls and the honest gaps (vlm/ocr, video_gen, media.generate_image)
-# @verify=RUP-TENANT.3 — signup intake queued; unbound Telegram sender refused; bound approver decides
-# @verify=RUP-TENANT.4 — approved request provisions tenant, first user and the one-time licence token once
-# @verify=RUP-TENANT.5 — removal, removal-retry and resolve lifecycle with retained evidence
+# RUP-TENANT.1: seven registered rows and typed probe states; live harness NOT-RUN without env
+# RUP-TENANT.2: measured consumer calls and the honest gaps (vlm/ocr, video_gen, media.generate_image)
+# RUP-TENANT.3: signup intake queued; unbound Telegram sender refused; bound approver decides
+# RUP-TENANT.4: approved request provisions tenant, first user and the one-time licence token once
+# RUP-TENANT.5: removal, removal-retry and resolve lifecycle with retained evidence
 #
 # Usage: bash scripts/ci/tests/tenant_rollup.sh [RUP-TENANT.1|RUP-TENANT.2|RUP-TENANT.3|RUP-TENANT.4|RUP-TENANT.5]
 #
