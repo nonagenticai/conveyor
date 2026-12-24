@@ -166,6 +166,13 @@ fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::platform::create))
         .routes(routes!(routes::platform::invite_admin))
         .routes(routes!(routes::platform::retry))
+        // conveyor#3583: the Platform member and invite management routes.
+        .routes(routes!(routes::platform::list_members))
+        .routes(routes!(routes::platform::set_member_role))
+        .routes(routes!(routes::platform::remove_member))
+        .routes(routes!(routes::platform::list_invites))
+        .routes(routes!(routes::platform::create_invite))
+        .routes(routes!(routes::platform::revoke_invite))
         // conveyor#2441 P3: early-access signup intake, Telegram decision and the
         // super-admin queue.
         .routes(routes!(routes::signup::intake))

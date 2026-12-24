@@ -349,7 +349,7 @@ impl Fixture {
         };
         // The speech host's licence gate introspects the tenant's sealed licence token.
         fixture
-            .seal("licence.token", b"audit-family-licence-token")
+            .seal("tts.token", b"audit-family-licence-token")
             .await;
         fixture
     }

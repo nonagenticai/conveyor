@@ -25,7 +25,7 @@ use sqlx::PgConnection;
 
 use conveyor_store as store;
 
-use crate::invoke::{ActionError, HandlerCtx, bearer_from_secret};
+use crate::invoke::{ActionError, HandlerCtx};
 use crate::service_endpoint::service as catalogue;
 use crate::service_endpoint::{gateway, registry};
 
@@ -107,18 +107,21 @@ pub(crate) async fn ask(
         .filter(|value| !value.is_empty())
         .ok_or_else(unconfigured)?
         .to_owned();
-    let api_format = record
-        .api_format
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .map(str::to_owned)
-        .or_else(|| {
-            catalogue::lookup(SERVICE)
-                .and_then(|found| found.default_format())
-                .map(str::to_owned)
-        })
-        .unwrap_or_else(|| "inference_router".to_owned());
+    let found = catalogue::lookup(SERVICE).expect("the compose tier is catalogued");
+    let api_format = crate::service_endpoint::resolve_registered_api_format(
+        found,
+        record.api_format.as_deref(),
+    )?;
+    let secret = catalogue::credential_name(SERVICE);
+    let bearer = match store::secret::open_named_tx(&mut *conn, ctx.tenant, &secret).await {
+        Ok(bytes) => catalogue::bearer_for_destination(SERVICE, &destination_url, bytes)
+            .map_err(|detail| ActionError::new(422, "token_required", detail))?,
+        Err(store::secret::SecretError::NotFound) => None,
+        Err(error) => {
+            tracing::warn!(%error, action = ask.action, "open the llm_medium credential");
+            None
+        }
+    };
     let registration = gateway::ModelRegistration {
         service: SERVICE.to_owned(),
         destination_url,
@@ -131,23 +134,18 @@ pub(crate) async fn ask(
             .unwrap_or_else(|| serde_json::json!({})),
     };
 
-    let secret = catalogue::credential_name(SERVICE);
-    let bearer = match store::secret::open_named_tx(&mut *conn, ctx.tenant, &secret).await {
-        Ok(bytes) => bearer_from_secret(bytes),
-        Err(store::secret::SecretError::NotFound) => None,
-        Err(error) => {
-            tracing::warn!(%error, action = ask.action, "open the llm_medium credential");
-            None
-        }
-    };
-
     let body = request_body(&ask);
     let timeout = Duration::from_millis(u64::from(ask.timeout_ms));
     // The gateway owns the format adapter, the destination policy and the response normalization;
     // the outer timer keeps the action's own deadline.
     let output = match tokio::time::timeout(
         timeout,
-        gateway::complete(&registration, bearer.as_deref(), &body),
+        gateway::complete(
+            &registration,
+            bearer.as_deref(),
+            &body,
+            Some(&gateway::ModelAttribution::for_handler(ctx)),
+        ),
     )
     .await
     {
