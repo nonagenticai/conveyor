@@ -51,20 +51,21 @@ preserved, not rewritten; the reconciled contract is `docs/SPEC.md` D25 and `doc
   - "19 slice plans" snapshot marked historical (`2026-11-07`).
   - Contract-delta register totals labelled **Inventory snapshot 2026-11-09** (inventory, not
     current status or backlog).
-  - Migration-sequence section notes **245 tracked `.sql` files** through `0269_tool_timeout_bound_1500.sql`
-    at this delivery head (`origin/main` `f118b11c87`) (242 at `origin/main` `2389a9f0e0`;
+  - Migration-sequence section notes **246 tracked `.sql` files** through `0270_tool_row_timeout_backfill.sql`
+    at this delivery head (`origin/main` `bcfe2ef69e`) (242 at `origin/main` `2389a9f0e0`;
     `0267_tenant_service_endpoint_contract_drop.sql` and `0268_dev_gate_set.sql` added on the
-    self-development lane, and `0269_tool_timeout_bound_1500.sql` added by the #3503 action-timeout
-    fix; the earlier 236 predated the main merge that added `0239`–`0246`); applied migrations are
-    never deleted or rewritten (CONTRACT §2).
+    self-development lane, `0269_tool_timeout_bound_1500.sql` added by the #3503 action-timeout
+    fix, and `0270_tool_row_timeout_backfill.sql` added by the #3532/#3534 `media.generate_image`
+    timeout backfill; the earlier 236 predated the main merge that added `0239`–`0246`); applied
+    migrations are never deleted or rewritten (CONTRACT §2).
   - Early remaining/progress notes for S12, S14, S17 and S20 superseded with the later build
     records and evidence (`docs/evidence/S17-CORE.md` §P4 and §Final live receipts for S17).
-- Applied migrations preserved: the diff deletes and renames no migration file; all 245 `.sql`
-  files tracked at `origin/main` and all 245 tracked at the delivery head remain present.
+- Applied migrations preserved: the diff deletes and renames no migration file; all 246 `.sql`
+  files tracked at `origin/main` and all 246 tracked at the delivery head remain present.
 
-Result: **CF-18.2 migration preservation: PASS** (0 deleted, 0 renamed; 245/245 base `.sql` files
-present at `origin/main` `f118b11c87`, 245/245 at the delivery head — `0267_tenant_service_endpoint_contract_drop.sql`,
-`0268_dev_gate_set.sql` and `0269_tool_timeout_bound_1500.sql` present). **CF-18.2 slice rows and stale counts: PASS** (26/26 slice rows name
+Result: **CF-18.2 migration preservation: PASS** (0 deleted, 0 renamed; 246/246 base `.sql` files
+present at `origin/main` `bcfe2ef69e`, 246/246 at the delivery head — `0267_tenant_service_endpoint_contract_drop.sql`,
+`0268_dev_gate_set.sql`, `0269_tool_timeout_bound_1500.sql` and `0270_tool_row_timeout_backfill.sql` present). **CF-18.2 slice rows and stale counts: PASS** (26/26 slice rows name
 an issue or a closed-with-evidence state; stale-claim guards clean).
 
 ## P3 — relative links resolve and `git diff --check` clean (CF-18.3, #18 DoD line 91)
@@ -84,6 +85,8 @@ Reconciled docs checked: `docs/evidence/2026-11-10-plan-audit.md`, `docs/plans/0
 | CF-18.3 | `bash scripts/ci/tests/closure_followup_18.sh CF-18.3` | exit 0 |
 
 Re-verified 2026-12-23 at local commit `396563e065` on `origin/main` `f118b11c87`: the migration
-count was reconciled from 244/`0268_dev_gate_set.sql` to 245/`0269_tool_timeout_bound_1500.sql`
-and `bash scripts/ci/tests/closure_followup_18.sh` exits 0 with 245/245 base and head `.sql`
-files preserved.
+count was reconciled from 244/`0268_dev_gate_set.sql` to 245/`0269_tool_timeout_bound_1500.sql`;
+after #3534 merged `0270_tool_row_timeout_backfill.sql` on `origin/main` `bcfe2ef69e`, the count
+was reconciled to 246/`0270_tool_row_timeout_backfill.sql` and `bash
+scripts/ci/tests/closure_followup_18.sh` exits 0 with 246/246 base and head `.sql` files
+preserved.

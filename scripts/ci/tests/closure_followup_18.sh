@@ -500,7 +500,7 @@ def migration_count_claims(document, head_total, base_total):
         (r"(?i)(\d+)\s+tracked\s+`?\.sql`?\s+files", head_total, "tracked .sql files"),
         (r"(?i)(\d+)\s+tracked\s+at\s+the\s+delivery\s+head", head_total, "tracked at delivery head"),
         (r"(?i)(\d+)/(\d+)\s+at\s+the\s+delivery\s+head", head_total, "N/N at delivery head"),
-        (r"(?i)(\d+)/(\d+)\s+base\s+`?\.sql`?\s+files", head_total, "N/N base .sql files"),
+        (r"(?i)(\d+)/(\d+)\s+base\s+`?\.sql`?\s+files", base_total, "N/N base .sql files"),
         (r"(?i)(\d+)\s+`?\.sql`?\s+files\s+tracked\s+at\s+`?origin/main`?", base_total, ".sql files tracked at origin/main"),
     ]
     problems = []
