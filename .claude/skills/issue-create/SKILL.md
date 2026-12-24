@@ -137,7 +137,7 @@ live register, not a plan's status label, decides whether the project is propose
    rollup issues; every unit is a native sub-issue of exactly one rollup, never of #784 directly.
    Resolve the rollup by the unit's class, and require exactly one number:
    ```bash
-   # a register row (docs/plans/asset-authoring.md) -> the register rollup
+   # a register row (generated from scripts/templates/asset-authoring-register.md; never committed) -> the register rollup
    gh issue list --repo <owner/name> --label rollup --label asset-authoring --state open \
      --json number --jq '.[].number'
    # otherwise the tranche rollup; <tranche> is the `## Programme` Tranche value
