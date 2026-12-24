@@ -85,6 +85,7 @@ for token in (
 for token in (
     "runs-on: arc-small",
     "timeout-minutes: 10",
+    "vars.QUEUE_SWEEP_ENABLED == 'true'",
     "github.event_name == 'workflow_run'",
     "github.event.workflow_run.event == 'merge_group'",
     "github.event.workflow_run.name == 'ci'",
