@@ -940,8 +940,40 @@ def proven_projects_problems(rows, keys):
     return problems
 
 
+def receipt_content_problems(receipt, check_id):
+    """Offline content-bound receipt check (no design pack needed): verdict green, the
+    check row passes, and every recorded test_files digest still matches the repository
+    file it names. The snapshot freshness is additionally checked by the gates' own
+    --check when the installed design pack is present (design-pack job and local runs)."""
+    problems = []
+    if receipt.get("verdict") != "green":
+        problems.append(f"receipt verdict {receipt.get('verdict')!r}")
+    row = next((c for c in receipt.get("checks", []) if c.get("id") == check_id), None)
+    if row is None:
+        problems.append(f"receipt carries no {check_id} row")
+        return problems
+    if row.get("result") != "pass":
+        problems.append(f"receipt records {check_id} as {row.get('result')!r}, not 'pass'")
+    test_files = (row.get("content") or {}).get("test_files")
+    if not isinstance(test_files, dict) or not test_files:
+        problems.append(f"{check_id} carries no content test_files digests")
+        return problems
+    for rel, digest in sorted(test_files.items()):
+        path = ROOT / rel
+        if not path.is_file():
+            problems.append(f"{check_id}: test file {rel} is missing")
+            continue
+        actual = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+        if str(digest).lower() != actual:
+            problems.append(
+                f"{check_id}: a test file has changed since the receipt was recorded: {rel}"
+            )
+    return problems
+
+
 def check_recon19():
-    """T14/T15: content-bound receipts pass their --check gates and project:T14/T15 are
+    """T14/T15: content-bound receipts match the repository tests (offline), pass their
+    --check gates when the installed design pack is present, and project:T14/T15 are
     PROVEN; a stale receipt digest/result and a non-PROVEN verdict are refused."""
     gates = (
         ("scripts/check-t14-toolkit-gate.py", "docs/evidence/rework/T14.json",
@@ -949,22 +981,19 @@ def check_recon19():
         ("scripts/check-t15-tool-gate.py", "docs/evidence/rework/T15.json",
          "T15-tool-gate"),
     )
+    have_manifest = (ROOT / "docs/design/data/manifest.json").is_file()
+    assert have_manifest or os.environ.get("RECON_REQUIRE_SNAPSHOT") != "1", (
+        "RECON_REQUIRE_SNAPSHOT=1 but docs/design/data/manifest.json is absent"
+    )
     for script, receipt_rel, check_id in gates:
-        r = gate_check(script)
-        assert r.returncode == 0, (
-            f"{script} --check exit {r.returncode}: {(r.stderr or r.stdout)[-300:]}"
-        )
         receipt = json.loads(text(receipt_rel))
-        assert receipt.get("verdict") == "green", (
-            f"{receipt_rel} verdict {receipt.get('verdict')!r}"
-        )
-        row = next(
-            (c for c in receipt.get("checks", []) if c.get("id") == check_id), None
-        )
-        assert row is not None, f"{receipt_rel} carries no {check_id} row"
-        assert isinstance((row.get("content") or {}).get("test_files"), dict), (
-            f"{receipt_rel} {check_id} carries no content test_files digests"
-        )
+        problems = receipt_content_problems(receipt, check_id)
+        assert problems == [], f"{receipt_rel}: {problems}"
+        if have_manifest:
+            r = gate_check(script)
+            assert r.returncode == 0, (
+                f"{script} --check exit {r.returncode}: {(r.stderr or r.stdout)[-300:]}"
+            )
     r = subprocess.run(
         [sys.executable, "-I", "scripts/ci/tests/test_design_pack_toolkit_fixture.py",
          "DPTFIX-1.1"],
@@ -983,21 +1012,36 @@ def check_recon19():
     assert r.returncode == 0, (
         f"verify-claims --check exit {r.returncode}: {r.stderr[-200:]}"
     )
-    # Negative: a stale content-block test digest is refused by the gate's own --check.
+    # Negative (offline, every checkout): a stale digest or a failed check row is refused
+    # by the same predicate.
     for script, receipt_rel, check_id in gates:
-        r = gate_refusal(script, receipt_rel, check_id, _mutate_stale_test_digest)
-        out = (r.stderr or "") + (r.stdout or "")
-        assert r.returncode != 0, (
-            f"a stale {check_id} content block was accepted by {script} --check"
+        stale = copy.deepcopy(json.loads(text(receipt_rel)))
+        _mutate_stale_test_digest(stale, check_id)
+        assert receipt_content_problems(stale, check_id), (
+            f"a stale {check_id} content block was not refused offline"
         )
-        assert "has changed since the receipt was recorded" in out, (
-            f"{script} --check did not refuse the stale test digest: {out[-200:]}"
+        failed = copy.deepcopy(json.loads(text(receipt_rel)))
+        _mutate_failed_check(failed, check_id)
+        assert receipt_content_problems(failed, check_id), (
+            f"a non-passing {check_id} receipt row was not refused offline"
         )
-        r = gate_refusal(script, receipt_rel, check_id, _mutate_failed_check)
-        out = (r.stderr or "") + (r.stdout or "")
-        assert r.returncode != 0 and "'fail'" in out, (
-            f"{script} --check accepted a non-PROVEN receipt row: {out[-200:]}"
-        )
+    # Negative, installed pack: a stale content-block test digest is refused by the gate's
+    # own --check as well.
+    if have_manifest:
+        for script, receipt_rel, check_id in gates:
+            r = gate_refusal(script, receipt_rel, check_id, _mutate_stale_test_digest)
+            out = (r.stderr or "") + (r.stdout or "")
+            assert r.returncode != 0, (
+                f"a stale {check_id} content block was accepted by {script} --check"
+            )
+            assert "has changed since the receipt was recorded" in out, (
+                f"{script} --check did not refuse the stale test digest: {out[-200:]}"
+            )
+            r = gate_refusal(script, receipt_rel, check_id, _mutate_failed_check)
+            out = (r.stderr or "") + (r.stdout or "")
+            assert r.returncode != 0 and "'fail'" in out, (
+                f"{script} --check accepted a non-PROVEN receipt row: {out[-200:]}"
+            )
     # Negative: a non-PROVEN project verdict is refused by the same predicate.
     mutated = dict(rows)
     mutated["project:T14"] = dict(rows["project:T14"], verdict="UNPROVEN")
