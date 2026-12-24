@@ -9,7 +9,7 @@
     "artifact_kind": "diagram",
     "title": "Conveyor — Logical Data Diagram (Phase C, HLD)",
     "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD 3ac1bab42d.",
-    "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 3ac1bab42d, committed migrations 0251–0280 included, with 0262 never committed",
+    "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 3ac1bab42d, committed migrations 0251–0281 included, with 0262 never committed",
     "stakeholders": [
       "Architecture Board",
       "Programme governance seats",

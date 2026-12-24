@@ -159,7 +159,7 @@ evidence is cited by its committed path, not as a probe run here.
   `programme-architecture.md`, `plateau-plan.md`).
 - **Authored ADM content.** `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md`
   §1–§9 and `ADM-PHASE-ARTEFACTS.json` author the Phase A/C/D/E/F/G/H and Preliminary content;
-  the 53-row ADM gap register records 33 rows closed (2 by migration 0278, 30 by authored content
+  the 53-row ADM gap register records 33 rows closed (2 by migration 0277, 30 by authored content
   2026-12-22, and 1 closed-locally 2026-12-23: `ADM-C-GAP-06` by the organisation-context
   conceptual description in `docs/design/architecture/data-architecture.md` §3.11 — a
   documentation change, no live act) and 20 rows live-pending (`ADM-D-GAP-04`, `ADM-E-GAP-09`,

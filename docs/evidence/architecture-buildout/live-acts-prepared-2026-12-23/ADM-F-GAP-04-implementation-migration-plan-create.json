@@ -96,7 +96,7 @@
           "doc_spec_change": "SPEC §8.2/D79 already amended; framework_targets.rs, seed/output-standard.json concept business_capability, safe_work_items.rs and check-data-architecture.py re-pointed",
           "acceptance_check": "migration apply; check-data-architecture --check; framework_targets test + output-standard concept check; rollback plan backward_compatible=false",
           "status": "sequenced in 03 §6 phase 4; landing id 0276 (see MIG-07); rollback plan docs/evidence/architecture-buildout/du4-drop-business-capability/rollback-plan.json",
-          "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; migrations/0277_phase_d_technology_artifact_types.sql",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; migrations/0276_drop_business_capability.sql",
           "description": "0228 DROP business_capability; catalogue entry removed (295 tables)"
         },
         "position": 4
@@ -300,8 +300,8 @@
           "file": "migrations/0277_phase_d_technology_artifact_types.sql",
           "unit": "#3157 follow-up (session 18)",
           "name": "phase d technology artifact types",
-          "description": "Migration migrations/0277_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (277, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 and then to 0275 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0281_produce_qc_result.sql (275 committed migration files, vector ends 280; next free 0282)",
-          "state": "present in migrations/ and pinned in the migrate.rs vector as (277, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 and then to 0275 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0281_produce_qc_result.sql (275 committed migration files, vector ends 280; next free 0282)",
+          "description": "Migration migrations/0277_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (277, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 and then to 0275 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0281_produce_qc_result.sql (276 committed migration files, vector ends 281; next free 0282)",
+          "state": "present in migrations/ and pinned in the migrate.rs vector as (277, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 and then to 0275 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0281_produce_qc_result.sql (276 committed migration files, vector ends 281; next free 0282)",
           "source": "migrations/0277_phase_d_technology_artifact_types.sql; crates/store/src/migrate.rs; migrations/README.md",
           "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
         },

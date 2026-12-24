@@ -103,7 +103,7 @@ pub struct QcIn {
 /// The caller's requirements on the produced media, mapped to `conveyor_produce::qc::Requirements`.
 ///
 /// Every field is optional: absent means "no requirement on this measure".
-#[derive(Debug, Clone, Default, Serialize, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub struct QcRequirements {
     /// The shortest acceptable duration, in seconds.
@@ -471,7 +471,8 @@ async fn produce_qc(
         });
     }
 
-    let report = if input.jobs.is_empty() {
+    let has_media_requirements = input.requirements != QcRequirements::default();
+    let report = if input.jobs.is_empty() && !has_media_requirements {
         pure::Report {
             verdict: pure::Verdict::Pass,
             findings: Vec::new(),

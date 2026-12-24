@@ -1160,7 +1160,7 @@ async fn direct_produce_qc_invocation_is_persisted_and_read_tenant_scoped() {
          VALUES ($1, $2, 'QC direct project', $3) RETURNING id",
     )
     .bind(seeded.tenant_id)
-    .bind(format!("QCDIR-{}", &suffix[..8]))
+    .bind(format!("QCDIR-{}", &suffix[24..]))
     .bind(programme_id)
     .fetch_one(&pg.super_pool)
     .await

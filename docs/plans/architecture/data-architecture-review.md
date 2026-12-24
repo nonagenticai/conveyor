@@ -302,7 +302,7 @@ U1 lands first; U2 consumes the catalogue fields U1 adds; U3 and U4 are related 
 
 In this unit (U0):
 
-- `docs/plans/architecture/current-state.md` §4: the measured footprint was corrected at the baseline (re-measured at HEAD `6b56c67aa7`: 269 migration files, 368 tables, 13 contexts, 28 core, 13 global allowlist, 355 force RLS; merged lane tree 2026-12-24: 275 migration files, 370 tables, 4611 columns, 13 contexts, 28 core, 13 global allowlist, 357 force RLS) and the full-scope inventory (§2.2–§2.6) is added with the review linked.
+- `docs/plans/architecture/current-state.md` §4: the measured footprint was corrected at the baseline (re-measured at HEAD `6b56c67aa7`: 269 migration files, 368 tables, 13 contexts, 28 core, 13 global allowlist, 355 force RLS; merged lane tree 2026-12-24: 276 migration files, 370 tables, 4611 columns, 13 contexts, 28 core, 13 global allowlist, 357 force RLS) and the full-scope inventory (§2.2–§2.6) is added with the review linked.
 - `docs/plans/architecture/future-state.md` §4: the target data domain adds the governance, lineage, master-data and metadata layers and links this review and the roadmap.
 - `docs/plans/architecture/programme-architecture.md` §6: the data layer states the full-scope ownership, the seven data principles and the data-management capabilities.
 - `docs/design/architecture/data-architecture.md` §8, §11, §12: links to this review and the roadmap; §8 names the bounded ledger joins and the roadmap; §11 names strata, MinIO and the served record; the tenancy paragraph names all thirteen global tables.

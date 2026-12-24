@@ -20,7 +20,7 @@
 #                 passes with the composite FK in the catalogue. The negative fixture (old
 #                 single-column FK) is refused.
 # @verify=WFK.2 crates/store/src/migrate.rs records (275, "waiver review calendar tenant fk"),
-#                 `python3 scripts/check-migration-ledger.py --check` exits 0 over the 275
+#                 `python3 scripts/check-migration-ledger.py --check` exits 0 over the 276
 #                 committed migrations and 0281 is the highest recorded migration.
 set -euo pipefail
 
