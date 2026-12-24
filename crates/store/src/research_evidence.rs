@@ -692,3 +692,310 @@ pub async fn evidence_find_matching_tx(
         .fetch_optional(&mut *conn)
         .await?)
 }
+
+// ── R20-M — field-level provenance and typed absence/completeness claims ──────────────────
+
+/// The closed presence vocabulary of a field-provenance row (`R20-M`).
+pub const FIELD_PRESENCE: [&str; 2] = ["present", "absent"];
+
+/// The closed typed-absence vocabulary of a field-provenance row (`R20-M`).
+pub const ABSENCE_REASONS: [&str; 5] = [
+    "not_reported",
+    "not_applicable",
+    "withheld",
+    "unavailable",
+    "not_searched",
+];
+
+/// The closed completeness-claim vocabulary of a field-provenance row (`R20-M`).
+pub const COMPLETENESS_CLAIMS: [&str; 3] = ["complete", "partial", "unknown"];
+
+/// The closed target-kind vocabulary of a field-provenance row (`R20-M`).
+pub const PROVENANCE_TARGET_KINDS: [&str; 3] = ["observation", "claim", "evidence"];
+
+/// One `research_field_provenance` row: where one field of a research record came from.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchFieldProvenanceRow {
+    /// Row id.
+    pub id: Uuid,
+    /// Owning tenant.
+    pub tenant_id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the provenance was recorded under.
+    pub protocol_version_id: Uuid,
+    /// `observation | claim | evidence`.
+    pub target_kind: String,
+    /// The target row id.
+    pub target_id: Uuid,
+    /// The JSON pointer of the field (RFC 6901; empty for the whole record).
+    pub field_path: String,
+    /// `present | absent`.
+    pub presence: String,
+    /// The typed absence reason (`not_reported | not_applicable | withheld | unavailable |
+    /// not_searched`), present iff `presence = 'absent'`.
+    pub absence_reason: Option<String>,
+    /// `complete | partial | unknown`.
+    pub completeness: String,
+    /// The evidence row supporting the field or its absence, when named.
+    pub evidence_id: Option<Uuid>,
+    /// The locator inside the evidence (a JSON object).
+    pub locator: Value,
+    /// Free note.
+    pub note: String,
+    /// Who recorded it.
+    pub created_by: Option<Uuid>,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// When it was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One field-provenance row to record (`R20-M`).
+#[derive(Clone, Debug)]
+pub struct NewFieldProvenance {
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the provenance is recorded under.
+    pub protocol_version_id: Uuid,
+    /// `observation | claim | evidence`.
+    pub target_kind: String,
+    /// The target row id.
+    pub target_id: Uuid,
+    /// The JSON pointer of the field (RFC 6901; empty for the whole record).
+    pub field_path: String,
+    /// `present | absent`.
+    pub presence: String,
+    /// The typed absence reason, required iff `presence = 'absent'`.
+    pub absence_reason: Option<String>,
+    /// `complete | partial | unknown`.
+    pub completeness: String,
+    /// The evidence row supporting the field or its absence, when named.
+    pub evidence_id: Option<Uuid>,
+    /// The locator inside the evidence (a JSON object, default `{}`).
+    pub locator: Value,
+    /// Free note.
+    pub note: String,
+    /// The recording actor.
+    pub created_by: Option<Uuid>,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+}
+
+const FIELD_PROVENANCE_COLUMNS: &str = "id, tenant_id, project_id, protocol_version_id, \
+                                         target_kind, target_id, field_path, presence, \
+                                         absence_reason, completeness, evidence_id, locator, \
+                                         note, created_by, created_by_kind, created_at";
+
+/// Validate an RFC 6901 JSON pointer (empty, or `/`-prefixed with only `~0`/`~1` escapes).
+fn valid_json_pointer(path: &str) -> bool {
+    if path.is_empty() {
+        return true;
+    }
+    if !path.starts_with('/') {
+        return false;
+    }
+    let bytes = path.as_bytes();
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'~' {
+            if index + 1 >= bytes.len() || !matches!(bytes[index + 1], b'0' | b'1') {
+                return false;
+            }
+            index += 2;
+        } else {
+            index += 1;
+        }
+    }
+    true
+}
+
+/// Validate the provenance input before any write (`R20-M`).
+fn validate_field_provenance(input: &NewFieldProvenance) -> Result<(), &'static str> {
+    if !PROVENANCE_TARGET_KINDS.contains(&input.target_kind.as_str()) {
+        return Err("target_kind is observation, claim or evidence");
+    }
+    if !valid_json_pointer(&input.field_path) {
+        return Err("field_path is an RFC 6901 JSON pointer (empty, or starting with /)");
+    }
+    if !FIELD_PRESENCE.contains(&input.presence.as_str()) {
+        return Err("presence is present or absent");
+    }
+    match (input.presence.as_str(), input.absence_reason.as_deref()) {
+        ("absent", Some(reason)) if ABSENCE_REASONS.contains(&reason) => {}
+        ("absent", Some(_)) => {
+            return Err(
+                "absence_reason is not_reported, not_applicable, withheld, unavailable or not_searched",
+            );
+        }
+        ("absent", None) => {
+            return Err("an absent field carries its typed absence_reason");
+        }
+        ("present", Some(_)) => {
+            return Err("a present field carries no absence_reason");
+        }
+        _ => {}
+    }
+    if !COMPLETENESS_CLAIMS.contains(&input.completeness.as_str()) {
+        return Err("completeness is complete, partial or unknown");
+    }
+    if !input.locator.is_object() {
+        return Err("locator must be a JSON object");
+    }
+    if !["user", "agent", "service"].contains(&input.created_by_kind.as_str()) {
+        return Err("created_by_kind is user, agent or service");
+    }
+    Ok(())
+}
+
+/// Record one field-provenance row: the JSON pointer, its presence or typed absence, the
+/// completeness claim and the supporting evidence/locator (`R20-M`).
+pub async fn field_provenance_set_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewFieldProvenance,
+) -> Result<ResearchFieldProvenanceRow, ResearchEvidenceStoreError> {
+    validate_field_provenance(input).map_err(ResearchEvidenceStoreError::Invalid)?;
+    let version_exists: Option<i32> = sqlx::query_scalar(
+        "SELECT 1 FROM research_protocol_version v
+           JOIN research_protocol p ON p.tenant_id = v.tenant_id AND p.id = v.protocol_id
+          WHERE v.tenant_id = $1 AND v.id = $2 AND p.project_id = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(input.protocol_version_id)
+    .bind(input.project_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if version_exists.is_none() {
+        return Err(ResearchEvidenceStoreError::NotFound(
+            "research protocol version",
+        ));
+    }
+    let target_exists: Option<i32> = match input.target_kind.as_str() {
+        "observation" => {
+            sqlx::query_scalar(
+                "SELECT 1 FROM research_observation WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(input.target_id)
+            .fetch_optional(&mut *conn)
+            .await?
+        }
+        "claim" => {
+            sqlx::query_scalar("SELECT 1 FROM research_claim WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(input.target_id)
+                .fetch_optional(&mut *conn)
+                .await?
+        }
+        _ => {
+            sqlx::query_scalar("SELECT 1 FROM research_evidence WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(input.target_id)
+                .fetch_optional(&mut *conn)
+                .await?
+        }
+    };
+    if target_exists.is_none() {
+        return Err(ResearchEvidenceStoreError::NotFound(
+            match input.target_kind.as_str() {
+                "observation" => "research observation",
+                "claim" => "research claim",
+                _ => "research evidence",
+            },
+        ));
+    }
+    if let Some(evidence_id) = input.evidence_id {
+        let evidence_exists: Option<i32> =
+            sqlx::query_scalar("SELECT 1 FROM research_evidence WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(evidence_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        if evidence_exists.is_none() {
+            return Err(ResearchEvidenceStoreError::NotFound("research evidence"));
+        }
+    }
+    let sql = format!(
+        "INSERT INTO research_field_provenance
+             (tenant_id, project_id, protocol_version_id, target_kind, target_id, field_path,
+              presence, absence_reason, completeness, evidence_id, locator, note, created_by,
+              created_by_kind)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         RETURNING {FIELD_PROVENANCE_COLUMNS}"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(input.project_id)
+        .bind(input.protocol_version_id)
+        .bind(&input.target_kind)
+        .bind(input.target_id)
+        .bind(&input.field_path)
+        .bind(&input.presence)
+        .bind(input.absence_reason.as_deref())
+        .bind(&input.completeness)
+        .bind(input.evidence_id)
+        .bind(&input.locator)
+        .bind(input.note.trim())
+        .bind(input.created_by)
+        .bind(&input.created_by_kind)
+        .fetch_one(&mut *conn)
+        .await?)
+}
+
+/// Read one field-provenance row of this tenant.
+pub async fn field_provenance_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    provenance_id: Uuid,
+) -> Result<Option<ResearchFieldProvenanceRow>, ResearchEvidenceStoreError> {
+    let sql = format!(
+        "SELECT {FIELD_PROVENANCE_COLUMNS} FROM research_field_provenance
+          WHERE tenant_id = $1 AND id = $2"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(provenance_id)
+        .fetch_optional(&mut *conn)
+        .await?)
+}
+
+/// List the field-provenance rows of one target, newest first, optionally narrowed to one
+/// JSON pointer (`R20-M`).
+pub async fn field_provenance_list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    target_kind: &str,
+    target_id: Uuid,
+    field_path: Option<&str>,
+    limit: i64,
+) -> Result<Vec<ResearchFieldProvenanceRow>, ResearchEvidenceStoreError> {
+    if !PROVENANCE_TARGET_KINDS.contains(&target_kind) {
+        return Err(ResearchEvidenceStoreError::Invalid(
+            "target_kind is observation, claim or evidence",
+        ));
+    }
+    if let Some(path) = field_path
+        && !valid_json_pointer(path)
+    {
+        return Err(ResearchEvidenceStoreError::Invalid(
+            "field_path is an RFC 6901 JSON pointer (empty, or starting with /)",
+        ));
+    }
+    let limit = limit.clamp(1, 200);
+    let sql = format!(
+        "SELECT {FIELD_PROVENANCE_COLUMNS} FROM research_field_provenance
+          WHERE tenant_id = $1 AND target_kind = $2 AND target_id = $3
+            AND ($4::text IS NULL OR field_path = $4)
+          ORDER BY created_at DESC, id DESC
+          LIMIT $5"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(target_kind)
+        .bind(target_id)
+        .bind(field_path)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?)
+}

@@ -6327,6 +6327,16 @@
           "action": "research.mapping_diff",
           "label": "Compare terminology releases",
           "input": {}
+        },
+        {
+          "action": "research.provenance_get",
+          "label": "Field provenance",
+          "input": {}
+        },
+        {
+          "action": "research.provenance_set",
+          "label": "Record field provenance",
+          "input": {}
         }
       ]
     },

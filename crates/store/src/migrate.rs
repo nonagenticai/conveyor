@@ -1142,6 +1142,9 @@ mod tests {
                 // R20-O (conveyor#3423): the rich ProposalBundle fields on the extraction
                 // proposal and appraisal draft rows (0285_research_proposal_bundle.sql).
                 (285, "research proposal bundle".to_owned()),
+                // R20-M (conveyor#3423): the append-only field-provenance row with typed
+                // absence and completeness claims (0286_research_field_provenance.sql).
+                (286, "research field provenance".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -17336,3 +17336,266 @@ async fn research_hash_profile_verify(
         verified: verification.verified,
     })
 }
+
+// ── R20-M — field-level provenance and typed absence/completeness claims ──────────────────
+
+/// `research.provenance_set` input — record where one field of an observation, claim or
+/// evidence row came from (`R20-M`, S13).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProvenanceSetIn {
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the provenance is recorded under.
+    pub protocol_version_id: Uuid,
+    /// `observation | claim | evidence`.
+    pub target_kind: String,
+    /// The target row id.
+    pub target_id: Uuid,
+    /// The JSON pointer of the field (RFC 6901; empty for the whole record).
+    #[serde(default)]
+    pub field_path: Option<String>,
+    /// `present | absent`.
+    pub presence: String,
+    /// The typed absence reason, required iff `presence = absent`.
+    #[serde(default)]
+    pub absence_reason: Option<String>,
+    /// `complete | partial | unknown` (default `unknown`).
+    #[serde(default)]
+    pub completeness: Option<String>,
+    /// The evidence row supporting the field or its absence, when named.
+    #[serde(default)]
+    pub evidence_id: Option<Uuid>,
+    /// The locator inside the evidence (a JSON object, default `{}`).
+    #[serde(default)]
+    pub locator: Option<Value>,
+    /// Free note.
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// One field-provenance row as the actions return it (`R20-M`).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct FieldProvenanceOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the provenance was recorded under.
+    pub protocol_version_id: Uuid,
+    /// `observation | claim | evidence`.
+    pub target_kind: String,
+    /// The target row id.
+    pub target_id: Uuid,
+    /// The JSON pointer of the field.
+    pub field_path: String,
+    /// `present | absent`.
+    pub presence: String,
+    /// The typed absence reason, when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub absence_reason: Option<String>,
+    /// `complete | partial | unknown`.
+    pub completeness: String,
+    /// The supporting evidence row, when named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence_id: Option<Uuid>,
+    /// The locator inside the evidence.
+    pub locator: Value,
+    /// Free note.
+    pub note: String,
+    /// Who recorded it.
+    pub created_by: Option<Uuid>,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// When it was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+fn field_provenance_view(
+    row: &store::research_evidence::ResearchFieldProvenanceRow,
+) -> FieldProvenanceOut {
+    FieldProvenanceOut {
+        id: row.id,
+        project_id: row.project_id,
+        protocol_version_id: row.protocol_version_id,
+        target_kind: row.target_kind.clone(),
+        target_id: row.target_id,
+        field_path: row.field_path.clone(),
+        presence: row.presence.clone(),
+        absence_reason: row.absence_reason.clone(),
+        completeness: row.completeness.clone(),
+        evidence_id: row.evidence_id,
+        locator: row.locator.clone(),
+        note: row.note.clone(),
+        created_by: row.created_by,
+        created_by_kind: row.created_by_kind.clone(),
+        created_at: row.created_at,
+    }
+}
+
+/// Record one field-provenance row: the JSON pointer, its presence or typed absence, the
+/// completeness claim and the supporting evidence/locator (`R20-M`, `@verify=R20.13`).
+#[crate::action(
+    name = "research.provenance_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_provenance_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProvenanceSetIn,
+) -> Result<HandlerOutput<FieldProvenanceOut>, ActionError> {
+    let action = "research.provenance_set";
+    let completeness = input
+        .completeness
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or("unknown")
+        .to_owned();
+    if !store::research_evidence::COMPLETENESS_CLAIMS.contains(&completeness.as_str()) {
+        return Err(invalid(
+            "completeness",
+            "invalid_value",
+            format!(
+                "completeness is one of {}",
+                store::research_evidence::COMPLETENESS_CLAIMS.join(", ")
+            ),
+        ));
+    }
+    let locator = input.locator.unwrap_or_else(|| json!({}));
+    if !locator.is_object() {
+        return Err(invalid(
+            "locator",
+            "invalid_value",
+            "locator must be a JSON object",
+        ));
+    }
+    let row = store::research_evidence::field_provenance_set_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_evidence::NewFieldProvenance {
+            project_id: input.project_id,
+            protocol_version_id: input.protocol_version_id,
+            target_kind: input.target_kind.trim().to_owned(),
+            target_id: input.target_id,
+            field_path: input.field_path.unwrap_or_default().trim().to_owned(),
+            presence: input.presence.trim().to_owned(),
+            absence_reason: input
+                .absence_reason
+                .as_deref()
+                .map(str::trim)
+                .filter(|reason| !reason.is_empty())
+                .map(str::to_owned),
+            completeness,
+            evidence_id: input.evidence_id,
+            locator,
+            note: input.note.unwrap_or_default(),
+            created_by: recorded_actor(ctx.actor_id),
+            created_by_kind: proposed_kind(&ctx.actor_kind),
+        },
+    )
+    .await
+    .map_err(|error| evidence_error(error, action))?;
+    Ok(HandlerOutput::created(field_provenance_view(&row)))
+}
+
+/// `research.provenance_get` input — read one provenance row by id or the rows of one target.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProvenanceGetIn {
+    /// One provenance row id, when reading a single row.
+    #[serde(default)]
+    pub provenance_id: Option<Uuid>,
+    /// `observation | claim | evidence` (required unless `provenance_id` is given).
+    #[serde(default)]
+    pub target_kind: Option<String>,
+    /// The target row id (required unless `provenance_id` is given).
+    #[serde(default)]
+    pub target_id: Option<Uuid>,
+    /// Narrow the target's rows to one JSON pointer.
+    #[serde(default)]
+    pub field_path: Option<String>,
+    /// Maximum rows (1–200, default 50).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.provenance_get` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProvenanceGetOut {
+    /// The matching field-provenance rows, newest first.
+    pub rows: Vec<FieldProvenanceOut>,
+}
+
+/// Read field-provenance rows: one row by id, or the rows of one target (`R20-M`,
+/// `@verify=R20.13`).
+#[crate::action(
+    name = "research.provenance_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_provenance_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProvenanceGetIn,
+) -> Result<ProvenanceGetOut, ActionError> {
+    let action = "research.provenance_get";
+    if let Some(provenance_id) = input.provenance_id {
+        if input.target_kind.is_some() || input.target_id.is_some() {
+            return Err(invalid(
+                "provenance_id",
+                "invalid_value",
+                "supply provenance_id or a target (target_kind and target_id), not both",
+            ));
+        }
+        let row =
+            store::research_evidence::field_provenance_get_tx(&mut *tx, ctx.tenant, provenance_id)
+                .await
+                .map_err(|error| evidence_error(error, action))?
+                .ok_or_else(|| ActionError::resource_not_found("such field provenance row"))?;
+        return Ok(ProvenanceGetOut {
+            rows: vec![field_provenance_view(&row)],
+        });
+    }
+    let (Some(target_kind), Some(target_id)) = (input.target_kind, input.target_id) else {
+        return Err(invalid(
+            "target_id",
+            "required",
+            "supply provenance_id or both target_kind and target_id",
+        ));
+    };
+    let limit = input.limit.unwrap_or(50);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    let rows = store::research_evidence::field_provenance_list_tx(
+        &mut *tx,
+        ctx.tenant,
+        target_kind.trim(),
+        target_id,
+        input.field_path.as_deref().map(str::trim),
+        limit,
+    )
+    .await
+    .map_err(|error| evidence_error(error, action))?;
+    Ok(ProvenanceGetOut {
+        rows: rows.iter().map(field_provenance_view).collect(),
+    })
+}

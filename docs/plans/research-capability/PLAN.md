@@ -1172,7 +1172,7 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 
 ## R20 — Source-delta register implementation (session 9: all S1–S15 + conformance leftovers)
 
-**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Implemented session 11: R20-I (`@verify=R20.9`, migration 0284), R20-O (`@verify=R20.15`, migration 0285). Queued: R20-G, H, J, K, M, N. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
+**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Implemented session 11: R20-I (`@verify=R20.9`, migration 0284), R20-O (`@verify=R20.15`, migration 0285), R20-M (`@verify=R20.13`, migration 0286). Queued: R20-G, H, J, K, N. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
 
 **User story:** As a research sponsor, quality reviewer and legal/health-economics researcher, I
 want the ideas recorded in the session-8 source-delta register implemented as first-class
@@ -1457,9 +1457,21 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-M — field-level provenance and typed absence (S13, `@verify=R20.13`)
 
-- `research_evidence.rs`/`research_observation.rs`: JSON-pointer field provenance rows
-  (`research_field_provenance`) and typed absence/completeness claims; actions
-  `research.provenance_set`, `research.provenance_get`; migration + tests.
+**Implemented (session 11, migration `0286_research_field_provenance.sql`).**
+
+- Append-only table `research_field_provenance` (tenant RLS, runtime grants revoked UPDATE/
+  DELETE, immutability trigger): an RFC 6901 JSON pointer (`field_path`), `presence`
+  (`present | absent`), a typed `absence_reason` (`not_reported | not_applicable | withheld |
+  unavailable | not_searched`, required iff absent, refused on a present field),
+  `completeness` (`complete | partial | unknown`), the supporting `evidence_id` and `locator`,
+  target `(target_kind, target_id)` over observation, claim or evidence.
+- `crates/store/src/research_evidence.rs`: `field_provenance_set_tx` / `_get_tx` / `_list_tx`
+  with JSON-pointer, absence and completeness validation.
+- Actions `research.provenance_set` (write) and `research.provenance_get` (read by id or by
+  target); walk catalog `/research/evidence` names both; census re-frozen (1,386 actions).
+- Tests: `crates/store/tests/research_evidence.rs`
+  (`field_provenance_records_typed_absence_and_refuses_malformed_input`) and
+  `crates/actions/tests/research_r20.rs` (`provenance_actions_record_and_read_typed_absence`).
 
 ### R20-N — bitemporal assertions (S14, `@verify=R20.14`)
 

@@ -568,3 +568,104 @@ async fn an_indirect_observation_analysis_input_checks_the_evidence_rights() {
     );
     assert_eq!(body["type"], json!("rights_denied"), "{body}");
 }
+
+/// R20.13 — `research.provenance_set` records a JSON-pointer field provenance with a typed
+/// absence and a completeness claim, `research.provenance_get` reads it back by target, and
+/// malformed input is refused with 422 before any write.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn provenance_actions_record_and_read_typed_absence() {
+    let fixture = Fixture::new("research-r20-provenance").await;
+    let project = fixture.seed_project("provenance").await;
+    let version = fixture.seed_protocol_version(project, "provenance").await;
+    let document_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, content_hash)
+         VALUES ($1, 'Guideline', $2) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind("ef".repeat(32))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed document");
+    let evidence_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_evidence
+             (tenant_id, document_id, locator, selector, quote, content_hash)
+         VALUES ($1, $2, 'p. 4', '{}'::jsonb, 'quote', $3) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(document_id)
+    .bind("ab".repeat(32))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed evidence");
+
+    let (status, body) = fixture
+        .invoke(
+            "research.provenance_set",
+            json!({
+                "project_id": project,
+                "protocol_version_id": version,
+                "target_kind": "evidence",
+                "target_id": evidence_id,
+                "field_path": "/population/size",
+                "presence": "absent",
+                "absence_reason": "not_reported",
+                "completeness": "partial",
+                "evidence_id": evidence_id,
+                "locator": {"page": 4},
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "provenance_set: {body}");
+    let out = output(&body);
+    assert_eq!(out["field_path"], json!("/population/size"));
+    assert_eq!(out["presence"], json!("absent"));
+    assert_eq!(out["absence_reason"], json!("not_reported"));
+    assert_eq!(out["completeness"], json!("partial"));
+    let provenance_id = out["id"].as_str().expect("provenance id").to_owned();
+
+    let (status, got) = fixture
+        .invoke(
+            "research.provenance_get",
+            json!({"provenance_id": provenance_id}),
+        )
+        .await;
+    assert_eq!(status, 200, "provenance_get by id: {got}");
+    assert_eq!(output(&got)["rows"][0]["id"], json!(provenance_id));
+
+    let (status, listed) = fixture
+        .invoke(
+            "research.provenance_get",
+            json!({"target_kind": "evidence", "target_id": evidence_id}),
+        )
+        .await;
+    assert_eq!(status, 200, "provenance_get by target: {listed}");
+    assert_eq!(output(&listed)["rows"].as_array().map(Vec::len), Some(1));
+
+    for (label, input) in [
+        ("absence without a reason", json!({"presence": "absent"})),
+        (
+            "pointer without a leading slash",
+            json!({"presence": "present", "field_path": "population"}),
+        ),
+        (
+            "unknown completeness",
+            json!({"presence": "present", "completeness": "full"}),
+        ),
+        (
+            "non-object locator",
+            json!({"presence": "present", "locator": [1, 2]}),
+        ),
+    ] {
+        let mut full = json!({
+            "project_id": project,
+            "protocol_version_id": version,
+            "target_kind": "evidence",
+            "target_id": evidence_id,
+        });
+        for (k, v) in input.as_object().expect("object") {
+            full[k] = v.clone();
+        }
+        let (status, refused) = fixture.invoke("research.provenance_set", full).await;
+        assert_eq!(status, 422, "{label} is refused: {refused}");
+    }
+}

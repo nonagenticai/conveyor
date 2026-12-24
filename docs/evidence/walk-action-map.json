@@ -2412,6 +2412,8 @@
         "research.observation_propose",
         "research.observation_reject",
         "research.observation_supersede",
+        "research.provenance_get",
+        "research.provenance_set",
         "research.rights_check",
         "research.rights_get",
         "research.rights_set",

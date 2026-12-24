@@ -1203,6 +1203,18 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "research.provenance_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "research.provenance_set": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "research.quarantine_list": {
       "class": "unclassified",
       "reason": "no probe recorded",

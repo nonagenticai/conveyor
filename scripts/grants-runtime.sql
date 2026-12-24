@@ -168,7 +168,10 @@ BEGIN
         'research_extraction_acceptance', 'research_appraisal_judgement',
         -- R20-Q of the research capability (0283): a verification pass over a hash-pinned
         -- evidence set is an append-only fact.
-        'research_verification_run'
+        'research_verification_run',
+        -- R20-M of the research capability (0286): a field-provenance row is an append-only
+        -- fact; a corrected provenance is a new row.
+        'research_field_provenance'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

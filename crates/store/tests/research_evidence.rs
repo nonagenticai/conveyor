@@ -30,8 +30,9 @@ use conveyor_store::research_claim::{
     claim_supersede_check_tx, interpretation_authority_tx,
 };
 use conveyor_store::research_evidence::{
-    NewResearchEvidence, ResearchEvidenceStoreError, evidence_capture_tx, evidence_get_tx,
-    evidence_locator_resolve_tx, evidence_resolution_tx, quoted_text_digest, validate_selector,
+    NewFieldProvenance, NewResearchEvidence, ResearchEvidenceStoreError, evidence_capture_tx,
+    evidence_get_tx, evidence_locator_resolve_tx, evidence_resolution_tx, field_provenance_get_tx,
+    field_provenance_list_tx, field_provenance_set_tx, quoted_text_digest, validate_selector,
 };
 use conveyor_store::research_observation::{
     NewResearchObservation, ResearchObservationStoreError, apply_observation_accept_tx,
@@ -1298,4 +1299,153 @@ async fn locator_selector_union_validates_and_round_trips_with_quoted_text_diges
         "a legacy free-form selector stays accepted"
     );
     let _ = tx.rollback().await;
+}
+
+/// R20.13 — a field-provenance row pins a JSON pointer with presence or typed absence, a
+/// completeness claim and its evidence; the store refuses a malformed pointer, an untyped
+/// absence, a reason on a present field and an unknown completeness claim.
+#[tokio::test]
+async fn field_provenance_records_typed_absence_and_refuses_malformed_input() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-field-provenance").await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+    let document_id =
+        seed_document(&db, seeded.tenant, "Trial report", Some(&"ac".repeat(32))).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let protocol = protocol_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProtocol {
+            key: "field-provenance".to_owned(),
+            title: "Field provenance".to_owned(),
+            description: String::new(),
+            project_id: Some(seeded.project),
+            meta: json!({}),
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("create the protocol");
+    let version = protocol_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProtocolVersion {
+            protocol_id: protocol.id,
+            definition: json!({"question": {"text": "which fields are absent"}}),
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("create the protocol version");
+    let evidence = capture_document_evidence(&mut tx, tenant, document_id, user).await;
+
+    let input =
+        |field_path: &str, presence: &str, absence_reason: Option<&str>, completeness: &str| {
+            NewFieldProvenance {
+                project_id: seeded.project,
+                protocol_version_id: version.id,
+                target_kind: "evidence".to_owned(),
+                target_id: evidence.id,
+                field_path: field_path.to_owned(),
+                presence: presence.to_owned(),
+                absence_reason: absence_reason.map(str::to_owned),
+                completeness: completeness.to_owned(),
+                evidence_id: Some(evidence.id),
+                locator: json!({"page": 12}),
+                note: String::new(),
+                created_by: Some(user),
+                created_by_kind: "user".to_owned(),
+            }
+        };
+
+    let absent = field_provenance_set_tx(
+        &mut tx,
+        tenant,
+        &input(
+            "/population/size",
+            "absent",
+            Some("not_reported"),
+            "partial",
+        ),
+    )
+    .await
+    .expect("record the typed absence");
+    assert_eq!(absent.field_path, "/population/size");
+    assert_eq!(absent.presence, "absent");
+    assert_eq!(absent.absence_reason.as_deref(), Some("not_reported"));
+    assert_eq!(absent.completeness, "partial");
+    assert_eq!(absent.evidence_id, Some(evidence.id));
+
+    let present = field_provenance_set_tx(
+        &mut tx,
+        tenant,
+        &input("/population/description", "present", None, "complete"),
+    )
+    .await
+    .expect("record the present field");
+    assert_eq!(present.absence_reason, None);
+
+    let read = field_provenance_get_tx(&mut tx, tenant, absent.id)
+        .await
+        .expect("read the provenance row")
+        .expect("the row exists");
+    assert_eq!(read.id, absent.id);
+
+    let all = field_provenance_list_tx(&mut tx, tenant, "evidence", evidence.id, None, 50)
+        .await
+        .expect("list the target's provenance");
+    assert_eq!(all.len(), 2);
+    let one = field_provenance_list_tx(
+        &mut tx,
+        tenant,
+        "evidence",
+        evidence.id,
+        Some("/population/size"),
+        50,
+    )
+    .await
+    .expect("filter by pointer");
+    assert_eq!(one.len(), 1);
+    assert_eq!(one[0].id, absent.id);
+
+    for (label, bad) in [
+        (
+            "pointer without a leading slash",
+            input("population/size", "present", None, "complete"),
+        ),
+        (
+            "bad pointer escape",
+            input("/population~2size", "present", None, "complete"),
+        ),
+        (
+            "absent without a reason",
+            input("/population/size", "absent", None, "partial"),
+        ),
+        (
+            "unknown absence reason",
+            input("/population/size", "absent", Some("gone"), "partial"),
+        ),
+        (
+            "reason on a present field",
+            input(
+                "/population/size",
+                "present",
+                Some("not_reported"),
+                "complete",
+            ),
+        ),
+        (
+            "unknown completeness claim",
+            input("/population/size", "present", None, "full"),
+        ),
+    ] {
+        let refused = field_provenance_set_tx(&mut tx, tenant, &bad).await;
+        assert!(
+            matches!(refused, Err(ResearchEvidenceStoreError::Invalid(_))),
+            "{label} is refused: {refused:?}"
+        );
+    }
+    tx.rollback().await.expect("rollback");
 }

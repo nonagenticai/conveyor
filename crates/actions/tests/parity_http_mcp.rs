@@ -5459,6 +5459,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("research.protocol_list", json!({}), None),
         plain("research.protocol_lock", json!({}), None),
         plain("research.protocol_version", json!({}), None),
+        plain("research.provenance_get", json!({}), None),
+        plain("research.provenance_set", json!({}), None),
         plain("research.quarantine_list", json!({}), None),
         plain("research.reliability_compute", json!({}), None),
         plain("research.repo_capture", json!({}), None),

@@ -10825,6 +10825,36 @@
       "definition": "The validation issues the proposer recorded in an extraction proposal or appraisal draft (a JSON array, R20-O).",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "presence",
+      "definition": "Whether a provenanced field is present or absent.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "absence_reason",
+      "definition": "The typed absence reason of a provenanced field (not_reported, not_applicable, withheld, unavailable or not_searched).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "completeness",
+      "definition": "The completeness claim of a provenanced field: complete, partial or unknown.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_field_provenance",
+      "definition": "The research_field_provenance table stores one append-only field-level provenance row: the JSON pointer of a field of an observation, claim or evidence record, its presence or typed absence and completeness claim, and the supporting evidence and locator (R20-M, #3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "target_kind",
+      "definition": "The kind of record a field-provenance row or similar polymorphic row targets.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     }
   ],
   "external_stores": [
@@ -62357,6 +62387,269 @@
           ],
           "definition": "The validation issues the proposer recorded (a JSON array, R20-O).",
           "glossary_term": "validation_issues",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_field_provenance",
+      "context": "knowledge",
+      "created_in": "0286_research_field_provenance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The research_field_provenance table stores append-only field-level provenance rows: one JSON pointer into an observation, claim or evidence record, whether the field is present or absent with its typed absence reason, the completeness claim, and the supporting evidence and locator (R20-M, #3423).",
+      "glossary_term": "research_field_provenance",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_evidence",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the field provenance row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references project(tenant_id, id)",
+            "references research_evidence(tenant_id, id)",
+            "references research_protocol_version(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references project(tenant_id, id)"
+          ],
+          "definition": "The project the provenance belongs to.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)"
+          ],
+          "definition": "The protocol version the provenance was recorded under.",
+          "glossary_term": "protocol_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "target_kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (target_kind IN ('observation', 'claim', 'evidence'))"
+          ],
+          "definition": "The kind of record the provenanced field belongs to: observation, claim or evidence.",
+          "glossary_term": "target_kind",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "target_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "Identifier of the record the provenanced field belongs to.",
+          "glossary_term": "target_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "field_path",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [
+            "check: (field_path = '' OR field_path ~ '^/')"
+          ],
+          "definition": "The RFC 6901 JSON pointer naming the provenanced field (empty for the whole record).",
+          "glossary_term": "field_path",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "presence",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: ( (presence = 'absent' AND absence_reason IS NOT NULL) OR (presence = 'present' AND absence_reason IS NULL) )",
+            "check: (presence IN ('present', 'absent'))"
+          ],
+          "definition": "Whether the field is present or absent.",
+          "glossary_term": "presence",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "absence_reason",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (presence = 'absent' AND absence_reason IS NOT NULL) OR (presence = 'present' AND absence_reason IS NULL) )",
+            "check: (absence_reason IS NULL OR absence_reason IN ('not_reported', 'not_applicable', 'withheld', 'unavailable', 'not_searched'))"
+          ],
+          "definition": "The typed absence reason, present iff presence is absent.",
+          "glossary_term": "absence_reason",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "completeness",
+          "type": "text",
+          "nullable": false,
+          "default": "'unknown'",
+          "constraints": [
+            "check: (completeness IN ('complete', 'partial', 'unknown'))"
+          ],
+          "definition": "The completeness claim: complete, partial or unknown.",
+          "glossary_term": "completeness",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "evidence_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references research_evidence(tenant_id, id)"
+          ],
+          "definition": "Identifier of the evidence row supporting the field or its absence, when named.",
+          "glossary_term": "evidence_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "locator",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(locator) = 'object')"
+          ],
+          "definition": "The locator inside the evidence (a JSON object).",
+          "glossary_term": "locator",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Free note recorded with the provenance row.",
+          "glossary_term": "note",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the actor that recorded the provenance row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by_kind",
+          "type": "text",
+          "nullable": false,
+          "default": "'user'",
+          "constraints": [
+            "check: (created_by_kind IN ('user', 'agent', 'service'))"
+          ],
+          "definition": "The kind of actor that recorded the provenance row (user, agent or service).",
+          "glossary_term": "created_by_kind",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Instant the provenance row was recorded.",
+          "glossary_term": "created_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

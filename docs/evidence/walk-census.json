@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 90,
-    "actions": 1384,
-    "attrs": 1268,
+    "actions": 1386,
+    "attrs": 1270,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "e2213c3a8b2395d443cbc1739a241c2836b39f2320c2e86b0368f8fbcdbeb310",
-    "actions_sha256": "73d84c34ae14640c52e6f32a824c854942762919fcd94734f79924256b03586d",
-    "actions_json_sha256": "64303e46a8d0e025d13f0bb6147e73110885de1c3c444adf9816a608fee83a8a",
+    "actions_sha256": "189c3cbf6bcb4476614024af9f6662f377f7c564d0b5c69e88e4ff860548eba7",
+    "actions_json_sha256": "48db9544b0cb85520a358d263f75807d20b6f246eaec6d44d22022e29de6dc47",
     "scope_map_entries": 87
   },
   "routes": [
@@ -17268,6 +17268,36 @@
     },
     {
       "name": "research.protocol_version",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.provenance_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.provenance_set",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
