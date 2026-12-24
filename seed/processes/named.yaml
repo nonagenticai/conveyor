@@ -1943,7 +1943,9 @@ processes:
   # outline planner receives the exact allowed taxonomy, evidence and role ids; the outline
   # returns the manifest keys in `child_output.manifest`, and `blog.contract_build` validates the
   # manifest against that same vocabulary and the brief and emits the RenderContract the authoring
-  # and review children consume.
+  # and review children consume. Every step that consumes a whole preceding output names each
+  # field in the template and the producer declares the paths it exposes, so `processes.publish`
+  # plan validation accepts the seed shape.
   - key: blog_article.article
     title: Blog article — research, divergent authoring and review as one orchestrated run
     outputs: []
@@ -1955,6 +1957,7 @@ processes:
         sop: blog_article.article.system
         on_result: fail
         max_attempts: 1
+        outputs: [content_ref, digests, i18n_basenames, roles, rqs, sources, sources_metadata, taxonomy]
         input_template:
           repo: nonagenticai/nonagentic_homepage
           reference: "{{run.inputs.source_ref}}"
@@ -1965,6 +1968,7 @@ processes:
         sop: blog_article.article.system
         on_result: fail
         max_attempts: 1
+        outputs: [child_output.manifest, child_output.outline, child_output.beat_slices, child_output.dossier.toml, child_output.dossier.document_id, child_output.captures, child_output.latest_evidence_date]
         input_template:
           limits: "{{run.inputs.limits}}"
           slug: "{{run.inputs.slug}}"
@@ -1976,7 +1980,15 @@ processes:
           series: "{{run.inputs.series}}"
           audience: "{{run.inputs.audience}}"
           word_target: "{{run.inputs.word_target}}"
-          vocabulary: "{{steps.1.output}}"
+          vocabulary:
+            content_ref: "{{steps.1.output.content_ref}}"
+            digests: "{{steps.1.output.digests}}"
+            i18n_basenames: "{{steps.1.output.i18n_basenames}}"
+            roles: "{{steps.1.output.roles}}"
+            rqs: "{{steps.1.output.rqs}}"
+            sources: "{{steps.1.output.sources}}"
+            sources_metadata: "{{steps.1.output.sources_metadata}}"
+            taxonomy: "{{steps.1.output.taxonomy}}"
       - position: 3
         kind: computed
         actor: system
@@ -1984,8 +1996,17 @@ processes:
         sop: blog_article.article.system
         on_result: fail
         max_attempts: 1
+        outputs: [audience, brand_sub, brand_title, claim, description, evidence, fonts, footer, mode, nav, og_slug, published, research, robots, roles, rqs, scripts, series, share_text, sources, stylesheets, theme, title, topics, updated]
         input_template:
-          vocabulary: "{{steps.1.output}}"
+          vocabulary:
+            content_ref: "{{steps.1.output.content_ref}}"
+            digests: "{{steps.1.output.digests}}"
+            i18n_basenames: "{{steps.1.output.i18n_basenames}}"
+            roles: "{{steps.1.output.roles}}"
+            rqs: "{{steps.1.output.rqs}}"
+            sources: "{{steps.1.output.sources}}"
+            sources_metadata: "{{steps.1.output.sources_metadata}}"
+            taxonomy: "{{steps.1.output.taxonomy}}"
           manifest: "{{steps.2.output.child_output.manifest}}"
           slug: "{{run.inputs.slug}}"
           claim: "{{run.inputs.claim}}"
@@ -2006,6 +2027,7 @@ processes:
         sop: blog_article.article.system
         on_result: fail
         max_attempts: 1
+        outputs: [child_output.body, child_output.html, child_output.questions, child_output.sections, child_run_id]
         input_template:
           limits: "{{run.inputs.limits}}"
           commission:
@@ -2016,7 +2038,32 @@ processes:
           outline: "{{steps.2.output.child_output.outline}}"
           beat_slices: "{{steps.2.output.child_output.beat_slices}}"
           claim: "{{run.inputs.claim}}"
-          contract: "{{steps.3.output}}"
+          contract:
+            audience: "{{steps.3.output.audience}}"
+            brand_sub: "{{steps.3.output.brand_sub}}"
+            brand_title: "{{steps.3.output.brand_title}}"
+            claim: "{{steps.3.output.claim}}"
+            description: "{{steps.3.output.description}}"
+            evidence: "{{steps.3.output.evidence}}"
+            fonts: "{{steps.3.output.fonts}}"
+            footer: "{{steps.3.output.footer}}"
+            mode: "{{steps.3.output.mode}}"
+            nav: "{{steps.3.output.nav}}"
+            og_slug: "{{steps.3.output.og_slug}}"
+            published: "{{steps.3.output.published}}"
+            research: "{{steps.3.output.research}}"
+            robots: "{{steps.3.output.robots}}"
+            roles: "{{steps.3.output.roles}}"
+            rqs: "{{steps.3.output.rqs}}"
+            scripts: "{{steps.3.output.scripts}}"
+            series: "{{steps.3.output.series}}"
+            share_text: "{{steps.3.output.share_text}}"
+            sources: "{{steps.3.output.sources}}"
+            stylesheets: "{{steps.3.output.stylesheets}}"
+            theme: "{{steps.3.output.theme}}"
+            title: "{{steps.3.output.title}}"
+            topics: "{{steps.3.output.topics}}"
+            updated: "{{steps.3.output.updated}}"
       - position: 5
         kind: call
         actor: system
@@ -2024,9 +2071,18 @@ processes:
         sop: blog_article.article.system
         on_result: fail
         max_attempts: 1
+        outputs: [child_output.html, child_output.document_id]
         input_template:
           limits: "{{run.inputs.limits}}"
-          vocabulary: "{{steps.1.output}}"
+          vocabulary:
+            content_ref: "{{steps.1.output.content_ref}}"
+            digests: "{{steps.1.output.digests}}"
+            i18n_basenames: "{{steps.1.output.i18n_basenames}}"
+            roles: "{{steps.1.output.roles}}"
+            rqs: "{{steps.1.output.rqs}}"
+            sources: "{{steps.1.output.sources}}"
+            sources_metadata: "{{steps.1.output.sources_metadata}}"
+            taxonomy: "{{steps.1.output.taxonomy}}"
           # The real `blog.check` input: the rendered HTML plus the facts the checker needs from
           # its caller — the OG card the article declares (`og-slug: blog-<slug>`), that the
           # dossier `research/<slug>.toml` exists (it was merged by the research child) and the
@@ -2045,7 +2101,32 @@ processes:
           beat_slices: "{{steps.2.output.child_output.beat_slices}}"
           writer_run: "{{steps.4.output.child_run_id}}"
           sections: "{{steps.4.output.child_output.sections}}"
-          contract: "{{steps.3.output}}"
+          contract:
+            audience: "{{steps.3.output.audience}}"
+            brand_sub: "{{steps.3.output.brand_sub}}"
+            brand_title: "{{steps.3.output.brand_title}}"
+            claim: "{{steps.3.output.claim}}"
+            description: "{{steps.3.output.description}}"
+            evidence: "{{steps.3.output.evidence}}"
+            fonts: "{{steps.3.output.fonts}}"
+            footer: "{{steps.3.output.footer}}"
+            mode: "{{steps.3.output.mode}}"
+            nav: "{{steps.3.output.nav}}"
+            og_slug: "{{steps.3.output.og_slug}}"
+            published: "{{steps.3.output.published}}"
+            research: "{{steps.3.output.research}}"
+            robots: "{{steps.3.output.robots}}"
+            roles: "{{steps.3.output.roles}}"
+            rqs: "{{steps.3.output.rqs}}"
+            scripts: "{{steps.3.output.scripts}}"
+            series: "{{steps.3.output.series}}"
+            share_text: "{{steps.3.output.share_text}}"
+            sources: "{{steps.3.output.sources}}"
+            stylesheets: "{{steps.3.output.stylesheets}}"
+            theme: "{{steps.3.output.theme}}"
+            title: "{{steps.3.output.title}}"
+            topics: "{{steps.3.output.topics}}"
+            updated: "{{steps.3.output.updated}}"
           questions: "{{steps.4.output.child_output.questions}}"
       - position: 6
         kind: computed
@@ -2073,6 +2154,7 @@ processes:
         sop: blog_article.article.system
         on_result: fail
         max_attempts: 1
+        outputs: [document_id]
         input_template:
           title: "{{steps.3.output.title}}"
           claim: "{{steps.3.output.claim}}"
@@ -2087,7 +2169,15 @@ processes:
         on_result: fail
         max_attempts: 1
         input_template:
-          vocabulary: "{{steps.1.output}}"
+          vocabulary:
+            content_ref: "{{steps.1.output.content_ref}}"
+            digests: "{{steps.1.output.digests}}"
+            i18n_basenames: "{{steps.1.output.i18n_basenames}}"
+            roles: "{{steps.1.output.roles}}"
+            rqs: "{{steps.1.output.rqs}}"
+            sources: "{{steps.1.output.sources}}"
+            sources_metadata: "{{steps.1.output.sources_metadata}}"
+            taxonomy: "{{steps.1.output.taxonomy}}"
           require_clean: true
           articles:
             - slug: "{{run.inputs.slug}}"
