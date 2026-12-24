@@ -17,6 +17,7 @@ use crate::ui::schema::{FieldKind, FieldSpec};
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, ScrollArea};
 use serde_json::json;
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use wasm_bindgen_futures::spawn_local;
 
@@ -30,6 +31,8 @@ struct Page {
     id: Option<String>,
     next: Option<String>,
     run: Option<String>,
+    body: Option<String>,
+    version: Option<i64>,
 }
 
 impl Page {
@@ -39,8 +42,22 @@ impl Page {
             id: None,
             next,
             run: None,
+            body: None,
+            version: None,
         }
     }
+}
+
+/// What a freshly opened notebook starts with: a plain new note, an edit of the loaded
+/// observation, or a round-summary draft naming the visited stops (#3527 BGG.3).
+pub(super) enum Seed {
+    None,
+    Edit {
+        id: String,
+        version: i64,
+        body: String,
+    },
+    Round(Vec<String>),
 }
 
 #[derive(Clone)]
@@ -79,6 +96,11 @@ pub(super) struct Notebook {
     current_id: Option<String>,
     following: bool,
     open_run: Option<Entity>,
+    edit: Option<Entity>,
+    editing: Option<(String, i64)>,
+    round_stops: Option<Vec<String>>,
+    body: Option<String>,
+    version: Option<i64>,
     run: Option<String>,
     source: Option<Source>,
     next: Option<String>,
@@ -138,22 +160,49 @@ async fn read_entry(room: &str, session: &Session, cursor: Option<&str>) -> Resu
     };
     let mut page = Page::message(text, next);
     page.id = observations::uuid(id).then(|| id.to_owned());
-    if let Some(parent) = observations::parent_id(&detail) {
-        if !allowed() {
-            return Err("Reopen the notebook.".into());
+    page.body = detail["body"].as_str().map(str::to_owned);
+    page.version = detail["version"].as_i64();
+    if observations::parent_id(&detail).is_some() {
+        // Follow every validated generation of the chain, bounded to four earlier stops
+        // and checked against the same station (#3527 BGG.3).
+        let mut ancestors = BTreeMap::new();
+        let mut seen = vec![id.to_owned()];
+        let mut cursor = observations::parent_id(&detail).map(str::to_owned);
+        while let Some(parent) = cursor {
+            if seen.contains(&parent) || ancestors.len() >= 4 {
+                break;
+            }
+            seen.push(parent.clone());
+            if !allowed() {
+                return Err("Reopen the notebook.".into());
+            }
+            let Ok(row) =
+                runtime::invoke_action("documents.get", json!({"id": parent.clone()}), None, None)
+                    .await
+            else {
+                break;
+            };
+            if observations::document_id(room, &row) != Some(parent.as_str()) {
+                break;
+            }
+            cursor = observations::parent_id(&row).map(str::to_owned);
+            ancestors.insert(parent, row);
         }
-        // One level only, even when the previous note was itself a follow-up.
-        let original = runtime::invoke_action("documents.get", json!({"id":parent}), None, None)
-            .await
-            .ok()
-            .and_then(|row| observations::entry(room, parent, &row));
-        page.text = format!(
-            "Follow-up · {}\n\nEarlier observation\n{}",
-            page.text,
-            original
-                .as_deref()
-                .unwrap_or("Unavailable at this station.")
-        );
+        let chain = observations::thread(room, &detail, &ancestors);
+        if chain.len() > 1 {
+            page.text = chain
+                .iter()
+                .enumerate()
+                .map(|(index, (_, entry))| {
+                    if index == 0 {
+                        format!("Follow-up · {entry}")
+                    } else {
+                        format!("Earlier observation\n{entry}")
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("\n\n");
+        }
     }
     if let Some(link) = observations::reference(&detail) {
         page.text
@@ -181,11 +230,13 @@ pub(super) fn attach(commands: &mut Commands, button: Entity, room: String, stat
                 &room,
                 &station,
                 None,
+                Seed::None,
             );
         },
     );
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn open(
     commands: &mut Commands,
     theme: &Theme,
@@ -194,6 +245,7 @@ pub(super) fn open(
     room: &str,
     station: &str,
     source: Option<Source>,
+    seed: Seed,
 ) {
     let t = &theme.tokens;
     let panel = modal::open_modal(
@@ -271,6 +323,14 @@ pub(super) fn open(
         (read && !linked && runtime::granted("runs.get")).then(|| action("run", "Open run"));
     let follow = (read && write && !linked).then(|| action("follow", "Follow up"));
     let unlink = (read && write && !linked).then(|| action("unlink", "Remove link"));
+    let edit = (read
+        && write
+        && !linked
+        && runtime::granted("documents.update")
+        && !matches!(&seed, Seed::Edit { .. }))
+    .then(|| action("edit", "Edit"));
+    let summary = (read && write && !linked && !matches!(&seed, Seed::Round(_)))
+        .then(|| action("summary", "Round summary"));
     let close = action("close", if linked { "Back to calls" } else { "Close" });
     for (button, enabled) in [(follow, true), (unlink, false)] {
         let Some(button) = button else {
@@ -320,6 +380,79 @@ pub(super) fn open(
                         n.display = if show { Display::Flex } else { Display::None };
                     }
                 }
+            },
+        );
+    }
+    if let Some(button) = edit {
+        commands
+            .entity(button)
+            .entry::<Node>()
+            .and_modify(|mut n| n.display = Display::None);
+        commands.entity(button).observe(
+            |_: On<Activate>,
+             books: Query<&Notebook>,
+             mut commands: Commands,
+             theme: Res<Theme>,
+             mut stack: ResMut<ModalStack>,
+             mut forms: ResMut<Forms>| {
+                let Ok(book) = books.single() else {
+                    return;
+                };
+                if stack.top() != Some(KEY) || book.loading.is_some() || book.saving.is_some() {
+                    return;
+                }
+                let (Some(id), Some(version), Some(body)) =
+                    (book.current_id.clone(), book.version, book.body.clone())
+                else {
+                    return;
+                };
+                let (room, station) = (book.room.clone(), book.station.clone());
+                modal::close_modal(&mut commands, &mut stack, KEY);
+                open(
+                    &mut commands,
+                    &theme,
+                    &mut stack,
+                    &mut forms,
+                    &room,
+                    &station,
+                    None,
+                    Seed::Edit { id, version, body },
+                );
+            },
+        );
+    }
+    if let Some(button) = summary {
+        commands.entity(button).observe(
+            |_: On<Activate>,
+             books: Query<&Notebook>,
+             round: Res<crate::model::round::Round>,
+             mut commands: Commands,
+             theme: Res<Theme>,
+             mut stack: ResMut<ModalStack>,
+             mut forms: ResMut<Forms>| {
+                let Ok(book) = books.single() else {
+                    return;
+                };
+                if stack.top() != Some(KEY)
+                    || book.loading.is_some()
+                    || book.saving.is_some()
+                    || round.visited.is_empty()
+                {
+                    return;
+                }
+                let (room, station) = (book.room.clone(), book.station.clone());
+                let stops = round.visited.clone();
+                modal::close_modal(&mut commands, &mut stack, KEY);
+                open(
+                    &mut commands,
+                    &theme,
+                    &mut stack,
+                    &mut forms,
+                    &room,
+                    &station,
+                    None,
+                    Seed::Round(stops),
+                );
             },
         );
     }
@@ -377,17 +510,39 @@ pub(super) fn open(
             );
         }
     }
-    let status = style::spawn_line(
-        commands,
-        panel,
-        t,
-        TextRole::Hint,
-        if write {
-            "Saves a draft in Documents. Workspace members with access can read it."
-        } else {
-            "Your role cannot add observations."
-        },
-    );
+    let mut initial = BTreeMap::new();
+    let (editing, round_stops, status_text) = match &seed {
+        Seed::None => (
+            None,
+            None,
+            if write {
+                "Saves a draft in Documents. Workspace members with access can read it."
+            } else {
+                "Your role cannot add observations."
+            },
+        ),
+        Seed::Edit { id, version, body } => {
+            initial.insert("body".to_owned(), body.clone());
+            (
+                Some((id.clone(), *version)),
+                None,
+                "Editing this observation. Save updates the same workspace draft.",
+            )
+        }
+        Seed::Round(stops) => {
+            if let Ok(draft) = observations::round_summary(room, station, stops)
+                && let Some(body) = draft["body"].as_str()
+            {
+                initial.insert("body".to_owned(), body.to_owned());
+            }
+            (
+                None,
+                Some(stops.clone()),
+                "Round summary draft. Save writes it as a station observation.",
+            )
+        }
+    };
+    let status = style::spawn_line(commands, panel, t, TextRole::Hint, status_text);
     commands
         .entity(status)
         .insert(UiKey::new("world.notebook.status"));
@@ -406,9 +561,13 @@ pub(super) fn open(
                     required: true,
                     kind: FieldKind::LongText,
                 }],
-                submit: "Save observation".into(),
+                submit: if matches!(&seed, Seed::Edit { .. }) {
+                    "Save changes".into()
+                } else {
+                    "Save observation".into()
+                },
                 notify: false,
-                initial: default(),
+                initial,
             },
         )
     });
@@ -434,9 +593,14 @@ pub(super) fn open(
         older,
         follow,
         unlink,
+        open_run,
+        edit,
+        editing,
+        round_stops,
+        body: None,
+        version: None,
         current_id: None,
         following: false,
-        open_run,
         run: None,
         source,
         next: None,
@@ -488,6 +652,8 @@ pub(super) fn sync(
         book.next = page.next;
         book.run = page.run;
         book.current_id = page.id;
+        book.body = page.body;
+        book.version = page.version;
         for (button, visible) in [
             (book.latest, true),
             (book.older, book.next.is_some()),
@@ -496,6 +662,14 @@ pub(super) fn sync(
                 book.editor.is_some() && book.current_id.is_some(),
             ),
             (book.unlink, false),
+            (
+                book.edit,
+                book.editor.is_some()
+                    && book.current_id.is_some()
+                    && book.body.is_some()
+                    && book.version.is_some()
+                    && runtime::granted("documents.update"),
+            ),
             (
                 book.open_run,
                 book.run.is_some() && runtime::granted("runs.get"),
@@ -526,6 +700,8 @@ pub(super) fn sync(
                 commands.entity(editor).despawn();
                 book.editor = None;
                 book.following = false;
+                book.editing = None;
+                book.round_stops = None;
                 for button in [book.follow, book.unlink].into_iter().flatten() {
                     if let Ok(mut node) = nodes.get_mut(button) {
                         node.display = Display::None;
@@ -554,7 +730,50 @@ pub(super) fn sync(
         && book.write
     {
         let text = input["body"].as_str().unwrap_or_default();
+        if let Some((id, version)) = book.editing.clone() {
+            let payload = match observations::edit_payload(&id, version, text) {
+                Ok(payload) => payload,
+                Err(e) => {
+                    line(book.status, e.into());
+                    return;
+                }
+            };
+            let reply: Reply<()> = default();
+            book.saving = Some(reply.clone());
+            let session = book.session.clone();
+            let room = book.room.clone();
+            if let Ok(mut n) = nodes.get_mut(editor) {
+                n.display = Display::None;
+            }
+            line(book.status, "Saving observation...".into());
+            spawn_local(async move {
+                if runtime::session_key() != Some(session) || !runtime::granted("documents.update")
+                {
+                    *reply.lock().unwrap() =
+                        Some(Err("The station changed. Reopen this notebook.".into()));
+                    return;
+                }
+                let result =
+                    runtime::invoke_action("documents.update", payload, Some(version), None)
+                        .await
+                        .map_err(|p| p.line())
+                        .and_then(|doc| {
+                            observations::document_id(&room, &doc)
+                                .map(|_| ())
+                                .ok_or_else(|| {
+                                    "Save unconfirmed. Check Documents before retrying.".into()
+                                })
+                        });
+                *reply.lock().unwrap() = Some(result);
+            });
+            return;
+        }
         let draft = match &book.source {
+            _ if book.round_stops.is_some() => observations::round_summary(
+                &book.room,
+                &book.station,
+                book.round_stops.as_deref().unwrap_or_default(),
+            ),
             Some(source) => observations::linked(&book.room, &book.station, text, &source.call),
             None if book.following => observations::follow_up(
                 &book.room,

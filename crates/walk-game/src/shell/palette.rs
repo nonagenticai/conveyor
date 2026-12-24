@@ -305,8 +305,8 @@ pub(crate) fn activate(
         ),
         "lab" => lab::open(&mut commands, &theme.tokens, &mut stack, &mut lab_state),
         "contrast" => config.contrast = config.contrast.toggled(),
-        "zoom-in" => scale.0 = (scale.0 + 0.1).clamp(0.7, 1.6),
-        "zoom-out" => scale.0 = (scale.0 - 0.1).clamp(0.7, 1.6),
+        "zoom-in" => scale.0 = (scale.0 + 0.1).clamp(0.7, 2.0),
+        "zoom-out" => scale.0 = (scale.0 - 0.1).clamp(0.7, 2.0),
         _ => {}
     }
 }

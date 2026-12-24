@@ -1,5 +1,6 @@
 //! Two damped bends for the tied hair. The upper cards follow the head;
-//! the loose ends lag farther and settle against the moving shoulders.
+//! the loose ends lag farther and settle against the moving shoulders. The tie carries a
+//! lateral counter-sway while the tip adds a walk-locked second harmonic (#3527 BGG.4).
 use bevy_math::{Quat, Vec2};
 
 #[derive(Default)]
@@ -44,8 +45,12 @@ impl Tail {
         }
         let turn = delta.sin().atan2(delta.cos()) / dt;
         let walk = (pace / 1.25).clamp(0., 1.);
-        let sway = 0.054 * turn.clamp(-4., 4.) + walk * 0.11 * phase.sin();
-        let lift = 0.24 * sway.abs() + walk * (0.075 - 0.052 * (phase * 2.).cos());
+        let counter = -0.022 * turn.clamp(-4., 4.) * walk;
+        let sway = 0.054 * turn.clamp(-4., 4.)
+            + walk * (0.11 * phase.sin() + 0.032 * (phase * 2.).cos())
+            + counter;
+        let lift = 0.24 * sway.abs()
+            + walk * (0.075 - 0.052 * (phase * 2.).cos() + 0.018 * (phase * 3.).sin());
         let target = Vec2::new(sway, lift);
         // Bound the integration step on slow WebGL frames. Neither joint
         // rewrites the shared mesh or allocates per-frame vertex buffers.
@@ -53,7 +58,11 @@ impl Tail {
         for _ in 0..steps {
             let h = dt / steps as f32;
             self.tie.step(target * 0.6, 22., h);
-            self.tip.step(self.tie.angle * 1.8, 14., h);
+            let tip_goal = Vec2::new(
+                self.tie.angle.x * 1.8 + 0.004 * turn.clamp(-4., 4.),
+                self.tie.angle.y * 1.8,
+            );
+            self.tip.step(tip_goal, 14., h);
         }
     }
 
@@ -100,6 +109,27 @@ mod tests {
         tail.advance(1., 1., 0., 1.);
         assert_eq!(tail.upper(), Quat::IDENTITY);
         assert_eq!(tail.lower(), Quat::IDENTITY);
+    }
+
+    #[test]
+    fn lateral_counter_sway_and_tip_harmonic_keep_the_bounds() {
+        let mut tail = Tail::default();
+        let mut slow = Tail::default();
+        let mut extent = [0_f32; 2];
+        for i in 0..240 {
+            let dt = 1. / 60.;
+            let t = i as f32 * dt;
+            // A sustained turn while walking must keep the lateral angle inside the clamp.
+            tail.advance(t * 2.2, 1.25, t * 7., dt);
+            slow.advance(t * 2.2, 1.25, t * 7., dt * 0.5);
+            let lateral = tail.tip.angle.x;
+            extent[0] = extent[0].min(lateral);
+            extent[1] = extent[1].max(lateral);
+            assert!(lateral.abs() <= 0.31, "lateral sway stays clamped");
+            assert!(tail.tip.angle.y.abs() <= 0.18, "tip lift stays clamped");
+        }
+        // The second harmonic varies the walk sway rather than freezing it at one sign.
+        assert!(extent[0] < -0.05 && extent[1] > 0.05);
     }
 
     #[test]
