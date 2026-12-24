@@ -26,9 +26,10 @@ worktree's `conveyor-gate-ok` stamp. A normal run without the variable stays loc
 The **compile/lint verdict** is the repo's `preflight.yml`, not a local build: a push to
 `issue/**`, `lane/**` or `slice/**` runs it automatically (or `gh workflow run preflight.yml
 --ref <branch>`), and you read its conclusion once with a bounded check (≤10 min). It writes no
-required status; after fmt + clippy it runs the diff-scoped affected Rust tests via
-`scripts/ci/preflight-affected-tests.sh` with Postgres 19 and Redis (docs/scripts-only diffs
-skip without compiling). `~/.claude/scripts/cargo-guard.py` is interactive-only on
+required status; it runs fmt + clippy only, with no test step and no service images
+(docs/scripts-only diffs skip without compiling; #3332). The diff-scoped tests run locally
+via `scripts/ci/gate-affected.sh`; the PR test verdict is ci-public.
+`~/.claude/scripts/cargo-guard.py` is interactive-only on
 m4 (debugger, local binary, bisect) and never a gate route for arbitrary compile.
 `gate-affected.sh` stays the repo's diff-scoped pre-PR gate (open question default: its internal
 local compile route is the recorded contradiction with the 2026-11-20 direction — do not weaken

@@ -20,8 +20,8 @@ at main@2389a9f0e0.
   output commit-provenance gap pending the shared mechanism #2918. The 2026-12-21 snapshot now
   records commit provenance on all 43 outputs.
 - **Acceptance receipt.** `docs/evidence/rework/T13.json` is `verdict: green` (17 checks, 0
-  failures; snapshot git sha `19aaf470b5dbe14bbde83f5e5e6b199114e37332`, generated
-  2026-12-21T20:41:58Z). `python3 -I scripts/check-t13-tool-platform-gate.py --self-test`
+  failures; refreshed at the integrated head 2026-12-24: snapshot git sha
+  `2389a9f0e0f096227887f3befdd169557f41d6c6`, generated 2026-12-24T06:29:57Z). `python3 -I scripts/check-t13-tool-platform-gate.py --self-test`
   exits 0 at HEAD with 5 clauses, 16 tests, 6 reconciled open-item clauses and 14 reconciled
   tests mapped and bound, plus wire proof `S3_WIRE_PROVEN` `AES256`.
 - **Wire proof.** `docs/evidence/rework/T13/s3-wire-proof.json` records `backend: rustfs`,

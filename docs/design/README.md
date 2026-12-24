@@ -26,9 +26,9 @@ the git-synced design-pack root (`CONVEYOR_DESIGN_PACK_ROOT`, `/pack/current/doc
 then the image root (`CONVEYOR_WEB_ROOT`, `/srv/site`); its payload carries `source: file`,
 `stale: true` and its age, and no page renders it as a live read.
 The `issue-registry` workflow (`.github/workflows/issue-registry.yml`) refreshes that fallback on
-a schedule and on issue changes, never on push to main (a merged refresh PR would spawn the next
-refresh; #3344), landing the result through one auto-merged refresh pull request (#3041);
-`scripts/fetch-issues.sh` remains runnable by hand to reproduce a refresh.
+a schedule, on every push to main and on issue changes, landing the result through one auto-merged
+refresh pull request (#3041); `scripts/fetch-issues.sh` remains runnable by hand to reproduce a
+refresh.
 
 **[Capability scope](studio.html#scope)** is the pack's statement of the programme envelope
 (SPEC_V2 §0, D80–D86): the four-layer outcome chain, the three interaction surfaces, the product
@@ -153,19 +153,9 @@ requests** panel lists every draft whose author asked for publication
 
 **The delivery view** renders the work model at four levels from the same published snapshot.
 **Portfolio** (`#portfolio`) is the focused L1 dashboard (#2966): **Duration**, **Completion**,
-**Programme progress — tranche → project → work package**, **Portfolio-level issues** and **Action
-items**, plus a compact provenance header, with exact denominators and no invented bars; a programme
-link opens the programme's own Gantt at `#portfolio/<programmeId>`. The progress panel derives the
-declared hierarchy from `programme.projects` grouped by `meta.tranche` under `msp.tranches` (or a
-published `programme.hierarchy` section when present, normalised), with an Unassigned bucket and
-never an invented tranche; each project lists its `msp.wbs_nodes` work packages, the
-`work.progress.project`/`card` evidence `done/total` with exact scenario/spec denominators, linked
-issue phase counts, and each work package's WBS status, card progress and issue links. No work
-packages renders **no work packages**, absent progress renders **unmeasured**, and the panel never
-authors a percentage; its gaps section counts projects with no work packages, work packages with no
-issue, projects without a tranche, programme-level issues and malformed/orphan `wp:` labels, with
-samples. **Programme** (`#portfolio/<programmeId>`, and the **Delivery** destination at `#delivery`)
-carries the Gantt and rails: the programme's projects grouped by
+**Portfolio-level issues** and **Action items**, plus a compact provenance header, with exact
+denominators and no invented bars. **Programme** (`#portfolio/<programmeId>`, and the **Delivery**
+destination at `#delivery`) carries the Gantt and rails: the programme's projects grouped by
 their MSP tranche (`project.meta.tranche`) under the tranche rail, the benefit rail (measured vs
 unmeasured baseline, never "realised" without a transition) and the SAFe cadence / TOGAF
 capability line. In the app, the L2 programme delivery view is live at `/portfolio/:programme_id`
@@ -382,8 +372,8 @@ the opt-in live palette probe `check-live-palette`, plus the roadmap truth check
   chat/document intake drafts every tenant asset behind a review gate.
 - **Tools:** toolkit versions, bindings and effect ceilings, the `tool_call` ledger, probes, BYO
   OpenAPI/MCP tools, governed tool authoring, the direct MinIO storage adapter and credential
-  profiles. The seed catalogue (`seed/toolkits/`) carries 14 published and 3 draft toolkits
-  (`erp`, `jeveration`, `youtube`) — including the published `github` gateway toolkit (37
+  profiles. The seed catalogue (`seed/toolkits/`) carries 15 published and 2 draft toolkits
+  (`jeveration`, `youtube`) — including the published `github` gateway toolkit (37
   `github.*` tools, published v1 by #3178) and the tenant `github`/`coding` bindings in
   `seed/tenant-tool-bindings.json` — reconciled by `docs/evidence/t14/toolkit-catalogue.json` and
   its content-verified receipts (#3187). V1's coding catalogue (367 API operations) remains as a

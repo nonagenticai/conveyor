@@ -9,7 +9,8 @@ diff-scoped `gate-affected`).
 it runs `design-pack.sh --data` in pin mode with `PACK_DATA_PIN=1` and `PACK_BASE_SHA` set to the
 diff's merge-base. The remote route does not forward `PACK_DATA_REF`, but forwarding it is not
 needed and would work against pin mode (`install-design-pack-data.sh` refuses a branch ref under
-`PACK_DATA_PIN=1`). No code was changed.
+`PACK_DATA_PIN=1`). No code was changed for `PACK_DATA_REF`; the separate bootstrap staging-ref
+gap measured 2026-12-24 is recorded and fixed at the end of this note.
 
 ## Evidence 1 — the gate path names only the pin variables
 
@@ -105,3 +106,34 @@ Also noted: `design-pack.sh` `materialise_design_pack_data` tests `PACK_DATA_REF
 `PACK_DATA_PIN`; a locally exported `PACK_DATA_REF` would take precedence over pin mode in a
 local check 1b (a branch ref is then refused fail-closed under `PACK_DATA_PIN=1`). Unsetting
 `PACK_DATA_REF` in check 1b would make local and remote identical.
+
+## 2026-12-24 follow-up — the pin bootstrap staging ref on the remote gate host (measured, fixed)
+
+While the #3479 pin-bootstrap fallback was tested through the remote gate route, the gate host's
+fresh checkout resolved the bootstrap bundle from the wrong commit:
+
+```
+check 1b: design-pack data — diff touches a design input; snapshot pinned to base 54be7927c
+fetch-design-pack: pack from e17e5f3300c20c193d34f58ef944ef1f76036e70
+design-pack: no design-pack-data-at tag at or before the base — installing the staging bundle refs/heads/design-pack-data as bootstrap
+install-design-pack-data: installed the data and docs halves from refs/heads/design-pack-data (289b12db0b70015b1617db15457e72f78dc30de1)
+```
+
+`289b12db` is the 2026-12-18 bundle (2,203 outputs); the origin staging tip is `d63966eb`
+(2026-12-23, 2,215 outputs). Measured on m1 (`~/gate/conveyor`): the gate host repo has **no
+`origin` remote**, so `install-design-pack-data.sh`'s `git fetch origin refs/heads/design-pack-data`
+fails and its fallback resolves the host's stale local `refs/heads/design-pack-data` (289b12db,
+from provisioning). `gate-remote.sh` already pushes the current origin `design-pack-live` tip
+(`gatefix.1`), but never pushed `design-pack-data`.
+
+Fix: `scripts/ci/gate-remote.sh` and `scripts/ci/gate-remote-full.sh` now resolve
+`refs/heads/design-pack-data` with the same origin-first rule (origin remote-tracking ref, else
+local branch, else no ref) and push `+$DPD:refs/heads/design-pack-data`, so the remote gate host
+installs the same 2,215-output staging bundle as CI and the local checkout. The pin bootstrap
+resolves the staging tip to a commit and installs that commit in pin mode; it uses the freshly
+fetched origin tracking ref when origin is reachable and the local `refs/heads/design-pack-data`
+tip otherwise — never a stale remote-tracking ref on a no-origin host (m1 also carried a stale
+`refs/remotes/origin/design-pack-data` at 289b12db). Pinned behaviour is covered by
+`scripts/ci/tests/gate_remote_pack.sh` `@verify=gatefix.2` (origin tip wins over stale local,
+local-only fallback, none created when neither resolves) and `design_pack_pin.sh` DPPIN.3; both
+exit 0.

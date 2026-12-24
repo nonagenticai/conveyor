@@ -260,6 +260,11 @@ def check_p1_2(base=None):
     assert open_items_of_review(new_review) == [norm(item) for item in OPEN_ITEMS], (
         "the superseding closure review's Open items do not equal the measured residuals"
     )
+    carriers = {item.get("carrier") for item in review_row.get("items", [])}
+    # #3136 and #3134 are re-closed (2026-12-24, after the #3491 binding closed the reopened
+    # gap); the two items are carried by the open catch-all #3069 while their text still cites
+    # the original issues.
+    assert carriers == {"issue:3069"}, carriers
     # Negative: a closed live row contradicts the reopen decision.
     tmp = fixture_copy()
     try:

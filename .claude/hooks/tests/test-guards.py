@@ -67,6 +67,7 @@ GUARD_OVERRIDE_ENV = (
     "THRASH_AUDIT_LOG",
     "WIP_OVERRIDE_LOG",
     "DOR_OVERRIDE_LOG",
+    "CLOSE_OVERRIDE_LOG",
     "THRASH_STATE_DIR",
 )
 
@@ -1537,6 +1538,81 @@ def main() -> int:
 
         _dor_shutil.rmtree(os.path.dirname(dor_fail_log), ignore_errors=True)
 
+    # ---- block-unmerged-close (#3548): closing a unit needs a merged delivering PR ----------
+    # Scenarios CLOSE.1–CLOSE.4 are tagged in `scripts/ci/tests/unmerged_close_guard.sh` (the
+    # single tagged binding); this suite mirrors the same cases as the CI guard run.
+    close_guard = load("block_unmerged_close", "block-unmerged-close.py")
+    close_audit = os.path.join(AUDIT_TMP, "close-overrides.log")
+    saved_close_env = os.environ.get("CLOSE_OVERRIDE_LOG")
+    os.environ["CLOSE_OVERRIDE_LOG"] = close_audit
+    try:
+        if os.path.exists(close_audit):
+            os.remove(close_audit)
+
+        def no_pr_record(_n):
+            return {"is_unit": True, "merged_prs": []}
+
+        def merged_record(_n):
+            return {"is_unit": True, "merged_prs": [456]}
+
+        def non_unit_record(_n):
+            return {"is_unit": False, "merged_prs": []}
+
+        def unreadable_record(_n):
+            return None
+
+        close_cases = [
+            ("close-unrelated-allow", "echo hello", unreadable_record, True),
+            ("close-no-merged-deny", "gh issue close 123", no_pr_record, False),
+            ("close-merged-allow", "gh issue close 123", merged_record, True),
+            ("close-edit-state-closed-deny", "gh issue edit 123 --state closed", no_pr_record, False),
+            ("close-edit-state-open-allow", "gh issue edit 123 --state open", no_pr_record, True),
+            ("close-non-unit-allow", "gh issue close 123", non_unit_record, True),
+            ("close-unreadable-fail-open", "gh issue close 123", unreadable_record, True),
+            ("close-other-repo-allow", "gh issue close 123 -R other/repo", no_pr_record, True),
+            ("close-bash-c-deny", "bash -c 'gh issue close 123'", no_pr_record, False),
+        ]
+        for name, command, lookup, expect_allow in close_cases:
+            ok, _reason = close_guard.decide(command, ROOT, lookup=lookup)
+            verdict = "PASS" if ok == expect_allow else "FAIL"
+            if verdict == "FAIL":
+                failures += 1
+            print(f"{verdict:4} {name:34} allow={ok}")
+        _, deny_text = close_guard.decide("gh issue close 123", ROOT, lookup=no_pr_record)
+        denied_names = "CLOSE_OVERRIDE" in deny_text and "MERGED" in deny_text
+        print(f"{'PASS' if denied_names else 'FAIL':4} {'close-deny-names-override':34}")
+        if not denied_names:
+            failures += 1
+        ok, why = close_guard.decide("gh issue close 123", ROOT, lookup=unreadable_record)
+        fail_open_visible = ok and "fail open" in why
+        print(f"{'PASS' if fail_open_visible else 'FAIL':4} {'close-fail-open-visible':34}")
+        if not fail_open_visible:
+            failures += 1
+        ok, _ = close_guard.decide(
+            'CLOSE_OVERRIDE="DoD cmd exit 0 at main@abc" gh issue close 123',
+            ROOT,
+            lookup=no_pr_record,
+        )
+        lines = []
+        if os.path.exists(close_audit):
+            with open(close_audit, encoding="utf-8") as handle:
+                lines = [json.loads(line) for line in handle if line.strip()]
+        audited = (
+            ok
+            and len(lines) == 1
+            and lines[0].get("issue") == 123
+            and "DoD cmd" in lines[0].get("reason", "")
+        )
+        print(f"{'PASS' if audited else 'FAIL':4} {'close-override-audited':34} "
+              f"allow={ok} lines={len(lines)}")
+        if not audited:
+            failures += 1
+    finally:
+        if saved_close_env is None:
+            os.environ.pop("CLOSE_OVERRIDE_LOG", None)
+        else:
+            os.environ["CLOSE_OVERRIDE_LOG"] = saved_close_env
+
     # ---- registration -------------------------------------------------------------------
     with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
@@ -1549,6 +1625,9 @@ def main() -> int:
     thrash_hook = any("block-session-thrash.py" in (hook.get("command") or "") for hook in hooks)
     push_hook = any("block-unfinished-push.py" in (hook.get("command") or "") for hook in hooks)
     ungated_hook = any("block-ungated-pr.py" in (hook.get("command") or "") for hook in hooks)
+    unmerged_close_hook = any(
+        "block-unmerged-close.py" in (hook.get("command") or "") for hook in hooks
+    )
     # Membership, not a count: a new guard must be registered, and the retired lane-cap must not
     # be, without the next hook having to edit a magic number here.
     registered = (
@@ -1559,6 +1638,7 @@ def main() -> int:
         and thrash_hook
         and push_hook
         and ungated_hook
+        and unmerged_close_hook
         and not lane_cap_hook
     )
     pr_flags_hook = any("block-pr-flags.py" in (hook.get("command") or "") for hook in hooks)

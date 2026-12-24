@@ -500,12 +500,12 @@ gate.
 
 - Commit freely on the issue branch (commits are free). A push to `issue/**`, `lane/**` or
   `slice/**` automatically runs `preflight.yml` — the GitHub-hosted compile/lint loop (free, no
-  required status; after fmt + clippy it runs the diff-scoped affected Rust tests via
-  `scripts/ci/preflight-affected-tests.sh` with Postgres 19 and Redis, and docs/scripts-only
-  diffs exit 0 without compiling). The PR suite (`ci-public.yml`) triggers only on `pull_request`,
-  `merge_group` and `push: main`, so a branch push runs no PR CI; pushing to "see CI" (the PR
-  suite) is banned. The compile verdict arrives from the preflight triggered by the push you make
-  anyway.
+  required status; it runs fmt + clippy only, runs no tests and needs no service images, and a
+  docs/scripts-only diff exits 0 without compiling). The PR suite (`ci-public.yml`) triggers only
+  on `pull_request`, `merge_group` and `push: main`, so a branch push runs no PR CI; pushing to
+  "see CI" (the PR suite) is banned. The compile verdict arrives from the preflight triggered by
+  the push you make anyway. The test verdict is the ci-public shards on the PR and the local
+  diff-scoped `gate-affected.sh` run before opening it.
 - A push carries a **completed** slice whose own check exited 0 at that HEAD; the claim marker is
   the only push before the work. A push is never a checkpoint. A pushed branch you will not resume
   is named, with the next step, in the handoff.
@@ -577,6 +577,7 @@ a verdict in a comment alone is advice.
 | `board.py --contract N [--json]` | issue opened/edited; any session | a body missing a contract section, an INVEST row with the template's restatement, or a DoD row with an unfilled evidence cell. `--apply` writes `status:not-ready` and one comment carrying the `unit-contract/v1` verdict | 1 gaps, 2 instrument |
 | `board.py --claim-check N` | before the claim | the unit's contract gaps, **before** the WIP cap; then the cap itself | 1 refused |
 | `.claude/hooks/block-unready-claim.py` | `git checkout -b` / `switch -c` / `worktree add -b` | `issue/<n>-*` on a `ready:false` unit, naming the gaps and `ready_repair.py`; an audited `DOR_OVERRIDE="reason"` admits it | deny |
+| `.claude/hooks/block-unmerged-close.py` | `gh issue close` / `gh issue edit --state closed` (`PreToolUse`) | closing a `unit` issue whose linked closing PRs contain no MERGED PR; an audited `CLOSE_OVERRIDE="reason"` admits it, unreadable input fails open visibly (#3548) | deny |
 | `board.py --branch-claim REF` | the `create` event, server-side | writes the gaps comment where the claim is read | 2 instrument only |
 | `board.py --governance` / `board.py --snapshot PATH` | `board.yml` and any session (report-only) | reports the G1–G12 programme-structure gaps over all open/closed issues, all PRs and the snapshot: closed-unit DoD evidence (G1), closed stale claims (G2), closed issue without a linked PR (G3), open unit milestone / T-label / open rollup parent (G4–G6), label or milestone contradicting the Programme `Tranche` row (G7), rollup over 90 sub-issues (G8), unit or closed rollup directly under #784 (G9), tranche without a rollup (G10), closed tranche with active projects and reconciliation count contradictions (G11–G12); never fabricates evidence or remaps T18/T20 | 0 report-only (1 when other fixes are pending) |
 | `scripts/ci/board_repair.py` | operator/session; read-only | turns the board findings into a dry-run plan: exact `gh` commands for mechanical repairs (stale claim removal, milestone, T-label, rollup parent, label/milestone alignment, #784 hierarchy) and decisions with options for evidence, contradiction and owner acts; never writes to GitHub | 0 clean, 1 repairs/decisions pending, 2 unreadable input |
@@ -595,8 +596,9 @@ The two PR-side refusals are forward-only from their recorded dates (`DOR_GATE_S
 The readiness queue leads with the cheapest repair: `board.py --not-ready` orders by gap count, and
 `board.py --dor-metrics` reports the gap histogram the DoR is improved against.
 
-Repo-level `PreToolUse` hooks (registered in `.claude/settings.json`; nine — the original eight
-plus `block-pr-flags.py`) and the checked-in `.githooks` chain enforce the protocol:
+Repo-level `PreToolUse` hooks (registered in `.claude/settings.json`; ten — the original eight
+plus `block-pr-flags.py` and `block-unmerged-close.py`) and the checked-in `.githooks` chain
+enforce the protocol:
 
 - `.claude/hooks/block-shared-root-commit.py` denies `git commit` in the shared root checkout and
   names the exact worktree command. Commits in `.worktrees/issue-<n>` are allowed.
@@ -623,6 +625,11 @@ plus `block-pr-flags.py`) and the checked-in `.githooks` chain enforce the proto
   this HEAD (the `conveyor-gate-ok` stamp), with an audited `GATE_OVERRIDE="<reason>"`.
 - `.claude/hooks/block-pr-flags.py` denies `gh pr create --draft` and `gh pr merge --squash` /
   `--delete-branch`; `gh pr merge <n> --auto` is allowed.
+- `.claude/hooks/block-unmerged-close.py` denies `gh issue close <n>` and
+  `gh issue edit <n> --state closed` for a `unit` issue whose linked closing PRs contain no
+  MERGED PR (`CLOSE_OVERRIDE="<reason>"` admits and is logged to `~/.claude/close-overrides.log`;
+  a non-unit issue, another repo and unreadable input are allowed). Measured failure it
+  prevents: #3458/#3106/#3122 were closed before PR #3542 merged (#3548).
 - `.githooks/commit-msg`, `.githooks/pre-commit` (runs `scripts/ci/early-gate.sh`, offline static
   gate that takes several seconds; the wall time varies with machine load) and `.githooks/pre-push`
   (chains the shared `<git-common-dir>/hooks/pre-push`) are installed by
@@ -699,9 +706,10 @@ gh pr create --base main --head issue/N-<slug> \
   by design, accepted by the `merge_proven.py` proof since #2844/#2846 (#2844 closed); the #2803
   service-image PR path gate is live (landed, U3). No local Rust compilation: `preflight.yml`
   (automatic on a push to `issue/**`, `lane/**`, `slice/**`, or `gh workflow run preflight.yml
-  --ref <branch>`) is the compile/lint verdict, writes no required status, and runs conveyor's
-  diff-scoped affected tests after lint through `scripts/ci/preflight-affected-tests.sh`
-  (Postgres 19 + Redis provided by the reusable workflow; docs/scripts-only diffs skip).
+  --ref <branch>`) is the compile/lint verdict only (fmt + clippy, no test step, no service
+  images), writes no required status, and docs/scripts-only diffs skip. The diff-scoped tests
+  run locally through `scripts/ci/gate-affected.sh`; the PR test verdict is ci-public.
+  `scripts/ci/preflight-affected-tests.sh` is a standalone harness neither of them invokes.
 - **Landed CI units U1–U6 (live):** #2804 U1 `checks-early`; #2844/#2846 U2 designed
   merge-group skip accepted by `merge_proven.py` (#2844 closed); #2803 U3 service-image PR path
   gate; #2805 U4 affected-package shard selection; #2852 U5 web/walk proven-push skip and

@@ -20,7 +20,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: the T20 pack carries thirteen .md files\nok: the T20 pack files are exactly the thirteen expected documents\nok: the register lists rows T20-A0 through T20-A17\nok: the register carries 18 artefact rows\nok: every docs/plans/T20/*.md pointer in the register resolves\nok: seed/programme.json parses as JSON\nok: seed/programme.json's T20 carries meta.tranche == 10\nok: seed/programme-definition.json parses as JSON\nok: tranche 10's exit text names S12, T5 and T20\nok: the design adds portfolio to the scope_kind vocabulary\nok: the design carries the portfolio-root resolution\nok: the design states portfolio is design only with no migration\nok: scripts/governance-chain.py compiles\nok: REQUIRED_TYPES names the seven artefact types\nok: PROFILES['T20'] carries exactly the REQUIRED_TYPES artefacts\nok: every T20 artefact carries entries\nok: the seven T20 links have artefact-key endpoints\nok: the governance chain wires the --check read-back and every apply ends with it\nt20_delivery: passed=18 failed=0\n"
+      "stdout": "ok: the T20 pack carries fourteen .md files\nok: the T20 pack files are exactly the fourteen expected documents\nok: the register lists rows T20-A0 through T20-A17\nok: the register carries 18 artefact rows\nok: every docs/plans/T20/*.md pointer in the register resolves\nok: seed/programme.json parses as JSON\nok: seed/programme.json's T20 carries meta.tranche == 10\nok: seed/programme-definition.json parses as JSON\nok: tranche 10's exit text names S12, T5 and T20\nok: the design adds portfolio to the scope_kind vocabulary\nok: the design carries the portfolio-root resolution\nok: the design states portfolio is design only with no migration\nok: scripts/governance-chain.py compiles\nok: REQUIRED_TYPES names the seven artefact types\nok: PROFILES['T20'] carries exactly the REQUIRED_TYPES artefacts\nok: every T20 artefact carries entries\nok: the seven T20 links have artefact-key endpoints\nok: the governance chain wires the --check read-back and every apply ends with it\nt20_delivery: passed=18 failed=0\n"
     },
     {
       "check": null,
@@ -223,7 +223,7 @@
   ],
   "failures": [],
   "gate": "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists`; one seat as both `R` and `A` is `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card",
-  "generated_at": "2026-12-23T14:21:42.323581+00:00",
+  "generated_at": "2026-12-24T06:31:31.517722+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T20.toml",
   "name": "Org charts, the chain of command and RACI",
