@@ -22,7 +22,7 @@
 # @verify=RECON.11 T6's 2026-12-24 superseding closure review Decision calls the residual a residual risk, not an open item
 # @verify=RECON.12 T13's 2026-12-24 superseding closure review cites the receipt truth with no stale snapshot sha
 # @verify=RECON.13 T7's active manifest no longer gates on closure, the receipt is green and project:T7 is PROVEN
-# @verify=RECON.14 the repo records stay consistent with the base-pinned 2026-12-23 snapshot and the snapshot-refresh residual is recorded under #3350
+# @verify=RECON.14 the repo records stay consistent with the base-pinned 2026-12-23 snapshot, the active study snapshot named by programme_progress_docs.sh exists and agrees, and the snapshot-refresh residual is recorded under #3350
 #
 # Usage: bash scripts/ci/tests/closure_record_reconciliation.sh [RECON.1 .. RECON.14]
 set -uo pipefail
@@ -477,7 +477,9 @@ def output_count_problems(rows, figures):
 
 def check_recon14():
     """The 2026-12-24 live reviews await the snapshot refresh: the repo's records stay consistent
-    with the base-pinned 2026-12-23 snapshot and the residual is recorded under carrier #3350."""
+    with the base-pinned 2026-12-23 snapshot, the active study snapshot named by
+    programme_progress_docs.sh exists and agrees with the claims output counts, and the residual
+    is recorded under carrier #3350."""
     data = json.loads(text("docs/evidence/claims.json"))
     rows = {r["id"]: r for r in data["rows"]}
     figures_path = ROOT / "docs/evidence/study-snapshot-2026-12-23/figures.json"
@@ -507,8 +509,18 @@ def check_recon14():
     residual = text("docs/evidence/rework/3570/snapshot-refresh-residual.md")
     for needle in (LIVE_REVIEW_DOCS + ("a559ecdd97", "d63966eb6c", "#3350", "project:T16")):
         assert needle in residual, f"snapshot-refresh residual lacks {needle}"
-    assert "study-snapshot-2026-12-23" in text("scripts/ci/tests/programme_progress_docs.sh"), (
-        "programme_progress_docs.sh no longer names the installed study snapshot"
+    # programme_progress_docs.sh names the active study snapshot; it must exist and agree with
+    # the claims output counts (the base-pinned 2026-12-23 figures above stay the baseline).
+    snapshot_script = text("scripts/ci/tests/programme_progress_docs.sh")
+    named = sorted(set(re.findall(r"study-snapshot-(\d{4}-\d{2}-\d{2})", snapshot_script)))
+    assert named, "programme_progress_docs.sh no longer names a study snapshot"
+    active_figures_path = ROOT / f"docs/evidence/study-snapshot-{named[-1]}/figures.json"
+    assert active_figures_path.is_file(), (
+        f"the active study snapshot {named[-1]} named by programme_progress_docs.sh lacks figures.json"
+    )
+    active_figures = json.loads(active_figures_path.read_text(encoding="utf-8"))["figures"]
+    assert output_count_problems(rows, active_figures) == [], (
+        f"active-snapshot record: {output_count_problems(rows, active_figures)}"
     )
     # Negative: an output row count that disagrees with the study figures is refused.
     bad_figures = copy.deepcopy(figures)
