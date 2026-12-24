@@ -441,13 +441,15 @@ fn render_case_chain(commands: &mut Commands, parent: Entity, tokens: &Tokens, i
         _ => None,
     };
     match (&expected, runtime::granted(KATA_GET)) {
-        (Some(_), false) => line(
-            commands,
-            parent,
-            tokens,
-            "improve.chain.detail.denied",
-            "kata.get is not in this role's manifest; the ledger row answers only.",
-        ),
+        (Some(_), false) => {
+            line(
+                commands,
+                parent,
+                tokens,
+                "improve.chain.detail.denied",
+                "kata.get is not in this role's manifest; the ledger row answers only.",
+            );
+        }
         (Some(kata), true) => {
             if pending && detail_for.as_deref() == Some(kata.as_str()) {
                 line(

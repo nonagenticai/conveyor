@@ -907,3 +907,270 @@ test("a player assumes a configured role and the saved viewpoint returns on relo
     .toBe("Role: Finance");
   await expect.poll(async () => (await state(page)).floor).toBe(0);
 });
+
+// ── #3586: work-package gallery, Andon–Kata case chain and the Kata tower lift ───────────────
+
+test("the work-package station opens its gallery with story, scenarios, readiness and evidence", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  await shellFixture(page, {
+    manifest: ["runs.list", "cards.spec_get", "search.query"],
+    outputs: {
+      "runs.list": {
+        items: [{ id: "r1", card_id: "WP-101", project_id: "p1", status: "succeeded" }],
+      },
+      "cards.spec_get": {
+        spec: {
+          card_id: "WP-101",
+          story_persona: "gemba walker",
+          story_action: "open a work package from its station",
+          story_benefit: "delivery evidence is visible in the building",
+          feature: "a work package is browsable from its O1 station",
+          dor: {
+            independent: { met: true, evidence: "new files only" },
+            negotiable: { met: true, evidence: "outcome fixed" },
+            valuable: { met: true, evidence: "named gap" },
+            estimable: { met: true, evidence: "files named" },
+            small: { met: false, evidence: "one issue" },
+            testable: { met: true, evidence: "BGG.9" },
+          },
+          version: 1,
+        },
+        scenarios: [
+          {
+            key: "P1.1",
+            name: "the gallery lists the story",
+            given: ["a signed-in player on O1"],
+            when: ["the player opens the package"],
+            then: ["the story is listed"],
+            verify: "BGG.9",
+          },
+        ],
+        dod: [{ scenario: "P1.1", verified: true, evidence: [{ run_id: "r1" }] }],
+        evidence_waiver: null,
+      },
+    },
+  });
+  await page.route("**/api/projects/p1", (route) =>
+    route.fulfill({ json: { name: "Delivery", key: "PRJ-1", status: "active" } }),
+  );
+  await page.goto("/#/floor/5/room/cellWP-101");
+  await page.waitForFunction(() => {
+    const game = window.__walkGame as unknown as {
+      platform?: () => ShellPlatform;
+      ui: () => Ui;
+      state: () => { sheetOpen: boolean };
+    };
+    const platform = game.platform?.();
+    return game.ui().frame > 10 && platform?.status === "signed-in" && game.state().sheetOpen;
+  });
+  await waitNode(page, "world.workstation");
+  await clickNode(page, "world.workstation");
+  await expect
+    .poll(async () => page.url(), { timeout: t(30_000) })
+    .toContain("/dest/projects/p1/wp/WP-101");
+  await waitNode(page, "wp.story");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["wp.project"])
+    .toContain("Delivery");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["wp.story"])
+    .toBe(
+      "As a gemba walker, I want open a work package from its station, so that delivery evidence is visible in the building.",
+    );
+  await expect
+    .poll(async () => (await snapshot(page)).texts["wp.invest.independent"])
+    .toContain("new files only");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["wp.invest.independent"])
+    .toContain("met");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["wp.invest.small"])
+    .toContain("unmet");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["wp.scenario.0"])
+    .toContain("@verify=BGG.9");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["wp.scenario.0"])
+    .toContain("the gallery lists the story");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["wp.evidence.0"])
+    .toContain("Verified");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["wp.evidence.0"])
+    .toContain("run r1");
+  await waitNode(page, "wp.link.run.r1");
+  await clickNode(page, "wp.link.run.r1");
+  await expect.poll(async () => page.url()).toContain("/dest/runs/r1");
+  // A station without a package still opens its catalogue destination.
+  await page.evaluate(() => {
+    window.location.hash = "#/floor/5/room/team0";
+  });
+  await waitNode(page, "world.workstation");
+  await clickNode(page, "world.workstation");
+  await expect
+    .poll(async () => page.url(), { timeout: t(20_000) })
+    .toContain("/dest/knowledge/sources");
+});
+
+test("an Andon case is followed through its coach inspection, linked Kata and release", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  await shellFixture(page, {
+    manifest: ["coach.list", "lessons.list", "kata.list", "kata.get", "andon.history"],
+    outputs: {
+      "coach.list": {
+        items: [
+          {
+            id: "i1",
+            signature: "run.timeout|agent",
+            state: "remedied",
+            interrupted_card_id: "c1",
+            triage_class: "conveyor_defect",
+            confidence: 0.82,
+            narrative: "The worker pool starved.",
+            kata_candidate_id: "k1",
+            remedy: {
+              id: "rm1",
+              remedy_class: "systemic",
+              detail: { kata_id: "k1" },
+              created_at: "2026-12-24T01:00:00Z",
+            },
+            created_at: "2026-12-24T00:00:00Z",
+          },
+        ],
+      },
+      "lessons.list": { items: [] },
+      "kata.list": [
+        {
+          id: "k1",
+          title: "Worker pool starvation",
+          signature: "run.timeout|agent",
+          status: "measured",
+          gets: [{ get: "observe" }, { get: "analyse" }],
+          measurement: {
+            verdict: "improved",
+            delta: 0.08,
+            candidate_score: 0.9,
+            baseline_score: 0.82,
+            candidate_run_id: "r1",
+            baseline_run_id: "r2",
+          },
+          adoption: null,
+        },
+      ],
+      "kata.get": {
+        id: "k1",
+        title: "Worker pool starvation",
+        signature: "run.timeout|agent",
+        status: "measured",
+        gets: [{ get: "observe" }, { get: "analyse" }, { get: "measure" }],
+        measurement: {
+          verdict: "improved",
+          delta: 0.08,
+          candidate_score: 0.9,
+          baseline_score: 0.82,
+          candidate_run_id: "r1",
+          baseline_run_id: "r2",
+        },
+        adoption: {
+          adopted_by: "u1",
+          note: "Adopt the pool fix",
+          recorded_at: "2026-12-24T04:00:00Z",
+        },
+      },
+      "andon.history": {
+        transitions: [
+          { kind: "andon.engaged", at: "2026-12-24T00:00:00Z", actor: "a1", reason: "Timeouts" },
+          { kind: "andon.released", at: "2026-12-24T03:00:00Z", actor: "a2", reason: "Mitigated" },
+        ],
+      },
+    },
+  });
+  await openGame(page);
+  await shellSignedIn(page);
+  await page.evaluate(() => {
+    window.location.hash = "#/floor/5/dest/improve";
+  });
+  await waitNode(page, "improve.case.0");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["improve.case.0"])
+    .toContain("triage conveyor_defect");
+  await waitNode(page, "improve.kata.0");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["improve.kata.0"])
+    .toContain("Worker pool starvation");
+  await clickNode(page, "improve.case.open.0");
+  await waitNode(page, "improve.chain.inspect");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["improve.chain.inspect"])
+    .toContain("The worker pool starved.");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["improve.chain.remedy"])
+    .toContain("systemic");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["improve.chain.kata"])
+    .toContain("Worker pool starvation");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["improve.chain.phases"])
+    .toContain("measure");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["improve.chain.measurement"])
+    .toContain("delta +0.080");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["improve.chain.adoption"])
+    .toContain("Adopted by u1");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["improve.chain.release"])
+    .toContain("Released");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["improve.chain.release"])
+    .toContain("Mitigated");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["improve.chain.cord.0"])
+    .toContain("Engaged");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["improve.chain.cord.1"])
+    .toContain("Released");
+  await clickNode(page, "improve.kata.open.0");
+  await waitNode(page, "improve.kata.detail");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["improve.kata.detail"])
+    .toContain("Worker pool starvation");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["improve.kata.measurement"])
+    .toContain("improved");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["improve.kata.adoption"])
+    .toContain("Adopted by u1");
+});
+
+test("the Kata tower lift is offered only at its stops and opens its own car", async ({ page }) => {
+  test.setTimeout(t(150_000));
+  await page.route("**/config.json", (route) => route.fulfill({ json: {} }));
+  const world = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { __walkGame: { state: () => Record<string, unknown> } }).__walkGame.state(),
+    );
+  await openGame(page);
+  // O1 is not a Kata tower stop: the map offers only the main lift.
+  await tap(page, "KeyM");
+  await waitNode(page, "map.lift");
+  expect((await snapshot(page)).nodes["map.kata_lift"]).toBeUndefined();
+  await tap(page, "KeyM");
+  // T2 Kata Office is a tower stop: the map offers the Kata lift landmark.
+  await page.evaluate(() => {
+    window.location.hash = "#/floor/2";
+  });
+  await expect.poll(async () => (await world()).floor, { timeout: t(20_000) }).toBe(2);
+  await tap(page, "KeyM");
+  await waitNode(page, "map.kata_lift");
+  await clickNode(page, "map.kata_lift");
+  await expect
+    .poll(async () => (await world()).prompt, { timeout: t(30_000) })
+    .toContain("Call Kata lift");
+  await tap(page, "KeyE");
+  await expect
+    .poll(async () => (await world()).kataLiftPhase, { timeout: t(20_000) })
+    .toBe("open");
+  expect((await world()).liftPhase).toBe("closed");
+});
