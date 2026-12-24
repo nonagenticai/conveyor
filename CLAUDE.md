@@ -26,7 +26,7 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
   `lane/**` or `slice/**` automatically runs `preflight.yml` — the free compile/lint loop (no
   required status); the PR suite (`ci-public.yml`) runs on `pull_request`, `merge_group` and
   `push: main` only.
-- The repo-level `PreToolUse` guards are registered in `.claude/settings.json` (nine):
+- The repo-level `PreToolUse` guards are registered in `.claude/settings.json` (ten):
   `block-shared-root-commit.py` (no `git commit` in the shared root), `block-unissued-pr.py`
   (issue head + `Closes #<n>` + the four delivery headings + no claim commit for an issue the body
   does not close), `block-over-cap-lane.py` (WIP cap
@@ -35,9 +35,11 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
   through `checks`), `block-unfinished-push.py` (no `wip`/`fixup!`/unmerged index push,
   `PUSH_OVERRIDE`), `block-session-thrash.py` (no poll loops/filler sleeps/8th repeat,
   `THRASH_OVERRIDE`), `block-ungated-pr.py` (no PR without a `gate-affected.sh` stamp at HEAD,
-  `GATE_OVERRIDE` audited), and `block-pr-flags.py` (denies `gh pr create --draft` and
-  `gh pr merge --squash`/`--delete-branch`; allows `gh pr merge <n> --auto`). They fail open on
-  an unparseable command; the text above is authoritative.
+  `GATE_OVERRIDE` audited), `block-pr-flags.py` (denies `gh pr create --draft` and
+  `gh pr merge --squash`/`--delete-branch`; allows `gh pr merge <n> --auto`), and
+  `block-unmerged-close.py` (no closing a `unit` issue without a MERGED linked PR,
+  `CLOSE_OVERRIDE` audited). They fail open on an unparseable command; the text above is
+  authoritative.
 - Stopping before merge? Write the `<!-- handoff -->` comment from `03-DELIVERY.md`. Never end
   on a verbal status.
 
