@@ -238,6 +238,7 @@ async fn the_ledger_reads_back_one_call() {
 ///
 /// @verify=imagegen-published-timeout-1200
 /// @verify=imagegen-published-timeout-1500
+/// @verify=imagegen-fresh-publish-timeout-1500
 #[tokio::test]
 async fn the_published_tool_timeout_is_its_actions_budget_clamped_to_the_broker_cap() {
     let fixture = Fixture::new().await;
@@ -274,5 +275,397 @@ async fn the_published_tool_timeout_is_its_actions_budget_clamped_to_the_broker_
     assert!(
         timeout_secs > 900,
         "the row must outlast the image host's own 900 s ceiling"
+    );
+}
+
+/// #3532 (follow-up to #3501/#3503) — migration 0270 backfills pre-existing published
+/// `media.generate_image` rows left behind by content-idempotent publishing.
+///
+/// A fresh database already carries the backfill migration, so this test reconstructs the
+/// pre-0270 data state: a published row at 300 s (the live `image_gen.generate` v1/v2 value), a
+/// row below 1,500 s, a row already at 1,500 s, a draft row, rows for other actions (including one
+/// with a deliberate timeout class), then applies the migration SQL itself. Only the published
+/// `media.generate_image` rows below 1,500 s move; a 1,501 s insert is still refused by the CHECK.
+///
+/// @verify=imagegen-existing-row-backfill-1500
+#[tokio::test]
+async fn existing_media_generate_image_rows_backfill_to_1500() {
+    const MIGRATION: &str = include_str!("../../../migrations/0270_tool_row_timeout_backfill.sql");
+
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let tenant = seeded.tenant;
+
+    let mut tx = begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("a scoped write");
+    let toolkit_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, auth_adapter, owner, status)
+         VALUES ($1, 'image_gen', 1, 'Image generation', 'image_gen', 'none', 'platform', 'published')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the published toolkit");
+
+    struct SeedRow<'a> {
+        key: &'a str,
+        timeout_secs: i32,
+        timeout_class: Option<&'a str>,
+        handler_action: &'a str,
+        status: &'a str,
+    }
+
+    async fn insert_row(
+        tx: &mut sqlx::PgConnection,
+        tenant: TenantId,
+        toolkit_id: Uuid,
+        row: SeedRow<'_>,
+    ) {
+        sqlx::query(
+            "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, effect, timeout_secs,
+                               timeout_class, handler_action, status)
+             VALUES ($1, $2, $3, '{\"type\": \"object\"}'::jsonb, 'spend', $4, $5, $6, $7)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(toolkit_id)
+        .bind(row.key)
+        .bind(row.timeout_secs)
+        .bind(row.timeout_class)
+        .bind(row.handler_action)
+        .bind(row.status)
+        .execute(&mut *tx)
+        .await
+        .expect("insert the pre-existing tool row");
+    }
+
+    let seed_rows = [
+        SeedRow {
+            key: "generate",
+            timeout_secs: 300,
+            timeout_class: None,
+            handler_action: "media.generate_image",
+            status: "published",
+        },
+        SeedRow {
+            key: "generate_1200",
+            timeout_secs: 1200,
+            timeout_class: None,
+            handler_action: "media.generate_image",
+            status: "published",
+        },
+        SeedRow {
+            key: "generate_classed",
+            timeout_secs: 300,
+            timeout_class: Some("standard"),
+            handler_action: "media.generate_image",
+            status: "published",
+        },
+        SeedRow {
+            key: "generate_1500",
+            timeout_secs: 1500,
+            timeout_class: None,
+            handler_action: "media.generate_image",
+            status: "published",
+        },
+        SeedRow {
+            key: "generate_draft",
+            timeout_secs: 300,
+            timeout_class: None,
+            handler_action: "media.generate_image",
+            status: "draft",
+        },
+        SeedRow {
+            key: "generate_retired",
+            timeout_secs: 300,
+            timeout_class: None,
+            handler_action: "media.generate_image",
+            status: "retired",
+        },
+        SeedRow {
+            key: "other_action",
+            timeout_secs: 300,
+            timeout_class: None,
+            handler_action: "produce.speech",
+            status: "published",
+        },
+        SeedRow {
+            key: "other_action_classed",
+            timeout_secs: 300,
+            timeout_class: Some("standard"),
+            handler_action: "coding_jobs.get",
+            status: "published",
+        },
+    ];
+    for row in seed_rows {
+        insert_row(&mut tx, tenant, toolkit_id, row).await;
+    }
+    sqlx::raw_sql(MIGRATION)
+        .execute(&mut *tx)
+        .await
+        .expect("apply migration 0270");
+
+    let rows: Vec<(String, i32)> = sqlx::query_as(
+        "SELECT key, timeout_secs FROM tool WHERE tenant_id = $1 AND toolkit_id = $2 ORDER BY key",
+    )
+    .bind(tenant.as_uuid())
+    .bind(toolkit_id)
+    .fetch_all(&mut *tx)
+    .await
+    .expect("read the tool rows after the backfill");
+    tx.commit().await.expect("commit the backfill");
+
+    let by_key: std::collections::HashMap<&str, i32> = rows
+        .iter()
+        .map(|(key, secs)| (key.as_str(), *secs))
+        .collect();
+    assert_eq!(
+        by_key["generate"], 1_500,
+        "a pre-existing published image row at 300 s is backfilled"
+    );
+    assert_eq!(
+        by_key["generate_1200"], 1_500,
+        "a published image row below 1,500 s is backfilled"
+    );
+    assert_eq!(
+        by_key["generate_classed"], 1_500,
+        "a published image row targeting this action is backfilled"
+    );
+    assert_eq!(
+        by_key["generate_1500"], 1_500,
+        "a row already at 1,500 s is preserved"
+    );
+    assert_eq!(
+        by_key["generate_draft"], 300,
+        "a draft row is not backfilled"
+    );
+    assert_eq!(
+        by_key["generate_retired"], 300,
+        "a retired row is not backfilled"
+    );
+    assert_eq!(
+        by_key["other_action"], 300,
+        "another action's row is untouched"
+    );
+    assert_eq!(
+        by_key["other_action_classed"], 300,
+        "another action's deliberate class row is untouched"
+    );
+
+    let mut refused = begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("a scoped write for the CHECK refusal");
+    let error = sqlx::query(
+        "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, effect, timeout_secs,
+                           handler_action, status)
+         VALUES ($1, $2, 'over_cap', '{\"type\": \"object\"}'::jsonb, 'spend', 1501,
+                 'media.generate_image', 'published')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(toolkit_id)
+    .execute(&mut *refused)
+    .await
+    .expect_err("the 1..=1,500 CHECK must refuse 1,501 s");
+    assert!(
+        error.to_string().contains("tool_timeout_secs_check"),
+        "the refusal names the timeout CHECK: {error}"
+    );
+}
+
+/// #3538 (follow-up to #3532/#3534) — migration 0271 applies the backfill under FORCE RLS.
+///
+/// 0270's UPDATE ran as `conveyor_migrate` (NOSUPERUSER NOBYPASSRLS) with no tenant GUC, while
+/// `tool` carries FORCE ROW LEVEL SECURITY and `tenant_isolation` on `app_current_tenant()`: the
+/// policy matched zero rows silently and the live rows stayed at 300 s. This test reproduces that
+/// exact session: fixtures are inserted as the superuser (the positive control), then the 0270
+/// UPDATE runs as `pg.owner` in a transaction and must affect zero rows; migration 0271 then runs
+/// as `pg.owner` in its own transaction and must move the published image rows to 1,500 s while
+/// restoring FORCE RLS.
+///
+/// @verify=imagegen-existing-row-backfill-rls-1500
+#[tokio::test]
+async fn existing_media_generate_image_rows_backfill_under_force_rls() {
+    const BACKFILL_0270: &str =
+        include_str!("../../../migrations/0270_tool_row_timeout_backfill.sql");
+    const BACKFILL_0271: &str =
+        include_str!("../../../migrations/0271_tool_row_timeout_backfill_rls.sql");
+
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let tenant = seeded.tenant;
+
+    let (role, is_super, bypass_rls): (String, bool, bool) = sqlx::query_as(
+        "SELECT current_user, r.rolsuper, r.rolbypassrls
+           FROM pg_roles r
+          WHERE r.rolname = current_user",
+    )
+    .fetch_one(&pg.owner)
+    .await
+    .expect("read the migration role attributes");
+    assert_eq!(
+        role, "conveyor_migrate",
+        "the migration session runs as the schema owner"
+    );
+    assert!(!is_super, "conveyor_migrate is NOSUPERUSER");
+    assert!(!bypass_rls, "conveyor_migrate is NOBYPASSRLS");
+
+    let (row_security, force_rls): (bool, bool) = sqlx::query_as(
+        "SELECT relrowsecurity, relforcerowsecurity
+           FROM pg_class
+          WHERE oid = 'tool'::regclass",
+    )
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read tool's RLS flags");
+    assert!(row_security && force_rls, "tool has RLS enabled and forced");
+
+    let toolkit_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, auth_adapter, owner, status)
+         VALUES ($1, 'image_gen', 1, 'Image generation', 'image_gen', 'none', 'platform', 'published')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the published toolkit as superuser");
+
+    let seed_rows: [(&str, i32, Option<&str>, &str, &str); 6] = [
+        ("generate", 300, None, "media.generate_image", "published"),
+        (
+            "generate_1200",
+            1200,
+            None,
+            "media.generate_image",
+            "published",
+        ),
+        (
+            "generate_classed",
+            300,
+            Some("standard"),
+            "media.generate_image",
+            "published",
+        ),
+        (
+            "generate_1500",
+            1500,
+            None,
+            "media.generate_image",
+            "published",
+        ),
+        ("generate_draft", 300, None, "media.generate_image", "draft"),
+        ("other_action", 300, None, "produce.speech", "published"),
+    ];
+    for (key, timeout_secs, timeout_class, handler_action, status) in seed_rows {
+        sqlx::query(
+            "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, effect, timeout_secs,
+                               timeout_class, handler_action, status)
+             VALUES ($1, $2, $3, '{\"type\": \"object\"}'::jsonb, 'spend', $4, $5, $6, $7)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(toolkit_id)
+        .bind(key)
+        .bind(timeout_secs)
+        .bind(timeout_class)
+        .bind(handler_action)
+        .bind(status)
+        .execute(&pg.super_pool)
+        .await
+        .expect("insert the pre-existing tool row as superuser");
+    }
+
+    // Negative control: the applied 0270 statement as the migration role, no tenant GUC, FORCE
+    // RLS active — filtered to zero rows, never refused (the measured live failure mode).
+    let mut tx = pg.owner.begin().await.expect("migration-role transaction");
+    let blind = sqlx::raw_sql(BACKFILL_0270)
+        .execute(&mut *tx)
+        .await
+        .expect("run the 0270 UPDATE as the migration role");
+    assert_eq!(
+        blind.rows_affected(),
+        0,
+        "without lifting FORCE RLS the policy must match zero rows; it matched {}",
+        blind.rows_affected()
+    );
+    tx.commit().await.expect("commit the 0270 attempt");
+
+    let unchanged: i32 = sqlx::query_scalar(
+        "SELECT timeout_secs FROM tool WHERE tenant_id = $1 AND toolkit_id = $2 AND key = 'generate'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(toolkit_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the row after the blind 0270 statement");
+    assert_eq!(
+        unchanged, 300,
+        "0270 leaves the row at 300 s under FORCE RLS"
+    );
+
+    // The fix: 0271 lifts FORCE for the transaction, runs the same UPDATE and restores FORCE.
+    let mut tx = pg.owner.begin().await.expect("migration-role transaction");
+    sqlx::raw_sql(BACKFILL_0271)
+        .execute(&mut *tx)
+        .await
+        .expect("apply migration 0271 as the migration role");
+    tx.commit().await.expect("commit migration 0271");
+
+    let rows: Vec<(String, i32)> = sqlx::query_as(
+        "SELECT key, timeout_secs FROM tool WHERE tenant_id = $1 AND toolkit_id = $2 ORDER BY key",
+    )
+    .bind(tenant.as_uuid())
+    .bind(toolkit_id)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the tool rows after 0271");
+    let by_key: std::collections::HashMap<&str, i32> = rows
+        .iter()
+        .map(|(key, secs)| (key.as_str(), *secs))
+        .collect();
+    assert_eq!(
+        by_key["generate"], 1_500,
+        "the published image row at 300 s moves to 1,500 s under the migration role"
+    );
+    assert_eq!(
+        by_key["generate_1200"], 1_500,
+        "a published image row below 1,500 s moves to 1,500 s"
+    );
+    assert_eq!(
+        by_key["generate_classed"], 1_500,
+        "a published image row targeting this action moves to 1,500 s"
+    );
+    assert_eq!(
+        by_key["generate_1500"], 1_500,
+        "a row already at 1,500 s is preserved"
+    );
+    assert_eq!(
+        by_key["generate_draft"], 300,
+        "a draft row is not backfilled"
+    );
+    assert_eq!(
+        by_key["other_action"], 300,
+        "another action's row is untouched"
+    );
+
+    let (_, force_after): (bool, bool) = sqlx::query_as(
+        "SELECT relrowsecurity, relforcerowsecurity
+           FROM pg_class
+          WHERE oid = 'tool'::regclass",
+    )
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read tool's RLS flags after 0271");
+    assert!(force_after, "migration 0271 must restore FORCE RLS on tool");
+
+    let visible: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM tool WHERE tenant_id = $1 AND toolkit_id = $2")
+            .bind(tenant.as_uuid())
+            .bind(toolkit_id)
+            .fetch_one(&pg.owner)
+            .await
+            .expect("count rows as the migration role with no tenant GUC");
+    assert_eq!(
+        visible, 0,
+        "FORCE RLS is restored: the migration role sees no rows without a tenant GUC"
     );
 }

@@ -1,15 +1,17 @@
 //! Capture status and document-date metadata extracted from a captured source document.
 //!
 //! A captured design record states its own lifecycle in its header (`Status: design, 2026-12-02`)
-//! and a conveyor artefact carries the **observation** date in its `date` field. Keeping the
-//! two apart is BLOG-SPEC §5: a design record records what was designed, never built behaviour,
-//! and the observation date is not the document's own date. The metadata is extracted from the
-//! stored capture body deterministically (never guessed by a model) and written into the
+//! or a specification header (`**Date:** 2026-11-11 · **Status:** adopted 2026-11-26`), and a
+//! conveyor artefact carries the **observation** date in its `date` field. Keeping the two apart is
+//! BLOG-SPEC §5: a design or requirement record records what was designed or required, never built
+//! behaviour, and the observation date is not the document's own date. The metadata is extracted
+//! from the stored capture body deterministically (never guessed by a model) and written into the
 //! dossier artefact's `note`, so slices, verifier candidates, the editor and the fixer all see
 //! the same status and document date.
 //!
 //! The note format is a short semicolon-separated key/value list:
-//! `capture_status=design; capture_date=2026-12-02`.
+//! `capture_status=design; capture_date=2026-12-02` (or `capture_status=adopted;
+//! capture_date=2026-11-11` for an adopted specification).
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -38,9 +40,15 @@ impl CaptureMetadata {
         self.status.is_none() && self.document_date.is_none()
     }
 
-    /// True when the capture's status is an unbuilt/design status.
+    /// True when the capture's status is an unbuilt/design/requirement status.
     pub fn status_is_unbuilt(&self) -> bool {
         self.status.as_deref().is_some_and(is_unbuilt_status)
+    }
+
+    /// True when the capture's status is a requirement/specification status (design material,
+    /// never evidence of a built state).
+    pub fn status_is_requirement(&self) -> bool {
+        self.status.as_deref().is_some_and(is_requirement_status)
     }
 
     /// The canonical note fragment (`capture_status=design; capture_date=2026-12-02`).
@@ -109,6 +117,14 @@ pub fn is_unbuilt_status(status: &str) -> bool {
             | "design draft"
             | "spec"
             | "specification"
+            | "adopted"
+            | "adopted requirement"
+            | "adopted requirements"
+            | "adopted spec"
+            | "adopted specification"
+            | "requirement"
+            | "requirements"
+            | "requirement specification"
             | "wip"
     ) {
         return true;
@@ -133,6 +149,9 @@ pub fn is_unbuilt_status(status: &str) -> bool {
                 | "wip"
                 | "spec"
                 | "specification"
+                | "adopted"
+                | "requirement"
+                | "requirements"
         )
     });
     let shipped = words.iter().any(|word| {
@@ -152,13 +171,47 @@ pub fn is_unbuilt_status(status: &str) -> bool {
     unbuilt && !shipped
 }
 
+/// Whether a status names a requirement/specification (adopted or unbuilt) rather than a built
+/// state. The deterministic requirement-vs-built guard uses this to refuse present-tense claims
+/// backed only by an adopted spec or requirement record.
+pub fn is_requirement_status(status: &str) -> bool {
+    let normalized = status.trim().to_ascii_lowercase();
+    if matches!(
+        normalized.as_str(),
+        "adopted"
+            | "adopted requirement"
+            | "adopted requirements"
+            | "adopted spec"
+            | "adopted specification"
+            | "requirement"
+            | "requirements"
+            | "requirement specification"
+            | "spec"
+            | "specification"
+            | "specified"
+    ) {
+        return true;
+    }
+    normalized.starts_with("adopted ")
+}
+
 fn status_line_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(
-            r"(?im)^[ \t]*(?:>[ \t]*)?status[ \t]*:[ \t]*([A-Za-z][A-Za-z0-9_-]*(?:[ \t]+[A-Za-z][A-Za-z0-9_-]*){0,3})[ \t]*(?:,[ \t]*(\d{4}-\d{2}-\d{2}))?",
+            r"(?im)(?:^|[·|;][ \t]*)\*{0,2}status\*{0,2}[ \t]*:[ \t]*\*{0,2}[ \t]*([A-Za-z][A-Za-z0-9_-]*(?:[ \t]+[A-Za-z][A-Za-z0-9_-]*){0,3})(?:[ \t]*(?:,|[·|])?[ \t]*(\d{4}-\d{2}-\d{2}))?",
         )
         .expect("capture status line regex")
+    })
+}
+
+fn date_field_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(
+            r"(?im)(?:^|[·|;][ \t]*)\*{0,2}(?:date|dated)\*{0,2}[ \t]*:[ \t]*\*{0,2}[ \t]*(\d{4}-\d{2}-\d{2})",
+        )
+        .expect("capture date field regex")
     })
 }
 
@@ -185,10 +238,17 @@ fn heading_date_regex() -> &'static Regex {
 /// record that omits the status line is still classified as design material. Nothing is inferred
 /// when the body carries neither; the caller then treats the status as unknown.
 pub fn parse_capture_metadata(body: &str) -> CaptureMetadata {
-    // Only the leading header lines carry the document's own lifecycle status and date; a later
-    // "Status:" in prose (an example, a table cell) is not the document's status.
-    let head: String = body.lines().take(15).collect::<Vec<_>>().join("\n");
+    // Only the leading header block carries the document's own lifecycle status and date; a later
+    // "Status:" in prose (an example, a table cell) is not the document's status. A specification
+    // such as SPEC_V2 places its metadata line after a short title/prelude (line 19).
+    const HEADER_SCAN_LINES: usize = 40;
+    let head: String = body
+        .lines()
+        .take(HEADER_SCAN_LINES)
+        .collect::<Vec<_>>()
+        .join("\n");
     let mut metadata = CaptureMetadata::default();
+    let mut status_date = None;
     if let Some(captures) = status_line_regex().captures(&head) {
         if let Some(status) = captures.get(1) {
             let status = status
@@ -202,8 +262,16 @@ pub fn parse_capture_metadata(body: &str) -> CaptureMetadata {
             }
         }
         if let Some(date) = captures.get(2) {
-            metadata.document_date = Some(date.as_str().to_owned());
+            status_date = Some(date.as_str().to_owned());
         }
+    }
+    if let Some(captures) = date_field_regex().captures(&head)
+        && let Some(date) = captures.get(1)
+    {
+        metadata.document_date = Some(date.as_str().to_owned());
+    }
+    if metadata.document_date.is_none() {
+        metadata.document_date = status_date;
     }
     if metadata.document_date.is_none()
         && let Some(captures) = dated_regex().captures(&head)
@@ -222,7 +290,7 @@ pub fn parse_capture_metadata(body: &str) -> CaptureMetadata {
         // without a Status header; a live document mentioning "not built" in prose must not.
         let early = body
             .lines()
-            .take(15)
+            .take(HEADER_SCAN_LINES)
             .collect::<Vec<_>>()
             .join("\n")
             .to_ascii_lowercase();
@@ -231,6 +299,8 @@ pub fn parse_capture_metadata(body: &str) -> CaptureMetadata {
             || early.contains("design record, not built")
         {
             metadata.status = Some("design".to_owned());
+        } else if early.contains("records the requirement, not a built state") {
+            metadata.status = Some("requirement".to_owned());
         }
     }
     metadata

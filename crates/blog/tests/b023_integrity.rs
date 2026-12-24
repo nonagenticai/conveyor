@@ -356,3 +356,112 @@ fn capture_status_metadata_is_a_process_leak() {
         "natural design attribution is not a process leak: {natural:?}"
     );
 }
+
+const SPEC_V2_DOSSIER: &str = r#"
+[meta]
+slug = "visual-management-visible-without-asking"
+title = "Conveyor makes the state of AI work visible on its boards without asking anyone."
+
+[[conveyor_claim]]
+text = "Conveyor's shared work surface is three computed reads over card, run and lease rows, with no separate table."
+stable_id = "c333333333333"
+
+[[artefact]]
+claim = "c333333333333"
+kind = "repo_path"
+ref = "docs/SPEC_V2.md"
+date = "2026-12-23"
+note = "capture_status=adopted; capture_date=2026-11-11"
+"#;
+
+fn map_with(dossier_toml: &str, body: &str) -> conveyor_blog::ClaimMapResult {
+    claim_map(&ClaimMapInput {
+        slug: "visual-management-visible-without-asking".to_owned(),
+        body: body.to_owned(),
+        dossier_toml: dossier_toml.to_owned(),
+    })
+    .expect("the dossier parses")
+}
+
+/// `@verify=B023DSGN.1` — the audit's absolutist and present-tense design-only sentences fail
+/// deterministically as `unbuilt_as_built`, while a design-attributed sentence resolves.
+#[test]
+fn outdated_design_wording_fails_against_design_only_evidence() {
+    for body in [
+        "The architectural guarantee that computed state eliminates drift is real and valuable",
+        "The architecture prevents drift.",
+        "The mechanism is sound.",
+        "The computed-queue mechanism projects work status.",
+    ] {
+        let mapped = map(body);
+        let sentence = &mapped.sentences[0];
+        assert_eq!(sentence.state, ClaimState::Failed, "{body}: {sentence:?}");
+        assert!(
+            sentence
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.starts_with("unbuilt_as_built")),
+            "{body}: {sentence:?}"
+        );
+    }
+
+    let attributed = map(
+        "The design record proposes that the architecture prevents drift {{claim:cbecad1fb5089}}.",
+    );
+    let attributed = &attributed.sentences[0];
+    assert_eq!(attributed.state, ClaimState::Resolved, "{attributed:?}");
+    assert_eq!(attributed.reason, None, "{attributed:?}");
+}
+
+/// `@verify=B023DSGN.4` — an adopted requirement/spec record refuses an unattributed present-tense
+/// built claim, but a requirement/specification attribution or built implementation evidence
+/// resolves; an implementation-backed design claim also resolves.
+#[test]
+fn spec_v2_requirement_not_built_guard_allows_attribution_and_implementation_evidence() {
+    let present = map_with(
+        SPEC_V2_DOSSIER,
+        "The computed-queue mechanism projects work status {{claim:c333333333333}}.",
+    );
+    let present = &present.sentences[0];
+    assert_eq!(present.state, ClaimState::Failed, "{present:?}");
+    assert!(
+        present
+            .reason
+            .as_deref()
+            .is_some_and(|reason| reason.starts_with("unbuilt_as_built")
+                && reason.contains("requirement or specification")),
+        "{present:?}"
+    );
+
+    let unresolved = map_with(SPEC_V2_DOSSIER, "The architecture prevents drift.");
+    let unresolved = &unresolved.sentences[0];
+    assert_eq!(unresolved.state, ClaimState::Failed, "{unresolved:?}");
+    assert!(
+        unresolved
+            .reason
+            .as_deref()
+            .is_some_and(|reason| reason.starts_with("unbuilt_as_built")),
+        "{unresolved:?}"
+    );
+
+    for body in [
+        "The specification requires that the computed-queue mechanism projects work status {{claim:c333333333333}}.",
+        "The requirement is that the architecture prevents drift {{claim:c333333333333}}.",
+        "The computed-queue mechanism projects work status, implemented in crates/store/src/collaboration.rs at commit 2389a9f0e0 {{claim:c333333333333}}.",
+    ] {
+        let mapped = map_with(SPEC_V2_DOSSIER, body);
+        let sentence = &mapped.sentences[0];
+        assert_eq!(sentence.state, ClaimState::Resolved, "{body}: {sentence:?}");
+        assert_eq!(sentence.reason, None, "{body}: {sentence:?}");
+    }
+
+    let implementation = map(
+        "The mechanism is implemented in crates/actions/src/collaboration.rs at commit 2389a9f0e0 {{claim:cbecad1fb5089}}.",
+    );
+    let implementation = &implementation.sentences[0];
+    assert_eq!(
+        implementation.state,
+        ClaimState::Resolved,
+        "{implementation:?}"
+    );
+}

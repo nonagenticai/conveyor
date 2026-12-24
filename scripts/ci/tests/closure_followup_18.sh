@@ -485,6 +485,49 @@ print(f"ok: CF-18.2 migration preservation: {len(base_sql)}/{len(base_sql)} base
 if not evidence.is_file():
     fail(f"missing {evidence}")
 ev = evidence.read_text(encoding="utf-8")
+
+
+def migration_count_claims(document, head_total, base_total):
+    """Every explicit migration-count phrase whose number disagrees with git (#3361).
+
+    CF-18.2 required the current count to be present, which still let a document carry the
+    current count AND a stale one (the measured #3361 defect: 244 stayed beside 0269). Each
+    phrase below is a count claim; its number must equal the git-derived head count, except
+    a phrase that explicitly names `origin/main`, which must equal the base count.
+    """
+    compact = re.sub(r"\s+", " ", document)
+    rules = [
+        (r"(?i)(\d+)\s+tracked\s+`?\.sql`?\s+files", head_total, "tracked .sql files"),
+        (r"(?i)(\d+)\s+tracked\s+at\s+the\s+delivery\s+head", head_total, "tracked at delivery head"),
+        (r"(?i)(\d+)/(\d+)\s+at\s+the\s+delivery\s+head", head_total, "N/N at delivery head"),
+        (r"(?i)(\d+)/(\d+)\s+base\s+`?\.sql`?\s+files", base_total, "N/N base .sql files"),
+        (r"(?i)(\d+)\s+`?\.sql`?\s+files\s+tracked\s+at\s+`?origin/main`?", base_total, ".sql files tracked at origin/main"),
+    ]
+    problems = []
+    for pattern, want, label in rules:
+        for match in re.finditer(pattern, compact):
+            for value in match.groups():
+                if int(value) != want:
+                    problems.append(f"{label}: {match.group(0)!r} (expected {want})")
+    return problems
+
+
+count_problems = [
+    f"00-INDEX.md: {problem}"
+    for problem in migration_count_claims(text, head_count, len(base_sql))
+] + [
+    f"closure-followup-18.md: {problem}"
+    for problem in migration_count_claims(ev, head_count, len(base_sql))
+]
+if count_problems:
+    fail("stale migration count claim: " + "; ".join(count_problems))
+
+# Negative fixture: a stale count appended beside the current one must be refused.
+stale_ev = ev + f"\nStale fixture: {head_count - 1} tracked `.sql` files.\n"
+if not migration_count_claims(stale_ev, head_count, len(base_sql)):
+    fail("stale-count guard accepted a document carrying both the current and a stale count")
+print("ok: CF-18.2 migration-count claims equal the git-derived count in 00-INDEX.md and closure-followup-18.md (negative fixture refused)")
+
 for token in [
     "CF-18.2 migration preservation: PASS",
     "CF-18.2 slice rows and stale counts: PASS",
@@ -572,7 +615,16 @@ PY
     check_out="$(git -C "$ROOT" diff --check HEAD 2>&1)" || check_rc=1
   fi
   if [ "$check_rc" -eq 0 ] && git -C "$ROOT" rev-parse --verify -q origin/main >/dev/null; then
-    check_out="$(git -C "$ROOT" diff --check origin/main...HEAD 2>&1)" || check_rc=1
+    if git -C "$ROOT" merge-base origin/main HEAD >/dev/null 2>&1; then
+      check_out="$(git -C "$ROOT" diff --check origin/main...HEAD 2>&1)" || check_rc=1
+    else
+      # Shallow CI checkouts (scenario-attest checks out the PR head at depth 1 and fetches the
+      # base at depth 1) have no merge base, so `origin/main...HEAD` is a fatal error. Compare
+      # the reconciled docs' trees directly instead of reding the whitespace proof.
+      check_out="$(git -C "$ROOT" diff --check origin/main HEAD -- \
+        docs/plans/00-INDEX.md docs/evidence/closure-followup-18.md \
+        docs/evidence/2026-11-10-plan-audit.md docs/evidence/S17-CORE.md 2>&1)" || check_rc=1
+    fi
   fi
   if [ "$check_rc" -ne 0 ]; then
     echo "FAIL: CF-18.3 git diff --check is not clean:" >&2

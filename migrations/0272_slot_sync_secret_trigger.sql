@@ -1,4 +1,4 @@
--- 0271_slot_sync_secret_trigger.sql — conveyor#3533 P2: credential changes re-sync the slot.
+-- 0272_slot_sync_secret_trigger.sql — conveyor#3533 P2: credential changes re-sync the slot.
 --
 -- Expand only: one SECURITY DEFINER trigger function and one trigger on `secret`. Creating,
 -- rotating or deleting a tenant secret named `<service>.token` for one of the six slot-synced

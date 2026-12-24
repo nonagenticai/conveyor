@@ -16,7 +16,7 @@
 //! focus, …) drive the same browser element without a second dispatch path.
 //!
 //! The execution loop is live-time: frames are captured on the wall-clock cadence while the steps
-//! run, and each `mark` step records its chapter key with the wall-clock `at_seconds` offset. The
+//! run, and each `mark` step records its chapter key with the captured-frame `at_seconds` offset. The
 //! parser and execution loop live here (not in `record.rs`) so later slices can extend the same
 //! step engine (HTTP polls, variables, regex extraction, …).
 
@@ -1285,7 +1285,7 @@ pub async fn execute_scripted(
                 capture.tick(session, deadline).await?;
                 marks.push(Mark {
                     key: key.clone(),
-                    at_seconds: round_seconds(capture.elapsed_seconds()),
+                    at_seconds: round_seconds(capture.frame_seconds()),
                 });
             }
             StepAction::SetViewport { width, height } => {
@@ -1472,6 +1472,15 @@ impl Capture {
         self.started.elapsed().as_secs_f64()
     }
 
+    /// The encoded video's timestamp for the next captured frame.
+    ///
+    /// Marks must name a position in the written MP4, which is frames/fps. On a slow runner the
+    /// wall clock outruns frame capture, so a wall-clock mark can fall past the end of the clip;
+    /// the frame count is what the composition trims against.
+    fn frame_seconds(&self) -> f64 {
+        self.next_index as f64 / f64::from(self.fps)
+    }
+
     async fn tick(
         &mut self,
         session: &mut Session,
@@ -1577,7 +1586,7 @@ async fn fill_or_type(
         ""
     };
     let script = format!(
-        "(() => {{ const el = document.querySelector({selector}); if (!el) return false; el.focus(); {clear} if (!el.isContentEditable && el.setSelectionRange && typeof el.value === 'string') {{ el.setSelectionRange(el.value.length, el.value.length); }} return true; }})()"
+        "(() => {{ const el = document.querySelector({selector}); if (!el) return false; el.focus(); {clear} if (!el.isContentEditable && typeof el.value === 'string') {{ try {{ el.setSelectionRange(el.value.length, el.value.length); }} catch (_) {{ /* email/number inputs reject selection ranges */ }} }} return true; }})()"
     );
     let focused = session.evaluate(&script, "fill").await?;
     if focused.as_bool() != Some(true) {
@@ -1701,5 +1710,27 @@ fn key_info(key: &str) -> (String, i64, Option<String>) {
             };
             (other.to_string(), 0, text)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Capture;
+    use std::path::PathBuf;
+    use std::time::{Duration, Instant};
+
+    /// @verify=DV2-3.1 — a mark offset is the captured frame time, not wall-clock elapsed time.
+    #[test]
+    fn a_mark_points_at_the_captured_frame_time_not_the_wall_clock() {
+        let capture = Capture {
+            frames_dir: PathBuf::new(),
+            fps: 30,
+            started: Instant::now() - Duration::from_secs(30),
+            next_index: 90,
+            scroll: None,
+            scroll_y: 0.0,
+        };
+        assert_eq!(capture.frame_seconds(), 3.0);
+        assert!(capture.elapsed_seconds() >= 30.0);
     }
 }

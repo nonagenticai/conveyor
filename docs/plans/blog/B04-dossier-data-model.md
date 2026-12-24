@@ -67,7 +67,10 @@ text = "The edition of the 30th-anniversary printing is not yet confirmed."
 A conveyor claim about a repository document is stored as `[[conveyor_claim]]` with its own
 stable id (source-less; the database row keeps `source_id = null`), never as a `[[source.claim]]`
 under a subscription source. Repository-path claims in a research reference are attributed there
-and their `[[artefact]]` names the conveyor claim stable id.
+and their `[[artefact]]` names the conveyor claim stable id; compose promotes an artefact-only
+repository-path claim into `conveyor_claims` deterministically, and an artefact claim missing from
+both claim arrays is refused `artefact_claim_unresolved` naming the source, artefact
+index/kind/ref/date and missing claim text or id.
 
 Rules the model enforces: a `[[source]]` needs an `id` that resolves in `sources.toml` and its
 capture must not be a repository document (GitHub blob/raw/tree/edit URL, raw host or repository

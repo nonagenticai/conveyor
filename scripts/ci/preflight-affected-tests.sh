@@ -32,6 +32,10 @@ HEAD="${PREFLIGHT_HEAD:-HEAD}"
 TIMEOUT_SECONDS="${PREFLIGHT_TEST_TIMEOUT_SECONDS:-7200}"
 THREADS="${PREFLIGHT_TEST_THREADS:-4}"
 
+# CI parity with ci-public.yml: no debug info in dev/test builds (smaller links, less disk).
+export CARGO_PROFILE_DEV_DEBUG="${CARGO_PROFILE_DEV_DEBUG:-0}"
+export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
+
 die() { printf 'preflight-affected-tests: %s\n' "$*" >&2; exit 2; }
 
 case "$TIMEOUT_SECONDS" in

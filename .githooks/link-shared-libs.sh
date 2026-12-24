@@ -65,7 +65,13 @@ hg_link_shared_libs() {
     dst="$eff_hook_dir/$lib"
     [ -e "$src" ] || continue
     if [ -L "$dst" ]; then
-      # A symlink (possibly dangling, e.g. after the repository moved): refresh it.
+      # Fast path (stat/readlink only): symlink already points at the source and the source
+      # exists (checked above), so there is nothing to repair — skip the rm+ln rewrite so a
+      # correctly linked work tree pays no syscall churn on every commit and push.
+      if [ "$(readlink "$dst" 2>/dev/null || true)" = "$src" ]; then
+        continue
+      fi
+      # A symlink pointing elsewhere or dangling (e.g. after the repository moved): refresh it.
       rm -f "$dst"
       ln -s "$src" "$dst"
     elif [ ! -e "$dst" ]; then
