@@ -1,9 +1,9 @@
 //! #2775 — `speech.voices`: the Qwen3-TTS speaker catalogue as a registered read.
 //!
 //! Three properties, one per acceptance criterion: the catalogue is the nine CustomVoice
-//! speakers the live TTS host accepts with exactly one default (`aiden`); every row carries
-//! its documented language and gender; and an input carrying a member the action did not
-//! declare is refused as invalid, not run.
+//! speakers plus the Piper Dutch voice the live TTS host accepts with exactly one default
+//! (`aiden`); every row carries its documented language and gender; and an input carrying a
+//! member the action did not declare is refused as invalid, not run.
 //!
 //! `cargo test -p conveyor-actions --test speech_voices`.
 
@@ -30,8 +30,8 @@ fn voices_one_default() {
     let catalogue = speech::catalogue();
     assert_eq!(
         catalogue.len(),
-        9,
-        "the live Qwen3-TTS CustomVoice set is nine speakers"
+        10,
+        "the nine Qwen3-TTS CustomVoice speakers plus the Piper Dutch voice"
     );
 
     let defaults = catalogue
@@ -52,7 +52,7 @@ fn voices_one_default() {
     assert_eq!(ids, sorted, "the catalogue is in id order");
     let mut unique = ids.clone();
     unique.dedup();
-    assert_eq!(unique.len(), 9, "no duplicate ids");
+    assert_eq!(unique.len(), 10, "no duplicate ids");
 
     // The action is registered, as an internal read a member may call.
     let spec = registry()
@@ -79,6 +79,7 @@ fn voices_language_gender() {
         ("sohee", "Sohee", "Korean", "F"),
         ("uncle_fu", "Uncle Fu", "Mandarin Chinese", "M"),
         ("vivian", "Vivian", "Mandarin Chinese", "F"),
+        ("nl_NL-pim-medium", "Pim", "Dutch", "M"),
     ];
     for (id, name, language, gender) in expected {
         let row = catalogue
@@ -100,6 +101,7 @@ fn voices_language_gender() {
         languages,
         [
             "Beijing dialect",
+            "Dutch",
             "English",
             "Japanese",
             "Korean",
@@ -167,8 +169,8 @@ async fn language_selects_a_voice_and_refuses_unsupported() {
     let codes = speech::language_codes();
     assert_eq!(
         codes,
-        ["en-US", "ja-JP", "ko-KR", "zh-CN"],
-        "four language codes, sorted"
+        ["en-US", "ja-JP", "ko-KR", "nl-NL", "zh-CN"],
+        "five language codes, sorted"
     );
     let voices_out = registry()
         .get("speech.voices")
@@ -204,10 +206,23 @@ async fn language_selects_a_voice_and_refuses_unsupported() {
     assert_eq!(plan.language.as_deref(), Some("en-US"));
     assert_eq!(plan.voice.as_deref(), Some("aiden"));
 
+    // Dutch selects the Piper Dutch voice from the catalogue.
+    let plan = plan_speech(&speech_in("Goedemorgen", None, Some("nl-NL")))
+        .expect("nl-NL is in the speech catalogue");
+    assert_eq!(plan.language.as_deref(), Some("nl-NL"));
+    assert_eq!(plan.voice.as_deref(), Some("nl_NL-pim-medium"));
+    let body = speech_request_body(&speech_in("Goedemorgen", None, Some("nl-NL")))
+        .expect("the Dutch request is prepared");
+    assert_eq!(body["language"], json!("nl-NL"));
+    assert_eq!(body["voice"], json!("nl_NL-pim-medium"));
+    let plan = plan_speech(&speech_in("Goedemorgen", None, Some("nl"))).expect("nl is supported");
+    assert_eq!(plan.language.as_deref(), Some("nl-NL"));
+    assert_eq!(plan.voice.as_deref(), Some("nl_NL-pim-medium"));
+
     // An unsupported language fails fast as voice_language_unsupported — no synthesis is called.
-    for language in ["nl-NL", "nl", "de-DE"] {
-        let error = plan_speech(&speech_in("Goedemorgen", None, Some(language)))
-            .expect_err("the Qwen3-TTS catalogue speaks no Dutch or German");
+    for language in ["de-DE", "fr-FR", "es-ES"] {
+        let error = plan_speech(&speech_in("Guten Morgen", None, Some(language)))
+            .expect_err("the catalogue speaks no German, French or Spanish");
         assert_eq!(error.status, 422, "{error:?}");
         assert_eq!(error.code, VOICE_LANGUAGE_UNSUPPORTED, "{error:?}");
         assert!(
@@ -223,7 +238,7 @@ async fn language_selects_a_voice_and_refuses_unsupported() {
         assert!(
             error
                 .detail
-                .contains("supported languages: en-US, ja-JP, ko-KR, zh-CN"),
+                .contains("supported languages: en-US, ja-JP, ko-KR, nl-NL, zh-CN"),
             "the detail names the supported languages: {}",
             error.detail
         );
@@ -334,10 +349,11 @@ async fn language_selects_a_voice_and_refuses_unsupported() {
     .expect("the matching request is prepared");
     assert_eq!(body["voice"], json!("nl_NL-xander"));
     assert_eq!(body["language"], json!("nl-NL"));
-    // With no provider (or a provider with no language) the Qwen catalogue still refuses nl-NL.
-    let error = plan_speech_with_provider(&speech_in("Goedemorgen", None, Some("nl-NL")), None)
-        .expect_err("without a provider nl-NL is still unsupported");
-    assert_eq!(error.code, VOICE_LANGUAGE_UNSUPPORTED);
+    // With no provider (or a provider with no language) the static catalogue supplies the
+    // Dutch voice.
+    let plan = plan_speech_with_provider(&speech_in("Goedemorgen", None, Some("nl-NL")), None)
+        .expect("without a provider nl-NL selects the static Dutch voice");
+    assert_eq!(plan.voice.as_deref(), Some("nl_NL-pim-medium"));
     let voice_only = SpeechProvider {
         language: None,
         voice: Some("aiden".to_owned()),
@@ -348,14 +364,12 @@ async fn language_selects_a_voice_and_refuses_unsupported() {
     )
     .expect("a provider without a language delegates to the static catalogue");
     assert_eq!(plan.voice.as_deref(), Some("aiden"));
-    assert!(
-        plan_speech_with_provider(
-            &speech_in("Goedemorgen", None, Some("nl-NL")),
-            Some(&voice_only)
-        )
-        .is_err(),
-        "a provider without a language leaves the static refusal in place"
-    );
+    let plan = plan_speech_with_provider(
+        &speech_in("Goedemorgen", None, Some("nl-NL")),
+        Some(&voice_only),
+    )
+    .expect("a provider without a language delegates to the static Dutch voice");
+    assert_eq!(plan.voice.as_deref(), Some("nl_NL-pim-medium"));
 
     // ── The provider path end to end through invoke_external ──
     let pg = support::Pg::fresh().await;
@@ -365,23 +379,30 @@ async fn language_selects_a_voice_and_refuses_unsupported() {
     support::register_service_endpoint(&pg, seeded.tenant, "tts", &stub.base, None).await;
     let running = support::Running::start(&pg).await;
 
-    // Without a registered provider, nl-NL is refused against the static catalogue before any
-    // synthesis HTTP call is made.
-    let error = conveyor_actions::invoke(
+    // Without a registered provider, nl-NL reaches the host with the static Dutch voice.
+    let outcome = conveyor_actions::invoke(
         &pg.runtime,
         registry(),
         seeded.tenant,
         speech_request(&seeded, json!({"text": "Goedemorgen", "language": "nl-NL"})),
     )
     .await
-    .expect_err("the static Qwen catalogue speaks no Dutch");
-    assert_eq!(error.status, 422, "{error:?}");
-    assert_eq!(error.code, VOICE_LANGUAGE_UNSUPPORTED, "{error:?}");
+    .expect("the static Dutch voice synthesises nl-NL");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
     assert_eq!(
         stub.hits.load(Ordering::SeqCst),
-        0,
-        "refused before any synthesis HTTP call"
+        1,
+        "the host was called once with the static Dutch voice"
     );
+    let recorded = stub
+        .bodies
+        .lock()
+        .expect("the bodies lock")
+        .first()
+        .cloned()
+        .expect("the recorded static Dutch body");
+    assert_eq!(recorded["voice"], json!("nl_NL-pim-medium"));
+    assert_eq!(recorded["language"], json!("nl-NL"));
 
     // Register the tenant's Dutch provider through service_endpoint.set. The action keeps the
     // destination https-only; the test then points the stored loopback row at the stub, as the
@@ -448,14 +469,14 @@ async fn language_selects_a_voice_and_refuses_unsupported() {
     assert_eq!(outcome.status, 200, "{}", outcome.body);
     assert_eq!(
         stub.hits.load(Ordering::SeqCst),
-        1,
-        "the configured provider was called once"
+        2,
+        "the configured provider was called once more"
     );
     let recorded = stub
         .bodies
         .lock()
         .expect("the bodies lock")
-        .first()
+        .last()
         .cloned()
         .expect("the recorded synthesis body");
     assert_eq!(recorded["voice"], json!("nl_NL-xander"));
@@ -485,9 +506,93 @@ async fn language_selects_a_voice_and_refuses_unsupported() {
     assert!(error.detail.contains("nl-NL"), "{}", error.detail);
     assert_eq!(
         stub.hits.load(Ordering::SeqCst),
-        1,
+        2,
         "the mismatch is refused before any synthesis call"
     );
+}
+
+/// DV2-1.1 — speech.voices runs and lists the Dutch Piper voice and the nl-NL language.
+/// @verify=DV2-1.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dutch_voice_is_listed_with_nl_language() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dv2-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let (status, body) = running
+        .invoke("speech.voices", "dev:alice", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let output = &body["output"];
+    let dutch = output["voices"]
+        .as_array()
+        .expect("voices")
+        .iter()
+        .find(|row| row["id"] == json!("nl_NL-pim-medium"))
+        .unwrap_or_else(|| panic!("the Dutch voice is listed: {output}"));
+    assert_eq!(dutch["name"], json!("Pim"));
+    assert_eq!(dutch["language"], json!("Dutch"));
+    assert_eq!(dutch["language_code"], json!("nl-NL"));
+    assert_eq!(dutch["gender"], json!("M"));
+    assert_eq!(dutch["default"], json!(false));
+    assert!(
+        output["languages"]
+            .as_array()
+            .is_some_and(|rows| rows.iter().any(|row| row == "nl-NL")),
+        "the supported languages include nl-NL: {output}"
+    );
+}
+
+/// DV2-1.2 — a Dutch language request selects the Piper Dutch voice; an unsupported language
+/// is still refused before synthesis.
+/// @verify=DV2-1.2
+#[test]
+fn dutch_language_selects_the_dutch_voice_and_unsupported_still_refuses() {
+    let plan = plan_speech(&speech_in("Goedemorgen", None, Some("nl-NL")))
+        .expect("nl-NL is in the speech catalogue");
+    assert_eq!(plan.language.as_deref(), Some("nl-NL"));
+    assert_eq!(plan.voice.as_deref(), Some("nl_NL-pim-medium"));
+    let body = speech_request_body(&speech_in("Goedemorgen", None, Some("nl-NL")))
+        .expect("the Dutch request body is prepared");
+    assert_eq!(body["language"], json!("nl-NL"));
+    assert_eq!(body["voice"], json!("nl_NL-pim-medium"));
+
+    let error = plan_speech(&speech_in("Guten Morgen", None, Some("de-DE")))
+        .expect_err("de-DE has no catalogue voice");
+    assert_eq!(error.status, 422);
+    assert_eq!(error.code, VOICE_LANGUAGE_UNSUPPORTED);
+    assert!(error.detail.contains("de-DE"), "{}", error.detail);
+    assert!(
+        error
+            .detail
+            .contains("supported languages: en-US, ja-JP, ko-KR, nl-NL, zh-CN"),
+        "{}",
+        error.detail
+    );
+}
+
+/// DV2-1.3 — the body planner used by vo_pack and demo_film selects the Dutch voice from
+/// `language: nl-NL` and keeps the other language selections unchanged.
+/// @verify=DV2-1.3
+#[test]
+fn dutch_voice_reaches_vo_pack_and_demo_film_planning() {
+    let body =
+        speech_request_body_with_provider(&speech_in("Goedemorgen", None, Some("nl-NL")), None)
+            .expect("the static Dutch voice is selected");
+    assert_eq!(body["voice"], json!("nl_NL-pim-medium"));
+    assert_eq!(body["language"], json!("nl-NL"));
+
+    for (language, voice) in [
+        ("en-US", "aiden"),
+        ("ja-JP", "ono_anna"),
+        ("ko-KR", "sohee"),
+        ("zh-CN", "dylan"),
+    ] {
+        let body =
+            speech_request_body_with_provider(&speech_in("Hello", None, Some(language)), None)
+                .unwrap_or_else(|error| panic!("{language}: {error:?}"));
+        assert_eq!(body["voice"], json!(voice), "{language}");
+        assert_eq!(body["language"], json!(language), "{language}");
+    }
 }
 
 fn speech_request(seeded: &support::Seeded, input: Value) -> InvokeRequest {

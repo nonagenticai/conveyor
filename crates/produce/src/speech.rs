@@ -1,5 +1,5 @@
-//! The Qwen3-TTS speech catalogue (#2775, updating #2345) — the nine CustomVoice speakers
-//! the live TTS host actually accepts.
+//! The speech catalogue (#2775, updating #2345) — the nine Qwen3-TTS CustomVoice speakers
+//! plus one Piper Dutch voice.
 //!
 //! The live host is the estate TTS gateway (the Rust inference server fronting the
 //! `mlx-audio` Qwen3-TTS sidecar, swapped from Kokoro on 2026-12-15). The checkpoint
@@ -7,6 +7,10 @@
 //! (`talker_config.spk_id`) in its own `config.json`, and the sidecar validates every
 //! requested voice against it, answering 400 for an unknown name. The host still maps the
 //! legacy Kokoro id `af_heart` to `aiden`, but no other Kokoro id is accepted.
+//!
+//! The Dutch voice is served by the same host through its Piper sidecar route (#3530): the
+//! voice id is the pinned Piper model name, so a `language: "nl-NL"` request selects it without a
+//! second service endpoint.
 //!
 //! It is data, not a fetch: this module is pure — no store, no transport, no clock — so the
 //! catalogue is tested without a database. Each row's language and gender are explicit
@@ -18,9 +22,19 @@ use serde::{Deserialize, Serialize};
 /// The default narrator voice: an English CustomVoice speaker.
 pub const DEFAULT_VOICE: &str = "aiden";
 
-/// The nine Qwen3-TTS CustomVoice speakers, sorted by id.
-pub const VOICE_IDS: [&str; 9] = [
-    "aiden", "dylan", "eric", "ono_anna", "ryan", "serena", "sohee", "uncle_fu", "vivian",
+/// The served voice ids, sorted by id: the nine Qwen3-TTS CustomVoice speakers and the
+/// Piper Dutch voice.
+pub const VOICE_IDS: [&str; 10] = [
+    "aiden",
+    "dylan",
+    "eric",
+    "nl_NL-pim-medium",
+    "ono_anna",
+    "ryan",
+    "serena",
+    "sohee",
+    "uncle_fu",
+    "vivian",
 ];
 
 /// id → (display name, language group, BCP-47 language code, gender). The checkpoint's
@@ -28,10 +42,11 @@ pub const VOICE_IDS: [&str; 9] = [
 /// documented voice, and the BCP-47 code is the discovery half `produce.speech`'s `language`
 /// input matches (#2711 P4). The two dialect speakers are Mandarin Chinese speakers for the
 /// BCP-47 code while keeping their dialect as the display language group.
-const SPEAKERS: [(&str, &str, &str, &str, &str); 9] = [
+const SPEAKERS: [(&str, &str, &str, &str, &str); 10] = [
     ("aiden", "Aiden", "English", "en-US", "M"),
     ("dylan", "Dylan", "Beijing dialect", "zh-CN", "M"),
     ("eric", "Eric", "Sichuan dialect", "zh-CN", "M"),
+    ("nl_NL-pim-medium", "Pim", "Dutch", "nl-NL", "M"),
     ("ono_anna", "Ono Anna", "Japanese", "ja-JP", "F"),
     ("ryan", "Ryan", "English", "en-US", "M"),
     ("serena", "Serena", "Mandarin Chinese", "zh-CN", "F"),
@@ -78,7 +93,7 @@ pub fn voice(id: &str) -> Voice {
 }
 
 /// Every BCP-47 language code the catalogue speaks, sorted and unique (`en-US`, `ja-JP`,
-/// `ko-KR`, `zh-CN`).
+/// `ko-KR`, `nl-NL`, `zh-CN`).
 pub fn language_codes() -> Vec<&'static str> {
     let mut codes: Vec<&'static str> = SPEAKERS.iter().map(|&(_, _, _, code, _)| code).collect();
     codes.sort_unstable();
@@ -93,7 +108,7 @@ fn normalise_language(raw: &str) -> String {
 
 /// The catalogue's canonical code for a requested tag: an exact match wins; a bare primary
 /// subtag matches the default voice's language when possible (`en` → `en-US`), then the first
-/// catalogue language with that subtag. `None` is an unsupported language (`nl-NL`, `nl`).
+/// catalogue language with that subtag. `None` is a language no catalogue voice speaks.
 pub fn canonical_language(requested: &str) -> Option<&'static str> {
     let wanted = normalise_language(requested);
     if wanted.is_empty() {
@@ -125,8 +140,8 @@ pub fn canonical_language(requested: &str) -> Option<&'static str> {
 }
 
 /// The default voice id for a requested language tag, or `None` when no catalogue voice speaks
-/// it. `en` selects `aiden` (the default); `ja-JP` selects `ono_anna`; `zh-CN` selects the first
-/// Mandarin speaker in id order.
+/// it. `en` selects `aiden` (the default); `ja-JP` selects `ono_anna`; `nl-NL` selects the Piper
+/// Dutch voice; `zh-CN` selects the first Mandarin speaker in id order.
 pub fn voice_for_language(requested: &str) -> Option<&'static str> {
     let canonical = canonical_language(requested)?;
     let default_code = speaker_meta(DEFAULT_VOICE).2;
@@ -178,7 +193,7 @@ mod tests {
 
     #[test]
     fn the_catalogue_mirrors_the_live_set() {
-        assert_eq!(VOICE_IDS.len(), 9);
+        assert_eq!(VOICE_IDS.len(), 10);
         let ids = catalogue()
             .into_iter()
             .map(|row| row.id)
@@ -195,20 +210,27 @@ mod tests {
 
     #[test]
     fn language_codes_are_sorted_and_unique() {
-        assert_eq!(language_codes(), ["en-US", "ja-JP", "ko-KR", "zh-CN"]);
+        assert_eq!(
+            language_codes(),
+            ["en-US", "ja-JP", "ko-KR", "nl-NL", "zh-CN"]
+        );
     }
 
     #[test]
     fn a_language_selects_a_speaker_in_it() {
         assert_eq!(canonical_language("en"), Some("en-US"));
         assert_eq!(canonical_language("zh"), Some("zh-CN"));
-        assert_eq!(canonical_language("nl-NL"), None);
+        assert_eq!(canonical_language("nl-NL"), Some("nl-NL"));
+        assert_eq!(canonical_language("nl"), Some("nl-NL"));
+        assert_eq!(canonical_language("de-DE"), None);
         assert_eq!(voice_for_language("en"), Some("aiden"));
         assert_eq!(voice_for_language("en-US"), Some("aiden"));
         assert_eq!(voice_for_language("ja-JP"), Some("ono_anna"));
         assert_eq!(voice_for_language("ko-KR"), Some("sohee"));
         assert_eq!(voice_for_language("zh-CN"), Some("dylan"));
-        assert_eq!(voice_for_language("nl-NL"), None);
+        assert_eq!(voice_for_language("nl-NL"), Some("nl_NL-pim-medium"));
+        assert_eq!(voice_for_language("nl"), Some("nl_NL-pim-medium"));
+        assert_eq!(voice_for_language("de-DE"), None);
         assert!(language_matches_voice("en-US", "en"));
         assert!(language_matches_voice("en-US", "en-US"));
         assert!(!language_matches_voice("en-US", "en-GB"));
