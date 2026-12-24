@@ -237,11 +237,14 @@ pub async fn convert(
     }
 
     // The gateway owns the format adapter, the destination policy and the response normalization;
-    // the outer timer keeps this action's own deadline.
+    // the outer timer keeps this action's own deadline. This seam has a tenant and no acting
+    // user in hand, so it carries the tenant and the tenant-level project id, never a guessed
+    // actor.
+    let attribution = gateway::ModelAttribution::for_tenant(tenant);
     let timeout = Duration::from_millis(u64::from(TIMEOUT_MS));
     let document = match tokio::time::timeout(
         timeout,
-        gateway::complete(&registration, bearer.as_deref(), &body),
+        gateway::complete(&registration, bearer.as_deref(), &body, Some(&attribution)),
     )
     .await
     {

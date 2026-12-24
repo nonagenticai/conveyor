@@ -680,6 +680,8 @@ mod process_step;
 mod process_step_agents;
 #[path = "process_trace.rs"]
 mod process_trace;
+#[path = "produce_attribution.rs"]
+mod produce_attribution;
 #[path = "produce_authoring.rs"]
 mod produce_authoring;
 #[path = "produce_blueprints.rs"]
