@@ -762,18 +762,21 @@ gh pr create --base main --head issue/N-<slug> \
   label, and `queue_heal.py` refuses to push unless exactly one entry is implicated and verified.
   `image` and `service-image` skip at job level on `merge_group` (their required contexts report
   skipped, like `design-pack` on non-design queue diffs).
-- **A docs-only PR or merge-queue entry skips the checks and the build.** When every changed
+- **A docs-only PR or merge-queue entry skips the code checks and the build.** When every changed
   path is documentation (`docs/**` including `docs/evidence/*`, any `*.md`, `.claude/**`), the
-  public CI's `classify` job marks the change as non-code and `checks`, `image` and
-  `service-image` are **created and skipped** — a job-level `if`, never `paths-ignore`, which
-  would leave the required contexts missing. On `merge_group` the same docs predicate runs on the
-  real queued diff (base-branch merge-base..`MQ_HEAD`); a docs-only queue entry skips
-  `checks-early`, `checks-fast`, `checks-shard` and `checks-doc` with the explicit
-  `shard-plan (docs-only)` marker, while `checks-merge` and `checks` report success only when
-  that marker is valid. (The private archetype has its own classifier, gitops-production#5166.)
-  Budget such an issue as one short run, not a full suite. One code path — a `Cargo.toml`, a
-  migration, `.gitignore`, a workflow file — or an unreadable/unowned diff puts the whole suite
-  back.
+  public CI's `classify` job sets `docs_only=true` and the code jobs (`checks-early`,
+  `checks-fast`, `checks-build`, `checks-shard`, `checks-doc`) plus `image` and `service-image`
+  are **created and skipped** — a job-level `if`, never `paths-ignore`, which would leave the
+  required contexts missing. `checks` is not skipped: it runs as the required aggregate and
+  short-circuits to success on its docs-only branch (`docs-only PR: the code gates were skipped
+  by classify`), while `policy` still runs on every non-private event (lint, DCO, evidence
+  ratchet, data architecture). On `merge_group` the same docs predicate runs on the real queued
+  diff (base-branch merge-base..`MQ_HEAD`); a docs-only queue entry skips `checks-early`,
+  `checks-fast`, `checks-shard` and `checks-doc` with the explicit `shard-plan (docs-only)`
+  marker, while `checks-merge` and `checks` report success only when that marker is valid. (The
+  private archetype has its own classifier, gitops-production#5166.) Budget such an issue as one
+  short run, not a full suite. One code path — a `Cargo.toml`, a migration, `.gitignore`, a
+  workflow file — or an unreadable/unowned diff puts the whole suite back.
 - **The service-image PR path gate (#2803, U3, live).** On a `pull_request`, `classify` computes
   `service_image_needed` with the fail-closed `scripts/ci/classify_paths.py service-image`
   predicate over the `docker/Dockerfile.service` inputs (`docker/Dockerfile.service`,

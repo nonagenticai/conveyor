@@ -541,6 +541,9 @@ jobs:
       - name: board contract fixtures
         run: bash scripts/ci/tests/board.sh
 
+      - name: delivery protocol conformance (#1)
+        run: bash scripts/ci/tests/delivery_protocol.sh
+
       - name: local lane truth fixtures
         run: bash scripts/ci/tests/lane_truth.sh
 

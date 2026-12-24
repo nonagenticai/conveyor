@@ -810,6 +810,13 @@
    "log_file": "logs/48587426050.log"
   },
   {
+   "test": "a_tenant_endpoint_and_token_produce_one_stored_document",
+   "revision": "b1182d2939a8f815d878b2a8775502a60b8f88a3",
+   "run_id": "51018873957",
+   "status": "passed",
+   "runner": "github-actions ci #51018873957 (success, head b1182d29, checks-shard 1-8)"
+  },
+  {
    "test": "a_tenant_option_set_shadows_the_library_set",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",

@@ -1058,6 +1058,11 @@ mod tests {
                 // conveyor#3533 P2: a change to a slot-synced `<service>.token` secret enqueues
                 // slot sync (0272_slot_sync_secret_trigger.sql).
                 (272, "slot sync secret trigger".to_owned()),
+                // Owner decision 2026-12-22: price the Jeveration image surface at $0.04 per
+                // image, mirroring the `image_gen` gpt-image-1 unit rate in 0047
+                // (0273_jeveration_price.sql; renumbered from 0269 over main's 0269-0272 at the
+                // 2026-12-24 merge).
+                (273, "jeveration price".to_owned()),
                 // conveyor#3153 (P3): the tenant-scoped waiver/PDCA review calendar
                 // (0274_waiver_review_calendar.sql; renumbered over main's
                 // 0271_tool_row_timeout_backfill_rls.sql at the 2026-12-24 second merge,

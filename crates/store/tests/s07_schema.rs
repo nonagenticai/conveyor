@@ -362,6 +362,9 @@ async fn eval_subject_kind_check_carries_prompt_and_the_pin_rule() {
 /// new migration must edit is `crates/store/src/migrate.rs`, kept in step with the files by
 /// `scripts/check-migration-ledger.py`; this test is not a second copy, so a stale tree cannot red
 /// the queue on a frozen vector here.
+///
+/// @verify=JPRICE.1 — the embedded ledger and the migrations directory agree, including the
+/// Jeveration price migration 0273, above the reserved gaps 0232 and 0247-0266.
 #[tokio::test]
 async fn the_migration_ledger_is_gapless_apart_from_the_reserved_gaps() {
     let db = support::TestDb::fresh().await;

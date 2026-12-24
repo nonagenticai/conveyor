@@ -303,6 +303,7 @@ The T14 catalogue and gate truth reconciliation ran against the deployed conveyo
   refusal for `scientific.meta_analysis` (`refusal_class: tool_not_ready`, `field_code:
   invalid_value`), tied to the outage probe `32-probe-outage-2.json` toolkit `scientific`.
 
+
 ## 2026-12-23 execution — the `erp` toolkit (#3355 / #3461)
 
 `erp` moves from draft to published in the seed. It is an internal toolkit (38 in-process
@@ -320,6 +321,31 @@ draft v1), matching the readiness-batch convention for newly published toolkits.
 The live `toolkits.publish` runs after this merge deploys (the embedded manifest carries
 `published`; the live tenant row is draft v1 at `2026-12-23`), followed by the post-merge probe;
 the deployed publish is the row's proof.
+
+## 2026-12-23 execution — the `jeveration` toolkit (#3439)
+
+`jeveration` is published by this run after #3431 deploys `tools.probe`'s BYO endpoint resolution.
+The tenant registers its Jeveration destination and sealed `jeveration.token`; the render is an
+external action, which the admin CLI refuses, so the live call went through the deployed action
+route (`POST /api/actions/media.jeveration_text_to_image/invocations`) as a tenant bearer; the
+`mcp` channel override set was snapshotted before the call, applied identically, and verified equal
+after it.
+
+| Clause | Result | Receipt |
+|---|---|---|
+| a live probe for `jeveration` | **PASS** — `tools.probe {"toolkit":"jeveration","dry_run":true}` → `probe: live`, HTTP 200, 286 ms, toolkit v1, service `jeveration` | `2026-12-23/01-probe.json` |
+| one live call for `jeveration` | **PASS** — `media.jeveration_text_to_image {"prompt":"A lighthouse on a rocky coast at blue hour, watercolour illustration","seed":21}` → 512×512 PNG (385 220 bytes, sha256 `b1930f4fe98d4c2d78e3520cdb1cf58c2e4596400cda5e8d545b3333fe4eff93`), stored document `01a2a116-a4fa-75a7-8753-68d4b787fbb7` (`image/png`), engine `duration_ms` 4190, request `01a2a116-8d39-777d-a725-0836435c9607`, answer `seed` 21 | `2026-12-23/14-call-jeveration.json` (input and envelope beside it) |
+
+The live `toolkits.publish` runs **after** this merge deploys (the embedded manifest carries
+`published`), followed by the post-merge probe and zero-use read; the post-merge publish plus probe
+is the row's proof.
+
+The zero-use report `2026-12-23/02b-zero-use-after.json` is the live `tools.usage` answer
+(`window_days: 30`, `since: 2026-11-23T04:09:41.223568607Z`) plus the two toolkit versions this
+merge publishes (`media_production` v3, `jeveration` v2), recorded with zero calls in the window.
+It also carries the zero-call rows of the two versions merged main publishes after this branch's
+capture — `erp` v2 (38 tools) and `media_production` v4 (92 tools) — from the live
+`2026-12-21/02b-zero-use-after.json` `tools.usage` answer; both remain in the window with zero calls.
 
 ## 2026-12-23 reconciliation of the published closure review (issue #3479)
 
@@ -341,12 +367,14 @@ against the receipts above and the current seed/catalogue in
   retired live by decision `01a249c2-3204-708c-b3b2-ba0d36bdbec4` (issue #1610 AGEST.3,
   `toolkits.list` reads each `v1 retired`); `billing_and_licence_reads` is the `internal_action`
   disposition; `erp` was published by #3461 (`seed/toolkits/erp.json` `status: published`, 38
-  tools, dated 2026-12-23 serve-route receipt `2026-12-23/14-call-erp.json`), so the current
-  draft set is `jeveration` and `youtube`, each `draft_by_design` in
+  tools, dated 2026-12-23 serve-route receipt `2026-12-23/14-call-erp.json`) and `jeveration`
+  was published by #3439 (`seed/toolkits/jeveration.json` `status: published`, 1 tool, dated
+  2026-12-23 T14 probe `2026-12-23/01-probe.json` and call `2026-12-23/14-call-jeveration.json`),
+  so the current draft set is `youtube`, `draft_by_design` in
   `docs/evidence/t14/estate-toolkit-drafts.json` (recorded 2026-12-23).
 - the 2026-11-26 six-toolkit catalogue vs the live re-measure — **DISCHARGED**: the current
   `docs/evidence/t14/toolkit-catalogue.json` (recorded 2026-12-21, `erp` entry updated
-  2026-12-23) records one status or disposition for all 27 subjects (15 published, 2 draft, 10
+  2026-12-23) records one status or disposition for all 27 subjects (16 published, 1 draft, 10
   disposition) and matches `seed/toolkits/`; `estate-toolkit-remeasure.json` keeps the
   2026-12-10 historical measurement; `2026-12-21/02b-zero-use-after.json` re-measures the live
   published set (408 rows, 15 toolkits, 295 zero-use).

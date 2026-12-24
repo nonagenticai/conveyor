@@ -208,6 +208,12 @@ fi
 git update-ref refs/remotes/origin/main "$MAIN_SHA" 2>/dev/null || true
 git checkout -f --quiet --detach "$HEAD_SHA" || { echo "gate-remote: cannot check out $HEAD_SHA" >&2; exit 69; }
 git clean -fdq
+# #3584: the checkout is shared across branches. `-fdq` keeps gitignored files, and the design
+# pack's generated outputs under docs/ (docs/design/docs, docs/design/data copies,
+# docs/plans/asset-authoring.md, generated docs/evidence records) belong to whichever branch
+# last built them — the m1 check-docs race. Remove ignored files under docs/ only (-X scoped),
+# leaving the shared cargo target and node_modules intact.
+git clean -fdXq -- docs/ 2>/dev/null || true
 # A stamp from a previous run must never be visible to this run's guard fixtures.
 rm -f "$GATE_DIR/.git/conveyor-gate-ok"
 # Prune stale cargo build-hash directories under the lock before the gate compiles (best effort;

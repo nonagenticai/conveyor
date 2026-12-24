@@ -75,6 +75,7 @@ reserved for the lane's whole life; unused numbers are released only when the la
 | `issue/3532-image-row-timeout-backfill` | `0270`–`0270` | `0270_tool_row_timeout_backfill.sql` |
 | `issue/3538-image-row-timeout-rls-backfill` | `0271`–`0271` | `0271_tool_row_timeout_backfill_rls.sql` |
 | `issue/3533-tenant-services-followups` | `0272`–`0272` | `0272_slot_sync_secret_trigger.sql` |
+| `issue/3439-jeveration-promotion` | `0273`–`0273` | `0273_jeveration_price.sql` |
 | `lane/architecture-buildout` | `0274`–`0283` | `0274_waiver_review_calendar.sql`, `0275_strategy_architecture_join.sql`, `0276_phase_b_business_artifact_types.sql`, `0277_waiver_review_calendar_tenant_fk.sql`, `0278_drop_business_capability.sql`, `0279_phase_d_technology_artifact_types.sql`, `0280_architecture_standard_diagram_types.sql`, `0281_skill_assessment_links.sql`, `0282_capability_domain_vocabulary.sql`, `0283_produce_qc_result.sql` (`0279`–`0280` renumbered from the lane's `0267`–`0268` at the 2026-12-23 merge; the lane's whole block shifted over main's new 0270, 0271 and 0272 rows at the 2026-12-24 merges, and over main's 0273 at the fourth 2026-12-24 merge; `0283` adds the direct `produce.qc` result read model) |
 
 The next free number after the reserved blocks is `0284`.
