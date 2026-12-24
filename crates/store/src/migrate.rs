@@ -1111,6 +1111,11 @@ mod tests {
                 // settlement stamps) and the import record carries the `rights_denied`
                 // quarantine reason (0276_research_r19_guards.sql).
                 (276, "research r19 guards".to_owned()),
+                // R20-AUDIT-15: the database gate guards verify the named approval is an
+                // approved research.observation.accept / research.claim.accept /
+                // research.output.publish gate on the acceptance and publication transitions
+                // (0277_research_r20_gate_guards.sql).
+                (277, "research r20 gate guards".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

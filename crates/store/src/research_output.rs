@@ -1859,22 +1859,62 @@ pub async fn output_evidence_rights_tx(
         .bind(&row.analysis_run_ids)
         .fetch_all(&mut *conn)
         .await?;
+        // R20 adversarial audit fix: an analysis run can cite evidence through observation and
+        // claim inputs as well as evidence inputs; every referenced evidence row is collected
+        // so compile/export rights checks see the whole transitive set.
         let mut evidence_ids: Vec<Uuid> = Vec::new();
+        let mut observation_ids: Vec<Uuid> = Vec::new();
+        let mut claim_ids: Vec<Uuid> = Vec::new();
         for (inputs,) in specs {
             let Some(items) = inputs.as_array() else {
                 continue;
             };
             for item in items {
-                if item.get("kind").and_then(Value::as_str) != Some("research_evidence") {
-                    continue;
-                }
-                if let Some(id) = item
+                let Some(id) = item
                     .get("id")
                     .and_then(Value::as_str)
                     .and_then(|raw| Uuid::parse_str(raw).ok())
-                {
-                    evidence_ids.push(id);
+                else {
+                    continue;
+                };
+                match item.get("kind").and_then(Value::as_str) {
+                    Some("research_evidence") => evidence_ids.push(id),
+                    Some("research_observation") => observation_ids.push(id),
+                    Some("research_claim") => claim_ids.push(id),
+                    _ => {}
                 }
+            }
+        }
+        if !observation_ids.is_empty() {
+            let rows: Vec<(Uuid, Value)> = sqlx::query_as(
+                "SELECT o.evidence_id, e.rights
+                   FROM research_observation o
+                   JOIN research_evidence e
+                     ON e.tenant_id = o.tenant_id AND e.id = o.evidence_id
+                  WHERE o.tenant_id = $1 AND o.id = ANY($2)",
+            )
+            .bind(tenant.as_uuid())
+            .bind(&observation_ids)
+            .fetch_all(&mut *conn)
+            .await?;
+            for (id, rights) in rows {
+                found.insert(id, rights);
+            }
+        }
+        if !claim_ids.is_empty() {
+            let rows: Vec<(Uuid, Value)> = sqlx::query_as(
+                "SELECT DISTINCT ce.evidence_id, e.rights
+                   FROM research_claim_evidence ce
+                   JOIN research_evidence e
+                     ON e.tenant_id = ce.tenant_id AND e.id = ce.evidence_id
+                  WHERE ce.tenant_id = $1 AND ce.claim_id = ANY($2)",
+            )
+            .bind(tenant.as_uuid())
+            .bind(&claim_ids)
+            .fetch_all(&mut *conn)
+            .await?;
+            for (id, rights) in rows {
+                found.insert(id, rights);
             }
         }
         if !evidence_ids.is_empty() {

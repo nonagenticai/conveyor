@@ -6357,11 +6357,43 @@ async fn ensure_analysis_input_rights_tx(
     inputs: &[store::research_analysis::AnalysisInputRef],
     action: &str,
 ) -> Result<(), ActionError> {
+    // R20 adversarial audit fix: an observation or claim input resolves to its evidence rows
+    // (claim -> links -> evidence; observation -> evidence), and a document input resolves to
+    // its linked research sources, so a `process: false` snapshot cannot be laundered through
+    // an indirect analysis input.
+    let mut evidence_ids: Vec<Uuid> = Vec::new();
     for input in inputs {
-        if input.kind != "research_evidence" {
+        match input.kind.as_str() {
+            "research_evidence" => evidence_ids.push(input.id),
+            "research_observation" => {
+                let row =
+                    store::research_observation::observation_get_tx(&mut *conn, tenant, input.id)
+                        .await
+                        .map_err(|error| observation_error(error, action))?;
+                evidence_ids.push(row.evidence_id);
+            }
+            "research_claim" => {
+                let links =
+                    store::research_claim::claim_links_list_tx(&mut *conn, tenant, input.id)
+                        .await
+                        .map_err(|error| claim_error(error, action))?;
+                for link in links {
+                    evidence_ids.push(link.evidence_id);
+                }
+            }
+            "document" => {
+                ensure_document_source_rights_tx(&mut *conn, tenant, input.id, action).await?;
+            }
+            _ => {}
+        }
+    }
+    let mut seen: Vec<Uuid> = Vec::new();
+    for evidence_id in evidence_ids {
+        if seen.contains(&evidence_id) {
             continue;
         }
-        let row = store::research_evidence::evidence_get_tx(&mut *conn, tenant, input.id)
+        seen.push(evidence_id);
+        let row = store::research_evidence::evidence_get_tx(&mut *conn, tenant, evidence_id)
             .await
             .map_err(|error| evidence_error(error, action))?;
         if !store::research_rights::analysis_input_allowed(&row.rights) {
@@ -6409,23 +6441,60 @@ async fn ensure_draft_evidence_rights_tx(
     Ok(())
 }
 
-/// The evidence ids captured over one document, for the drafting rights gate.
+/// The evidence ids captured over one document, for the drafting rights gate. Every row is
+/// returned (no cap): a restricted evidence row past the thousandth still forbids the draft
+/// (R20 adversarial audit fix).
 async fn document_evidence_ids_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     document_id: Uuid,
     action: &str,
 ) -> Result<Vec<Uuid>, ActionError> {
-    let rows = store::research_evidence::evidence_list_tx(
-        &mut *conn,
-        tenant,
-        None,
-        Some(document_id),
-        1000,
+    let ids: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM research_evidence
+          WHERE tenant_id = $1 AND document_id = $2
+          ORDER BY created_at, id",
     )
+    .bind(tenant.as_uuid())
+    .bind(document_id)
+    .fetch_all(&mut *conn)
     .await
-    .map_err(|error| evidence_error(error, action))?;
-    Ok(rows.into_iter().map(|row| row.id).collect())
+    .map_err(|error| store_error(error, action))?;
+    Ok(ids)
+}
+
+/// R20-AUDIT-9: a document drafted through inference may belong to research sources that carry
+/// their own rights snapshot (with no evidence rows yet); the analysis-input and display
+/// predicates refuse the draft before the body leaves the tenant.
+async fn ensure_document_source_rights_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    document_id: Uuid,
+    action: &str,
+) -> Result<(), ActionError> {
+    let rows: Vec<(Uuid, Value)> = sqlx::query_as(
+        "SELECT id, rights FROM research_source
+          WHERE tenant_id = $1 AND document_id = $2
+          ORDER BY created_at, id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(document_id)
+    .fetch_all(&mut *conn)
+    .await
+    .map_err(|error| store_error(error, action))?;
+    for (id, rights) in rows {
+        if !store::research_rights::analysis_input_allowed(&rights) {
+            return Err(rights_denied(format!(
+                "{action}: the rights snapshot of research source {id} forbids use as an analysis input"
+            )));
+        }
+        if !store::research_rights::display_allowed(&rights) {
+            return Err(rights_denied(format!(
+                "{action}: the rights snapshot of research source {id} forbids display"
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// Enforce capability-pack entitlement for one analysis method (`R16-B`): when the tenant has at
@@ -13086,6 +13155,7 @@ async fn research_extract_propose(
         }
         referenced_evidence
             .extend(document_evidence_ids_tx(&mut *tx, ctx.tenant, document.id, action).await?);
+        ensure_document_source_rights_tx(&mut *tx, ctx.tenant, document.id, action).await?;
         ensure_draft_evidence_rights_tx(&mut *tx, ctx.tenant, &referenced_evidence, action).await?;
         let body = document.body.as_deref().unwrap_or("");
         let instruction = input.instruction.as_deref().unwrap_or("").trim();
@@ -13350,6 +13420,8 @@ async fn research_appraise_draft(
                 referenced_evidence.extend(
                     document_evidence_ids_tx(&mut *tx, ctx.tenant, input.target_id, action).await?,
                 );
+                ensure_document_source_rights_tx(&mut *tx, ctx.tenant, input.target_id, action)
+                    .await?;
                 store::document::get_document_tx(&mut *tx, ctx.tenant, input.target_id)
                     .await
                     .map_err(|error| {

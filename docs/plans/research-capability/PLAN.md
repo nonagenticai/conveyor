@@ -1464,12 +1464,20 @@ in this slice (each with the code change recorded here; tests queued for deep va
 - **Audit-17 duplicate corpus members** (`research_corpus.rs` `corpus_add_member_tx`): the
   same target cannot join one corpus version twice.
 
-Queued (confirmed, not yet fixed — next session): Audit-5 (`process: false` and indirect
-evidence rights through observation/claim analysis inputs and output evidence collection),
-Audit-9 (generated extraction/appraisal sends a document body to inference without checking
-a linked research source's rights; `document_evidence_ids_tx` cap), Audit-15 (database
-triggers for observation/claim acceptance and output publication do not verify an approved
-gate row).
+- **Audit-5 indirect evidence rights** (`research.rs` `ensure_analysis_input_rights_tx`;
+  `research_output.rs` `output_evidence_rights_tx`): observation and claim analysis inputs
+  resolve to their evidence rows and document inputs to their linked research sources, and an
+  output's analysis-run inputs collect observation/claim-referenced evidence too.
+- **Audit-9 generated-draft document rights** (`research.rs`): `ensure_document_source_rights_tx`
+  checks linked `research_source` rights snapshots (analysis-input and display) before a
+  document body is sent to inference; `document_evidence_ids_tx` is uncapped.
+- **Audit-15 database gate guards** (migration `0277_research_r20_gate_guards.sql`): BEFORE
+  UPDATE triggers require an approved `research.observation.accept` /
+  `research.claim.accept` gate on acceptance and an approved `research.output.publish` gate on
+  publication.
+
+Tests for the R20-AUDIT fixes are queued for the deep-validation session (the audit fixes
+landed in static-only mode without a compile/test run).
 
 ### R20 file-ownership map
 
