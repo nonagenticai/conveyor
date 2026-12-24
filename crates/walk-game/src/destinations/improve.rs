@@ -240,7 +240,6 @@ fn render_cases(
                 "improve.cases.denied",
                 "coach.list is not in this role's manifest; the case queue is unavailable.",
             );
-            return;
         }
         ReadStatus::Failed(problem) => {
             line(
@@ -250,7 +249,6 @@ fn render_cases(
                 "improve.cases.problem",
                 format!("coach.list refused · {problem}"),
             );
-            return;
         }
         ReadStatus::Idle | ReadStatus::Loading => {
             line(
@@ -260,7 +258,6 @@ fn render_cases(
                 "improve.cases.loading",
                 "Reading the coach queue…",
             );
-            return;
         }
         ReadStatus::Ready(value) => {
             let cases = chain::cases(&value);
@@ -443,34 +440,36 @@ fn render_case_chain(commands: &mut Commands, parent: Entity, tokens: &Tokens, i
         }
         _ => None,
     };
-    if let Some(kata) = &expected {
-        if !runtime::granted(KATA_GET) {
-            line(
-                commands,
-                parent,
-                tokens,
-                "improve.chain.detail.denied",
-                "kata.get is not in this role's manifest; the ledger row answers only.",
-            );
-        } else if pending && detail_for.as_deref() == Some(kata.as_str()) {
-            line(
-                commands,
-                parent,
-                tokens,
-                "improve.chain.detail",
-                "Reading the linked Kata…",
-            );
-        } else if detail_for.as_deref() == Some(kata.as_str()) {
-            if let Some(Err(problem)) = &detail {
+    match (&expected, runtime::granted(KATA_GET)) {
+        (Some(_), false) => line(
+            commands,
+            parent,
+            tokens,
+            "improve.chain.detail.denied",
+            "kata.get is not in this role's manifest; the ledger row answers only.",
+        ),
+        (Some(kata), true) => {
+            if pending && detail_for.as_deref() == Some(kata.as_str()) {
                 line(
                     commands,
                     parent,
                     tokens,
                     "improve.chain.detail",
-                    format!("kata.get refused · {problem}"),
+                    "Reading the linked Kata…",
                 );
+            } else if detail_for.as_deref() == Some(kata.as_str()) {
+                if let Some(Err(problem)) = &detail {
+                    line(
+                        commands,
+                        parent,
+                        tokens,
+                        "improve.chain.detail",
+                        format!("kata.get refused · {problem}"),
+                    );
+                }
             }
         }
+        _ => {}
     }
     let view = chain::assemble(case, &cord_events, &ledger, detail_ok.as_ref());
     line(

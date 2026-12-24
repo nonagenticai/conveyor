@@ -389,7 +389,7 @@ mod tests {
                 arrived = Some(target);
                 break;
             }
-            max_offset = max_offset.max(lifts.car_offset());
+            max_offset = max_offset.max(lifts.car_offset().abs());
         }
         assert_eq!(arrived, Some(8));
         assert!(max_offset.abs() > 1.0);
