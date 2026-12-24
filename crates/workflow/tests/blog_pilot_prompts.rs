@@ -173,3 +173,75 @@ fn researcher_prompts_name_claims_and_conveyor_claims() {
         assert_eq!(user, RESEARCHER_USER, "{label} user matches Rust constant");
     }
 }
+
+/// `@verify=B023COV.3` — the researcher and outline prompts require every brief artefact to be
+/// covered with a claim and matching repo_path artefact (canonical ref without a section suffix,
+/// no invented locator) and require requirement-not-built framing for requirement/specification
+/// documents; the compose/merge node inputs carry the brief artefacts and the seed mirrors Rust.
+#[test]
+fn researcher_and_outline_prompts_require_every_brief_artefact_covered() {
+    for marker in [
+        "Cover EVERY brief artefact",
+        "without the section suffix",
+        "without any invented section or chapter locator",
+        "never omit a brief artefact",
+        "requirement-not-built",
+    ] {
+        assert!(
+            RESEARCHER_SYSTEM.contains(marker),
+            "RESEARCHER_SYSTEM misses {marker:?}"
+        );
+    }
+    for marker in [
+        "Enumerate ALL candidate artefacts",
+        "cover every brief artefact",
+        "without the section suffix",
+        "requirement-not-built",
+    ] {
+        assert!(
+            RESEARCHER_USER.contains(marker),
+            "RESEARCHER_USER misses {marker:?}"
+        );
+    }
+    for marker in [
+        "requirement-not-built",
+        "cover the brief's repo_path artefact claims",
+    ] {
+        assert!(
+            OUTLINE_SYSTEM.contains(marker),
+            "OUTLINE_SYSTEM misses {marker:?}"
+        );
+    }
+
+    let rust = definition();
+    let seeded = seeded_definition();
+    for (label, definition) in [("builder", &rust), ("seed", &seeded)] {
+        assert_eq!(
+            prompt(definition, "researcher", 0).as_str(),
+            RESEARCHER_SYSTEM,
+            "{label} researcher system prompt matches Rust"
+        );
+        assert_eq!(
+            prompt(definition, "researcher", 1).as_str(),
+            RESEARCHER_USER,
+            "{label} researcher user prompt matches Rust"
+        );
+        assert_eq!(
+            prompt(definition, "outline", 0).as_str(),
+            OUTLINE_SYSTEM,
+            "{label} outline system prompt matches Rust"
+        );
+        for node in ["research_compose", "merge"] {
+            let artefacts = definition
+                .node(node)
+                .and_then(|node| node.input_template.as_ref())
+                .and_then(|template| template.get("artefacts"))
+                .and_then(|value| value.as_str());
+            assert_eq!(
+                artefacts,
+                Some("{{run.inputs.artefacts}}"),
+                "{label} {node} node carries the brief artefacts"
+            );
+        }
+    }
+}

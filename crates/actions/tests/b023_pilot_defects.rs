@@ -1537,3 +1537,323 @@ date = "2026-12-23"
     assert!(note.contains("capture_status=adopted"), "{note}");
     assert!(note.contains("capture_date=2026-11-11"), "{note}");
 }
+
+const SPEC_V2_COVERAGE_DOC: &str = "# SPEC V2 — conveyor: the organisational operating model\n\nwhen in doubt take the least efficient route.\nPrelude line 1.\nPrelude line 2.\nPrelude line 3.\nPrelude line 4.\nPrelude line 5.\nPrelude line 6.\nPrelude line 7.\nPrelude line 8.\nPrelude line 9.\nPrelude line 10.\nPrelude line 11.\nPrelude line 12.\nPrelude line 13.\nPrelude line 14.\nPrelude line 15.\n**Date:** 2026-11-11 · **Status:** adopted 2026-11-26 · the V2 model is implemented and operating\n\n**Adoption record (2026-11-26).** This document is the adopted V2 operating model.\n\n### 4.7 Multiple org charts and the chain of command\n\nEvery chart is a projection of the same rows, so no chart can drift from another.\n\nThe queues are computed reads over card, run and lease rows, with no stored queue table.\n";
+
+fn spec_v2_brief_artefacts() -> Value {
+    json!([
+        "docs/SPEC_V2.md §4.7 computed queues",
+        "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence",
+        "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream"
+    ])
+}
+
+fn spec_v2_plan() -> Value {
+    json!([{
+        "id": "research-1",
+        "question": "RQ-8:supports",
+        "source_ids": ["imai-gemba-kaizen"],
+        "artefact_ids": [
+            "docs/SPEC_V2.md §4.7 computed queues",
+            "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence",
+            "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream"
+        ],
+        "sources": "imai-gemba-kaizen",
+        "artefacts": "docs/SPEC_V2.md §4.7 computed queues, docs/design/GEMBA-WALK-PRESENCE.md §1 Presence, docs/design/GEMBA-WALK-PRESENCE.md §2 The stream"
+    }])
+}
+
+fn model_output_omitting_spec_v2(capture_id: Uuid) -> Value {
+    let external_claim = "Visual management places tools, parts, production activities and indicators in plain view so work status is understood at a glance.";
+    let presence_claim = "Presence is a computed read projected from live run and lease state, never a stored heartbeat.";
+    let stream_claim = "Presence is published on a tenant-wide SSE topic on every run transition, making work flow visible in real time.";
+    json!({
+        "source_id": "imai-gemba-kaizen",
+        "kind": "secondary",
+        "capture": {"document_id": capture_id.to_string(), "url": LEAN_URL},
+        "claims": [
+            {"text": external_claim, "locator": "Visual Management definition"},
+            {"text": presence_claim, "locator": "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence"},
+            {"text": stream_claim, "locator": "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream"}
+        ],
+        "artefacts": [
+            {
+                "claim": presence_claim,
+                "kind": "repo_path",
+                "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+                "date": "2026-12-19"
+            },
+            {
+                "claim": stream_claim,
+                "kind": "repo_path",
+                "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+                "date": "2026-12-19"
+            }
+        ],
+        "open_questions": [
+            "SPEC_V2.md §4.7 computed queues section was truncated in the document read and could not be fully verified."
+        ]
+    })
+}
+
+/// `@verify=B023COV.1` — a brief repo_path artefact `docs/SPEC_V2.md §4.7 computed queues`
+/// omitted by the researcher gets a conveyor claim derived from the SPEC_V2 document and a
+/// kind repo_path artefact whose ref canonicalizes to `docs/SPEC_V2.md` with no section suffix or
+/// bogus locator, while the external source claim and GEMBA repo claims keep their split.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn brief_spec_v2_compose_adds_omitted_repo_path_artefact() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023cov1", "alice", "Alice").await;
+    let stub = blog_support::GitHubStub::start().await;
+    stub.set_file("docs/SPEC_V2.md", SPEC_V2_COVERAGE_DOC);
+    let capture_id = store_capture(&pg, &seeded, LEAN_BODY, LEAN_URL).await;
+    let model = model_output_omitting_spec_v2(capture_id);
+
+    let composed = call_with_github(
+        &pg,
+        &seeded,
+        &stub,
+        "blog.research_compose",
+        json!({
+            "items": [{"output": model.to_string()}],
+            "plan": spec_v2_plan(),
+            "sources": ["imai-gemba-kaizen"],
+            "artefacts": spec_v2_brief_artefacts()
+        }),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "compose with brief artefacts refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(composed.status, 200, "{}", composed.body);
+    let research = composed.body["output"]["research"][0].clone();
+    let open_questions = research["open_questions"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    assert!(
+        !open_questions.iter().any(|question| question
+            .as_str()
+            .is_some_and(|text| text.contains("SPEC_V2.md"))),
+        "the SPEC_V2 process-leak open question is dropped: {research}"
+    );
+    let conveyor_claims = research["conveyor_claims"]
+        .as_array()
+        .expect("compose carries conveyor_claims");
+    let spec_claim = conveyor_claims
+        .iter()
+        .find(|claim| {
+            claim
+                .get("text")
+                .and_then(Value::as_str)
+                .is_some_and(|text| {
+                    let lower = text.to_ascii_lowercase();
+                    lower.contains("computed") && lower.contains("queue")
+                })
+        })
+        .unwrap_or_else(|| {
+            panic!("the omitted SPEC_V2 brief artefact is covered by a document-derived conveyor claim: {conveyor_claims:?}")
+        });
+    let spec_claim_text = spec_claim["text"].as_str().expect("claim text").to_owned();
+    assert!(
+        spec_claim_text.starts_with("The adopted specification records:"),
+        "the adopted SPEC_V2 claim carries requirement-not-built framing: {spec_claim_text}"
+    );
+    assert_eq!(
+        spec_claim["locator"],
+        json!("docs/SPEC_V2.md"),
+        "the conveyor claim locator is the canonical repository path without the section suffix"
+    );
+    let artefact = research["artefacts"]
+        .as_array()
+        .expect("compose carries artefacts")
+        .iter()
+        .find(|artefact| {
+            artefact.get("kind").and_then(Value::as_str) == Some("repo_path")
+                && artefact.get("ref").and_then(Value::as_str) == Some("docs/SPEC_V2.md")
+        })
+        .unwrap_or_else(|| panic!("the omitted SPEC_V2 repo_path artefact is added: {research}"));
+    assert_eq!(artefact["claim"], json!(spec_claim_text));
+    let note = artefact["note"].as_str().unwrap_or("");
+    assert!(note.contains("capture_status=adopted"), "{note}");
+    assert!(note.contains("capture_date=2026-11-11"), "{note}");
+    assert!(
+        !research["artefacts"]
+            .as_array()
+            .expect("artefacts")
+            .iter()
+            .any(|artefact| artefact
+                .get("ref")
+                .and_then(Value::as_str)
+                .is_some_and(|reference| reference.contains("§4.7"))),
+        "no artefact ref carries the section suffix or a bogus chapter locator: {research}"
+    );
+    assert_eq!(
+        research["claims"].as_array().map(Vec::len),
+        Some(1),
+        "only the captured external claim stays under the source: {research}"
+    );
+    assert_eq!(
+        research["claims"][0]["text"],
+        json!(
+            "Visual management places tools, parts, production activities and indicators in plain view so work status is understood at a glance."
+        )
+    );
+}
+
+/// `@verify=B023COV.2` — merge covers the brief repo_path artefact even when research output
+/// omits it (including an empty research list), canonicalizes the ref to docs/SPEC_V2.md, keeps
+/// the lean source claim and GEMBA repo_path claims separate, attaches adopted/2026-11-11
+/// metadata, frames the claim as a requirement/specification, and invents no chapter locator.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn brief_spec_v2_merge_adds_omitted_repo_path_artefact_with_adopted_metadata() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023cov2", "alice", "Alice").await;
+    let stub = blog_support::GitHubStub::start().await;
+    stub.set_file("docs/SPEC_V2.md", SPEC_V2_COVERAGE_DOC);
+    let capture_id = store_capture(&pg, &seeded, LEAN_BODY, LEAN_URL).await;
+    let model = model_output_omitting_spec_v2(capture_id);
+    let meta = json!({
+        "slug": "visual-management-visible-without-asking",
+        "title": "Conveyor makes the state of AI work visible on its boards without asking anyone.",
+        "series": "origins",
+        "rqs": ["RQ-8:context"]
+    });
+
+    let merged = call_with_github(
+        &pg,
+        &seeded,
+        &stub,
+        "blog.dossier_merge",
+        json!({
+            "documents": [],
+            "research": [model],
+            "artefacts": spec_v2_brief_artefacts(),
+            "meta": meta
+        }),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "merge with brief artefacts refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("toml");
+    let dossier = Dossier::parse_toml(toml).expect("dossier parses");
+    let source = dossier.source.first().expect("the captured source");
+    assert_eq!(source.id, "imai-gemba-kaizen");
+    assert_eq!(source.claim.len(), 1, "one captured external source claim");
+    assert_eq!(
+        source.claim[0].sections.as_deref(),
+        Some("Visual Management definition")
+    );
+    assert!(
+        !source.claim.iter().any(|claim| {
+            claim
+                .sections
+                .as_deref()
+                .is_some_and(|sections| sections.contains("SPEC_V2") || sections.contains("§4.7"))
+                || claim.text.contains("SPEC_V2")
+        }),
+        "no SPEC_V2 or bogus section locator is under the subscription source: {source:?}"
+    );
+    let spec_claim = dossier
+        .conveyor_claim
+        .iter()
+        .find(|claim| {
+            let lower = claim.text.to_ascii_lowercase();
+            lower.contains("computed") && lower.contains("queue")
+        })
+        .unwrap_or_else(|| {
+            panic!(
+                "the merged dossier carries the SPEC_V2 conveyor claim: {:?}",
+                dossier.conveyor_claim
+            )
+        });
+    assert!(
+        spec_claim
+            .text
+            .starts_with("The adopted specification records:"),
+        "requirement-not-built framing is present: {}",
+        spec_claim.text
+    );
+    let spec_id = spec_claim.stable_id.as_deref().expect("stable id assigned");
+    assert!(
+        spec_id.starts_with('c') && spec_id.len() == 13,
+        "stable id shape: {spec_id}"
+    );
+    let spec_artefact = dossier
+        .artefact
+        .iter()
+        .find(|artefact| artefact.reference == "docs/SPEC_V2.md")
+        .unwrap_or_else(|| {
+            panic!(
+                "the merged dossier carries the SPEC_V2 repo_path artefact: {:?}",
+                dossier.artefact
+            )
+        });
+    assert_eq!(spec_artefact.kind.as_deref(), Some("repo_path"));
+    assert_eq!(spec_artefact.claim, spec_id);
+    assert!(
+        !spec_artefact.reference.contains("§4.7"),
+        "the ref has no section suffix: {}",
+        spec_artefact.reference
+    );
+    let note = spec_artefact
+        .note
+        .as_deref()
+        .expect("metadata note attached");
+    assert!(note.contains("capture_status=adopted"), "{note}");
+    assert!(note.contains("capture_date=2026-11-11"), "{note}");
+    assert!(
+        dossier
+            .artefact
+            .iter()
+            .any(|artefact| artefact.reference == "docs/design/GEMBA-WALK-PRESENCE.md"),
+        "the model-provided GEMBA repo_path artefacts are preserved: {:?}",
+        dossier.artefact
+    );
+
+    // An empty research list still gets the brief repo_path artefact and metadata through merge.
+    let empty_merged = call_with_github(
+        &pg,
+        &seeded,
+        &stub,
+        "blog.dossier_merge",
+        json!({
+            "documents": [],
+            "research": [],
+            "artefacts": ["docs/SPEC_V2.md §4.7 computed queues"],
+            "meta": meta
+        }),
+    )
+    .await
+    .expect("merge with empty research and brief artefact");
+    assert_eq!(empty_merged.status, 201, "{}", empty_merged.body);
+    let empty_toml = empty_merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("toml");
+    let empty_dossier = Dossier::parse_toml(empty_toml).expect("empty-research dossier parses");
+    let empty_artefact = empty_dossier
+        .artefact
+        .iter()
+        .find(|artefact| artefact.reference == "docs/SPEC_V2.md")
+        .expect("empty research still carries the SPEC_V2 repo_path artefact");
+    assert_eq!(empty_artefact.kind.as_deref(), Some("repo_path"));
+    let empty_note = empty_artefact.note.as_deref().expect("note");
+    assert!(
+        empty_note.contains("capture_status=adopted"),
+        "{empty_note}"
+    );
+    assert!(
+        empty_note.contains("capture_date=2026-11-11"),
+        "{empty_note}"
+    );
+}
