@@ -1539,10 +1539,8 @@ def main() -> int:
         _dor_shutil.rmtree(os.path.dirname(dor_fail_log), ignore_errors=True)
 
     # ---- block-unmerged-close (#3548): closing a unit needs a merged delivering PR ----------
-    # @verify=CLOSE.1 a unit with no merged closing PR is refused and CLOSE_OVERRIDE is audited
-    # @verify=CLOSE.2 a unit with a merged linked PR closes normally
-    # @verify=CLOSE.3 gh issue edit --state closed is refused the same way
-    # @verify=CLOSE.4 a non-unit issue, unrelated command and unreadable lookup fail open
+    # Scenarios CLOSE.1–CLOSE.4 are tagged in `scripts/ci/tests/unmerged_close_guard.sh` (the
+    # single tagged binding); this suite mirrors the same cases as the CI guard run.
     close_guard = load("block_unmerged_close", "block-unmerged-close.py")
     close_audit = os.path.join(AUDIT_TMP, "close-overrides.log")
     saved_close_env = os.environ.get("CLOSE_OVERRIDE_LOG")
