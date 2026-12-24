@@ -984,7 +984,7 @@ import re
 import sys
 from pathlib import Path
 
-MIGRATION = Path("migrations/0271_waiver_review_calendar.sql")
+MIGRATION = Path("migrations/0272_waiver_review_calendar.sql")
 LEDGER = Path("crates/store/src/migrate.rs")
 DATA = Path("docs/design/architecture/data-entities.json")
 DATA_DOC = Path("docs/design/architecture/data-architecture.md")
@@ -1091,7 +1091,7 @@ if migration:
     low_migration = migration.lower()
     require(
         "CREATE TABLE architecture_review_calendar" in migration,
-        "migrations/0271_waiver_review_calendar.sql does not create architecture_review_calendar",
+        "migrations/0272_waiver_review_calendar.sql does not create architecture_review_calendar",
     )
     for column in (
         "waiver_id",
@@ -1545,7 +1545,7 @@ else:
     sec7 = baseline.split("## 7. Open gaps", 1)[1]
     for needle in (
         "architecture_review_calendar",
-        "0271_waiver_review_calendar.sql",
+        "0272_waiver_review_calendar.sql",
         "next_review_at",
         "pdca_stage",
         "plan | do | check | act",

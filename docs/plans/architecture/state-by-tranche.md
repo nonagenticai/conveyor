@@ -483,7 +483,7 @@ refusal and the vacant-seat refusal, plus the S12/T5 acceptances; it records con
 
 | Key | Status (seed / measured) | Tranche (declared/computed) | Delivers | Open units |
 |---|---|---|---|---|
-| S14 | closed / unproven | 11/11 | cutover — deploy, seed, rehearse, decommission fr / RM / Planka | 2 open: #2115 claimed; #2237 needs-human |
+| S14 | closed / partial | 11/11 | cutover — deploy, seed, rehearse, decommission RM / Planka (FR retired 2026-12-23) | 2 open: #2115 claimed; #2237 needs-human |
 | T6 | closed / unproven | 11/11 | development project — the self-development path | none |
 | T8 | closed / unproven | 11/11 | organisational memory | none |
 
@@ -491,7 +491,7 @@ refusal and the vacant-seat refusal, plus the S12/T5 acceptances; it records con
 
 | Key | As-is element(s) it changes | Future element(s) it creates | Evidence |
 |---|---|---|---|
-| S14 | 0 measured; fr / RM / Planka still run as the V1 cutover target | the cutover/decommission sequence | `docs/plans/slices/S14-cutover.md` |
+| S14 | 0 measured; FR retired (2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS); RM / Planka are the V1 cutover sources | the cutover/decommission sequence | `docs/plans/slices/S14-cutover.md` |
 | T6 | 9 actions / 1 module / 3 table sightings | the development project: lane → PR → CI → review → merge → deploy → live verify; rollback (§12 T6) | `crates/actions/src/development.rs` |
 | T8 | 3 actions / 2 modules / 1 table sighting | organisational memory: lessons, evidence refs, review, promotion (§12 T8) | `crates/actions/src/lesson.rs` |
 

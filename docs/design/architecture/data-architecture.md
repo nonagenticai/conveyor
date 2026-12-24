@@ -369,7 +369,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `architecture_iteration` | architecture | force | mutable | 9 | `0141_project_stage_iterations.sql` |
 | `architecture_iteration_focus` | architecture | force | mutable | 8 | `0141_project_stage_iterations.sql` |
 | `architecture_maturity` | architecture | force | mutable | 12 | `0054_architecture.sql` |
-| `architecture_review_calendar` | architecture | force | mutable | 12 | `0271_waiver_review_calendar.sql` |
+| `architecture_review_calendar` | architecture | force | mutable | 12 | `0272_waiver_review_calendar.sql` |
 | `architecture_skill_assessment` | architecture | force | mutable | 13 | `0054_architecture.sql` |
 | `architecture_waiver` | architecture | force | mutable | 15 | `0054_architecture.sql` |
 | `artifact_type` | architecture | force | configuration | 13 | `0054_architecture.sql` |
@@ -702,7 +702,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `process` | work | force | mutable | 22 | `0015_s11_procedure.sql` |
 | `process_map` | work | force | mutable | 11 | `0035_process_tree.sql` |
 | `process_step` | work | force | mutable | 24 | `0015_s11_procedure.sql` |
-| `produce_qc_result` | work | force | append-only | 11 | `0280_produce_qc_result.sql` |
+| `produce_qc_result` | work | force | append-only | 11 | `0281_produce_qc_result.sql` |
 | `review_item` | work | force | mutable | 11 | `0156_review_item.sql` |
 | `run` | work | force | mutable | 32 | `0002_domain.sql` |
 | `run_annotation` | work | force | mutable | 13 | `0159_run_annotation.sql` |

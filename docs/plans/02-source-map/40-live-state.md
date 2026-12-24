@@ -37,20 +37,24 @@ before relying on it; none of it is a standing fact.
 - Live data (2026-11-07): `project=4 board=4 list=12 card=5 comment=5 task=0 label=0 webhook=3 custom_field_value=0`.
   Every card is an `[agent-contract-test]` card. A `_conveyor_reset_20260922` table exists (a 2026-09-22 reset marker).
 - ⛔ **Do not derive feature usage from Planka row counts** — the instance holds test data only. Derive from the
-  fork's schema/feature set and from the call sites in fr and the n8n flows.
+  fork's schema/feature set and from the historical call sites in fr and the n8n flows.
 
-## fr
+## fr — historical (retired 2026-12-23)
 
-- Database `fr` on master Postgres: **86 domain tables** (88 base tables in `public`, 90 relations including two
+**Status (2026-12-23 audit): FR is retired — realm `fr` removed, no `fr` workloads or DNS, and no
+`fr` database/schema remains on master Postgres.** The figures below are the historical 2026-11-07
+reading.
+
+- Database `fr` on master Postgres (historical, 2026-11-07): **86 domain tables** (88 base tables in `public`, 90 relations including two
   `pg_stat_statements*` views). Query: `select count(*) from pg_tables where schemaname='public'` (88) and
   `select relkind, count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public'
   and c.relkind in ('r','p','v','m') group by relkind` (`r` 88, `v` 2); domain = 88 − 2 bookkeeping
   (`_migrations`, `_migration_effects`).
-- Conveyor-shaped tables exist (`card_drafts`, `card_phase_lease`, `approvals`, `approval_decisions`,
+- Conveyor-shaped tables existed (`card_drafts`, `card_phase_lease`, `approvals`, `approval_decisions`,
   `approval_callback_urls`, `conveyor_flow_runs`, `project_conveyor_start_attempts`, `card_contracts`, …), but live
-  rows are sparse because the conveyor is idle: `approvals=0`, `approval_decisions=0`, `card_drafts=0`,
+  rows were sparse because the conveyor was idle: `approvals=0`, `approval_decisions=0`, `card_drafts=0`,
   `card_phase_lease=0`, `project_conveyor_start_attempts=0`; `conveyor_flow_runs=693`.
-- Consequence: fr's **schema** is the evidence for which concepts exist; its **row counts** only prove which ran.
+- Consequence: fr's **schema** was the historical evidence for which concepts exist; its **row counts** only proved which ran.
 
 ## RM
 
@@ -59,13 +63,17 @@ before relying on it; none of it is a standing fact.
   `pm_wip_limits=26`, `pm_project_types=26`. These counts are `pg_stat_user_tables` estimates — re-count with
   `count(*)` before quoting in `parity.yaml`.
 
-## MCP channel wiring (fr ↔ nonagenticai_mcp_server)
+## MCP channel wiring (fr ↔ nonagenticai_mcp_server) — historical (FR retired 2026-12-23)
 
-- **fr backend deployment** carries `MCP_EVENTS_URL = http://mcp.mcp.svc.cluster.local:8033/api/channels/fr/events`
-  — fr POSTs its signed approval/message events there (`gitops-production/clusters/strato/services/fr/deployment.yaml`).
-- **mcp external driver** listens on **8036** (`containerPort`) and carries
-  `MCP_FR_BASE_URL = http://fr-backend.fr.svc.cluster.local:8888` (`gitops-production/clusters/strato/services/mcp/external-driver-deployment.yaml`).
-- Measured 2026-11-07; both are deployment values, so re-read the manifests before relying on them.
+- **Historical (measured 2026-11-07):** the fr backend deployment carried
+  `MCP_EVENTS_URL = http://mcp.mcp.svc.cluster.local:8033/api/channels/fr/events` — fr POSTed its signed
+  approval/message events there (historical manifest path
+  `gitops-production/clusters/strato/services/fr/deployment.yaml`; the fr side is gone with FR).
+- **mcp external driver** listened on **8036** (`containerPort`) and carried
+  `MCP_FR_BASE_URL = http://fr-backend.fr.svc.cluster.local:8888` (`gitops-production/clusters/strato/services/mcp/external-driver-deployment.yaml`);
+  the fr backend it pointed at is gone with FR (2026-12-23 audit: realm `fr` removed, no `fr` workloads
+  or DNS).
+- Measured 2026-11-07; both were deployment values, so re-read the manifests before relying on them.
 
 ## What this changes in the SPEC
 

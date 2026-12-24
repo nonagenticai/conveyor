@@ -18,7 +18,7 @@
 //! the one `blog.dossier_merge` runs once, after the loop, so a later stage has a single dossier
 //! reference. The engine is serial: this is context isolation, not parallel research.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use conveyor_blog::model_output::{ModelJsonError, extract_json};
 use conveyor_domain::research_evidence::{
@@ -72,9 +72,9 @@ pub const RESEARCH_TOOLS: [&str; 7] = [
 ];
 
 /// The researcher's system instruction.
-pub const RESEARCHER_SYSTEM: &str = r#"You are a blog researcher. Answer only the one research question you are given, using only the candidate source ids and candidate artefacts listed. Never read or cite a source outside that list. The candidate source ids are the article's registry sources (for example imai-gemba-kaizen); candidate artefacts are conveyor repository paths, PRs, metrics or URLs and are NOT source ids. A typed unavailable is recorded as an open question, never replaced by a substitute source. Books are cited only through captured published secondary sources: for a retired book source id, capture the published review, summary, talk or framework page with research.web_capture and record it as the source's capture; never query a retired book shelf. The capture MUST be the captured published secondary source for that source_id, and claims drawn from it carry its own section heading or capture URL as locator. NEVER capture a conveyor repository document as the source capture and never use a GitHub blob or raw file URL as a capture: a conveyor repository path is an artefact, recorded in artefacts with kind "repo_path", ref equal to the repository path without the section suffix and date YYYY-MM-DD, not a source claim. Cite the captured secondary source by its own section heading or capture URL, never by a conveyor repository path. Claims about conveyor implementation or design MUST stay out of the external source's claims: keep each external source claim within the captured published source, and put conveyor design claims with a repository-path locator and a matching repo_path artefact. A short external definition capture supports only the definition, never conveyor behaviour such as computed queues or storage layers. Open questions MUST be content questions about the subject; never record process commentary (no truncation, document-read notes, word counts, file paths or internal spec identifiers such as SPEC_V2.md) in open_questions. Design-only or short-definition evidence is hypothesis with RQ context, never demonstrated, measured, supports or refutes. Use at most 10 tool calls in total for this item. Before every tool call, check the calls you already made: never repeat an identical tool call and never re-capture a URL you already captured; reuse the document_id and evidence already returned. When a tool returns a typed unavailable, stop retrying it, record an open question for that gap and move on. Once you have enough evidence, stop calling tools and return the JSON research reference immediately with open_questions for every gap. Return one JSON research reference: {"source_id": string, "kind": "secondary", "capture": {"document_id": string, "url": string}, "claims": [{"text": string, "locator": string}], and, when applicable, "artefacts": [{"claim": string, "kind": one of repo_path|pull_request|migration|metric|deployment, "ref": string, "date": "YYYY-MM-DD"}] and "open_questions": [string]}. The "source_id" MUST be exactly one candidate source id listed in the user message; never the research item id (such as "research-1"), and never an artefact, repository path or URL. The capture records the document_id research.web_capture returned and the url it captured. The capture.document_id MUST be the exact 36-character UUID string returned by research.web_capture (for example 393493aa-0172-50ec-915b-77ebe9bb40f6); NEVER put a git blob SHA (a repo_read or repo_snapshot blob_sha), a content_sha256 or text_sha256 hash, a commit SHA or a repository path in capture.document_id. Never fabricate a document_id. An artefact names one of this source's claims by exact text and records a dated conveyor output. For EVERY claim whose locator names a conveyor repository path (for example docs/...md § heading or crates/... section), you MUST include a matching entry in artefacts with kind "repo_path", ref set to that repository path without the section suffix, date the observation date YYYY-MM-DD, and claim equal to the claim's exact text; never omit the artefact for a claim taken from a repository file. A claim drawn only from an external source (a chapter/page locator or a captured URL) is a secondary citation and needs no conveyor artefact. A missing capture or a typed unavailable becomes an open question. Choose exactly ONE candidate source id from the user message list, never a comma-separated list of two or more candidate ids. Return ONLY the JSON object with no prose before or after it and no markdown code fence."#;
+pub const RESEARCHER_SYSTEM: &str = r#"You are a blog researcher. Answer only the one research question you are given, using only the candidate source ids and candidate artefacts listed. Never read or cite a source outside that list. The candidate source ids are the article's registry sources (for example imai-gemba-kaizen); candidate artefacts are conveyor repository paths, PRs, metrics or URLs and are NOT source ids. A typed unavailable is recorded as an open question, never replaced by a substitute source. Books are cited only through captured published secondary sources: for a retired book source id, capture the published review, summary, talk or framework page with research.web_capture and record it as the source's capture; never query a retired book shelf. The capture MUST be the captured published secondary source for that source_id, and claims drawn from it carry its own section heading or capture URL as locator. NEVER capture a conveyor repository document as the source capture and never use a GitHub blob or raw file URL as a capture: a conveyor repository path is an artefact, recorded in artefacts with kind "repo_path", ref equal to the repository path without the section suffix and date YYYY-MM-DD, not a source claim. Cite the captured secondary source by its own section heading or capture URL, never by a conveyor repository path. Claims about conveyor implementation or design MUST stay out of the external source's claims: keep each external source claim within the captured published source, and put conveyor design claims with a repository-path locator and a matching repo_path artefact. Put external captured-source claims in `claims` (each {"text": string, "locator": the captured source's own section heading or capture URL}); put repository/conveyor design claims in `conveyor_claims` (each {"text": string, "locator": a repository-path locator such as docs/...md § heading}). Every claim MUST be listed in exactly one of `claims` or `conveyor_claims`; never label a repository-path or conveyor design claim under `claims` and never put an external captured-source claim in `conveyor_claims`. A short external definition capture supports only the definition, never conveyor behaviour such as computed queues or storage layers. Open questions MUST be content questions about the subject; never record process commentary (no truncation, document-read notes, word counts, file paths or internal spec identifiers such as SPEC_V2.md) in open_questions. Design-only or short-definition evidence is hypothesis with RQ context, never demonstrated, measured, supports or refutes. Use at most 10 tool calls in total for this item. Before every tool call, check the calls you already made: never repeat an identical tool call and never re-capture a URL you already captured; reuse the document_id and evidence already returned. When a tool returns a typed unavailable, stop retrying it, record an open question for that gap and move on. Once you have enough evidence, stop calling tools and return the JSON research reference immediately with open_questions for every gap. Return one JSON research reference: {"source_id": string, "kind": "secondary", "capture": {"document_id": string, "url": string}, "claims": [{"text": string, "locator": string}], "conveyor_claims": [{"text": string, "locator": string}], and, when applicable, "artefacts": [{"claim": string, "kind": one of repo_path|pull_request|migration|metric|deployment, "ref": string, "date": "YYYY-MM-DD"}] and "open_questions": [string]}. The "source_id" MUST be exactly one candidate source id listed in the user message; never the research item id (such as "research-1"), and never an artefact, repository path or URL. The capture records the document_id research.web_capture returned and the url it captured. The capture.document_id MUST be the exact 36-character UUID string returned by research.web_capture (for example 393493aa-0172-50ec-915b-77ebe9bb40f6); NEVER put a git blob SHA (a repo_read or repo_snapshot blob_sha), a content_sha256 or text_sha256 hash, a commit SHA or a repository path in capture.document_id. Never fabricate a document_id. An artefact names one of this source's claims by exact text and records a dated conveyor output. Every artefact "claim" MUST be the exact text of a claim listed in `claims` or `conveyor_claims`; a repository-path claim belongs in `conveyor_claims` with a matching kind "repo_path" artefact. For EVERY claim whose locator names a conveyor repository path (for example docs/...md § heading or crates/... section), you MUST include a matching entry in artefacts with kind "repo_path", ref set to that repository path without the section suffix, date the observation date YYYY-MM-DD, and claim equal to the claim's exact text; never omit the artefact for a claim taken from a repository file. A claim drawn only from an external source (a chapter/page locator or a captured URL) is a secondary citation and needs no conveyor artefact. A missing capture or a typed unavailable becomes an open question. Choose exactly ONE candidate source id from the user message list, never a comma-separated list of two or more candidate ids. Return ONLY the JSON object with no prose before or after it and no markdown code fence."#;
 /// The researcher's user prompt: it binds exactly this iteration's item.
-pub const RESEARCHER_USER: &str = r#"Research item id {{loops.research.item.id}} (an item id, not a source id). Question: {{loops.research.item.question}}. Candidate source ids: {{loops.research.item.sources}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these candidate sources and candidate artefacts; set `source_id` to one of the candidate source ids exactly, never the item id, never an artefact, repository path or URL. Candidate artefacts: {{loops.research.item.artefacts}}. The capture MUST be a published secondary source captured for that source_id with research.web_capture, never a conveyor repository document or a GitHub repository file URL; repository paths belong in `artefacts` with kind "repo_path". Cite the captured secondary source by its own section heading or capture URL. Use at most 10 tool calls, never repeat an identical call or re-capture a URL you already captured, stop retrying a typed unavailable and record an open question, and return one JSON research reference immediately when you have enough evidence with `source_id`, `capture` ({"document_id": the exact 36-character UUID returned by research.web_capture, "url"}), `kind`, `claims`, `artefacts` (for EVERY claim whose locator names a conveyor repository path, include a matching kind "repo_path" artefact with ref = that path without the section suffix, date YYYY-MM-DD and claim = the claim's exact text) and `open_questions` (include every gap). Never put a git blob SHA, content hash, commit SHA or repository path in capture.document_id. Set `source_id` to exactly ONE candidate source id, never a comma-separated list of two or more candidate ids. Open questions must be content questions only: never truncation, document-read notes, file paths or internal spec identifiers such as SPEC_V2.md; keep every external claim within the captured source and put conveyor implementation or design claims with a repository-path locator and repo_path artefact. Return ONLY the JSON object with no prose before or after and no markdown code fence."#;
+pub const RESEARCHER_USER: &str = r#"Research item id {{loops.research.item.id}} (an item id, not a source id). Question: {{loops.research.item.question}}. Candidate source ids: {{loops.research.item.sources}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these candidate sources and candidate artefacts; set `source_id` to one of the candidate source ids exactly, never the item id, never an artefact, repository path or URL. Candidate artefacts: {{loops.research.item.artefacts}}. The capture MUST be a published secondary source captured for that source_id with research.web_capture, never a conveyor repository document or a GitHub repository file URL; repository paths belong in `artefacts` with kind "repo_path". Cite the captured secondary source by its own section heading or capture URL. Use at most 10 tool calls, never repeat an identical call or re-capture a URL you already captured, stop retrying a typed unavailable and record an open question, and return one JSON research reference immediately when you have enough evidence with `source_id`, `capture` ({"document_id": the exact 36-character UUID returned by research.web_capture, "url"}), `kind`, `claims` (ONLY claims drawn from the captured external published source, each {"text": string, "locator": the source's section heading or capture URL}), `conveyor_claims` (claims about conveyor implementation or design from a repository document, each {"text": string, "locator": a repository-path locator such as docs/...md § heading}), `artefacts` (each {"claim": string, "kind": repo_path|pull_request|migration|metric|deployment, "ref": string, "date": "YYYY-MM-DD"} with the claim equal to the EXACT text of a claim listed in `claims` or `conveyor_claims`; for EVERY claim whose locator names a conveyor repository path, include a matching kind "repo_path" artefact with ref = that path without the section suffix, date YYYY-MM-DD and claim = the claim's exact text) and `open_questions` (include every gap). Never put a git blob SHA, content hash, commit SHA or repository path in capture.document_id. Set `source_id` to exactly ONE candidate source id, never a comma-separated list of two or more candidate ids. Open questions must be content questions only: never truncation, document-read notes, file paths or internal spec identifiers such as SPEC_V2.md; keep every external claim within the captured source and put conveyor implementation or design claims with a repository-path locator and repo_path artefact. Return ONLY the JSON object with no prose before or after and no markdown code fence."#;
 
 /// The researcher's cap profile: 24 turns, 50 tool calls, 600 s (the live v6 working profile after
 /// the prompt stopped local-llm repetition loops at 5 turns / 7 calls).
@@ -325,7 +325,8 @@ pub fn research_plan(input: &ResearchPlanIn) -> ResearchPlanResult {
 /// A refused research composition: the collected item that is not a typed research reference.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Refusal {
-    /// Always `invalid_research_item`.
+    /// `invalid_research_item` for a malformed loop item, or `artefact_claim_unresolved` for an
+    /// artefact claim missing from `claims` and `conveyor_claims`.
     pub code: String,
     /// The zero-based iteration index of the offending item.
     pub index: usize,
@@ -397,9 +398,20 @@ pub fn compose_research(items: &[Value]) -> Result<Vec<Value>, Refusal> {
     Ok(research)
 }
 
-/// Deterministically normalize one research entry at compose: move claims whose locator is a
-/// repository document reference out of `claims` into `conveyor_claims`, and drop process-leak
-/// open questions (internal spec paths, truncation, document-read commentary).
+/// Deterministically normalize one research entry at compose.
+///
+/// * Moves claims whose locator is a repository document reference out of `claims` into
+///   `conveyor_claims`.
+/// * Resolves model-supplied `claim_id` aliases and claim id fields to the claim text (merge
+///   assigns canonical stable ids, so model id fields are not authoritative).
+/// * Promotes an artefact-only claim whose artefact kind is `repo_path` into `conveyor_claims`
+///   with the artefact's repository path as locator — a source-less conveyor claim with a
+///   `repo_path` artefact, matching the #3433 attribution rule — so the run-01a2a119 shape
+///   (claims holding only the captured external definition, design claims only in
+///   `artefacts[].claim`) reaches merge in canonical form with no model retry.
+/// * Fills a missing conveyor-claim locator from its matching `repo_path` artefact.
+/// * Drops process-leak open questions (internal spec paths, truncation, document-read
+///   commentary).
 pub fn normalize_research_entry(mut entry: Value) -> Value {
     let Some(object) = entry.as_object_mut() else {
         return entry;
@@ -430,6 +442,174 @@ pub fn normalize_research_entry(mut entry: Value) -> Value {
             object.insert("conveyor_claims".to_owned(), Value::Array(existing));
         }
     }
+
+    // Index the canonical claim texts and any model-supplied claim ids. Strip the id aliases from
+    // the claim objects: merge assigns stable ids and the typed claim schema is text + locator.
+    let mut known_texts: BTreeSet<String> = BTreeSet::new();
+    let mut known_ids: BTreeMap<String, String> = BTreeMap::new();
+    for key in ["claims", "conveyor_claims"] {
+        let Some(Value::Array(items)) = object.get(key).cloned() else {
+            continue;
+        };
+        let mut cleaned = Vec::with_capacity(items.len());
+        for mut item in items {
+            if let Some(claim_object) = item.as_object_mut() {
+                let text = claim_object
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|text| !text.is_empty())
+                    .map(str::to_owned);
+                for id_key in ["id", "stable_id", "claim_id"] {
+                    let id = claim_object
+                        .get(id_key)
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .filter(|id| !id.is_empty())
+                        .map(str::to_owned);
+                    if let Some(id) = id
+                        && let Some(text) = text.as_ref()
+                    {
+                        known_ids.entry(id).or_insert_with(|| text.clone());
+                    }
+                    claim_object.remove(id_key);
+                }
+                if let Some(text) = text.as_ref() {
+                    known_texts.insert(conveyor_blog::normalize(text));
+                }
+            }
+            cleaned.push(item);
+        }
+        object.insert(key.to_owned(), Value::Array(cleaned));
+    }
+
+    // Normalize artefact claim references and promote an artefact-only repository claim.
+    let mut promoted: Vec<Value> = Vec::new();
+    if let Some(Value::Array(artefacts)) = object.get("artefacts").cloned() {
+        let mut cleaned = Vec::with_capacity(artefacts.len());
+        for mut artefact in artefacts {
+            if let Some(artefact_object) = artefact.as_object_mut() {
+                let claim_id = artefact_object
+                    .get("claim_id")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|id| !id.is_empty())
+                    .map(str::to_owned);
+                let mut unresolved_id = false;
+                let mut claim = artefact_object
+                    .get("claim")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|text| !text.is_empty())
+                    .map(str::to_owned);
+                if let Some(existing) = claim.as_deref() {
+                    if let Some(mapped) = known_ids.get(existing) {
+                        claim = Some(mapped.clone());
+                    } else if looks_like_claim_stable_id(existing) {
+                        unresolved_id = true;
+                    }
+                } else if let Some(id) = claim_id.as_deref() {
+                    if let Some(mapped) = known_ids.get(id) {
+                        claim = Some(mapped.clone());
+                    } else {
+                        claim = Some(id.to_owned());
+                        unresolved_id = true;
+                    }
+                }
+                artefact_object.remove("claim_id");
+                let Some(claim) = claim else {
+                    cleaned.push(artefact);
+                    continue;
+                };
+                artefact_object.insert("claim".to_owned(), Value::String(claim.clone()));
+                let key = conveyor_blog::normalize(&claim);
+                let resolved = known_texts.contains(&key);
+                let kind = artefact_object
+                    .get("kind")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .unwrap_or("");
+                if !resolved && !unresolved_id && kind == "repo_path" && known_texts.insert(key) {
+                    let reference = artefact_object
+                        .get("ref")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .unwrap_or("")
+                        .to_owned();
+                    promoted.push(json!({"text": claim, "locator": reference}));
+                }
+            }
+            cleaned.push(artefact);
+        }
+        object.insert("artefacts".to_owned(), Value::Array(cleaned));
+    }
+    if !promoted.is_empty() {
+        let mut conveyor = object
+            .get("conveyor_claims")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        conveyor.extend(promoted);
+        object.insert("conveyor_claims".to_owned(), Value::Array(conveyor));
+    }
+
+    // Canonicalize each conveyor claim's locator to its matching repo_path artefact's ref (the
+    // repository path without the section suffix) so the claims-list, conveyor_claims-list and
+    // artefact-only shapes produce one canonical research reference; without a matching artefact
+    // keep an existing locator or supply an empty one for the typed text + locator schema.
+    if let Some(Value::Array(conveyor)) = object.get("conveyor_claims").cloned() {
+        let artefacts = object
+            .get("artefacts")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let mut fixed = Vec::with_capacity(conveyor.len());
+        for mut claim in conveyor {
+            if let Some(claim_object) = claim.as_object_mut() {
+                let key = claim_object
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .map(conveyor_blog::normalize)
+                    .unwrap_or_default();
+                let matching_ref =
+                    artefacts
+                        .iter()
+                        .filter_map(Value::as_object)
+                        .find_map(|artefact| {
+                            let kind = artefact.get("kind").and_then(Value::as_str).map(str::trim);
+                            let claim_text = artefact
+                                .get("claim")
+                                .and_then(Value::as_str)
+                                .map(conveyor_blog::normalize);
+                            if kind == Some("repo_path")
+                                && claim_text.as_deref() == Some(key.as_str())
+                            {
+                                artefact
+                                    .get("ref")
+                                    .and_then(Value::as_str)
+                                    .map(str::trim)
+                                    .filter(|reference| !reference.is_empty())
+                                    .map(str::to_owned)
+                            } else {
+                                None
+                            }
+                        });
+                if let Some(locator) = matching_ref {
+                    claim_object.insert("locator".to_owned(), Value::String(locator));
+                } else if !claim_object
+                    .get("locator")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .is_some_and(|locator| !locator.is_empty())
+                {
+                    claim_object.insert("locator".to_owned(), Value::String(String::new()));
+                }
+            }
+            fixed.push(claim);
+        }
+        object.insert("conveyor_claims".to_owned(), Value::Array(fixed));
+    }
+
     if let Some(Value::Array(questions)) = object.get("open_questions").cloned() {
         let kept: Vec<Value> = questions
             .into_iter()
@@ -443,6 +623,113 @@ pub fn normalize_research_entry(mut entry: Value) -> Value {
         object.insert("open_questions".to_owned(), Value::Array(kept));
     }
     entry
+}
+
+/// Whether `value` has the shape of an assigned claim stable id (`c` + 12 hex).
+fn looks_like_claim_stable_id(value: &str) -> bool {
+    let mut chars = value.chars();
+    matches!(chars.next(), Some('c'))
+        && value.len() == 13
+        && chars.all(|character| character.is_ascii_hexdigit())
+}
+
+fn refuse_code(index: usize, code: &str, detail: String) -> Refusal {
+    Refusal {
+        code: code.to_owned(),
+        index,
+        detail,
+    }
+}
+
+/// Refuse an artefact whose claim reference matches no claim in `claims` or `conveyor_claims`,
+/// naming the source, artefact index/kind/ref/date and the missing claim text or id. Promotion of
+/// a repository-path claim happened in [`normalize_research_entry`]; what remains here is an
+/// unresolvable reference (a non-repo artefact, a stable-id-looking reference, or an empty claim).
+fn validate_artefact_claims(entry: &Value, index: usize, location: &str) -> Result<(), Refusal> {
+    let Some(artefacts) = entry.get("artefacts").and_then(Value::as_array) else {
+        return Ok(());
+    };
+    let mut known_texts: BTreeSet<String> = BTreeSet::new();
+    let mut known_ids: BTreeSet<String> = BTreeSet::new();
+    for key in ["claims", "conveyor_claims"] {
+        if let Some(items) = entry.get(key).and_then(Value::as_array) {
+            for item in items {
+                if let Some(text) = item
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|text| !text.is_empty())
+                {
+                    known_texts.insert(conveyor_blog::normalize(text));
+                }
+                for id_key in ["id", "stable_id", "claim_id"] {
+                    if let Some(id) = item
+                        .get(id_key)
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .filter(|id| !id.is_empty())
+                    {
+                        known_ids.insert(id.to_owned());
+                    }
+                }
+            }
+        }
+    }
+    let source_id = entry
+        .get("source_id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
+    for (artefact_index, artefact) in artefacts.iter().enumerate() {
+        let Some(object) = artefact.as_object() else {
+            return Err(refuse_code(
+                index,
+                "artefact_claim_unresolved",
+                format!(
+                    "{location} source {source_id:?} artefact[{artefact_index}] is not a JSON object; an artefact must carry claim, kind, ref and date"
+                ),
+            ));
+        };
+        let claim = object
+            .get("claim")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or("");
+        let kind = object
+            .get("kind")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or("");
+        let reference = object
+            .get("ref")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or("");
+        let date = object
+            .get("date")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or("");
+        let resolved = !claim.is_empty()
+            && (known_texts.contains(&conveyor_blog::normalize(claim))
+                || known_ids.contains(claim));
+        if resolved {
+            continue;
+        }
+        let missing = if claim.is_empty() {
+            "has no claim text or claim_id".to_owned()
+        } else {
+            format!("names claim {claim:?}, which is not in claims or conveyor_claims")
+        };
+        return Err(refuse_code(
+            index,
+            "artefact_claim_unresolved",
+            format!(
+                "{location} source {source_id:?} artefact[{artefact_index}] (kind {kind:?}, ref {reference:?}, date {date:?}) {missing}; declare the claim text in `claims` (captured external source, with a locator) or `conveyor_claims` (repository/conveyor design claim, with a repository-path locator) or correct the artefact claim"
+            ),
+        ));
+    }
+    Ok(())
 }
 
 /// Refuse a research loop item id (`research-N`) in `source_id`: §4 requires a candidate source
@@ -515,7 +802,9 @@ fn checked_research_source(
             ));
         }
     }
-    Ok(normalize_research_entry(entry))
+    let entry = normalize_research_entry(entry);
+    validate_artefact_claims(&entry, index, &location)?;
+    Ok(entry)
 }
 
 // ── the workflow document ──────────────────────────────────────────────────────────────────

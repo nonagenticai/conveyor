@@ -11,10 +11,11 @@ audio document instead of synthesising.
 - `voices[]` — every voice in id order, each with `id`, `name`, `language` (display group),
   `language_code` (BCP-47), `gender` (`F`/`M`) and `default`;
 - `default` — the one default narrator voice (`aiden`);
-- `languages` — the supported BCP-47 codes, sorted (`en-US`, `ja-JP`, `ko-KR`, `zh-CN`).
+- `languages` — the supported BCP-47 codes, sorted (`en-US`, `ja-JP`, `ko-KR`, `nl-NL`, `zh-CN`).
 
-The catalogue is the Qwen3-TTS CustomVoice checkpoint's nine speakers
-(`mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit`), mirrored in `conveyor_produce::speech`:
+The catalogue mirrors the Qwen3-TTS CustomVoice checkpoint's nine speakers
+(`mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit`) plus the Dutch Piper voice
+(`nl_NL-pim-medium`) in `conveyor_produce::speech`:
 
 | Id | Name | Language group | Code | Gender | Default |
 |---|---|---|---|---|---|
@@ -27,11 +28,13 @@ The catalogue is the Qwen3-TTS CustomVoice checkpoint's nine speakers
 | `sohee` | Sohee | Korean | `ko-KR` | F | no |
 | `uncle_fu` | Uncle Fu | Mandarin Chinese | `zh-CN` | M | no |
 | `vivian` | Vivian | Mandarin Chinese | `zh-CN` | F | no |
+| `nl_NL-pim-medium` | Pim | Dutch | `nl-NL` | M | no |
 
 The dialect speakers report `zh-CN` as their BCP-47 code while keeping their dialect as the
 display language group. The legacy Kokoro id `af_heart` is mapped to `aiden` by the TTS host;
 no other Kokoro id is accepted, and voices outside `VOICE_IDS` are not part of the served
-catalogue.
+catalogue. The Dutch voice is served by the same TTS host through its Piper route; its id is the
+pinned Piper model name and it is selected by `language: "nl-NL"` (or the bare `nl`).
 
 ## Language-aware `produce.speech`
 
@@ -42,12 +45,11 @@ catalogue.
   voice applies);
 - a supported catalogue language: the canonical code is passed through and, when `voice` is
   absent, a voice for that language is selected — `en`/`en-US` selects `aiden`, `ja`/`ja-JP`
-  selects `ono_anna`, `ko`/`ko-KR` selects `sohee`, and `zh`/`zh-CN` selects `dylan` (the first
-  Chinese speaker in id order);
-- an explicit `voice` whose own language does not match the requested language, or a language
-  no configured voice/provider supports (for example `nl-NL`, `nl` or `de-DE` on the Qwen
-  catalogue): the call fails fast with the typed `422 voice_language_unsupported` before any
-  synthesis HTTP call.
+  selects `ono_anna`, `ko`/`ko-KR` selects `sohee`, `nl`/`nl-NL` selects `nl_NL-pim-medium`, and
+  `zh`/`zh-CN` selects `dylan` (the first Chinese speaker in id order);
+- an explicit `voice` whose own language does not match the requested language, or a language no
+  configured voice/provider supports (for example `de-DE`): the call fails fast with the typed
+  `422 voice_language_unsupported` before any synthesis HTTP call.
 
 The licence gate is unchanged: a tenant must seal `licence.token` and the host must admit it.
 

@@ -12,7 +12,7 @@
 #                 their expected kind/phase/plateau (two UML diagram families at c/hld, thirteen
 #                 ArchiMate 3.2 standard viewpoints by layer-to-phase convention, and the two
 #                 Preliminary catalog types owner-decided 2026-12-23); migration
-#                 0277_architecture_standard_diagram_types.sql exists with all seventeen keys in
+#                 0278_architecture_standard_diagram_types.sql exists with all seventeen keys in
 #                 the NO FORCE/FORCE RLS idempotent backfill pattern and migrate.rs pins 277.
 # @verify=STDTPL.2 STUDIO, W2V-GAP and W2V-UI each bind every model view to component_diagram or
 #                 sequence_diagram and pass `model-artefacts.py --check`; a tampered fixture
@@ -61,7 +61,7 @@ EXPECTED = [
     ("project_plan", "Architecture Capability Project Plan", "catalog", "preliminary", "psa", 63),
 ]
 EXPECTED_BY_KEY = {row[0]: row for row in EXPECTED}
-MIGRATION = "migrations/0277_architecture_standard_diagram_types.sql"
+MIGRATION = "migrations/0278_architecture_standard_diagram_types.sql"
 
 
 def error(message):

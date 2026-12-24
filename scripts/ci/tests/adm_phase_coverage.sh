@@ -927,8 +927,8 @@ elif tag == "ADMC.4":
             error(f"implementation_migration_plan {eid} has unknown category {cat!r}")
     ms = phase_f.get("migration_state") or {}
     highest = str(ms.get("highest_committed_migration", ""))
-    if highest != "migrations/0280_produce_qc_result.sql":
-        error(f"highest committed migration is {highest!r}, expected migrations/0280_produce_qc_result.sql")
+    if highest != "migrations/0281_produce_qc_result.sql":
+        error(f"highest committed migration is {highest!r}, expected migrations/0281_produce_qc_result.sql")
     if not (ROOT / highest).is_file():
         error("highest committed migration file does not exist")
     if ms.get("highest_version") != 280 or ms.get("next_free_id") != "0281":
@@ -939,17 +939,17 @@ elif tag == "ADMC.4":
     if not re.search(r'\(\s*276,\s*"phase d technology artifact types"', migrate_text):
         error("crates/store/src/migrate.rs vector does not pin migration 276")
     renumbered = ms.get("renumbered_landed") or {}
-    for key, want in (("planned_0226", "migrations/0272_strategy_architecture_join.sql"),
-                      ("planned_0227", "migrations/0279_capability_domain_vocabulary.sql"),
-                      ("planned_0228", "migrations/0275_drop_business_capability.sql")):
+    for key, want in (("planned_0226", "migrations/0273_strategy_architecture_join.sql"),
+                      ("planned_0227", "migrations/0280_capability_domain_vocabulary.sql"),
+                      ("planned_0228", "migrations/0276_drop_business_capability.sql")):
         if renumbered.get(key) != want or not (ROOT / want).is_file():
             error(f"renumbered_landed {key} is {renumbered.get(key)!r}, expected {want}")
-    for path in ("migrations/0233_trace_link_meta.sql", "migrations/0279_capability_domain_vocabulary.sql",
-                 "migrations/0271_waiver_review_calendar.sql", "migrations/0272_strategy_architecture_join.sql",
-                 "migrations/0273_phase_b_business_artifact_types.sql",
-                 "migrations/0274_waiver_review_calendar_tenant_fk.sql",
-                 "migrations/0275_drop_business_capability.sql",
-                 "migrations/0276_phase_d_technology_artifact_types.sql",
+    for path in ("migrations/0233_trace_link_meta.sql", "migrations/0280_capability_domain_vocabulary.sql",
+                 "migrations/0272_waiver_review_calendar.sql", "migrations/0273_strategy_architecture_join.sql",
+                 "migrations/0274_phase_b_business_artifact_types.sql",
+                 "migrations/0275_waiver_review_calendar_tenant_fk.sql",
+                 "migrations/0276_drop_business_capability.sql",
+                 "migrations/0277_phase_d_technology_artifact_types.sql",
                  "migrations/0250_improvement_baseline.sql",
                  "migrations/0257_locale_catalog.sql"):
         if not (ROOT / path).is_file():
@@ -1037,8 +1037,8 @@ elif tag == "ADMC.4":
     for path, needle in (
         ("crates/domain/src/architecture.rs", "COMPLIANCE_LEVELS"),
         ("migrations/0054_architecture.sql", "'fully_conformant'"),
-        ("migrations/0271_waiver_review_calendar.sql", "pdca_stage"),
-        ("migrations/0274_waiver_review_calendar_tenant_fk.sql", "architecture_review_calendar_waiver_fk"),
+        ("migrations/0272_waiver_review_calendar.sql", "pdca_stage"),
+        ("migrations/0275_waiver_review_calendar_tenant_fk.sql", "architecture_review_calendar_waiver_fk"),
         ("crates/store/src/architecture.rs", "assert_phase_g_tx"),
         ("crates/actions/src/architecture.rs", "architecture_artifact_model_stale"),
         ("crates/store/src/snapshot.rs", "architecture_artifact_model_stale"),
@@ -1083,8 +1083,8 @@ elif tag == "ADMC.4":
         "## 7. Phase G — Implementation Governance",
         "`implementation_migration_plan`",
         "`compliance_review`",
-        "0279_capability_domain_vocabulary.sql",
-        "0276_phase_d_technology_artifact_types.sql",
+        "0280_capability_domain_vocabulary.sql",
+        "0277_phase_d_technology_artifact_types.sql",
         "0257_locale_catalog.sql",
         "P-tranche-16",
         "plan | do | check | act",
@@ -1133,7 +1133,7 @@ elif tag == "ADMC.4":
         probe["phase_g"]["artefact"]["approved_by"] = "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
 
     def tamper_migration_state(probe):
-        probe["phase_f"]["migration_state"]["highest_committed_migration"] = "migrations/0278_skill_assessment_links.sql"
+        probe["phase_f"]["migration_state"]["highest_committed_migration"] = "migrations/0279_skill_assessment_links.sql"
 
     def wrong_compliance_level(probe):
         for entry in probe["phase_g"]["artefact"]["entries"]:
@@ -1289,7 +1289,7 @@ elif tag == "ADMC.5":
             error(f"Phase C measured_state.{key} is {ms.get(key)!r}, expected {want!r}")
     if ms.get("measured_head") != "0216c61628":
         error(f"Phase C measured_head is {ms.get('measured_head')!r}, expected 0216c61628")
-    if ms.get("highest_committed_migration") != "migrations/0280_produce_qc_result.sql":
+    if ms.get("highest_committed_migration") != "migrations/0281_produce_qc_result.sql":
         error(f"Phase C highest_committed_migration is {ms.get('highest_committed_migration')!r}")
     want_contexts = {"delivery": 57, "spine": 46, "work": 87, "knowledge": 50, "architecture": 39,
                      "inference": 28, "organisation": 21, "eval": 12, "operations": 10, "kata": 7,
@@ -1389,7 +1389,7 @@ elif tag == "ADMC.5":
         "`data_dissemination`",
         "370 tables",
         "4611 columns",
-        "0280_produce_qc_result.sql",
+        "0281_produce_qc_result.sql",
         "0216c61628",
         "closed 2026-12-22",
         "open — live-pending",
@@ -1740,7 +1740,7 @@ elif tag == "ADMC.4":
     print(
         "ok: ADMC.4 Phase F carries a prepared implementation_migration_plan catalogue (26 "
         "entries: evolution phases 0-4, waves 1-4, measured migration files and the plateau "
-        "roadmap) with highest committed migration 0280_produce_qc_result.sql measured at HEAD 0216c61628; Phase G carries a "
+        "roadmap) with highest committed migration 0281_produce_qc_result.sql measured at HEAD 0216c61628; Phase G carries a "
         "prepared compliance_review catalogue (13 entries: six compliance levels, review/waiver/"
         "PDCA calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 live "
         "acts and contract chain); gaps are closed or live-pending with no approval or live "

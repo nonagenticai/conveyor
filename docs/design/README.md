@@ -487,6 +487,13 @@ The console lists the `feedback`-labelled issues on the Projects destination and
 into a project's intake lane (`cards.create` carrying `meta.issue`); the issue stays the GitHub
 unit and is not modified.
 
+## Media narration runbook
+
+The speech voice catalogue and its language selection, including the Dutch Piper voice used by
+the OpenPlanner demo-film narration, are documented in
+[voice-catalogue.md](../runbooks/voice-catalogue.md). The catalogue's `nl-NL` entry is the
+selection the deck and film narration consumers use.
+
 ## Retired studies
 
 The earlier v1 studies are preserved under [`legacy/`](legacy/) and are **not** published by

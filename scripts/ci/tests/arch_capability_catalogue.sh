@@ -68,7 +68,7 @@ if scenario not in SCENARIOS:
     print(f"FAIL: unknown scenario {scenario}; expected one of {', '.join(SCENARIOS)}")
     sys.exit(2)
 
-MIGRATION = "migrations/0279_capability_domain_vocabulary.sql"
+MIGRATION = "migrations/0280_capability_domain_vocabulary.sql"
 STORE_DOMAIN = "crates/store/src/capability_domain.rs"
 STORE_CAP = "crates/store/src/capability.rs"
 STORE_PROV = "crates/store/src/provisioning.rs"

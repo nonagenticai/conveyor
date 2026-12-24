@@ -58,7 +58,7 @@ pub mod review;
 
 pub use capture_status::{
     CAPTURE_DATE_KEY, CAPTURE_STATUS_KEY, CaptureMetadata, annotate_note, apply_to_dossier,
-    is_unbuilt_status, parse_capture_metadata,
+    is_requirement_status, is_unbuilt_status, parse_capture_metadata,
 };
 pub use check::{CheckEvidence, CheckInput, CheckReport, check, dossier_ledger_path};
 pub use claim_map::{

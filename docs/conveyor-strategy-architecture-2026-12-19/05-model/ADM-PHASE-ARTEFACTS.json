@@ -23,8 +23,8 @@
     "docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md",
     "docs/evidence/architecture-buildout/phase-g-compliance-coverage/evidence.json",
     "docs/evidence/architecture-buildout/phase-g-compliance-coverage/prepared-live-acts.md",
-    "migrations/0271_waiver_review_calendar.sql",
-    "migrations/0274_waiver_review_calendar_tenant_fk.sql",
+    "migrations/0272_waiver_review_calendar.sql",
+    "migrations/0275_waiver_review_calendar_tenant_fk.sql",
     "migrations/README.md",
     "crates/store/src/migrate.rs",
     "crates/domain/src/architecture.rs",
@@ -196,8 +196,8 @@
         "id": "TECH-T-01",
         "kind": "system_software",
         "name": "One Postgres record database, one schema",
-        "description": "the only system of record; one service = one database = one database user (CON-07); no new table; landed on the lane: C-U1 migration 0279_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql (trace meta column, R-17), both expand-only; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §1, §4; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §7; migrations/0279_capability_domain_vocabulary.sql; migrations/0233_trace_link_meta.sql; docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1a"
+        "description": "the only system of record; one service = one database = one database user (CON-07); no new table; landed on the lane: C-U1 migration 0280_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql (trace meta column, R-17), both expand-only; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed",
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §1, §4; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §7; migrations/0280_capability_domain_vocabulary.sql; migrations/0233_trace_link_meta.sql; docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1a"
       },
       {
         "id": "TECH-T-02",
@@ -537,7 +537,7 @@
     "gaps": [
       {
         "id": "ADM-D-GAP-01",
-        "text": "Technology Portfolio catalog: closed 2026-12-22 — technology_portfolio is a seeded artifact_type row (migration 0276_phase_d_technology_artifact_types.sql, catalog/d/hld, non-mandatory); the seeded standard carried only technology_standards at phase d before.",
+        "text": "Technology Portfolio catalog: closed 2026-12-22 — technology_portfolio is a seeded artifact_type row (migration 0277_phase_d_technology_artifact_types.sql, catalog/d/hld, non-mandatory); the seeded standard carried only technology_standards at phase d before.",
         "source": "docs/SPEC_V2.md §8.1; crates/store/src/architecture.rs seed_standard_tx"
       },
       {
@@ -814,9 +814,9 @@
               "name": "One Postgres record database, one schema",
               "kind": "system_software",
               "set": "target",
-              "description": "the only system of record; one service = one database = one database user (CON-07); no new table; landed on the lane: C-U1 migration 0279_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql (trace meta column, R-17), both expand-only; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed",
+              "description": "the only system of record; one service = one database = one database user (CON-07); no new table; landed on the lane: C-U1 migration 0280_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql (trace meta column, R-17), both expand-only; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed",
               "model_element": "tech-t-01",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §1, §4; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §7; migrations/0279_capability_domain_vocabulary.sql; migrations/0233_trace_link_meta.sql; docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1a"
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §1, §4; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §7; migrations/0280_capability_domain_vocabulary.sql; migrations/0233_trace_link_meta.sql; docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1a"
             }
           },
           {
@@ -1747,9 +1747,9 @@
             "value": {
               "gap": "Capability catalogue drift: the 17-capability static capability-model.md and the 0187 capability merge disagree with D79/§8.2.",
               "evidence": "01-prior/02 §5 G-09",
-              "disposition": "One capability definition with two usages; C-U0 reconciles docs and re-points scripts/tests; C-U1 changes the domain vocabulary (migration 0279_capability_domain_vocabulary.sql present on the lane).",
+              "disposition": "One capability definition with two usages; C-U0 reconciles docs and re-points scripts/tests; C-U1 changes the domain vocabulary (migration 0280_capability_domain_vocabulary.sql present on the lane).",
               "status": "DECIDED — C-U1 migration present (0232); C-U0 pending",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3d, §5; docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; migrations/0279_capability_domain_vocabulary.sql"
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3d, §5; docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; migrations/0280_capability_domain_vocabulary.sql"
             }
           },
           {
@@ -2006,15 +2006,15 @@
             "position": 1,
             "value": {
               "work_package": "C-U1",
-              "scope": "Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0279_capability_domain_vocabulary.sql)",
+              "scope": "Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0280_capability_domain_vocabulary.sql)",
               "organisation": "Programme governance seats; delivery teams and agent sessions",
               "functions": "Capability-based planning (C-20)",
               "services": "capabilities.portfolio, capability actions",
               "applications": "conveyor-server single binary",
               "data": "capability rows (21 active capabilities, 7 domain defaults)",
-              "technology": "PostgreSQL 19 record database; migration 0279_capability_domain_vocabulary.sql",
+              "technology": "PostgreSQL 19 record database; migration 0280_capability_domain_vocabulary.sql",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
-              "description": "C-U1 — Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0279_capability_domain_vocabulary.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Capability-based planning (C-20); services capabilities.portfolio, capability actions; applications conveyor-server single binary; data capability rows (21 active capabilities, 7 domain defaults); technology PostgreSQL 19 record database; migration 0279_capability_domain_vocabulary.sql"
+              "description": "C-U1 — Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0280_capability_domain_vocabulary.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Capability-based planning (C-20); services capabilities.portfolio, capability actions; applications conveyor-server single binary; data capability rows (21 active capabilities, 7 domain defaults); technology PostgreSQL 19 record database; migration 0280_capability_domain_vocabulary.sql"
             }
           },
           {
@@ -2108,15 +2108,15 @@
             "position": 7,
             "value": {
               "work_package": "C-U4",
-              "scope": "Join anchors migration 0272_strategy_architecture_join.sql + strict campaign.create + campaign.get|list",
+              "scope": "Join anchors migration 0273_strategy_architecture_join.sql + strict campaign.create + campaign.get|list",
               "organisation": "Programme governance seats; marketing/sales staff and product-application audiences",
               "functions": "Marketing (C-10); content production (C-12)",
               "services": "campaign.create, campaign.get|list",
               "applications": "conveyor-server single binary",
               "data": "strategy_set, campaign, lead anchor columns",
-              "technology": "PostgreSQL 19 record database; migration 0272_strategy_architecture_join.sql",
+              "technology": "PostgreSQL 19 record database; migration 0273_strategy_architecture_join.sql",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
-              "description": "C-U4 — Join anchors migration 0272_strategy_architecture_join.sql + strict campaign.create + campaign.get|list: organisation Programme governance seats; marketing/sales staff and product-application audiences; functions Marketing (C-10); content production (C-12); services campaign.create, campaign.get|list; applications conveyor-server single binary; data strategy_set, campaign, lead anchor columns; technology PostgreSQL 19 record database; migration 0272_strategy_architecture_join.sql"
+              "description": "C-U4 — Join anchors migration 0273_strategy_architecture_join.sql + strict campaign.create + campaign.get|list: organisation Programme governance seats; marketing/sales staff and product-application audiences; functions Marketing (C-10); content production (C-12); services campaign.create, campaign.get|list; applications conveyor-server single binary; data strategy_set, campaign, lead anchor columns; technology PostgreSQL 19 record database; migration 0273_strategy_architecture_join.sql"
             }
           },
           {
@@ -2210,15 +2210,15 @@
             "position": 13,
             "value": {
               "work_package": "DU4",
-              "scope": "Contract migration drop business_capability (migration 0275_drop_business_capability.sql)",
+              "scope": "Contract migration drop business_capability (migration 0276_drop_business_capability.sql)",
               "organisation": "Programme governance seats; delivery teams and agent sessions",
               "functions": "Data architecture and ownership (C-22)",
               "services": "migrations contract step",
               "applications": "conveyor-server single binary",
               "data": "business_capability table dropped (rollback path recorded)",
-              "technology": "PostgreSQL 19 record database; migration 0275_drop_business_capability.sql",
+              "technology": "PostgreSQL 19 record database; migration 0276_drop_business_capability.sql",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
-              "description": "DU4 — Contract migration drop business_capability (migration 0275_drop_business_capability.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Data architecture and ownership (C-22); services migrations contract step; applications conveyor-server single binary; data business_capability table dropped (rollback path recorded); technology PostgreSQL 19 record database; migration 0275_drop_business_capability.sql"
+              "description": "DU4 — Contract migration drop business_capability (migration 0276_drop_business_capability.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Data architecture and ownership (C-22); services migrations contract step; applications conveyor-server single binary; data business_capability table dropped (rollback path recorded); technology PostgreSQL 19 record database; migration 0276_drop_business_capability.sql"
             }
           }
         ]
@@ -2579,9 +2579,9 @@
             "position": 1,
             "value": {
               "requirement": "Each active waiver has a stored reassessment calendar row (architecture_review_calendar) driven through the PDCA stages plan -> do -> check -> act.",
-              "rationale": "Waiver reassessment and the PDCA cycle are adopted under P-BA-06; the calendar table is migration 0271_waiver_review_calendar.sql.",
+              "rationale": "Waiver reassessment and the PDCA cycle are adopted under P-BA-06; the calendar table is migration 0272_waiver_review_calendar.sql.",
               "status": "prepared — live-pending",
-              "source": "docs/plans/architecture/preliminary/governance-baseline.md §4; migrations/0271_waiver_review_calendar.sql"
+              "source": "docs/plans/architecture/preliminary/governance-baseline.md §4; migrations/0272_waiver_review_calendar.sql"
             }
           }
         ]
@@ -2697,7 +2697,7 @@
           "in": [
             "Principle catalogue PF-1 v5 in one fresh namespace (re-keyed by #3146), carried by architecture_artifact(type='principles_catalog') with SPEC_V2 §3 as a checked projection (ARCHITECTURE-VISION.md §1, §5)",
             "Capability catalogue C-01…C-22 (22 defined, 21 active; C-11 DEFERRED), value streams VS-01…VS-03 with stages ST-01…ST-14, courses of action COA-01…COA-07 (ARCHITECTURE-VISION.md §1, §6)",
-            "Data architecture: one models.* Motivation/Strategy graph; typed rows authoritative and bound by trace_link (END_TYPES 19 incl. architecture_contract; trace meta column added by owner decision R-17 via migration 0233_trace_link_meta.sql); architecture_artifact as ADM deliverable layer; landed on the lane: C-U1 migration 0279_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed; no new tables (ARCHITECTURE-VISION.md §1, §7; DECISION-REGISTER.md R-17)",
+            "Data architecture: one models.* Motivation/Strategy graph; typed rows authoritative and bound by trace_link (END_TYPES 19 incl. architecture_contract; trace meta column added by owner decision R-17 via migration 0233_trace_link_meta.sql); architecture_artifact as ADM deliverable layer; landed on the lane: C-U1 migration 0280_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed; no new tables (ARCHITECTURE-VISION.md §1, §7; DECISION-REGISTER.md R-17)",
             "14 canonical delivery units in waves 1–4; parallel programme tracks PT-1 and PT-2 (UNITS.md; ARCHITECTURE-VISION.md §9)"
           ],
           "out": [
@@ -2783,7 +2783,7 @@
           "PF-1 v5 snapshot docs/architecture/principles/catalogue.v5.json; capability rows and domains; published model core (C-U9); bindings and mirror (C-U6); ADM phase content 05-model/ADM-PHASES.md (ARCHITECTURE-VISION.md §4, §7, §9; 05-model/README.md)"
         ]
       },
-      "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §1, §2, §10; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §4B; docs/plans/T9-architecture-capability.md §4.3; docs/plans/architecture/preliminary/governance-baseline.md §5; docs/conveyor-strategy-architecture-2026-12-19/03-sources/01-deck-togaf-adm-non-agentic.md Slide 15, Slide 16, Slide 40; migrations/0054_architecture.sql; migrations/0279_capability_domain_vocabulary.sql; migrations/0233_trace_link_meta.sql; docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1a; crates/store/src/trace_link.rs"
+      "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §1, §2, §10; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §4B; docs/plans/T9-architecture-capability.md §4.3; docs/plans/architecture/preliminary/governance-baseline.md §5; docs/conveyor-strategy-architecture-2026-12-19/03-sources/01-deck-togaf-adm-non-agentic.md Slide 15, Slide 16, Slide 40; migrations/0054_architecture.sql; migrations/0280_capability_domain_vocabulary.sql; migrations/0233_trace_link_meta.sql; docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1a; crates/store/src/trace_link.rs"
     },
     "artefacts": [
       {
@@ -4509,7 +4509,7 @@
         "id": "ADM-B-GAP-03",
         "scenario": "ADMC.6",
         "text": "Business-layer view bindings business_footprint, functional_decomposition and value_stream_stages: closed 2026-12-22 — recorded from the existing authored DRAFT CONVEYOR-STRATEGY bindings: artefacts/business_footprint.json (view-business-footprint) and artefacts/actor_role_process.json (view-actor-role-process, bound as business_footprint), artefacts/functional_decomposition.json (view-functional-decomposition) and artefacts/value_stream_stages.json (view-value-stream-process); migration 0273 creates the three artifact_type rows and all five model views are bound; prepared package content only, no live row, publish or approval claimed.",
-        "source": "docs/architecture/conveyor-strategy/manifest.json; docs/architecture/conveyor-strategy/README.md; docs/architecture/conveyor-strategy/artefacts/business_footprint.json; docs/architecture/conveyor-strategy/artefacts/actor_role_process.json; docs/architecture/conveyor-strategy/artefacts/functional_decomposition.json; docs/architecture/conveyor-strategy/artefacts/value_stream_stages.json; migrations/0273_phase_b_business_artifact_types.sql"
+        "source": "docs/architecture/conveyor-strategy/manifest.json; docs/architecture/conveyor-strategy/README.md; docs/architecture/conveyor-strategy/artefacts/business_footprint.json; docs/architecture/conveyor-strategy/artefacts/actor_role_process.json; docs/architecture/conveyor-strategy/artefacts/functional_decomposition.json; docs/architecture/conveyor-strategy/artefacts/value_stream_stages.json; migrations/0274_phase_b_business_artifact_types.sql"
       },
       {
         "id": "ADM-B-GAP-04",
@@ -4617,7 +4617,7 @@
             "doc_spec_change": "SPEC §8.2/D79 already amended; framework_targets.rs, seed/output-standard.json concept business_capability, safe_work_items.rs and check-data-architecture.py re-pointed",
             "acceptance_check": "migration apply; check-data-architecture --check; framework_targets test + output-standard concept check; rollback plan backward_compatible=false",
             "status": "sequenced in 03 §6 phase 4; landing id 0275 (see MIG-07); rollback plan docs/evidence/architecture-buildout/du4-drop-business-capability/rollback-plan.json",
-            "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; migrations/0276_phase_d_technology_artifact_types.sql",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; migrations/0277_phase_d_technology_artifact_types.sql",
             "description": "0228 DROP business_capability; catalogue entry removed (295 tables)"
           }
         },
@@ -4722,12 +4722,12 @@
           "value": {
             "category": "migration",
             "migration_id": "0279",
-            "file": "migrations/0279_capability_domain_vocabulary.sql",
+            "file": "migrations/0280_capability_domain_vocabulary.sql",
             "unit": "C-U1 (absorbs DU2)",
             "name": "capability domain vocabulary",
-            "description": "Migration migrations/0279_capability_domain_vocabulary.sql (C-U1 (absorbs DU2)): present in migrations/ and pinned in the migrate.rs vector as (279, capability domain vocabulary); renumbered from 0232 then 0240 to 0268, then to 0277, and to 0278 at the 2026-12-23 merge over main's 0269_tool_timeout_bound_1500.sql, and to 0279 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
+            "description": "Migration migrations/0280_capability_domain_vocabulary.sql (C-U1 (absorbs DU2)): present in migrations/ and pinned in the migrate.rs vector as (279, capability domain vocabulary); renumbered from 0232 then 0240 to 0268, then to 0277, and to 0278 at the 2026-12-23 merge over main's 0269_tool_timeout_bound_1500.sql, and to 0279 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
             "state": "present in migrations/ and pinned in the migrate.rs vector as (279, capability domain vocabulary); renumbered from 0232 then 0240 to 0268, then to 0277, and to 0278 at the 2026-12-23 merge over main's 0269_tool_timeout_bound_1500.sql, and to 0279 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
-            "source": "migrations/0280_produce_qc_result.sql; crates/store/src/migrate.rs",
+            "source": "migrations/0281_produce_qc_result.sql; crates/store/src/migrate.rs",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
         },
@@ -4738,12 +4738,12 @@
           "value": {
             "category": "migration",
             "migration_id": "0271",
-            "file": "migrations/0271_waiver_review_calendar.sql",
+            "file": "migrations/0272_waiver_review_calendar.sql",
             "unit": "conveyor#3153",
             "name": "waiver review calendar",
-            "description": "Migration migrations/0271_waiver_review_calendar.sql (conveyor#3153): present in migrations/ and pinned in the migrate.rs vector as (271, waiver review calendar); renumbered from 0235 then 0241 to 0269 and to 0270 at the 2026-12-23 merge and to 0271 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
+            "description": "Migration migrations/0272_waiver_review_calendar.sql (conveyor#3153): present in migrations/ and pinned in the migrate.rs vector as (271, waiver review calendar); renumbered from 0235 then 0241 to 0269 and to 0270 at the 2026-12-23 merge and to 0271 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
             "state": "present in migrations/ and pinned in the migrate.rs vector as (271, waiver review calendar); renumbered from 0235 then 0241 to 0269 and to 0270 at the 2026-12-23 merge and to 0271 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
-            "source": "migrations/0271_waiver_review_calendar.sql; crates/store/src/migrate.rs",
+            "source": "migrations/0272_waiver_review_calendar.sql; crates/store/src/migrate.rs",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
         },
@@ -4754,12 +4754,12 @@
           "value": {
             "category": "migration",
             "migration_id": "0272",
-            "file": "migrations/0272_strategy_architecture_join.sql",
+            "file": "migrations/0273_strategy_architecture_join.sql",
             "unit": "C-U4 (absorbs DU1)",
             "name": "strategy architecture join",
-            "description": "Migration migrations/0272_strategy_architecture_join.sql (C-U4 (absorbs DU1)): present in migrations/ and pinned in the migrate.rs vector as (272, strategy architecture join); renumbered from planned 0226 then 0239 to 0242, to 0270 and to 0271 at the 2026-12-23 merge and to 0272 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
+            "description": "Migration migrations/0273_strategy_architecture_join.sql (C-U4 (absorbs DU1)): present in migrations/ and pinned in the migrate.rs vector as (272, strategy architecture join); renumbered from planned 0226 then 0239 to 0242, to 0270 and to 0271 at the 2026-12-23 merge and to 0272 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
             "state": "present in migrations/ and pinned in the migrate.rs vector as (272, strategy architecture join); renumbered from planned 0226 then 0239 to 0242, to 0270 and to 0271 at the 2026-12-23 merge and to 0272 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
-            "source": "migrations/0272_strategy_architecture_join.sql; crates/store/src/migrate.rs",
+            "source": "migrations/0273_strategy_architecture_join.sql; crates/store/src/migrate.rs",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
         },
@@ -4770,12 +4770,12 @@
           "value": {
             "category": "migration",
             "migration_id": "0273",
-            "file": "migrations/0273_phase_b_business_artifact_types.sql",
+            "file": "migrations/0274_phase_b_business_artifact_types.sql",
             "unit": "#3111 WP-14 BA1.3",
             "name": "phase b business artifact types",
-            "description": "Migration migrations/0273_phase_b_business_artifact_types.sql (#3111 WP-14 BA1.3): present in migrations/ and pinned in the migrate.rs vector as (273, phase b business artifact types)",
+            "description": "Migration migrations/0274_phase_b_business_artifact_types.sql (#3111 WP-14 BA1.3): present in migrations/ and pinned in the migrate.rs vector as (273, phase b business artifact types)",
             "state": "present in migrations/ and pinned in the migrate.rs vector as (273, phase b business artifact types)",
-            "source": "migrations/0273_phase_b_business_artifact_types.sql; crates/store/src/migrate.rs",
+            "source": "migrations/0274_phase_b_business_artifact_types.sql; crates/store/src/migrate.rs",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
         },
@@ -4786,12 +4786,12 @@
           "value": {
             "category": "migration",
             "migration_id": "0274",
-            "file": "migrations/0274_waiver_review_calendar_tenant_fk.sql",
+            "file": "migrations/0275_waiver_review_calendar_tenant_fk.sql",
             "unit": "#3339 WFK.1–WFK.2",
             "name": "waiver review calendar tenant fk",
-            "description": "Migration migrations/0274_waiver_review_calendar_tenant_fk.sql (#3339 WFK.1–WFK.2): present in migrations/ and pinned in the migrate.rs vector as (274, waiver review calendar tenant fk); renumbered from planned 0240 then 0244, to 0272 and to 0273 at the 2026-12-23 merge and to 0274 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
+            "description": "Migration migrations/0275_waiver_review_calendar_tenant_fk.sql (#3339 WFK.1–WFK.2): present in migrations/ and pinned in the migrate.rs vector as (274, waiver review calendar tenant fk); renumbered from planned 0240 then 0244, to 0272 and to 0273 at the 2026-12-23 merge and to 0274 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
             "state": "present in migrations/ and pinned in the migrate.rs vector as (274, waiver review calendar tenant fk); renumbered from planned 0240 then 0244, to 0272 and to 0273 at the 2026-12-23 merge and to 0274 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
-            "source": "migrations/0274_waiver_review_calendar_tenant_fk.sql; crates/store/src/migrate.rs",
+            "source": "migrations/0275_waiver_review_calendar_tenant_fk.sql; crates/store/src/migrate.rs",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
         },
@@ -4802,12 +4802,12 @@
           "value": {
             "category": "migration",
             "migration_id": "0275",
-            "file": "migrations/0275_drop_business_capability.sql",
+            "file": "migrations/0276_drop_business_capability.sql",
             "unit": "DU4 / R-15",
             "name": "drop business capability",
-            "description": "Migration migrations/0275_drop_business_capability.sql (DU4 / R-15): present in migrations/ and pinned in the migrate.rs vector as (275, drop business capability); renumbered at pickup from planned 0228 then 0245, to 0273 and to 0274 at the 2026-12-23 merge and to 0275 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql; not executed",
+            "description": "Migration migrations/0276_drop_business_capability.sql (DU4 / R-15): present in migrations/ and pinned in the migrate.rs vector as (275, drop business capability); renumbered at pickup from planned 0228 then 0245, to 0273 and to 0274 at the 2026-12-23 merge and to 0275 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql; not executed",
             "state": "present in migrations/ and pinned in the migrate.rs vector as (275, drop business capability); renumbered at pickup from planned 0228 then 0245, to 0273 and to 0274 at the 2026-12-23 merge and to 0275 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql; not executed",
-            "source": "migrations/0275_drop_business_capability.sql; crates/store/src/migrate.rs; migrations/README.md",
+            "source": "migrations/0276_drop_business_capability.sql; crates/store/src/migrate.rs; migrations/README.md",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
         },
@@ -4818,12 +4818,12 @@
           "value": {
             "category": "migration",
             "migration_id": "0276",
-            "file": "migrations/0276_phase_d_technology_artifact_types.sql",
+            "file": "migrations/0277_phase_d_technology_artifact_types.sql",
             "unit": "#3157 follow-up (session 18)",
             "name": "phase d technology artifact types",
-            "description": "Migration migrations/0276_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (276, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 and to 0275 at the 2026-12-23 merge and to 0276 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql; at HEAD 0216c61628 the highest committed migration is migrations/0280_produce_qc_result.sql (275 committed migration files, vector ends 280; next free 0281)",
-            "state": "present in migrations/ and pinned in the migrate.rs vector as (276, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 and to 0275 at the 2026-12-23 merge and to 0276 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql; at HEAD 0216c61628 the highest committed migration is migrations/0280_produce_qc_result.sql (275 committed migration files, vector ends 280; next free 0281)",
-            "source": "migrations/0276_phase_d_technology_artifact_types.sql; crates/store/src/migrate.rs; migrations/README.md",
+            "description": "Migration migrations/0277_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (276, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 and to 0275 at the 2026-12-23 merge and to 0276 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql; at HEAD 0216c61628 the highest committed migration is migrations/0281_produce_qc_result.sql (275 committed migration files, vector ends 280; next free 0281)",
+            "state": "present in migrations/ and pinned in the migrate.rs vector as (276, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 and to 0275 at the 2026-12-23 merge and to 0276 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql; at HEAD 0216c61628 the highest committed migration is migrations/0281_produce_qc_result.sql (275 committed migration files, vector ends 280; next free 0281)",
+            "source": "migrations/0277_phase_d_technology_artifact_types.sql; crates/store/src/migrate.rs; migrations/README.md",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
         },
@@ -4985,17 +4985,17 @@
     "migration_state": {
       "measured_at": "2026-12-24",
       "measured_head": "0216c61628",
-      "highest_committed_migration": "migrations/0280_produce_qc_result.sql",
+      "highest_committed_migration": "migrations/0281_produce_qc_result.sql",
       "highest_version": 280,
       "next_free_id": "0281",
       "migrate_rs_vector_end": "(280, produce qc result)",
       "renumbered_landed": {
-        "planned_0226": "migrations/0272_strategy_architecture_join.sql",
-        "planned_0227": "migrations/0279_capability_domain_vocabulary.sql",
-        "planned_0228": "migrations/0275_drop_business_capability.sql"
+        "planned_0226": "migrations/0273_strategy_architecture_join.sql",
+        "planned_0227": "migrations/0280_capability_domain_vocabulary.sql",
+        "planned_0228": "migrations/0276_drop_business_capability.sql"
       },
-      "note": "At the committed HEAD 0216c61628 the committed migrations tree holds 275 files ending at 0280_produce_qc_result.sql and the crates/store/src/migrate.rs expected vector ends at (280, produce qc result). Main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql, 0269_tool_timeout_bound_1500.sql and 0270_tool_row_timeout_backfill.sql kept their numbers at the 2026-12-23 and 2026-12-24 merges; the lane's old 0267/0268 were renumbered to 0278_skill_assessment_links.sql and 0279_capability_domain_vocabulary.sql and its old 0269–0277 to 0271–0280 at the 2026-12-24 merge (0270–0278 at the 2026-12-23 merge). Migrations 0263–0270 and 0271–0280 are committed and included; migration id 0262 was never committed (the ids skip it). Re-check migrations/README.md and migrate.rs at pickup; never edit an applied migration.",
-      "source": "migrations/README.md; crates/store/src/migrate.rs; migrations/0280_produce_qc_result.sql"
+      "note": "At the committed HEAD 0216c61628 the committed migrations tree holds 275 files ending at 0281_produce_qc_result.sql and the crates/store/src/migrate.rs expected vector ends at (280, produce qc result). Main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql, 0269_tool_timeout_bound_1500.sql and 0270_tool_row_timeout_backfill.sql kept their numbers at the 2026-12-23 and 2026-12-24 merges; the lane's old 0267/0268 were renumbered to 0279_skill_assessment_links.sql and 0280_capability_domain_vocabulary.sql and its old 0269–0277 to 0271–0280 at the 2026-12-24 merge (0270–0278 at the 2026-12-23 merge). Migrations 0263–0270 and 0271–0280 are committed and included; migration id 0262 was never committed (the ids skip it). Re-check migrations/README.md and migrate.rs at pickup; never edit an applied migration.",
+      "source": "migrations/README.md; crates/store/src/migrate.rs; migrations/0281_produce_qc_result.sql"
     },
     "gate": {
       "contract_kind": "delivery_contract",
@@ -5013,8 +5013,8 @@
       {
         "id": "ADM-F-GAP-02",
         "scenario": "ADMC.4",
-        "text": "Migration id mapping and highest migration measurement: closed 2026-12-22 — the decisions' planned ids map to the real landed files: planned 0226 (C-U4) landed as migrations/0272_strategy_architecture_join.sql, planned 0227 (C-U1) as migrations/0279_capability_domain_vocabulary.sql, planned 0228 (DU4) as migrations/0275_drop_business_capability.sql; the committed ledger at HEAD 0216c61628 is pinned in crates/store/src/migrate.rs ending (280, produce qc result), highest committed file migrations/0280_produce_qc_result.sql (275 committed migration files); next free id 0281; main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql and 0269_tool_timeout_bound_1500.sql kept their numbers; the lane's old 0267/0268 became 0278_skill_assessment_links.sql and 0279_capability_domain_vocabulary.sql and its old 0269–0277 became 0270–0278; migrations 0251–0257, 0258–0261, 0263–0270 and 0271–0280 are committed and included.",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/06-final-review-readiness.md §6; migrations/README.md; crates/store/src/migrate.rs; migrations/0280_produce_qc_result.sql"
+        "text": "Migration id mapping and highest migration measurement: closed 2026-12-22 — the decisions' planned ids map to the real landed files: planned 0226 (C-U4) landed as migrations/0273_strategy_architecture_join.sql, planned 0227 (C-U1) as migrations/0280_capability_domain_vocabulary.sql, planned 0228 (DU4) as migrations/0276_drop_business_capability.sql; the committed ledger at HEAD 0216c61628 is pinned in crates/store/src/migrate.rs ending (280, produce qc result), highest committed file migrations/0281_produce_qc_result.sql (275 committed migration files); next free id 0281; main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql and 0269_tool_timeout_bound_1500.sql kept their numbers; the lane's old 0267/0268 became 0279_skill_assessment_links.sql and 0280_capability_domain_vocabulary.sql and its old 0269–0277 became 0270–0278; migrations 0251–0257, 0258–0261, 0263–0270 and 0271–0280 are committed and included.",
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/06-final-review-readiness.md §6; migrations/README.md; crates/store/src/migrate.rs; migrations/0281_produce_qc_result.sql"
       },
       {
         "id": "ADM-F-GAP-03",
@@ -5212,8 +5212,8 @@
             "name": "PDCA review calendar",
             "table": "architecture_review_calendar",
             "migrations": [
-              "migrations/0271_waiver_review_calendar.sql",
-              "migrations/0274_waiver_review_calendar_tenant_fk.sql"
+              "migrations/0272_waiver_review_calendar.sql",
+              "migrations/0275_waiver_review_calendar_tenant_fk.sql"
             ],
             "pdca_stages": [
               "plan",
@@ -5233,7 +5233,7 @@
               "architecture.waivers_close advances it to act as completed"
             ],
             "read": "list_review_calendar_tx; governance.dashboard commitments kind waiver_reassessment",
-            "source": "migrations/0271_waiver_review_calendar.sql; migrations/0274_waiver_review_calendar_tenant_fk.sql; docs/plans/architecture/preliminary/governance-baseline.md §4; crates/store/src/architecture.rs",
+            "source": "migrations/0272_waiver_review_calendar.sql; migrations/0275_waiver_review_calendar_tenant_fk.sql; docs/plans/architecture/preliminary/governance-baseline.md §4; crates/store/src/architecture.rs",
             "description": "Stored PDCA review calendar row per waiver with next_review_at, pdca_stage plan | do | check | act, cadence, owner, reviewer and lifecycle status; waiver lifecycle drives plan, do, check and act."
           }
         },
@@ -5360,8 +5360,8 @@
       {
         "id": "ADM-G-GAP-02",
         "scenario": "ADMC.4",
-        "text": "Phase-G review, waiver and PDCA calendar mechanics: closed 2026-12-22 — the six compliance levels are COMPLIANCE_LEVELS in crates/domain/src/architecture.rs and the migrations/0054_architecture.sql CHECK on architecture_compliance_review.level; the review and waiver tables are architecture_compliance_review and architecture_waiver (migrations/0054_architecture.sql); architecture_review_calendar is added by migrations/0271_waiver_review_calendar.sql with the tenant-composite FK in migrations/0274_waiver_review_calendar_tenant_fk.sql; the PDCA stage column is plan | do | check | act and the waiver lifecycle advances it through architecture.reviews_waive, architecture.waivers_renew and architecture.waivers_close; no live review or waiver receipt is claimed.",
-        "source": "crates/domain/src/architecture.rs; migrations/0054_architecture.sql; migrations/0271_waiver_review_calendar.sql; migrations/0274_waiver_review_calendar_tenant_fk.sql; docs/plans/architecture/preliminary/governance-baseline.md §3, §4; crates/store/src/architecture.rs; crates/actions/src/architecture.rs"
+        "text": "Phase-G review, waiver and PDCA calendar mechanics: closed 2026-12-22 — the six compliance levels are COMPLIANCE_LEVELS in crates/domain/src/architecture.rs and the migrations/0054_architecture.sql CHECK on architecture_compliance_review.level; the review and waiver tables are architecture_compliance_review and architecture_waiver (migrations/0054_architecture.sql); architecture_review_calendar is added by migrations/0272_waiver_review_calendar.sql with the tenant-composite FK in migrations/0275_waiver_review_calendar_tenant_fk.sql; the PDCA stage column is plan | do | check | act and the waiver lifecycle advances it through architecture.reviews_waive, architecture.waivers_renew and architecture.waivers_close; no live review or waiver receipt is claimed.",
+        "source": "crates/domain/src/architecture.rs; migrations/0054_architecture.sql; migrations/0272_waiver_review_calendar.sql; migrations/0275_waiver_review_calendar_tenant_fk.sql; docs/plans/architecture/preliminary/governance-baseline.md §3, §4; crates/store/src/architecture.rs; crates/actions/src/architecture.rs"
       },
       {
         "id": "ADM-G-GAP-03",
@@ -8775,7 +8775,7 @@
     "measured_state": {
       "measured_at": "2026-12-24",
       "measured_head": "0216c61628",
-      "measurement": "committed HEAD tree at 0216c61628 only; 275 committed migration files through 0280_produce_qc_result.sql (migrations 0251–0280 committed and included, with 0262 never committed)",
+      "measurement": "committed HEAD tree at 0216c61628 only; 275 committed migration files through 0281_produce_qc_result.sql (migrations 0251–0280 committed and included, with 0262 never committed)",
       "tables": 370,
       "contexts": 13,
       "columns": 4611,
@@ -8819,12 +8819,12 @@
       },
       "external_stores": 7,
       "committed_migration_files": 275,
-      "highest_committed_migration": "migrations/0280_produce_qc_result.sql",
+      "highest_committed_migration": "migrations/0281_produce_qc_result.sql",
       "highest_version": 280,
       "migrate_rs_pin": 280,
       "next_free_committed_id": "0281",
       "note": "Context counts are measured from the committed data-entities.json at HEAD 0216c61628 and match docs/plans/architecture/data-architecture-review.md §2.1 (delivery 57, spine 46, work 87, knowledge 50, architecture 39, inference 28, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3; sum 370). The conceptual model §3 of data-architecture.md describes all 13 bounded contexts: §3.1–§3.10 describe 12 and §3.11 (added 2026-12-23) describes the organisation context (21 tables), closing ADM-C-GAP-06 locally (a documentation change, no live act).",
-      "source": "docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0280_produce_qc_result.sql; crates/store/src/migrate.rs"
+      "source": "docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0281_produce_qc_result.sql; crates/store/src/migrate.rs"
     },
     "artefacts": [
       {
@@ -8833,7 +8833,7 @@
         "phase_code": "c",
         "plateau": "hld",
         "title": "Conveyor — Conceptual Data Diagram (Phase C, HLD)",
-        "purpose": "A Phase C conceptual data view over the record DB's conceptual model: the ten conceptual-model sections of docs/design/architecture/data-architecture.md §3 with their bounded contexts, concepts and measured table counts at committed HEAD 0216c61628 (275 committed migration files ending 0280_produce_qc_result.sql; migrations 0251–0280 committed and included, with 0262 never committed).",
+        "purpose": "A Phase C conceptual data view over the record DB's conceptual model: the ten conceptual-model sections of docs/design/architecture/data-architecture.md §3 with their bounded contexts, concepts and measured table counts at committed HEAD 0216c61628 (275 committed migration files ending 0281_produce_qc_result.sql; migrations 0251–0280 committed and included, with 0262 never committed).",
         "stakeholders": [
           "Architecture Board",
           "Programme governance seats",
@@ -9379,7 +9379,7 @@
                 "fk_relationships": 912,
                 "entities_with_fk": 332
               },
-              "description": "The generated physical catalogue: 370 tables in 13 bounded contexts, 4611 columns, 28 core entities, 1752 glossary terms, 912 foreign-key relationships on 332 entities, 13 tenancy_allowlist tables (357 force-RLS, 13 none), 275 committed migration files ending 0280_produce_qc_result.sql at HEAD 0216c61628.",
+              "description": "The generated physical catalogue: 370 tables in 13 bounded contexts, 4611 columns, 28 core entities, 1752 glossary terms, 912 foreign-key relationships on 332 entities, 13 tenancy_allowlist tables (357 force-RLS, 13 none), 275 committed migration files ending 0281_produce_qc_result.sql at HEAD 0216c61628.",
               "source": "docs/design/architecture/data-architecture.md §10",
               "measured_source": "docs/design/architecture/data-entities.json"
             }
@@ -9876,8 +9876,8 @@
       {
         "id": "ADM-C-GAP-04",
         "scenario": "ADMC.5",
-        "text": "Measured data-architecture state at committed HEAD: closed 2026-12-22 — re-measured 2026-12-23 from the committed tree at HEAD 0216c61628 in phase_c.measured_state: 370 tables, 13 contexts (delivery 57, spine 46, work 87, knowledge 50, architecture 39, inference 28, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3), 4611 columns, 28 core entities, 1752 glossary terms, 13 tenancy_allowlist (357 force-RLS, 13 none), 912 foreign-key relationships on 332 entities, lifecycle 251 mutable / 110 append-only / 9 configuration, 275 committed migration files ending 0280_produce_qc_result.sql (committed migrate.rs pin 280); migrations 0251–0280 committed and included (0262 never committed).",
-        "source": "docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0280_produce_qc_result.sql; crates/store/src/migrate.rs"
+        "text": "Measured data-architecture state at committed HEAD: closed 2026-12-22 — re-measured 2026-12-23 from the committed tree at HEAD 0216c61628 in phase_c.measured_state: 370 tables, 13 contexts (delivery 57, spine 46, work 87, knowledge 50, architecture 39, inference 28, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3), 4611 columns, 28 core entities, 1752 glossary terms, 13 tenancy_allowlist (357 force-RLS, 13 none), 912 foreign-key relationships on 332 entities, lifecycle 251 mutable / 110 append-only / 9 configuration, 275 committed migration files ending 0281_produce_qc_result.sql (committed migrate.rs pin 280); migrations 0251–0280 committed and included (0262 never committed).",
+        "source": "docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0281_produce_qc_result.sql; crates/store/src/migrate.rs"
       },
       {
         "id": "ADM-C-GAP-05",

@@ -125,7 +125,7 @@ STORE_MODEL = "crates/store/src/model.rs"
 PARENT = "crates/store/src/parent.rs"
 MODELS = "crates/actions/src/model/models.rs"
 MODEL_MOD = "crates/actions/src/model/mod.rs"
-MIGRATION_0271 = "migrations/0272_strategy_architecture_join.sql"
+MIGRATION_0271 = "migrations/0273_strategy_architecture_join.sql"
 
 
 def error(message):

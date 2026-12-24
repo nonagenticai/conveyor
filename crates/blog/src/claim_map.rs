@@ -405,18 +405,18 @@ fn artefact_mapping(sentence: &str, visible: &str, artefact: &ArtefactRow<'_>) -
             reason: Some(reason),
         };
     }
-    if metadata.status_is_unbuilt() && (built_as_fact(visible) || !design_attributed(visible)) {
+    let implementation = implementation_attributed(visible);
+    if metadata.status_is_unbuilt()
+        && ((built_as_fact(visible) && !implementation)
+            || (!design_attributed(visible) && !implementation))
+    {
         return SentenceMapping {
             text: sentence.to_owned(),
             state: ClaimState::Failed,
             claim_id: Some(artefact.id.clone()),
             artefact: None,
             candidates: Vec::new(),
-            reason: Some(format!(
-                "unbuilt_as_built: the supporting source has capture_status={}; describe it as \
-                 design/proposed and attribute it, never as built or working",
-                metadata.status.as_deref().unwrap_or("design")
-            )),
+            reason: Some(unbuilt_as_built_reason(&metadata)),
         };
     }
     SentenceMapping {
@@ -480,6 +480,18 @@ fn design_attributed(text: &str) -> bool {
         "design intends",
         "design states",
         "the specification",
+        "specification",
+        "the spec",
+        "spec says",
+        "spec states",
+        "spec requires",
+        "spec records",
+        "specifies",
+        "requirement",
+        "requirements",
+        "requires that",
+        "records the requirement",
+        "not a built state",
         "is designed",
         "designed to",
         "designed as",
@@ -506,6 +518,65 @@ fn design_attributed(text: &str) -> bool {
     ]
     .iter()
     .any(|phrase| lower.contains(phrase))
+}
+
+/// Whether a sentence cites built implementation evidence (a code path, commit or pull request)
+/// that can back an implemented-behaviour claim even when the supporting artefact is a design or
+/// adopted requirement record.
+fn implementation_attributed(text: &str) -> bool {
+    use std::sync::OnceLock;
+    static RE: OnceLock<regex::Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        regex::Regex::new(
+            r"(?i)(?:\b(?:crates|apps|migrations)/[A-Za-z0-9_./-]+\.(?:rs|sql|ts|tsx|js|jsx|py|toml|yaml|yml|json|sh)\b|\b(?:commit|sha)\s+[0-9a-f]{7,40}\b|\b(?:pull request|pr)\s*#\d+\b|\bimplemented in\s+(?:crates|apps|migrations)/)",
+        )
+        .expect("implementation-attribution regex")
+    })
+    .is_match(text)
+}
+
+/// Whether a sentence makes an absolutist or present-tense operational claim about conveyor's
+/// mechanism/architecture (for example an "architectural guarantee", "the architecture prevents
+/// drift", "the mechanism is sound" or "the computed-queue mechanism projects work status").
+///
+/// Against design-only or adopted-requirement evidence these must be attributed to the design or
+/// requirement or backed by implementation evidence; they cannot stand as unqualified present
+/// fact. Used by `candidate_guard` for unresolved sentences, while `artefact_mapping` rejects any
+/// unattributed sentence against an unbuilt artefact.
+fn design_overclaim(text: &str) -> bool {
+    use std::sync::OnceLock;
+    static PATTERNS: OnceLock<Vec<regex::Regex>> = OnceLock::new();
+    let patterns = PATTERNS.get_or_init(|| {
+        [
+            r"(?i)\barchitectural\s+guarantee\b",
+            r"(?i)\b(?:the\s+)?(?:architecture|design|mechanism|system|computed[- ]queue(?:\s+mechanism)?|queue|stream|presence|surface|platform)\s+(?:guarantees?|prevents?|eliminates?|ensures?|projects?|publishes?|computes?|derives?|enforces?|surfaces?)\b",
+            r"(?i)\b(?:guarantees?|prevents?|eliminates?)\s+(?:drift|stale\w*|disagreement|forgetting|inconsistency|conflict)\b",
+            r"(?i)\b(?:guarantee|architecture|design|mechanism|system)\b[^.]*\b(?:is|are)\s+(?:sound|real\s+and\s+valuable|guaranteed|absolute|infallible)\b",
+            r"(?i)\b(?:the\s+)?mechanism\s+is\s+sound\b",
+        ]
+        .iter()
+        .map(|pattern| regex::Regex::new(pattern).expect("design-overclaim regex"))
+        .collect()
+    });
+    patterns.iter().any(|pattern| pattern.is_match(text))
+}
+
+/// The deterministic failure reason for an unbuilt/requirement artefact presented as built fact.
+fn unbuilt_as_built_reason(metadata: &CaptureMetadata) -> String {
+    let status = metadata.status.as_deref().unwrap_or("design");
+    if metadata.status_is_requirement() {
+        format!(
+            "unbuilt_as_built: the supporting source has capture_status={status}; it records a \
+             requirement or specification, not a built state; attribute it as requirement/design \
+             or cite built implementation evidence (a crates/... path or commit), never state it \
+             as built or working"
+        )
+    } else {
+        format!(
+            "unbuilt_as_built: the supporting source has capture_status={status}; describe it as \
+             design/proposed and attribute it, never as built or working"
+        )
+    }
 }
 
 /// Whether a sentence asserts built/working behaviour as present fact.
@@ -592,19 +663,20 @@ fn candidate_guard(
             return Some(reason);
         }
     }
-    if built_as_fact(visible) {
+    let overclaims_without_attribution = !design_attributed(visible)
+        && !implementation_attributed(visible)
+        && design_overclaim(visible);
+    if built_as_fact(visible) || overclaims_without_attribution {
         let all_unbuilt = artefacts
             .iter()
             .all(|row| note_metadata(row).status_is_unbuilt());
         if all_unbuilt {
-            let status = artefacts
+            let metadata = artefacts
                 .iter()
-                .find_map(|row| note_metadata(row).status)
-                .unwrap_or_else(|| "design".to_owned());
-            return Some(format!(
-                "unbuilt_as_built: the candidate source has capture_status={status}; describe it \
-                 as design/proposed and attribute it, never as built or working"
-            ));
+                .map(note_metadata)
+                .find(|metadata| metadata.status.is_some())
+                .unwrap_or_default();
+            return Some(unbuilt_as_built_reason(&metadata));
         }
         let related: Vec<&ArtefactRow<'_>> = artefacts
             .iter()
@@ -615,14 +687,13 @@ fn candidate_guard(
                 .iter()
                 .all(|row| note_metadata(row).status_is_unbuilt())
         {
-            let status = related
+            let metadata = related
                 .iter()
-                .find_map(|row| note_metadata(row).status)
-                .unwrap_or_else(|| "design".to_owned());
-            return Some(format!(
-                "unbuilt_as_built: the candidate source has capture_status={status}; describe it \
-                 as design/proposed and attribute it, never as built or working"
-            ));
+                .copied()
+                .map(note_metadata)
+                .find(|metadata| metadata.status.is_some())
+                .unwrap_or_default();
+            return Some(unbuilt_as_built_reason(&metadata));
         }
     }
     None

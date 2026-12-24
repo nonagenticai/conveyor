@@ -969,9 +969,10 @@ fn preview_document_title(deck: &Deck, slide_index: u32) -> String {
 ///
 /// The layout names one of `conveyor-deck`'s renderable layouts: `title`, `bullets` (the
 /// default), `image` or `notes`. An `image` slide is sourced from a tenant document
-/// (`image_document`) or inline base64 bytes (`image_base64`) — never a host path. `notes` on a
-/// slide whose layout is `title` or `bullets` is refused rather than dropped; the `notes` and
-/// `image` layouts carry speaker notes.
+/// (`image_document`) or inline base64 bytes (`image_base64`) — never a host path. Every layout
+/// carries speaker notes: the `notes` layout inline, and the `title`, `bullets` and `image`
+/// layouts through the deck's notes sidecar. An optional `subtitle` is carried by the `title`
+/// layout only.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct GenerateDeckSlide {
@@ -979,10 +980,14 @@ pub struct GenerateDeckSlide {
     pub layout: Option<String>,
     /// The slide title. Must not be empty.
     pub title: String,
+    /// The optional subtitle, used by the `title` layout only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subtitle: Option<String>,
     /// The bullet lines; used by the `bullets` layout and empty otherwise.
     #[serde(default)]
     pub bullets: Vec<String>,
-    /// The speaker notes, one paragraph per line; used by the `notes` and `image` layouts.
+    /// The speaker notes, one paragraph per line; used by every layout (`notes` inline, the
+    /// others through the deck's notes sidecar).
     pub notes: Option<String>,
     /// The caption, when the layout is `image`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1258,16 +1263,24 @@ async fn slide_from(
                 "only the `image` layout carries a caption",
             ));
         }
+        if slide
+            .subtitle
+            .as_deref()
+            .is_some_and(|subtitle| !subtitle.trim().is_empty())
+            && layout != "title"
+        {
+            return Err(extra(
+                "subtitle",
+                "only the `title` layout carries a subtitle",
+            ));
+        }
         Ok(())
     };
     match layout {
         "bullets" => {
             refuse_image_fields(slide)?;
-            if notes_content(slide).is_some() {
-                return Err(extra(
-                    "notes",
-                    "the `bullets` layout carries no speaker notes; use the `notes` layout",
-                ));
+            if let Some(text) = notes_content(slide) {
+                notes.insert(index + 1, text.lines().map(str::to_owned).collect());
             }
             Ok(conveyor_deck::Slide::Bullets {
                 title: Some(slide.title.clone()),
@@ -1279,15 +1292,30 @@ async fn slide_from(
                 return Err(extra("bullets", "the `title` layout carries no bullets"));
             }
             refuse_image_fields(slide)?;
-            if notes_content(slide).is_some() {
+            let subtitle = slide
+                .subtitle
+                .as_deref()
+                .map(str::trim)
+                .filter(|subtitle| !subtitle.is_empty())
+                .map(str::to_owned);
+            if subtitle
+                .as_deref()
+                .is_some_and(|subtitle| subtitle.chars().count() > conveyor_deck::MAX_TEXT_CHARS)
+            {
                 return Err(extra(
-                    "notes",
-                    "the `title` layout carries no speaker notes; use the `notes` layout",
+                    "subtitle",
+                    &format!(
+                        "the subtitle must be at most {} characters",
+                        conveyor_deck::MAX_TEXT_CHARS
+                    ),
                 ));
+            }
+            if let Some(text) = notes_content(slide) {
+                notes.insert(index + 1, text.lines().map(str::to_owned).collect());
             }
             Ok(conveyor_deck::Slide::Title {
                 title: slide.title.clone(),
-                subtitle: None,
+                subtitle,
             })
         }
         "notes" => {

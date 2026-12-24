@@ -11,7 +11,7 @@
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
-# @verify=WFK.1 migration 0274_waiver_review_calendar_tenant_fk.sql adds
+# @verify=WFK.1 migration 0275_waiver_review_calendar_tenant_fk.sql adds
 #                 `architecture_waiver_tenant_id_key UNIQUE (tenant_id, id)`, drops the
 #                 0271 single-column `architecture_review_calendar_waiver_fk` and re-adds it as
 #                 `FOREIGN KEY (tenant_id, waiver_id) REFERENCES architecture_waiver (tenant_id,
@@ -42,8 +42,8 @@ tag = sys.argv[1]
 ROOT = Path.cwd()
 ERRORS = []
 
-MIG = "migrations/0274_waiver_review_calendar_tenant_fk.sql"
-OLD = "migrations/0271_waiver_review_calendar.sql"
+MIG = "migrations/0275_waiver_review_calendar_tenant_fk.sql"
+OLD = "migrations/0272_waiver_review_calendar.sql"
 LEDGER = "crates/store/src/migrate.rs"
 
 
@@ -90,7 +90,7 @@ if not mig:
 else:
     for problem in migration_errors(mig):
         error(f"{MIG}: {problem}")
-    if "0274_waiver_review_calendar_tenant_fk" not in mig and "conveyor#3339" not in mig:
+    if "0275_waiver_review_calendar_tenant_fk" not in mig and "conveyor#3339" not in mig:
         error(f"{MIG}: does not name its issue/slice")
 
 old = read(OLD)
