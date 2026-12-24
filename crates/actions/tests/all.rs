@@ -532,6 +532,12 @@ mod keybind_gap_provisioning_lsr;
 mod keybind_gap_spec_evidence;
 #[path = "keybind_gap_superseded_fixes.rs"]
 mod keybind_gap_superseded_fixes;
+#[path = "keybind_gap_wave2_closures_ops.rs"]
+mod keybind_gap_wave2_closures_ops;
+#[path = "keybind_gap_wave2_closures_t10.rs"]
+mod keybind_gap_wave2_closures_t10;
+#[path = "keybind_gap_wave2_closures_t20.rs"]
+mod keybind_gap_wave2_closures_t20;
 #[path = "kill_switch.rs"]
 mod kill_switch;
 #[path = "knowledge_binding.rs"]
@@ -980,6 +986,8 @@ mod tranche_review_docs;
 mod tranche_review_evidence;
 #[path = "tranche_review_exit.rs"]
 mod tranche_review_exit;
+#[path = "upstream_retry_after.rs"]
+mod upstream_retry_after;
 #[path = "usage_ledger.rs"]
 mod usage_ledger;
 #[path = "usage_quota.rs"]

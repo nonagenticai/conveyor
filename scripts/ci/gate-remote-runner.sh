@@ -10,7 +10,37 @@ BASE_SHA="$3"
 MAIN_SHA="$4"
 WAIT="$5"
 
-export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+# Gate host PATH/PYTHON3: m4's /opt/homebrew/bin/ffmpeg (9.1) has no libass `subtitles`/`drawtext`
+# so gate check 2b needs /opt/homebrew/opt/ffmpeg-full/bin first; /opt/homebrew/bin/python3 can be
+# a dangling symlink, so resolve an interpreter that actually runs.
+gate_init_env() {
+  local _gate_path="" _gate_dir _gate_py _gate_py_path
+  for _gate_dir in "$HOME/.cargo/bin" \
+                   /opt/homebrew/opt/ffmpeg-full/bin \
+                   /opt/homebrew/bin \
+                   /usr/local/bin /usr/bin /bin /usr/sbin /sbin; do
+    [ -x "$_gate_dir" ] || continue
+    case "$_gate_dir" in
+      /opt/homebrew/opt/ffmpeg-full/bin) [ -x "$_gate_dir/ffmpeg" ] || continue ;;
+    esac
+    _gate_path="${_gate_path:+$_gate_path:}$_gate_dir"
+  done
+  export PATH="$_gate_path"
+
+  PYTHON3=""
+  _gate_py_path="$(command -v python3 2>/dev/null || true)"
+  for _gate_py in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3 "$_gate_py_path"; do
+    [ -n "$_gate_py" ] || continue
+    if [ -x "$_gate_py" ] && "$_gate_py" -c 'import sys' >/dev/null 2>&1; then
+      PYTHON3="$_gate_py"
+      break
+    fi
+  done
+  if [ -n "$PYTHON3" ]; then
+    export PYTHON3
+  fi
+}
+gate_init_env
 unset GATE_AFFECTED_REMOTE
 export GATE_REMOTE_INNER=1
 
@@ -18,6 +48,10 @@ GATE_DIR="$HOME/gate/$REPO_NAME"
 LOG_DIR="$HOME/gate/logs"
 LOCK="$HOME/gate/$REPO_NAME.lock"
 PGBIN="${GATE_PG_BIN:-/opt/homebrew/opt/postgresql@19/bin}"
+LOCK_MODE="mkdir"
+QUEUE_HELPER=""
+QUEUE_TMP_HELPER=""
+QUEUE_NAME="$REPO_NAME-$$"
 mkdir -p "$LOG_DIR"
 
 if [ ! -d "$GATE_DIR/.git" ]; then
@@ -51,32 +85,91 @@ reclaim_stale_lock() {
   return 1
 }
 
-while :; do
-  if mkdir "$LOCK" 2>/dev/null; then
-    echo $$ > "$LOCK/pid"
-    break
+# #3332: FIFO queue integration. When scripts/ci/gate-queue.sh is available (the checked-out
+# copy, or the incoming HEAD's blob before the first checkout), acquire/release the one-gate
+# slot through its FIFO ticket queue instead of the mkdir poll loop. Fall back to the mkdir
+# lock when the helper is unavailable (older checkouts, fixture sandboxes).
+if [ -f "$GATE_DIR/scripts/ci/gate-queue.sh" ]; then
+  QUEUE_HELPER="$GATE_DIR/scripts/ci/gate-queue.sh"
+elif git -C "$GATE_DIR" cat-file -e "$HEAD_SHA:scripts/ci/gate-queue.sh" 2>/dev/null; then
+  QUEUE_TMP_HELPER="$(mktemp "${TMPDIR:-/tmp}/gate-queue.XXXXXX")" || QUEUE_TMP_HELPER=""
+  if [ -n "$QUEUE_TMP_HELPER" ] \
+     && git -C "$GATE_DIR" show "$HEAD_SHA:scripts/ci/gate-queue.sh" > "$QUEUE_TMP_HELPER" 2>/dev/null \
+     && [ -s "$QUEUE_TMP_HELPER" ]; then
+    QUEUE_HELPER="$QUEUE_TMP_HELPER"
+  else
+    rm -f "$QUEUE_TMP_HELPER"
+    QUEUE_TMP_HELPER=""
   fi
-  if [ -f "$LOCK/pid" ]; then
-    p="$(cat "$LOCK/pid" 2>/dev/null || true)"
-    if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then
-      if reclaim_stale_lock "$p"; then
-        continue
+fi
+
+if [ -n "$QUEUE_HELPER" ]; then
+  # A legacy (mkdir-lock) runner may still own $LOCK/pid from before this helper existed: wait
+  # for a live legacy owner and drop a dead owner's pid file (the queue reclaims dead holders
+  # and tickets itself). A queue holder keeps its pid under $LOCK/holder, so this loop only
+  # applies when no queue holder exists.
+  while [ -f "$LOCK/pid" ] && [ ! -e "$LOCK/holder" ]; do
+    lp="$(cat "$LOCK/pid" 2>/dev/null || true)"
+    case "$lp" in ''|*[!0-9]*) break ;; esac
+    if ! kill -0 "$lp" 2>/dev/null; then
+      rm -f "$LOCK/pid" 2>/dev/null || true
+      break
+    fi
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      [ -n "$QUEUE_TMP_HELPER" ] && rm -f "$QUEUE_TMP_HELPER" 2>/dev/null || true
+      echo "GATE BUSY: $REPO_NAME gate lock held; waited ${WAIT}s" >&2
+      exit 75
+    fi
+    sleep 2
+  done
+  q_rc=0
+  GATE_QUEUE_OWNER_PID="$$" bash "$QUEUE_HELPER" acquire "$LOCK" --name "$QUEUE_NAME" \
+    --wait-seconds "$WAIT" --poll 2 || q_rc=$?
+  if [ "$q_rc" -eq 0 ]; then
+    LOCK_MODE="queue"
+    # Legacy-runner visibility: old runners read $LOCK/pid, not the queue's holder/pid.
+    printf '%s\n' "$$" > "$LOCK/pid" 2>/dev/null || true
+  elif [ "$q_rc" -eq 75 ]; then
+    [ -n "$QUEUE_TMP_HELPER" ] && rm -f "$QUEUE_TMP_HELPER" 2>/dev/null || true
+    exit 75
+  else
+    echo "gate-remote: gate queue unusable (exit $q_rc); falling back to the mkdir lock" >&2
+    QUEUE_HELPER=""
+  fi
+fi
+
+if [ "$LOCK_MODE" = "mkdir" ]; then
+  while :; do
+    if mkdir "$LOCK" 2>/dev/null; then
+      echo $$ > "$LOCK/pid"
+      break
+    fi
+    if [ -f "$LOCK/pid" ]; then
+      p="$(cat "$LOCK/pid" 2>/dev/null || true)"
+      if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then
+        if reclaim_stale_lock "$p"; then
+          continue
+        fi
       fi
     fi
-  fi
-  if [ "$(date +%s)" -ge "$deadline" ]; then
-    echo "GATE BUSY: $REPO_NAME gate lock held; waited ${WAIT}s" >&2
-    exit 75
-  fi
-  sleep 2
-done
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      echo "GATE BUSY: $REPO_NAME gate lock held; waited ${WAIT}s" >&2
+      exit 75
+    fi
+    sleep 2
+  done
+fi
 
 PGDIR=""
 RLOG=""
 MON=""
+GATE_S3_CONTAINER=""
 cleanup() {
   rc=$?
   [ -n "$MON" ] && kill "$MON" 2>/dev/null || true
+  if [ -n "${GATE_S3_CONTAINER:-}" ]; then
+    docker rm -f "$GATE_S3_CONTAINER" >/dev/null 2>&1 || true
+  fi
   if [ -n "$PGDIR" ]; then
     "$PGBIN/pg_ctl" -D "$PGDIR" -m immediate stop >/dev/null 2>&1 || true
     rm -rf "$PGDIR"
@@ -89,9 +182,18 @@ cleanup() {
   # guard fixture read this repo as already gated (`cd /tmp && gh pr create -R ...` allowed).
   rm -f "$GATE_DIR/.git/conveyor-gate-ok"
   # Remove the lock only if it still names this runner; a runner that lost or never held
-  # the current lock must not delete its owner's lock.
-  if [ "$(cat "$LOCK/pid" 2>/dev/null || true)" = "$$" ]; then
+  # the current lock must not delete its owner's lock. In queue mode release our holder and
+  # drop the legacy-visible pid file only when it is ours (#3332).
+  if [ "$LOCK_MODE" = "queue" ] && [ -n "$QUEUE_HELPER" ]; then
+    GATE_QUEUE_OWNER_PID="$$" bash "$QUEUE_HELPER" release "$LOCK" --name "$QUEUE_NAME" >/dev/null 2>&1 || true
+    if [ "$(cat "$LOCK/pid" 2>/dev/null || true)" = "$$" ]; then
+      rm -f "$LOCK/pid" 2>/dev/null || true
+    fi
+  elif [ "$(cat "$LOCK/pid" 2>/dev/null || true)" = "$$" ]; then
     rm -rf "$LOCK"
+  fi
+  if [ -n "${QUEUE_TMP_HELPER:-}" ]; then
+    rm -f "$QUEUE_TMP_HELPER" 2>/dev/null || true
   fi
   exit "$rc"
 }
@@ -142,6 +244,82 @@ export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
 # use it for check 2b when the host has cargo-nextest on its PATH.
 export NEXTEST_BIN="${NEXTEST_BIN:-$(command -v cargo-nextest || true)}"
 export GATE_LOCAL_NEXTEST="${GATE_LOCAL_NEXTEST:-1}"
+
+# Optional S3 (RustFS) for gate S3 wire tests, mirroring .github/workflows/ci-public.yml.
+# #3332: like gate-services.sh, pick a FREE loopback port and a unique container name
+# (gate-rustfs-$$) instead of probing fixed 127.0.0.1:9000 — on m4 port 9000 is held by Docker
+# Desktop, which skipped S3 and failed check 2b's s3_wire deterministically. Best effort: any
+# failure prints a clear message and the gate continues without S3.
+if [ -z "${CONVEYOR_S3_ENDPOINT:-}" ] && command -v docker >/dev/null 2>&1; then
+  s3_image="${GATE_SERVICES_RUSTFS_IMAGE:-mirror.gcr.io/rustfs/rustfs:1.1.0}"
+  s3_name="gate-rustfs-$$"
+  s3_port=""
+  if [ -n "${GATE_DIR:-}" ] && [ -f "$GATE_DIR/scripts/ci/gate-services.sh" ]; then
+    . "$GATE_DIR/scripts/ci/gate-services.sh"
+    s3_port="$(_gate_services_free_ports 1 2>/dev/null || true)"
+  fi
+  if [ -z "$s3_port" ] && [ -n "${PYTHON3:-}" ]; then
+    s3_port="$("$PYTHON3" -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()' 2>/dev/null || true)"
+  fi
+  s3_reason=""
+  case "$s3_port" in
+    ''|*[!0-9]*|8000) s3_reason="cannot select a free port" ;;
+  esac
+  if [ -z "$s3_reason" ] && ! command -v curl >/dev/null 2>&1; then
+    s3_reason="curl missing"
+  fi
+  if [ -n "$s3_reason" ]; then
+    echo "gate-remote: S3 unavailable: $s3_reason; continuing without S3" >&2
+  else
+    s3_endpoint="http://127.0.0.1:${s3_port}"
+    # base64("0123456789abcdef0123456789abcdef") — the CI workflow's fixed 32-byte SSE-S3 key.
+    s3_sse_key="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+    if ! docker image inspect "$s3_image" >/dev/null 2>&1; then
+      docker pull "$s3_image" >/dev/null 2>&1 || true
+    fi
+    if ! docker run -d --rm --name "$s3_name" \
+        -e RUSTFS_ACCESS_KEY=conveyor \
+        -e RUSTFS_SECRET_KEY=conveyor-dev-secret \
+        -e "RUSTFS_SSE_S3_MASTER_KEY=$s3_sse_key" \
+        -p "127.0.0.1:${s3_port}:9000" "$s3_image" >/dev/null 2>&1; then
+      echo "gate-remote: S3 unavailable: could not start RustFS container; continuing without S3" >&2
+    else
+      GATE_S3_CONTAINER="$s3_name"
+      s3_healthy=0
+      n=0
+      while [ "$n" -lt 120 ]; do
+        if curl -fsS -o /dev/null --max-time 2 "$s3_endpoint/health"; then s3_healthy=1; break; fi
+        n=$((n + 1))
+        sleep 0.5
+      done
+      s3_aliased=0
+      if [ "$s3_healthy" = 1 ]; then
+        n=0
+        while [ "$n" -lt 120 ]; do
+          if docker exec "$GATE_S3_CONTAINER" rc alias set ci-proof http://127.0.0.1:9000 \
+               conveyor conveyor-dev-secret >/dev/null 2>&1; then
+            s3_aliased=1
+            break
+          fi
+          n=$((n + 1))
+          sleep 0.5
+        done
+      fi
+      if [ "$s3_healthy" = 1 ] && [ "$s3_aliased" = 1 ] \
+         && docker exec "$GATE_S3_CONTAINER" rc bucket create ci-proof/conveyor-documents >/dev/null 2>&1; then
+        export CONVEYOR_S3_ENDPOINT="$s3_endpoint"
+        export CONVEYOR_S3_ACCESS_KEY=conveyor
+        export CONVEYOR_S3_SECRET_KEY=conveyor-dev-secret
+        export CONVEYOR_S3_BUCKET=conveyor-documents
+        echo "gate-remote: S3 ready at $s3_endpoint (RustFS $GATE_S3_CONTAINER)"
+      else
+        echo "gate-remote: S3 unavailable: RustFS health/alias/bucket failed; continuing without S3" >&2
+        docker rm -f "$GATE_S3_CONTAINER" >/dev/null 2>&1 || true
+        GATE_S3_CONTAINER=""
+      fi
+    fi
+  fi
+fi
 
 LOG="$LOG_DIR/${REPO_NAME}-${HEAD_SHA:0:12}-$(date +%s).log"
 echo "gate-remote: host=$(hostname) head=${HEAD_SHA:0:12} base=${BASE_SHA:0:12} log=$LOG"

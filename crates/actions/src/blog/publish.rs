@@ -731,6 +731,239 @@ fn body_names_snapshot(body: Option<&str>, snapshot: &str) -> bool {
     body.is_some_and(|body| body.contains(&format!("snapshot: `{snapshot}`")))
 }
 
+/// One capture index summary row carried in the PR body.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct CaptureSummary {
+    url: String,
+    title: String,
+    fetched_at: String,
+}
+
+/// Read the final capture index rows the publish plan carries, for the PR body summary.
+fn capture_summaries(slug: &str, final_bytes: &BTreeMap<String, Vec<u8>>) -> Vec<CaptureSummary> {
+    let path = format!("docs/blog/research/{slug}/web/index.json");
+    let Some(bytes) = final_bytes.get(&path) else {
+        return Vec::new();
+    };
+    let Ok(Value::Array(rows)) = serde_json::from_slice::<Value>(bytes) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for row in rows {
+        let Some(object) = row.as_object() else {
+            continue;
+        };
+        let field = |key: &str| {
+            object
+                .get(key)
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or_default()
+        };
+        let url = field("url");
+        if url.is_empty() {
+            continue;
+        }
+        let title = field("title");
+        out.push(CaptureSummary {
+            url: url.to_owned(),
+            title: if title.is_empty() {
+                url.to_owned()
+            } else {
+                title.to_owned()
+            },
+            fetched_at: field("fetched_at").to_owned(),
+        });
+    }
+    out
+}
+
+/// The data the publish PR body summarises, derived from the plan that is being opened.
+struct PublishPrBody<'a> {
+    slug: &'a str,
+    snapshot: &'a str,
+    article_html: &'a str,
+    dossier: &'a conveyor_blog::model::Dossier,
+    authored_paths: &'a [String],
+    captures: &'a [CaptureSummary],
+    evidence_rows: usize,
+    article_stances: &'a BTreeMap<String, String>,
+    evidence_level: &'a str,
+}
+
+/// Compose the human-review PR body: verbatim claim, RQ/evidence stance, sources and captures,
+/// snapshot, authored paths, and the validation that ran. The authored paths are listed without
+/// a fixed changed-file count because the homepage CI job rebuilds and commits `dist/`.
+fn publish_pr_body(data: &PublishPrBody<'_>) -> String {
+    let fields = conveyor_blog::parse_manifest(data.article_html)
+        .map(|parsed| parsed.fields)
+        .unwrap_or_default();
+    let field = |key: &str| {
+        fields
+            .get(key)
+            .map(|value| value.trim())
+            .filter(|value| !value.is_empty())
+    };
+    let claim = field("claim");
+    let evidence = field("evidence")
+        .map(str::to_owned)
+        .or_else(|| (!data.evidence_level.is_empty()).then(|| data.evidence_level.to_owned()));
+    let rqs = field("rqs").map(str::to_owned).or_else(|| {
+        (!data.article_stances.is_empty()).then(|| {
+            data.article_stances
+                .iter()
+                .map(|(rq, stance)| format!("{rq}:{stance}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+    });
+    let sources_field = field("sources").unwrap_or("");
+    let research = field("research")
+        .map(|path| format!("docs/blog/{path}"))
+        .unwrap_or_else(|| format!("docs/blog/research/{}.toml", data.slug));
+
+    let mut out = String::new();
+    out.push_str(&format!(
+        "Automated publish of the reviewed article `{}`.\n\n",
+        data.slug
+    ));
+    out.push_str(&format!("- snapshot: `{}`\n", data.snapshot));
+    out.push_str(&format!("- article: `blog/{}.html`\n", data.slug));
+    out.push_str(&format!("- dossier: `{research}`\n"));
+
+    out.push_str("\n### Claim\n\n");
+    match claim {
+        Some(claim) => out.push_str(&format!("> {claim}\n\n")),
+        None => out.push_str("Not declared in the article manifest.\n\n"),
+    }
+
+    out.push_str("### Stance\n\n");
+    out.push_str(&format!(
+        "- evidence: {}\n",
+        evidence
+            .as_deref()
+            .unwrap_or("not declared in the manifest")
+    ));
+    out.push_str(&format!(
+        "- rqs: {}\n",
+        rqs.as_deref().unwrap_or("none declared")
+    ));
+    if !data.article_stances.is_empty() {
+        let mut moved = Vec::new();
+        let mut listed = Vec::new();
+        for (rq, stance) in data.article_stances {
+            match status_for_stance(stance, data.evidence_level) {
+                Some(status) => moved.push(format!("{rq} -> {status}")),
+                None => listed.push(format!("{rq} ({stance})")),
+            }
+        }
+        if !moved.is_empty() {
+            out.push_str(&format!(
+                "- RQ register status move: {}\n",
+                moved.join(", ")
+            ));
+        }
+        if !listed.is_empty() {
+            out.push_str(&format!(
+                "- RQ register listing only (status unchanged): {}\n",
+                listed.join(", ")
+            ));
+        }
+    }
+
+    out.push_str("\n### Sources and captures\n\n");
+    let mut listed_urls: BTreeSet<String> = BTreeSet::new();
+    let mut seen_ids: BTreeSet<&str> = BTreeSet::new();
+    let mut any_source = false;
+    let manifest_ids = sources_field
+        .split(',')
+        .map(str::trim)
+        .filter(|id| !id.is_empty() && *id != "none");
+    for id in manifest_ids.chain(data.dossier.source.iter().map(|s| s.id.as_str())) {
+        if !seen_ids.insert(id) {
+            continue;
+        }
+        if let Some(source) = data.dossier.source.iter().find(|source| source.id == id) {
+            any_source = true;
+            out.push_str(&format!("- source `{}`", source.id));
+            if let Some(url) = source
+                .url
+                .as_deref()
+                .map(str::trim)
+                .filter(|url| !url.is_empty())
+            {
+                listed_urls.insert(url.to_owned());
+                out.push_str(&format!(" — {url}"));
+                if let Some(capture) = data.captures.iter().find(|capture| capture.url == url) {
+                    out.push_str(&format!(
+                        " — \"{}\" (fetched {})",
+                        capture.title, capture.fetched_at
+                    ));
+                }
+            }
+            out.push('\n');
+        } else {
+            any_source = true;
+            out.push_str(&format!(
+                "- source `{id}` (no dossier entry in this plan)\n"
+            ));
+        }
+    }
+    for capture in data
+        .captures
+        .iter()
+        .filter(|capture| !listed_urls.contains(&capture.url))
+    {
+        any_source = true;
+        out.push_str(&format!(
+            "- capture {} — \"{}\" (fetched {})\n",
+            capture.url, capture.title, capture.fetched_at
+        ));
+    }
+    if !any_source {
+        out.push_str("- none in this plan\n");
+    }
+
+    out.push_str("\n### Authored paths in this commit\n\n");
+    for path in data.authored_paths {
+        out.push_str(&format!("- `{path}`\n"));
+    }
+    out.push_str(
+        "\nHomepage CI rebuilds and commits generated `dist/` files on article PRs (`blog-dist`), \
+         so the PR's full diff includes generated files beyond this list.\n",
+    );
+
+    out.push_str("\n### Validation\n\n");
+    out.push_str(
+        "- `blog.publish` validated the plan: allowed artefact paths, article manifest and dates, \
+         dossier dates, capture index hashes and URL coverage, and any RQ register edit.\n",
+    );
+    out.push_str(
+        "- `blog.review` holds a passing certification for this dossier (required before \
+         publication).\n",
+    );
+    out.push_str(&format!(
+        "- Article-to-claim evidence ledger updated ({} new row(s); idempotent).\n",
+        data.evidence_rows
+    ));
+    out.push_str(
+        "- Homepage CI runs `make verify` (homepage unit tests, `scripts/blog_check.py --check`, \
+         `scripts/blog_index.py --check`, link/perf checks, dist drift) on this PR; the \
+         `blog-dist` job rebuilds and commits `dist/`.\n",
+    );
+
+    out.push_str("\n### What the human is approving\n\n");
+    out.push_str(
+        "The reviewed article page and manifest (claim, evidence and RQ stance), its sources and \
+         captures, OG card, backlog row and any RQ register edit listed above.\n\n",
+    );
+    out.push_str(
+        "This PR is the human gate. Conveyor never merges it; retrieval is verified by a second \
+         run pinned to the merge commit.\n",
+    );
+    out
+}
+
 /// Insert `row` after the first line containing `anchor`, preserving every other byte.
 fn apply_backlog_edit(
     base: &[u8],
@@ -1962,7 +2195,7 @@ async fn blog_publish(
         pending_register = Some((index, resolved));
     }
 
-    write_article_evidence(
+    let evidence_rows = write_article_evidence(
         &mut *tx,
         ctx.tenant,
         &input.slug,
@@ -2337,16 +2570,19 @@ async fn blog_publish(
             ),
             other => crate::blog::github_failure(action, other),
         })?;
-    let body = format!(
-        "Automated publish of the reviewed article `{slug}`.\n\n\
-         - snapshot: `{snapshot}`\n\
-         - article: `blog/{slug}.html`\n\
-         - files changed: {count}\n\n\
-         This PR is the human gate. Conveyor never merges it; retrieval is verified by a second \
-         run pinned to the merge commit.\n",
-        slug = input.slug,
-        count = changes.len()
-    );
+    let captures = capture_summaries(&input.slug, &final_bytes);
+    let authored_paths: Vec<String> = changes.iter().map(|change| change.path.clone()).collect();
+    let body = publish_pr_body(&PublishPrBody {
+        slug: &input.slug,
+        snapshot: &snapshot,
+        article_html: &article_html,
+        dossier: &dossier,
+        authored_paths: &authored_paths,
+        captures: &captures,
+        evidence_rows,
+        article_stances: &article_stances,
+        evidence_level: &evidence_level,
+    });
     let pull = github
         .open_pull(
             &repo,
