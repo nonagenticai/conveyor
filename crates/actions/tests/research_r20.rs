@@ -875,3 +875,51 @@ async fn surveillance_check_action_reports_change_without_withdrawing() {
         .await;
     assert_eq!(status, 422, "an unknown outcome is refused: {refused}");
 }
+
+/// R20-AUDIT-14 — retrying `research.source_capture` on the same hash-pinned document and
+/// locator reuses the existing evidence row instead of appending a duplicate.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn source_capture_retry_reuses_the_existing_evidence_row() {
+    let fixture = Fixture::new("research-r20-audit-14").await;
+    let document_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, body, content_hash)
+         VALUES ($1, 'Captured page', 'Extracted page text', $2) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind("ad".repeat(32))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed document");
+
+    let input = json!({
+        "document_id": document_id,
+        "locators": [{"page": 3}],
+    });
+    let (status, first) = fixture
+        .invoke("research.source_capture", input.clone())
+        .await;
+    assert_eq!(status, 201, "first source_capture: {first}");
+    let first_ids = output(&first)["evidence_ids"].clone();
+    assert_eq!(first_ids.as_array().map(Vec::len), Some(1));
+
+    let (status, second) = fixture.invoke("research.source_capture", input).await;
+    assert_eq!(status, 201, "retry source_capture: {second}");
+    assert_eq!(
+        output(&second)["evidence_ids"],
+        first_ids,
+        "the retry reuses the evidence row"
+    );
+
+    let evidence_count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM research_evidence WHERE tenant_id = $1 AND document_id = $2",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(document_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("count evidence");
+    assert_eq!(
+        evidence_count, 1,
+        "one evidence row after two identical captures"
+    );
+}
