@@ -1318,7 +1318,7 @@ report(
 # Mutation controls: restoring the ref-based cancel (would cancel merge_group) and dropping the
 # web/walk merge_group guard must be refused by name.
 old_ci = wf_text.replace(
-    "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+    "  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'edited' }}",
     "  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}",
     1,
 )
@@ -1875,7 +1875,7 @@ report(
 # Mutation controls, each must be refused by name.
 mutants_c2 = []
 old_group = wf_text.replace(
-    "  group: ci-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}",
+    "  group: ci-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && (github.event.action == 'edited' && github.run_id || 'pr') || github.run_id }}",
     "  group: ci-${{ github.ref }}",
     1,
 )
@@ -1884,7 +1884,7 @@ if old_group == wf_text:
     failures.append("ci-followup.image-cost.2")
 else:
     mutants_c2.append(("workflow old group", workflow_concurrency_gaps(old_group, "ci-public.yml"), ("push-main", "merge_group")))
-img_anchor = "    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') }}\n"
+img_anchor = "    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') && github.event.action != 'edited' }}\n"
 if img_anchor not in wf_text:
     print("FAIL: ci-followup.image-cost.2 mutation anchor missing (image if line)")
     failures.append("ci-followup.image-cost.2")
@@ -1900,7 +1900,7 @@ else:
         )
         mutants_c2.append((label, image_job_gaps(mutant), ("serialises/cancels a main deploy",)))
 mut_nonpr = wf_text.replace(
-    "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+    "  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'edited' }}",
     "  cancel-in-progress: ${{ github.event_name != 'merge_group' }}",
     1,
 )

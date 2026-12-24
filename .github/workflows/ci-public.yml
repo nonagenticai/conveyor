@@ -88,8 +88,6 @@ jobs:
       actions: read
     outputs:
       merge_proven: ${{ steps.mergeproven.outputs.merge_proven }}
-      # #3561: true only for a pull_request `edited` run (the lightweight pr-contract pass).
-      body_edit: ${{ steps.classify.outputs.body_edit }}
       docs_only: ${{ steps.classify.outputs.docs_only }}
       generated_only: ${{ steps.classify.outputs.generated_only }}
       image_needed: ${{ steps.classify.outputs.image_needed }}
@@ -129,7 +127,6 @@ jobs:
         run: |
           set -euo pipefail
           {
-            echo "body_edit=false"
             echo "docs_only=false"
             echo "generated_only=false"
             # Fail safe: an unreadable or empty diff builds the image. Only a readable diff
@@ -159,7 +156,6 @@ jobs:
           # (every other job skips on `github.event.action == 'edited'`); stop here so the edit
           # never pays for the diff scan or the toolchain.
           if [ "${EVENT_NAME}" = "pull_request" ] && [ "${EVENT_ACTION:-}" = "edited" ]; then
-            echo "body_edit=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           case "$EVENT_NAME" in
