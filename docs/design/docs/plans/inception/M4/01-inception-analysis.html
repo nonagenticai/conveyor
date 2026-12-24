@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M4 — Inception analysis · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/M4/01-inception-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m4--inception-analysis">M4 — Inception analysis</h1>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1.0</li>
+<li><strong>Author / date:</strong> conveyor programme session (business-analyst role) / 2026-12-13</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15</li>
+<li><strong>Related project:</strong> M4 — marketing capability · merqi programme row · brief <code>docs/plans/merqi/M0/briefs/M4-marketing-capability.md</code></li>
+<li><strong>Rationale:</strong> establish the measured current state and the reuse/build split for M4 before the architecture design.</li>
+<li><strong>Published document:</strong> not yet published — the live document id is recorded at publication.</li>
+<li><strong>Contract:</strong> pending — blocked by M2's live architecture contract.</li>
+<li><strong>ADM phase / plateau:</strong> A / PSA for the artefact.</li>
+<li><strong>Entries:</strong> current state, reuse sources, build vs reuse, risks.</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from the M0 brief and D4/D5/D7/D9; evidence rows cite an existing path and symbol; every unverified item is labelled "to measure in the first unit".</li>
+<li><strong>Links:</strong> <code>00-project-brief.md</code>; <code>02-architecture-design.md</code>; <code>docs/plans/merqi/M0/governance.md</code> §5.</li>
+</ul>
+<h2 id="current-state">Current state</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Evidence</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Page discovery and enrichment actions exist.</td>
+<td><code>crates/actions/src/integrations/research.rs:webscraper.scrape_url</code>; <code>crates/actions/src/integrations/research.rs:webscraper.scrape_bulk</code></td>
+<td>measured; live configuration and target suitability are to measure in the first unit</td>
+</tr>
+<tr>
+<td>Marketing analysis actions exist.</td>
+<td><code>crates/actions/src/analysis/actions.rs:analyse.site</code>; the <code>analyse.*</code> family in <code>docs/design/data/actions.json</code></td>
+<td>measured as registered; live function is to measure in the first unit</td>
+</tr>
+<tr>
+<td>A model call action and a usage ledger exist.</td>
+<td><code>docs/design/data/actions.json</code> (<code>inference.chat</code>); <code>crates/actions/src/inference/usage.rs:inference_usage.report</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>Campaign work can be a programme with plan and cards.</td>
+<td><code>crates/actions/src/portfolio/programmes.rs:programmes.create</code>; <code>crates/actions/src/pm/mod.rs:pm.charter</code>; <code>migrations/0044_plan_spine.sql:wbs_node</code>; <code>crates/actions/src/board/cards.rs:cards.create</code></td>
+<td>measured as actions/tables; a campaign-programme template is to measure in the first unit</td>
+</tr>
+<tr>
+<td>Procedures, runs and a schedule row exist.</td>
+<td><code>migrations/0015_s11_procedure.sql:procedure</code>; <code>crates/actions/src/procedure/procedures.rs:procedures.publish</code>; <code>migrations/0001_platform.sql:schedule</code>; <code>crates/actions/src/handlers.rs:schedules.upsert</code></td>
+<td>measured; campaign sequencing on them is to measure in the first unit</td>
+</tr>
+<tr>
+<td>Channel binding and testing actions exist.</td>
+<td><code>crates/actions/src/control/channels.rs:channels.bind</code>; <code>crates/actions/src/control/channels.rs:channels.test</code></td>
+<td>measured; a usable bound channel for a campaign is to measure in the first unit</td>
+</tr>
+<tr>
+<td>Content and deck generation actions are registered.</td>
+<td><code>docs/design/data/actions.json</code> (<code>produce.*</code>, <code>decks.*</code>); e.g. <code>crates/actions/src/produce/still.rs:produce.still</code>; <code>crates/actions/src/deck.rs:decks.render</code></td>
+<td>measured as registered; live function belongs to M5A and is to measure in the first unit</td>
+</tr>
+<tr>
+<td>Documents and approvals exist.</td>
+<td><code>migrations/0013_documents.sql:document</code>; <code>crates/actions/src/documents/actions.rs:documents.create</code>; <code>crates/actions/src/control/approvals.rs:approvals.request</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>Programme and usage metrics exist.</td>
+<td><code>crates/actions/src/metrics/mod.rs:metrics.programme</code>; <code>crates/actions/src/metrics/mod.rs:metrics.usage</code></td>
+<td>measured; a campaign-performance definition belongs to M5B and is to measure in the first unit</td>
+</tr>
+<tr>
+<td>A spend budget is enforced per run/binding.</td>
+<td><code>crates/actions/src/invoke.rs:ensure_binding_budget</code></td>
+<td>measured; D9's per-programme campaign budget is to measure in the first unit (M2 design)</td>
+</tr>
+<tr>
+<td>There is no contact, company or lead entity today.</td>
+<td>schema and action search: no contact/company/lead table or action in <code>migrations/</code> or <code>docs/design/data/actions.json</code></td>
+<td>measured absent (D5 records the gap)</td>
+</tr>
+<tr>
+<td>The operator app has Portfolio &amp; plan routes.</td>
+<td><code>apps/web/src/app.rs</code> (<code>/portfolio</code>, <code>/portfolio/:programme_id</code>, <code>/plan</code>)</td>
+<td>measured; whether they render marketing is to measure in the first unit</td>
+</tr>
+<tr>
+<td>The walk has a portfolio/organisation room route.</td>
+<td><code>apps/walk/src/router/routes/portfolio-organisation.js</code></td>
+<td>measured; campaign content on that route is to measure in the first unit</td>
+</tr>
+<tr>
+<td>The legacy marketing and growth applications are inputs only.</td>
+<td><code>docs/plans/merqi/M0/decisions/D4-fresh-build-posture.md</code>; disposition record <code>docs/plans/merqi/M1/disposition-register.md</code></td>
+<td>decided; the kept/refactored capability rows are to measure in the first unit</td>
+</tr>
+<tr>
+<td>M2's contract document exists.</td>
+<td><code>docs/plans/merqi/M2/architecture-design.md</code></td>
+<td>path exists; its live/approved status is to measure in the first unit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reuse-sources">Reuse sources</h2>
+<ul>
+<li><code>crates/actions/src/integrations/research.rs:webscraper.scrape_url</code> and <code>scrape_bulk</code> — target discovery and enrichment; the typed absence of a JS-only page is recorded, not substituted.</li>
+<li><code>crates/actions/src/analysis/actions.rs</code> and the <code>analyse.*</code> family — brand, content, site and app analysis.</li>
+<li><code>docs/design/data/actions.json</code> (<code>inference.chat</code>); <code>crates/actions/src/inference/usage.rs</code> — the model-backed qualification and the usage ledger.</li>
+<li><code>crates/actions/src/portfolio/programmes.rs</code>; <code>crates/actions/src/pm/mod.rs</code>; <code>migrations/0044_plan_spine.sql</code>; the card tables and actions — the campaign-programme, plan and work-package record.</li>
+<li><code>crates/actions/src/procedure/procedures.rs</code>; <code>migrations/0015_s11_procedure.sql</code>; <code>migrations/0001_platform.sql:schedule</code>; <code>crates/actions/src/handlers.rs:schedules.upsert</code> — the campaign and sequence execution.</li>
+<li><code>crates/actions/src/control/channels.rs</code> — channel binding and test; engagement is recorded as an action with its outcome.</li>
+<li><code>docs/design/data/actions.json</code> (<code>produce.*</code>, <code>decks.*</code>); <code>crates/actions/src/deck.rs</code> — content produced by M5A and consumed here; M4 does not build the production actions.</li>
+<li><code>crates/actions/src/documents/actions.rs</code>; <code>crates/actions/src/control/approvals.rs</code> — campaign documents and gates.</li>
+<li><code>crates/actions/src/metrics/mod.rs</code>; <code>crates/actions/src/inference/usage.rs</code> — measurement and metering.</li>
+<li><code>apps/web/src/app.rs</code>; <code>apps/walk/src/router/routes/portfolio-organisation.js</code> — the destinations D5 keeps; no new room.</li>
+<li>The legacy marketing and growth applications and M1's disposition register — input rows only (D4).</li>
+</ul>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<p><strong>Reuse as-is.</strong> Target discovery and enrichment (<code>webscraper.*</code>), analysis (<code>analyse.*</code>), model calls and the usage ledger, programmes/WBS/cards, procedures/runs/schedules, channel binding, documents and approvals, metrics, the licence/budget checks, and the existing Portfolio &amp; plan destinations.</p>
+<p><strong>Build (plan).</strong> The marketing procedure set (discovery, enrichment, campaign setup, sequence, qualification and handover), the campaign-programme template, the lead-scoring and handover procedure, and the destination read rows that show a campaign. The exact <code>marketing.*</code> action family and its names are fixed in the first unit against M2's contract.</p>
+<p><strong>Consume, not build.</strong> Content generation is M5A's; campaign-performance analysis is M5B's; website review and redesign are M5C's. M4 invokes them and records the outcome; it does not reimplement them.</p>
+<p><strong>Not built.</strong> A CRM system of record, a growth-platform runtime dependency, a second scheduler, queue or document store, external publishing of content in v1 (D7), and new walk rooms (D5). The typed contact/company cards and their links are M2's design items; this record does not claim a new table for them.</p>
+<p><strong>No new table is claimed by this analysis.</strong> Persistence for a typed link, contact or company, or a per-programme campaign budget, if M2's contract requires it, is M2's decision and is measured in the first M4 unit.</p>
+<h2 id="risks">Risks</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Source</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M2's contract is not live, so the design has no approved shape.</td>
+<td>M4 brief dependency <code>blocked-by M2</code></td>
+<td>The first unit refuses until the Board-approved contract is recorded.</td>
+</tr>
+<tr>
+<td>A contact/company/lead entity is assumed to exist.</td>
+<td>D5; schema and action search show absence</td>
+<td>The first unit measures M2's design; M4 does not invent a CRM table.</td>
+</tr>
+<tr>
+<td>External publishing is claimed under the campaign path.</td>
+<td>D7; D9</td>
+<td>Outputs are documents; an engagement step is a recorded action; no external publish leg is claimed.</td>
+</tr>
+<tr>
+<td>A per-asset approval queue is built.</td>
+<td>D9</td>
+<td>The control is the audit trail and the per-programme budget; no asset queue is introduced.</td>
+</tr>
+<tr>
+<td>Paid generation crosses a budget silently.</td>
+<td>D9</td>
+<td>The licence/budget decision precedes the spend; a crossing is refused or routed to a person's approval.</td>
+</tr>
+<tr>
+<td>Discovery or enrichment ignores a suppression or lawful basis.</td>
+<td>M4.2; data-protection capability</td>
+<td>A refusal or suppression is recorded, never silently skipped; the typed absence is kept.</td>
+</tr>
+<tr>
+<td>Content generation is treated as live.</td>
+<td>D7/D8/D10; M5A dependency</td>
+<td>Action registration is not function; M5A's live status is to measure in the first unit.</td>
+</tr>
+<tr>
+<td>Campaign performance is invented as a metric.</td>
+<td>D7 (analysis is M5B)</td>
+<td>The definition is M5B's; M4 reports only measured usage and run facts.</td>
+</tr>
+<tr>
+<td>A second scheduler, queue or document store is introduced.</td>
+<td>M4 brief out-of-scope list</td>
+<td>The existing schedule, runs, procedures and documents are reused; the boundary is read at the first unit.</td>
+</tr>
+<tr>
+<td>The M3 handover receiver is unbuilt.</td>
+<td>M3 sibling dependency</td>
+<td>The handover contract is exercised with M3 or recorded as blocked; M4 does not claim M3 is live.</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/M4/01-inception-analysis.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

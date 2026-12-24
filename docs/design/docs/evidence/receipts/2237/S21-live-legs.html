@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S21 live legs — deployed provider and laya bridge · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/receipts/2237/S21-live-legs.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s21-live-legs--deployed-provider-and-laya-bridge">S21 live legs — deployed provider and laya bridge</h1>
+<p>Unit: conveyor#2237 · measured 2026-12-15T05:59Z at <code>fa3f6da2fb350f00c7049eccaa9f2069f14ff692</code>.</p>
+<p>Tokens: 1-day licence tokens minted through <code>POST /licenses/{id}/tokens</code> for tenant <code>nonagentic</code> (licences <code>01a1e15d-f642-7793-b794-4a22f67b20d4</code> inference-router and <code>01a1e252-ae03-7306-bb48-a82cd9dd76f3</code> laya; never written to the tree). The inference router was reached through a port-forward to <code>svc/inference-router:8150</code>; laya at <code>https://api.nonagentic.ai/laya</code>.</p>
+<p>Command:</p>
+<pre class="sh"><code>CONVEYOR_EXTERNAL_INFERENCE_URL=http://127.0.0.1:38150 \
+CONVEYOR_EXTERNAL_LAYA_URL=https://api.nonagentic.ai/laya \
+CONVEYOR_LIVE_MODEL=tier-medium \
+CONVEYOR_LIVE_INFERENCE_TOKEN=&lt;token&gt; CONVEYOR_LIVE_LAYA_TOKEN=&lt;token&gt; \
+internal_agent_runtime --ignored --nocapture</code></pre>
+<p>Result: <code>test the_live_run_executes_against_the_real_router_and_laya ... ok</code> and <code>test the_live_model_executes_the_compiled_prompt ... ok</code>; <code>2 passed; 0 failed</code> (89.25 s). Recorded provider responses (same tokens, captured alongside the run): router <code>tier-medium</code> chat completion 200 with <code>prompt_tokens 32</code>, <code>completion_tokens 12</code>, <code>total_tokens 44</code>; laya <code>/v1/systemone</code> 200 <code>answers.accept.score 0.8159</code>, confidence 0.6318. The ignored test also fixed a text/uuid SQL cast in its assertion helper (<code>meta-&gt;&gt;'run_id' = $2::text</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/receipts/2237/S21-live-legs.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

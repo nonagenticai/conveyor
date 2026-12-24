@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>D1 — Gemba Walk placement of the Marketing and Sales work surfaces · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/decisions/D1-gemba-marketing-sales-placement.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="d1--gemba-walk-placement-of-the-marketing-and-sales-work-surfaces">D1 — Gemba Walk placement of the Marketing and Sales work surfaces</h1>
+<h2 id="context">Context</h2>
+<p>The Gemba Walk names Marketing and Sales as fixed core staff roles (GEMBA-WALK-SPEC §3) and places the Go-To-Market room on Strategic 2 with no route, but neither department has a room, route or destination (§4.1). The blueprint delta left the placement to M2 with the owner deciding (<code>M0/blueprint-delta.md</code> §2, §5). The owner was asked for the placement principle on 2026-12-04.</p>
+<h2 id="decision">Decision</h2>
+<p><strong>Decided by the owner, 2026-12-04.</strong> Marketing and Sales use the building's existing tactical and staff floors: the Chief Commercial Officer and Chief Marketing Officer occupy tactical-level space, and Sales staff and Marketing staff occupy the staff-level rooms. No new wing and no bespoke campaign room is created.</p>
+<p><strong>Every marketing and sales campaign is a regular MSP programme with SAFe projects.</strong> A campaign registers in the existing programme model — a programme row, its projects, WBS and work packages, cards, runs and approvals — and the walk renders it through the existing Portfolio &amp; plan destinations. A campaign is not a new aggregate, table, action or client.</p>
+<p>The Go-To-Market room on Strategic 2 remains the <strong>honest not-yet-live gate</strong> for strategy until the strategy slices name their reads; it is not a Marketing or Sales work surface (GEMBA-WALK-SPEC §4.1, §14).</p>
+<p>M2 designs the exact rooms, routes and sheets within GEMBA-WALK-SPEC §4.1 and <strong>proposes</strong> the spec amendment where §2 and §4.1 place the C-level on Strategic 2 while this decision places the CCO/CMO on the tactical floor. The owner approves the amendment; until then the spec is unchanged.</p>
+<p><strong>Amended in part by D5 (2026-12-04).</strong> The room placement above is withdrawn: the walk gets no Marketing or Sales rooms, and campaign, lead and pipeline work rides the existing Portfolio &amp; plan destinations. The campaign-as-programme decision and the Go-To-Market gate stand; M2 no longer proposes a CCO/CMO spec amendment.</p>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li><strong>Superseded in part by D5:</strong> M2 no longer produces a <code>gemba-destination-map.md</code>; it produces the client-surface reuse map over the existing destinations. No CCO/CMO spec amendment is proposed, and no Marketing/Sales room is built.</li>
+<li>Campaign work rides the existing <code>/portfolio</code>, <code>/portfolio/:programme_id</code>, <code>/programme</code>, <code>/plan</code>, <code>/execution</code> destinations; no new destination family is created for "campaigns".</li>
+<li>The GTM room's gate stays honest: no strategy read is invented for the walk.</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Owner direction, 2026-12-04 (this session): "marketing and sales have their own tactical and operational/staff floor space already (CCO / CMO) (Sales staff / Marketing staff); every marketing and sales campaign is a regular MSP program with SAFe projects."</li>
+<li><code>docs/design/GEMBA-WALK-SPEC.md</code> §2 (the nine floors), §3 (Marketing and Sales as staff roles), §4.1 (Strategic 2 GTM room; no Marketing/Sales room).</li>
+<li><code>M0/blueprint-delta.md</code> §2 and §5.</li>
+</ul>
+<h2 id="alternatives">Alternatives</h2>
+<ul>
+<li><strong>Operations 2 Kanban organisations</strong> — campaigns as boards on <code>/boards</code>. Rejected: a campaign is a programme with SAFe projects; boards remain the work-package surface, not the programme record.</li>
+<li><strong>Operations 1 work packages only</strong> — leads and proposals as cards on <code>/card/:card_id</code>. Rejected: it loses the tactical and staff ownership the owner names and gives the departments no home room.</li>
+<li><strong>Defer to M2</strong> — rejected: the owner gave the placement now; M2 designs the routes inside it.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M2-target-architecture.md</code> (M2.3 destination map)</li>
+<li><code>docs/plans/merqi/M0/blueprint-delta.md</code></li>
+<li><code>docs/design/GEMBA-WALK-SPEC.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/DECISION-REGISTER.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/decisions/D1-gemba-marketing-sales-placement.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

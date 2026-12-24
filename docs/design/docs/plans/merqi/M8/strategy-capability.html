@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M8 — Strategy and brand capability · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M8/strategy-capability.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m8--strategy-and-brand-capability">M8 — Strategy and brand capability</h1>
+<h2 id="outcome">Outcome</h2>
+<p>A tenant can author, approve and use an evidence-backed <strong>strategy + brand set</strong> inside conveyor: <strong>positioning, ICP, personas, evidence-backed claims, messaging</strong> and <strong>brand identity</strong> — <strong>name, voice, visuals, narrative</strong> and the <strong>Perceived Value Index candidate identity</strong> — as governed conveyor documents and actions. Every claim cites an approved source and is refused without one; a person approves every claim and the brand identity; an unapproved claim cannot be used or published. The same capability serves the first subject <strong>conveyor (tenant A)</strong> and then <strong>commonpractice (tenant C)</strong>.</p>
+<p>M8 closes the G8 strategy gate in <a href="../M0/owner-vision-coverage.html">owner-vision-coverage.md</a> and is the first wave of the roadmap in <a href="../V2-ROADMAP.html">V2-ROADMAP.md</a>.</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> the <code>strategy.*</code> action module (positioning, ICP, personas, claims, messaging and brand identity elements as governed documents/actions), its tables and RLS migration, evidence citation and the approval rule, the brand-facts input from <code>analyse.brand</code> (#2435) or caller- recorded facts with provenance, the capability/autonomy mapping for every strategy action, the acceptance tests and the live authoring of conveyor's strategy + brand set in tenant A.</p>
+<p><strong>Out:</strong> sales — the M3 pipeline, conversational SDR, proposals, pricing and contracts (ruling 26); the first pull campaign — page, article, asset, lead capture, diagnostics (Wave D, ruling 35); the book product, which has its own platform and separate GTM (ruling 29).</p>
+<h2 id="the-strategy--brand-set">The strategy + brand set</h2>
+<table>
+<thead>
+<tr>
+<th>Element</th>
+<th>What it carries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Positioning</td>
+<td>the subject's place in its market and the value it claims</td>
+</tr>
+<tr>
+<td>ICP</td>
+<td>the ideal customer profile the motion targets</td>
+</tr>
+<tr>
+<td>Personas</td>
+<td>the human roles inside the ICP and what each needs</td>
+</tr>
+<tr>
+<td>Evidence-backed claims</td>
+<td>the claims the subject makes, each citing an approved source</td>
+</tr>
+<tr>
+<td>Messaging</td>
+<td>the message hierarchy per persona and placement, derived from the approved claims</td>
+</tr>
+<tr>
+<td>Brand identity</td>
+<td><strong>name</strong>, <strong>voice</strong>, <strong>visuals</strong>, <strong>narrative</strong> and the <strong>Perceived Value Index candidate identity</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Each element is a governed conveyor document with a version, written through the existing <code>documents.*</code> path: <code>documents.create</code> / <code>documents.compose</code> / <code>documents.request_publish</code> / <code>documents.publish</code> / <code>documents.get</code> / <code>documents.list</code>. A strategy set is one set document plus its claims and brand identity for one subject tenant; the strategy documents are created with no output-standard category (<code>category</code> null) and M8 adds no category to <code>seed/output-standard.json</code>.</p>
+<h2 id="design">Design</h2>
+<h3 id="actions-and-documents">Actions and documents</h3>
+<ul>
+<li>A new <code>strategy</code> action module (<code>crates/actions/src/strategy.rs</code>, <code>#[crate::action(...)]</code> descriptors registered in <code>crates/actions/src/lib.rs</code>) governs authoring and reading the strategy + brand set: <code>strategy.set_create</code>, <code>strategy.set_get</code>, <code>strategy.claim_add</code>, <code>strategy.claim_use</code> and <code>strategy.brand_identity_set</code> (set composition, claim evidence, approval and the reads that consumers use). Every element is stored as a governed conveyor document with a version; the strategy tables (<code>strategy_set</code>, <code>strategy_claim</code>, <code>strategy_brand_fact</code>, <code>strategy_brand_identity</code>) carry the element/claim links and the source references.</li>
+<li>Migration <code>0200</code> (next free ledger id) creates the strategy tables: <code>tenant_id</code> defaults to <code>app_current_tenant()</code>, foreign key to <code>tenant(id)</code>, indexes led by <code>tenant_id</code>, <code>ENABLE</code> + <code>FORCE ROW LEVEL SECURITY</code>, and the <code>tenant_isolation</code> policy. Append-only tables carry the guarded <code>REVOKE UPDATE, DELETE</code> block in <code>scripts/grants-runtime.sql</code>.</li>
+<li>Document categories: M8 adds no category to <code>seed/output-standard.json</code>; the strategy documents are created with no category and are governed through document revisions and the publish approval gate rather than a programme template.</li>
+</ul>
+<h3 id="evidence-citation">Evidence citation</h3>
+<ul>
+<li>Every claim must cite an approved source (an existing governed document or evidence record in the tenant). Saving a claim without a source is refused with <strong>422</strong> naming the missing source.</li>
+<li>A claim that cites a source resolves that source; the source must itself be approved before the claim can be approved.</li>
+</ul>
+<h3 id="person-approval">Person approval</h3>
+<ul>
+<li><strong>A person approves every claim and the identity</strong>, and an agent cannot self-approve either.</li>
+<li>Approval reuses the existing approval model: <code>approvals.request</code> and <code>approvals.decide</code> with <code>approved_for_target_tx</code> version freshness and the <code>meta.gate</code> target binding. The approver must be a human principal (<code>ctx.actor_kind == "user"</code>) and the requester must differ from the approver; an agent principal is refused as approver.</li>
+<li>The approval records the <strong>approver</strong>, the <strong>version</strong> and the <strong>timestamp</strong>.</li>
+<li><strong>An unapproved claim cannot be used or published</strong>: the publish path (<code>documents.request_publish</code> / <code>documents.publish</code>) and any consuming strategy action refuse a claim or identity without a current person approval for its version.</li>
+</ul>
+<h3 id="brand-identity-and-brand-facts">Brand identity and brand facts</h3>
+<ul>
+<li>The brand identity (name, voice, visuals, narrative, Perceived Value Index candidate identity) is grounded in <code>BrandFacts</code> supplied by <strong><code>analyse.brand</code> (#2435)</strong> — palette, typography and voice vocabulary — or brand facts recorded by the caller.</li>
+<li>The brand facts and their provenance (the analysed document, the action/source and the recorded facts) are stored alongside the identity so the identity can be traced to its input.</li>
+<li>The composed identity is person-approved by the same approval rule before use.</li>
+</ul>
+<h3 id="capability-and-autonomy">Capability and autonomy</h3>
+<ul>
+<li>Every strategy action resolves to a capability in the autonomy model — it is never <strong>ungoverned</strong>. Starter capability patterns for the <code>strategy.*</code> actions are provisioned in the starter capability set (<code>crates/store/src/provisioning.rs</code>), so <code>store::capability::resolve_action_tx</code> resolves each registered strategy action, and the effective mode (off / assist / approval / automatic) governs invocation as for every other capability.</li>
+<li>Strategy writes use the existing effect and scope classes; the approval and publish paths stay governed by the autonomy ceiling and halt.</li>
+</ul>
+<h3 id="tenant-isolation-and-subjects">Tenant isolation and subjects</h3>
+<ul>
+<li>All strategy data is isolated by row-level security: tenant A cannot read tenant C's strategy documents or rows (the read is refused), and one tenant's strategy set is invisible to another.</li>
+<li>The <strong>first subject is conveyor (tenant A)</strong>, authored and approved in tenant <code>nonagentic</code>.</li>
+<li>The <strong>second subject is commonpractice (tenant C)</strong>, authored through the <strong>same actions</strong> — no fork, no separate procedure.</li>
+<li><code>analyse.brand</code> (#2435) and <code>research.*</code>/<code>analyse.*</code> supply the brand facts and evidence.</li>
+</ul>
+<h3 id="delivery-mechanics">Delivery mechanics</h3>
+<ul>
+<li>One lane: issue #2779 (rulings 34–35). Migrations, actions, registry, tests, claims bindings, <code>served-spec.lock.json</code> and the walk census re-freeze in the same commits, as for every conveyor unit.</li>
+</ul>
+<h2 id="measures-acceptance-scenarios">Measures (acceptance scenarios)</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>What it proves</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@verify=M8-SET</code></td>
+<td>A strategy set carries positioning, ICP, personas, claims, messaging and brand identity (name, voice, visuals, narrative, PVI candidate identity) as governed versioned documents; every strategy action resolves to a capability and none is ungoverned</td>
+<td><code>crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements</code></td>
+</tr>
+<tr>
+<td><code>@verify=M8-CLAIM-EVIDENCE</code></td>
+<td>A claim without a cited source is refused with a 422 naming the missing source; a claim citing an approved source resolves it</td>
+<td><code>crates/actions/tests/strategy_capability.rs::claim_requires_cited_source</code></td>
+</tr>
+<tr>
+<td><code>@verify=M8-CLAIM-APPROVAL</code></td>
+<td>An unapproved claim and an unapproved brand identity are refused when published or consumed; a person's approval records approver, version and timestamp; an agent cannot self-approve</td>
+<td><code>crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use</code></td>
+</tr>
+<tr>
+<td><code>@verify=M8-BRAND-IDENTITY</code></td>
+<td>The brand identity is grounded in <code>analyse.brand</code> facts or caller-recorded facts, carries name, voice, visuals, narrative and the PVI candidate identity, and records the facts and provenance</td>
+<td><code>crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved</code></td>
+</tr>
+<tr>
+<td><code>@verify=M8-TENANT</code></td>
+<td>Tenant A (conveyor) and tenant C (commonpractice) are isolated by RLS and the same actions author both sets</td>
+<td><code>crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="dependencies-and-references">Dependencies and references</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Reference</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>acceptance-blocked-by</td>
+<td>#2377 / PR #2460</td>
+<td>the capability/domain, provisioning, approval and authority substrate the strategy actions build on</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#2435</td>
+<td><code>analyse.brand</code> — brand extraction and ICP from a URL: M8's brand-identity input</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#2779</td>
+<td>this combined lane: studio roadmap + M8 plan/row + strategy capability</td>
+</tr>
+<tr>
+<td>plan</td>
+<td><a href="../V2-ROADMAP.html">V2-ROADMAP.md</a></td>
+<td>the studio roadmap and the split definition of usable for strategy and marketing</td>
+</tr>
+<tr>
+<td>index</td>
+<td><a href="../00-INDEX.html">00-INDEX.md</a></td>
+<td>the merqi programme pack index</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M8/strategy-capability.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

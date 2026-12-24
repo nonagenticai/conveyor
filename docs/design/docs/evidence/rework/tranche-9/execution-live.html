@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche 9 — the live execution (#954) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/execution-live.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-9--the-live-execution-954">Tranche 9 — the live execution (#954)</h1>
+<p>Recorded on the production record on 2026-11-30, against the deployed pod binary (<code>CONVEYOR_GIT_SHA d23efc0e8</code>) through the session shim <code>/tmp/t9-live/bin.sh</code>: <code>admin action invoke</code> runs <code>kubectl exec deploy/conveyor</code>; <code>snapshot</code> runs a copy of the pod binary on the primary host with the pod's own env (DB URLs rewritten to <code>127.0.0.1:5432</code>) and copies the pack back as a tar stream.</p>
+<h2 id="authorisation">Authorisation</h2>
+<p>Tranche 9 was <code>authorised</code> at <code>2026-11-30T06:12:12Z</code> by the tranche-8 review <code>01a22b15-203b-76d3-b396-cfbe9e57aca2</code> (recorded by #1041 — see <code>docs/evidence/tranche-review/tranche-8.md</code>). The live act, not the review's PR merge, is what authorised the factory.</p>
+<h2 id="the-record-before-any-act">The record before any act</h2>
+<table>
+<thead>
+<tr>
+<th>fact</th>
+<th>measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tranche 8 / 9</td>
+<td><code>closed</code> / <code>authorised</code></td>
+</tr>
+<tr>
+<td><code>programme_cadence</code> at <code>tranche-9</code></td>
+<td><strong>0</strong> rows</td>
+</tr>
+<tr>
+<td><code>document</code> at <code>unit='tranche-9'</code></td>
+<td><strong>0</strong> rows</td>
+</tr>
+<tr>
+<td>S18 / S20 / S21</td>
+<td><code>active</code> / <code>closed</code> / <code>closed</code></td>
+</tr>
+<tr>
+<td>snapshot</td>
+<td><code>git_sha d23efc0e8…</code>, generated <code>2026-11-30T06:13:24Z</code>, 1,206 files, manifest <code>facc4ab2…</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="step-0--the-readiness-acts">Step 0 — the readiness acts</h2>
+<p><code>python3 scripts/rework-readiness.py --tranche 9 --inputs docs/evidence/record/inputs/tr9-exec --snapshot /tmp/t9-live/snap-pre --out /tmp/t9-live/cadences-exec.json --bin /tmp/t9-live/bin.sh</code></p>
+<p>Pass 1 created the four cadence rows and composed the two PI documents, then was refused <strong>412</strong> on the first cadence meta update — <em>the cadence row changed since it was read</em>. This is the documented live behaviour (the engine moves a new <code>pi</code> cadence to <code>awaiting_approval</code> and bumps its version after the create's output was read), and the driver is resumable. Pass 2 adopted the rows by natural key and completed, exit 0:</p>
+<table>
+<thead>
+<tr>
+<th>artefact</th>
+<th>live id</th>
+<th>state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pi cadence</td>
+<td><code>01a22b1d-9e62-701a-a2a1-c5f4c6565bb0</code></td>
+<td><code>awaiting_approval</code> (v3)</td>
+</tr>
+<tr>
+<td>refinement cadence</td>
+<td><code>01a22b1d-a697-784b-b1c1-1db5ceb39c6c</code></td>
+<td><code>materialised</code></td>
+</tr>
+<tr>
+<td>demo cadence</td>
+<td><code>01a22b1d-ae22-798d-902c-a3673fbe75a2</code></td>
+<td><code>planned</code></td>
+</tr>
+<tr>
+<td>retro cadence</td>
+<td><code>01a22b1d-b656-78fd-8571-49ce8c965ecc</code></td>
+<td><code>planned</code></td>
+</tr>
+<tr>
+<td>pi-plan document</td>
+<td><code>01a22b1d-d69d-70f2-abda-16a382f7ccfa</code></td>
+<td>published, P0, unit <code>tranche-9</code></td>
+</tr>
+<tr>
+<td>pi-objectives document</td>
+<td><code>01a22b1d-c587-73ec-908e-24ec18a78f09</code></td>
+<td>published, P0, unit <code>tranche-9</code></td>
+</tr>
+<tr>
+<td>plan approval</td>
+<td><code>01a22b1f-5736-7891-822a-47585397c81f</code></td>
+<td><code>approved</code>, a <strong>rule</strong> under delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code></td>
+</tr>
+<tr>
+<td>lesson</td>
+<td><code>01a22b1e-1fef-7049-9eda-7b8561248e9d</code></td>
+<td>linked to the retro cadence, two card anchors</td>
+</tr>
+</tbody>
+</table>
+<p>One live difference from the rehearsal: the live worker had already moved the new <code>pi</code> cadence to <code>awaiting_approval</code> before the driver's planned-state branch, so the driver adopted the state and did not itself re-approve. The plan gate was recorded directly through <code>cadences.approve_plan</code> with the <strong>live</strong> cadence id, decided as a rule by the distinct delegate — the same act, the same one approval row. The rehearsal's <code>pi-plan_tranche-9.json</code> carries the rehearsal cadence id; the live payload is <code>docs/evidence/rework/tranche-9/live/pi-plan-tranche-9-live.json</code>.</p>
+<p>Post-step-0 snapshot: <code>git_sha d23efc0e8…</code>, generated <code>2026-11-30T06:21:45Z</code>, 1,208 files, manifest <code>0fd769b6…</code>.</p>
+<h2 id="dry-run">Dry run</h2>
+<p><code>python3 scripts/rework-batch.py --tranche 9 --snapshot /tmp/t9-live/snap-post/data --content-dir docs/evidence/rework --journal /tmp/t9-live/batch-dry.jsonl --dry-run</code> → <strong>exit 0</strong>, <code>S18 DRY</code> / <code>S20 DRY</code> / <code>S21 DRY</code>, <code>{"blocked": 0, "green": 0, "red": 0}</code>.</p>
+<h2 id="the-factory">The factory</h2>
+<p><code>python3 scripts/rework-batch.py --tranche 9 --snapshot /tmp/t9-live/snap-post/data --content-dir docs/evidence/rework --journal docs/evidence/rework/batch/tranche-9-live.jsonl --publish</code> → <strong>exit 0</strong>, <code>{"blocked": 0, "green": 3, "red": 0}</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Receipt</th>
+<th>Checks</th>
+<th>Finished (Z)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S18</td>
+<td><strong>RECEIPT_GREEN</strong></td>
+<td>16</td>
+<td>06:35:09</td>
+</tr>
+<tr>
+<td>S20</td>
+<td><strong>RECEIPT_GREEN</strong></td>
+<td>18</td>
+<td>06:49:38</td>
+</tr>
+<tr>
+<td>S21</td>
+<td><strong>RECEIPT_GREEN</strong></td>
+<td>16</td>
+<td>07:01:01</td>
+</tr>
+</tbody>
+</table>
+<p>S20's first pass was refused by its own close gate — <em>project S20 cannot close until its mandatory artefacts exist (missing: project-registers, project-wbs)</em> — and the batch's publish-and-resume path composed and published the nine authored class documents, after which <code>09 projects.close ok</code> closed S20. This is the documented resumable flow, not a failure; <code>publish_exit: 1</code> on the batch members is the publisher's own outcome and is the same value #952's live batch recorded.</p>
+<p>The member receipts are <code>docs/evidence/rework/{S18,S20,S21}.json</code> at <code>snapshot.git_sha d23efc0e8…</code>; the per-member transcripts, act lists and factory logs are under <code>docs/evidence/rework/{S18,S20,S21}/</code> and <code>docs/evidence/rework/batch/tranche-9/</code>.</p>
+<h2 id="the-exit">The exit</h2>
+<p><code>python3 scripts/check-tranche-exit.py --tranche 9 --snapshot /tmp/t9-live/snap-exit/data --json-out docs/evidence/rework/tranche-9/tranche-exit.json</code> → <strong>exit 0</strong>, <code>ready: true</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>State</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S18</td>
+<td>green</td>
+<td>16</td>
+</tr>
+<tr>
+<td>S20</td>
+<td>green</td>
+<td>18</td>
+</tr>
+<tr>
+<td>S21</td>
+<td>green</td>
+<td>16</td>
+</tr>
+</tbody>
+</table>
+<p>The exit snapshot (<code>git_sha d23efc0e8…</code>, generated <code>2026-11-30T07:00:44Z</code>, 1,278 files, manifest <code>99259cb6…</code>) is retained at <code>/tmp/t9-live/snap-exit</code> for the tranche-9 review (#1042).</p>
+<h2 id="the-record-after-the-run">The record after the run</h2>
+<p>S18 <code>active</code> (its own instrument), S20 <code>closed</code> (with its never-before-published closure review), S21 <code>active</code> (reopened from the production <code>closed</code> row so its pack could be applied, and kept active by its own instrument).</p>
+<h2 id="integrity">Integrity</h2>
+<p>177 tables were counted row-for-row before and after the run on the live primary: <strong>none created, none lost</strong>; 28 tables changed, all in the rework/worker domain (<code>action_invocation</code>, <code>approval</code>, <code>approval_decision</code>, <code>architecture_artifact*</code>, <code>architecture_compliance_review</code>, <code>architecture_contract</code>, <code>audit_event</code>, <code>comment</code>, <code>delivery</code>, <code>document</code>, <code>event</code>, <code>gate_refusal</code>, <code>governed_asset</code>, <code>idempotency_key</code>, <code>interaction_dispatch</code>, <code>job</code>, <code>lesson</code>, <code>message</code>, <code>programme_cadence</code>, <code>programme_demo_credit</code>, <code>project_baseline</code>, <code>project_register_item</code>, <code>proof</code>, <code>revision</code>, <code>trace_link</code>, <code>wbs_node</code>). The per-table counts are <code>docs/evidence/rework/tranche-9/live/integrity.tsv</code>.</p>
+<h2 id="what-this-proves--and-what-it-does-not">What this proves — and what it does not</h2>
+<p>It proves the factory, the publisher, the receipts and the exit on the live production record at the deployed head, and that the authorisation chain (tranche-8 review → tranche-9 authorised → factory) runs end to end. It does not record the tranche-9 review: that is #1042, which consumes this exit.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-9/execution-live.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

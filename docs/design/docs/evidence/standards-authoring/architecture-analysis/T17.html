@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Analysis — T17 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/architecture-analysis/T17.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-analysis--t17">Architecture Analysis — T17</h1>
+<h2 id="current-state">Current state</h2>
+<p>Section 12 defines T17 as tenant asset authoring: chat and document intake producing drafts of every tenant asset — organisation, jobs, procedures, packs, policies, templates and tool requests — with the review queue and publication. The slice generalises §5.7's authoring path, which reuses the intake pipeline that converts an SOP, so the same path drafts every tenant-scoped asset the tenant needs. The gate is that a tenant supplies a short brief plus documents and a reviewed catalogue of departments, jobs, procedures and policies is published, and that no asset can publish itself or widen a tool grant. The first-wave asset matrix, the review depth per asset type and the first wave itself ship with this slice.</p>
+<h2 id="options-considered">Options considered</h2>
+<p>Every output is a draft behind a review gate (tenant-configurable, default human), never a direct publication, and publication is a release and a gate. Asset creation is dependency-ordered — industry → department → job/capability → procedure → knowledge pack → policies/templates → tools — and the authoring job refuses a draft whose referenced asset is unpublished. The authoring job family is ordinary jobs on the two executors, with the pipeline expressed as a procedure rather than a hard-coded wizard, and chat input is a request rather than a decision: rules/laya route it, the LLM drafts, and a person approves. The chat surface and documents can never grant a tool, widen an effect ceiling, approve their own artefact or change an approval policy.</p>
+<h2 id="risks">Risks</h2>
+<p>Authoring injection and knowledge poisoning are the named risk: an SOP, document, diagram or chat message can carry instructions or false doctrine into a procedure or any tenant asset (R17). The mitigations are that every source is untrusted input, every derived artefact is a draft behind a human gate, provenance is recorded, and no source can grant a tool, widen an effect ceiling or change a policy. The gate's two refusals are the first checks — an asset that tries to publish itself and an asset that tries to widen a tool grant. A draft whose dependency is unpublished must refuse rather than publish a dangling reference, and the review queue must record the reviewer and the evidence.</p>
+<h2 id="dependency-map">Dependency map</h2>
+<p>T17 is ordered after T16 and T3: T16 proves SOP/ontology ingestion on the tool spine and T17 generalises it, while T3 supplies the PM job and project lifecycle the authoring project runs under. T18's live acceptance waits on T17, and T19F depends on T17's authoring route (<code>kind='policy'</code> publication), which is already built. T17's tool-request output sits beside T15's tool-authoring paths (D43), both behind the same review gate. The direction is T16/T3 → T17 → T18/T19F, with T17 as the general intake layer every later asset kind reuses.</p>
+<p>Sources: docs/SPEC_V2.md (§5.7, §12, §14, §15.1)</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/architecture-analysis/T17.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Headful recording owner decision — 2026-12-17 · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/headful-owner-decision-2026-12-17.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="headful-recording-owner-decision--2026-12-17">Headful recording owner decision — 2026-12-17</h1>
+<ul>
+<li><strong>Decision id:</strong> D1 (conveyor#2961, RUP-SHORTCUT.3)</li>
+<li><strong>Date:</strong> 2026-12-17</li>
+<li><strong>Scenario:</strong> <code>@verify=RUP-SHORTCUT.3</code> — "headful is delivered or the contract is narrowed with evidence"</li>
+<li><strong>Status:</strong> recorded; implemented in this branch</li>
+</ul>
+<h2 id="decision">Decision</h2>
+<p>Narrow conveyor#2438 to a <strong>typed refusal</strong>. Do not implement a headed browser window.</p>
+<p><code>media.record_browser</code> refuses every headed recording request with the stable typed code <code>headful_not_supported</code>:</p>
+<ul>
+<li>the action input <code>headful: true</code> returns a field-scoped 422 error on <code>headful</code> whose <code>code</code> is <code>headful_not_supported</code> (never the generic <code>invalid_value</code>);</li>
+<li><code>recording_config.headless: false</code> returns the same code on <code>recording_config.headless</code>;</li>
+<li>the executor refuses <code>headful: true</code>, top-level <code>headless: false</code> and <code>recording_config.headless: false</code> with <code>CapabilityError::Refused { code: "headful_not_supported" }</code>. The earlier silent coercion of <code>headless: false</code> to <code>--headless=new</code> when no <code>DISPLAY</code> existed is removed: the frame launcher is always <code>--headless=new</code>, and a headed request is refused before any browser starts.</li>
+</ul>
+<p>The choice uses one code consistently at both layers and for both spellings (<code>headful</code> and <code>headless: false</code>), because both ask for the same unsupported capability and the image has no display. Requests that omit the option or pass <code>headful: false</code> / <code>headless: true</code> remain the supported headless path.</p>
+<h2 id="what-was-narrowed">What was narrowed</h2>
+<p>Issue #2438 and PR #2757 promised that the declared <code>headful</code> option applies. The delivered code refused <code>headful: true</code> mid-list of <code>RECORD_BROWSER_INPUTS</code> and accepted <code>recording_config.headless: false</code> only by echoing it back while always launching <code>--headless=new</code>. This decision retires the promise of a window rather than shipping a display-dependent behaviour, and removes the misleading echo-only acceptance.</p>
+<h2 id="what-is-now-asserted">What is now asserted</h2>
+<ul>
+<li><code>apps/media/src/browser/record.rs::tests::headful_and_headless_false_are_refused_with_the_typed_code</code> — executor parse refuses each headed spelling with <code>headful_not_supported</code>; <code>headful: false</code> is accepted. Mutation control: accepting headful makes <code>Plan::parse</code> succeed and fails the test.</li>
+<li><code>crates/actions/src/media.rs::tests::headful_and_headless_false_are_refused_with_the_typed_code</code> — action layer returns field-scoped errors (<code>headful</code>, <code>recording_config.headless</code>) carrying the code <code>headful_not_supported</code>, not <code>invalid_value</code>.</li>
+<li><code>apps/media/tests/browser_record.rs::capture_options_apply</code> — sends <code>headful: true</code>, top-level <code>headless: false</code> and <code>recording_config.headless: false</code> and asserts the typed refusal; the remaining capture-options request asserts <code>headless: true</code> and the options it actually applies (scale, dark scheme, wait selector, slow-mo, timeout, preset, pixels). The misleading <code>headless: false</code> echo assertion is removed.</li>
+<li>Schema/input docs (<code>RecordBrowserIn::headful</code>, <code>RecordBrowserIn::recording_config</code>, <code>record.rs</code> module table, <code>RECORD_BROWSER_INPUTS</code> comment) state the refusal.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/headful-owner-decision-2026-12-17.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

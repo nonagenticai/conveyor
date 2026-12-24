@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>BLOG-PROGRAMME — Project brief · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/BLOG-PROGRAMME/00-project-brief.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="blog-programme--project-brief">BLOG-PROGRAMME — Project brief</h1>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1.0</li>
+<li><strong>Author / date:</strong> conveyor programme session (business-analyst role) / 2026-12-13</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15</li>
+<li><strong>Related project:</strong> BLOG-PROGRAMME — the conveyor-native blog programme · programme row · plan <code>docs/plans/blog/00-INDEX.md</code></li>
+<li><strong>Rationale:</strong> state the inception basis for the blog programme: the estate's websites get one conveyor-native production seam from commission to retrieval proof, with the owner's private development fleet recorded only as a reference input and no CMS or fleet dependency.</li>
+<li><strong>Published document:</strong> not yet published — this record is the inception body; the live document id is recorded at publication.</li>
+<li><strong>Contract:</strong> pending — the programme row is active at tranche 15 with measured status <code>proposed</code>; this record authorises no tranche and no delivery contract.</li>
+<li><strong>ADM phase / plateau:</strong> G / PSA for the artefact; the architecture register is <code>docs/architecture/blog-programme/</code>.</li>
+<li><strong>Entries:</strong> outcome, boundary, reuse sources, inception units, dependencies, acceptance, capabilities, plan, risks, links.</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from the plan set B01–B10 and R01–R11 and from the fleet reference input by role; reuse sources below; related to the phase-2 unit (#1941), the phase-3 unit (#1979) and the projects whose verification and publish seams it consumes (T6, T13, W1).</li>
+<li><strong>Links:</strong> <code>docs/plans/blog/00-INDEX.md</code>; <code>docs/plans/reuse/fleet-reference-inputs.md</code>; <code>docs/architecture/blog-programme/manifest.json</code>; <code>01-inception-analysis.md</code>; <code>02-architecture-design.md</code>.</li>
+</ul>
+<h2 id="outcome">Outcome</h2>
+<p>The estate's websites run one conveyor-native blog production seam: a commissioned backlog row becomes one governed article project and one work package, research becomes a validated typed dossier, authoring diverges and converges, a fresh reviewer certifies, publication produces the website's article HTML and social card through a pull request, and post-publication retrieval is proven. One article is one project; every step is a registered action, a named workflow or a typed evidence row; no step is a private script or an external CMS. The owner's private development fleet is the worked reference for the pipeline shape by role, never a runtime dependency.</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> commissioning and claim; research planning and the typed dossier; the figure manifest and its committed source/render pair; divergent authoring and convergence; review and fact validation; publication and the retrieval proof; the content contract that binds the article shape; the plan set and the architecture register that govern the seam.</p>
+<p><strong>Out:</strong> the websites' site build, theme, hosting and deployment (the publish target is the estate website repository, by role); ownership of the backlog, source, taxonomy, research-question and role registers (they are read at a pinned ref and written only through the publish pull request); any CMS; any runtime dependency on the private fleet; marketing campaigns (M4) and media generation (M5A).</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Question the analysis answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The plan set <code>docs/plans/blog/00-INDEX.md</code>, B01–B10 and R01–R11</td>
+<td>which seam each unit owns, and in what order</td>
+</tr>
+<tr>
+<td><code>docs/plans/reuse/fleet-reference-inputs.md</code></td>
+<td>what the worked pipeline looks like by role, and what is generic versus house-specific configuration</td>
+</tr>
+<tr>
+<td>The registered <code>blog.*</code> actions (<code>crates/actions/src/blog/</code>, <code>blog_start.rs</code>, <code>blog_commission.rs</code>)</td>
+<td>which step is already an action and which remains a plan</td>
+</tr>
+<tr>
+<td>The named workflows <code>blog.divergent_authoring</code>, <code>blog.research</code> and <code>blog.review</code> (<code>seed/processes/workflows/catalogue.yaml</code>)</td>
+<td>where the engine drives the step</td>
+</tr>
+<tr>
+<td>The five typed evidence tables (<code>migrations/0167_blog_evidence.sql</code>)</td>
+<td>which evidence rows are authoritative at the gate</td>
+</tr>
+<tr>
+<td>The <code>blog_programme</code> and <code>blog_article</code> project types (<code>seed/catalogue.json</code>)</td>
+<td>what a delivered article is as a project and a card</td>
+</tr>
+<tr>
+<td>Documents, repositories, approvals, procedures and runs</td>
+<td>which platform primitive each step consumes</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inception-units">Inception units</h2>
+<p><code>analysis</code> — the measured current state and the reuse/build split. <code>architecture</code> — the delivery design against the existing register and the open seam units. The plan index records the inception unit as #1711; this record does not claim that unit's live state.</p>
+<h2 id="dependencies">Dependencies</h2>
+<p>The programme row's <code>depends_on</code> is empty; the edges below are relations, not construction blockers.</p>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue / project</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>related</td>
+<td>#1940</td>
+<td>phase-2 rollup: the production seam</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1941</td>
+<td>phase-2 unit: render, figures, typed ingestion and end-to-end integration</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1979</td>
+<td>phase-3 unit: fan-out, convergence and typed evidence</td>
+</tr>
+<tr>
+<td>relation</td>
+<td>T6</td>
+<td>the verification ladder and separation of duties</td>
+</tr>
+<tr>
+<td>relation</td>
+<td>T13</td>
+<td>tool and credential governance</td>
+</tr>
+<tr>
+<td>relation</td>
+<td>W1</td>
+<td>the publish → dist → deploy → retrieval acceptance shape</td>
+</tr>
+<tr>
+<td>relation</td>
+<td>M4, M5A</td>
+<td>downstream consumers of the content and figure discipline</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<p>The acceptance follows the programme row's gate — <em>the blog production seam publishes a commissioned article end to end</em> — and maps each scenario to the project's open units and to the plan that owns the area.</p>
+<pre class="gherkin"><code>Feature: the blog production seam publishes a commissioned article end to end
+
+  @verify=BLOG.1
+  Scenario: a commissioned row becomes one governed article project
+    Given an unclaimed backlog row
+    When the commissioning action runs
+    Then one project, one work package card and one run are created
+    And a second claim of the same subject is refused, not duplicated
+
+  @verify=BLOG.2
+  Scenario: research produces a validated typed dossier
+    Given a commissioned article with a research plan
+    When the research fan-out and the dossier merge complete
+    Then the claim, artefact, open-question, article-evidence and review rows are authoritative
+    And a typed unavailable is an open question, never a substitute source
+
+  @verify=BLOG.3
+  Scenario: prose renders into the website article shape with figures spliced from committed pairs
+    Given a converged draft and a figure manifest
+    When the article is rendered
+    Then the prose is the website article HTML
+    And each figure splices from its committed source and render pair
+
+  @verify=BLOG.4
+  Scenario: review converges one verifier per unresolved sentence and never edits
+    Given a draft with unresolved sentences
+    When the review workflow runs
+    Then each unresolved sentence has one fresh verifier verdict
+    And convergence is deterministic and the reviewer never edits the article
+
+  @verify=BLOG.5
+  Scenario: publication opens one pull request and never merges
+    Given a certified article
+    When publication runs
+    Then exactly one branch, commit and pull request carry the article, its figures and the register update
+    And a second publication of the same snapshot adopts that pull request
+
+  @verify=BLOG.6
+  Scenario: retrieval is proven after the merge, not before
+    Given the publication pull request is merged
+    When the retrieval proof runs at the merge revision
+    Then the article is findable through the site&#39;s retrieval surface
+    And an unmerged or queued revision is reported as unverified</code></pre>
+<p>Verify: <code>crates/actions/tests/blog_start.rs::claimed_signal_blocks</code> and <code>crates/actions/tests/blog_commission.rs::duplicate_subject_refused</code> — BLOG.1 (phase 1, unit #1940).</p>
+<p>Verify: <code>crates/actions/tests/blog_seam_variable.rs::research_lane_drives_eight_items_through_real_actions</code> and plan <code>docs/plans/blog/R09-typed-evidence.md</code> — BLOG.2 (phase 3, unit #1979).</p>
+<p>Verify: <code>crates/actions/tests/blog_figures.rs::figure_splices_into_beat</code> and plan <code>docs/plans/blog/R01-render.md</code> — BLOG.3 (phase 2, unit #1941).</p>
+<p>Verify: <code>crates/actions/tests/blog_seam_variable.rs::review_lane_drives_six_verifiers_through_real_actions</code> and plan <code>docs/plans/blog/R08-review-convergence.md</code> — BLOG.4 (phase 3, unit #1979).</p>
+<p>Verify: <code>crates/actions/tests/blog_publish.rs::one_pr_no_merge</code> and <code>crates/actions/tests/blog_publish.rs::second_publish_adopts_pr</code> — BLOG.5 (phase 2, unit #1941).</p>
+<p>Verify: <code>crates/actions/tests/blog_verify_retrieval.rs::unmerged_refused_queued_unverified</code> and <code>crates/actions/tests/blog_verify_retrieval.rs::retrieval_confirmed_after_merge</code> — BLOG.6 (phase 2, unit #1941; phase 3, unit #1979).</p>
+<h2 id="capabilities">Capabilities</h2>
+<p>Solution architecture, Rust delivery, the BDD delivery item, release operations, and the editorial roles by role: commissioner, researcher, illustrator, writer and fresh editor.</p>
+<h2 id="plan">Plan</h2>
+<p>The project registers when its first unit is opened; the programme row is active at tranche 15 with measured status <code>proposed</code>. The plan index records the phase-2 rollup #1940 with unit #1941 and the phase-3 unit #1979; those are the open units this acceptance reflects. No tranche authorisation is claimed here. Session starter: <code>docs/plans/blog/00-INDEX.md</code> and the owning <code>B##</code>/<code>R##</code> plan.</p>
+<h2 id="risks">Risks</h2>
+<ul>
+<li>The fleet is treated as a dependency rather than a reference → check: the fleet reference's boundary section is read at the first unit; no path, credential, prompt or script is imported.</li>
+<li>The publish target is mistaken for a CMS → check: publication is a pull request and never merges.</li>
+<li>Evidence stays prose while delivery advances → check: the five typed tables are read at the gate and the typed-evidence unit (#1979) owns the migration.</li>
+<li>A queued run is claimed as retrieval proof → check: the retrieval action treats a queued revision as unverified.</li>
+<li>The phase-2 unit is based on a lane that has not merged → check: the index's stated baseline before the unit starts.</li>
+<li>The plan set and the register drift apart → check: <code>scripts/ci/check-blog-plans.py</code>.</li>
+<li>The fleet's house-specific taxonomy and thesis leak into core code → check: the fleet reference names them as tenant configuration, never core.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li>Plan index and section ownership: <code>docs/plans/blog/00-INDEX.md</code>.</li>
+<li>Phase-2 plans: <code>docs/plans/blog/R01-render.md</code> … <code>R05-integration.md</code>.</li>
+<li>Phase-3 plans: <code>docs/plans/blog/R06-framings-fanout.md</code> … <code>R11-integration.md</code>.</li>
+<li>Fleet reference input (by role): <code>docs/plans/reuse/fleet-reference-inputs.md</code>.</li>
+<li>Architecture register: <code>docs/architecture/blog-programme/manifest.json</code>.</li>
+<li><code>01-inception-analysis.md</code>; <code>02-architecture-design.md</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/BLOG-PROGRAMME/00-project-brief.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

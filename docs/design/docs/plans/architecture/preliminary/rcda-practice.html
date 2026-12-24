@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>RCDA practice — decision cycle and architecture runway · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/preliminary/rcda-practice.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="rcda-practice--decision-cycle-and-architecture-runway">RCDA practice — decision cycle and architecture runway</h1>
+<p><strong>Adopted under C-02 (Enterprise architecture design (ADM)) and C-19 (Architecture governance and compliance) by the owner on 2026-12-19</strong> (decision <code>P-BA-07</code>, <code>DECISION-REGISTER.md</code> §2b and §2a on the #3100 package; decision date and adoption date 2026-12-19). This page names the <strong>procedure map</strong> and the <strong>owning unit</strong> the decision asks for, and documents the architecture runway practice. No new table, no new action family and no new service is introduced.</p>
+<h2 id="1-the-rcda-decision-cycle">1. The RCDA decision cycle</h2>
+<p>RCDA — Risk and Cost Driven Architecture — drives solution-architecture decisions by prioritising risk and cost: solution architecture "focuses on the most expensive or risky aspects of the solution" (owner deck 2, slides 32 and 35; the RCDA cycle image on slide 35). The cycle:</p>
+<ol type="1">
+<li><strong>Architectural concerns (backlog).</strong> Concerns are raised from delivery, incidents, reviews, risk and cost into one architectural-concerns backlog.</li>
+<li><strong>Identify and prioritise architectural concerns.</strong> Order the backlog by <strong>risk and cost</strong> first; the most expensive or riskiest aspect is worked next.</li>
+<li><strong>Research possible solutions.</strong> Investigate candidate solutions for the prioritised concern.</li>
+<li><strong>Decide the best-fitting solution → architectural decision.</strong> Record the decision with the concern and the evidence; the decision is taken through the architecture governance gate when it changes a contract, a principle or a deviation (<code>ARCHITECTURE-VISION.md</code> §8; <code>SPEC_V2 §8.1</code>).</li>
+<li><strong>Architecture within delivery (the architecture microcycle).</strong> The decision is delivered in the same delivery rhythm as user features: architectural runway improvements enter the <strong>product backlog</strong> beside user features, the <strong>sprint backlog</strong> carries both, the architecture microcycle runs on the daily/sprint cadence, and a <strong>solution increment</strong> carries the runway increments with the user features (owner deck 2 slide 35).</li>
+</ol>
+<p>The cycle repeats: decisions respond to prioritised concerns throughout delivery.</p>
+<h2 id="2-owning-unit-and-procedure-map">2. Owning unit and procedure map</h2>
+<p><strong>Owning unit (capabilities):</strong> <code>C-02 Enterprise architecture design (ADM)</code> owns the RCDA decision cycle and the architecture runway as an architecture process; <code>C-19 Architecture governance and compliance</code> owns the gate the decisions pass when they touch a contract, a principle or a waiver. The canonical delivery unit that carries the capability is <code>C-U3</code> (Model-backed ADM artefacts + staleness gate; the RCDA decisions are typed artefacts/governed assets the model records). The roles are the <code>programme-architect</code> and <code>solution-architect</code> harness skills for the practice, and the runtime <code>architect</code> / <code>solution_architect</code> positions.</p>
+<p>The procedure map extends the eight architecture/programme procedure drafts in <code>docs/plans/procedures/architecture-and-pm-procedures.md</code> (<code>PR-ARCH-01…PR-ARCH-08</code>, citable in <code>docs/design/data/actions.json</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Procedure id</th>
+<th>Procedure</th>
+<th>Capability</th>
+<th>Trigger</th>
+<th>Gate</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PR-ARCH-09</strong></td>
+<td>RCDA decision cycle</td>
+<td>C-02, C-19</td>
+<td>an architectural concern is raised or prioritised</td>
+<td>Board decision when the decision changes a contract/principle; compliance review where a deviation is accepted</td>
+<td>architectural-concerns backlog item, options analysis, architectural decision (ADR), evidence</td>
+</tr>
+<tr>
+<td><strong>PR-ARCH-10</strong></td>
+<td>Architecture runway</td>
+<td>C-02, C-19</td>
+<td>a concern needs a runway improvement delivered beside user features</td>
+<td>enabler feature accepted into the product/sprint backlog; NFR measurable</td>
+<td>enabler <code>feature</code> row (<code>enabler_kind</code> set), <code>nonfunctional_requirement</code> row, <code>trace_link</code> to the <code>architecture_artifact</code></td>
+</tr>
+</tbody>
+</table>
+<p>Both procedures are <strong>procedure drafts</strong>, authored into the tenant through the governed route of <code>docs/SPEC_V2.md</code> §5.6–§5.7 (the T16/T17 conversion/authoring route ends at a human review gate and <code>procedures.publish</code>); nothing is published by this page. Existing mechanisms they use: governed assets <code>governed_asset(kind='adr')</code> carry architectural decisions (<code>migrations/0044_plan_spine.sql:415</code>; <code>crates/domain/src/validate.rs:121</code>), the Board is <code>governance_body(kind='architecture_board')</code> (<code>migrations/0054_architecture.sql:75-101</code>), and the requirements/principle/ADR trace chain is <code>trace_link</code> (<code>crates/store/src/trace_link.rs</code>).</p>
+<h2 id="3-architecture-runway-practice">3. Architecture runway practice</h2>
+<p>The runway practice is modelled on the existing SAFe runway surface (<code>SPEC_V2 §8.2</code>, D79; #1595 P9):</p>
+<ul>
+<li><strong>The unit of runway is an enabler feature.</strong> A <code>feature</code> row is a business feature when <code>enabler_kind</code> is null and an enabler when set; the enabler kinds are <code>exploration</code>, <code>architecture</code>, <code>infrastructure</code>, <code>compliance</code> (<code>migrations/0145_safe_work_items.sql:65-78</code>). An architecture runway improvement enters the product backlog as an <code>architecture</code> enabler feature, scheduled in its tranche beside user features — never as a separate shadow backlog.</li>
+<li><strong>The requirement is a measurable NFR.</strong> A <code>nonfunctional_requirement</code> row carries the ISO/IEC 25010 <code>quality_attribute</code> (functional_suitability, performance_efficiency, compatibility, usability, reliability, security, maintainability, portability), a non-blank <code>target</code> and <code>measurement</code>, and is scoped to exactly one programme, project or enabler feature (<code>migrations/0148_safe_runway.sql:16-55</code>; the one-scope CHECK). Actions: <code>nonfunctional_requirements.create|get|list|update</code> (<code>crates/actions/src/governance/runway.rs</code>).</li>
+<li><strong>The trace is the existing trace_link.</strong> The enabler → <code>architecture_artifact</code> trace rides <code>trace_link</code>, whose admitted ends include <code>feature</code> and <code>architecture_artifact</code> (<code>crates/store/src/trace_link.rs:35-46</code>); the enabler traces to the typed architecture artifact it builds.</li>
+<li><strong>Carried alongside user features.</strong> The product backlog carries the runway enabler next to the user features; the sprint backlog carries both; the solution increment includes the runway increment. The Board sees the runway set through the existing Board and contract gates, not a second approval path.</li>
+</ul>
+<h2 id="4-open-gaps-recorded-not-concealed">4. Open gaps (recorded, not concealed)</h2>
+<ul>
+<li>No <code>PR-ARCH-09</code>/<code>PR-ARCH-10</code> row or procedure draft is published in the tenant; this page is the authored draft map (the procedures doc states its drafts are "none published").</li>
+<li>No BDD acceptance test exists for the RCDA procedures yet — the procedure drafts carry <code>Verify:</code> lines marked <code>to create</code>.</li>
+<li>The architecture-runway table (<code>nonfunctional_requirement</code>) is built and its actions exist; a live runway backlog using it is not evidenced in this delivery.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/preliminary/rcda-practice.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

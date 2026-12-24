@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>D7 — Content creation and analysis: v1 capability scope · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/decisions/D7-content-capability-scope.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="d7--content-creation-and-analysis-v1-capability-scope">D7 — Content creation and analysis: v1 capability scope</h1>
+<blockquote>
+<p>Superseded in part by D10 (2026-12-06): video/render is in v1; the website review/redesign tools are in the first delivery. Superseded in part by D11 (2026-12-07) for the video editing studio. The remainder of this record stands; it is superseded in part by D10 and D11 only as to those points.</p>
+</blockquote>
+<h2 id="context">Context</h2>
+<p>D2 fixed the w2v scope as tools plus database-resident procedures, and treated the production layer as <code>produce.still</code>, <code>produce.render</code> and <code>produce.qc</code> against the sixteen blueprints. The measured state is narrower and more specific: <code>produce.script</code> and <code>produce.speech</code> exist; <code>produce.still</code>, <code>produce.render</code> and <code>produce.qc</code> are absent; the sixteen blueprints name several unresolved phases (<code>produce.brief</code>, <code>produce.asset</code>, <code>produce.storyboard</code>, <code>produce.speech</code>, <code>produce.redesign</code>, <code>produce.deliver</code>); <code>analyse.content</code> is registered; and the website family (<code>website_review</code>, <code>web_design</code>, <code>web_design_v2</code>, <code>cro_audit</code>, <code>seo_audit</code>) encodes a review and redesign capability.</p>
+<p>On 2026-12-04 the owner answered a content-and-analysis interview. The answers fix what "all the content analysis and content creation abilities" means for this increment. They are recorded here because the M5 brief's video-inclusive acceptance and the single-project shape no longer match.</p>
+<h2 id="decision">Decision</h2>
+<p><strong>Decided by the owner, 2026-12-04.</strong></p>
+<ol type="1">
+<li><strong>Content creation in v1</strong> covers text and documents, still images, audio/voice, and website analysis/review and redesign. <strong>Video/render was out of v1 when D7 was decided</strong>: the owner did not select it, <code>produce.render</code> was absent, and the video blueprints' render phases were an honest not-yet-live gate, never an acceptance claim. Superseded in part by D10 (2026-12-06, see the banner): video/render is in v1, and <code>produce.render</code> is deferred to M5V (#1749) under CR-M5T-004.</li>
+<li><strong>Content analysis in v1</strong> covers all three domains: production QC, campaign performance, and audience/market research.</li>
+<li><strong>Outputs are conveyor documents only.</strong> Conveyor stores the artefact; a human publishes it externally. No channel integration or external publishing is in v1.</li>
+<li><strong>Website work delivers a review report plus a redesign specification/mockup as documents.</strong> It does not modify, deploy or redesign a live website.</li>
+</ol>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>M5 cannot remain one project with one video-inclusive acceptance; D8 splits it. M5A carries text, stills and audio; M5B carries QC, performance and research; M5C carries website review and redesign.</li>
+<li>The old M5.1/M5.2 scenarios are not carried forward. <code>produce.still</code> moves to M5A, <code>produce.qc</code> to M5B, and <code>produce.render</code> becomes an explicit gate with a revisit trigger (D8).</li>
+<li>M7's retirement is limited to services whose v1 parity is measured; video-service retirement is deferred until render exists, and is never claimed.</li>
+<li>M2 designs the three capabilities and their document outputs; no new client surface is implied.</li>
+<li>A future decision may bring video/render into scope; it needs its own owner decision and does not inherit this one.</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Owner answers, 2026-12-04 interview (this session): content types = text/documents, still images, audio/voice, and "websites analysis / review &amp; redesign"; analysis = QC, campaign performance, audience/market research; output = documents only; website = report + redesign spec.</li>
+<li>Measured: <code>crates/produce/src/manifest.rs</code> and <code>crates/produce/blueprints/</code> (sixteen blueprints); <code>produce.script</code> and <code>produce.speech</code> registered; <code>analyse.content</code> registered; <code>produce.still</code>, <code>produce.render</code> and <code>produce.qc</code> absent.</li>
+<li>The former <code>M0/briefs/M5-w2v-toolset.md</code> (removed; its single-project acceptance is superseded in part).</li>
+</ul>
+<h2 id="alternatives">Alternatives</h2>
+<ul>
+<li><strong>Video/render in v1</strong> — rejected by the owner's answer; it would keep <code>produce.render</code> and the seven production blueprints' render phases in the acceptance and delay the whole capability.</li>
+<li><strong>Documents-only with no website work</strong> — rejected: the owner selected website review and redesign and fixed its document-only deliverable.</li>
+<li><strong>Analysis subset (QC only)</strong> — rejected: all three analysis domains are in scope.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>D2-w2v-scope.md</code> (the tool and procedure decision this scopes)</li>
+<li><code>D8-three-content-projects.md</code> (the delivery split)</li>
+<li><code>D9-autonomous-content-and-budget.md</code> (the operating control)</li>
+<li><code>../briefs/M5A-content-creation.md</code>, <code>../briefs/M5B-content-analysis.md</code>, <code>../briefs/M5C-website-review-redesign.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
