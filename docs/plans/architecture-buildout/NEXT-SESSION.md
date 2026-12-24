@@ -8,47 +8,69 @@ long-lived shared local worktree. The remaining buildout is done locally on a sh
 the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C-U4 model chain**. The TOGAF
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
-> **State 2026-12-24 (session 28, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
-> `origin/main` was merged three times: `4a736587e2` (merge `3ac1bab42d`, 11 commits incl. #3538 RLS
-> backfill 0271, #3523/#3537 claims self-heal, #3508 FR retirement, #3530 speech catalogue,
-> #3361 closure follow-up), `a7116cb9d8` (merge `0df641d4d3`, 9 commits incl. #3555/#3535/
-> #3553/#3552/#3517/#3551/#3540/#3559; no migration changes) and `bc1645d175` (main's
-> `0272_slot_sync_secret_trigger.sql` takes 0272 and shifted the lane block +1). Main's
-> `0267`–`0272` keep their numbers; the lane block is
-> `0273`–`0282` (**277** migration files, highest `0282_produce_qc_result.sql`, vector pin 282,
-> next free **0283**).
+> **State 2026-12-24 (session 29, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
+> `origin/main` merged four times this session: `978677c5ee` (#3569 `install-design-pack-data`
+> accepts the published full-pack pin tag; #3554 `produce.demo_film`) in `dca4841e2e`, then
+> `49c8d0da1f` (#3579 portal-admin platform routes; #3558 tenant-services slot-sync migration
+> `0272_slot_sync_secret_trigger.sql`) in `bc1645d175`, then `c2142093fc` (#3547/#3556 Bevy walk
+> game; #3561/#3575 PR body contract — template `Verify` column, story closing line, body-edit
+> trigger, `pr_body_check.sh`) in `93ab8e983c`, then `266bb7ac39` (#3574 cadence evidence query
+> guard; #3578 queue-alarm sweep gate; #3570 wave-2 closure residuals — T7 PROVEN, RECON.14) in
+> `e2a1232b7e` with `20d13dfc9f` making RECON.14 follow the active 2026-12-24 study snapshot;
+> main's `0267`–`0272` keep their numbers,
+> the lane block is `0273`–`0282` (**277** migration files, highest `0282_produce_qc_result.sql`,
+> vector pin 282, next free **0283**; renumber alignment `e71b1e2bef` over 137 files).
 > Data architecture 370 tables / 4611 columns / 28 core / 13 contexts / 1752 glossary terms /
-> 357 force-RLS. **1412 actions** / 221 families; `served-spec.lock.json` 1469 operations;
-> walk census 88 routes; claims ledger **3807 rows** (3120 PROVEN, 684 UNPROVEN, 2 HONEST-EMPTY,
-> 1 MISSING; derived output rows self-heal from the installed index per #3523/#3537), 311
+> 357 force-RLS. **1412 actions** / 221 families; `served-spec.lock.json` 1469 operations (check
+> 0 on the merged binary `/tmp/s29-conveyor`); walk census 88 routes; claims ledger **3807 rows**
+> (3121 PROVEN, 683 UNPROVEN, 2 HONEST-EMPTY, 1 MISSING — T7 PROVEN after main's #3570), 311
 > residuals; proof 44 sources /
-> 177 scenarios (2 proved, 174 extraction-wall, 1 spec-mismatch, 0 contradicted); `svc-12.4`
-> binding names `ops.k8s_scale`.
-> **Live ADR seed (owner-authorized) executed:** `seed-adr-register.py --apply` created 2 /
-> updated 7 / unchanged 102 / transitions 4; read-back 121 rows (`adr-0042` approved v3
-> `77cc60d0…`, `spec-d100` `880035c3…`); idempotent re-run zero writes. The 121-row bundle
-> `472a5de788f2` was staged on `refs/heads/design-pack-data` and then rolled back to
-> `d63966eb6c` by the PR #3471 `adr_orphan_row adr-0042` policy until decision sources are on
-> main; local 121-row snapshot read-backs green.
-> **Buildable scope added (session 28, local only):** six architecture role allowlists (§7.1),
-> `svc-12.4` proof binding, `data.crosswalk_set`; GTM `strategy.set_list` + picker,
-> `gtm.measurement_list|get` / `gtm.run_step_list|get` + `/marketing` panels, sequence/discovery
-> reads, M4.1 discovery procedure, `gtm.loop` template, M3 list reads + `/sales`, `produce.qc`
-> deck-output QC + direct-result persistence (`0282_produce_qc_result.sql`), campaign QC direct
-> results.
-> **Validated locally at session-28 HEAD `a1f28ddc17` / audit-fix commit `4d01eddc3d`, refreshed after merge `0df641d4d3` (all local; no GitHub writes):** fmt 0; workspace clippy 0; 276 migrations + seeds on fresh PG19; 301 integration tests across 19 modules passed 0 failed; GEMBA-WALK 55/55 exit 0; full web Playwright suite 644 tests exercised with every unique test passing; proof/claims/ADM/package/data-architecture/model/coverage/docs harnesses green; validator-deep round-1 findings fixed. Full evidence in `STATE.md` session-28 entry.
-> **Next (pushing session — not done here; no GitHub writes this session):** FF-push the lane to
-> `origin/issue/3151-architecture-model-chain`, update PR #3449 body (Resume HEAD, counts above,
-> ADR-0042 wording, DoD rows — draft at `/tmp/s28-pr-3449-body-update.md`), then preflight/web-gate
-> verdicts and the PR merge. **External blocker:** required contexts `design-pack` / `checks`
-> (plus `policy`, `design-data`) stay red until the live ADR 0042 seed is published on main:
-> the operator re-pushes the 121-row `design-pack-data` bundle `472a5de788f2` (or a current
-> rebuild) and dispatches `design-pack-publish` (`data_ref=refs/heads/design-pack-data`, runbook
-> `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`). `design-pack-live`
-> is now `ec3995b681` (bundle `d63966eb6c`, 2026-12-23: 2,215 outputs / 313 governed assets /
-> 119 ADR rows) and the dossier/study evidence match it; it lacks the ADR 0042 row, so this
-> branch's decision source reports `adr_orphan_row adr-0042` until the publisher runs; the
-> publisher must then re-measure governed assets to 315.
+> 177 scenarios (2 proved, 174 extraction-wall, 1 spec-mismatch, 0 contradicted; `contracts.json`
+> regenerated for the 16 edited AS docs).
+> **PR #3449 gate-deadlock fixes (owner-approved, in-lane):** tracked pin
+> `docs/evidence/design-pack/pin.json` (`design-pack-pin/v1`, bundle
+> `472a5de788f219bd330c2f09bc829bb02a6f560f` = the 121-row live-seed bundle) read by
+> `resolve-design-pack-data.sh`; it applies only when the pinned commit is reachable from a
+> staging candidate ref (`refs/remotes/origin/design-pack-data` or local
+> `refs/heads/design-pack-data`), otherwise it warns and falls back to the base-tag walk
+> (self-expiring override; malformed pin exits 1). DoR tranche rule: a `review_missing` flag is
+> resolved when `authorisation_review_id` names a `continue` review of the tranche or its
+> previous tranche (`assert_project_tranche_authorised_tx` shape) — issue #3067 / tranche 17
+> now passes `pr_contract.py` locally on the 121-row snapshot. Ignored-tests registry 35/28/7;
+> T16/T2/T4 gate evidence re-recorded; study evidence re-measured to
+> `docs/evidence/study-snapshot-2026-12-24/` (2,215 documents, **315 governed assets**).
+> **Architecture hygiene + GTM leftovers (local only):** orphan TOGAF harnesses (META/TI/STD)
+> and CONTENT WP2/WP4 wired into design-pack DATA; gap-inventory/pins/prose refreshed;
+> CLAUDE.md uml-modeller row (8 diagram families / 25 element kinds); `sales.m3` procedure
+> template seeded (29 procedures); invoice disposition recorded (designed, not built — owner
+> decision pending); doc truth fixes.
+> **Validated locally at the ledger HEAD (no GitHub writes):** fmt 0; workspace clippy 0 at the
+> merged trees (9m46s at `93ab8e983c`; 14m19s at `20d13dfc9f`, incl. shared-target lock wait);
+> validator-deep PASS, its finding fixed in `d540423ae9` (exact store tranche
+> mirror + negative fixtures); `ci_wiring.sh` once timed out under host load (main's PFAFF 12 s
+> budget) and passes alone;
+> 277 migrations + seeds on fresh PG19; proof/claims/ADM/package/data-architecture/model/
+> coverage/study/register harnesses green on the pinned 121-row snapshot; `design-pack.sh --data`
+> 525/528 with the 3 failures only the stale docs index after a ledger edit (rebuilt and re-checked
+> green below); T16/T2/T4 re-recorded;
+> targeted integration tests 68 passed / 1 environment-only failure on m4
+> (`demo_film_ffmpeg::real_ffmpeg_demo_film_burn_in_and_custom_loudness`: homebrew ffmpeg 9.1
+> has no libass `subtitles` filter; main's #3554 test, lane untouched); full Playwright not
+> re-run (0 `apps/web` changes since the session-28 full-suite tree). Full evidence in `STATE.md`
+> session-29 entry.
+> **Next (pushing session — not done here; no GitHub writes this session):** (1) operator pushes
+> the pinned bundle commit `472a5de788f219bd330c2f09bc829bb02a6f560f` to
+> `refs/heads/design-pack-data` (force-with-lease; runbook
+> `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md` §4b — the newest base
+> tag `design-pack-data-at/ac2f0305aa` → bundle `a19769362f` (and `c2142093fc` → `a538e79a73`) still carries 119 ADR rows with no
+> adr-0042, so the staging push is required); (2) FF-push
+> `lane/architecture-buildout` HEAD → `origin/issue/3151-architecture-model-chain` (clears
+> CONFLICTING); (3) apply the prepared PR #3449 body `/tmp/s29-pr-3449-body-update.md`
+> (`pr_contract.py` validated at the head); (4) preflight/web-gate/checks verdict, then merge;
+> (5) after merge dispatch `design-pack-publish` with `data_ref=refs/heads/design-pack-data`
+> (§4c) and run `python3 scripts/ci/check-study-freshness.py --live`; the published pack then
+> carries 121 ADR rows (governed assets 315) and the pin override can be removed in a follow-up.
+> 20 ADM rows, model/procedure publication, Board acts and other live acts remain live-pending.
 
 ## Scope boundary — the standard's own evolution
 
