@@ -64,20 +64,14 @@ fn action_outputs() -> BTreeMap<String, Value> {
         .collect()
 }
 
-/// `@verify=SEEDPROC.1` — every shipped seed process other than the pre-existing `#3509`
-/// `blog_article.article` defect projects cleanly through the publish plan validation: each
-/// `steps.<n>.output.<path>` names a path its producer step declares, and every declaration
-/// exists in the producer action's output schema.
-///
-/// `blog_article.article` is the open `#3509` / PR #3544 seed fix; its pre-fix whole-output
-/// references are the one known baseline while that PR is in flight. Every other process
-/// (including the `architecture_task.READY` fixed here) must be clean.
+/// `@verify=SEEDPROC.1` — every shipped seed process projects cleanly through the publish plan
+/// validation: each `steps.<n>.output.<path>` names a path its producer step declares, and every
+/// declaration exists in the producer action's output schema.
 #[test]
 fn every_seed_process_passes_publish_plan_validation() {
     let catalogue = store::process_seed::catalogue().expect("the embedded catalogue validates");
     let outputs = action_outputs();
     let mut failures = Vec::new();
-    let mut known_in_flight = Vec::new();
     let mut checked = 0usize;
 
     let mut record = |file: &str, key: &str, process: &store::process_seed::ProcessSpec| {
@@ -87,12 +81,7 @@ fn every_seed_process_passes_publish_plan_validation() {
             return;
         }
         let rendered: Vec<String> = findings.iter().map(ToString::to_string).collect();
-        let line = format!("{file} {key}: {}", rendered.join("; "));
-        if key == "blog_article.article" {
-            known_in_flight.push(line);
-        } else {
-            failures.push(line);
-        }
+        failures.push(format!("{file} {key}: {}", rendered.join("; ")));
     };
 
     for file in &catalogue.types {
@@ -111,10 +100,6 @@ fn every_seed_process_passes_publish_plan_validation() {
         "{} of {checked} seed processes fail processes.publish plan validation:\n{}",
         failures.len(),
         failures.join("\n")
-    );
-    assert!(
-        known_in_flight.len() <= 1,
-        "at most the known #3509 blog_article.article defect may remain: {known_in_flight:?}"
     );
 
     let architecture_task = catalogue
