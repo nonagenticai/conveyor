@@ -106,6 +106,8 @@ pub struct Runtime {
     pub selected: Option<Decision>,
     /// The current route (what the URL says).
     pub route: route::Route,
+    /// Whether the page loaded with a floor, room or destination in its address bar.
+    pub boot_deep_link: bool,
     /// The subscribed topic, if a stream is open.
     pub sse_topic: Option<String>,
     /// The JS stream id, if a stream is open.
@@ -480,6 +482,12 @@ pub fn sse_frames() -> u32 {
     with(|rt| rt.sse_frames)
 }
 
+/// Whether the page loaded with a floor, room or destination in its address bar; a deep link
+/// wins over the saved viewpoint, even after the history mirror has written the start floor.
+pub fn boot_deep_link() -> bool {
+    with(|rt| rt.boot_deep_link)
+}
+
 /// The session and stream facts the HUD connection line draws (#3547 BGG.6).
 pub fn presence() -> crate::model::journal::Presence {
     with(|rt| crate::model::journal::Presence {
@@ -517,6 +525,8 @@ pub fn boot() {
             rt.route = route::Route::parse(&hash);
             rt.pop = Some(hash.clone());
         }
+        rt.boot_deep_link =
+            rt.route.level.is_some() || rt.route.room.is_some() || rt.route.dest.is_some();
         rt.pending_callback = Some(callback);
     });
     spawn_local(async move {

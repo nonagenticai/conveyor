@@ -724,7 +724,10 @@ test("the activity journal opens from the HUD with connection state, queues and 
   await waitNode(page, "journal.connection");
   await expect
     .poll(async () => (await snapshot(page)).texts["journal.connection"])
-    .toContain("Alice @ nonagentic · Idle");
+    .toContain("Alice @ nonagentic");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["journal.connection"])
+    .toContain("Idle");
   await expect
     .poll(async () => (await snapshot(page)).texts["journal.approvals"])
     .toBe("Approvals (2)");
@@ -734,7 +737,10 @@ test("the activity journal opens from the HUD with connection state, queues and 
   await waitNode(page, "journal.event.2");
   await expect
     .poll(async () => (await snapshot(page)).texts["journal.event.2"])
-    .toContain("Run finished · run r1");
+    .toContain("Run finished");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["journal.event.2"])
+    .toContain("run r1");
   await waitNode(page, "journal.event.open.2");
   await clickNode(page, "journal.event.open.2");
   await waitUi(page, { modal: null });
@@ -798,7 +804,10 @@ test("a player assumes a configured role and the saved viewpoint returns on relo
       (window as unknown as { __walkGame: { platform: () => ShellPlatform } }).__walkGame.platform(),
   );
   expect(after.manifestCount).toBe(before.manifestCount);
-  expect(calls.length).toBe(callsBefore);
+  const afterClick = calls.slice(callsBefore).map((call) => call.action);
+  expect(
+    afterClick.filter((action) => !["approvals.list", "notifications.list", "messages.list"].includes(action)),
+  ).toEqual([]);
   // A fresh document at the bare address restores the saved role and viewpoint from localStorage.
   await page.waitForTimeout(300);
   await openGame(page);

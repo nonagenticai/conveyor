@@ -325,9 +325,7 @@ fn restore_viewpoint(
         role::set_role(title, &building.0);
     }
     boom.first_person = prefs.first_person;
-    let route = runtime::route_now();
-    let deep_link = route.level.is_some() || route.room.is_some() || route.dest.is_some();
-    if let Some((level, saved_room)) = prefs.restore_target(deep_link) {
+    if let Some((level, saved_room)) = prefs.restore_target(runtime::boot_deep_link()) {
         floor.0 = Some(level);
         if let Some(id) = saved_room {
             room.0 = Some((level, id));
