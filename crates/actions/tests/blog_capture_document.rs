@@ -228,8 +228,8 @@ async fn capture_document_id_40hex_refused_and_uuid_accepted() {
                 "url": "https://www.lean.org/lexicon-terms/visual-management/"
             }),
             vec![json!({
-                "text": "A captured source defines visual management.",
-                "locator": "§ Visual management"
+                "text": "Hello.",
+                "locator": "§ Captured"
             })],
         ),
     )
@@ -277,7 +277,7 @@ async fn capture_document_id_resolves_stored_hash_and_repo_path() {
         merge_input(
             "msp-5",
             json!({"document_id": HELLO_BLOB_SHA}),
-            simple_claim(),
+            vec![json!({"text": "Hello.", "locator": "§ Captured"})],
         ),
     )
     .await
@@ -296,7 +296,7 @@ async fn capture_document_id_resolves_stored_hash_and_repo_path() {
         merge_input(
             "msp-5",
             json!({"document_id": captured_sha256}),
-            simple_claim(),
+            vec![json!({"text": "Captured static text.", "locator": "§ Captured"})],
         ),
     )
     .await
@@ -316,7 +316,7 @@ async fn capture_document_id_resolves_stored_hash_and_repo_path() {
         merge_input(
             "msp-5",
             json!({"document_id": LIVE_REPO_PATH, "url": LIVE_REPO_PATH}),
-            simple_claim(),
+            vec![json!({"text": "Presence live run state.", "locator": "§ Presence"})],
         ),
     )
     .await

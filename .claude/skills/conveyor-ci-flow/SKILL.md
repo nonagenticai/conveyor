@@ -62,9 +62,9 @@ probe.
 
 **No local Rust compilation.** The compile/lint verdict is `preflight.yml`: it runs
 automatically on a push to `issue/**`, `lane/**`, `slice/**` (the free GitHub-hosted compile
-loop; it writes no required status, and after fmt + clippy runs the diff-scoped affected tests
-from `scripts/ci/preflight-affected-tests.sh` with Postgres 19 and Redis — docs/scripts-only
-diffs exit 0 without compiling), or `gh workflow run preflight.yml --ref <branch>`. Read one
+loop; it writes no required status and runs fmt + clippy only, no tests and no service images
+— docs/scripts-only diffs exit 0 without compiling; #3332), or `gh workflow run preflight.yml
+--ref <branch>`. Read one
 bounded conclusion (≤10 min). `~/.claude/scripts/cargo-guard.py` is
 interactive-only on m4 and never a gate route. `scripts/ci/gate-affected.sh` stays the repo's
 diff-scoped pre-PR gate. Install the checked-in hooks once per clone with

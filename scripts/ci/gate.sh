@@ -8,7 +8,10 @@
 #   GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh   # run the full gate on m1 over tailnet
 #
 # Requires: the toolchain from rust-toolchain.toml, cargo-nextest, and Docker with a running
-# daemon (or --native-services with host postgresql@19 and redis-server). cargo-audit is optional
+# daemon (or --native-services with host postgresql@19 and redis-server). The full suite's S3
+# wire tests need a RustFS endpoint: started through Docker, or caller-supplied CONVEYOR_S3_*
+# unchanged; --native-services accepts either a caller endpoint or Docker and refuses by name
+# when neither is available. cargo-audit is optional
 # and reported as skipped when absent; betterleaks is optional locally unless
 # --native-services/--require-betterleaks requires 1.10.1.
 set -euo pipefail
@@ -158,6 +161,46 @@ fi
 command -v cargo-nextest >/dev/null 2>&1 \
   || { echo "missing cargo-nextest: cargo install cargo-nextest --locked" >&2; exit 1; }
 
+# Resolve the S3 wire endpoint once, before any service starts: the full nextest always selects
+# the S3 wire tests (`s3_wire`, `tool_job_storage`), which refuse the in-memory backend. A
+# caller-supplied CONVEYOR_S3_* is used unchanged (all four variables are required); otherwise
+# the helper starts RustFS through Docker. --native-services still uses host PostgreSQL/Redis
+# and accepts Docker for RustFS, refusing by name when neither Docker nor a caller endpoint is
+# available; a legacy sandbox without gate-services.sh refuses by name too.
+S3_SOURCE=""
+if [ -n "${CONVEYOR_S3_ENDPOINT:-}" ]; then
+  S3_SOURCE="caller"
+elif [ "$GATE_SERVICES_LIB" = 1 ]; then
+  S3_SOURCE="helper"
+else
+  S3_SOURCE="none"
+fi
+if [ "$S3_SOURCE" = "none" ]; then
+  echo "gate: the full suite's S3 wire tests need a RustFS endpoint, but scripts/ci/gate-services.sh is missing and CONVEYOR_S3_ENDPOINT is unset; set CONVEYOR_S3_ENDPOINT, CONVEYOR_S3_ACCESS_KEY, CONVEYOR_S3_SECRET_KEY and CONVEYOR_S3_BUCKET" >&2
+  exit 1
+fi
+if [ "$S3_SOURCE" = "helper" ] && [ "$NATIVE_SERVICES" = 1 ]; then
+  if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+    echo "gate: --native-services uses host PostgreSQL/Redis, but the full suite's S3 wire tests need a RustFS endpoint and neither Docker nor CONVEYOR_S3_ENDPOINT is available; start Docker or set CONVEYOR_S3_ENDPOINT, CONVEYOR_S3_ACCESS_KEY, CONVEYOR_S3_SECRET_KEY and CONVEYOR_S3_BUCKET to an already-running endpoint" >&2
+    exit 1
+  fi
+fi
+if [ "$S3_SOURCE" = "caller" ]; then
+  if [ "$GATE_SERVICES_LIB" = 1 ] && command -v gate_services_s3_caller_missing >/dev/null 2>&1; then
+    s3_missing="$(gate_services_s3_caller_missing)"
+  else
+    s3_missing=""
+    [ -n "${CONVEYOR_S3_ACCESS_KEY:-}" ] || s3_missing="$s3_missing CONVEYOR_S3_ACCESS_KEY"
+    [ -n "${CONVEYOR_S3_SECRET_KEY:-}" ] || s3_missing="$s3_missing CONVEYOR_S3_SECRET_KEY"
+    [ -n "${CONVEYOR_S3_BUCKET:-}" ] || s3_missing="$s3_missing CONVEYOR_S3_BUCKET"
+    s3_missing="${s3_missing# }"
+  fi
+  if [ -n "$s3_missing" ]; then
+    echo "gate: caller-supplied CONVEYOR_S3_ENDPOINT=${CONVEYOR_S3_ENDPOINT} is incomplete: set $s3_missing (the S3 wire tests read all four CONVEYOR_S3_* variables)" >&2
+    exit 1
+  fi
+fi
+
 # ── ephemeral test services (#3332) ─────────────────────────────────────────────────────────
 # Shared provider when scripts/ci/gate-services.sh is beside this script; the legacy inline
 # block below remains for fixture sandboxes that copy gate.sh alone.
@@ -180,6 +223,11 @@ if [ "$GATE_SERVICES_LIB" = 1 ]; then
   PGPORT="$GATE_SERVICES_PG_PORT"
   RDPORT="$GATE_SERVICES_REDIS_PORT"
   RPPORT="$GATE_SERVICES_PRIVATE_REDIS_PORT"
+  if ! gate_services_start_s3; then
+    echo "gate: failed to start the RustFS S3 endpoint; set CONVEYOR_S3_ENDPOINT, CONVEYOR_S3_ACCESS_KEY, CONVEYOR_S3_SECRET_KEY and CONVEYOR_S3_BUCKET to an already-running endpoint" >&2
+    gate_services_cleanup
+    exit 1
+  fi
 else
 PG=""
 RD=""
@@ -278,12 +326,19 @@ else
   RPPORT=$(docker port "$RP" 6379/tcp | head -1 | sed 's/.*://')
 fi
 fi
+
+if [ "$S3_SOURCE" = "caller" ]; then
+  unset CONVEYOR_S3_BACKEND || true
+  [ "$GATE_SERVICES_LIB" = 1 ] || echo "test services: using caller-supplied CONVEYOR_S3_ENDPOINT=${CONVEYOR_S3_ENDPOINT} unchanged (no S3 service started)"
+fi
 export TEST_DATABASE_URL="postgres://postgres:postgres@127.0.0.1:${PGPORT}/postgres"
 export REDIS_URL="redis://127.0.0.1:${RDPORT}/"
 export TEST_REDIS_PRIVATE_URL="redis://127.0.0.1:${RPPORT}/"
 echo "    TEST_DATABASE_URL=$TEST_DATABASE_URL"
 echo "    REDIS_URL=$REDIS_URL"
 echo "    TEST_REDIS_PRIVATE_URL=$TEST_REDIS_PRIVATE_URL"
+echo "    CONVEYOR_S3_ENDPOINT=${CONVEYOR_S3_ENDPOINT:-}"
+echo "    CONVEYOR_S3_BUCKET=${CONVEYOR_S3_BUCKET:-}"
 
 echo "==> cargo fmt"
 cargo fmt --all -- --check
