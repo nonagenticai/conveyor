@@ -247,6 +247,8 @@ mod arch;
 mod common;
 #[path = "copilot/mod.rs"]
 mod copilot;
+#[path = "keybind_gap_readiness.rs"]
+mod keybind_gap_readiness;
 #[path = "meetings_support/mod.rs"]
 mod meetings;
 #[path = "../../actions/tests/support/mod.rs"]

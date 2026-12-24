@@ -242,7 +242,7 @@ and projects), `work` (boards, lists, cards, runs and `project_activity`) and `m
 
 | Level | Route | Renderer | Data |
 |---|---|---|---|
-| L1 portfolio | `#portfolio` | Portfolio dashboard (#2966): **Duration**, **Completion**, **Portfolio-level issues**, **Action items**, plus a compact provenance header | programme dates and `work.project_activity`; the derived `work.progress.portfolio` headline with its exact denominators; open blockers/owner decisions, rework packages, register gaps and closure debt, standards gaps, tranche/integrity flags and stale provenance; a prioritised top-12 action list over the issue registry, queue, closure debt, rework, tranche reviews, ready issues/mergeable PRs, paused/draft projects and stale provenance. It does not render the Gantt, programme queue, Projects table, queue/claims, dependency edges, WSJF backlog, cadence, capacity, metering or state-of-build band. |
+| L1 portfolio | `#portfolio` | Portfolio dashboard (#2966): **Duration**, **Completion**, **Programme progress — tranche → project → work package**, **Portfolio-level issues**, **Action items**, plus a compact provenance header | programme dates and `work.project_activity`; the derived `work.progress.portfolio` headline with its exact denominators; the declared programme hierarchy from `programme.projects` / `meta.tranche`, `msp.tranches`, `msp.wbs_nodes` work packages, `work.progress.project`/`card` and the issue registry (or a derived `programme.hierarchy` section when published), with every gap class counted; open blockers/owner decisions, rework packages, register gaps and closure debt, standards gaps, tranche/integrity flags and stale provenance; a prioritised top-12 action list over the issue registry, queue, closure debt, rework, tranche reviews, ready issues/mergeable PRs, paused/draft projects and stale provenance. It does not render the Gantt, programme queue, Projects table, queue/claims, dependency edges, WSJF backlog, cadence, capacity, metering or state-of-build band. |
 | L2 programme | `#portfolio/<programmeId>` | Gantt + MSP/TOGAF rails | that programme's projects grouped by `meta.tranche`; tranche rail, benefit rail, cadence/capability line |
 | L3 project | `#projects/<projectId>` | Kanban + project record | all the project's boards' lanes as columns, archived cards in their own column; the TOGAF contract/compliance and PMP WBS/register/baseline rows |
 | L4 work package | `#projects/<projectId>/wp/<cardId>` | Execution + kanban | the card's runs/steps, gate, Definition of Done and spend, then its children across their lanes; a childless card is valid |
@@ -265,6 +265,23 @@ and projects), `work` (boards, lists, cards, runs and `project_activity`) and `m
   never 0% or 100%. The supporting measures beside it (project closure, issue registry closure,
   tranche declared state, standards evidenced, benefits realised) are declarations and record
   counts with their own exact denominators, never the evidence-based completion percentage.
+
+- **The programme hierarchy is declared structure, never invented.** The L1 **Programme progress**
+  panel is built by the pure `programmeHierarchy(record, issues)` in `portfolio.js` (reusing
+  `tree()`, `phase()`, `wpLabelProblems()` and `projectKeysOf()`). It groups projects under
+  `msp.tranches` ordered by number by `meta.tranche`, with an **Unassigned** bucket for a missing
+  or invalid tranche; when the snapshot publishes a derived `programme.hierarchy` (or
+  `msp.hierarchy`) section that membership is normalised and used instead, and a row it omits is
+  unassigned rather than assigned by guess. Each project lists its `msp.wbs_nodes`
+  `work_package` rows (title, accepted/open WBS status, card id and card progress if any), its
+  `work.progress.project` evidence `done/total` with the exact scenario and spec denominators or
+  **unmeasured** (never 0%), linked issue phase counts from `wp:<uuid>` labels, project-key labels
+  and legacy `meta.wbs_issues`, and each work package's linked issue numbers/phases or **no
+  issue**. A project with no work packages renders **no work packages**, never 0% or 100%; no
+  percentage is shown in this panel. The gaps section names and counts the five concrete gap
+  classes — projects with no work packages, work packages with no issue, projects without a
+  tranche, issues with no project (programme-level) and malformed/orphan `wp:` labels — with
+  sample issue numbers/project keys, and says so when there is no gap.
 
 - **The standards artefacts are generated from the record.** Besides the raw rows, the snapshot
   computes `msp.benefit_realisation`, `msp.dependencies`, `msp.tranche_reconciliation` and
@@ -973,7 +990,7 @@ shell" above). Existing page ids and routes are unchanged; new destinations are 
 | V2 destination | Studio page id | Screens | Status |
 |---|---|---|---|
 | Today / programme control | `overview` | Delivery map, integrated plan, gate readiness | R |
-| **Portfolio** | `portfolio` | Public L1 portfolio dashboard (duration, completion, issues, action items); signed-in console: in-flight, programmes, dependencies, backlog & WSJF, cadence & capacity, metering; live L2 programme delivery view at `/portfolio/:programme_id` (#3189) | **live** (`/portfolio`, `/portfolio/:programme_id`) |
+| **Portfolio** | `portfolio` | Public L1 portfolio dashboard (duration, completion, programme progress tranche → project → work package, issues, action items); signed-in console: in-flight, programmes, dependencies, backlog & WSJF, cadence & capacity, metering; live L2 programme delivery view at `/portfolio/:programme_id` (#3189) | **live** (`/portfolio`, `/portfolio/:programme_id`) |
 | **Programme definition** | `programme` | Definition, benefits map & profiles, tranches & reviews, benefits realization | **live** (`/programme`) |
 | **Architecture capability** | `adm` | Capability, ADM phases, artefact repository, board & compliance | **live** (`/design/adm`) |
 | **Meetings** | — (app-only) | Invitations, meeting room, decisions, minutes, messages | **live** (`/meetings`, `/meetings/:id`, T19) |

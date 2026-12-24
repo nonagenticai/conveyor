@@ -1772,6 +1772,436 @@ async fn list_filters_by_repo_status_and_issue() {
     assert_eq!(after[0]["latest_step"], json!("branch"));
 }
 
+// ── charter hierarchy (programme / tranche / parent) ─────────────────────────────────────
+
+async fn programme_fixture(pg: &support::Pg, seeded: &support::Seeded, name: &str) -> Uuid {
+    sqlx::query_scalar("INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id")
+        .bind(seeded.tenant_id)
+        .bind(format!("{name} {}", Uuid::now_v7().simple()))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("insert the programme fixture")
+}
+
+async fn tranche_fixture(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    programme: Uuid,
+    number: i32,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme)
+    .bind(number)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the tranche fixture")
+}
+
+async fn parent_project_fixture(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    programme: Uuid,
+    tranche: Uuid,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id, tranche_id, project_type_code)
+         VALUES ($1, $2, 'Parent project', $3, $4, 'delivery') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("PARENT-{}", Uuid::now_v7().simple()))
+    .bind(programme)
+    .bind(tranche)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the parent project fixture")
+}
+
+fn hierarchy_charter_input(
+    key: &str,
+    lane: &str,
+    implementer: Uuid,
+    programme_id: Option<Uuid>,
+    tranche_id: Option<Uuid>,
+    parent_project_id: Option<Uuid>,
+) -> Value {
+    let mut input = json!({
+        "title": format!("Hierarchy unit {key}"),
+        "key": key,
+        "repo": "nonagenticai/conveyor",
+        "lane": lane,
+        "implementer_id": implementer,
+        "acceptance_command": "cargo test -p conveyor-actions --test development_project",
+    });
+    let object = input
+        .as_object_mut()
+        .expect("the charter input is an object");
+    if let Some(id) = programme_id {
+        object.insert("programme_id".to_owned(), json!(id));
+    }
+    if let Some(id) = tranche_id {
+        object.insert("tranche_id".to_owned(), json!(id));
+    }
+    if let Some(id) = parent_project_id {
+        object.insert("parent_project_id".to_owned(), json!(id));
+    }
+    input
+}
+
+fn ordinary_project_id(created: &Value) -> Uuid {
+    Uuid::parse_str(created["project_id"].as_str().expect("a project id")).expect("a project uuid")
+}
+
+async fn hierarchy_of_project(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    project_id: Uuid,
+) -> (Option<Uuid>, Option<Uuid>, Option<Uuid>) {
+    sqlx::query_as(
+        "SELECT programme_id, tranche_id, parent_project_id
+           FROM project WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the project hierarchy")
+}
+
+async fn active_project_tranche(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    project_id: Uuid,
+) -> Option<Uuid> {
+    sqlx::query_scalar(
+        "SELECT tranche_id FROM project_tranche_membership
+          WHERE tenant_id = $1 AND project_id = $2 AND effective_to IS NULL",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_optional(&pg.super_pool)
+    .await
+    .expect("read the active tranche membership")
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn charter_inherits_programme_and_tranche_from_its_parent() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-hier-parent", "alice", "Alice").await;
+    let implementer = coder(&pg, alice.tenant).await;
+    let programme = programme_fixture(&pg, &alice, "Parent programme").await;
+    let tranche = tranche_fixture(&pg, &alice, programme, 1).await;
+    let parent = parent_project_fixture(&pg, &alice, programme, tranche).await;
+    let key = format!("issue-hier-parent-{}", Uuid::now_v7().simple());
+    let lane = format!("issue/hier-parent-{}", Uuid::now_v7().simple());
+    let input = hierarchy_charter_input(&key, &lane, implementer, None, None, Some(parent));
+
+    let created = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        input.clone(),
+    )
+    .await;
+    let project_id = ordinary_project_id(&created);
+    assert_eq!(
+        hierarchy_of_project(&pg, &alice, project_id).await,
+        (Some(programme), Some(tranche), Some(parent)),
+        "the delivery project inherits programme and tranche from its parent"
+    );
+    assert_eq!(
+        active_project_tranche(&pg, &alice, project_id).await,
+        Some(tranche),
+        "the inherited tranche opens an active membership"
+    );
+
+    // Re-chartering the same key and parent is idempotent.
+    let replay = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        input,
+    )
+    .await;
+    assert_eq!(
+        replay["id"], created["id"],
+        "a replay with the same hierarchy returns the existing row"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn charter_with_an_explicit_tranche_persists_the_hierarchy() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-hier-explicit", "alice", "Alice").await;
+    let implementer = coder(&pg, alice.tenant).await;
+    let programme = programme_fixture(&pg, &alice, "Explicit programme").await;
+    let tranche = tranche_fixture(&pg, &alice, programme, 4).await;
+    let key = format!("issue-hier-explicit-{}", Uuid::now_v7().simple());
+    let lane = format!("issue/hier-explicit-{}", Uuid::now_v7().simple());
+
+    let created = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        hierarchy_charter_input(
+            &key,
+            &lane,
+            implementer,
+            Some(programme),
+            Some(tranche),
+            None,
+        ),
+    )
+    .await;
+    let project_id = ordinary_project_id(&created);
+    assert_eq!(
+        hierarchy_of_project(&pg, &alice, project_id).await,
+        (Some(programme), Some(tranche), None),
+        "explicit programme and tranche are persisted on the project"
+    );
+    assert_eq!(
+        active_project_tranche(&pg, &alice, project_id).await,
+        Some(tranche),
+        "an explicit tranche opens an active membership"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn charter_refuses_a_mismatched_tranche_or_programme() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-hier-refused", "alice", "Alice").await;
+    let implementer = coder(&pg, alice.tenant).await;
+    let programme_a = programme_fixture(&pg, &alice, "Programme A").await;
+    let tranche_a = tranche_fixture(&pg, &alice, programme_a, 1).await;
+    let programme_b = programme_fixture(&pg, &alice, "Programme B").await;
+    let tranche_b = tranche_fixture(&pg, &alice, programme_b, 1).await;
+    let parent = parent_project_fixture(&pg, &alice, programme_a, tranche_a).await;
+
+    // An explicit tranche of another programme is refused and writes no project row.
+    let wrong_tranche_key = format!("issue-hier-wrong-{}", Uuid::now_v7().simple());
+    let refused_tranche = refused(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        hierarchy_charter_input(
+            &wrong_tranche_key,
+            &format!("issue/hier-wrong-{}", Uuid::now_v7().simple()),
+            implementer,
+            Some(programme_a),
+            Some(tranche_b),
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(refused_tranche.status, 422, "{}", refused_tranche.detail);
+    assert!(
+        refused_tranche
+            .errors
+            .iter()
+            .any(|error| error.field == "tranche_id" && error.code == "invalid_value"),
+        "the refusal names tranche_id: {:?}",
+        refused_tranche.errors
+    );
+    let rows: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM project WHERE tenant_id = $1 AND key = $2")
+            .bind(alice.tenant_id)
+            .bind(&wrong_tranche_key)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count refused project rows");
+    assert_eq!(rows, 0, "a refused charter writes no project row");
+
+    // A tranche without a programme is refused.
+    let no_programme = refused(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        hierarchy_charter_input(
+            &format!("issue-hier-no-prog-{}", Uuid::now_v7().simple()),
+            &format!("issue/hier-no-prog-{}", Uuid::now_v7().simple()),
+            implementer,
+            None,
+            Some(tranche_a),
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(no_programme.status, 422, "{}", no_programme.detail);
+    assert!(
+        no_programme
+            .errors
+            .iter()
+            .any(|error| error.field == "tranche_id"),
+        "the refusal names tranche_id: {:?}",
+        no_programme.errors
+    );
+
+    // An explicit value that contradicts the parent is a 409 conflict.
+    let conflict_tranche = refused(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        hierarchy_charter_input(
+            &format!("issue-hier-conflict-t-{}", Uuid::now_v7().simple()),
+            &format!("issue/hier-conflict-t-{}", Uuid::now_v7().simple()),
+            implementer,
+            None,
+            Some(tranche_b),
+            Some(parent),
+        ),
+    )
+    .await;
+    assert_eq!(conflict_tranche.status, 409, "{}", conflict_tranche.detail);
+    assert_eq!(conflict_tranche.code, "hierarchy_conflict");
+    assert!(
+        conflict_tranche.detail.contains("tranche_id"),
+        "the refusal names tranche_id: {}",
+        conflict_tranche.detail
+    );
+
+    let conflict_programme = refused(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        hierarchy_charter_input(
+            &format!("issue-hier-conflict-p-{}", Uuid::now_v7().simple()),
+            &format!("issue/hier-conflict-p-{}", Uuid::now_v7().simple()),
+            implementer,
+            Some(programme_b),
+            None,
+            Some(parent),
+        ),
+    )
+    .await;
+    assert_eq!(
+        conflict_programme.status, 409,
+        "{}",
+        conflict_programme.detail
+    );
+    assert_eq!(conflict_programme.code, "hierarchy_conflict");
+    assert!(
+        conflict_programme.detail.contains("programme_id"),
+        "the refusal names programme_id: {}",
+        conflict_programme.detail
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn charter_replay_checks_the_hierarchy() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-hier-replay", "alice", "Alice").await;
+    let implementer = coder(&pg, alice.tenant).await;
+    let programme = programme_fixture(&pg, &alice, "Replay programme").await;
+    let tranche = tranche_fixture(&pg, &alice, programme, 7).await;
+    let other_programme = programme_fixture(&pg, &alice, "Other programme").await;
+    let other_tranche = tranche_fixture(&pg, &alice, other_programme, 1).await;
+    let key = format!("issue-hier-replay-{}", Uuid::now_v7().simple());
+    let lane = format!("issue/hier-replay-{}", Uuid::now_v7().simple());
+
+    let first = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        hierarchy_charter_input(
+            &key,
+            &lane,
+            implementer,
+            Some(programme),
+            Some(tranche),
+            None,
+        ),
+    )
+    .await;
+    let replay = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        hierarchy_charter_input(
+            &key,
+            &lane,
+            implementer,
+            Some(programme),
+            Some(tranche),
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(
+        replay["id"], first["id"],
+        "a replay with the same key and hierarchy returns the existing row"
+    );
+
+    let mismatched = refused(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        hierarchy_charter_input(
+            &key,
+            &lane,
+            implementer,
+            Some(other_programme),
+            Some(other_tranche),
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(mismatched.status, 409, "{}", mismatched.detail);
+    assert_eq!(mismatched.code, "charter_mismatch");
+    assert!(
+        mismatched.detail.contains("programme_id") && mismatched.detail.contains("tranche_id"),
+        "the refusal names the differing hierarchy fields: {}",
+        mismatched.detail
+    );
+
+    let omitted = refused(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        hierarchy_charter_input(&key, &lane, implementer, None, None, None),
+    )
+    .await;
+    assert_eq!(omitted.status, 409, "{}", omitted.detail);
+    assert_eq!(omitted.code, "charter_mismatch");
+    assert!(
+        omitted.detail.contains("programme_id") && omitted.detail.contains("tranche_id"),
+        "omitting a chartered hierarchy is a mismatch: {}",
+        omitted.detail
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn charter_without_hierarchy_remains_an_orphan() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-hier-orphan", "alice", "Alice").await;
+    let implementer = coder(&pg, alice.tenant).await;
+
+    let created = charter(&pg, alice.tenant, alice.user_id, implementer, "hier-orphan").await;
+    let project_id = ordinary_project_id(&created);
+    assert_eq!(
+        hierarchy_of_project(&pg, &alice, project_id).await,
+        (None, None, None),
+        "a charter that names no hierarchy remains an orphan project"
+    );
+    assert_eq!(
+        active_project_tranche(&pg, &alice, project_id).await,
+        None,
+        "an orphan charter opens no tranche membership"
+    );
+}
 // ── #3136 P2 — the production deploy, live-verify and rollback path ─────────────────────
 
 /// A JSON merge-patch, the subset the ops verbs send: objects merge, everything else replaces.

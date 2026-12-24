@@ -182,7 +182,7 @@ def _harness_id_matches(line_id: str, verify_id: str) -> bool:
     return False
 
 
-def _exec_env() -> dict[str, str]:
+def _exec_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     """A minimal environment for an executed acceptance (#2512).
 
     The job holds `contents: read` and no secret; this removes even the job token and the runner's
@@ -190,6 +190,8 @@ def _exec_env() -> dict[str, str]:
     Rust toolchain home paths are kept (or defaulted to the parent HOME's `.rustup`/`.cargo` when
     present): harnesses such as ci_shard_contract.sh and ci_wiring.sh call `cargo metadata` in
     throwaway workspaces, and a temp HOME would hide the installed toolchain from rustup.
+    `extra` carries the one input a declared harness may need from the attester itself: the paths
+    of the web JUnit files already downloaded for this head (`CONVEYOR_WEB_JUNIT`).
     """
     home = tempfile.mkdtemp(prefix="attest-home-")
     env = {
@@ -199,6 +201,8 @@ def _exec_env() -> dict[str, str]:
         "LANG": "C.UTF-8",
         "LC_ALL": "C.UTF-8",
     }
+    if extra:
+        env.update(extra)
     parent_home = os.environ.get("HOME") or str(Path.home())
     for key, default in (
         ("RUSTUP_HOME", os.path.join(parent_home, ".rustup")),
@@ -307,7 +311,9 @@ def _parse_script(
     return tokens, path, rel, ""
 
 
-def run_command(argv: list[str], timeout: int) -> tuple[int, str, str]:
+def run_command(
+    argv: list[str], timeout: int, extra_env: dict[str, str] | None = None
+) -> tuple[int, str, str]:
     """Run one validated argv bounded from the repository root; never through a shell.
 
     (exit code, stdout, the last stderr line). The timeout is a failure, never a pass: an
@@ -325,7 +331,7 @@ def run_command(argv: list[str], timeout: int) -> tuple[int, str, str]:
             text=True,
             timeout=timeout,
             check=False,
-            env=_exec_env(),
+            env=_exec_env(extra_env),
         )
     except subprocess.TimeoutExpired:
         return 124, "", f"timed out after {timeout}s"
@@ -336,7 +342,11 @@ def run_command(argv: list[str], timeout: int) -> tuple[int, str, str]:
 
 
 def run_harness(
-    command: str, ids: list[str], timeout: int, root: Path | None = None
+    command: str,
+    ids: list[str],
+    timeout: int,
+    root: Path | None = None,
+    extra_env: dict[str, str] | None = None,
 ) -> dict[str, tuple[bool, str]]:
     """Run one declared `scripts/ci/tests/*.sh` harness and read its `ok: <id>` lines.
 
@@ -352,7 +362,7 @@ def run_harness(
         for verify_id in ids:
             out[verify_id] = (False, f"refused malformed harness command: {parse_error}")
         return out
-    code, stdout, note = run_command(argv, timeout)
+    code, stdout, note = run_command(argv, timeout, extra_env)
     rows: list[tuple[str, bool, str]] = []
     for line in stdout.splitlines():
         match = ID_LINE_RE.match(line)
@@ -379,12 +389,14 @@ def run_harness(
     return out
 
 
-def run_script(command: str, timeout: int, root: Path | None = None) -> tuple[bool, str]:
+def run_script(
+    command: str, timeout: int, root: Path | None = None, extra_env: dict[str, str] | None = None
+) -> tuple[bool, str]:
     """Execute one repository script; the exit code is the proof."""
     argv, _path, _rel, parse_error = _parse_script(command, root)
     if argv is None:
         return False, f"refused malformed Verify command: {parse_error}"
-    code, _stdout, note = run_command(argv, timeout)
+    code, _stdout, note = run_command(argv, timeout, extra_env)
     if code == 0:
         return True, "passed (exit 0)"
     return False, f"the script exited {code}" + (f": {note}" if note else "")
@@ -703,6 +715,14 @@ def attest(
     web_cases = junit_cases(web_junit) if web_junit else {}
     produced, produced_notes = produced_results(results, head_sha)
     acceptance_blocker = declares_acceptance_blocked(issue_body)
+    # A declared harness that proves a scenario from the web run's JUnit (a `suite-stays-green`
+    # check) needs the artifact scenario-attest already downloaded for this head: the child env
+    # is minimal, so name those files explicitly as CONVEYOR_WEB_JUNIT.
+    web_env: dict[str, str] | None = None
+    if web_junit:
+        files = [str(path) for path in web_junit if Path(path).is_file()]
+        if files:
+            web_env = {"CONVEYOR_WEB_JUNIT": os.pathsep.join(files)}
     # A scenario with no row in the PR's own DoD table has nowhere to carry its evidence; the row
     # is the contract, the attestation is what fills it.
     pr_dod_ids = {row["scenario"] for row in contract._dod_detail(pr_body)} if pr_body else None
@@ -875,7 +895,7 @@ def attest(
                 continue
             if route == "harness":
                 if run_exec:
-                    verdict = run_harness(command, [verify_id], timeout, repo_root).get(verify_id)
+                    verdict = run_harness(command, [verify_id], timeout, repo_root, extra_env=web_env).get(verify_id)
                     row.update(
                         passed=bool(verdict and verdict[0]),
                         detail=verdict[1] if verdict else "the harness named nothing",
@@ -885,7 +905,7 @@ def attest(
                         f"run with --run-exec to execute the `{route}` route (harness kind: {kind})"
                     )
             elif run_exec:
-                passed, detail = run_script(command, timeout, repo_root)
+                passed, detail = run_script(command, timeout, repo_root, extra_env=web_env)
                 row.update(passed=passed, detail=detail)
             else:
                 row["detail"] = (
@@ -1443,6 +1463,19 @@ def self_test() -> int:
         not rust_ui_record["scenarios"][0]["passed"]
         and "cannot alone prove" in rust_ui_record["scenarios"][0]["detail"],
         repr(rust_ui_record["scenarios"][0]),
+    )
+    base_env = _exec_env()
+    check(
+        "exec env is minimal by default (no token, WORK or web junit path)",
+        "GITHUB_TOKEN" not in base_env
+        and "WORK" not in base_env
+        and "CONVEYOR_WEB_JUNIT" not in base_env,
+    )
+    with_web = _exec_env({"CONVEYOR_WEB_JUNIT": "/tmp/junit.xml"})
+    check(
+        "exec env carries the attested web JUnit path when given, nothing else",
+        with_web.get("CONVEYOR_WEB_JUNIT") == "/tmp/junit.xml"
+        and "GITHUB_TOKEN" not in with_web,
     )
     print(f"{total - failures} passing, {failures} failing")
     return 1 if failures else 0

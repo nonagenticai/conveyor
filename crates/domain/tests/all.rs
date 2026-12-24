@@ -16,10 +16,14 @@ mod eval_isolation;
 mod inference_report;
 #[path = "profile_bpmn.rs"]
 mod profile_bpmn;
+#[path = "prompt_apply_sections.rs"]
+mod prompt_apply_sections;
 #[path = "prompt_layout.rs"]
 mod prompt_layout;
 #[path = "prompt_memory.rs"]
 mod prompt_memory;
+#[path = "prompt_prepare.rs"]
+mod prompt_prepare;
 #[path = "prompt_request.rs"]
 mod prompt_request;
 #[path = "proof_core_reexports.rs"]

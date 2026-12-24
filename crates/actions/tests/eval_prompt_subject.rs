@@ -159,44 +159,52 @@ async fn evals_create_and_update_validate_a_prompt_subject_pin() {
 }
 
 #[tokio::test]
-async fn evals_create_refuses_a_non_active_prompt_pin() {
+async fn evals_create_accepts_a_draft_prompt_pin_and_refuses_a_retired_one() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
 
-    // A draft pin and a retired pin are both resolvable by name but not active, so neither may
-    // be bound to an eval: the runner's resolve() refuses them at execution time.
-    for status_value in ["draft", "retired"] {
-        sqlx::query(
-            "UPDATE prompt SET status = $2
-              WHERE tenant_id = $1 AND key = 'prompt_audit' AND version = 1",
-        )
-        .bind(seeded.tenant_id)
-        .bind(status_value)
-        .execute(&pg.super_pool)
-        .await
-        .expect("set the seeded recipe's status");
+    // A draft version is a hillclimb candidate and may be bound to an eval.
+    sqlx::query(
+        "UPDATE prompt SET status = 'draft'
+          WHERE tenant_id = $1 AND key = 'prompt_audit' AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("set the seeded recipe's status to draft");
+    let (status, body) = prompt_subject(&running, Some("prompt_audit@1")).await;
+    assert_eq!(status, 201, "a draft candidate pin must resolve: {body}");
+    assert_eq!(body["output"]["prompt_ref"], "prompt_audit@1", "{body}");
 
-        let (status, body) = prompt_subject(&running, Some("prompt_audit@1")).await;
-        assert_eq!(status, 422, "{status_value}: {body}");
-        let errors = field_codes(&body);
-        assert!(
-            errors
-                .iter()
-                .any(|(field, code)| field == "prompt_ref" && code == "prompt_not_active"),
-            "{status_value}: expected prompt_ref/prompt_not_active, got {errors:?} in {body}"
-        );
-        assert!(
-            body.to_string().contains(status_value),
-            "{status_value}: the refusal names the status: {body}"
-        );
-    }
+    // A retired pin is still refused with the typed code, naming the status.
+    sqlx::query(
+        "UPDATE prompt SET status = 'retired'
+          WHERE tenant_id = $1 AND key = 'prompt_audit' AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("set the seeded recipe's status to retired");
+    let (status, body) = prompt_subject(&running, Some("prompt_audit@1")).await;
+    assert_eq!(status, 422, "retired: {body}");
+    let errors = field_codes(&body);
+    assert!(
+        errors
+            .iter()
+            .any(|(field, code)| field == "prompt_ref" && code == "prompt_not_active"),
+        "retired: expected prompt_ref/prompt_not_active, got {errors:?} in {body}"
+    );
+    assert!(
+        body.to_string().contains("retired"),
+        "retired: the refusal names the status: {body}"
+    );
 
     running.shutdown().await;
 }
 
 #[tokio::test]
-async fn evals_update_refuses_a_non_active_pin_and_an_unrelated_update_keeps_a_retired_pin() {
+async fn evals_update_accepts_a_draft_pin_and_refuses_a_retired_pin() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
@@ -205,41 +213,59 @@ async fn evals_update_refuses_a_non_active_pin_and_an_unrelated_update_keeps_a_r
     assert_eq!(status, 201, "{body}");
     let eval_id = body["output"]["id"].as_str().expect("eval id").to_owned();
 
-    // An update that supplies a non-active pin is refused with the typed code and names the status.
-    for status_value in ["draft", "retired"] {
-        sqlx::query(
-            "UPDATE prompt SET status = $2
-              WHERE tenant_id = $1 AND key = 'prompt_audit' AND version = 1",
+    // A draft pin is accepted as a candidate.
+    sqlx::query(
+        "UPDATE prompt SET status = 'draft'
+          WHERE tenant_id = $1 AND key = 'prompt_audit' AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("set the seeded recipe's status to draft");
+    let (status, body) = running
+        .invoke(
+            "evals.update",
+            TOKEN,
+            json!({ "id": eval_id, "prompt_ref": "prompt_audit@1" }),
+            None,
+            None,
+            None,
         )
-        .bind(seeded.tenant_id)
-        .bind(status_value)
-        .execute(&pg.super_pool)
-        .await
-        .expect("set the seeded recipe's status");
+        .await;
+    assert_eq!(status, 200, "a draft candidate pin is accepted: {body}");
+    assert_eq!(body["output"]["prompt_ref"], "prompt_audit@1", "{body}");
 
-        let (status, body) = running
-            .invoke(
-                "evals.update",
-                TOKEN,
-                json!({ "id": eval_id, "prompt_ref": "prompt_audit@1" }),
-                None,
-                None,
-                None,
-            )
-            .await;
-        assert_eq!(status, 422, "{status_value}: {body}");
-        let errors = field_codes(&body);
-        assert!(
-            errors
-                .iter()
-                .any(|(field, code)| field == "prompt_ref" && code == "prompt_not_active"),
-            "{status_value}: expected prompt_ref/prompt_not_active, got {errors:?} in {body}"
-        );
-        assert!(
-            body.to_string().contains(status_value),
-            "{status_value}: the refusal names the status: {body}"
-        );
-    }
+    // An update that supplies a retired pin is refused with the typed code and names the status.
+    sqlx::query(
+        "UPDATE prompt SET status = 'retired'
+          WHERE tenant_id = $1 AND key = 'prompt_audit' AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("set the seeded recipe's status to retired");
+    let (status, body) = running
+        .invoke(
+            "evals.update",
+            TOKEN,
+            json!({ "id": eval_id, "prompt_ref": "prompt_audit@1" }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "retired: {body}");
+    let errors = field_codes(&body);
+    assert!(
+        errors
+            .iter()
+            .any(|(field, code)| field == "prompt_ref" && code == "prompt_not_active"),
+        "retired: expected prompt_ref/prompt_not_active, got {errors:?} in {body}"
+    );
+    assert!(
+        body.to_string().contains("retired"),
+        "retired: the refusal names the status: {body}"
+    );
 
     // The stored pin is now retired. A name-only update OMITS `prompt_ref` — the payload the web
     // edit form sends when the operator did not change the pin — so the server keeps the stored

@@ -515,7 +515,7 @@ pub async fn delete_membership(
     Ok(done.rows_affected())
 }
 
-/// Delete one `app_user` row through the narrow `SECURITY DEFINER` helper (0242); `false`
+/// Delete one `app_user` row through the narrow `SECURITY DEFINER` helper (0250); `false`
 /// means the row was already absent (idempotent retry).
 ///
 /// `conveyor_runtime` holds no DELETE grant on `tenant`/`app_user` by design; the helper is
@@ -530,7 +530,7 @@ pub async fn delete_user(pool: &PgPool, user_id: Uuid) -> Result<bool, PlatformE
     Ok(deleted)
 }
 
-/// Delete one tenant row through the narrow `SECURITY DEFINER` helper (0242); `false` means
+/// Delete one tenant row through the narrow `SECURITY DEFINER` helper (0250); `false` means
 /// the row was already absent (idempotent retry).
 ///
 /// `tenant` has no RLS. Callers delete the tenant's memberships first: `membership_tenant_fk`
