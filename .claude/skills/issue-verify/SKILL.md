@@ -101,6 +101,10 @@ enters this context. Run it inline when the answer is already known to be short.
   `validator-deep` or `aa-pr-auditor`) — never the builder's own evidence.
 
 A green CI check is not the DoD. If an item cannot be met, do not merge: hand off naming the gap.
+The closure gate (`scripts/ci/issue_integrity.py`, `.github/workflows/issue-integrity.yml`) reads
+the same evidence after merge and reopens a post-2026-11-28 `unit` whose DoD/scenario contract
+gaps remain; a `NOT_PLANNED` closure needs an explicit recorded disposition (`03-DELIVERY.md`
+§ Closure rule).
 
 ## 4. One bounded wait
 

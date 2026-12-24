@@ -1310,7 +1310,7 @@ async fn a_short_peaky_narration_masters_to_the_contract() {
     .await;
 
     let mastered = config.out_dir.join("mastered.mp4");
-    let delivered = timeline::audio::master(&film, &mastered, &config)
+    let delivered = timeline::audio::master(&film, &mastered, &config, 3.0)
         .await
         .expect("the short, high-crest film masters");
     eprintln!(

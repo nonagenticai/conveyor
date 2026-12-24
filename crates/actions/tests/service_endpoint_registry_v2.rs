@@ -31,7 +31,6 @@ use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 const ALLOW_LOOPBACK: &str = "CONVEYOR_PROBE_ALLOW_LOOPBACK";
 
 #[derive(Clone)]
@@ -157,7 +156,7 @@ fn request_with_usage(
 /// upstream call is made.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn missing_model_row_is_unconfigured() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let _alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     support::unset_env(ALLOW_LOOPBACK);
@@ -198,7 +197,7 @@ async fn missing_model_row_is_unconfigured() {
 /// tokens byte-for-byte to the canonical service keys.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn migration_maps_inference_and_laya() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     support::seal_tenant_secret(&pg, alice.tenant, "inference.token", "old-inference-token").await;
@@ -332,7 +331,7 @@ async fn migration_maps_inference_and_laya() {
 /// `llm_medium` like `inference` did.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn migration_normalises_legacy_llm_and_closed_settings() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let bob = support::seed(&pg, "dev-b", "bob", "Bob").await;
@@ -483,7 +482,7 @@ async fn migration_normalises_legacy_llm_and_closed_settings() {
 /// and normalizes usage for ledger capture.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn openai_chat_adapter() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     support::set_env(ALLOW_LOOPBACK, "1");
@@ -529,6 +528,7 @@ async fn openai_chat_adapter() {
         &registration,
         Some("tok-small"),
         &json!({"messages": [{"role": "user", "content": "hi"}]}),
+        None,
     )
     .await
     .expect("the adapter call");
@@ -616,7 +616,7 @@ async fn openai_chat_adapter() {
 /// path issues no request, and a rebinding connect address is refused `dns_rebinding`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn destination_guard_refuses_rebinding() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let allow_initial: Vec<std::net::IpAddr> = vec!["93.184.216.34".parse().expect("public")];
     let connect = vec!["169.254.169.254".parse().expect("metadata")];
     let refused = destination::evaluate(
@@ -881,7 +881,7 @@ async fn licence_stub(
 /// `X-Actor-Id`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn strata_override_precedence() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (tenant_base, capture, tenant_task) = header_strata_stub().await;
@@ -974,7 +974,7 @@ async fn strata_override_precedence() {
 /// stored embedding provider secret.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn slot_sync_keeps_secret() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (base, providers, providers_task) = providers_stub().await;
@@ -1093,7 +1093,7 @@ async fn slot_sync_keeps_secret() {
 /// the tenant provider registration (`null`), following the contract's clear semantics.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn slot_sync_clear_and_delete_remove_registration() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (base, providers, providers_task) = providers_stub().await;
@@ -1215,7 +1215,7 @@ async fn slot_sync_clear_and_delete_remove_registration() {
 /// with `FOR UPDATE SKIP LOCKED`, so the loser skips it while the winner is mid-push.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn concurrent_slot_drains_do_not_duplicate_a_push() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (base, providers, providers_task) = providers_stub().await;
@@ -1293,7 +1293,7 @@ async fn concurrent_slot_drains_do_not_duplicate_a_push() {
 /// tenant `<service>.token` before any mint.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn strata_url_and_token_precedence() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     support::unset_env(RAG_URL_ENV);
@@ -1387,7 +1387,7 @@ async fn strata_url_and_token_precedence() {
 /// URL, and its sealed tenant token wins over the minted bundle token.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn token_only_override_pairs_with_the_deployment_url() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     support::set_env(RAG_URL_ENV, "https://deployment-rag.internal:8092");
@@ -1433,7 +1433,7 @@ async fn token_only_override_pairs_with_the_deployment_url() {
 /// (or `strata-ingest`) is minted with a 60-minute TTL and reused from cache.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn strata_minted_token_fallback() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (strata_base, capture, strata_task) = header_strata_stub().await;
@@ -1529,7 +1529,7 @@ async fn strata_minted_token_fallback() {
 /// never reaches the strata destination.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn strata_mint_failure_is_typed_and_does_not_fall_back() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let _alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (strata_base, strata_hits, strata_task) = hit_counter_stub().await;

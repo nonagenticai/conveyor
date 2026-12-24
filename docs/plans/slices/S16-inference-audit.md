@@ -345,5 +345,38 @@ drops the legacy branch. Every current writer records a pinned ref and
 `call_role` names the role (migration `0219`). The prompt read claims are `PROVEN` from live
 probes (`prompt_budgets.report`, `prompt_recipes.get`, `prompt_recipes.diff` — the last against
 the scratch tenant beside an active v1); `prompt_findings.apply` and the now-destructive
-`prompt_recipes.discard` are bound to branch tests and carry their write-run receipts (the
-destructive reclassification re-records on the next green write-run CI).
+`prompt_recipes.discard` are bound to branch tests and recorded `UNPROVEN` pending a fresh green
+write-run CI — their prior hand-recorded citation was not in `scripts/claims/write-runs.json` and
+`prompt_recipes.discard` carried the stale `write` effect — which the recorder now re-proves with
+the declaration's effect and a provenance-checked run entry.
+
+
+## 25. Prompt parts, preparation and the closed improvement loop (2026-12-22, ADR 0041)
+
+The prompt audit now inventories every recipe section kind — System by its template and the
+rendered kinds (`process`, `capability`, `role`, `knowledge`, `memory`, `project_card`) by a stable
+descriptor of `source_kind`, `required`, `selector` and `budget_chars` under the same
+`recipe:<key>@<version>#<position>` location grammar — so deterministic and model findings cover
+knowledge, procedure and context. Preparation (deterministic prune, laya `prompt_prepare` decision,
+agent compaction through `prompt_compact@1`) is recorded in the context manifest's `budget.parts`
+and `budget.preparation` (SPEC_V2 §7.7). `prompt_findings.apply` applies to any section and
+`prompt_recipes.update` creates the next draft from an existing version; an eval prompt subject
+compiles fact-bearing recipes from the case's `prompt_facts`, `prompt_climb` may target a draft
+candidate, and `prompt_recipes.activate` records verified `eval_run_id`/`signoff_id` evidence with
+the optional `prompt_improvement.require_eval` tenant gate (§9.4). A settled climb round whose
+`eval_run.summary.decision` is `revert` is refused `422 eval_evidence_invalid` as activation
+evidence; a kept round or an ordinary completed prompt run passes.
+
+## 26. Action effect-class reconciliation (#3382, 2026-12-22)
+
+`publish` is a proof class of its own (the canonical `Effect` scale in `crates/proof-core`:
+read < write < publish < send < spend < destructive), so the write-claim gate reads
+write/publish/destructive/spend/send. `blog.publish`'s declaration stays `publish`, its ledger
+observation is refreshed from the declaration (`evidence.detail.effect = publish`) by the write-run
+recorder, and its binding class is `publish`. A declared proof-class action whose ledger row carries
+no measured effect is refused by `verify-claims.py --check`/`--writes` until the bindings map
+classifies it with the declared class — a resolving binding, a named residual (reason, owner,
+review date) or a live probe. `decks.slide_preview` gains its execution binding
+(`crates/actions/tests/deck_theme.rs::slide_preview_accepts_themes_and_stores_document_mode`);
+`approvals.escalate`, `authoring.draft_catalogue` and `pm.baseline` keep their bindings;
+`studio.propose` stays an owned residual.

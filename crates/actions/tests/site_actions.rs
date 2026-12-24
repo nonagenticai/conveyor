@@ -374,6 +374,7 @@ async fn verify(
 /// @verify=SITE-VERIFY-MATCH — the live fetch passes when every marker is served.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn verify_passes_when_markers_present() {
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let stub = PageStub::start(
@@ -424,6 +425,7 @@ async fn verify_passes_when_markers_present() {
 /// non-2xx page refuses.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn verify_fails_on_a_missing_marker() {
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let stub =

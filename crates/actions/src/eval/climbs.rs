@@ -29,6 +29,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use conveyor_domain::TenantId;
+use conveyor_domain::capability::PromptRef;
 use conveyor_domain::eval::climb::{
     BucketReport, ClimbError, Decision, Goal, Hold, Movement, PriorPattern, RoundOutcome,
     StopReason, Stopping, content_round_refused, delta_above_floor, keep_or_revert,
@@ -1511,6 +1512,8 @@ async fn eval_climbs_round(
     // `<key>@<version>` pin rather than free prose. The pure rule refuses an unbound or malformed
     // target before any run row exists.
     let prompt_target = prompt_climb_target(input.lever.as_deref(), input.target.as_deref())?;
+    let mut baseline_prompt: Option<String> = None;
+    let mut baseline_key: Option<String> = None;
     if prompt_target.is_some() {
         // The runner honours `environment.prompt` only for a `prompt` subject; on any other
         // subject the bound recipe would be silently ignored and the round would measure the
@@ -1531,6 +1534,25 @@ async fn eval_climbs_round(
                 ),
             ));
         }
+        // The round's target is a candidate version of the eval's own prompt key: comparing
+        // versions of the same recipe is what makes a round attributable to its baseline.
+        let baseline = eval
+            .prompt_ref
+            .as_deref()
+            .and_then(|pin| PromptRef::parse(pin).ok())
+            .ok_or_else(|| {
+                invalid(
+                    "target",
+                    "prompt_unresolved",
+                    format!(
+                        "{}: eval {} names no valid `prompt_ref` baseline to bind a \
+                         `prompt_climb` target to",
+                        ctx.action, eval.id
+                    ),
+                )
+            })?;
+        baseline_key = Some(baseline.name.clone());
+        baseline_prompt = Some(baseline.as_string());
     }
 
     // ── the guardrails ─────────────────────────────────────────────────────────────────
@@ -1632,12 +1654,29 @@ async fn eval_climbs_round(
                 ),
             ));
         };
-        if record.status != "active" {
+        // The round's target is a candidate version of the eval's own prompt key: comparing
+        // versions of the same recipe is what makes a round attributable to its baseline.
+        // Checked after resolution so an absent pin is named as unresolved first.
+        if let Some(baseline_key) = baseline_key.as_deref()
+            && target.key.as_str() != baseline_key
+        {
+            return Err(invalid(
+                "target",
+                "prompt_key_mismatch",
+                format!(
+                    "{}: a `prompt_climb` target must be a version of the eval's own prompt key \
+                     `{}`, not `{}`",
+                    ctx.action, baseline_key, target.key
+                ),
+            ));
+        }
+        if record.status != "active" && record.status != "draft" {
             return Err(invalid(
                 "target",
                 "prompt_not_active",
                 format!(
-                    "{}: prompt {:?} is {} and cannot be compiled for a round",
+                    "{}: prompt {:?} is {} and cannot be compiled for a round; only an active \
+                     version or a draft candidate may be bound",
                     ctx.action, target.pin, record.status
                 ),
             ));
@@ -1700,6 +1739,11 @@ async fn eval_climbs_round(
             "prediction".to_owned(),
             serde_json::to_value(prediction).unwrap_or(Value::Null),
         );
+    }
+    if let Some(baseline) = &baseline_prompt
+        && let Some(object) = summary.as_object_mut()
+    {
+        object.insert("baseline_prompt".to_owned(), json!(baseline));
     }
     climb_store::set_run_round_tx(
         &mut *tx,

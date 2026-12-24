@@ -55,7 +55,7 @@ import pathlib
 residuals = json.loads(pathlib.Path("scripts/claims/action-residuals.json").read_text(encoding="utf-8"))
 rows = residuals.get("residuals") or {}
 assert rows, "the residual set is empty"
-write_classes = {"write", "destructive", "spend", "send"}
+write_classes = {"write", "publish", "destructive", "spend", "send"}
 for name, entry in rows.items():
     assert entry.get("class") not in write_classes, f"{name}: write-class row left in the residual set"
     assert entry.get("reason"), f"{name}: residual has no reason"

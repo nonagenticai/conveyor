@@ -680,6 +680,8 @@ mod process_step;
 mod process_step_agents;
 #[path = "process_trace.rs"]
 mod process_trace;
+#[path = "produce_attribution.rs"]
+mod produce_attribution;
 #[path = "produce_authoring.rs"]
 mod produce_authoring;
 #[path = "produce_blueprints.rs"]
@@ -726,10 +728,16 @@ mod prompt_audits;
 mod prompt_budgets;
 #[path = "prompt_compile.rs"]
 mod prompt_compile;
+#[path = "prompt_eval_candidate.rs"]
+mod prompt_eval_candidate;
 #[path = "prompt_identity.rs"]
 mod prompt_identity;
+#[path = "prompt_improvement.rs"]
+mod prompt_improvement;
 #[path = "prompt_knowledge.rs"]
 mod prompt_knowledge;
+#[path = "prompt_prepare.rs"]
+mod prompt_prepare;
 #[path = "prompt_recipes.rs"]
 mod prompt_recipes;
 #[path = "proof_bridge_witnesses.rs"]
@@ -918,6 +926,8 @@ mod t10_live_governance;
 mod t14_live_receipts;
 #[path = "t1_t2_declared_rules.rs"]
 mod t1_t2_declared_rules;
+#[path = "tenant_services_followup_v2.rs"]
+mod tenant_services_followup_v2;
 #[path = "tenant_services_gaps.rs"]
 mod tenant_services_gaps;
 #[path = "test_decision_kinds.rs"]
