@@ -907,7 +907,7 @@ async fn qc_findings_are_reachable_from_the_campaign_record() {
     .expect("the produce.qc run_step");
 
     // A direct produce.qc invocation outside a procedure run persists its result in the
-    // append-only produce_qc_result table (migration 0279); the read model returns it too.
+    // append-only produce_qc_result table (migration 0280); the read model returns it too.
     sqlx::query(
         "INSERT INTO produce_qc_result (tenant_id, project_id, verdict, findings, evidence, decks)
          VALUES ($1, $2, 'pass', '[]'::jsonb, '[]'::jsonb, '[]'::jsonb)",

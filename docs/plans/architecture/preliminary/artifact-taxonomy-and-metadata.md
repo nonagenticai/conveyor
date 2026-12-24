@@ -28,7 +28,7 @@ The standard is `artifact_type`, seeded per tenant from `crates/store/src/archit
 `0277_architecture_standard_diagram_types.sql`, `0263_artifact_type_chart_extent.sql`). The 2026-12-10
 live receipt `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` (`profile_get.standard`)
 reads 36 rows because it predates `class_diagram`/`sequence_diagram` (migration 0168); the
-committed standard is 64 rows (47 rows before migration 0275 added 17) in `seed_standard_tx`. Each row carries `key`, `name`, `artifact_kind`, `phase_code`,
+committed standard is 64 rows (47 rows before migration 0277 added 17) in `seed_standard_tx`. Each row carries `key`, `name`, `artifact_kind`, `phase_code`,
 `plateau`, `mandatory`, `position` and nullable `chart_extent` (`core` / `extension` for a
 diagram row only; migration 0263).
 
@@ -118,12 +118,12 @@ nullable `artifact_type.chart_extent` column from migration 0263 (owner decision
 of the 39 seeded diagrams are classified — 13 `core`, 6 `extension` — while catalogues/matrices
 are NULL and the twenty diagrams the committed chart does not classify (`principle_derivation`,
 `principle_realization`, `class_diagram`, `sequence_diagram`, `value_stream_stages`, plus the 15
-diagram types added by migration 0275: `component_diagram`, `package_diagram`, `organization`,
+diagram types added by migration 0277: `component_diagram`, `package_diagram`, `organization`,
 `business_process_cooperation`, `product`, `application_cooperation`, `application_structure`,
 `application_usage`, `service_realization`, `physical`, `requirements_realization`, `strategy`,
 `outcome_realization`, `resource`, `layered`) stay NULL, unmeasured rather than guessed. The phase-mandatory set remains the standard's `mandatory` filter.
 The three Phase B chart artefacts (`business_footprint`, `functional_decomposition`,
-`value_stream_stages`, P-BA-08) are created by DB migration 0271 (BA1.3, WP-14 #3111/#3164). The six Phase D Technology Architecture chart artefacts (`technology_portfolio`, `application_technology_matrix`, `system_technology_matrix`, `platform_decomposition`, `processing`, `environments_locations`; ADM-D-GAP-01/02 closed 2026-12-22) are created by DB migration 0274, non-mandatory at `d`/`hld` — the seeded standard carries only `psa` and `hld` plateaus (no `sd` row); the Board's tailored profile chooses any further plateau wording. Table C artefacts (BMC, three-horizon, SWOT/BSC, Enterprise Continuum) are
+`value_stream_stages`, P-BA-08) are created by DB migration 0273 (BA1.3, WP-14 #3111/#3164). The six Phase D Technology Architecture chart artefacts (`technology_portfolio`, `application_technology_matrix`, `system_technology_matrix`, `platform_decomposition`, `processing`, `environments_locations`; ADM-D-GAP-01/02 closed 2026-12-22) are created by DB migration 0276, non-mandatory at `d`/`hld` — the seeded standard carries only `psa` and `hld` plateaus (no `sd` row); the Board's tailored profile chooses any further plateau wording. Table C artefacts (BMC, three-horizon, SWOT/BSC, Enterprise Continuum) are
 #3116; the KPI / heat-map / Goal-Objective-Service view is #3121.
 
 **Namespace. Two different namespaces.** The 93 `seed/output-standard.json` categories

@@ -16,7 +16,7 @@
 #                 viewpoints verbatim, ruleset_id, verbatim license_notice, source sha256 and
 #                 fetch date; the archimate-modeller standard catalogue names all 25 standard
 #                 viewpoint ids and names with their registry allowed concepts, maps all 25 to
-#                 their seeded diagram key(s) (0 GAP; the 13 new keys seeded by migration 0275),
+#                 their seeded diagram key(s) (0 GAP; the 13 new keys seeded by migration 0277),
 #                 and carries authored spec-grounded edge rows for the 13 newly mapped rows.
 # @verify=ARCHVP.2 offline Python replay proves every edge cell in every `### Viewpoints` table
 #                 of the modelling skills is matrix-legal under crates/domain/src/profile/
@@ -596,7 +596,7 @@ if tag == "ARCHVP.1":
             "2026-12-23",
             "0 GAP",
             "ArchiMate 3.2 specification",
-            "migration 0275",
+            "migration 0277",
         ):
             if needle not in readme_text:
                 error(f"evidence README.md lacks {needle!r}")

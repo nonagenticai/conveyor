@@ -444,15 +444,15 @@ def catalogue_errors(texts):
 
     for code in SEVEN:
         if f"'{code}'" not in mig_0268:
-            add(f"migration 0268 does not seed the default domain {code}")
+            add(f"migration 0279 does not seed the default domain {code}")
         if f"'{SEVEN_LABELS[code]}'" not in mig_0268:
-            add(f"migration 0268 does not seed the label for {code}")
+            add(f"migration 0279 does not seed the label for {code}")
     if "ON CONFLICT (tenant_id, code) DO NOTHING" not in mig_0268:
-        add("migration 0268 does not seed the defaults with ON CONFLICT (tenant_id, code) DO NOTHING")
+        add("migration 0279 does not seed the defaults with ON CONFLICT (tenant_id, code) DO NOTHING")
     if re.search(r"\bC-\d{2}\b", mig_0268):
-        add("migration 0268 inserts a C-## capability row")
+        add("migration 0279 inserts a C-## capability row")
     if "DROP TABLE business_capability;" not in mig_0273:
-        add("migration 0273 does not drop the retired duplicate business_capability table")
+        add("migration 0275 does not drop the retired duplicate business_capability table")
 
     if not portfolio_rs:
         add("capability_portfolio.rs is missing")

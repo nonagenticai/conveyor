@@ -34,7 +34,7 @@
         "component_diagram",
         "sequence_diagram"
       ],
-      "reason": "The subject is software structure and ordered behaviour \u2014 a component surface (two UI clients, the action client/invoke path, the artefact read routes and the six w2v action families) and four sequences (a Leptos studio pane run, a Bevy walk destination run, the captions pane run and the annotations panel run) \u2014 so the component and sequence diagram families are the legitimate ones. The adopted standard now seeds component_diagram and sequence_diagram at C/HLD (crates/store/src/architecture.rs seed_standard_tx, migration 0275), and the component view and four sequence views are bound to those keys.",
+      "reason": "The subject is software structure and ordered behaviour \u2014 a component surface (two UI clients, the action client/invoke path, the artefact read routes and the six w2v action families) and four sequences (a Leptos studio pane run, a Bevy walk destination run, the captions pane run and the annotations panel run) \u2014 so the component and sequence diagram families are the legitimate ones. The adopted standard now seeds component_diagram and sequence_diagram at C/HLD (crates/store/src/architecture.rs seed_standard_tx, migration 0277), and the component view and four sequence views are bound to those keys.",
       "sources": [
         "crates/store/src/architecture.rs \u2014 seed_standard_tx carries component_diagram and sequence_diagram at C/HLD (non-mandatory)",
         "migrations/0277_architecture_standard_diagram_types.sql \u2014 the component_diagram and sequence_diagram artifact_type rows",
@@ -52,6 +52,6 @@
     }
   },
   "notes": [
-    "The UML model is bound to the seeded component_diagram and sequence_diagram standard rows (migration 0275); the bindings are offline source-of-record drafts, live apply and approval pending."
+    "The UML model is bound to the seeded component_diagram and sequence_diagram standard rows (migration 0277); the bindings are offline source-of-record drafts, live apply and approval pending."
   ]
 }

@@ -1101,7 +1101,7 @@ pub async fn seed_standard_tx(
             None,
         ),
         // conveyor#3111 (WP-14, BA1.3): the three missing Phase B Business-layer artefact types
-        // (migration 0272). Seeded non-mandatory so no live phase gate grows; a Board-adopted
+        // (migration 0273). Seeded non-mandatory so no live phase gate grows; a Board-adopted
         // profile may name them (P-BA-08, owner-decided 2026-12-19).
         (
             "business_footprint",
@@ -1130,7 +1130,7 @@ pub async fn seed_standard_tx(
             false,
             None,
         ),
-        // ADM-D-GAP-01 / ADM-D-GAP-02 closed (migration 0275, session 18 2026-12-22): the Phase D
+        // ADM-D-GAP-01 / ADM-D-GAP-02 closed (migration 0276, session 18 2026-12-22): the Phase D
         // Technology Architecture artefact types named by SPEC_V2 §8.1. Seeded non-mandatory at
         // D/HLD so no live phase gate grows (the standard's convention carries no `sd` plateau row;
         // plateau-plan.md's SD grouping is a tailoring choice for the Board's profile); positions
@@ -1189,7 +1189,7 @@ pub async fn seed_standard_tx(
             false,
             Some("core"),
         ),
-        // WP-2 / WP-3 seeds (migration 0276, 2026-12-23): the two remaining UML 2.5.1 diagram
+        // WP-2 / WP-3 seeds (migration 0277, 2026-12-23): the two remaining UML 2.5.1 diagram
         // families (component and package) at C/HLD, non-mandatory, chart extent unclassified;
         // positions 47-48 continue the seeded standard without moving a row.
         (
@@ -1211,7 +1211,7 @@ pub async fn seed_standard_tx(
             None,
         ),
         // The thirteen ArchiMate 3.2 standard viewpoints recorded as GAP by the viewpoint
-        // catalogue (registry ids; migration 0276). Seeded non-mandatory, chart extent NULL, with
+        // catalogue (registry ids; migration 0277). Seeded non-mandatory, chart extent NULL, with
         // the standard's layer-to-TOGAF-phase convention: Strategy/Motivation (a/psa),
         // Business (b/hld), Application (c/hld), Technology (d/hld) and the cross-layer
         // `layered` view (preliminary/psa). Positions 49-61.
@@ -1308,7 +1308,7 @@ pub async fn seed_standard_tx(
             false,
             None,
         ),
-        // ADM-P-GAP-04 / ADM-P-GAP-05 — OWNER DECISION 2026-12-23 (migration 0276): the
+        // ADM-P-GAP-04 / ADM-P-GAP-05 — OWNER DECISION 2026-12-23 (migration 0277): the
         // Preliminary terminology register and architecture capability project plan standard
         // keys. Seeded non-mandatory catalog rows at Preliminary/PSA; positions 62-63.
         (

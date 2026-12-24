@@ -2,7 +2,7 @@
 //! floor, the prior-release compatibility path and the store/provisioning mapping.
 //!
 //! The migration itself is proved through `TestDb::fresh_at(225)` — the prior release's schema —
-//! then `sqlx::raw_sql(include_str!(0278…))` executed as `conveyor_migrate` (the non-bypass
+//! then `sqlx::raw_sql(include_str!(0279…))` executed as `conveyor_migrate` (the non-bypass
 //! table owner), so the FORCE-RLS lift/restore and the per-tenant data move run exactly as in a
 //! deploy.
 //!

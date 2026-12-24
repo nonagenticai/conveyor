@@ -21,7 +21,7 @@ execution, no deploy, no commit or GitHub write from this session.
   `DROP TABLE business_capability;` (no `CASCADE`; the only inbound FK is its own self-parent FK
   in `0145`, and its indexes, policy, constraints, comment and grants fall with the table).
   Renumbered at pickup from the planned `0228`; at the 2026-12-23 merge over main's `0269_tool_timeout_bound_1500.sql` it moved from `0273` to `0274`.
-- **Ledger:** `crates/store/src/migrate.rs` carries `(274, "drop business capability")`.
+- **Ledger:** `crates/store/src/migrate.rs` carries `(275, "drop business capability")`.
   `python3 scripts/check-migration-ledger.py --check` exits 0 (the ledger matched 241 migrations at DU4's commit; 242 after 0246).
 - **Data catalogue regenerated** with the sanctioned `python3 scripts/check-data-architecture.py
   --write`: **308 tables / 3811 columns before → 307 tables / 3799 columns after** (13 bounded
@@ -47,7 +47,7 @@ execution, no deploy, no commit or GitHub write from this session.
   application-only rollback from a database carrying 0274 is refused (`schema_restore_required`
   by `RollbackBoundary::decide`).
 - `restore_path`: restore the record database to the matching schema generation immediately
-  before 0274 (`migration_generation` 273) from the last verified backup/dump through the gated
+  before 0275 (`migration_generation` 274) from the last verified backup/dump through the gated
   ops restore path, pin the prior image digest, and record the restore and `/health` as the
   rollback evidence.
 - `deploy_executed: false`, `status: prepared-live-pending`, `tested: false` — no live deploy or

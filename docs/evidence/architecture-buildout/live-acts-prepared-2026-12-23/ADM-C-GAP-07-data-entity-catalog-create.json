@@ -8,7 +8,7 @@
     "plateau": "hld",
     "artifact_kind": "catalog",
     "title": "Conveyor — Data Entity/Data Component Catalog (Phase C, HLD)",
-    "purpose": "Phase C data entity/data component catalogue: the 13 bounded contexts of the record database with their pinned table counts and core entities from the committed catalogue docs/design/architecture/data-entities.json and docs/design/architecture/data-architecture.md §4.4, §10 (369 tables in 13 bounded contexts at committed HEAD 29e7ae44c1); §1.1 names the data-entities.json catalogue as the data family's one owner; prepared package content, not a live architecture_artifact.",
+    "purpose": "Phase C data entity/data component catalogue: the 13 bounded contexts of the record database with their pinned table counts and core entities from the committed catalogue docs/design/architecture/data-entities.json and docs/design/architecture/data-architecture.md §4.4, §10 (370 tables in 13 bounded contexts at committed HEAD 0216c61628); §1.1 names the data-entities.json catalogue as the data family's one owner; prepared package content, not a live architecture_artifact.",
     "scope": "Phase C (Data Architecture), plateau HLD; seeded mandatory type data_entity_catalog (catalog/c/hld); 13 bounded-context entries with pinned table counts and core entities; prepared package content only, no live artefact row claimed",
     "stakeholders": [
       "Architecture Board",
@@ -32,8 +32,8 @@
             "membership",
             "tenant"
           ],
-          "measured_head": "29e7ae44c1",
-          "description": "spine bounded context: Tenancy, identity, the control plane, messaging and the approval ladder; 46 tables in the pinned data-entities.json catalogue measurement at HEAD 29e7ae44c1.",
+          "measured_head": "0216c61628",
+          "description": "spine bounded context: Tenancy, identity, the control plane, messaging and the approval ladder; 46 tables in the pinned data-entities.json catalogue measurement at HEAD 0216c61628.",
           "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
         },
         "position": 0
@@ -51,8 +51,8 @@
             "artifact_type",
             "model"
           ],
-          "measured_head": "29e7ae44c1",
-          "description": "architecture bounded context: ADM artefacts, models, governance, requirements and their revisions; 39 tables in the pinned data-entities.json catalogue measurement at HEAD 29e7ae44c1.",
+          "measured_head": "0216c61628",
+          "description": "architecture bounded context: ADM artefacts, models, governance, requirements and their revisions; 39 tables in the pinned data-entities.json catalogue measurement at HEAD 0216c61628.",
           "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
         },
         "position": 1
@@ -73,8 +73,8 @@
             "project_register_item",
             "wbs_node"
           ],
-          "measured_head": "29e7ae44c1",
-          "description": "delivery bounded context: Programme, tranche, project and unit delivery records; 57 tables in the pinned data-entities.json catalogue measurement at HEAD 29e7ae44c1.",
+          "measured_head": "0216c61628",
+          "description": "delivery bounded context: Programme, tranche, project and unit delivery records; 57 tables in the pinned data-entities.json catalogue measurement at HEAD 0216c61628.",
           "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
         },
         "position": 2
@@ -88,8 +88,8 @@
           "owns": "Jobs, departments, positions, authority and decision forums",
           "table_count": 21,
           "core_entities": [],
-          "measured_head": "29e7ae44c1",
-          "description": "organisation bounded context: Jobs, departments, positions, authority and decision forums; 21 tables in the pinned data-entities.json catalogue measurement at HEAD 29e7ae44c1.",
+          "measured_head": "0216c61628",
+          "description": "organisation bounded context: Jobs, departments, positions, authority and decision forums; 21 tables in the pinned data-entities.json catalogue measurement at HEAD 0216c61628.",
           "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
         },
         "position": 3
@@ -110,8 +110,8 @@
             "process_step",
             "run"
           ],
-          "measured_head": "29e7ae44c1",
-          "description": "work bounded context: Boards, cards, runs, processes and conversations; 86 tables in the pinned data-entities.json catalogue measurement at HEAD 29e7ae44c1.",
+          "measured_head": "0216c61628",
+          "description": "work bounded context: Boards, cards, runs, processes and conversations; 86 tables in the pinned data-entities.json catalogue measurement at HEAD 0216c61628.",
           "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
         },
         "position": 4
@@ -128,8 +128,8 @@
             "document",
             "procedure"
           ],
-          "measured_head": "29e7ae44c1",
-          "description": "knowledge bounded context: Documents, authoring, procedures (SOPs) and knowledge retrieval; 50 tables in the pinned data-entities.json catalogue measurement at HEAD 29e7ae44c1.",
+          "measured_head": "0216c61628",
+          "description": "knowledge bounded context: Documents, authoring, procedures (SOPs) and knowledge retrieval; 50 tables in the pinned data-entities.json catalogue measurement at HEAD 0216c61628.",
           "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
         },
         "position": 5
@@ -146,8 +146,8 @@
             "tool",
             "tool_call"
           ],
-          "measured_head": "29e7ae44c1",
-          "description": "inference bounded context: Model providers, prompts, tools, runners and agent capabilities; 28 tables in the pinned data-entities.json catalogue measurement at HEAD 29e7ae44c1.",
+          "measured_head": "0216c61628",
+          "description": "inference bounded context: Model providers, prompts, tools, runners and agent capabilities; 28 tables in the pinned data-entities.json catalogue measurement at HEAD 0216c61628.",
           "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
         },
         "position": 6
@@ -163,8 +163,8 @@
           "core_entities": [
             "benefit_profile"
           ],
-          "measured_head": "29e7ae44c1",
-          "description": "benefits bounded context: Benefit profiles, links, measurements and transitions; 6 tables in the pinned data-entities.json catalogue measurement at HEAD 29e7ae44c1.",
+          "measured_head": "0216c61628",
+          "description": "benefits bounded context: Benefit profiles, links, measurements and transitions; 6 tables in the pinned data-entities.json catalogue measurement at HEAD 0216c61628.",
           "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
         },
         "position": 7
@@ -181,8 +181,8 @@
             "kata",
             "kata_revert"
           ],
-          "measured_head": "29e7ae44c1",
-          "description": "kata bounded context: Continuous-improvement cycles and their measurements; 7 tables in the pinned data-entities.json catalogue measurement at HEAD 29e7ae44c1.",
+          "measured_head": "0216c61628",
+          "description": "kata bounded context: Continuous-improvement cycles and their measurements; 7 tables in the pinned data-entities.json catalogue measurement at HEAD 0216c61628.",
           "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
         },
         "position": 8
@@ -196,8 +196,8 @@
           "owns": "Andon, coaching, feedback and operational metrics",
           "table_count": 10,
           "core_entities": [],
-          "measured_head": "29e7ae44c1",
-          "description": "operations bounded context: Andon, coaching, feedback and operational metrics; 10 tables in the pinned data-entities.json catalogue measurement at HEAD 29e7ae44c1.",
+          "measured_head": "0216c61628",
+          "description": "operations bounded context: Andon, coaching, feedback and operational metrics; 10 tables in the pinned data-entities.json catalogue measurement at HEAD 0216c61628.",
           "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
         },
         "position": 9
@@ -211,8 +211,8 @@
           "owns": "Benchmark suites, cases and runs",
           "table_count": 4,
           "core_entities": [],
-          "measured_head": "29e7ae44c1",
-          "description": "benchmark bounded context: Benchmark suites, cases and runs; 4 tables in the pinned data-entities.json catalogue measurement at HEAD 29e7ae44c1.",
+          "measured_head": "0216c61628",
+          "description": "benchmark bounded context: Benchmark suites, cases and runs; 4 tables in the pinned data-entities.json catalogue measurement at HEAD 0216c61628.",
           "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
         },
         "position": 10
@@ -226,8 +226,8 @@
           "owns": "Evaluation cases, runs, grades and traces",
           "table_count": 12,
           "core_entities": [],
-          "measured_head": "29e7ae44c1",
-          "description": "eval bounded context: Evaluation cases, runs, grades and traces; 12 tables in the pinned data-entities.json catalogue measurement at HEAD 29e7ae44c1.",
+          "measured_head": "0216c61628",
+          "description": "eval bounded context: Evaluation cases, runs, grades and traces; 12 tables in the pinned data-entities.json catalogue measurement at HEAD 0216c61628.",
           "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
         },
         "position": 11
@@ -241,8 +241,8 @@
           "owns": "App licences and commercial pricing",
           "table_count": 3,
           "core_entities": [],
-          "measured_head": "29e7ae44c1",
-          "description": "licensing bounded context: App licences and commercial pricing; 3 tables in the pinned data-entities.json catalogue measurement at HEAD 29e7ae44c1.",
+          "measured_head": "0216c61628",
+          "description": "licensing bounded context: App licences and commercial pricing; 3 tables in the pinned data-entities.json catalogue measurement at HEAD 0216c61628.",
           "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
         },
         "position": 12

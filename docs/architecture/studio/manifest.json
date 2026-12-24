@@ -35,7 +35,7 @@
         "component_diagram",
         "sequence_diagram"
       ],
-      "reason": "The subject is software structure and ordered behaviour — a component surface and six sequences (decks direct bytes, the media job and its artefacts, the speech document path, the transcribe document path, the recording/Gherkin job path, and the redesign typed output) — so the component and sequence diagram families are the legitimate ones. The adopted standard now seeds component_diagram and sequence_diagram at C/HLD (crates/store/src/architecture.rs seed_standard_tx, migration 0275), and the component view and six sequence views are bound to those keys.",
+      "reason": "The subject is software structure and ordered behaviour — a component surface and six sequences (decks direct bytes, the media job and its artefacts, the speech document path, the transcribe document path, the recording/Gherkin job path, and the redesign typed output) — so the component and sequence diagram families are the legitimate ones. The adopted standard now seeds component_diagram and sequence_diagram at C/HLD (crates/store/src/architecture.rs seed_standard_tx, migration 0277), and the component view and six sequence views are bound to those keys.",
       "sources": [
         "crates/store/src/architecture.rs — seed_standard_tx carries component_diagram and sequence_diagram at C/HLD (non-mandatory)",
         "migrations/0277_architecture_standard_diagram_types.sql — the component_diagram and sequence_diagram artifact_type rows",

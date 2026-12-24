@@ -402,11 +402,11 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_gaps() {
 /// green before and after it.
 const RESERVED_GAPS: [i64; 10] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262];
 
-/// Numbers held by another in-flight lane on this branch alone: none. Main's `0267`–`0269`
-/// (self-development and #3501) were kept and the architecture-buildout lane's old `0267`/`0268`
-/// were renumbered to `0277`–`0278`, and its old `0269`–`0277` to `0270`–`0278`, at the
-/// 2026-12-23 merges; the lane's `0239`–`0266` and `0270`–`0278` are in the tree, so every
-/// number from 1 to 278 ships except the reserved gaps above.
+/// Numbers held by another in-flight lane on this branch alone: none. Main's `0267`–`0270`
+/// (self-development, #3501 and #3532) were kept and the architecture-buildout lane's old `0267`/`0268`
+/// were renumbered to `0278`–`0279`, and its old `0269`–`0277` to `0271`–`0280`, at the
+/// 2026-12-23 and 2026-12-24 merges; the lane's `0239`–`0266` and `0271`–`0280` are in the tree, so every
+/// number from 1 to 280 ships except the reserved gaps above.
 const IN_FLIGHT_GAPS: [i64; 0] = [];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit

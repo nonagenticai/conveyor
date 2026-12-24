@@ -41,9 +41,9 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
   `0276_phase_d_technology_artifact_types.sql`, session 24 added
   `0277_architecture_standard_diagram_types.sql`; main then added `0267`, `0268` and `0269`, and
   the architecture-buildout lane's old `0267`/`0268` were renumbered to `0278_skill_assessment_links.sql`
-  and `0279_capability_domain_vocabulary.sql`, and its old `0269`–`0277` to `0270`–`0278`, at the
-  2026-12-23 merges. At HEAD the highest migration id is `0279_capability_domain_vocabulary.sql`
-  (273 migrations), so the next free migration id is **0279**.
+  and `0279_capability_domain_vocabulary.sql`, its old `0269`–`0277` to `0271`–`0280`, at the
+  2026-12-23 and 2026-12-24 merges (main added `0270_tool_row_timeout_backfill.sql` at the second). At HEAD the highest migration id is `0280_produce_qc_result.sql`
+  (275 migrations), so the next free migration id is **0281**.
 - **Not executed here:** the #3117 remainder did not drop the table (the drop is not dropped here;
   it lives in DU4 #3165's `migrations/0275_drop_business_capability.sql`, prepared locally and
   **live-pending** — no live migration, deploy or restore ran on this lane);

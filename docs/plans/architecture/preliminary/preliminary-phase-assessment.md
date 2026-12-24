@@ -132,7 +132,7 @@ The preliminary-phase deliverables are written through the four claimed follow-u
 The 2026-12-19 assessment above is kept as written. One count has moved since then: the seeded
 `artifact_type` standard (`seed_standard_tx`) now carries **64 rows**, grown 36 → 38 (migration
 `0168`: `class_diagram`, `sequence_diagram`) → 41 (migration `0243`: three Phase B business
-diagram types) → 47 (migration `0246`: six Phase D technology types) → 64 (migration `0275`:
+diagram types) → 47 (migration `0246`: six Phase D technology types) → 64 (migration `0277`:
 two UML diagram types, thirteen ArchiMate 3.2 standard viewpoints and two Preliminary catalogs).
 The taxonomy and metadata standard in
 `artifact-taxonomy-and-metadata.md` is adopted (#3114), the seeded diagram keys are 39 (32

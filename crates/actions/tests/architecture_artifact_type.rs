@@ -45,7 +45,7 @@ const UNMEASURED_DIAGRAM_KEYS: [&str; 20] = [
     "class_diagram",
     "sequence_diagram",
     "value_stream_stages",
-    // migration 0276 (2026-12-23): two UML diagram families and the thirteen ArchiMate 3.2
+    // migration 0277 (2026-12-23): two UML diagram families and the thirteen ArchiMate 3.2
     // standard viewpoints, none classified by the committed TOGAF chart.
     "component_diagram",
     "package_diagram",

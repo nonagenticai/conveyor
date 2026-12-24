@@ -367,7 +367,7 @@ if errors:
     raise SystemExit(1)
 print(
     "ok: DBT.2 seed script archived (absent at HEAD; no script runs on retired artifacts); "
-    "business_capability dropped only by DU4 #3165 canonical migration 0274 (prepared live-pending); "
+    "business_capability dropped only by DU4 #3165 canonical migration 0275 (prepared live-pending); "
     "capability.code tenant-unique"
 )
 PY

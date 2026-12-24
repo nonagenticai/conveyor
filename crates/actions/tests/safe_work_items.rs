@@ -650,7 +650,7 @@ async fn capability_table_comment_disambiguates() {
             .expect("the retired business_capability table lookup");
     assert!(
         retired.is_none(),
-        "the retired business_capability table must be dropped by 0273 (#3165): {retired:?}"
+        "the retired business_capability table must be dropped by 0275 (#3165): {retired:?}"
     );
 
     // The merged capability rows round-trip and decompose.

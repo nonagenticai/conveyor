@@ -125,7 +125,7 @@ Feature: QC findings are reachable from the campaign record
   ids). The response names its linkage basis explicitly, marks the source `unmeasured` with a
   reason when the campaign has no project anchor or a source has no rows. Direct `produce.qc`
   invocations outside a procedure run persist their verdict, findings, evidence and deck
-  evidence in the append-only `produce_qc_result` table (migration 0279) and are returned in
+  evidence in the append-only `produce_qc_result` table (migration 0280) and are returned in
   `direct_results` / `direct_result_count` / `direct_truncated` with the per-row source
   `produce_qc_result`; `status` is `measured` when a run step or a direct result exists.
   Foreign campaigns are refused 404 and every query binds `tenant_id`. No invented
