@@ -320,3 +320,33 @@ draft v1), matching the readiness-batch convention for newly published toolkits.
 The live `toolkits.publish` runs after this merge deploys (the embedded manifest carries
 `published`; the live tenant row is draft v1 at `2026-12-23`), followed by the post-merge probe;
 the deployed publish is the row's proof.
+
+## 2026-12-23 reconciliation of the published closure review (issue #3479)
+
+The published 2026-12-14 closure review `01a27589-416b-77e3-9804-95e8ea3dd433` is reconciled
+against the receipts above and the current seed/catalogue in
+`docs/evidence/rework/T14/2026-12-23-reconcile/evidence.md`:
+
+- `scientific_processor` probe and one live call, publish, scale up and back — **DISCHARGED**:
+  `2026-11-26/01-probe.json` (scientific live, HTTP 200, v1),
+  `2026-11-26/14-call-scientific.json` (pooled effect 0.3, run
+  `01a21a05-2417-7472-9e2a-aaf4c3a88770`), the deployed-engine record
+  `2026-12-11/scientific_processor.json`, the structured scale receipts `23-scale-zero.log`,
+  `24-scale-up.log`, `29-scale-restore.log`, `34-scale-restore-2.log` and the restored probe
+  `36-probe-restored-final.json`. `scripts/check-t14-toolkit-gate.py` now also content-checks
+  the 2026-12-11 deployed receipt.
+- the four draft toolkits (`worker_management`, `billing`, `artifacts`, `retrieval`) — **DISCHARGED**
+  (superseded): `retrieval` is published (`seed/toolkits/retrieval.json`, probe and call
+  2026-11-26); `artifacts`, `billing` and `worker_management` v1 are the #450 residue rows
+  retired live by decision `01a249c2-3204-708c-b3b2-ba0d36bdbec4` (issue #1610 AGEST.3,
+  `toolkits.list` reads each `v1 retired`); `billing_and_licence_reads` is the `internal_action`
+  disposition; `erp` was published by #3461 (`seed/toolkits/erp.json` `status: published`, 38
+  tools, dated 2026-12-23 serve-route receipt `2026-12-23/14-call-erp.json`), so the current
+  draft set is `jeveration` and `youtube`, each `draft_by_design` in
+  `docs/evidence/t14/estate-toolkit-drafts.json` (recorded 2026-12-23).
+- the 2026-11-26 six-toolkit catalogue vs the live re-measure — **DISCHARGED**: the current
+  `docs/evidence/t14/toolkit-catalogue.json` (recorded 2026-12-21, `erp` entry updated
+  2026-12-23) records one status or disposition for all 27 subjects (15 published, 2 draft, 10
+  disposition) and matches `seed/toolkits/`; `estate-toolkit-remeasure.json` keeps the
+  2026-12-10 historical measurement; `2026-12-21/02b-zero-use-after.json` re-measures the live
+  published set (408 rows, 15 toolkits, 295 zero-use).

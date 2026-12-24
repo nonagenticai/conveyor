@@ -110,3 +110,26 @@ cluster service-account token; the serve container does not).
    bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP2.1
    bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP2.2
    ```
+
+## Reconciliation — 2026-12-23 (issue #3479)
+
+The published 2026-12-14 closure review `01a27598-ca20-7331-a9f5-4a1695756b7d` is reconciled
+against the executed receipt above in
+`docs/evidence/rework/T6/2026-12-23-reconcile/evidence.md`:
+
+- the applier gap (live rollback only through the deployment repository and GitOps) is
+  **DISCHARGED** — the receipt executed on 2026-12-21 drives `development_projects.deploy`,
+  `.live_verify` and `.rollback` (`deploy_project_id` `01a29775-d004-7f44-8a34-453cb6ffa2e9`,
+  `rollback_project_id` `01a29778-10ab-7098-8241-dc05a31188f2`, `migration_generation` 233,
+  deploy `sha256:c86e7e5d…`, rollback `sha256:1feb2679…` → `sha256:f63574ef…` with health 200
+  and `pod_template_restored` ok);
+- the destructive/non-additive migration rollback boundary is **RESIDUAL** — the refusal test
+  exists (`an_application_rollback_across_a_non_additive_migration_is_refused`) but no live
+  exercise is recorded; the receipt covers one migration boundary;
+- the tranche-11 authorisation is **DISCHARGED** — authorised 2026-11-30 and recorded in the
+  published tranche review `01a27599-10a0-76c0-8ad3-d3420e38ab0e`.
+
+The 2026-12-21 receipt's `failed_live_verify` records `acceptance_exit` 1 truthfully (the `bad`
+image variant answered HTTP 200 and its `/bad` trigger file was absent; no 503 is invented).
+`scripts/check-t6-dev-gate.py` now also requires the rollback read-back to name the
+`rollback_exercise` step and an `ops_rollback` target with a passing check.

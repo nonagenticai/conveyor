@@ -15,6 +15,10 @@
 #   OPSP4.1  programme deliveries are development_projects rows or covered by a recorded exemption
 #   OPSP4.2  an exemption names class/list, reason and deciding approver; uncovered is reported
 #
+# Reconciled with the #3136 evidence on 2026-12-23 (issue #3479): the T14 deployed-engine
+# scientific receipt, the T6 rollback read-back (rollback_exercise + ops.k8s_rollback check) and
+# the T7 approval kind, destructive-write action and postmortem link are asserted here.
+#
 # Usage: bash scripts/ci/tests/t6_t7_t14_live_proofs.sh [OPSP1.1|...|OPSP4.2]
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -119,6 +123,22 @@ if sid == "OPSP1.1":
     require(
         t14.scale_receipt_self_test() == [],
         f"T14 scale receipt fixture failed: {t14.scale_receipt_self_test()}",
+    )
+    deployed = json.loads(text("docs/evidence/t14/live/2026-12-11/scientific_processor.json"))
+    deployed_probes = (deployed.get("probe") or {}).get("toolkits") or []
+    require(
+        any(
+            isinstance(row, dict)
+            and row.get("key") == "scientific"
+            and row.get("probe") == "live"
+            for row in deployed_probes
+        ),
+        "the 2026-12-11 deployed scientific receipt records no live scientific probe",
+    )
+    require(
+        isinstance(deployed.get("call"), dict)
+        and deployed["call"].get("pooled_effect") is not None,
+        "the 2026-12-11 deployed scientific receipt records no live call answer",
     )
 
 elif sid == "OPSP1.2":
@@ -265,6 +285,23 @@ elif sid == "OPSP2.2":
         isinstance(rollback_record.get("read_back"), dict) and rollback_record["read_back"],
         "the committed receipt lacks the rollback read-back",
     )
+    read_back = rollback_record["read_back"]
+    require(
+        read_back.get("step") == "rollback_exercise",
+        f"the committed receipt read-back step is {read_back.get('step')!r}, not rollback_exercise",
+    )
+    ops_rollback = read_back.get("ops_rollback")
+    require(
+        isinstance(ops_rollback, dict)
+        and isinstance(ops_rollback.get("target"), str)
+        and bool(ops_rollback.get("target"))
+        and isinstance(ops_rollback.get("checks"), list)
+        and any(
+            isinstance(check, dict) and check.get("ok") is True
+            for check in ops_rollback["checks"]
+        ),
+        "the committed receipt read-back lacks a passing ops.k8s_rollback target check",
+    )
 
 elif sid == "OPSP3.1":
     gate = module("gate_t7", "scripts/check-t7-ops-gate.py")
@@ -297,6 +334,21 @@ elif sid == "OPSP3.1":
     require(
         requester and approver and requester != approver,
         "the T7 receipt lacks a deciding approver distinct from the requester",
+    )
+    require(
+        approval.get("decided_by_kind") in ("human", "rule"),
+        f"the T7 receipt approval kind is {approval.get('decided_by_kind')!r}, not human/rule",
+    )
+    mitigation = receipt.get("mitigation") or {}
+    require(
+        mitigation.get("action")
+        in ("ops.k8s_restart", "ops.k8s_scale", "ops.k8s_rollback", "ops.k8s_flag_flip"),
+        f"the T7 receipt mitigation action is {mitigation.get('action')!r}, not a destructive write verb",
+    )
+    require(
+        (receipt.get("postmortem") or {}).get("asset_id")
+        == (receipt.get("incident") or {}).get("postmortem_asset_id"),
+        "the T7 receipt incident postmortem_asset_id does not match the linked postmortem",
     )
     require(
         (receipt.get("postmortem") or {}).get("linked") is True,

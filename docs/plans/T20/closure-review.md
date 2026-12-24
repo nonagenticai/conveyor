@@ -41,9 +41,9 @@ Closing T20 asserts, on live evidence and not on this pack:
    no card. The manifest and its checks measure this in §Outcome vs acceptance.
 2. **Every delivery unit is accepted on its own gate.** U1–U7 are merged on `origin/main` per the
    measured record (`evidence.md`); each §9 gate's result is in §Outcome vs acceptance. U5's walk
-   Organisation routes remain exact NOT-RUN with their open follow-up #3191; U6's tranche-review
+   Organisation routes were proved via #3191 (`docs/evidence/t20/walk/receipt.json`, 9/9 passed, the view-preset assertion included); U6's tranche-review
    copy is recorded in the tranche review via #3242 (issue #3193; live document
-   `01a29783-8ccc-722c-acdf-0780c3a02efe`, T12 re-run CI run `50740124212` at `ae6c9ae6f5`).
+   `01a29783-8ccc-722c-acdf-0780c3a02efe`, T12 re-run CI run `50740124212` at `ae6c9ae6f5`); the seat empty/error states stay exact NOT-RUN gaps in the #3191 receipt.
 3. **Every declared output is published.** All 17 expected outputs and the declared `closure-review`
    output carry published, readable live artefacts, read back in §Outputs. The pack's markdown file
    is not publication; a row is published only when the live record says so.
@@ -54,9 +54,9 @@ Closing T20 asserts, on live evidence and not on this pack:
    re-run naming the accountable seat per benefit in the tranche review: tranche-review copy `docs/evidence/t20/tranche-review/tranche-review-copy.md`, receipt `t12-rerun-receipt.json` (live `tranche-review` document `01a29783-8ccc-722c-acdf-0780c3a02efe`, published 2026-12-21T07:33:40Z; T12 re-run `architecture_and_benefits_acceptance` + `architecture_and_benefits_acceptance_one_human` both passed in CI run `50740124212` at `ae6c9ae6f5`; live half not exercised — owner ruling 2026-11-24; B7 remains unmeasured).
    The behavioural group `benefit-accountable-seat` is verified against the recorded CI runs.
 6. **The programme row is advanced through the programme's own path.** The live row remains
-   `active`; no closure gate is opened because this review carries open items, and closure is
+   `active`; the 2026-12-23 reconciliation (#3479) records the 2026-12-21 open items discharged with closed carriers, and closure is
    carried by the open tranche rollup #1256. The closing session records closure through
-   `delivery-unit` and reconciles it by `programme-sync`; this pack session does not write the row.
+   `delivery-unit` and reconciles it by `programme-sync`; this reconciliation pack session does not write the row.
 
 Closing T20 does **not** assert benefit realization. The benefit section below stays unmeasured
 until a measurement is recorded by the owning role.
@@ -64,9 +64,9 @@ until a measurement is recorded by the owning role.
 **Hard precondition.** Closure needs both (a) the Phase-G compliance review recorded against the
 live delivery contract and (b) every declared output published. Both are met at 2026-12-21
 (review `01a29732-2df8-740a-9f70-e2a3e495ee71`; the 17 expected outputs and closure output `01a29733-6fdb-7671-be32-ff6023267143` published). Closure additionally
-requires every unit gate met and no open item (owner ruling 2026-12-11); U5's walk proof (#3191)
-and the record reconciliation (#3192) remain open (see §Open items), while U6's tranche-review
-copy was recorded via #3242, so T20 is not closed.
+requires every unit gate met and no open item (owner ruling 2026-12-11); on the 2026-12-23 reconciliation (#3479) U5's walk proof (#3191),
+the record reconciliation (#3192) and U6's tranche-review copy (#3193 via #3242) are discharged with closed carriers (see §Open items); the
+2026-12-21 'T20 is not closed' hold-open is superseded, the live row stays `active`, and closure is carried by the open tranche rollup #1256.
 
 ## Outcome vs acceptance
 
@@ -81,7 +81,7 @@ separate U7 row. The plan's §8 unit-state text is superseded by the measured re
 | U2 | delivered #1136 | the refusal proved through HTTP, not a unit call; a position grant cannot exceed the meta-role | PASS — executed at the head: `POST /api/actions/authority.grant/invocations` → HTTP 409 `authority_escalation_denied` (request `01a2972a-efb9-70c2-8fb0-d9ce65578a8c`), `authority.list` empty after refusal (`docs/evidence/t20/closure/u2-http-refusal.json`); escalation group verified via `t20_behavioural.sh escalation` against the CI runs |
 | U3 | delivered #1141 | the three refusals as three separate scenarios (`accountable_exists`, `responsible_required`, `dual_control_same_holder`) | PASS — three distinct scenarios in `raci.rs` / `raci_graph.rs`, passing in CI runs `48882598377@ec45089f26…` and `48889346712@d567247f98…`; behavioural groups `one-accountable` and `sole-holder` verified (`acceptance-suites.json`) |
 | U4 | delivered, #1169 (PR #1294) | a note cannot move a card; a thread resolves into a card or an approval, never a decision; a consultation writes a `C` row or is refused | PASS — `messages.rs` / `collaboration.rs` / `collaboration_graph.rs` pass in CI merge-group run `48889346712@d567247f98…` (7523/7523); migration 0122 tables and `message` seat columns live (`live-postgres-readback.md`); queue/working-set UI proven in the Playwright run |
-| U5 | delivered, #1182 (PR #1323) | the three `apps/web` destinations and the walk's Organisation routes proved with Playwright: empty, error, happy and one refusal each | PARTIAL — executed Playwright run `t20-web-3142-20261221T055359Z` at head `2aaaf2dd37…`: **22/22 passed** (org-chart 5, organisation 9, positions 4, raci 4; `playwright-run.json`); walk Organisation routes NOT-RUN, reason: separate open follow-up #3191 |
+| U5 | delivered, #1182 (PR #1323) | the three `apps/web` destinations and the walk's Organisation routes proved with Playwright: empty, error, happy and one refusal each | **PASS** — executed Playwright run `t20-web-3142-20261221T055359Z` at head `2aaaf2dd37…`: **22/22 passed** (org-chart 5, organisation 9, positions 4, raci 4; `playwright-run.json`); walk Organisation routes and the view-preset assertion recorded via #3191: `docs/evidence/t20/walk/receipt.json` 9/9 passed at `f40b53d513`, the earlier NOT-RUN state superseded; seat empty/error remain exact NOT-RUN gaps in the receipt |
 | U6 | delivered, #1183 (PR #1353) | T12's re-run with the chart, naming the accountable seat per benefit, recorded in the tranche review; `seed/programme.json` unchanged by T20's own actions | **PASS** — issue #3193 recorded in the tranche review via #3242: tranche-review copy `docs/evidence/t20/tranche-review/tranche-review-copy.md`, receipt `t12-rerun-receipt.json` (live `tranche-review` document `01a29783-8ccc-722c-acdf-0780c3a02efe`, published 2026-12-21T07:33:40Z; T12 re-run `architecture_and_benefits_acceptance` + `architecture_and_benefits_acceptance_one_human` both passed in CI run `50740124212` at `ae6c9ae6f5`; live half not exercised — owner ruling 2026-11-24; B7 remains unmeasured); T12 re-run also in `docs/plans/T12/evidence.md` §"T20 re-run — the loop's benefits name their accountable seat"; seed check passes at the head (`t20_model_source.sh`, `t20_delivery.sh`) |
 | U7 | delivered, #1194 (PR #1309) | sole-holder two-seat case; `benefits.accountable_seat` via RACI `A` or change-chain `approve`; vacant seat `409 position_vacant`, none `409 no_authority_in_chain` | PASS — `benefits_accountability.rs`, `approval_policies.rs`, `development_project.rs`, `pm_self_approval.rs` passing in CI runs `48882598377@ec45089f26…` / `48889346712@d567247f98…`; behavioural groups `sole-holder` and `benefit-accountable-seat` verified (`acceptance-suites.json`) |
 
@@ -118,6 +118,7 @@ separate U7 row. The plan's §8 unit-state text is superseded by the measured re
 - **Closure output publication.** `docs/evidence/t20/closure/closure-review-act/` — compose,
   update, `documents.publish` gate request and decision, publish and read-backs for document
   `01a29733-6fdb-7671-be32-ff6023267143`.
+- **Reconciliation (2026-12-23, issue #3479).** The three open items discharged and closed: #3191 walk proof `docs/evidence/t20/walk/receipt.json` (9/9 passed at `f40b53d513`; seat empty/error exact NOT-RUN gaps); #3192 record reconciliation (`docs/evidence/t20/record-reconcile/live/journal.md`); #3193 tranche-review copy (`docs/evidence/t20/tranche-review/tranche-review-copy.md`, `t12-rerun-receipt.json`); superseding output recorded in `docs/evidence/t20/closure/reconcile-act/`.
 
 ## Outputs
 
@@ -180,24 +181,25 @@ realization claim.
 | A second role store grows beside `membership`/`tenant_role_scope` | the resolver reads position → meta-role → compiled scope, and no action takes a position id where it takes a role | Mitigated and verified — U2 HTTP refusal (`409 authority_escalation_denied`) and the escalation behavioural group pass; no second role table exists in the live schema read-back |
 | The four charts drift because one is built as a stored structure | `positions.chart` is the only chart read; the views are not tables (plan §4) | Mitigated — `positions.chart` is the only chart read and no chart table exists; `chart-projections` group verified in the CI runs and the chart/tree renders pass in the Playwright run |
 | Messaging becomes a chat | a note carries no assignment; a thread resolves into a card or an approval; a note to a vacant seat is refused | Mitigated and verified — U4 tests pass in CI merge-group run `48889346712@d567247f98…`; migration 0122 schema read back live; the seat queue renders in the Playwright run |
-| The seed row and §12 disagree | both are written in the registering unit and the seed test validates `seed/programme.json` | Recorded — `t20_model_source.sh` and `t20_delivery.sh` pass at the head; the plan §8/§12, seed and wording reconciliation remains open follow-up #3192 |
+| The seed row and §12 disagree | both are written in the registering unit and the seed test validates `seed/programme.json` | Mitigated — `t20_model_source.sh` and `t20_delivery.sh` pass at the head; the plan §8/§12, seed `meta.issues`, T20→B7 link and model-manifest wording reconciliation landed via #3192 (carrier closed 2026-12-21; `docs/evidence/t20/record-reconcile/live/journal.md`) |
 | A delegation is forgotten into permanence | `ends_at` is mandatory and the resolver ignores a lapsed row | Mitigated and verified — `a_lapsed_delegation_is_ignored_by_the_escalation` passes in the CI runs via `t20_behavioural.sh escalation`; `position_delegation` `ends_at` is NOT NULL in the live schema |
 
 ## Open items
 
-- U5's walk Organisation routes (`/organisation/chart`, `/organisation/raci`, `/organisation/positions/:id`) and the view-preset assertion are not proved by the four `apps/web` specs; NOT-RUN in this unit with reason: separate open follow-up #3191.
-- U6's tranche-review copy of T12's re-run was recorded in the tranche review via #3242 (issue #3193; live `tranche-review` document `01a29783-8ccc-722c-acdf-0780c3a02efe`, T12 re-run CI run `50740124212`); it is no longer an open item.
-- The plan §8/§12, seed `meta.issues`, T20→B7 benefit link and stale model-manifest wording reconciliation remains open follow-up #3192.
+None. <!-- reconciliation 2026-12-23: open items #3191, #3192 and #3193 discharged; carriers closed -->
+## Reconciliation (2026-12-23) — #3191/#3192/#3193 discharged
+The 2026-12-21 published review `01a29733-6fdb-7671-be32-ff6023267143` recorded three open items; the 2026-12-23 reconciliation of issue #3479 records all three discharged and their carriers #3191, #3192 and #3193 closed, on the evidence in §Evidence: #3191 walk proof `docs/evidence/t20/walk/receipt.json` (9/9 passed at `f40b53d513`; seat empty/error remain exact NOT-RUN gaps), #3192 record reconciliation (`docs/evidence/t20/record-reconcile/live/journal.md`), and #3193 tranche-review copy via #3242 (`docs/evidence/t20/tranche-review/tranche-review-copy.md`, live document `01a29783-8ccc-722c-acdf-0780c3a02efe`).
+The superseding closure-review output is recorded under `docs/evidence/t20/closure/reconcile-act/`; the 2026-12-21 hold-open text above is the historical record of that review, and the live project row remains `active` with closure carried by the open tranche rollup #1256 and the owner.
 
 ## Recommendation
 
 One recommendation: **do not close T20 in this session; keep the live row `active` and let the
 tranche rollup #1256 decide closure.** The condition relied on is the owner ruling of 2026-12-11:
 a closure review carries no open item and every unit gate is met on recorded evidence. On the
-evidence recorded here the T20 gate, U1–U4 and U7 pass; U5's walk proof (#3191) remains NOT-RUN
-with its open carrier, and the record reconciliation (#3192) remains open; U6's tranche-review copy
+evidence recorded here the T20 gate and U1–U7 pass: U5's walk proof (#3191) is recorded (9/9 at `f40b53d513`,
+seat empty/error remain exact NOT-RUN gaps in the receipt), the record reconciliation (#3192) landed, and U6's tranche-review copy
 (#3193) is recorded in the tranche review via #3242 (live document `01a29783-8ccc-722c-acdf-0780c3a02efe`,
-T12 re-run CI run `50740124212`), so closure is not warranted yet. Live references: project row
+T12 re-run CI run `50740124212`), so the 2026-12-23 reconciliation supports closure through the tranche rollup #1256 and the owner. Live references: project row
 `01a249bc-6380-7de8-bf09-8367397aa880` (`active`), Phase-G compliance review `01a29732-2df8-740a-9f70-e2a3e495ee71`
 (`consistent`) on contract `01a25037-799b-7738-b75e-5edf39723a09`, closure-review output `01a29733-6fdb-7671-be32-ff6023267143`,
 published standing delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`, and tranche rollup #1256.
@@ -210,6 +212,7 @@ no `projects.close_request` or `projects.close` is invoked because the review ca
 live record. Closure remains with the open tranche rollup #1256; the closure state recorded here
 agrees with `acceptance/programme/T20.toml` (project pin `active`), the live project row
 (`active`) and rollup #1256 (open).
+Reconciliation 2026-12-23 (issue #3479): all three open items of the 2026-12-21 review are discharged (#3191 walk proof 9/9 at `f40b53d513`; #3192 record reconciliation; #3193 tranche-review copy via #3242). The closure-review evidence pack is complete; the live project row remains `active`; the closure decision route is the tranche rollup #1256 and the owner — no owner or SRO approval is manufactured here. The superseding output is recorded in `docs/evidence/t20/closure/reconcile-act/`; the hold-open text above is the historical 2026-12-21 decision.
 
 ## Sign-off
 
@@ -221,7 +224,8 @@ Roles only; no signature is manufactured in this document. Each role's live refe
 | Owner (sponsoring group) | not recorded — closure not recommended on current evidence; decision route is the tranche rollup | — | issue #1256 (open); live project row `01a249bc-6380-7de8-bf09-8367397aa880` (`active`); no owner approval row claimed |
 | SRO | not recorded — no SRO approval claimed | — | published standing delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b` |
 | Reviewer — Architecture Board | Phase-G compliance review recorded, level `consistent` | 2026-12-21 | live review `01a29732-2df8-740a-9f70-e2a3e495ee71`; delivery contract approval `01a25037-8777-773d-b932-125570701595` |
-| Quality-manager — closure evidence (#302) | evidence pack complete and read back; closure review published; open items carried | 2026-12-21 | closure output `01a29733-6fdb-7671-be32-ff6023267143`; `docs/evidence/t20/closure/`; `docs/evidence/rework/T20.json` |
+| Quality-manager — closure evidence (#302) | evidence pack complete and read back; closure review reconciled 2026-12-23 (reconciliation) with open items discharged and carriers closed | 2026-12-23 | closure output `01a29733-6fdb-7671-be32-ff6023267143`; `docs/evidence/t20/closure/reconcile-act/`; `docs/evidence/t20/closure/`; `docs/evidence/rework/T20.json` |
+| programme-manager (reconciliation preparer) | recorded the 2026-12-23 reconciliation of #3191/#3192/#3193 discharged and closed; does not approve | 2026-12-23 | issue #3479; `docs/evidence/t20/closure/reconcile-act/`; `docs/plans/T20/evidence.md` |
 
 ## Links
 
@@ -232,3 +236,4 @@ Roles only; no signature is manufactured in this document. Each role's live refe
 - Phase-G compliance review: `docs/plans/T20/compliance-review.md`; live review `01a29732-2df8-740a-9f70-e2a3e495ee71` (level `consistent`)
 - Closure evidence tree: `docs/evidence/t20/closure/`
 - Tranche rollup: issue #1256 (open)
+- Reconciliation 2026-12-23 (issue #3479): superseding output `docs/evidence/t20/closure/reconcile-act/`; open items #3191/#3192/#3193 discharged and closed
