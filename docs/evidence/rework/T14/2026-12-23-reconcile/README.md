@@ -51,3 +51,15 @@ delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`:
 
 The superseding closure-review page is now the latest published closure review for T14 in the
 refreshed snapshot.
+
+## Post-publication note (2026-12-24, issue #3479)
+
+The published superseding review (`01a2a33e-6e40-7522-9d21-00a70d3f9b07`, composed and published
+2026-12-23T14:12Z) states the toolkit set as it stood at composition: 14 published toolkits,
+three drafts (`youtube`, `jeveration`, `erp`), and the 278-row / 165 zero-use report. `erp` was
+published by #3461 (merged 2026-12-24T02:21Z, `fbab627ead`), so the current record is 15 published
+/ 2 draft (`jeveration`, `youtube`) and the 2026-12-21 zero-use report is 408 rows / 295 zero-use
+(`docs/evidence/t14/toolkit-catalogue.json`, `docs/evidence/t14/live/2026-12-21/02b-zero-use-after.json`,
+and `evidence.md` above). The published document is immutable; a superseding T14 closure review
+restating the 15/2 toolkit set and the 408/295 zero-use measurement is the follow-up, and it is
+not claimed as executed here.

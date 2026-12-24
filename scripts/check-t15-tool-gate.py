@@ -7,7 +7,8 @@
     spec is published and called by a job; publication approval defaults to a human and
     is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant
     cannot exceed its effect ceiling' — delivered by PR #666 (merge `a2ef9194eb2c`),
-    with the published closure review `01a27599-5d15-761d-bb82-c6b3c3a43e26` reconciled
+    with the published closure review `01a2a33f-123f-7147-a70c-e6eea8b1eba4` (superseding
+    `01a27599-5d15-761d-bb82-c6b3c3a43e26`) reconciled
     2026-12-23 under `docs/evidence/rework/T15/2026-12-23-reconcile/` (Open items: None.).
 
 This script binds every capability clause of that gate (the four SPEC_V2 §12 claims), the
