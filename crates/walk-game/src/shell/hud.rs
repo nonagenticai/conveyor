@@ -7,8 +7,10 @@ use bevy::ui_widgets::Activate;
 
 use crate::look::{CondensedFont, DisplayFont};
 use crate::model::building::Building;
+use crate::model::journal;
 use crate::model::seating::SeatFamily;
 use crate::model::simulation::{Press, Presses, WallClock};
+use crate::platform::runtime;
 use crate::ui::render::focus::UiKey;
 use crate::ui::render::style::{self, TextRole};
 use crate::ui::render::widgets::HudMarker;
@@ -34,6 +36,12 @@ pub(crate) struct InboxButton {
 #[derive(Component)]
 pub(crate) struct ClockLine;
 
+#[derive(Component)]
+pub(crate) struct ConnectionLine;
+
+#[derive(Component)]
+pub(crate) struct RoleLine;
+
 pub(crate) const CLOCK_KEY: &str = "hud.clock";
 
 #[allow(clippy::too_many_arguments)]
@@ -46,10 +54,10 @@ pub(crate) fn sync(
     windows: Query<&Window>,
     scale: Res<UiScale>,
     existing: Query<Entity, With<HudLayout>>,
-    mut last: Local<Option<(u32, bool)>>,
+    mut last: Local<Option<(u32, bool, usize)>>,
 ) {
     let narrow = style::compact_viewport(&windows, &scale);
-    let layout = (active.level, narrow);
+    let layout = (active.level, narrow, runtime::manifest_len());
     if *last == Some(layout) && !theme.is_changed() && !existing.is_empty() {
         return;
     }
@@ -61,7 +69,7 @@ pub(crate) fn sync(
         &mut commands,
         &theme.tokens,
         &building.0,
-        layout,
+        (active.level, narrow),
         clock.seconds(),
     );
 }
@@ -156,13 +164,89 @@ fn spawn(
         tokens.accent_secondary,
     )
     .insert(UiKey::new("hud.floor"));
+    let status = commands
+        .spawn((
+            Pickable::IGNORE,
+            Node {
+                flex_direction: FlexDirection::Row,
+                flex_wrap: FlexWrap::Wrap,
+                align_items: AlignItems::Center,
+                column_gap: Val::Px(8.0),
+                row_gap: Val::Px(2.0),
+                ..default()
+            },
+        ))
+        .id();
+    commands.entity(plate).add_child(status);
+    label(
+        commands,
+        status,
+        journal::connection_label(&runtime::presence()),
+        12.0,
+        tokens.muted,
+    )
+    .insert((UiKey::new("hud.connection"), ConnectionLine));
+    let journal_button = button::spawn_button(
+        commands,
+        status,
+        tokens,
+        &ButtonSpec {
+            key: "hud.journal".into(),
+            label: "Activity".into(),
+            kind: ButtonKind::Default,
+        },
+    );
+    commands.entity(journal_button).observe(
+        |_: On<Activate>,
+         mut commands: Commands,
+         theme: Res<Theme>,
+         mut stack: ResMut<ModalStack>,
+         mut panel: ResMut<super::journal::JournalPanelState>| {
+            super::journal::toggle(&mut commands, &theme.tokens, &mut stack, &mut panel);
+        },
+    );
+    commands
+        .entity(journal_button)
+        .entry::<Node>()
+        .and_modify(|mut node| node.min_height = Val::Px(44.));
+    let role_text = match super::role::assumed_title() {
+        Some(title) => format!("Role: {title}"),
+        None => "Role: none".to_string(),
+    };
+    label(commands, status, role_text, 12.0, tokens.accent_secondary)
+        .insert((UiKey::new("hud.role"), RoleLine));
+    if runtime::granted("departments.list") || runtime::granted("positions.list") {
+        let role_button = button::spawn_button(
+            commands,
+            status,
+            tokens,
+            &ButtonSpec {
+                key: "hud.role.open".into(),
+                label: "Role".into(),
+                kind: ButtonKind::Default,
+            },
+        );
+        commands.entity(role_button).observe(
+            |_: On<Activate>,
+             mut commands: Commands,
+             theme: Res<Theme>,
+             mut stack: ResMut<ModalStack>,
+             mut panel: ResMut<super::role::RolePanelState>| {
+                super::role::toggle(&mut commands, &theme.tokens, &mut stack, &mut panel);
+            },
+        );
+        commands
+            .entity(role_button)
+            .entry::<Node>()
+            .and_modify(|mut node| node.min_height = Val::Px(44.));
+    }
 
     let controls = commands
         .spawn((
             Pickable::IGNORE,
             Node {
                 position_type: PositionType::Absolute,
-                top: Val::Px(if narrow { 104.0 } else { 16.0 }),
+                top: Val::Px(if narrow { 156.0 } else { 16.0 }),
                 left: if narrow { Val::Px(16.0) } else { Val::Auto },
                 right: Val::Px(16.0),
                 justify_content: if narrow {
@@ -714,6 +798,34 @@ pub(crate) fn sync_inbox_count(
 
 fn clock_text(seconds: u64) -> String {
     format!("Floor time {seconds}s")
+}
+
+pub(crate) fn sync_connection(
+    mut lines: Query<&mut Text, With<ConnectionLine>>,
+    mut last: Local<String>,
+) {
+    let text = journal::connection_label(&runtime::presence());
+    if *last != text {
+        *last = text.clone();
+        for mut line in &mut lines {
+            line.0 = text.clone();
+        }
+    }
+}
+
+pub(crate) fn sync_role(
+    mut lines: Query<&mut Text, With<RoleLine>>,
+    mut last: Local<Option<String>>,
+) {
+    let text = super::role::assumed_title()
+        .map(|title| format!("Role: {title}"))
+        .unwrap_or_else(|| "Role: none".to_string());
+    if last.as_deref() != Some(text.as_str()) {
+        *last = Some(text.clone());
+        for mut line in &mut lines {
+            line.0 = text.clone();
+        }
+    }
 }
 
 pub(crate) fn sync_clock(
