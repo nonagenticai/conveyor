@@ -663,10 +663,10 @@
   "check_outputs": {
     "command": "node docs/design/scripts/check-outputs.cjs",
     "exit": 0,
+    "stdout": "check-outputs: 2219 page(s) and the index agree",
     "self_test_command": "node docs/design/scripts/check-outputs.cjs --self-test",
     "self_test_exit": 0,
-    "self_test_result": "check-outputs: self-test 12/12 refusals and acceptances",
-    "stdout": "check-outputs: 2170 page(s) and the index agree"
+    "self_test_result": "check-outputs: self-test 32/32 refusals and acceptances"
   },
   "notes": [
     "Fresh live snapshot 266bb7ac392a68036c5d448cc03b604bf4a7c1c3@2026-12-24T09:27:52Z measures 45 T13 outputs (44 before the 2026-12-24 T13 closure review 01a2a760-aae5-701a-9547-f572e7c90438); every row carries a gate, a real owner and provenance.commit from the manifest git_sha, 0 Gate unrecorded, 0 placeholder/TODO markers, 0 thin bodies.",

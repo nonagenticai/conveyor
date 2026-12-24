@@ -131,6 +131,7 @@ if [ "$data_only" = 1 ]; then
   python3 -I - "$tmp/data" <<'PY'
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -247,6 +248,7 @@ PY
   pin_json="$(python3 -I - "$bundle/docs/design/data/manifest.json" "$bundle/docs/design/docs" "$commit" <<'PY'
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -262,12 +264,14 @@ pin = {
     "bundle_ref": "refs/heads/design-pack-data",
     "generated_at": manifest.get("generated_at", ""),
     "outputs": len(list(docs.glob("output-*.html"))),
-    "issue": "#3590",
 }
+issue = os.environ.get("CONVEYOR_PIN_ISSUE", "").strip()
+if issue:
+    pin["issue"] = issue
 print(json.dumps(pin, indent=2, ensure_ascii=False))
 PY
 )"
-  echo "publish-data: commit this snapshot-refresh pin at docs/evidence/design-pack-snapshot-pin.json in the refresh PR:"
+  echo "publish-data: commit this snapshot-refresh pin at docs/evidence/design-pack-snapshot-pin.json in the refresh PR (set CONVEYOR_PIN_ISSUE=#<n> to record the issue):"
   printf '%s\n' "$pin_json"
   echo "publish-data: refresh flow: build the bundle (this script) -> push staging (above) -> commit the pin file -> merge; the publisher then installs staging and tags the merge sha as design-pack-data-at/<main-sha>"
   exit 0

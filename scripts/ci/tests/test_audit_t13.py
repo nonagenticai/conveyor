@@ -486,6 +486,17 @@ class OutputProvenanceTests(unittest.TestCase):
             ["node", str(CHECK_OUTPUTS), "--self-test"], cwd=ROOT, capture_output=True, text=True
         )
         self.assertEqual(self_test.returncode, 0, self_test.stdout + self_test.stderr)
+        # The provenance evidence records the command output it actually measured; a stale
+        # stdout/self-test record (the pre-refresh 2,170-page/12-case block) is refused.
+        recorded_check = evidence.get("check_outputs") or {}
+        self.assertEqual(
+            recorded_check.get("stdout"), check.stdout.strip(),
+            "T13 provenance records a stale check-outputs line",
+        )
+        self.assertEqual(
+            recorded_check.get("self_test_result"), self_test.stdout.strip(),
+            "T13 provenance records a stale check-outputs self-test line",
+        )
 
         # Negative fixtures for the T13 rules: missing gate/commit, test owner, placeholder or
         # thin body are each refused; a valid output passes.

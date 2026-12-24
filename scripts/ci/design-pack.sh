@@ -508,6 +508,8 @@ DATA=(
   # conveyor#2653: the deferred ADR duplicates stay gone, the ADR register gate passes, and the
   # shortcut register re-built from the materialised snapshot matches the committed register.
   "bash scripts/ci/tests/record_hygiene.sh"
+  "bash scripts/ci/tests/claims27.sh"
+  "RECON_REQUIRE_SNAPSHOT=1 bash scripts/ci/tests/closure_record_reconciliation.sh"
   # #1778: the L1 rows group by the portfolio membership the snapshot carries.
   "bash scripts/ci/tests/portfolio_membership.sh"
   # #1848: the programme view rolls its live member projects' cards up from their existing boards.

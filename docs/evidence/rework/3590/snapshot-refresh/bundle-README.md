@@ -4,7 +4,7 @@ Fresh design-pack-data bundle (data + docs) built read-only from the live primar
 sanctioned `docs/design/scripts/publish-data.sh --data-only` path at current `origin/main`
 (`266bb7ac392a68036c5d448cc03b604bf4a7c1c3`).
 
-- Bundle commit: `4a205e3633cd04ed4fc63a79fd34c974c79fcebe` (object created locally; nothing pushed)
+- Bundle commit: `4a205e3633cd04ed4fc63a79fd34c974c79fcebe` (object created locally at build time; subsequently staged on `refs/heads/design-pack-data` for the publisher)
 - Binary: `cargo-guard.py build --locked --bin conveyor` in a detached `origin/main` worktree;
   sha256 `88693edb297e31cfab28feaece88ec938fafcf7c1448d32a2bbc6b2aae2c86c1`; built_at
   `2026-12-24T13:01:09Z`
@@ -39,5 +39,7 @@ TENANT=nonagentic \
   docs/design/scripts/publish-data.sh --data-only
 ```
 
-The script prints the bundle commit and the staging-ref push / publisher dispatch commands; none
-were run (no ref was pushed, no workflow dispatched).
+The script prints the bundle commit and the staging-ref push / publisher dispatch commands. At build
+time no ref was pushed and no workflow was dispatched; the lead then pushed this bundle commit
+to `refs/heads/design-pack-data` (publisher input), and after merge `design-pack-publish` installs
+it and tags the merge commit.

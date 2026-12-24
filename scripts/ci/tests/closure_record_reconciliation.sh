@@ -42,6 +42,7 @@ run() {
   if python3 -I - "$ROOT" "$id" <<'PY'
 import copy
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -672,9 +673,12 @@ def check_recon16():
     # When the design pack is installed (the PR head worktree / design-pack job), the study
     # freshness check must also pass against the installed snapshot; a bare checkout without the
     # generated pack skips it (the committed figures and page assertions above still run).
-    if (ROOT / "docs/design/data/snapshot.js").is_file():
+    snapshot_js = ROOT / "docs/design/data/snapshot.js"
+    if snapshot_js.is_file():
         r = subprocess.run([sys.executable, "-I", "scripts/ci/check-study-freshness.py", "--snapshot", "docs/design/data/snapshot.js"], cwd=ROOT, capture_output=True, text=True)
         assert r.returncode == 0, f"study freshness exit {r.returncode}: {(r.stderr or r.stdout)[-300:]}"
+    elif os.environ.get("RECON_REQUIRE_SNAPSHOT") == "1":
+        raise AssertionError("RECON_REQUIRE_SNAPSHOT=1 but docs/design/data/snapshot.js is absent")
 
 
 def residual_resolution_problems(note, bundle):
