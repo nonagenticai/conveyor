@@ -38,7 +38,7 @@ path (`docs/SPEC_V2.md` §4.5, §5.6; `seed/processes/README.md`). It is not a h
 not a second engine.
 
 **Action names are real.** Every action named below resolves in
-[`../../design/data/actions.json`](../../design/data/actions.json) (1412 actions, version 1), except a
+[`../../design/data/actions.json`](../../design/data/actions.json) (1413 actions, version 1), except a
 step explicitly marked **`to create`** where the registry serves no action. A step marked
 `to create` is a design target, not a callable claim. Tables are named only where
 `docs/SPEC_V2.md` §10.3 or §11.8 names them; this document adds none.
@@ -1359,7 +1359,7 @@ with a recorded reason, counted in the override metric, and never edits a scenar
   action today; it is a design target, not a callable claim. No procedure step is left unserved:
   the coverage census/read/diff in PR-ARCH-03 and PR-ARCH-05 are served by `coverage.census`,
   `coverage.read` and `coverage.diff`, and every action name in this document resolves in
-  `docs/design/data/actions.json` (1412 actions).
+  `docs/design/data/actions.json` (1413 actions).
 - **No new table, no second engine.** The procedures write only rows the spec names (`procedure`,
   `procedure_step`, `architecture_artifact*`, `approval`, `proof`, `card`, `document`); no second
   store and no second procedure engine are introduced (`docs/SPEC_V2.md` §3, AP-11/AP-09).

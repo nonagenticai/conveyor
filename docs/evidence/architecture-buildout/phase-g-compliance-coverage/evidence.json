@@ -4039,7 +4039,7 @@
       },
       {
         "action": "projects.update",
-        "exists_in": "crates/actions/src/board/projects.rs:1918",
+        "exists_in": "crates/actions/src/board/projects.rs:1929",
         "effect": "write",
         "purpose": "record the explicit reason no live contract is required in non-protected project meta key architecture_contract_disposition"
       }
@@ -4055,7 +4055,7 @@
       ],
       "required_value": false,
       "rule": "For a project that needs no live contract, the explicit recorded reason is merged into project.meta under architecture_contract_disposition through projects.update (projects.update merges non-programme-owned meta keys; architecture_contract_disposition is not in PROGRAMME_META_KEYS or START_META_KEYS). No contract and no project status is invented.",
-      "enforced_at": "crates/actions/src/board/projects.rs:1918-1969, 1728-1748"
+      "enforced_at": "crates/actions/src/board/projects.rs:1929-2133, 1728-1748"
     },
     "contract_kind_by_phase": {
       "a": "statement_of_architecture_work",
