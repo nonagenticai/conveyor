@@ -1,6 +1,6 @@
 //! SPEC_V2 §7.7 — the recipe-level preparation policy in the prompt catalogue.
 //!
-//! Migration 0248 adds `prompt.prepare` with the empty-object default (the `auto` policy); the
+//! Migration 0273 adds `prompt.prepare` with the empty-object default (the `auto` policy); the
 //! store parses it strictly on read and on create, and the seeded catalogue carries
 //! `prompt_compact@1` as an active system-only recipe.
 
@@ -37,15 +37,15 @@ fn one_section_recipe(key: &str, prepare: Value) -> NewPrompt {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn migration_0248_adds_the_prepare_column_with_an_empty_object_default() {
+async fn migration_0273_adds_the_prepare_column_with_an_empty_object_default() {
     let db = support::TestDb::fresh().await;
 
     let migration: Option<i64> =
-        sqlx::query_scalar("SELECT version FROM _sqlx_migrations WHERE version = 248")
+        sqlx::query_scalar("SELECT version FROM _sqlx_migrations WHERE version = 273")
             .fetch_optional(&db.super_pool)
             .await
             .expect("read the migration ledger");
-    assert_eq!(migration, Some(248), "migration 0248 is applied");
+    assert_eq!(migration, Some(273), "migration 0273 is applied");
 
     let column: Option<(String, Option<String>, String)> = sqlx::query_as(
         "SELECT column_name, column_default, is_nullable
