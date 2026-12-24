@@ -17,6 +17,16 @@
 #                   successful leased push to design-pack-live, with the conformance fence before it.
 # @verify=DPPIN.5 — the --data-only output names the staging ref as publisher input only and the
 #                   pin tag contract; every PR design-pack job runs pin mode.
+# @verify=DPPIN.7 — a tracked pin file docs/evidence/design-pack/pin.json naming a valid bundle
+#                   commit reachable from the staging tip resolves to that commit, even when a
+#                   base tag exists, and the pin installer installs it.
+# @verify=DPPIN.8 — a pin naming a commit not reachable from the staging tip, or an absent commit
+#                   object, fails closed with exit 1 and no tag fallback.
+# @verify=DPPIN.9 — a malformed pin file (bad JSON, schema, sha, branch name, unknown key) fails
+#                   closed with exit 1.
+# @verify=DPPIN.10 — with no pin file the base-tag resolution is unchanged (exact tag, nearest
+#                    first-parent ancestor tag, exit 3 with no tag).
+# @verify=DPPIN.11 — pin mode still refuses a branch ref in install-design-pack-data.sh.
 set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
@@ -309,5 +319,128 @@ grep -qF 'immutable refs/tags/design-pack-data-at/<main-sha> tag' docs/design/sc
 [ "$(grep -cF 'install-design-pack-pin.sh' "$wf" || true)" -ge 2 ] ||
   fail "DPPIN.5: the policy materialisation and conformance fallback do not call install-design-pack-pin.sh"
 echo "ok: DPPIN.5 operator output names the pin and all PR design-pack jobs run pin mode"
+
+# ── DPPIN.7..11 — tracked pin file docs/evidence/design-pack/pin.json ──────────────────────────
+# A register-advancing PR may pin an immutable bundle newer than any tag at its base. The pin
+# must name a commit carried by refs/heads/design-pack-data (reachable from or equal to its tip).
+bpin="$(make_bundle "$sand" pin)"
+stip="$(git -C "$sand" commit-tree "$(git -C "$sand" rev-parse "${bpin}^{tree}")" -p "$bpin" \
+  -m "design-pack-data: staging tip carrying the pinned bundle")"
+boff="$(make_bundle "$sand" unreachable)"
+git -C "$sand" -c core.hooksPath="$tmp/no-hooks" push -q origin "+$stip:refs/heads/design-pack-data"
+git -C "$sand" -c core.hooksPath="$tmp/no-hooks" push -q origin "+$boff:refs/heads/design-pack-unreachable"
+
+pincheckout="$tmp/pin-checkout"
+git clone -q "$tmp/origin.git" "$pincheckout"
+git -C "$pincheckout" config core.hooksPath "$tmp/no-hooks"
+git -C "$pincheckout" config user.name "design-pack-pin test"
+git -C "$pincheckout" config user.email "design-pack-pin@example.invalid"
+mkdir -p "$pincheckout/scripts/ci"
+cp "$root/scripts/ci/resolve-design-pack-data.sh" \
+  "$root/scripts/ci/install-design-pack-pin.sh" \
+  "$root/scripts/ci/install-design-pack-data.sh" \
+  "$pincheckout/scripts/ci/"
+chmod +x "$pincheckout/scripts/ci/"*.sh
+
+pinresolve() { (cd "$pincheckout" && bash scripts/ci/resolve-design-pack-data.sh "$@"); }
+pin_path="$pincheckout/docs/evidence/design-pack/pin.json"
+set_pin() {
+  mkdir -p "$(dirname "$pin_path")"
+  printf '%s\n' "$1" >"$pin_path"
+}
+valid_pin() {
+  printf '{"schema":"design-pack-pin/v1","bundle":"%s","reason":"DPPIN test pin"}' "$1"
+}
+
+# DPPIN.7 — valid pin + reachable commit wins over a base tag; installer installs it.
+set_pin "$(valid_pin "$bpin")"
+got="$(pinresolve --offline --base "$c1" 2>"$tmp/pin-valid.err")" ||
+  { cat "$tmp/pin-valid.err" >&2; fail "DPPIN.7: resolver exited nonzero for a valid reachable pin"; }
+[ "$got" = "$bpin" ] || fail "DPPIN.7: pinned base c1 resolved to $got, want $bpin"
+got="$(pinresolve --base "$c1" 2>"$tmp/pin-valid-online.err")" ||
+  { cat "$tmp/pin-valid-online.err" >&2; fail "DPPIN.7: online resolver exited nonzero for a valid reachable pin"; }
+[ "$got" = "$bpin" ] || fail "DPPIN.7: online pinned base c1 resolved to $got, want $bpin"
+got="$(pinresolve --offline --base "$c4" 2>>"$tmp/pin-valid.err")" ||
+  { cat "$tmp/pin-valid.err" >&2; fail "DPPIN.7: resolver exited nonzero for the later tagged base"; }
+[ "$got" = "$bpin" ] || fail "DPPIN.7: pinned base c4 resolved to $got, want $bpin (upstream tag must not win)"
+
+git -C "$pincheckout" checkout -q "$c1"
+(cd "$pincheckout" && PACK_BASE_SHA="$c1" bash scripts/ci/install-design-pack-pin.sh) \
+  >"$tmp/pin-install.out" 2>&1 ||
+  { cat "$tmp/pin-install.out" >&2; fail "DPPIN.7: the pin installer failed for a valid pin"; }
+grep -qxF 'bundle pin' "$pincheckout/docs/design/data/msp.json" ||
+  fail "DPPIN.7: the pinned bundle's msp.json was not installed"
+grep -qxF 'branch actions' "$pincheckout/docs/design/data/actions.json" ||
+  fail "DPPIN.7: the branch's tracked actions.json was overwritten"
+grep -qxF '<html>pin</html>' "$pincheckout/docs/design/docs/output-pin.html" ||
+  fail "DPPIN.7: the pinned bundle's docs page was not installed"
+
+# DPPIN.8 — pin commit not reachable from the staging tip, and an absent object, fail closed.
+set_pin "$(valid_pin "$boff")"
+rc=0
+got="$(pinresolve --offline --base "$c1" 2>"$tmp/pin-unreachable.err")" || rc=$?
+[ "$rc" -eq 1 ] || fail "DPPIN.8: unreachable pin exit $rc, want 1"
+[ -z "$got" ] || fail "DPPIN.8: unreachable pin printed a SHA ($got)"
+grep -q 'not reachable' "$tmp/pin-unreachable.err" ||
+  { cat "$tmp/pin-unreachable.err" >&2; fail "DPPIN.8: unreachable pin did not name reachability"; }
+rc=0
+got="$(pinresolve --base "$c1" 2>"$tmp/pin-unreachable-online.err")" || rc=$?
+[ "$rc" -eq 1 ] || fail "DPPIN.8: online unreachable pin exit $rc, want 1"
+[ -z "$got" ] || fail "DPPIN.8: online unreachable pin printed a SHA ($got)"
+
+set_pin "$(valid_pin "0123456789abcdef0123456789abcdef01234567")"
+rc=0
+got="$(pinresolve --offline --base "$c1" 2>"$tmp/pin-absent.err")" || rc=$?
+[ "$rc" -eq 1 ] || fail "DPPIN.8: absent pin commit exit $rc, want 1"
+[ -z "$got" ] || fail "DPPIN.8: absent pin commit printed a SHA ($got)"
+grep -q 'not a commit' "$tmp/pin-absent.err" ||
+  { cat "$tmp/pin-absent.err" >&2; fail "DPPIN.8: absent pin commit did not name the missing object"; }
+
+# DPPIN.9 — malformed pin files fail closed (exit 1, no stdout, no tag fallback).
+bad_pins=(
+  '{not json'
+  '[]'
+  "{\"schema\":\"design-pack-pin/v2\",\"bundle\":\"$bpin\",\"reason\":\"bad schema\"}"
+  "{\"schema\":\"design-pack-pin/v1\",\"bundle\":\"${bpin:0:12}\",\"reason\":\"short sha\"}"
+  "{\"schema\":\"design-pack-pin/v1\",\"bundle\":\"${bpin^^}\",\"reason\":\"uppercase sha\"}"
+  '{"schema":"design-pack-pin/v1","bundle":"refs/heads/design-pack-data","reason":"branch ref"}'
+  "{\"schema\":\"design-pack-pin/v1\",\"bundle\":\"$bpin\",\"reason\":\"extra\",\"extra\":true}"
+  "{\"schema\":\"design-pack-pin/v1\",\"bundle\":\"$bpin\"}"
+)
+for bad in "${bad_pins[@]}"; do
+  set_pin "$bad"
+  rc=0
+  got="$(pinresolve --offline --base "$c1" 2>"$tmp/pin-malformed.err")" || rc=$?
+  [ "$rc" -eq 1 ] || fail "DPPIN.9: malformed pin exit $rc, want 1 for: $bad"
+  [ -z "$got" ] || fail "DPPIN.9: malformed pin printed a SHA ($got) for: $bad"
+  [ -s "$tmp/pin-malformed.err" ] || fail "DPPIN.9: malformed pin printed no error for: $bad"
+done
+
+# DPPIN.10 — absent pin file: base-tag resolution unchanged.
+rm -f "$pin_path"
+got="$(pinresolve --offline --base "$c1" 2>"$tmp/pin-absent-file.err")" ||
+  { cat "$tmp/pin-absent-file.err" >&2; fail "DPPIN.10: resolver exited nonzero for an absent pin file"; }
+[ "$got" = "$b1" ] || fail "DPPIN.10: base c1 resolved to $got, want tag bundle $b1"
+got="$(pinresolve --offline --base "$c2" 2>>"$tmp/pin-absent-file.err")" ||
+  { cat "$tmp/pin-absent-file.err" >&2; fail "DPPIN.10: resolver exited nonzero for an untagged base"; }
+[ "$got" = "$b1" ] || fail "DPPIN.10: base c2 resolved to $got, want ancestor tag bundle $b1"
+rc=0
+got="$(pinresolve --offline --base "$c0" 2>"$tmp/pin-absent-tag.err")" || rc=$?
+[ "$rc" -eq 3 ] || fail "DPPIN.10: untagged root base exit $rc, want 3"
+[ -z "$got" ] || fail "DPPIN.10: untagged root base printed a SHA"
+
+# DPPIN.11 — pin mode still refuses a branch ref in the installer.
+rc=0
+(cd "$pincheckout" && PACK_DATA_PIN=1 bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data) \
+  >"$tmp/pin-mode-refuse.out" 2>&1 || rc=$?
+[ "$rc" -ne 0 ] || fail "DPPIN.11: pin mode accepted a branch ref"
+grep -q 'branch ref' "$tmp/pin-mode-refuse.out" ||
+  { cat "$tmp/pin-mode-refuse.out" >&2; fail "DPPIN.11: branch-ref refusal was not named"; }
+
+echo "ok: DPPIN.7 a valid pin file resolves and installs its reachable pinned bundle over any base tag"
+echo "ok: DPPIN.8 an unreachable or absent pinned commit fails closed with no tag fallback"
+echo "ok: DPPIN.9 malformed pin files fail closed"
+echo "ok: DPPIN.10 an absent pin file keeps base-tag resolution unchanged"
+echo "ok: DPPIN.11 pin mode refuses a branch ref in the installer"
 
 echo "design_pack_pin: all scenarios passed"
