@@ -30,8 +30,9 @@ use conveyor_store::research_profile::{
     profile_version_create_tx,
 };
 use conveyor_store::research_protocol::{
-    NewResearchProtocol, NewResearchProtocolVersion, ResearchProtocolVersionRow,
-    apply_protocol_lock_tx, protocol_create_tx, protocol_version_create_tx,
+    NewResearchProtocol, NewResearchProtocolVersion, ResearchProtocolStoreError,
+    ResearchProtocolVersionRow, apply_protocol_lock_tx, protocol_create_tx,
+    protocol_version_create_tx,
 };
 use conveyor_store::research_screening::{
     NewScreeningAdjudication, NewScreeningAssignment, NewScreeningDecision, NewScreeningUnblind,
@@ -1294,4 +1295,242 @@ async fn contradictions_are_reported_and_a_verification_pass_pins_its_evidence_s
         delete.is_err(),
         "DELETE on a verification run must be refused"
     );
+}
+
+/// R20-AUDIT-1 — a lock approval still pending for an older draft is refused once a newer
+/// version of the same protocol is locked: the lock cannot roll the protocol back.
+#[tokio::test]
+async fn a_stale_protocol_lock_approval_cannot_roll_back_to_an_older_version() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-r20-audit-lock").await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let protocol = protocol_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProtocol {
+            key: format!("r20-audit-{}", Uuid::now_v7().simple()),
+            title: "R20 audit protocol".to_owned(),
+            description: String::new(),
+            project_id: Some(seeded.project),
+            meta: json!({}),
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("create protocol");
+    let v1 = protocol_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProtocolVersion {
+            protocol_id: protocol.id,
+            definition: protocol_definition(),
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("create v1");
+    let v2 = protocol_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProtocolVersion {
+            protocol_id: protocol.id,
+            definition: protocol_definition(),
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("create v2");
+    let approval_v2 = seed_approved_approval(&db, seeded.tenant, "research.protocol.lock").await;
+    apply_protocol_lock_tx(&mut tx, tenant, v2.id, approval_v2, Some(user))
+        .await
+        .expect("lock v2");
+    let approval_v1 = seed_approved_approval(&db, seeded.tenant, "research.protocol.lock").await;
+    let stale = apply_protocol_lock_tx(&mut tx, tenant, v1.id, approval_v1, Some(user)).await;
+    assert!(
+        matches!(stale, Err(ResearchProtocolStoreError::Invalid(_))),
+        "a stale lock approval for an older draft is refused: {stale:?}"
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// R20-AUDIT-16 — the profile definition validators fail closed on malformed policy blocks.
+#[test]
+fn profile_definition_validators_refuse_malformed_blocks() {
+    use conveyor_store::research_profile::{publication_policy, validate_profile_definition};
+    for bad in [
+        json!({"publication": {"dual_control": null}}),
+        json!({"publication": {"signoff": "clinical"}}),
+        json!({"publication": {"signoff": [""]}}),
+        json!({"publication": {"role_authorities": {"clinical": 1}}}),
+        json!({"publication": "strict"}),
+        json!({"rights": "free"}),
+        json!({"economic_model": {"required": "yes"}}),
+        json!({"economic_model": {"inputs": "costs"}}),
+        json!({"economic_model": {"inputs": [""]}}),
+        json!({"economic_model": "none"}),
+    ] {
+        assert!(
+            validate_profile_definition(&bad).is_err(),
+            "a malformed policy block is refused: {bad}"
+        );
+    }
+    assert!(
+        validate_profile_definition(&json!({
+            "publication": {"dual_control": true, "signoff": ["clinical"]},
+            "rights": {"store": true},
+            "economic_model": {"required": true, "inputs": ["costs"]}
+        }))
+        .is_ok(),
+        "a well-formed definition validates"
+    );
+    assert!(publication_policy(&json!({"publication": {"dual_control": null}})).is_err());
+    assert_eq!(
+        publication_policy(&json!({})).expect("absent block"),
+        (false, Vec::new())
+    );
+}
+
+/// R20-AUDIT-15 — the database gate guards refuse an observation acceptance and a claim
+/// acceptance whose approval is not an approved gate of the right kind.
+#[tokio::test]
+async fn database_gate_guards_require_the_approved_gate_of_the_right_kind() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-r20-audit-gates").await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+    let document_id = seed_document(&db, seeded.tenant, "R20 audit report", &"ab".repeat(32)).await;
+    let model_approval = seed_approved_approval(&db, seeded.tenant, "research.model.accept").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let evidence = evidence_capture_tx(
+        &mut tx,
+        tenant,
+        &NewResearchEvidence {
+            research_source_id: None,
+            document_id: Some(document_id),
+            source_id: None,
+            passage_id: None,
+            locator: "p. 1".to_owned(),
+            selector: json!({"page": 1}),
+            quote: "Quote.".to_owned(),
+            rights: None,
+            meta: json!({}),
+            captured_by: Some(user),
+        },
+    )
+    .await
+    .expect("capture evidence");
+    let observation = observation_propose_tx(
+        &mut tx,
+        tenant,
+        &NewResearchObservation {
+            protocol_version_id: None,
+            evidence_id: evidence.id,
+            subject: "intervention".to_owned(),
+            field: "mortality".to_owned(),
+            value: json!(0.8),
+            supersedes_id: None,
+            meta: json!({}),
+            proposed_by: None,
+            proposed_by_kind: "agent".to_owned(),
+        },
+    )
+    .await
+    .expect("propose observation");
+    let claim = claim_propose_tx(
+        &mut tx,
+        tenant,
+        &NewResearchClaim {
+            protocol_version_id: None,
+            kind: "finding".to_owned(),
+            statement: "The intervention reduced mortality.".to_owned(),
+            assertion_basis: "evidence".to_owned(),
+            basis_text: String::new(),
+            interpretation_state: None,
+            supersedes_id: None,
+            meta: json!({}),
+            proposed_by: None,
+            proposed_by_kind: "agent".to_owned(),
+        },
+    )
+    .await
+    .expect("propose claim");
+    tx.commit().await.expect("commit");
+
+    // An acceptance naming a gate of the wrong kind is refused by the trigger.
+    let wrong_observation = sqlx::query(
+        "UPDATE research_observation
+            SET state = 'accepted', accepted_by = $3, accepted_at = now(), approval_id = $4
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(observation.id)
+    .bind(user)
+    .bind(model_approval)
+    .execute(&db.super_pool)
+    .await;
+    assert!(
+        wrong_observation.is_err(),
+        "an observation acceptance needs an approved research.observation.accept gate"
+    );
+    let wrong_claim = sqlx::query(
+        "UPDATE research_claim
+            SET state = 'accepted', accepted_by = $3, accepted_at = now(), approval_id = $4
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(claim.id)
+    .bind(user)
+    .bind(model_approval)
+    .execute(&db.super_pool)
+    .await;
+    assert!(
+        wrong_claim.is_err(),
+        "a claim acceptance needs an approved research.claim.accept gate"
+    );
+    let no_approval = sqlx::query(
+        "UPDATE research_observation
+            SET state = 'accepted', accepted_by = $3, accepted_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(observation.id)
+    .bind(user)
+    .execute(&db.super_pool)
+    .await;
+    assert!(
+        no_approval.is_err(),
+        "an observation acceptance naming no approval is refused"
+    );
+
+    // The right gate passes the database guard.
+    let right_observation =
+        seed_approved_approval(&db, seeded.tenant, "research.observation.accept").await;
+    sqlx::query(
+        "UPDATE research_observation
+            SET state = 'accepted', accepted_by = $3, accepted_at = now(), approval_id = $4
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(observation.id)
+    .bind(user)
+    .bind(right_observation)
+    .execute(&db.super_pool)
+    .await
+    .expect("an approved observation gate accepts the row");
+    let right_claim = seed_approved_approval(&db, seeded.tenant, "research.claim.accept").await;
+    sqlx::query(
+        "UPDATE research_claim
+            SET state = 'accepted', accepted_by = $3, accepted_at = now(), approval_id = $4
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(claim.id)
+    .bind(user)
+    .bind(right_claim)
+    .execute(&db.super_pool)
+    .await
+    .expect("an approved claim gate accepts the row");
 }

@@ -507,3 +507,64 @@ async fn the_hash_profile_actions_report_the_profile_and_verify_a_hash() {
         .await;
     assert_eq!(status, 422, "an unknown profile is refused: {body}");
 }
+
+/// R20-AUDIT-5 — an analysis spec that names an observation (or claim) input resolves the
+/// underlying evidence rights transitively: a `process: false` evidence row refuses the spec
+/// through its observation even though the observation itself carries no snapshot.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_indirect_observation_analysis_input_checks_the_evidence_rights() {
+    let fixture = Fixture::new("research-r20-audit-indirect-rights").await;
+    let project = fixture.seed_project("indirect").await;
+    let hash = "ab".repeat(32);
+    let document_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, title, content_hash)
+         VALUES ($1, $2, 'Restricted report', $3) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(project)
+    .bind(&hash)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed document");
+    let evidence_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_evidence
+             (tenant_id, document_id, locator, selector, quote, content_hash, rights)
+         VALUES ($1, $2, 'p. 1', '{\"page\":1}'::jsonb, 'Quote.', $3,
+                 '{\"store\":true,\"process\":false}'::jsonb)
+         RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(document_id)
+    .bind(&hash)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed evidence");
+    let observation_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_observation
+             (tenant_id, evidence_id, subject, field, value, content_hash, state)
+         VALUES ($1, $2, 'intervention', 'mortality', '0.8'::jsonb, $3, 'proposed')
+         RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(evidence_id)
+    .bind("cd".repeat(32))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed observation");
+    let (status, body) = fixture
+        .invoke(
+            "research.analysis_spec",
+            json!({
+                "project_id": project,
+                "method": "meta_analysis",
+                "parameters": {"studies": []},
+                "inputs": [{"kind": "research_observation", "id": observation_id}]
+            }),
+        )
+        .await;
+    assert_eq!(
+        status, 409,
+        "an indirect observation input resolves the evidence rights: {body}"
+    );
+    assert_eq!(body["type"], json!("rights_denied"), "{body}");
+}

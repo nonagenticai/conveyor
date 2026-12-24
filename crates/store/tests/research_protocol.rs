@@ -856,3 +856,66 @@ async fn research_protocol_tables_force_rls() {
         );
     }
 }
+
+/// R20-AUDIT-17 — the same target cannot join one corpus version twice.
+#[tokio::test]
+async fn a_corpus_version_refuses_a_duplicate_member() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-corpus-duplicate").await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+    let document_id =
+        seed_document(&db, seeded.tenant, "Trial report", Some(&"ab".repeat(32))).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let (corpus, _v1) = corpus_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchCorpus {
+            key: "duplicate-member".to_owned(),
+            title: "Duplicate member".to_owned(),
+            description: "R20-AUDIT-17".to_owned(),
+            project_id: Some(seeded.project),
+            meta: json!({}),
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("create the corpus");
+    corpus_add_member_tx(
+        &mut tx,
+        tenant,
+        &NewCorpusMember {
+            corpus_id: corpus.id,
+            version_id: None,
+            research_source_id: None,
+            document_id: Some(document_id),
+            source_id: None,
+            note: "first".to_owned(),
+            meta: json!({}),
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("add the first member");
+    let duplicate = corpus_add_member_tx(
+        &mut tx,
+        tenant,
+        &NewCorpusMember {
+            corpus_id: corpus.id,
+            version_id: None,
+            research_source_id: None,
+            document_id: Some(document_id),
+            source_id: None,
+            note: "same target again".to_owned(),
+            meta: json!({}),
+            created_by: Some(user),
+        },
+    )
+    .await;
+    assert!(
+        matches!(duplicate, Err(ResearchCorpusStoreError::Invalid(_))),
+        "the same target cannot join one corpus version twice: {duplicate:?}"
+    );
+    tx.rollback().await.expect("rollback");
+}
