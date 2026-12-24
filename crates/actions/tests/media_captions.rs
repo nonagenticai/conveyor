@@ -162,16 +162,18 @@ async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scoped tx");
-    conveyor_store::secret::create_secret_tx(
-        &mut tx,
-        seeded.tenant,
-        "licence.token",
-        b"test-licence-token",
-        "tenant",
-    )
-    .await
-    .expect("seal the licence token");
-    tx.commit().await.expect("commit the licence token");
+    for name in ["tts.token", "asr.token"] {
+        conveyor_store::secret::create_secret_tx(
+            &mut tx,
+            seeded.tenant,
+            name,
+            b"test-licence-token",
+            "tenant",
+        )
+        .await
+        .expect("seal the canonical audio credential");
+    }
+    tx.commit().await.expect("commit the audio credentials");
 }
 
 /// Register the tenant's canonical v2 `asr` destination row (the loopback stub requires the
@@ -822,7 +824,7 @@ async fn licence_refusal_names_the_app_key() {
     assert_eq!(error.status, 403, "{}", error.detail);
     assert_eq!(error.code, "action-licence-refused");
     assert!(
-        error.detail.contains("licence.token"),
+        error.detail.contains("tts.token"),
         "the refusal names the credential: {}",
         error.detail
     );

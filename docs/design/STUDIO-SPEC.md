@@ -412,13 +412,14 @@ with an effect ceiling; every call is a **ledgered row**.
 
 The measured estate is the seed toolkit catalogue (`seed/toolkits/`, reconciled by
 `docs/evidence/t14/toolkit-catalogue.json` and `scripts/check-t14-toolkit-gate.py`, #3187):
-**15 published** toolkits — `coding` (29 tools), `github` (37 `github.*` gateway tools, published
+**16 published** toolkits — `coding` (29 tools), `github` (37 `github.*` gateway tools, published
 v1 by #3178), `retrieval` (`strata_rag`), `webscraper`, `media_discovery`, `scientific`, `lean4`,
-`ops`, `discovery`, `speech`, `transcription`, `image_gen`, `unlimited_svg` and `media_production`
-(92 tools, published by #3286; `media_render_mermaid` added by #3435) and `erp` (38 tools,
-published by #3461 after its dated 2026-12-23 serve-route receipt) — and **3 draft** toolkits,
-`jeveration`, `research` (13 tools, the research capability toolkit) and `youtube`, which cannot
-be called until a dated live serve-route receipt publishes them.
+`ops`, `discovery`, `speech`, `transcription`, `image_gen`, `unlimited_svg`, `media_production`
+(92 tools, published by #3286; `media_render_mermaid` added by #3435), `erp` (38 tools, published
+by #3461 after its dated 2026-12-23 serve-route receipt) and `jeveration` (1 tool, published by
+#3439 after its dated 2026-12-23 T14 probe and call receipt) — and **2 draft** toolkits,
+`research` (13 tools, the research capability toolkit) and `youtube`, which cannot be called
+until a dated live serve-route receipt publishes them.
 `seed/tenant-tool-bindings.json` declares the conveyor tenant's `github`
 (`github.token`) and `coding` (`licence.token`) bindings before the broker proves a bound call.
 Dispositions for services without a toolkit manifest (`strata_ingest`, `billing_service`/`licences`,

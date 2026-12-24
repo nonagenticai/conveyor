@@ -1162,6 +1162,9 @@ mod tests {
                 // publication fields in the immutable snapshot tuple
                 // (0291_research_output_guard_publication_fix.sql).
                 (291, "research output guard publication fix".to_owned()),
+                // conveyor#3517 (renumbered from main's 0273 on this lane): price the
+                // Jeveration image surface at $0.04 per image (0292_jeveration_price.sql).
+                (292, "jeveration price".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

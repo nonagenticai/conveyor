@@ -1,0 +1,15 @@
+{
+  "dry_run": true,
+  "toolkits": [
+    {
+      "bindings_disabled": 0,
+      "bindings_restored": 0,
+      "http_status": 200,
+      "key": "jeveration",
+      "latency_ms": 286,
+      "probe": "live",
+      "service": "jeveration",
+      "toolkit_version": 1
+    }
+  ]
+}

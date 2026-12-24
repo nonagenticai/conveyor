@@ -25,7 +25,9 @@ use utoipa::ToSchema;
 
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::service_endpoint::destination::{self, Host, Refusal};
-use crate::service_endpoint::gateway::{AuthHeader, GatewayError, PreparedRequest, join_endpoint};
+use crate::service_endpoint::gateway::{
+    AuthHeader, GatewayError, ModelAttribution, PreparedRequest, join_endpoint,
+};
 use crate::service_endpoint::registry;
 #[cfg(test)]
 use crate::service_endpoint::service as service_catalogue;
@@ -334,7 +336,22 @@ pub(crate) async fn test_endpoint_core(
             match store::secret::open_named_tx(&mut *conn, tenant, &credential_name(found.key))
                 .await
             {
-                Ok(bytes) => crate::invoke::bearer_from_secret(bytes),
+                Ok(bytes) => match crate::service_endpoint::service::bearer_for_destination(
+                    found.key,
+                    &destination_url,
+                    bytes,
+                ) {
+                    Ok(token) => token,
+                    Err(detail) => {
+                        return Ok(probe_answer(
+                            found.key,
+                            source,
+                            Some(destination_url),
+                            UNCONFIGURED,
+                            Some(detail),
+                        ));
+                    }
+                },
                 Err(store::secret::SecretError::NotFound) => None,
                 Err(error) => {
                     tracing::error!(%error, service = found.key, action, "probe: open the credential");
@@ -461,10 +478,14 @@ pub(crate) async fn test_endpoint_core(
 /// Send one prepared model-gateway request through the guarded transport and read its JSON
 /// answer. Used by `gateway::complete`; the engine path uses `guarded_client` directly so its
 /// idempotency, breaker, audit and ledger bookkeeping remain in one place.
+///
+/// `attribution` stamps the engine's billable-model identity headers (`X-Tenant-Id`,
+/// `X-Actor-Id` when an actor is known, and the tenant-level `X-Project-Id`) on the request.
 pub(crate) async fn execute_prepared(
     base_url: &str,
     prepared: &PreparedRequest,
     token: Option<&str>,
+    attribution: Option<&ModelAttribution>,
 ) -> Result<Value, GatewayError> {
     let client = guarded_client(base_url, None)
         .await
@@ -486,6 +507,16 @@ pub(crate) async fn execute_prepared(
     };
     for (name, value) in &prepared.headers {
         builder = builder.header(*name, *value);
+    }
+    if let Some(attribution) = attribution {
+        builder = builder.header(crate::invoke::TENANT_HEADER, attribution.tenant.to_string());
+        builder = builder.header(
+            crate::invoke::PROJECT_HEADER,
+            attribution.project_id().to_string(),
+        );
+        if let Some(actor) = attribution.actor {
+            builder = builder.header(crate::invoke::ACTOR_HEADER, actor.to_string());
+        }
     }
     if let Some(token) = token {
         builder = match prepared.auth {

@@ -262,11 +262,11 @@ REPOSP3.1` fails when a code variable is missing here or a row is incomplete.
 | `BILLING_BASE_URL` | Billing service base URL for cost and usage reads | — | no |
 | `BUNDLE_MINTER_CLIENT_ID` | Secure-apps client id for the platform bundle minter | — | no |
 | `BUNDLE_MINTER_CLIENT_SECRET` | Secure-apps client secret for the platform bundle minter | — | no |
-| `CONVEYOR_ADMIN_DOOR_AZP` | Client id(s) accepted at the portal-admin service door | — | no |
-| `CONVEYOR_ADMIN_DOOR_ISSUER` | Issuer pin(s) for the portal-admin service token | — | no |
-| `CONVEYOR_ADMIN_DOOR_ROLE` | Realm role the portal-admin service token must hold | — | no |
-| `CONVEYOR_ADMIN_USER_ISSUER` | Issuer pin(s) for the forwarded portal administrator JWT | — | no |
-| `CONVEYOR_ADMIN_USER_ROLES` | Portal realm roles accepted for the forwarded human | platform-admin, super_admin | no |
+| `CONVEYOR_ADMIN_DOOR_AZP` | Comma-separated client ids accepted at the portal-admin service door | — (door closed 503) | no |
+| `CONVEYOR_ADMIN_DOOR_ISSUER` | Comma-separated issuer pin(s) for the portal-admin service token | — (door closed 503) | no |
+| `CONVEYOR_ADMIN_DOOR_ROLE` | Realm role the portal-admin service token must hold | — (door closed 503) | no |
+| `CONVEYOR_ADMIN_USER_ISSUER` | Comma-separated issuer pin(s) for the forwarded portal administrator JWT | — (door closed 503) | no |
+| `CONVEYOR_ADMIN_USER_ROLES` | Comma-separated portal realm roles accepted for the forwarded human | platform-admin, super_admin | no |
 | `CONVEYOR_APPROVER_OIDC_CLIENT_ID` | Optional machine approver client id accepted as azp | — | no |
 | `CONVEYOR_BUILD_TIME` | RFC 3339 image build time reported by /version | — | no |
 | `CONVEYOR_DEPLOYED_DIGEST` | Serving image digest injected by the deployment | — | no |

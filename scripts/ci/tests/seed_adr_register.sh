@@ -9,17 +9,17 @@
 #   @verify=DR.7               the published snapshot is the live store: every seed row is present
 #   @verify=DR.8               the checker reports no missing row and no content mismatch
 #   @verify=PACK.1             conveyor#1641: adr-0028's source resolves in this file's checks and
-#                              the register is the 41-source / 109-row pack (ADR 0029–0033 landed
+#                              the register is the 42-source / 109-row pack (ADR 0029–0033 landed
 #                              with #2178's accepted set, #2190; D80–D86 added the 7 spec rows,
 #                              conveyor#2450; ADR 0034–0039 added the six project decision
 #                              records, conveyor#2487; D87 (C2, #2787) adds the 63rd spec row;
 #                              ADR 0040 records D88–D94, keeping 63 spec rows; D95–D97 (session 5
 #                              coordinator decisions) add 3 spec rows; D98–D99 (session 6
-#                              coordinator decisions) add 2 spec rows — 40 sources, 108 rows (40 adr + 68 spec); ADR 0041 (prompt parts, #3392) adds the 41st source — 41 sources, 109 rows (41 adr + 68 spec));
+#                              coordinator decisions) add 2 spec rows — 40 sources, 108 rows (40 adr + 68 spec); ADR 0041 (prompt parts, #3392) adds the 41st source; ADR 0042 (C1-D1 improvement baseline, #3342, carried by #3590) adds the 42nd source — 42 sources, 109 rows (42 adr + 67 spec));
 #                              the ledger's due filter is proved by its own --self-test under
 #                              gate-affected
 #   @verify=AGPRM.5.1          the per-role prompt decision (ADR 0028) is in the seed, the check
-#                              passes at 41 sources / 109 rows, and the published pack carries it
+#                              passes at 42 sources / 109 rows, and the published pack carries it
 #
 # #2190 — the estate repair's scenarios; the design-pack data list (which runs this file) witnesses
 # all six, and this file runs the register/ADR checks they name:
@@ -46,8 +46,8 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 
 # P3.1 — the offline check is clean at the measured register.
 check="$("$py" -I scripts/seed-adr-register.py --check)"
-printf '%s\n' "$check" | grep -q "ADR sources: 41 "
-printf '%s\n' "$check" | grep -q "rows: 109 (41 adr + 68 spec)"
+printf '%s\n' "$check" | grep -q "ADR sources: 42 "
+printf '%s\n' "$check" | grep -q "rows: 109 (42 adr + 67 spec)"
 printf '%s\n' "$check" | grep -q "check: OK"
 
 pack="${1:-docs/design/data}"

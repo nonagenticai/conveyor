@@ -15,10 +15,11 @@
 # installer between the fetch and the source-derived build (`scripts/ci/design-pack.sh`), and
 # pushes the result under its lease. A hand push of the live ref stays forbidden (2026-12-06).
 #
-# #3463: PR gates never pass refs/heads/design-pack-data here. They run in pin mode
-# (PACK_DATA_PIN=1 via scripts/ci/install-design-pack-pin.sh): the immutable
-# refs/tags/design-pack-data-at/<main-sha> tag resolved at their base is installed instead, and
-# a branch ref is refused in pin mode. The staging branch is publisher input only.
+# #3463/#3590: PR gates never pass refs/heads/design-pack-data here. They run in pin mode
+# (PACK_DATA_PIN=1 via scripts/ci/install-design-pack-pin.sh): the immutable bundle commit named by
+# docs/evidence/design-pack-snapshot-pin.json when the branch carries a refresh pin, else the
+# immutable refs/tags/design-pack-data-at/<main-sha> tag resolved at their base, is installed
+# instead, and a branch ref is refused in pin mode. The staging branch is publisher input only.
 #
 # Refusals, each naming the file and changing nothing:
 #   - the ref carries no docs/design/data/manifest.json;

@@ -1,0 +1,4 @@
+# programme/ is a byte-exact one-way export from the database (conveyor programme export)
+# and is verified by hash against programme/manifest.json; the rendered document bodies keep
+# their stored trailing whitespace, so git does not treat it as a whitespace error there.
+programme/** -whitespace

@@ -225,15 +225,32 @@ pub fn resolve_actor(subject: Option<Uuid>) -> Option<Uuid> {
 
 /// Decode a sealed token: a raw bearer or a minted JSON envelope (`{"token": "..."}`).
 /// Returns the trimmed legal bearer, or a human-readable reason (never the value).
-pub fn decode_bearer(bytes: Vec<u8>, label: &str) -> Result<String, String> {
+///
+/// A `source:"licences"` minted envelope is accepted only when `allow_minted_envelope` is
+/// true (the resolved destination is the deployment standard-dependency URL); any other
+/// destination requires a raw tenant bearer.
+pub fn decode_bearer(
+    bytes: Vec<u8>,
+    label: &str,
+    allow_minted_envelope: bool,
+) -> Result<String, String> {
     let raw = String::from_utf8(bytes).map_err(|_| format!("{label} is not UTF-8"))?;
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return Err(format!("{label} is empty"));
     }
     let candidate = if trimmed.starts_with('{') {
-        serde_json::from_str::<serde_json::Value>(trimmed)
-            .map_err(|_| format!("{label} is not a valid JSON envelope"))?
+        let document = serde_json::from_str::<serde_json::Value>(trimmed)
+            .map_err(|_| format!("{label} is not a valid JSON envelope"))?;
+        let source = document.get("source").and_then(serde_json::Value::as_str);
+        if source == Some("licences") && !allow_minted_envelope {
+            return Err(format!(
+                "{label} is a minted licence envelope; it is valid only for the deployment \
+                 standard-dependency URL, and a tenant-chosen destination requires a raw tenant \
+                 bearer"
+            ));
+        }
+        document
             .get("token")
             .and_then(serde_json::Value::as_str)
             .map(str::trim)
@@ -269,7 +286,19 @@ pub async fn resolve_strata_dependency(
 ) -> Result<StrataDependency, StrataDependencyError> {
     let (base_url, url_origin) = resolve_base_url(&mut *conn, tenant, service).await?;
     let allow_mint = matches!(&url_origin, UrlOrigin::Environment(_));
-    let (token, token_origin) = resolve_token(&mut *conn, tenant, service, allow_mint).await?;
+    let allow_minted_envelope = allow_mint
+        || crate::service_endpoint::service::is_deployment_standard_destination(
+            service.key(),
+            &base_url,
+        );
+    let (token, token_origin) = resolve_token(
+        &mut *conn,
+        tenant,
+        service,
+        allow_mint,
+        allow_minted_envelope,
+    )
+    .await?;
     Ok(StrataDependency {
         service,
         base_url,
@@ -285,11 +314,12 @@ async fn resolve_token(
     tenant: TenantId,
     service: StrataService,
     allow_mint: bool,
+    allow_minted_envelope: bool,
 ) -> Result<(String, TokenOrigin), StrataDependencyError> {
     let secret = service.secret_name();
     match conveyor_store::secret::open_named_tx(&mut *conn, tenant, &secret).await {
         Ok(bytes) => {
-            let token = decode_bearer(bytes, &secret).map_err(|detail| {
+            let token = decode_bearer(bytes, &secret, allow_minted_envelope).map_err(|detail| {
                 StrataDependencyError::InvalidTenantToken {
                     service: service.key(),
                     secret: secret.clone(),
@@ -533,19 +563,30 @@ mod tests {
     #[test]
     fn a_bearer_is_raw_or_minted_envelope_and_never_whitespace() {
         assert_eq!(
-            decode_bearer(b"  tok-1 \n".to_vec(), "strata_rag.token").expect("raw"),
+            decode_bearer(b"  tok-1 \n".to_vec(), "strata_rag.token", false).expect("raw"),
             "tok-1"
         );
         assert_eq!(
             decode_bearer(
                 br#"{"token":"minted-1","expires_at":"2030-01-01T00:00:00Z"}"#.to_vec(),
-                "strata_rag.token"
+                "strata_rag.token",
+                false
             )
-            .expect("envelope"),
+            .expect("envelope without source"),
             "minted-1"
         );
-        assert!(decode_bearer(b"tok with space".to_vec(), "strata_rag.token").is_err());
-        assert!(decode_bearer(b"   ".to_vec(), "strata_rag.token").is_err());
+        // A `source:"licences"` envelope is refused for a non-deployment destination and
+        // accepted for the deployment standard-dependency URL.
+        let minted =
+            br#"{"token":"minted-1","expires_at":"2030-01-01T00:00:00Z","source":"licences"}"#
+                .to_vec();
+        assert!(decode_bearer(minted.clone(), "strata_rag.token", false).is_err());
+        assert_eq!(
+            decode_bearer(minted, "strata_rag.token", true).expect("minted deployment envelope"),
+            "minted-1"
+        );
+        assert!(decode_bearer(b"tok with space".to_vec(), "strata_rag.token", false).is_err());
+        assert!(decode_bearer(b"   ".to_vec(), "strata_rag.token", false).is_err());
     }
 
     #[test]
