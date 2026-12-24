@@ -955,11 +955,16 @@ test("the work-package station opens its gallery with story, scenarios, readines
   );
   await page.goto("/#/floor/5/room/cellWP-101");
   await page.waitForFunction(() => {
-    const game = window.__walkGame as unknown as {
-      platform?: () => ShellPlatform;
-      ui: () => Ui;
-      state: () => { sheetOpen: boolean };
-    };
+    const game = (
+      window as unknown as {
+        __walkGame?: {
+          platform?: () => ShellPlatform;
+          ui?: () => Ui;
+          state?: () => { sheetOpen: boolean };
+        };
+      }
+    ).__walkGame;
+    if (game === undefined || game.ui === undefined || game.state === undefined) return false;
     const platform = game.platform?.();
     return game.ui().frame > 10 && platform?.status === "signed-in" && game.state().sheetOpen;
   });
@@ -1153,22 +1158,26 @@ test("the Kata tower lift is offered only at its stops and opens its own car", a
     );
   await openGame(page);
   // O1 is not a Kata tower stop: the map offers only the main lift.
-  await tap(page, "KeyM");
+  await waitNode(page, "hud.map");
+  await clickNode(page, "hud.map");
   await waitNode(page, "map.lift");
   expect((await snapshot(page)).nodes["map.kata_lift"]).toBeUndefined();
-  await tap(page, "KeyM");
+  await clickNode(page, "map.close");
+  await expect.poll(async () => (await snapshot(page)).nodes["map.plan"]).toBeUndefined();
   // T2 Kata Office is a tower stop: the map offers the Kata lift landmark.
   await page.evaluate(() => {
     window.location.hash = "#/floor/2";
   });
   await expect.poll(async () => (await world()).floor, { timeout: t(20_000) }).toBe(2);
-  await tap(page, "KeyM");
+  await waitNode(page, "hud.map");
+  await clickNode(page, "hud.map");
   await waitNode(page, "map.kata_lift");
   await clickNode(page, "map.kata_lift");
   await expect
     .poll(async () => (await world()).prompt, { timeout: t(30_000) })
     .toContain("Call Kata lift");
-  await tap(page, "KeyE");
+  await waitNode(page, "hud.prompt.E");
+  await clickNode(page, "hud.prompt.E");
   await expect
     .poll(async () => (await world()).kataLiftPhase, { timeout: t(20_000) })
     .toBe("open");
