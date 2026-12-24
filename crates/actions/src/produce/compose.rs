@@ -141,14 +141,18 @@ pub(crate) async fn ask(
         }
     };
 
-    let attribution = gateway::ModelAttribution::for_handler(ctx);
     let body = request_body(&ask);
     let timeout = Duration::from_millis(u64::from(ask.timeout_ms));
     // The gateway owns the format adapter, the destination policy and the response normalization;
     // the outer timer keeps the action's own deadline.
     let output = match tokio::time::timeout(
         timeout,
-        gateway::complete(&registration, bearer.as_deref(), &body, Some(&attribution)),
+        gateway::complete(
+            &registration,
+            bearer.as_deref(),
+            &body,
+            Some(&gateway::ModelAttribution::for_handler(ctx)),
+        ),
     )
     .await
     {
