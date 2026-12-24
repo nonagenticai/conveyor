@@ -4056,16 +4056,40 @@ async fn blog_split_refuse(
     Err(bad(code, split_refuse_detail(&input)))
 }
 
-/// `blog.review_fix`: apply a fixer patch that changes only the failing beat.
+/// The fixer output value from a loop item (`{"output": "<JSON text>"}`) or a direct patch.
+///
+/// The review workflow collects each per-beat fixer output as the loop terminal node output, so
+/// `blog.review_fix` accepts both the agent wrapper and the direct `FixerRequest` object/text.
+fn fixer_request_value(value: &serde_json::Value) -> &serde_json::Value {
+    if let Some(map) = value.as_object()
+        && !map.contains_key("failing_beat")
+        && let Some(inner) = map.get("output")
+    {
+        return inner;
+    }
+    value
+}
+
+/// `blog.review_fix`: apply one fixer patch or a batch of per-beat fixer patches.
+///
+/// The bounded review round targets every failing beat: `requests` carries one fixer output per
+/// beat, each changing only its own beat. A round where every replacement equals the current beat
+/// text makes no progress and is refused (`review_fix_no_progress`) instead of rendering the
+/// identical article and retrying the same target.
 #[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ReviewFixIn {
     /// The article beats.
     pub sections: conveyor_blog::ArticleSections,
-    /// The fixer's patch: the failing beat, its replacement, and the sliced claims it saw. A
+    /// One fixer patch: the failing beat, its replacement, and the sliced claims it saw. A
     /// `FixerRequest` object, or the model's JSON text for it (the production
     /// `{{nodes.fixN.output.output}}` string). [`parse_object_or_text`] accepts both.
-    pub request: serde_json::Value,
+    #[serde(default)]
+    pub request: Option<serde_json::Value>,
+    /// A batch of per-beat fixer patches, one per targeted beat (`loops.fixloopN.outputs`).
+    /// Mutually exclusive with `request`.
+    #[serde(default)]
+    pub requests: Vec<serde_json::Value>,
 }
 
 /// The fixed article and the beats that changed.
@@ -4073,11 +4097,25 @@ pub struct ReviewFixIn {
 pub struct ReviewFixOut {
     /// The article after the fix.
     pub sections: conveyor_blog::ArticleSections,
-    /// The beats whose text changed (exactly the failing beat on success).
+    /// The beats whose text changed between the input and fixed article.
     pub changed_beats: Vec<String>,
+    /// The requested beats whose final text is byte-identical to the input beat.
+    #[serde(default)]
+    pub unchanged_beats: Vec<String>,
+    /// Every targeted beat named by the fixer patch(es), in request order, deduplicated.
+    #[serde(default)]
+    pub requested_beats: Vec<String>,
+    /// `true` when at least one beat changed (a no-progress batch is refused instead).
+    #[serde(default)]
+    pub progressed: bool,
 }
 
-/// Apply the fixer's patch and report the beats that changed.
+/// Apply the fixer's patch(es) and report the beats that changed.
+///
+/// Refusal codes (`422`): `frozen_claim_immutable` / `unknown_beat` (a patch names the frozen
+/// claim or an absent beat), `request_conflict` (both `request` and `requests` supplied),
+/// `requests_required` (neither supplied), and `review_fix_no_progress` (every targeted beat's
+/// replacement is unchanged, naming the unchanged beats and replaying nothing).
 #[crate::action(
     name = "blog.review_fix",
     version = 1,
@@ -4094,22 +4132,79 @@ async fn blog_review_fix(
     _ctx: HandlerCtx,
     input: ReviewFixIn,
 ) -> Result<ReviewFixOut, ActionError> {
-    let request: conveyor_blog::FixerRequest = parse_object_or_text(&input.request, "request")?;
-    let next = conveyor_blog::apply_fixer(&input.sections, &request).map_err(|error| {
-        let code = match error {
-            conveyor_blog::FixerError::FrozenClaim => "frozen_claim_immutable",
-            conveyor_blog::FixerError::UnknownBeat(_) => "unknown_beat",
+    let ReviewFixIn {
+        sections,
+        request,
+        requests,
+    } = input;
+    let (raw_requests, batch) = match (request, requests.is_empty()) {
+        (Some(request), true) => (vec![request], false),
+        (None, false) => (requests, true),
+        (Some(_), false) => {
+            return Err(ActionError::invalid_input(vec![FieldError {
+                field: "request".to_owned(),
+                code: "request_conflict".to_owned(),
+                detail: "pass either request or requests, not both".to_owned(),
+            }]));
+        }
+        (None, true) => {
+            return Err(ActionError::invalid_input(vec![FieldError {
+                field: "requests".to_owned(),
+                code: "requests_required".to_owned(),
+                detail: "pass a request or a non-empty requests array".to_owned(),
+            }]));
+        }
+    };
+    let mut next = sections.clone();
+    let mut requested_beats: Vec<String> = Vec::new();
+    for (index, raw) in raw_requests.iter().enumerate() {
+        let label = if batch {
+            format!("requests[{index}]")
+        } else {
+            "request".to_owned()
         };
-        ActionError::invalid_input(vec![FieldError {
-            field: "request.failing_beat".to_owned(),
-            code: code.to_owned(),
-            detail: error.to_string(),
-        }])
-    })?;
-    let changed_beats = conveyor_blog::changed_beats(&input.sections, &next);
+        let request: conveyor_blog::FixerRequest =
+            parse_object_or_text(fixer_request_value(raw), &label)?;
+        if !requested_beats.contains(&request.failing_beat) {
+            requested_beats.push(request.failing_beat.clone());
+        }
+        next = conveyor_blog::apply_fixer(&next, &request).map_err(|error| {
+            let code = match error {
+                conveyor_blog::FixerError::FrozenClaim => "frozen_claim_immutable",
+                conveyor_blog::FixerError::UnknownBeat(_) => "unknown_beat",
+            };
+            ActionError::invalid_input(vec![FieldError {
+                field: format!("{label}.failing_beat"),
+                code: code.to_owned(),
+                detail: error.to_string(),
+            }])
+        })?;
+    }
+    let changed_beats = conveyor_blog::changed_beats(&sections, &next);
+    if changed_beats.is_empty() {
+        let beats = requested_beats.join(", ");
+        return Err(bad(
+            "review_fix_no_progress",
+            format!(
+                "review_fix_no_progress: the fixer returned unchanged replacement text for every \
+                 targeted beat ({beats}); the article is byte-identical and the review workflow \
+                 cannot converge by retrying the same target. Repair every failing sentence or \
+                 check finding in each targeted beat (per-sentence citations, design/requirement \
+                 attribution) or fix the target/dossier contract, then run review again."
+            ),
+        ));
+    }
+    let unchanged_beats: Vec<String> = requested_beats
+        .iter()
+        .filter(|beat| sections.beats.get(*beat) == next.beats.get(*beat))
+        .cloned()
+        .collect();
     Ok(ReviewFixOut {
         sections: next,
         changed_beats,
+        unchanged_beats,
+        requested_beats,
+        progressed: true,
     })
 }
 
@@ -4312,9 +4407,22 @@ pub struct ReviewTargetIn {
     pub dossier_toml: Option<String>,
 }
 
-/// The derived fixer target and its minimal dossier slice.
+/// One failure recorded on a target beat (a failed convergence sentence, the editor quote or a
+/// deterministic check finding).
 #[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
-pub struct ReviewTargetOut {
+pub struct ReviewTargetFailure {
+    /// How the failure was derived (`convergence`, `editor_row` or `check_finding`).
+    pub source: String,
+    /// The failing sentence, quote or finding.
+    pub evidence: String,
+    /// Why the failure occurred.
+    pub reason: String,
+}
+
+/// One beat target in a review round: all failures for that beat, its current text and its
+/// minimal dossier slice.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct ReviewBeatTarget {
     /// The structural beat the fixer may change.
     pub beat: String,
     /// The current full text of the failing beat, so the fixer can rewrite or remove the failing
@@ -4325,27 +4433,101 @@ pub struct ReviewTargetOut {
     pub dossier_slice: String,
     /// The stored slice document id; empty when an optional beat's slice was absent.
     pub slice_document_id: String,
-    /// How the beat was derived (`convergence`, `editor_row` or `check_finding`).
+    /// How the first failure for this beat was derived (`convergence`, `editor_row` or
+    /// `check_finding`).
     pub source: String,
-    /// The failing sentence, quote or finding the derivation used.
+    /// The first failing evidence for this beat (every failure is also in `failures` and
+    /// `failures_text`).
     pub evidence: String,
-    /// Why the failure occurred: the verifier's reason for a failed convergence sentence, the
-    /// editor's reason for a failed row, or the deterministic check rule's message.
+    /// The first failure's reason for this beat (every reason is also in `failures` and
+    /// `failures_text`).
     pub reason: String,
+    /// Every failure for this beat in derivation order.
+    #[serde(default)]
+    pub failures: Vec<ReviewTargetFailure>,
+    /// The failures rendered as a readable list for the fixer prompt.
+    #[serde(default)]
+    pub failures_text: String,
 }
 
-/// Derive the failing beat and its minimal dossier slice, failing closed on anything underivable.
+/// The derived fixer targets and their minimal dossier slices.
 ///
-/// The derivation is deterministic and never guesses: a failed convergence sentence locates the
-/// beat that carries it; an editor `fail` maps its row structurally (row 3 → `transfer`, row 6 →
-/// `evidence`, row 12 → `claim`); a pass with a dirty deterministic check maps only a rule that
-/// names one beat. An unverifiable verdict, an unmappable finding, a sentence outside every beat
-/// or a missing core/whole-dossier slice is a typed refusal; an absent optional-beat slice is a typed empty slice.
-struct DerivedTarget {
-    beat: String,
+/// The top-level fields carry the first target for backward compatibility; `targets` lists every
+/// failing beat the round's fixer loop must fix.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct ReviewTargetOut {
+    /// The structural beat the fixer may change (first target).
+    pub beat: String,
+    /// The current full text of the failing beat (first target).
+    pub beat_text: String,
+    /// The minimal dossier slice TOML for that beat (first target).
+    pub dossier_slice: String,
+    /// The stored slice document id (first target).
+    pub slice_document_id: String,
+    /// How the first target's beat was derived.
+    pub source: String,
+    /// The failing evidence for the first target.
+    pub evidence: String,
+    /// Why the first target failed.
+    pub reason: String,
+    /// Every failure for the first target beat.
+    #[serde(default)]
+    pub failures: Vec<ReviewTargetFailure>,
+    /// Every failure for the first target beat rendered for the prompt.
+    #[serde(default)]
+    pub failures_text: String,
+    /// Every failing beat target for this review round, in deterministic derivation order.
+    #[serde(default)]
+    pub targets: Vec<ReviewBeatTarget>,
+}
+
+/// Derive every failing beat and its minimal dossier slice, failing closed on anything underivable.
+///
+/// The derivation is deterministic and never guesses: every failed convergence sentence locates
+/// the beat that carries it; an editor `fail` maps its quote or row structurally (row 3 →
+/// `transfer`, row 6 → `evidence`, row 12 → `claim`); and every beat-mappable deterministic check
+/// error finding adds its beat. Failures are grouped per beat so one fixer call repairs every
+/// failing sentence in that beat. An unverifiable verdict, an unmappable first check finding, a
+/// sentence outside every beat or a missing core/whole-dossier slice is a typed refusal; an absent
+/// optional-beat slice is a typed empty slice.
+#[derive(Clone, Debug)]
+struct DerivedFailure {
     source: &'static str,
     evidence: String,
     reason: String,
+}
+
+/// One failing beat with all failures that must be repaired together.
+#[derive(Clone, Debug)]
+struct DerivedTarget {
+    beat: String,
+    failures: Vec<DerivedFailure>,
+}
+
+/// Add a failure to its beat target, creating the target on first appearance.
+fn push_derived_failure(targets: &mut Vec<DerivedTarget>, beat: String, failure: DerivedFailure) {
+    if let Some(target) = targets.iter_mut().find(|target| target.beat == beat) {
+        target.failures.push(failure);
+    } else {
+        targets.push(DerivedTarget {
+            beat,
+            failures: vec![failure],
+        });
+    }
+}
+
+/// Render one beat's failures as a readable prompt list.
+fn derived_failures_text(failures: &[DerivedFailure]) -> String {
+    failures
+        .iter()
+        .map(|failure| {
+            format!(
+                "- [{}] {}\n  reason: {}",
+                failure.source, failure.evidence, failure.reason
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Whether a deterministic check rule is a citation/source-parity rule.
@@ -4615,14 +4797,14 @@ fn frozen_claim_target_error(
     )
 }
 
-/// Derive the structural beat from the first actual failure, refusing typed when none maps.
-fn derive_review_target(
+/// Derive every failing beat from the actual failures, refusing typed when none maps.
+fn derive_review_targets(
     verdict: &conveyor_blog::EditorVerdict,
     convergence: Option<&conveyor_workflow::blog_review::ReviewConvergeOut>,
     check: Option<&conveyor_blog::CheckReport>,
     sections: &conveyor_blog::ArticleSections,
     dossier_toml: Option<&str>,
-) -> Result<DerivedTarget, ActionError> {
+) -> Result<Vec<DerivedTarget>, ActionError> {
     let convergence_process_leak = convergence.is_some_and(|result| {
         !result.ok
             && result.failing.iter().any(|failing| {
@@ -4639,6 +4821,9 @@ fn derive_review_target(
     {
         return Err(dossier_process_leak_error(&leak));
     }
+
+    let mut targets: Vec<DerivedTarget> = Vec::new();
+    let convergence_failed = convergence.is_some_and(|result| !result.ok);
     if let Some(convergence) = convergence
         && !convergence.ok
     {
@@ -4659,51 +4844,63 @@ fn derive_review_target(
                 dossier_toml,
             ));
         }
-        let failing = convergence.failing.first().ok_or_else(|| {
-            bad(
+        if convergence.failing.is_empty() {
+            return Err(bad(
                 "review_target_underivable",
                 "the fact gate failed without naming a failing sentence".to_owned(),
-            )
-        })?;
-        let beat = conveyor_blog::beat_for_text(sections, &failing.sentence).ok_or_else(|| {
-            bad(
-                "review_target_underivable",
-                format!(
-                    "the failing sentence {:?} does not occur in any article beat",
-                    failing.sentence
-                ),
-            )
-        })?;
-        if beat == conveyor_blog::FROZEN_CLAIM_BEAT {
-            let frozen_claim = sections
-                .beats
-                .get(&beat)
-                .cloned()
-                .unwrap_or_else(|| failing.sentence.clone());
-            return Err(frozen_claim_target_error(
-                &frozen_claim,
-                &failing.reason,
-                dossier_toml,
             ));
         }
-        let mut reason = failing.reason.clone();
-        if conveyor_blog::claim_map::process_leak_reason(&failing.sentence).is_some()
-            && !reason.to_ascii_lowercase().contains("process_leak")
-        {
-            reason = format!("process_leak: {reason}");
+        for failing in &convergence.failing {
+            let beat =
+                conveyor_blog::beat_for_text(sections, &failing.sentence).ok_or_else(|| {
+                    bad(
+                        "review_target_underivable",
+                        format!(
+                            "the failing sentence {:?} does not occur in any article beat",
+                            failing.sentence
+                        ),
+                    )
+                })?;
+            if beat == conveyor_blog::FROZEN_CLAIM_BEAT {
+                let frozen_claim = sections
+                    .beats
+                    .get(&beat)
+                    .cloned()
+                    .unwrap_or_else(|| failing.sentence.clone());
+                return Err(frozen_claim_target_error(
+                    &frozen_claim,
+                    &failing.reason,
+                    dossier_toml,
+                ));
+            }
+            let mut reason = failing.reason.clone();
+            if conveyor_blog::claim_map::process_leak_reason(&failing.sentence).is_some()
+                && !reason.to_ascii_lowercase().contains("process_leak")
+            {
+                reason = format!("process_leak: {reason}");
+            }
+            push_derived_failure(
+                &mut targets,
+                beat,
+                DerivedFailure {
+                    source: "convergence",
+                    evidence: failing.sentence.clone(),
+                    reason,
+                },
+            );
         }
-        return Ok(DerivedTarget {
-            beat,
-            source: "convergence",
-            evidence: failing.sentence.clone(),
-            reason,
-        });
     }
+
     match verdict.verdict {
-        conveyor_blog::Verdict::Unverifiable => Err(bad(
-            "review_unverifiable",
-            "the editor returned unverifiable; no beat can be derived and no fixer runs".to_owned(),
-        )),
+        conveyor_blog::Verdict::Unverifiable => {
+            if targets.is_empty() {
+                return Err(bad(
+                    "review_unverifiable",
+                    "the editor returned unverifiable; no beat can be derived and no fixer runs"
+                        .to_owned(),
+                ));
+            }
+        }
         conveyor_blog::Verdict::Fail => {
             if let Some(detail) = manifest_evidence_incoherence(verdict, check) {
                 return Err(bad("contract_evidence_incoherence", detail));
@@ -4767,46 +4964,93 @@ fn derive_review_target(
                     reason = format!("{reason} {guidance}");
                 }
             }
-            Ok(DerivedTarget {
+            push_derived_failure(
+                &mut targets,
                 beat,
-                source: "editor_row",
-                evidence: verdict.quote.clone(),
-                reason,
-            })
+                DerivedFailure {
+                    source: "editor_row",
+                    evidence: verdict.quote.clone(),
+                    reason,
+                },
+            );
         }
-        conveyor_blog::Verdict::Pass => {
-            let finding = check.and_then(|report| {
+        conveyor_blog::Verdict::Pass => {}
+    }
+
+    let pass_check_only = verdict.verdict == conveyor_blog::Verdict::Pass && !convergence_failed;
+    if pass_check_only {
+        let first = check
+            .and_then(|report| {
                 report
                     .findings
                     .iter()
                     .find(|finding| finding.level == conveyor_blog::Severity::Error)
-            });
-            let Some(finding) = finding else {
-                return Err(bad(
+            })
+            .ok_or_else(|| {
+                bad(
                     "review_target_underivable",
                     "the article passed the editor and the deterministic check; there is no \
                      failing beat to fix"
                         .to_owned(),
-                ));
-            };
+                )
+            })?;
+        let Some(beat) = conveyor_blog::beat_for_check_finding(&first.rule, &first.message) else {
+            return Err(bad(
+                "review_target_underivable",
+                format!(
+                    "the deterministic check rule {:?} names no single article beat",
+                    first.rule
+                ),
+            ));
+        };
+        if !sections.beats.contains_key(&beat) {
+            return Err(bad(
+                "review_target_underivable",
+                format!(
+                    "check rule {:?} maps to beat {beat:?}, which the article does not carry",
+                    first.rule
+                ),
+            ));
+        }
+        if beat == conveyor_blog::FROZEN_CLAIM_BEAT {
+            let frozen_claim = sections
+                .beats
+                .get(&beat)
+                .cloned()
+                .unwrap_or_else(|| first.message.clone());
+            return Err(frozen_claim_target_error(
+                &frozen_claim,
+                &first.message,
+                dossier_toml,
+            ));
+        }
+    }
+
+    if let Some(report) = check {
+        for finding in report
+            .findings
+            .iter()
+            .filter(|finding| finding.level == conveyor_blog::Severity::Error)
+        {
             let Some(beat) = conveyor_blog::beat_for_check_finding(&finding.rule, &finding.message)
             else {
-                return Err(bad(
-                    "review_target_underivable",
-                    format!(
-                        "the deterministic check rule {:?} names no single article beat",
-                        finding.rule
-                    ),
-                ));
+                // A pass-only check finding already failed closed above; when a convergence or
+                // editor failure drives the round, an unrelated unmappable rule does not block
+                // the fixable beats.
+                continue;
             };
             if !sections.beats.contains_key(&beat) {
-                return Err(bad(
-                    "review_target_underivable",
-                    format!(
-                        "check rule {:?} maps to beat {beat:?}, which the article does not carry",
-                        finding.rule
-                    ),
-                ));
+                if pass_check_only {
+                    return Err(bad(
+                        "review_target_underivable",
+                        format!(
+                            "check rule {:?} maps to beat {beat:?}, which the article does not \
+                             carry",
+                            finding.rule
+                        ),
+                    ));
+                }
+                continue;
             }
             if beat == conveyor_blog::FROZEN_CLAIM_BEAT {
                 let frozen_claim = sections
@@ -4829,14 +5073,34 @@ fn derive_review_target(
             {
                 reason = format!("{reason} {guidance}");
             }
-            Ok(DerivedTarget {
+            push_derived_failure(
+                &mut targets,
                 beat,
-                source: "check_finding",
-                evidence: finding.message.clone(),
-                reason,
-            })
+                DerivedFailure {
+                    source: "check_finding",
+                    evidence: finding.message.clone(),
+                    reason,
+                },
+            );
         }
     }
+
+    if targets.is_empty() {
+        return Err(match verdict.verdict {
+            conveyor_blog::Verdict::Unverifiable => bad(
+                "review_unverifiable",
+                "the editor returned unverifiable; no beat can be derived and no fixer runs"
+                    .to_owned(),
+            ),
+            _ => bad(
+                "review_target_underivable",
+                "the article passed the editor and the deterministic check; there is no failing \
+                 beat to fix"
+                    .to_owned(),
+            ),
+        });
+    }
+    Ok(targets)
 }
 
 /// Read the minimal per-beat slice document and refuse a slice equal to the whole dossier.
@@ -4927,35 +5191,78 @@ async fn blog_review_target(
 ) -> Result<ReviewTargetOut, ActionError> {
     let verdict: conveyor_blog::EditorVerdict = parse_object_or_text(&input.verdict, "verdict")
         .map_err(|error| bad("verdict_unreadable", error.detail))?;
-    let target = derive_review_target(
+    let derived = derive_review_targets(
         &verdict,
         input.convergence.as_ref(),
         input.check.as_ref(),
         &input.sections,
         input.dossier_toml.as_deref(),
     )?;
-    let (dossier_slice, slice_document_id) = load_review_slice(
-        tx,
-        &ctx,
-        &target.beat,
-        &input.beat_slices,
-        input.dossier_toml.as_deref(),
-    )
-    .await?;
-    let beat_text = input
-        .sections
-        .beats
-        .get(&target.beat)
-        .cloned()
-        .unwrap_or_default();
+    let mut targets = Vec::with_capacity(derived.len());
+    for target in derived {
+        let (dossier_slice, slice_document_id) = load_review_slice(
+            tx,
+            &ctx,
+            &target.beat,
+            &input.beat_slices,
+            input.dossier_toml.as_deref(),
+        )
+        .await?;
+        let beat_text = input
+            .sections
+            .beats
+            .get(&target.beat)
+            .cloned()
+            .unwrap_or_default();
+        let failures: Vec<ReviewTargetFailure> = target
+            .failures
+            .iter()
+            .map(|failure| ReviewTargetFailure {
+                source: failure.source.to_owned(),
+                evidence: failure.evidence.clone(),
+                reason: failure.reason.clone(),
+            })
+            .collect();
+        let failures_text = derived_failures_text(&target.failures);
+        let first_failure = failures.first();
+        let source = first_failure
+            .map(|failure| failure.source.clone())
+            .unwrap_or_default();
+        let evidence = first_failure
+            .map(|failure| failure.evidence.clone())
+            .unwrap_or_default();
+        let reason = first_failure
+            .map(|failure| failure.reason.clone())
+            .unwrap_or_default();
+        targets.push(ReviewBeatTarget {
+            beat: target.beat,
+            beat_text,
+            dossier_slice,
+            slice_document_id,
+            source,
+            evidence,
+            reason,
+            failures,
+            failures_text,
+        });
+    }
+    let first = targets.first().cloned().ok_or_else(|| {
+        bad(
+            "review_target_underivable",
+            "no failing beat could be derived for the review round".to_owned(),
+        )
+    })?;
     Ok(ReviewTargetOut {
-        beat: target.beat,
-        beat_text,
-        dossier_slice,
-        slice_document_id,
-        source: target.source.to_owned(),
-        evidence: target.evidence,
-        reason: target.reason,
+        beat: first.beat,
+        beat_text: first.beat_text,
+        dossier_slice: first.dossier_slice,
+        slice_document_id: first.slice_document_id,
+        source: first.source,
+        evidence: first.evidence,
+        reason: first.reason,
+        failures: first.failures,
+        failures_text: first.failures_text,
+        targets,
     })
 }
 

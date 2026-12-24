@@ -1,0 +1,150 @@
+//! B-023 prompt contract: synthesiser per-sentence citations, design/requirement attribution and
+//! the seeded catalogue mirror.
+
+use std::path::PathBuf;
+
+use conveyor_workflow::blog::{SYNTHESISER_SYSTEM, WRITER_SYSTEM, divergent_authoring_definition};
+use conveyor_workflow::blog_review::{
+    EDITOR_SYSTEM, FIXER_SYSTEM, FIXER_USER, VERIFIER_SYSTEM, VERIFIER_USER, review_definition,
+};
+use conveyor_workflow::definition::Definition;
+
+fn seeded_definition(key: &str) -> Definition {
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    envelope
+        .workflows
+        .into_iter()
+        .find(|spec| spec.key == key)
+        .unwrap_or_else(|| panic!("{key} is seeded"))
+        .definition
+}
+
+fn prompt(definition: &Definition, node: &str, message: usize) -> String {
+    definition
+        .node(node)
+        .and_then(|node| node.input_template.as_ref())
+        .and_then(|template| template["messages"][message]["content"].as_str())
+        .unwrap_or_else(|| panic!("{node} message {message}"))
+        .to_owned()
+}
+
+/// @verify=B023SYNTH.1
+#[test]
+fn synthesise_prompt_requires_per_sentence_citations_and_design_attribution() {
+    let markers = [
+        "Attach a citation marker to EVERY external or classical assertion sentence",
+        "one citation at the start of a paragraph does not cover later uncited sentences",
+        "CITATION COVERAGE RULE",
+        "Every conveyor sentence drawn from a design/requirement-only slice MUST carry design/requirement attribution",
+        "presence is a computed read",
+        "the stream adds",
+        "the board reflects run state",
+        "are sound as architecture",
+    ];
+    for marker in markers {
+        assert!(
+            SYNTHESISER_SYSTEM.contains(marker),
+            "SYNTHESISER_SYSTEM misses {marker:?}"
+        );
+    }
+    assert!(
+        !SYNTHESISER_SYSTEM
+            .contains("Attach each citation marker to the sentence or paragraph that discusses that source's idea"),
+        "the paragraph-level permission is removed"
+    );
+    assert!(
+        WRITER_SYSTEM.contains("Every conveyor sentence drawn from a design/requirement-only slice MUST carry design/requirement attribution"),
+        "WRITER_SYSTEM carries the design-attribution rule"
+    );
+    let seeded = seeded_definition("blog.divergent_authoring");
+    let seeded_system = prompt(&seeded, "synthesise", 0);
+    for marker in markers {
+        assert!(
+            seeded_system.contains(marker),
+            "seeded synthesiser system misses {marker:?}"
+        );
+    }
+    assert!(
+        !seeded_system.contains("sentence or paragraph that discusses that source's idea"),
+        "the seeded synthesiser removes the paragraph-level permission"
+    );
+}
+
+/// @verify=B023SYNTH.2
+#[test]
+fn review_prompt_contract_and_seed_mirror_multi_beat() {
+    for marker in [
+        "Repair EVERY failing sentence/check finding listed for this beat, not only the first",
+        "never return the current beat text unchanged",
+        "review_fix_no_progress",
+        "presence is a computed read",
+        "CITATION COVERAGE FIX RULE",
+    ] {
+        assert!(
+            FIXER_SYSTEM.contains(marker),
+            "FIXER_SYSTEM misses {marker:?}"
+        );
+    }
+    for marker in [
+        "All failures recorded for this beat",
+        "Repair EVERY failing sentence or check finding listed for this beat",
+        "review_fix_no_progress",
+        "CITATION COVERAGE FIX RULE",
+    ] {
+        assert!(FIXER_USER.contains(marker), "FIXER_USER misses {marker:?}");
+    }
+    for (label, prompt) in [
+        ("EDITOR_SYSTEM", EDITOR_SYSTEM),
+        ("VERIFIER_SYSTEM", VERIFIER_SYSTEM),
+        ("VERIFIER_USER", VERIFIER_USER),
+    ] {
+        assert!(
+            prompt.contains("every failing beat")
+                || prompt.contains("every failing sentence")
+                || prompt.contains("every uncited or unbuilt sentence")
+                || prompt.contains("each uncited external/classical assertion")
+                || prompt.contains("Judge every sentence individually"),
+            "{label} addresses every failing sentence"
+        );
+        assert!(
+            prompt.contains("design") && prompt.contains("built"),
+            "{label} keeps the design/requirement attribution contract"
+        );
+    }
+    let seeded_review = seeded_definition("blog.review");
+    let rust_review = review_definition();
+    assert_eq!(
+        seeded_review, rust_review,
+        "the seeded blog.review mirrors the Rust builder"
+    );
+    let seeded_authoring = seeded_definition("blog.divergent_authoring");
+    assert_eq!(
+        seeded_authoring,
+        divergent_authoring_definition(),
+        "the seeded blog.divergent_authoring mirrors the Rust builder"
+    );
+    let seeded_fix = prompt(&seeded_review, "fix1", 1);
+    assert!(
+        seeded_fix.contains("All failures recorded for this beat")
+            && seeded_fix.contains("Repair EVERY failing sentence"),
+        "the seeded fixer prompt carries the per-beat failure list: {seeded_fix}"
+    );
+    assert!(
+        seeded_review
+            .node("fixloop1")
+            .is_some_and(|node| node.kind == conveyor_workflow::definition::NodeKindTag::Loop),
+        "the seeded review carries the per-beat fixer loop"
+    );
+}

@@ -1,0 +1,791 @@
+//! B-023 review batch targeting/fixing, no-progress refusal and the run-5-shaped multi-beat
+//! convergence path.
+
+use crate::{blog_support, support};
+
+use conveyor_actions::{ActionError, InvokeOutcome, invoke, registry};
+use conveyor_blog::{ArticleSections, ClaimMapInput, ClaimState, FixerRequest, SentenceMapping};
+use conveyor_workflow::blog_review::{ReviewConvergeIn, review_converge};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+
+async fn call(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    action: &str,
+    input: Value,
+) -> Result<InvokeOutcome, ActionError> {
+    invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(action, seeded.user_id, input),
+    )
+    .await
+}
+
+async fn ok(pg: &support::Pg, seeded: &support::Seeded, action: &str, input: Value) -> Value {
+    let outcome = call(pg, seeded, action, input)
+        .await
+        .unwrap_or_else(|error| panic!("{action} refused: {} — {}", error.code, error.detail));
+    assert!(
+        (200..300).contains(&outcome.status),
+        "{action} returned {}: {}",
+        outcome.status,
+        outcome.body
+    );
+    outcome.body["output"].clone()
+}
+
+async fn store_slice(pg: &support::Pg, seeded: &support::Seeded, beat: &str) -> String {
+    let body = format!(
+        "[meta]\nslug = \"batch-review\"\ntitle = \"slice {beat}\"\n\n[[source]]\nid = \"imai-gemba-kaizen\"\n\n[[source.claim]]\ntext = \"slice {beat} claim\"\nkind = \"secondary\"\nsections = \"§ slice {beat}\"\nurl = \"https://www.lean.org/lexicon-terms/visual-management/\"\n"
+    );
+    let created = ok(
+        pg,
+        seeded,
+        "documents.compose",
+        json!({"title": format!("slice {beat}"), "body": body}),
+    )
+    .await;
+    created["id"]
+        .as_str()
+        .expect("the slice document id")
+        .to_owned()
+}
+
+fn batch_sections() -> ArticleSections {
+    let mut beats = BTreeMap::new();
+    beats.insert(
+        "claim".to_owned(),
+        "Conveyor makes work visible.".to_owned(),
+    );
+    beats.insert(
+        "classical".to_owned(),
+        "The classical assertion is uncited.".to_owned(),
+    );
+    for beat in ["transfer", "mechanism", "evidence", "frontier", "action"] {
+        beats.insert(
+            beat.to_owned(),
+            format!("The {beat} assertion is unsupported."),
+        );
+    }
+    ArticleSections {
+        order: [
+            "claim",
+            "classical",
+            "transfer",
+            "mechanism",
+            "evidence",
+            "frontier",
+            "action",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect(),
+        beats,
+    }
+}
+
+fn check_report(slug: &str) -> Value {
+    json!({
+        "slug": slug,
+        "ok": false,
+        "findings": [{
+            "rule": "sources.external_uncited",
+            "level": "error",
+            "slug": slug,
+            "message": "blog/batch-review.html: section 'classical' makes an external assertion without a citation to a dossier source claim: The classical assertion is uncited."
+        }],
+        "evidence": {
+            "words": 10,
+            "sections": [],
+            "first_40_words": "first",
+            "beats_present": [],
+            "claim": "a claim",
+            "generated": false
+        }
+    })
+}
+
+/// @verify=B023ORCH.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_target_returns_all_failing_beats_and_review_fix_applies_batch() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023-batch-target", "alice", "Alice").await;
+    let sections = batch_sections();
+    let mut beat_slices = BTreeMap::new();
+    for beat in [
+        "classical",
+        "transfer",
+        "mechanism",
+        "evidence",
+        "frontier",
+        "action",
+    ] {
+        beat_slices.insert(beat.to_owned(), store_slice(&pg, &seeded, beat).await);
+    }
+    let failing: Vec<Value> = ["transfer", "mechanism", "evidence", "frontier", "action"]
+        .iter()
+        .map(|beat| {
+            json!({
+                "sentence": format!("The {beat} assertion is unsupported."),
+                "reason": "no dated artefact supports this claim"
+            })
+        })
+        .collect();
+    let target = ok(
+        &pg,
+        &seeded,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "transfer",
+                "verdict": "pass",
+                "quote": "The transfer assertion is unsupported.",
+                "reason": "pass"
+            },
+            "convergence": {"ok": false, "failing": failing, "resolved": 1},
+            "check": check_report("batch-review"),
+            "sections": sections.clone(),
+            "beat_slices": beat_slices,
+            "dossier_toml": "[meta]\nslug = \"batch-review\"\ntitle = \"whole dossier\"\n"
+        }),
+    )
+    .await;
+    assert_eq!(target["beat"], json!("transfer"), "{target}");
+    assert_eq!(target["source"], json!("convergence"), "{target}");
+    let targets = target["targets"]
+        .as_array()
+        .expect("targets carries the per-beat list");
+    let beats: Vec<&str> = targets
+        .iter()
+        .map(|item| item["beat"].as_str().expect("target beat"))
+        .collect();
+    assert_eq!(
+        beats,
+        vec![
+            "transfer",
+            "mechanism",
+            "evidence",
+            "frontier",
+            "action",
+            "classical"
+        ],
+        "every failing convergence and check beat is targeted deterministically: {target}"
+    );
+    for item in targets {
+        let beat = item["beat"].as_str().expect("beat");
+        assert!(
+            item["beat_text"]
+                .as_str()
+                .is_some_and(|text| text.contains(beat) || beat == "classical"),
+            "the target carries the current beat text: {item}"
+        );
+        assert!(
+            item["dossier_slice"]
+                .as_str()
+                .is_some_and(|slice| slice.contains(&format!("slice {beat}"))),
+            "the target carries its minimal slice: {item}"
+        );
+        assert_eq!(
+            item["failures"].as_array().map(Vec::len),
+            Some(1),
+            "each target records its failure: {item}"
+        );
+        assert!(
+            item["failures_text"]
+                .as_str()
+                .is_some_and(|text| !text.is_empty()),
+            "the fixer prompt list is populated: {item}"
+        );
+    }
+    assert_eq!(
+        targets.last().map(|item| item["source"].clone()),
+        Some(json!("check_finding")),
+        "the classical check finding is a fixer target too: {target}"
+    );
+
+    let requests: Vec<Value> = targets
+        .iter()
+        .map(|item| {
+            let beat = item["beat"].as_str().expect("beat");
+            let fixer = FixerRequest {
+                failing_beat: beat.to_owned(),
+                replacement: format!("Fixed {beat} beat."),
+                slice_claim_ids: vec!["c000000000001".to_owned()],
+            };
+            json!({"output": serde_json::to_string(&fixer).expect("fixer json")})
+        })
+        .collect();
+    let fixed = ok(
+        &pg,
+        &seeded,
+        "blog.review_fix",
+        json!({"sections": sections.clone(), "requests": requests}),
+    )
+    .await;
+    assert_eq!(
+        fixed["changed_beats"],
+        json!([
+            "classical",
+            "transfer",
+            "mechanism",
+            "evidence",
+            "frontier",
+            "action"
+        ]),
+        "the batch applies every per-beat patch: {fixed}"
+    );
+    assert_eq!(fixed["unchanged_beats"], json!([]));
+    assert_eq!(fixed["requested_beats"].as_array().map(Vec::len), Some(6));
+    assert_eq!(fixed["progressed"], json!(true));
+    for beat in [
+        "classical",
+        "transfer",
+        "mechanism",
+        "evidence",
+        "frontier",
+        "action",
+    ] {
+        assert_eq!(
+            fixed["sections"]["beats"][beat],
+            json!(format!("Fixed {beat} beat.")),
+            "beat {beat} carries its replacement"
+        );
+    }
+}
+
+/// @verify=B023ORCH.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_fix_no_progress_refuses_and_partial_batch_reports_unchanged_beat() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023-batch-noprogress", "alice", "Alice").await;
+    let sections = batch_sections();
+
+    let unchanged = |beat: &str| {
+        let replacement = sections.beats.get(beat).cloned().expect("beat exists");
+        let fixer = FixerRequest {
+            failing_beat: beat.to_owned(),
+            replacement,
+            slice_claim_ids: Vec::new(),
+        };
+        json!({"output": serde_json::to_string(&fixer).expect("fixer json")})
+    };
+    let refused = call(
+        &pg,
+        &seeded,
+        "blog.review_fix",
+        json!({
+            "sections": sections.clone(),
+            "requests": [unchanged("classical"), unchanged("transfer")]
+        }),
+    )
+    .await
+    .expect_err("an unchanged batch is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "review_fix_no_progress", "{refused:?}");
+    assert!(
+        refused.detail.contains("classical, transfer")
+            && refused.detail.contains("unchanged replacement text")
+            && refused.detail.contains("byte-identical"),
+        "the refusal names the unchanged beats and the no-progress cause: {}",
+        refused.detail
+    );
+
+    let changed = FixerRequest {
+        failing_beat: "transfer".to_owned(),
+        replacement: "The transfer beat is repaired.".to_owned(),
+        slice_claim_ids: Vec::new(),
+    };
+    let partial = ok(
+        &pg,
+        &seeded,
+        "blog.review_fix",
+        json!({
+            "sections": sections.clone(),
+            "requests": [
+                unchanged("classical"),
+                {"output": serde_json::to_string(&changed).expect("fixer json")}
+            ]
+        }),
+    )
+    .await;
+    assert_eq!(partial["changed_beats"], json!(["transfer"]));
+    assert_eq!(partial["unchanged_beats"], json!(["classical"]));
+    assert_eq!(partial["requested_beats"], json!(["classical", "transfer"]));
+    assert_eq!(partial["progressed"], json!(true));
+    assert_eq!(
+        partial["sections"]["beats"]["classical"],
+        sections.beats["classical"]
+    );
+    assert_eq!(
+        partial["sections"]["beats"]["transfer"],
+        json!("The transfer beat is repaired.")
+    );
+}
+
+// ── run-5-shaped multi-beat fixture ─────────────────────────────────────────────────────────
+
+const RUN5_DOSSIER: &str = r#"
+[meta]
+slug = "visual-management-visible-without-asking"
+title = "A design document dated 2026-12-02 proposes that Conveyor makes the state of AI work visible on boards without asking anyone; no measurement yet shows visibility shortens feedback or reduces rework."
+series = "origins"
+rqs = ["RQ-8:context"]
+
+[[source]]
+id = "imai-gemba-kaizen"
+kind = "secondary"
+url = "https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/"
+document_id = "4ace3da9-4fbd-5526-bdc8-86a41ba4c4e9"
+
+[[source.claim]]
+text = "Visual management is a Lean Enterprise Institute lexicon term."
+kind = "secondary"
+sections = "https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/"
+url = "https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/"
+stable_id = "ca99e61315442"
+
+[[source.claim]]
+text = "The placement in plain view of all tools, parts, production activities, and indicators of production system performance, so the status of the system can be understood at a glance by everyone involved."
+kind = "secondary"
+sections = "https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/"
+url = "https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/"
+stable_id = "c280435d2d990"
+
+[[conveyor_claim]]
+text = "Presence is a computed read projected from live run and lease state, never a stored heartbeat; there is no presence table and no heartbeat of its own."
+stable_id = "cf9cf4efe8a9c"
+
+[[conveyor_claim]]
+text = "The stream adds one tenant-wide topic presence:<tenant> published on every run transition in the same transaction that appends the run's own event, replacing the walk's explicit presence gate."
+stable_id = "caa78f39a3308"
+
+[[artefact]]
+claim = "cf9cf4efe8a9c"
+kind = "repo_path"
+ref = "docs/design/GEMBA-WALK-PRESENCE.md"
+date = "2026-12-24"
+note = "capture_status=design; capture_date=2026-12-02"
+
+[[artefact]]
+claim = "caa78f39a3308"
+kind = "repo_path"
+ref = "docs/design/GEMBA-WALK-PRESENCE.md"
+date = "2026-12-24"
+note = "capture_status=design; capture_date=2026-12-02"
+"#;
+
+const RUN5_CITE: &str = "{{cite:imai-gemba-kaizen, https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/}}";
+
+const RUN5_BEATS: [&str; 6] = [
+    "classical",
+    "transfer",
+    "mechanism",
+    "evidence",
+    "frontier",
+    "action",
+];
+
+/// 16 external/classical assertions (no citation) spread across the six beats.
+const RUN5_EXTERNAL: [(&str, &str); 16] = [
+    (
+        "classical",
+        "Visual management is a Lean Enterprise Institute lexicon term.",
+    ),
+    (
+        "classical",
+        "Lean manufacturing places tools in plain view for production activities.",
+    ),
+    (
+        "classical",
+        "The gemba walk takes a leader to the place where work happens.",
+    ),
+    (
+        "classical",
+        "Kaizen cycles use visible indicators of production system performance.",
+    ),
+    (
+        "transfer",
+        "Standardized work in lean manufacturing makes status understood at a glance.",
+    ),
+    (
+        "transfer",
+        "A gemba walk observes conditions firsthand in the classical tradition.",
+    ),
+    (
+        "transfer",
+        "Factory boards in manufacturing show production activities to everyone involved.",
+    ),
+    (
+        "mechanism",
+        "Lean practice treats visual management as a placement in plain view.",
+    ),
+    (
+        "mechanism",
+        "The andon cord in manufacturing signals a production system condition.",
+    ),
+    (
+        "mechanism",
+        "Kaizen and standardized work pair visible status with daily improvement.",
+    ),
+    (
+        "evidence",
+        "Manufacturing studies link gemba walks with indicators at a glance.",
+    ),
+    (
+        "evidence",
+        "The lean literature describes visual management with tools and parts.",
+    ),
+    (
+        "frontier",
+        "A classical gemba walk records what the board shows at a glance.",
+    ),
+    (
+        "frontier",
+        "Lean manufacturing practice expects visible production activities.",
+    ),
+    (
+        "action",
+        "Teams in lean manufacturing start with a gemba walk and visual management.",
+    ),
+    (
+        "action",
+        "Kaizen cycles use factory boards and standardized work for daily review.",
+    ),
+];
+
+/// 8 present-tense design-only claims (unbuilt_as_built against the design-only dossier) with
+/// `{{claim:<stable-id>}}` markers in the run-5 shape.
+const RUN5_DESIGN: [(&str, &str, &str); 8] = [
+    (
+        "transfer",
+        "Presence is a computed read projected from live run and lease state, never a stored heartbeat.",
+        "cf9cf4efe8a9c",
+    ),
+    (
+        "transfer",
+        "The stream adds one tenant-wide topic on every run transition.",
+        "caa78f39a3308",
+    ),
+    (
+        "mechanism",
+        "The board reflects run state without a separate heartbeat mechanism.",
+        "cf9cf4efe8a9c",
+    ),
+    (
+        "mechanism",
+        "The mechanism operates within the existing event stream.",
+        "caa78f39a3308",
+    ),
+    (
+        "evidence",
+        "The constraints are sound as architecture.",
+        "cf9cf4efe8a9c",
+    ),
+    (
+        "evidence",
+        "This approach eliminates a separate heartbeat store.",
+        "cf9cf4efe8a9c",
+    ),
+    (
+        "frontier",
+        "Presence publication is tied to the transaction boundary of each run transition.",
+        "caa78f39a3308",
+    ),
+    (
+        "action",
+        "The board shows current state without a polling cycle.",
+        "caa78f39a3308",
+    ),
+];
+
+const RUN5_UNSUPPORTED: (&str, &str) = (
+    "evidence",
+    "The service sends weekly email summaries to team owners.",
+);
+
+fn run5_sections() -> ArticleSections {
+    let mut beats: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for beat in RUN5_BEATS {
+        beats.insert(beat.to_owned(), Vec::new());
+    }
+    for (beat, text) in RUN5_EXTERNAL {
+        beats
+            .get_mut(beat)
+            .expect("beat exists")
+            .push(text.to_owned());
+    }
+    for (beat, text, claim_id) in RUN5_DESIGN {
+        beats
+            .get_mut(beat)
+            .expect("beat exists")
+            .push(format!("{text} {{{{claim:{claim_id}}}}}"));
+    }
+    beats
+        .get_mut(RUN5_UNSUPPORTED.0)
+        .expect("beat exists")
+        .push(RUN5_UNSUPPORTED.1.to_owned());
+    ArticleSections {
+        order: RUN5_BEATS.iter().map(|beat| (*beat).to_owned()).collect(),
+        beats: beats
+            .into_iter()
+            .map(|(beat, sentences)| (beat, sentences.join(" ")))
+            .collect(),
+    }
+}
+
+fn sections_body(sections: &ArticleSections) -> String {
+    sections
+        .order
+        .iter()
+        .filter_map(|beat| sections.beats.get(beat))
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .join("\n\n")
+}
+
+fn run5_claim_map(sections: &ArticleSections) -> conveyor_blog::ClaimMapResult {
+    conveyor_blog::claim_map(&ClaimMapInput {
+        slug: "visual-management-visible-without-asking".to_owned(),
+        body: sections_body(sections),
+        dossier_toml: RUN5_DOSSIER.to_owned(),
+        sections: Some(sections.clone()),
+    })
+    .expect("the run-5 dossier parses")
+}
+
+fn run5_fixed_sections() -> ArticleSections {
+    let mut beats: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for beat in RUN5_BEATS {
+        beats.insert(beat.to_owned(), Vec::new());
+    }
+    for (beat, text) in RUN5_EXTERNAL {
+        beats
+            .get_mut(beat)
+            .expect("beat exists")
+            .push(format!("{text} {RUN5_CITE}"));
+    }
+    for (beat, _text, claim_id) in RUN5_DESIGN {
+        let attributed = match claim_id {
+            "cf9cf4efe8a9c" => {
+                "A design document dated 2026-12-02 proposes that presence is a computed read projected from live run and lease state."
+            }
+            _ => {
+                "A design document dated 2026-12-02 proposes that the stream adds one tenant-wide topic on every run transition."
+            }
+        };
+        beats
+            .get_mut(beat)
+            .expect("beat exists")
+            .push(format!("{attributed} {{{{claim:{claim_id}}}}}"));
+    }
+    // The unsupported claim is removed rather than kept unsupported.
+    ArticleSections {
+        order: RUN5_BEATS.iter().map(|beat| (*beat).to_owned()).collect(),
+        beats: beats
+            .into_iter()
+            .map(|(beat, sentences)| (beat, sentences.join(" ")))
+            .collect(),
+    }
+}
+
+/// @verify=B023RUN5.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn run5_shape_multi_beat_review_converges() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023-run5", "alice", "Alice").await;
+    let initial = run5_sections();
+    assert_eq!(initial.beats.len(), 6);
+    let map = run5_claim_map(&initial);
+    let uncited = map
+        .sentences
+        .iter()
+        .filter(|sentence| {
+            sentence
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.starts_with("uncited_external"))
+        })
+        .count();
+    let unbuilt = map
+        .sentences
+        .iter()
+        .filter(|sentence| {
+            sentence
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.starts_with("unbuilt_as_built"))
+        })
+        .count();
+    let unsupported: Vec<&SentenceMapping> = map
+        .sentences
+        .iter()
+        .filter(|sentence| {
+            sentence.state == ClaimState::Unresolved && sentence.text.contains("weekly email")
+        })
+        .collect();
+    assert_eq!(
+        uncited, 16,
+        "16 run-5 external assertions are uncited: {:?}",
+        map.sentences
+    );
+    assert_eq!(
+        unbuilt, 8,
+        "8 run-5 design claims are unbuilt_as_built: {:?}",
+        map.sentences
+    );
+    assert_eq!(
+        unsupported.len(),
+        1,
+        "1 run-5 claim is unsupported: {:?}",
+        map.sentences
+    );
+    assert_eq!(
+        map.sentences.len(),
+        25,
+        "the fixture reproduces the 25-sentence run-5 failure shape"
+    );
+
+    // The review round's convergence fails all 25 sentences and targets every beat.
+    let failing: Vec<Value> = map
+        .sentences
+        .iter()
+        .map(|sentence| {
+            json!({
+                "sentence": sentence.text,
+                "reason": sentence.reason.clone().unwrap_or_else(|| "no dated artefact supports this claim".to_owned())
+            })
+        })
+        .collect();
+    let mut beat_slices = BTreeMap::new();
+    for beat in RUN5_BEATS {
+        beat_slices.insert(beat.to_owned(), store_slice(&pg, &seeded, beat).await);
+    }
+    let target = ok(
+        &pg,
+        &seeded,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "pass",
+                "quote": "The evidence is design material.",
+                "reason": "pass"
+            },
+            "convergence": {"ok": false, "failing": failing, "resolved": 0},
+            "check": {"slug": "visual-management-visible-without-asking", "ok": false, "findings": [], "evidence": {"words": 100, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": initial.clone(),
+            "beat_slices": beat_slices,
+            "dossier_toml": RUN5_DOSSIER
+        }),
+    )
+    .await;
+    let targets = target["targets"]
+        .as_array()
+        .expect("targets carries the per-beat list");
+    let targeted: Vec<&str> = targets
+        .iter()
+        .map(|item| item["beat"].as_str().expect("target beat"))
+        .collect();
+    assert_eq!(
+        targeted.len(),
+        RUN5_BEATS.len(),
+        "every failing beat is targeted: {target}"
+    );
+    for beat in RUN5_BEATS {
+        assert!(
+            targeted.contains(&beat),
+            "beat {beat} is targeted: {target}"
+        );
+    }
+    let failures = targets
+        .iter()
+        .map(|item| item["failures"].as_array().map(Vec::len).unwrap_or(0))
+        .sum::<usize>();
+    assert_eq!(
+        failures, 25,
+        "all 25 failing sentences are carried into the per-beat targets: {target}"
+    );
+    for item in targets {
+        assert!(
+            item["failures_text"]
+                .as_str()
+                .is_some_and(|text| !text.is_empty()),
+            "the beat carries its failing evidence list: {item}"
+        );
+    }
+
+    // The batch fixer replaces every beat with per-sentence citations, design attribution and the
+    // unsupported claim removed; the fixed draft's deterministic failures are gone and the fact
+    // gate converges with passing verdicts for the remaining cited external sentences.
+    let fixed = run5_fixed_sections();
+    let requests: Vec<Value> = RUN5_BEATS
+        .iter()
+        .map(|beat| {
+            let fixer = FixerRequest {
+                failing_beat: (*beat).to_owned(),
+                replacement: fixed.beats[beat].clone(),
+                slice_claim_ids: vec!["c9cf4efe8a9c".to_owned()],
+            };
+            json!({"output": serde_json::to_string(&fixer).expect("fixer json")})
+        })
+        .collect();
+    let applied = ok(
+        &pg,
+        &seeded,
+        "blog.review_fix",
+        json!({"sections": initial.clone(), "requests": requests}),
+    )
+    .await;
+    assert_eq!(
+        applied["changed_beats"].as_array().map(Vec::len),
+        Some(RUN5_BEATS.len()),
+        "the batch changes every beat: {applied}"
+    );
+    assert_eq!(applied["unchanged_beats"], json!([]));
+    let fixed_sections: ArticleSections =
+        serde_json::from_value(applied["sections"].clone()).expect("fixed sections parse");
+    let fixed_map = run5_claim_map(&fixed_sections);
+    assert_eq!(
+        fixed_map
+            .sentences
+            .iter()
+            .filter(|sentence| {
+                sentence.reason.as_deref().is_some_and(|reason| {
+                    reason.starts_with("uncited_external") || reason.starts_with("unbuilt_as_built")
+                })
+            })
+            .count(),
+        0,
+        "the fixed draft clears uncited and unbuilt failures: {:?}",
+        fixed_map.sentences
+    );
+    let verdicts: Vec<Value> = fixed_map
+        .sentences
+        .iter()
+        .filter(|sentence| sentence.state == ClaimState::Unresolved)
+        .map(|sentence| {
+            json!({
+                "output": serde_json::to_string(&json!({
+                    "sentence": sentence.text,
+                    "verdict": "pass",
+                    "reason": "not_a_claim",
+                    "artefact": null
+                }))
+                .expect("verdict json")
+            })
+        })
+        .collect();
+    let convergence = review_converge(&ReviewConvergeIn {
+        sentences: fixed_map.sentences,
+        verdicts,
+        cleared: Vec::new(),
+    });
+    assert!(
+        convergence.ok,
+        "the fixed run-5-shaped draft converges: {:?}",
+        convergence.failing
+    );
+}

@@ -110,6 +110,8 @@ mod autonomy_enforcement;
 mod autonomy_read;
 #[path = "b023_pilot_defects.rs"]
 mod b023_pilot_defects;
+#[path = "b023_review_batch.rs"]
+mod b023_review_batch;
 #[path = "benchmark_parity.rs"]
 mod benchmark_parity;
 #[path = "benchmark_run_counts.rs"]
