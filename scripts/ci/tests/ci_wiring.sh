@@ -1100,7 +1100,9 @@ def job_block(text: str, job: str) -> list[str]:
     return lines[start:end]
 
 
-def eval_toggle(value: str | None, event: str, ref: str, run_id: int) -> bool | None:
+def eval_toggle(
+    value: str | None, event: str, ref: str, run_id: int, action: str = "synchronize"
+) -> bool | None:
     if value is None:
         return None
     if value.startswith("${{") and value.endswith("}}"):
@@ -1111,6 +1113,7 @@ def eval_toggle(value: str | None, event: str, ref: str, run_id: int) -> bool | 
             "github.run_id": run_id,
             "github.run_number": 7,
             "github.sha": "a" * 40,
+            "github.event.action": action,
             "github.event.pull_request.head.repo.full_name": "nonagenticai/conveyor",
         }
         return truthy(eval_expr(inner, ctx))
@@ -1244,11 +1247,12 @@ def workflow_concurrency_gaps(text: str, wfname: str) -> list[str]:
     if not group_tmpl or not cancel_tmpl:
         return [f"{wfname}: workflow concurrency lacks group or cancel-in-progress"]
 
-    def group(event, ref, run_id):
+    def group(event, ref, run_id, action="synchronize"):
         ctx = {
             "github.event_name": event,
             "github.ref": ref,
             "github.run_id": run_id,
+            "github.event.action": action,
             "github.event.pull_request.head.repo.full_name": "nonagenticai/conveyor",
         }
         return interpolate(group_tmpl, ctx)
@@ -1260,6 +1264,24 @@ def workflow_concurrency_gaps(text: str, wfname: str) -> list[str]:
         gaps.append(
             f"{wfname}: pull_request supersession lost (groups {pr_g1!r}/{pr_g2!r}, cancel={pr_cancel})"
         )
+    # #3561: a pull_request `edited` run (body edit) has its own per-run group and never
+    # cancels the in-flight code suite, nor shares the code suite's group.
+    if wfname == "ci-public.yml":
+        ed_g1 = group("pull_request", pr_ref, 1, "edited")
+        ed_g2 = group("pull_request", pr_ref, 2, "edited")
+        ed_cancel = eval_toggle(cancel_tmpl, "pull_request", pr_ref, 1, "edited")
+        if ed_g1 == ed_g2:
+            gaps.append(
+                f"{wfname}: pull_request body-edit runs share one concurrency group ({ed_g1!r}) and would replace each other"
+            )
+        if ed_g1 == pr_g1:
+            gaps.append(
+                f"{wfname}: a pull_request body edit shares the code suite's concurrency group ({ed_g1!r})"
+            )
+        if ed_cancel is not False:
+            gaps.append(
+                f"{wfname}: a pull_request body edit can cancel the in-flight suite (cancel={ed_cancel})"
+            )
     mg_ref = "gh-readonly-queue/main/pr-1-aaaa"
     mg_g1, mg_g2 = group("merge_group", mg_ref, 11), group("merge_group", mg_ref, 12)
     mg_cancel = eval_toggle(cancel_tmpl, "merge_group", mg_ref, 11)

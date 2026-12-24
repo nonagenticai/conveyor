@@ -904,6 +904,355 @@ else
   bad "BIND.1 live-proof verify ids are not uniquely bound: $out"
 fi
 
+# ── #3561 PRC.1.1 — a closing-reference line after the story is metadata, not story text ─────
+# @verify=PRC.1.1
+pr="$tmp/prc11-closes.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+story = "As a delivery session, I want the PR contract checked, so that the standard is evidenced in the work product.\n"
+assert story in s
+s = s.replace(story, story + "\nCloses #1233.\n", 1)
+open(p, "w", encoding="utf-8").write(s)
+PY
+if out=$(C "$pr" "$issue" 2>&1); then
+  ok "PRC.1.1 a Closes line placed after the story is not compared as story text"
+else
+  bad "PRC.1.1 the closing line after the story was compared as story text: $out"
+fi
+# Mutation control: a real story change still fails the comparison.
+pr="$tmp/prc11-wrong-story.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+s = s.replace("As a delivery session, I want the PR contract checked,", "As a delivery session, I want something else checked,", 1)
+open(p, "w", encoding="utf-8").write(s)
+PY
+rc=0
+out=$(C "$pr" "$issue" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"the PR's \`User story\` does not match the issue's"* ]]; then
+  ok "PRC.1.1 mutation: a changed story is still reported as a mismatch"
+else
+  bad "PRC.1.1 mutation: expected the story mismatch gap, got exit $rc: $out"
+fi
+
+# ── #3561 PRC.2.1/2.2 — template DoD Verify column and the Small row ─────────────────────────
+# A full contract-valid issue at created 2026-12-15 (ROUTE_SINCE): the Verify comparison and
+# the filled-evidence rule both apply.
+prc_issue="$tmp/prc21-issue.md"
+cat >"$prc_issue" <<'EOF'
+## Goal
+The PR body contract compares the Verify cell.
+
+## Programme
+| Field | Value |
+|---|---|
+| Tranche | pending #1290 — fixture |
+| Brief | docs/plans/03-DELIVERY.md |
+| ADM phase/plateau | none (no architecture change) |
+| Benefits | enabling — fixture |
+
+## References
+| Kind | Reference | Resolves at |
+|---|---|---|
+| Contract | `docs/plans/03-DELIVERY.md` § Issue content contract | main@abc1234 |
+
+## Baseline
+- Code: `main@abc1234` · measured 2026-12-24
+- Docs: `docs/plans/03-DELIVERY.md`
+
+## Current state (measured)
+| Part | State | Evidence |
+|---|---|---|
+| P1 the check | ABSENT | `bash scripts/ci/tests/pr_contract.sh` → not yet |
+
+## User story
+As a delivery session, I want the PR contract checked, so that the standard is evidenced in the work product.
+
+## Parts and acceptance criteria
+
+### P1 — the parser and the check
+
+@verify=P1.1
+Scenario: a complete PR body passes
+  Given an issue with two @verify ids
+  When the check runs
+  Then it exits 0
+
+@verify=P1.2
+Scenario: a missing scenario row fails
+  Given the same issue
+  When the check runs
+  Then it exits 1 and names P1.2
+
+Verify: `bash scripts/ci/tests/pr_contract.sh` — P1.1
+Verify: `bash scripts/ci/tests/pr_contract.sh` — P1.2
+
+## Dependencies
+| Relation | Issue | Why (source) | State |
+|---|---|---|---|
+| related | #3549 | disjoint files | open |
+
+## Definition of ready
+- [x] **Independent** — one new file, no blocked-by
+- [x] **Negotiable** — the outcome is fixed; the parser shape was settled at delivery
+- [x] **Valuable** — the story's so that: the standard is evidenced
+- [x] **Estimable** — baseline main@abc1234 and four files
+- [x] **Small** — one issue, one PR
+- [x] **Testable** — both scenarios ran through the fixture matrix
+
+## Definition of done
+| Scenario | Evidence at completion | Verify: |
+|---|---|---|
+| P1.1 | `bash scripts/ci/tests/pr_contract.sh` pass @ abc1234 | `bash scripts/ci/tests/pr_contract.sh` |
+| P1.2 | `bash scripts/ci/tests/pr_contract.sh` pass @ abc1234 | `bash scripts/ci/tests/pr_contract.sh` |
+EOF
+prc_pr="$tmp/prc21-pr.md"
+cat >"$prc_pr" <<'EOF'
+Closes #4185
+
+## What
+The Verify comparison.
+
+## User story
+As a delivery session, I want the PR contract checked, so that the standard is evidenced in the work product.
+
+## Acceptance criteria
+
+```gherkin
+@verify=P1.1
+Scenario: a complete PR body passes
+  Given an issue with two @verify ids
+  When the check runs
+  Then it exits 0
+
+@verify=P1.2
+Scenario: a missing scenario row fails
+  Given the same issue
+  When the check runs
+  Then it exits 1 and names P1.2
+```
+
+## Definition of ready
+- [x] **Independent** — one new file, no blocked-by
+- [x] **Negotiable** — the outcome is fixed; the parser shape was settled at delivery
+- [x] **Valuable** — the story's so that: the standard is evidenced
+- [x] **Estimable** — baseline main@abc1234 and four files
+- [x] **Small** — one issue, one PR
+- [x] **Testable** — both scenarios ran through the fixture matrix
+
+## Definition of done
+| Scenario | Command / test | Result | SHA | Verify |
+|---|---|---|---|---|
+| P1.1 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 | `bash scripts/ci/tests/pr_contract.sh` |
+| P1.2 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 | `bash scripts/ci/tests/pr_contract.sh` |
+EOF
+if out=$(C "$prc_pr" "$prc_issue" 4185 2026-12-15 2>&1); then
+  ok "PRC.2.1 a template-header DoD row compares against its Verify cell"
+else
+  bad "PRC.2.1 the template-header PR body was refused: $out"
+fi
+# Old 4-column header (no Verify column): the Result cell ("pass") must NOT be read as the
+# Verify command, so no unit_scenario_rewritten gap is emitted.
+prc_old="$tmp/prc21-old-header.md"
+cat >"$prc_old" <<'EOF'
+Closes #4185
+
+## What
+The Verify comparison.
+
+## User story
+As a delivery session, I want the PR contract checked, so that the standard is evidenced in the work product.
+
+## Acceptance criteria
+
+```gherkin
+@verify=P1.1
+Scenario: a complete PR body passes
+  Given an issue with two @verify ids
+  When the check runs
+  Then it exits 0
+
+@verify=P1.2
+Scenario: a missing scenario row fails
+  Given the same issue
+  When the check runs
+  Then it exits 1 and names P1.2
+```
+
+## Definition of ready
+- [x] **Independent** — one new file, no blocked-by
+- [x] **Negotiable** — the outcome is fixed; the parser shape was settled at delivery
+- [x] **Valuable** — the story's so that: the standard is evidenced
+- [x] **Estimable** — baseline main@abc1234 and four files
+- [x] **Small** — one issue, one PR
+- [x] **Testable** — both scenarios ran through the fixture matrix
+
+## Definition of done
+| Scenario | Command / test | Result | SHA |
+|---|---|---|---|
+| P1.1 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 |
+| P1.2 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 |
+EOF
+rc=0
+out=$(C "$prc_old" "$prc_issue" 4185 2026-12-15 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && [[ "$out" != *"unit_scenario_rewritten"* ]]; then
+  ok "PRC.2.1 a header with no Verify column is skipped, never compared against the Result cell"
+else
+  bad "PRC.2.1 the old-header fixture was compared against the Result cell: exit $rc: $out"
+fi
+# Mutation control: a wrong Verify cell is still refused as unit_scenario_rewritten.
+prc_wrong="$tmp/prc21-wrong-verify.md"
+sed 's/| `bash scripts\/ci\/tests\/pr_contract.sh` |$/| `true` |/' "$prc_pr" > "$prc_wrong"
+rc=0
+out=$(C "$prc_wrong" "$prc_issue" 4185 2026-12-15 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"unit_scenario_rewritten"* ]]; then
+  ok "PRC.2.1 a Verify cell that differs from the issue's declared command is refused"
+else
+  bad "PRC.2.1 a rewritten Verify cell was not refused: exit $rc: $out"
+fi
+
+# PRC.2.2 — a template-shaped filled Small row is evidence; the pure restatement is refused, and
+# the PR template's own Small placeholder is not the banned restatement phrase.
+rc=0
+out=$(python3 - <<'PY'
+import pathlib
+import sys
+sys.path.insert(0, "scripts/ci")
+import issue_contract as contract
+
+filled = """## Definition of ready
+- [x] **Independent** — touches scripts/ci/pr_contract.py; no blocked-by
+- [x] **Negotiable** — outcomes fixed; the workflow shape settles at delivery
+- [x] **Valuable** — removes the PR-body contract red class on #3558
+- [x] **Estimable** — baseline main@abc1234 and four files
+- [x] **Small** — one issue (#3561), one branch, one PR; four parts
+- [x] **Testable** — six scenarios run through pr_contract.sh
+"""
+gaps = contract.invest_gaps(filled, table=True)
+if gaps:
+    print("filled template-shaped row refused: " + "; ".join(gaps))
+    sys.exit(1)
+
+restated = filled.replace(
+    "- [x] **Small** — one issue (#3561), one branch, one PR; four parts",
+    "- [x] **Small** — one issue, one branch, one PR.",
+)
+gaps = contract.invest_gaps(restated, table=True)
+if not any("Small" in gap and "restatement" in gap for gap in gaps):
+    print("pure Small restatement was not refused: " + "; ".join(gaps))
+    sys.exit(1)
+
+template = pathlib.Path(".github/pull_request_template.md").read_text(encoding="utf-8")
+small = next((line for line in template.splitlines() if "**Small**" in line), "")
+if not small:
+    print("PR template has no Small row")
+    sys.exit(1)
+evidence = small.split("—", 1)[1] if "—" in small else small
+normalised = contract._normalise_evidence(evidence)
+for criterion, phrases in contract.TEMPLATE_DOR_PHRASES:
+    if criterion == "Small" and normalised in {contract._normalise_evidence(p) for p in phrases}:
+        print(f"the PR template Small placeholder is the banned restatement phrase: {small}")
+        sys.exit(1)
+print("ok: PRC.2.2 template-shaped Small row is evidence; restatement and banned placeholder refused")
+PY
+) || rc=$?
+if [ "$rc" -eq 0 ] && [[ "$out" == "ok: PRC.2.2"* ]]; then
+  echo "$out"
+else
+  bad "PRC.2.2 Small row / template placeholder check failed: $out"
+fi
+
+# ── #3561 PRC.3.1 — a PR body edit re-evaluates pr-contract without cancelling the suite ─────
+# @verify=PRC.3.1
+rc=0
+out=$(python3 - <<'PY'
+import re
+import sys
+from pathlib import Path
+
+text = Path(".github/workflows/ci-public.yml").read_text(encoding="utf-8")
+lines = text.splitlines()
+problems = []
+
+pr_block = text.split("  pull_request:", 1)[1].split("  merge_group:", 1)[0]
+m = re.search(r"^    types: (.*)$", pr_block, re.M)
+if not m or "edited" not in [t.strip() for t in m.group(1).strip("[]").split(",")]:
+    problems.append("pull_request.types does not include edited")
+
+if "cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'edited' }}" not in text:
+    problems.append("an edited run can still cancel (cancel-in-progress does not exclude edited)")
+if "github.event.action == 'edited' && github.run_id || 'pr'" not in text:
+    problems.append("an edited run has no separate per-run concurrency group")
+
+jobs_start = next(i for i, line in enumerate(lines) if line.strip() == "jobs:")
+job_idx = []
+for i, line in enumerate(lines):
+    if i > jobs_start:
+        match = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+        if match:
+            job_idx.append((i, match.group(1)))
+unguarded = []
+for k, (i, name) in enumerate(job_idx):
+    if name in {"classify", "pr-contract", "checks"}:
+        continue
+    end = job_idx[k + 1][0] if k + 1 < len(job_idx) else len(lines)
+    block = lines[i:end]
+    cond = next((line for line in block if line.startswith("    if:")), "")
+    if "github.event.action != 'edited'" not in cond:
+        unguarded.append(name)
+if unguarded:
+    problems.append("jobs not skipped on a body edit: " + ", ".join(unguarded))
+
+checks_block = text.split("  checks:\n", 1)[1]
+if 'EVENT_ACTION: ${{ github.event.action }}' not in checks_block:
+    problems.append("the checks aggregate does not read github.event.action")
+if "EVENT_ACTION:-" not in checks_block or '"edited"' not in checks_block:
+    problems.append("the checks aggregate has no body-edit branch")
+if "PR_CONTRACT_RESULT" not in checks_block:
+    problems.append("the checks aggregate does not read the pr-contract result")
+pr_contract_block = text.split("  pr-contract:\n", 1)[1].split("  checks:\n", 1)[0]
+if 'gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body' not in pr_contract_block:
+    problems.append("pr-contract no longer reads the live PR body")
+
+if problems:
+    print("; ".join(problems))
+    sys.exit(1)
+print("ok: PRC.3.1 a PR body edit re-runs pr-contract without cancelling the suite and feeds checks")
+PY
+) || rc=$?
+if [ "$rc" -eq 0 ] && [[ "$out" == "ok: PRC.3.1"* ]]; then
+  echo "$out"
+else
+  bad "PRC.3.1 workflow body-edit shape check failed: $out"
+fi
+
+# ── #3561 PRC.4.1 — a failing pr-contract publishes its missing list ─────────────────────────
+# @verify=PRC.4.1
+job_text=$(sed -n '/^  pr-contract:/,/^  checks:/p' .github/workflows/ci-public.yml)
+if [[ "$job_text" == *'GITHUB_STEP_SUMMARY'* ]] \
+  && [[ "$job_text" == *'::error title=pr-contract::${msg}'* ]] \
+  && [[ "$job_text" == *'exit "$rc"'* ]] \
+  && [[ "$job_text" == *'out=$(python3 scripts/ci/pr_contract.py'* ]]; then
+  ok "PRC.4.1 a failing pr-contract writes the gap list to the step summary and an error annotation"
+else
+  bad "PRC.4.1 the pr-contract job does not publish the gap list to the step summary + ::error::"
+fi
+
+# ── #3561 PRC.4.2 — the local wrapper reports the same gaps without a push ───────────────────
+# @verify=PRC.4.2
+rc=0
+out=$(scripts/ci/pr_body_check.sh 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && [[ "$out" == *"ok: PRC.4.2 the local wrapper exits non-zero and prints the same missing list as the checker"* ]]; then
+  ok "PRC.4.2 the local wrapper reports the same missing list as the checker (offline fixture)"
+else
+  bad "PRC.4.2 the wrapper self-test failed: exit $rc: $out"
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "pr_contract: FAILED"
   exit 1
