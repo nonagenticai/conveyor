@@ -92,6 +92,8 @@ processes:
         sop: architecture_task.ready
         on_result: fail
         max_attempts: 1
+        # The agent's final answer is `agent.run`'s `output`; step 2 composes it into the draft.
+        outputs: [output]
         input_template: {stage: ready, phase: readying}
       # The artefact is the process's, not the model's: the answer the agent wrote becomes the
       # draft document, so a run that never calls a tool still delivers (SPEC §12; #338).
