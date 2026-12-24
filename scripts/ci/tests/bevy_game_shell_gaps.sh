@@ -199,6 +199,7 @@ prefs = pathlib.Path("crates/walk-game/src/model/prefs.rs").read_text(errors="re
 role_model = pathlib.Path("crates/walk-game/src/model/role.rs").read_text(errors="replace")
 role = pathlib.Path("crates/walk-game/src/shell/role.rs").read_text(errors="replace")
 shell = pathlib.Path("crates/walk-game/src/shell/mod.rs").read_text(errors="replace")
+runtime = pathlib.Path("crates/walk-game/src/platform/runtime.rs").read_text(errors="replace")
 hud = pathlib.Path("crates/walk-game/src/shell/hud.rs").read_text(errors="replace")
 labels = pathlib.Path("crates/walk-game/src/world/labels.rs").read_text(errors="replace")
 ui = pathlib.Path("crates/walk-game/e2e/ui.spec.ts").read_text(errors="replace")
@@ -243,10 +244,12 @@ for needle in (
     "fn save_viewpoint(",
     "storage_get(PREFS_KEY)",
     "storage_set(PREFS_KEY",
-    "prefs.restore_target(deep_link)",
+    "prefs.restore_target(runtime::boot_deep_link())",
 ):
     if needle not in shell:
         problems.append(f"shell/mod.rs lacks {needle!r}")
+if "pub fn boot_deep_link()" not in runtime:
+    problems.append("platform/runtime.rs lacks boot_deep_link")
 for needle in ('"hud.role"', '"hud.role.open"', "pub(crate) fn sync_role("):
     if needle not in hud:
         problems.append(f"shell/hud.rs lacks {needle!r}")
