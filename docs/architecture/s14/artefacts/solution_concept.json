@@ -6,7 +6,7 @@
   "model": "models/a_psa.archimate.json",
   "view": "view-solution-concept",
   "title": "S14 — Solution concept",
-  "purpose": "The independent deployment at a glance: the browser user and the agent platform as the two client principals, the one Rust service, the PgBouncer-to-primary database hop and the Keycloak realm; the old services are separate and not drawn.",
+  "purpose": "The independent deployment at a glance: the browser user and the agent platform as the two client principals, the one Rust service, the PgBouncer-to-primary database hop and the Keycloak realm; FR is retired (2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS) and the old services are separate and not drawn.",
   "scope": "S14 — Independent deployment (docs/plans/slices/S14-cutover.md § 1, § 3, § 5; the record's solution concept row).",
   "stakeholders": [
     "SRO",

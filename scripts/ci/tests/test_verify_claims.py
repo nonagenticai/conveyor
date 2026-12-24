@@ -1225,7 +1225,11 @@ class WriteProofs(unittest.TestCase):
             # authoring/ERP/release/run write actions and 3 ERP payment spend actions;
             # merged with CONTENT WP4 (#2944), CONTENT WP2 (#2943) and the T6 development
             # gate-set (#3326/#3327): 666 writes, 45 destructive, 32 spend, two send.
-            {"write": 666, "destructive": 45, "spend": 32, "send": 2},
+            # Re-measured 2026-12-23 from the post-deploy live read sweep (#3461): the deployed
+            # manifest serves `authoring.draft_catalogue` as write (the pre-deploy row carried no
+            # measured effect), adding one write claim on top of main's 666: 667 writes,
+            # 45 destructive, 32 spend, two send.
+            {"write": 667, "destructive": 45, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.

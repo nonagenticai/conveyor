@@ -52,7 +52,7 @@ preserved, not rewritten; the reconciled contract is `docs/SPEC.md` D25 and `doc
   - Contract-delta register totals labelled **Inventory snapshot 2026-11-09** (inventory, not
     current status or backlog).
   - Migration-sequence section notes **247 tracked `.sql` files** through `0271_tool_row_timeout_backfill_rls.sql`
-    at this delivery head (`origin/main` `9ec6b13df0`) (242 at `origin/main` `2389a9f0e0`;
+    at this delivery head (`origin/main` `1daf5094e8`) (242 at `origin/main` `2389a9f0e0`;
     `0267_tenant_service_endpoint_contract_drop.sql` and `0268_dev_gate_set.sql` added on the
     self-development lane, `0269_tool_timeout_bound_1500.sql` added by the #3503 action-timeout
     fix, `0270_tool_row_timeout_backfill.sql` added by the #3532/#3534 `media.generate_image`
@@ -65,7 +65,7 @@ preserved, not rewritten; the reconciled contract is `docs/SPEC.md` D25 and `doc
   files tracked at `origin/main` and all 247 tracked at the delivery head remain present.
 
 Result: **CF-18.2 migration preservation: PASS** (0 deleted, 0 renamed; 247/247 base `.sql` files
-present at `origin/main` `9ec6b13df0`, 247/247 at the delivery head — `0267_tenant_service_endpoint_contract_drop.sql`,
+present at `origin/main` `1daf5094e8`, 247/247 at the delivery head — `0267_tenant_service_endpoint_contract_drop.sql`,
 `0268_dev_gate_set.sql`, `0269_tool_timeout_bound_1500.sql`, `0270_tool_row_timeout_backfill.sql` and `0271_tool_row_timeout_backfill_rls.sql` present). **CF-18.2 slice rows and stale counts: PASS** (26/26 slice rows name
 an issue or a closed-with-evidence state; stale-claim guards clean).
 
