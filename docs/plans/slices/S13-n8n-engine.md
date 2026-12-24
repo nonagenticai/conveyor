@@ -15,10 +15,13 @@ parity_ids: PENDING-S0
 
 Programme project: S13 · issues #17
 
-**Gate (SPEC §8 S13):** the execution-trace diff against the old flows, plus the run tree (a child under a live
-parent), the judge (a reject loops, a laya outage waits) and the bus (a Redis loss re-delivers without a double
-outcome). **R4 binds this plan:** the process model replaces the DAG as the executor, flows are re-authored as
-processes/handlers (never converted), and the engine never depends on an editor.
+**Gate (SPEC §8 S13):** the run tree (a child under a live parent), the judge (a reject loops, a laya outage
+waits) and the bus (a Redis loss re-delivers without a double outcome). This plan **excludes** old-flow
+retirement and old-ledger import as gates: the 348 flows are re-authored as processes (never converted), and
+the native requirement above is the acceptance — the execution-trace diff against the old flows is the
+historical close-out of S13, not a gate. **R4 binds this plan:** the process model replaces the DAG as the
+executor, flows are re-authored as processes/handlers (never converted), and the engine never depends on an
+editor.
 
 ## 1. Objective
 

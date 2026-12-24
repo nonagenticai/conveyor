@@ -72,8 +72,8 @@ pub use render::{Beat, Draft, Question, RenderContract, RenderError, render};
 pub use review::{
     ArticleSections, Attempt, CertificationError, Decision, EditorVerdict, FROZEN_CLAIM_BEAT,
     FixerError, FixerRequest, LoopError, MAX_ATTEMPTS, RecheckLoop, Row, Verdict, VerdictError,
-    apply_fixer, beat_for_check_rule, beat_for_text, changed_beats, request_verdict,
-    validate_verdict,
+    apply_fixer, beat_for_check_finding, beat_for_check_rule, beat_for_text, changed_beats,
+    request_verdict, validate_verdict,
 };
 
 pub use contract::{
