@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement of Architecture Work — T19 Decision forums (meetings) (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-T19.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-architecture-work--t19-decision-forums-meetings-retrospective-2026-11-28">Statement of Architecture Work — T19 Decision forums (meetings) (retrospective, 2026-11-28)</h1>
+<h2 id="assignment">Assignment</h2>
+<p>Author the retrospective Phase-A contract for T19 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14: reconstruct and publish the seven mandatory Phase A–D artefacts, this Statement of Architecture Work, the delivery contract and the single WBS deliverable; record the Phase-G review; publish the <code>project-brief</code> and <code>evidence</code> outputs; and record the retrospective re-close dated 2026-11-24. The work does not re-run acceptance; the close rests on the snapshot record and on the CLOSED linked issues #605 and #606.</p>
+<h2 id="scope">Scope</h2>
+<p>The decision-forums slice of SPEC_V2 §12 and §6.8: the five tables <code>meeting_type</code>, <code>meeting</code>, <code>meeting_agenda_item</code>, <code>meeting_attendance</code> and <code>meeting_position</code>; the actions <code>meetings.schedule|open|invite|respond|agenda_add|position|defer|close_item|close|minutes_publish|list|get</code>; the <code>approval_decision</code> rows written with <code>via='meeting'</code>; the decision rules <code>unanimous | majority | chair</code> over quorum and required departments; the closed outcome set <code>decision | commitment | action | information | deferred</code>; commitments as project dependencies or cards; actions as cards; minutes as a chaired <code>governed_asset(kind='minutes')</code>; the human seat, including the owner, live and asynchronous over the web room, Telegram and MCP; participant-hours metering and the never-decided forum flag; the <code>/meetings</code> console and <code>meetings.spec.ts</code>. Out of scope: any chat, transcript store or AV product, a calendar dependency, an LLM that selects items, decides, infers a position or marks attendance, a second decision store, a rebuild of T9's board or T10's cadence, and the T18 UI shell.</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<p>The programme architect (conveyor-e2e) authors the artefacts and contracts; the Architecture Board (conveyor-architecture-board) reviews the architecture set and the SoAW; conveyor-approver decides the Phase-G contract reviews and the compliance verdict; the chair of each meeting owns the agenda, the minutes publish gate and each item's close; job bindings and human <code>app_user</code> seats record their own positions, conditions and commitments; the owner holds an ordinary seat and may participate live or asynchronously. No role may select agenda items by judgement, infer a position, mark attendance or waive evidence.</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<p>The gate in <code>acceptance/programme/T19.toml</code>: a meeting is a card plus a typed record; an agenda item that decides names exactly one approval; each qualifying seat records one position and <code>close_item</code> writes one <code>approval_decision</code> per seat with <code>via='meeting'</code>; the item outcome derives by arithmetic over those rows under the stricter of the meeting type's rule and the approval's policy, including quorum, required departments, dual control, evidence and the P4 conflict exclusion; an observer never counts; a quorum miss defers with reason <code>inquorate</code>; an item with no outcome cannot close; and no transcript or chat is a decision. The eight meetings suites and the web room spec pass at the delivered head. The snapshot records no rework-time execution of this instrument, and this pack records that limit rather than claiming a fresh pass.</p>
+<h2 id="contract">Contract</h2>
+<p>The delivery contract for T19 is the live row this rework requests and the Board approves (kind <code>delivery_contract</code>, phase F); its Phase-G review is recorded against that contract at level <code>consistent</code>. The SoAW 01a20ce0-5183-776c-84bd-327f2301b19b and the delivery contract 01a20cea-91bb-77f4-a880-044c90bb5f0e are live, and the two contract reviews 01a20ceb-5316-7ea3-95df-001bd0b15560 and 01a20ceb-66b2-75a4-ac9f-6ceae8ab187d are recorded conformant, both decided by conveyor-approver on 2026-11-24 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The retrospective re-close of 202</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/v4/soaw-T19.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

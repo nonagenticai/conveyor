@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Full-scope data architecture review · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/data-architecture-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="full-scope-data-architecture-review">Full-scope data architecture review</h1>
+<ul>
+<li><strong>Status:</strong> review for delivery (companion plan: <a href="data-maturity-roadmap.html"><code>data-maturity-roadmap.md</code></a>)</li>
+<li><strong>Baseline:</strong> <code>main@cb09be41de</code>, measured 2026-12-15</li>
+<li><strong>Phase C reference:</strong> <a href="../../design/architecture/data-architecture.html"><code>docs/design/architecture/data-architecture.md</code></a> (the record DB's catalogue, principles and drift gate)</li>
+<li><strong>Programme context:</strong> SPEC_V2 §0 (D80–D86), §10.1 ownership matrix, §10.3 data-model additions, §11.8 and §11.10; <code>docs/plans/architecture/current-state.md</code> §4, <code>future-state.md</code> §4, <code>programme-architecture.md</code> §6.</li>
+</ul>
+<h2 id="1-scope-method-and-evidence-rule">1. Scope, method and evidence rule</h2>
+<p>This review covers the <strong>full scope of conveyor data</strong>: every store the conveyor reads or writes and every place a fact or its provenance is recorded — not only the record database.</p>
+<table>
+<thead>
+<tr>
+<th>In scope</th>
+<th>Out of scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The record DB (<code>migrations/*.sql</code>) and its catalogue</td>
+<td>Product applications' own runtime state and the agent platform's own product data (D80–D81)</td>
+</tr>
+<tr>
+<td>The external service databases under <code>apps/*/</code></td>
+<td>The website harness and hosting (D82, W1)</td>
+</tr>
+<tr>
+<td>The <code>strata</code> knowledge store (bytes, embeddings, packs, stores)</td>
+<td>Backups, standby and storage operations (the estate data runbook)</td>
+</tr>
+<tr>
+<td>MinIO object storage under <code>tenant/&lt;tenant_id&gt;/</code></td>
+<td>Cluster-level configuration</td>
+</tr>
+<tr>
+<td>The served record snapshot and the design pack (<code>record_snapshot</code>, <code>record_page</code>, <code>docs/design/data</code>, published outputs)</td>
+<td>The legacy V1 services retired by D54</td>
+</tr>
+<tr>
+<td>Execution surfaces referenced by the record (GitHub repos, PRs, CI runs; Kubernetes jobs; the coding fleet)</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Evidence rule.</strong> Every count and claim below was measured at <code>main@cb09be41de</code> with a command or derived from a file at that baseline. A fact that could not be measured is marked <code>to measure</code>; no number is copied from a plan or from memory. The principal measurements:</p>
+<table>
+<thead>
+<tr>
+<th>Measurement</th>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Record catalogue counts</td>
+<td><code>python3 -I scripts/check-data-architecture.py --check</code></td>
+<td>239 tables, 28 core, 13 contexts, clean</td>
+</tr>
+<tr>
+<td>Migration files</td>
+<td><code>ls migrations/*.sql | wc -l</code></td>
+<td>183 (<code>0001_platform.sql</code> … <code>0186_conversation_external.sql</code>)</td>
+</tr>
+<tr>
+<td>Catalogue shape</td>
+<td><code>python3 -I -c "import json; d=json.load(open('docs/design/architecture/data-entities.json')); …"</code></td>
+<td>239 entities, 13 contexts, 8 allowlist tables, 28 core; keys <code>table, context, created_in, tenancy, lifecycle, core, notes, relationships</code>; 3 entities with <code>renamed_in</code>; 490 FK relationships on 205 entities; notes non-empty on 3 entities</td>
+</tr>
+<tr>
+<td>Lifecycle / tenancy split</td>
+<td>same catalogue</td>
+<td>lifecycle: 171 <code>mutable (updated in place)</code>, 60 <code>append-only (created, never updated)</code>, 8 <code>mutable</code>; tenancy: 231 <code>force</code>, 8 <code>none</code>; zero soft-delete tables</td>
+</tr>
+<tr>
+<td>External app stores</td>
+<td><code>python3 -I</code> replay of <code>apps/*/migrations/*.sql</code> and <code>apps/research/discovery-migrations/*.sql</code></td>
+<td>4 services, 24 migration files, 88 <code>CREATE TABLE</code> statements (research 10, licenses 22, inference-router 9, scientific 47)</td>
+</tr>
+<tr>
+<td>SQL comments</td>
+<td><code>rg -n 'COMMENT ON' migrations/</code></td>
+<td>33 statements across 19 migrations (6 table, 27 column)</td>
+</tr>
+<tr>
+<td>Architecture record</td>
+<td><code>ls docs/design/architecture/diagrams/*.mmd | wc -l</code></td>
+<td>26 Mermaid sources before this unit; 30 after</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-the-measured-full-scope-landscape">2. The measured full-scope landscape</h2>
+<h3 id="21-the-record-database">2.1 The record database</h3>
+<p>The record DB is one Postgres schema born-locked to the conveyor service (P1). At the baseline it holds <strong>239 tables in 13 bounded contexts</strong>, 28 of them core entities in the generated ERD.</p>
+<table>
+<thead>
+<tr>
+<th>Context</th>
+<th style="text-align: right;">Tables</th>
+<th>What it owns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>delivery</code></td>
+<td style="text-align: right;">43</td>
+<td>portfolio, programme, tranche, project, WBS, baselines, registers, benefits links, development project/step/closure, proofs, record snapshot</td>
+</tr>
+<tr>
+<td><code>spine</code></td>
+<td style="text-align: right;">37</td>
+<td>tenancy, identity, approval ladder, decisions, events, audit, schedules, channels, action registry</td>
+</tr>
+<tr>
+<td><code>knowledge</code></td>
+<td style="text-align: right;">26</td>
+<td>documents, authoring, procedures, retrieval, storyboards, music, narration, blog evidence</td>
+</tr>
+<tr>
+<td><code>work</code></td>
+<td style="text-align: right;">26</td>
+<td>boards, cards, runs, processes, conversations, tasks, review items</td>
+</tr>
+<tr>
+<td><code>architecture</code></td>
+<td style="text-align: right;">25</td>
+<td>ADM artefacts, contracts, compliance, waivers, models, governed assets, revisions, trace links, maturity</td>
+</tr>
+<tr>
+<td><code>inference</code></td>
+<td style="text-align: right;">23</td>
+<td>prompts, tools, toolkits, bindings, calls, runner, capabilities, endpoints</td>
+</tr>
+<tr>
+<td><code>organisation</code></td>
+<td style="text-align: right;">21</td>
+<td>industry, department, job catalogue/release/binding, positions, authority, RACI, meetings, collaboration</td>
+</tr>
+<tr>
+<td><code>eval</code></td>
+<td style="text-align: right;">12</td>
+<td>eval suites, cases, runs, results, grades, metrics, traces, climb, audit</td>
+</tr>
+<tr>
+<td><code>kata</code></td>
+<td style="text-align: right;">7</td>
+<td>improvement cycles, measurements, candidates, adoption, revert</td>
+</tr>
+<tr>
+<td><code>benefits</code></td>
+<td style="text-align: right;">6</td>
+<td>benefit profiles, links, measurements, transitions, dependencies</td>
+</tr>
+<tr>
+<td><code>operations</code></td>
+<td style="text-align: right;">6</td>
+<td>andon, coach, feedback, metric thresholds and reconciliation</td>
+</tr>
+<tr>
+<td><code>benchmark</code></td>
+<td style="text-align: right;">4</td>
+<td>suites, cases, instances, runs</td>
+</tr>
+<tr>
+<td><code>licensing</code></td>
+<td style="text-align: right;">3</td>
+<td>app licences, commercial price, usage events</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Catalogue automation (existing).</strong> <code>docs/design/architecture/data-entities.json</code> is <code>data-entities/v1</code>. <code>scripts/check-data-architecture.py</code> replays the root migrations (CREATE TABLE, RENAME, DROP, RLS ENABLE/FORCE, REFERENCES in CREATE and ALTER) to derive the table set, <code>created_in</code>/<code>renamed_in</code>, tenancy and foreign keys; the authored fields are <code>context</code>, <code>lifecycle</code> fallback, <code>core</code>, <code>notes</code> and the <code>tenancy_allowlist</code> reasons. <code>--write</code> regenerates the catalogue, the generated physical-catalogue section of <code>data-architecture.md</code>, <code>er-canonical.mmd</code> and the embedded ERD block of <code>architecture.js</code>. <code>--check</code> refuses catalogue disagreement, stale generated blocks, missing ERD renders and workflow drift; it runs in <code>scripts/ci/design-pack.sh</code> and in the <code>policy</code> job of <code>.github/workflows/ci-public.yml</code> (the data-architecture step inside it; the <code>checks</code> job depends on <code>policy</code>).</p>
+<p>What the catalogue does <strong>not</strong> carry: columns, types, nullability, defaults, business definitions, an owner or steward, a classification, a retention class, quality rules, or a glossary term. Notes are non-empty on 3 of 239 tables (<code>portfolio</code>, <code>tenant_service_endpoint</code>, <code>worker_heartbeat</code>). <code>COMMENT ON</code> covers 33 objects (6 tables, 27 columns) across 19 migrations. The lifecycle class is derived from a column-name regex (<code>deleted_at</code> → soft delete, <code>updated_at</code> → mutable in place, <code>created_at</code> → append-only, none → mutable), not from a declared class, and <code>--check</code> does not compare the stored lifecycle with the derived flags.</p>
+<p>The <strong>append-only evidence ledgers</strong> are in the record DB; §2.7 lists them. <code>event</code> is the transactional outbox (P4). The <strong>served record</strong> tables (<code>record_snapshot</code>, <code>record_state</code>, <code>record_refresh</code>, <code>record_page</code>) are described in §2.5. The <strong>tenancy boundary</strong> is force-RLS on 231 tables with 8 deliberately global tables named in <code>tenancy_allowlist</code> with reasons: <code>app_user</code>, <code>commercial_price</code>, <code>dependency_registry</code>, <code>gate_kind</code>, <code>host_registry</code>, <code>platform_admin</code>, <code>tenant</code>, <code>worker_heartbeat</code>.</p>
+<h3 id="22-external-service-databases">2.2 External service databases</h3>
+<p>Four services under <code>apps/</code> keep their own databases and migrations; they are outside the record catalogue by design and reached only through typed actions or the broker.</p>
+<table>
+<thead>
+<tr>
+<th>Service (<code>apps/</code>)</th>
+<th style="text-align: right;">Migration files</th>
+<th style="text-align: right;">Tables</th>
+<th>Store contents (measured)</th>
+<th>How the conveyor reaches it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>research (<code>apps/research</code>)</td>
+<td style="text-align: right;">2 (<code>migrations/0001_media_baseline.sql</code> + <code>discovery-migrations/0001_discovery_graph.sql</code>)</td>
+<td style="text-align: right;">10</td>
+<td>media collections/items/download jobs; discovery work, edges, snowball jobs</td>
+<td>external actions <code>webscraper.*</code>, <code>media_discovery.*</code>, <code>discovery.*</code>; internal <code>research.*</code> transports</td>
+</tr>
+<tr>
+<td>licensing (<code>apps/licenses</code>)</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">22</td>
+<td>apps, bundles, licences, plans, regions, tenants, tokens, grants (<code>public.*</code>)</td>
+<td>HTTP licence sync client, machine introspect, bundle-token mint</td>
+</tr>
+<tr>
+<td>inference router (<code>apps/inference-router</code>)</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">9</td>
+<td>prompt canary routing, replay log, tenant inference policy/audit, <code>inference_call</code> ledger, laya shadow</td>
+<td><code>completions.create</code> / <code>inference.chat</code> → <code>POST /api/chat/completions</code></td>
+</tr>
+<tr>
+<td>scientific (<code>apps/scientific</code>)</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">47</td>
+<td>reviews, corpus versions, deduplication runs/clusters/resolutions, screening, extraction datasets, observations, assertions, evidence snapshots, outbox/jobs</td>
+<td><code>scientific_stats.*</code> / <code>scientific_formal.*</code></td>
+</tr>
+</tbody>
+</table>
+<p>Other app directories hold no store: <code>billing-shim</code> (stateless HTTP shim), <code>host-agent</code> (fixed-verb SSH agent), <code>media</code> (executor binaries; legacy contracts only), <code>walk</code>, <code>web</code>; <code>apps/server</code> uses the root record DB. The four stores total <strong>24 migration files and 88 <code>CREATE TABLE</code> statements</strong>; their tables, owners, retention and access are not in any catalogue in this repository beyond the <code>apps/*/migrations</code> files themselves.</p>
+<h3 id="23-the-knowledge-store-strata">2.3 The knowledge store (<code>strata</code>)</h3>
+<p><code>strata_rag</code> / <code>strata_ingest</code> own domain-knowledge bytes and embeddings (SPEC_V2 §10.1, §10.2; D61 names strata as shared stateless infrastructure). The conveyor reaches strata through <code>crates/actions/src/integrations/strata.rs</code> for: <code>knowledge.query</code> (pinned <code>leaf_ids</code> + metadata filter), <code>capabilities.bind_knowledge</code> and readiness (<code>GET /api/platform/packs/{key}/{version}/stores</code>), <code>memory.consolidate</code> (digest ingest), <code>memory.recall</code>, <code>documents.ingest</code>, <code>procedures.ingest_*</code> / <code>procedures.ingest_rdf</code>, and <code>research.book_query</code>.</p>
+<p>The record DB stores the <strong>pins and ledgers</strong>, never the strata rows:</p>
+<table>
+<thead>
+<tr>
+<th>Record object</th>
+<th>Migration</th>
+<th>What it pins</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>capability_knowledge</code></td>
+<td><code>0020_capability.sql:62-75</code></td>
+<td><code>pack_key</code>, <code>pack_version</code>, <code>min_score</code>, <code>required</code></td>
+</tr>
+<tr>
+<td><code>procedure.knowledge_pack_ref</code>, <code>process.knowledge_pack_ref</code></td>
+<td><code>0060_procedure_ingestion.sql:22-28,38-39</code></td>
+<td><code>&lt;store_id&gt;/&lt;job_id&gt;</code> of the paired pack</td>
+</tr>
+<tr>
+<td><code>document.external_ref</code></td>
+<td><code>0013_documents.sql:80</code></td>
+<td>strata ingest job id or <code>&lt;store_id&gt;/&lt;job_id&gt;</code></td>
+</tr>
+<tr>
+<td><code>knowledge_retrieval</code></td>
+<td><code>0104_knowledge_retrieval_ledger.sql:11-24</code></td>
+<td>capability, packs count, hits, degraded, run id — a metric row, no ids by design</td>
+</tr>
+<tr>
+<td><code>work_package_memory</code></td>
+<td><code>0020_capability.sql:89-111</code></td>
+<td>hot memory rows and the digest row (<code>meta</code> row ids, consolidated_at); strata source id <code>conveyor:work:&lt;card_id&gt;</code> is deterministic</td>
+</tr>
+</tbody>
+</table>
+<p><code>leaf_ids</code> are not persisted: they are fetched live per pack version and cached in-process for 300 s (<code>crates/actions/src/knowledge/retrieval.rs</code>). Strata's own rows — documents, chunks, stores, packs, embeddings — appear in no catalogue in this repository; <code>data-architecture.md</code> §11 names only the four <code>apps/*</code> databases.</p>
+<h3 id="24-object-storage-minio">2.4 Object storage (MinIO)</h3>
+<p>The conveyor writes objects directly to MinIO through its own adapter (<code>crates/actions/src/integrations/objects.rs</code>, <code>crates/actions/src/storage.rs</code>, <code>storage_actions.rs</code>; D57, SPEC_V2 §11.10). Measured contract: mandatory <code>tenant/&lt;tenant_id&gt;/</code> prefix (job keys <code>tenant/&lt;tenant&gt;[/project/&lt;p&gt;][/run/&lt;r&gt;]/&lt;name&gt;</code>, document keys <code>tenant/&lt;tenant&gt;/&lt;document&gt;/&lt;hash-prefix16&gt;</code>), SSE-S3 AES256 on the sealed adapter, SHA-256 content hash on write and verified on read, caps (64 MiB job object, 10 MiB document upload, 1 MiB text output), no bucket administration and no S3 credential in a job; default bucket <code>conveyor-documents</code>.</p>
+<p>Columns that reference objects: <code>document.object_key</code> + <code>document.content_hash</code> (64-hex check, <code>0013_documents.sql:69-88</code>), <code>runner_artefact.object_key</code> + <code>sha256</code> + <code>bytes</code> (<code>0041_runner.sql:67-86</code>). <code>record_page.sha256</code> hashes the inline <code>record_page.content bytea</code>, not a MinIO object. Object bytes are not catalogued; only these columns are.</p>
+<h3 id="25-the-served-record-snapshot-and-the-design-pack">2.5 The served record snapshot and the design pack</h3>
+<p>The served record is written from record rows by a worker and stored in four tables:</p>
+<ul>
+<li><code>record_snapshot</code> (<code>tenant_id</code>, <code>version</code>, <code>source_sha</code>, <code>generated_at</code>, <code>json</code>, <code>created_at</code>), <code>record_state</code> (current snapshot pointer, version) and <code>record_refresh</code> (durable outbox) — <code>0126_record_snapshot.sql</code>.</li>
+<li><code>record_page</code> (<code>tenant_id</code>, <code>version</code>, <code>path</code>, <code>content bytea</code>, <code>sha256</code>, <code>created_at</code>) — <code>0133_record_page.sql</code>. The path is <code>docs/standards/&lt;artefact-id&gt;.html</code>.</li>
+</ul>
+<p>The worker (<code>crates/store/src/record.rs::run_once</code>, generator <code>apps/server/src/record_worker.rs</code>) claims a refresh, runs <code>conveyor snapshot</code> and <code>publish-record.py</code>, inserts the snapshot and all pages in one transaction, then prunes old snapshots keeping the newest two and moves the pointer. The live API routes read <code>record_snapshot</code> and <code>record_page</code> (<code>crates/api/src/record.rs</code>, <code>crates/api/src/design.rs</code>); output pages <code>/design/docs/output-&lt;uuid&gt;.html</code> are rendered live from <code>document</code> rows (<code>crates/pack/src/live.rs</code>). The static design pack (<code>docs/design/data/*.json</code> and <code>docs/design/docs/output-*.html</code>) is a generated build product; only <code>docs/design/data/actions.json</code> and <code>issues.json</code> are tracked in git. The publish scripts are <code>docs/design/scripts/publish-data.sh</code> (live half, read-only DB), <code>publish-standards.sh</code> (committed-pack half) and <code>scripts/ci/build-design-pack*.sh</code> (source-derived half).</p>
+<p>Provenance at the boundary is <strong>indirect</strong>:</p>
+<ul>
+<li><strong>Output page → document row</strong>: the page path carries the <code>document.id</code>; <code>outputs.js</code> and the page carry <code>provenance</code> fields (hash = <code>document.content_hash</code>, version, status, commit, gate) and the register carries <code>hash</code>; the live route renders from the <code>document</code> row directly. This is a stable id + hash reference, not a DB foreign key.</li>
+<li><strong>Record page → record rows/documents</strong>: <code>record_page</code> has no <code>document_id</code>, no <code>record_snapshot_id</code> FK and no per-page <code>source_sha</code>; the link is <code>(version, path, sha256)</code> ↔︎ the <code>record_snapshot.json</code> artefact entry (<code>artefact.document.path</code>, <code>artefact.document.sha256</code>) ↔︎ <code>artefact.sources[kind=documents].items[].id</code> (<code>scripts/generate-standards.py</code>). <code>record_snapshot.source_sha</code> is the git commit the snapshot was produced from, not a row-level link.</li>
+</ul>
+<h3 id="26-execution-surfaces-outside-the-record">2.6 Execution surfaces outside the record</h3>
+<p>The record holds <strong>pinned references</strong>, never copies (SPEC_V2 §10.1; D38, D41):</p>
+<ul>
+<li>GitHub repositories: <code>repository</code> (<code>provider</code>, <code>url</code>, <code>default_branch</code>, <code>installation_ref</code>, <code>credential_secret_id</code>) and <code>project_repository</code> (<code>0013_documents.sql:45-104</code>).</li>
+<li>Delivery units: <code>development_project</code> (not <code>delivery</code> — <code>delivery</code> in <code>0005_control_plane.sql</code> is outbound communications fan-out) carries <code>repo</code>, <code>lane</code>, <code>issue_ref</code> as loose text (<code>0068_development_project.sql</code>, <code>0077_development_issue_ref.sql</code>); <code>development_step</code> and <code>development_closure</code> carry branch, PR URL, CI run id, merge SHA, deployed digest and live-check JSON as evidence (<code>0068_development_project.sql:96-153</code>).</li>
+<li>Kubernetes and the coding fleet: <code>runner_run</code> (image, namespace, job name, status) and <code>runner_artefact</code> (object key, hash, bytes) for jobs; <code>tool_call</code> with <code>tool_id</code> FK, toolkit key/version, binding id, input hash, status, latency, cost; <code>tool_binding.meta.namespace</code> for the ops toolkit. Busy cards may carry <code>meta.issue</code>/<code>unit_key</code>/<code>origin</code> (intake).</li>
+<li><code>app_licence.raw</code> is an explicitly synced licence snapshot (a recorded exception to pinned references).</li>
+</ul>
+<h3 id="27-ledgers-and-outbox">2.7 Ledgers and outbox</h3>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Migration</th>
+<th>Shape (catalogue)</th>
+<th>Writer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>event</code> (outbox)</td>
+<td><code>0001_platform.sql:98</code></td>
+<td>mutable (has <code>updated_at</code>); topic, type, aggregate, payload, correlation, causation</td>
+<td><code>crates/store/src/outbox.rs</code></td>
+</tr>
+<tr>
+<td><code>audit_event</code></td>
+<td><code>0001_platform.sql:167</code></td>
+<td>mutable (has <code>updated_at</code>), comment says append-only by grant</td>
+<td><code>crates/store/src/audit.rs</code></td>
+</tr>
+<tr>
+<td><code>action_invocation</code></td>
+<td><code>0001_platform.sql:188</code></td>
+<td>mutable (has <code>updated_at</code>); actor, action, input hash, outcome, trace id</td>
+<td><code>crates/store/src/actions.rs</code></td>
+</tr>
+<tr>
+<td><code>approval_decision</code></td>
+<td><code>0002_domain.sql:231</code></td>
+<td>append-only; approval, approver, decision, via</td>
+<td><code>crates/store/src/approval.rs</code></td>
+</tr>
+<tr>
+<td><code>trace_link</code></td>
+<td><code>0002_domain.sql:303</code></td>
+<td>append-only; polymorphic from/to type+id, five kinds</td>
+<td><code>crates/store/src/trace_link.rs</code></td>
+</tr>
+<tr>
+<td><code>revision</code></td>
+<td><code>0002_domain.sql:341</code></td>
+<td>append-only; entity type/id, seq, content hash</td>
+<td><code>crates/store/src/governance.rs</code></td>
+</tr>
+<tr>
+<td><code>inference_call</code></td>
+<td><code>0024_s16_inference_audit.sql:10</code></td>
+<td>append-only; run/step/turn, prompt ref/version/sha256, model, tokens, latency, outcome</td>
+<td><code>crates/store/src/inference.rs</code></td>
+</tr>
+<tr>
+<td><code>eval_trace</code></td>
+<td><code>0026_s19_eval.sql:241</code></td>
+<td>append-only; eval run, case, rep, turns, sha256</td>
+<td><code>crates/store/src/eval/traces.rs</code></td>
+</tr>
+<tr>
+<td><code>decision</code></td>
+<td><code>0040_organisation.sql:290</code></td>
+<td>mutable; kind, question, input hash, probabilities, policy, outcome</td>
+<td><code>crates/store/src/ladder.rs</code></td>
+</tr>
+<tr>
+<td><code>runner_run</code> / <code>runner_artefact</code></td>
+<td><code>0041_runner.sql:21,67</code></td>
+<td>append-only</td>
+<td><code>crates/store/src/runner.rs</code></td>
+</tr>
+<tr>
+<td><code>card_ledger</code></td>
+<td><code>0053_card_ledger.sql:19</code></td>
+<td>append-only; card, kind, body, source, verdict</td>
+<td><code>crates/store/src/ledger.rs</code></td>
+</tr>
+<tr>
+<td><code>tool_call</code></td>
+<td><code>0055_tool_platform.sql:143</code></td>
+<td>append-only; run/step/card, tool id, toolkit version, status, cost</td>
+<td><code>crates/store/src/tool.rs</code></td>
+</tr>
+<tr>
+<td><code>knowledge_retrieval</code></td>
+<td><code>0104_knowledge_retrieval_ledger.sql:11</code></td>
+<td>append-only; capability, packs, hits, degraded, run id</td>
+<td><code>crates/store/src/metrics.rs</code></td>
+</tr>
+<tr>
+<td><code>gate_refusal</code></td>
+<td><code>0105_gate_refusal_ledger.sql:12</code></td>
+<td>append-only; gate, action, reason</td>
+<td><code>crates/store/src/metrics.rs</code></td>
+</tr>
+<tr>
+<td><code>schedule</code></td>
+<td><code>0001_platform.sql:146</code></td>
+<td>mutable; kind, cron, payload, next run</td>
+<td><code>crates/store/src/schedule.rs</code></td>
+</tr>
+<tr>
+<td><code>idempotency_key</code></td>
+<td><code>0001_platform.sql:207</code></td>
+<td>mutable; scope, key, request hash, response</td>
+<td><code>crates/store/src/idempotency.rs</code></td>
+</tr>
+</tbody>
+</table>
+<p>References are mixed: <code>decision</code>, <code>tool_call</code>, <code>runner_*</code>, <code>approval_decision</code>, <code>card_ledger</code> carry typed foreign keys; <code>event.aggregate_id</code>, <code>audit_event.resource_id</code>, <code>action_invocation.trace_id</code>, <code>inference_call.run_id</code>, <code>eval_trace.eval_run_id</code>, <code>trace_link</code> and <code>revision</code> entity refs, <code>runner_artefact.object_key</code>, <code>document.external_ref</code>, <code>knowledge_retrieval.capability_id</code>/<code>run_id</code> and <code>development_*</code> evidence are loose UUID/text/JSON references with no FK. Any provenance join across these tables is hand-written.</p>
+<h2 id="3-target-full-scope-data-architecture">3. Target full-scope data architecture</h2>
+<p>The target adds <strong>no second store</strong>: it makes the existing stores catalogued, governed and queryable, and it adds governance, lineage, master-data and metadata as rows and read models over what is already recorded. The data-management capabilities are ordered by <a href="data-maturity-roadmap.html"><code>data-maturity-roadmap.md</code></a>.</p>
+<h3 id="31-principles-extends-p1p6-of-the-phase-c-document">3.1 Principles (extends P1–P6 of the Phase C document)</h3>
+<ul>
+<li><strong>P7 — Metadata is data, generated and annotated.</strong> The catalogue derives the physical facts from the migrations and authors only what SQL cannot say. A field is described before it can be used: a column with no definition, owner and classification is a gate failure, not an omission.</li>
+<li><strong>P8 — Lineage is a derived read model, not a second history.</strong> Lineage edges are computed from recorded ledgers, stored references, hashes and declared schema/model links. The record does not add a write path only to please a lineage graph.</li>
+<li><strong>P9 — Governance is rows.</strong> Owner, steward, classification, retention class, quality rule and threshold are rows or catalogue fields with an evidence gate. Measures are computed at read time from rows (D37), never stored as opinions.</li>
+<li><strong>P10 — Master data once.</strong> Every master fact has one canonical key and one system of record. A cross-system identity is a pinned crosswalk entry; the record never copies another system's row to resolve identity.</li>
+<li><strong>P11 — Lifecycle is declared and verified.</strong> Append-only facts, mutable aggregates, soft-delete rows and retention classes are declared; the catalogue check verifies the declaration against the columns; retention is a policy with an enforcing test, not a constant in a prune function.</li>
+<li><strong>P12 — Dissemination is evidenced.</strong> Every served page or published output carries a recorded reference (id, hash, version) to the document rows and record rows it was produced from.</li>
+<li><strong>P13 — External stores are in the inventory.</strong> Every persistent store is named with its owner, boundary, retention class and access path. A persistent store that appears in no inventory is drift.</li>
+</ul>
+<h3 id="32-domain-map-and-ownership-registry">3.2 Domain map and ownership registry</h3>
+<table>
+<thead>
+<tr>
+<th>Domain</th>
+<th>System of record</th>
+<th>Consumer</th>
+<th>Integration seam</th>
+<th>Master entities</th>
+<th>Roadmap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tenancy, identity, permissions</td>
+<td>conveyor record DB</td>
+<td>humans, agent front end</td>
+<td><code>/api</code>, <code>/mcp</code>, sessions</td>
+<td><code>tenant</code>, <code>app_user</code>, <code>membership</code></td>
+<td>metadata H0, governance H1</td>
+</tr>
+<tr>
+<td>Programme, portfolio, delivery</td>
+<td>conveyor record DB</td>
+<td>humans, agent front end</td>
+<td>actions, served record</td>
+<td><code>portfolio</code>, <code>programme</code>, <code>project</code>, <code>development_project</code></td>
+<td>metadata H0, master data H2</td>
+</tr>
+<tr>
+<td>Work, runs, decisions, approvals</td>
+<td>conveyor record DB</td>
+<td>humans, workers</td>
+<td>actions, outbox <code>event</code></td>
+<td><code>card</code>, <code>run</code>, <code>approval</code>, <code>decision</code></td>
+<td>lineage H1</td>
+</tr>
+<tr>
+<td>Architecture, governance artefacts</td>
+<td>conveyor record DB</td>
+<td>humans, agent front end</td>
+<td>actions, served record pages</td>
+<td><code>architecture_artifact</code>, <code>governed_asset</code>, <code>model</code></td>
+<td>lineage H1, metadata H0</td>
+</tr>
+<tr>
+<td>Documents and bytes</td>
+<td>conveyor <code>document</code> + MinIO</td>
+<td>all surfaces</td>
+<td>storage adapter (<code>tenant/&lt;id&gt;/</code> prefix, hash)</td>
+<td><code>document</code></td>
+<td>metadata H0, lineage H1, governance H1</td>
+</tr>
+<tr>
+<td>Domain knowledge</td>
+<td>strata (<code>strata_rag</code>/<code>strata_ingest</code>)</td>
+<td>conveyor jobs</td>
+<td><code>knowledge.query</code>, <code>ingest.*</code> (pinned packs/leaves)</td>
+<td><code>capability_knowledge</code>, <code>procedure</code>/<code>process.knowledge_pack_ref</code></td>
+<td>master data H2, governance H1</td>
+</tr>
+<tr>
+<td>Model calls</td>
+<td>inference router; record <code>inference_call</code> ledger</td>
+<td>conveyor jobs</td>
+<td>router HTTP; ledger rows</td>
+<td><code>prompt</code>, <code>tenant_inference_endpoint</code>, <code>laya_inference_config</code></td>
+<td>lineage H1, governance H1</td>
+</tr>
+<tr>
+<td>Licensing and charging</td>
+<td>licensing service; record <code>app_licence</code> snapshot</td>
+<td>conveyor</td>
+<td>licence sync client</td>
+<td><code>app_licence</code>, <code>tenant</code></td>
+<td>master data H2</td>
+</tr>
+<tr>
+<td>Research and scientific evidence</td>
+<td>research / scientific service DBs</td>
+<td>conveyor jobs</td>
+<td>external actions/toolkits</td>
+<td>— (pinned references)</td>
+<td>inventories H0/H1</td>
+</tr>
+<tr>
+<td>Tool execution, coding, cluster</td>
+<td>tool backends, cluster, coding fleet</td>
+<td>conveyor broker</td>
+<td><code>tool_call</code>, <code>tool_binding</code>, <code>runner_run</code></td>
+<td><code>tool</code>, <code>toolkit</code>, <code>tool_binding</code>, <code>repository</code></td>
+<td>lineage H1, master data H2</td>
+</tr>
+<tr>
+<td>Served record and design pack</td>
+<td>record snapshot tables; generated pack</td>
+<td>public site, console</td>
+<td><code>record_snapshot</code>, <code>record_page</code>, live routes</td>
+<td>standards artefacts</td>
+<td>lineage H1, integration H3</td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-storage-classes-and-lifecycle">3.3 Storage classes and lifecycle</h3>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Examples</th>
+<th>Shape</th>
+<th>Retention rule (target)</th>
+<th>Enforced by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Record — mutable aggregate</td>
+<td><code>project</code>, <code>card</code>, <code>programme</code>, <code>tool_binding</code></td>
+<td><code>updated_at</code> + <code>version</code>, <code>If-Match</code></td>
+<td>current state retained; history where a <code>revision</code>/ledger exists</td>
+<td>catalogue lifecycle + governance policy (H1)</td>
+</tr>
+<tr>
+<td>Record — append-only fact</td>
+<td><code>card_ledger</code>, <code>approval_decision</code>, <code>tool_call</code>, <code>inference_call</code>, <code>event</code></td>
+<td>insert only</td>
+<td>retained as evidence; class declared and checked</td>
+<td>lifecycle check in <code>check-data-architecture.py</code> (H0)</td>
+</tr>
+<tr>
+<td>History</td>
+<td><code>revision</code>, <code>model_revision</code></td>
+<td>append-only per entity</td>
+<td>policy per entity type</td>
+<td>governance policy (H1)</td>
+</tr>
+<tr>
+<td>Served snapshot and pages</td>
+<td><code>record_snapshot</code> (newest two), <code>record_page</code> (all versions)</td>
+<td>derived</td>
+<td>declared retention with evidence</td>
+<td>governance policy (H1) + record worker tests</td>
+</tr>
+<tr>
+<td>Object bytes</td>
+<td>MinIO <code>tenant/&lt;id&gt;/…</code></td>
+<td>content-hashed, SSE, capped</td>
+<td>declared retention per object class; deletion via document purge</td>
+<td>governance policy (H1) + storage tests</td>
+</tr>
+<tr>
+<td>Knowledge</td>
+<td>strata stores/leaves/packs</td>
+<td>external</td>
+<td>pack/leaf owner is strata; conveyor pins version</td>
+<td>ownership contract + crosswalk (H2)</td>
+</tr>
+<tr>
+<td>External service DBs</td>
+<td>research, licensing, router, scientific</td>
+<td>external</td>
+<td>per-service policy published in the inventory</td>
+<td>inventory + owners (H0/H1)</td>
+</tr>
+<tr>
+<td>Execution references</td>
+<td>GitHub, k8s, CI refs</td>
+<td>pinned text/JSON</td>
+<td>as long as the record row lives</td>
+<td>lineage read model (H1)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="34-metadata-architecture">3.4 Metadata architecture</h3>
+<p>Six layers, one owner (the data catalogue) and one drift gate:</p>
+<ol type="1">
+<li><strong>Physical schema</strong> — <code>migrations/*.sql</code>, derived by replay (<code>scripts/check-data-architecture.py</code>).</li>
+<li><strong>Table catalogue</strong> — <code>data-entities.json</code> v1: table, context, created_in, tenancy, lifecycle, core, notes, FK relationships (existing).</li>
+<li><strong>Column dictionary and glossary (H0)</strong> — <code>data-entities/v2</code> adds per-column type, nullability, default, derived constraints, a business definition and a glossary term; a glossary term carries definition, owner and steward. Generation stays from migrations; definitions are authored and preserved across <code>--write</code>.</li>
+<li><strong>Governance annotations (H1)</strong> — owner, steward, classification, retention class and quality rule references per table/column, stored as rows with an approval record; the catalogue shows the resolved view.</li>
+<li><strong>Lineage graph (H1)</strong> — recorded and declared edges (see §3.5).</li>
+<li><strong>Data maturity read model (H3)</strong> — dimensions × levels computed at read time from the catalogue, governance rows, lineage completeness and quality measures.</li>
+</ol>
+<h3 id="35-lineage-architecture">3.5 Lineage architecture</h3>
+<p><strong>Nodes:</strong> external intake (document, URL, procedure ingest, tool backend), <code>action_invocation</code>, <code>run</code>/<code>run_step</code>, ledger rows (<code>tool_call</code>, <code>inference_call</code>, <code>eval_trace</code>, <code>knowledge_retrieval</code>, <code>audit_event</code>), record rows (typed FKs and loose refs), <code>event</code>, <code>revision</code>, <code>trace_link</code>, <code>record_snapshot</code>, <code>record_page</code>/output page, <code>document</code>, MinIO object, strata pack/store/document, GitHub/CI/K8s reference.</p>
+<p><strong>Edges:</strong> <em>recorded</em> edges come from ledgers and stored references (ids, hashes, versions, object keys, pack refs, PR/commit/CI fields); <em>declared</em> edges come from the catalogue's foreign keys and the models/contracts (models' traceability, architecture artefact links). A lineage query returns the path between a subject (row id, document id, output page, strata pack) and its ancestors/descendants with the edge evidence (table, column, value) and names any gap where the chain breaks.</p>
+<p><strong>Known gaps the lineage read model must close or name:</strong> the bounded <code>trace_links.view</code> (rooted at a requirement or run; excludes <code>inference_call</code>, <code>audit_event</code>, <code>action_invocation</code>, <code>card_ledger</code>, <code>knowledge_retrieval</code>, <code>decision</code>, <code>revision</code>); indirect record-page → document/row link (§2.5); loose refs without FKs (§2.7, §2.6); fetched-not-persisted <code>leaf_ids</code>. Lineage does not claim value-level or column-level lineage across arbitrary transforms until the recorded edges carry the columns.</p>
+<h3 id="36-master-data-architecture">3.6 Master data architecture</h3>
+<p>Master entities live in the record DB with one canonical key each: <code>tenant</code> (slug), <code>app_user</code> (global identity), organisation (<code>industry</code>/<code>department</code>/<code>position</code>/<code>job_catalogue</code>/<code>job_release</code>), programme (<code>portfolio</code>/<code>programme</code>/<code>project</code>, with natural keys <code>key</code>/<code>slug</code>), capability (<code>capability</code>, <code>job_binding</code> pinned by <code>release_hash</code>), tool (<code>tool</code>, <code>toolkit</code> versioned), document (<code>document</code> + <code>content_hash</code>), and the reference vocabularies (<code>gate_kind</code>, <code>catalogue_entry</code>, <code>commercial_price</code>, <code>dependency_registry</code>).</p>
+<p>The <strong>master entity register (H2)</strong> holds one row per master entity and system of record; the <strong>source-of-truth matrix</strong> is rows, not prose; the <strong>identity crosswalk</strong> maps a record ref <code>(entity, record_id)</code> to an external identity <code>(system, external_id)</code> — strata pack key/version or store/leaf id, router model/provider refs, licence/tenant ids, GitHub repository/issue/PR/CI run, Kubernetes namespace/job name. Resolution is deterministic and approved: no fuzzy merge without a recorded decision; a crosswalk entry is a pinned reference, never a copied row.</p>
+<h3 id="37-governance-architecture">3.7 Governance architecture</h3>
+<ul>
+<li><strong>Roles:</strong> a data owner and a data steward per bounded context and per governed domain (platform, tenant), recorded as rows; the data governance body is a <code>governance_body</code> row.</li>
+<li><strong>Classification:</strong> classes <code>public</code>, <code>internal</code>, <code>confidential</code>, <code>restricted</code> plus personal-data flags, assigned per table/column; the served record and public pack publication check the class of everything they expose.</li>
+<li><strong>Retention:</strong> a retention class per table/object/knowledge class with the enforcing deletion or prune path and its evidence; a retention violation is a failing check, not a convention.</li>
+<li><strong>Quality:</strong> rules (completeness, validity, uniqueness, referential integrity, freshness) attached to table/column; measures computed read time; thresholds versioned like <code>metric_threshold</code>; a breach opens a data incident (a <code>project_register_item</code> or a dedicated row) and, when systemic, a kata (C1).</li>
+<li><strong>Assurance:</strong> read-time measures, gates in <code>scripts/ci/design-pack.sh</code> and the required <code>policy</code> job; the existing <code>architecture_maturity</code> (TOGAF nine dimensions 0–5) and <code>metrics.maturity</code> (C0–C5 process evidence) remain distinct instruments; data maturity is the roadmap's own read model (H3).</li>
+</ul>
+<h3 id="38-integration-and-dissemination">3.8 Integration and dissemination</h3>
+<p>One system of record per fact; exchange by typed action or outbox event, never by joining another service's tables (P1, P4). External service stores and strata are behind typed actions/tool broker; MinIO under the tenant prefix with hash and cap; the served record/design pack is conveyor's <strong>dissemination view</strong> and must record provenance (§3.5, P12). Published outputs and record pages carry a doc id/hash/version and a snapshot version; the public pack is a projection, never a second owner.</p>
+<h3 id="39-measurement">3.9 Measurement</h3>
+<p>Every roadmap level is computed from rows: catalogue coverage (columns described / total), governance coverage (owners, classification, retention classes assigned / total), lineage completeness (queryable edges / declared required edges), quality measures against thresholds, and the data maturity level per dimension. No metric is stored as an opinion (D37). Targets and the maturity scale are in <a href="data-maturity-roadmap.html"><code>data-maturity-roadmap.md</code></a> §2.</p>
+<h3 id="310-relation-to-the-programmes-architecture-artefacts-and-the-application">3.10 Relation to the programme's architecture artefacts and the application</h3>
+<ul>
+<li><strong>ArchiMate.</strong> <code>docs/design/architecture/data-entities.json</code> is the ArchiMate <code>data_entity_catalog</code> and the one owner of the data family (<code>docs/design/architecture/data-architecture.md</code> §1.1); the capability model (<code>docs/plans/architecture/capability-model.md</code>, ArchiMate 3.2) realizes the data capability under C-07 Measurement and improvement with C1 and C2; the programme architecture (<code>docs/plans/architecture/programme-architecture.md</code>) carries the data layer; the canonical and generated ERDs are drawn from the catalogue. C2 extends this catalogue rather than adding a second.</li>
+<li><strong>UML.</strong> The catalogue's UML <code>logical_data</code> form is derived from the catalogue and not authored independently (<code>data-architecture.md</code> §1.1); the column dictionary and glossary the roadmap adds complete that derived model, and the typed models under <code>docs/architecture/*/manifest.json</code> cite the catalogue and this review.</li>
+<li><strong>BPMN.</strong> The delivery-unit process (<code>bpmn-delivery</code> and SPEC_V2 §5.6–§5.7) is the process every unit follows; the governance procedures the roadmap names (quality remediation, retention enforcement, identity-merge approval) are authored as procedure/BPMN drafts behind the human review gate, with the lineage read model as their evidence chain.</li>
+<li><strong>BDD Gherkin.</strong> SPEC_V2 §5.8 and <code>docs/plans/07-BDD-DELIVERY.md</code> govern every unit; the four roadmap units carry <code>@verify</code> Gherkin scenarios (<code>DATA-META.*</code>, <code>DATA-GOV.*</code>, <code>DATA-LIN.*</code>, <code>DATA-MDM.*</code>) and the application-surface unit carries <code>DATA-APP.*</code> with a Playwright spec.</li>
+<li><strong>The application.</strong> The capability is a feature of the conveyor application, not only rows and documents: the Data governance destination in <code>apps/web</code> (#2796, C2-D5) renders the Catalogue, Governance, Lineage and Master data views from the served <code>data.*</code> actions, with empty, error, happy and refusal states, a UI-map row and BDD Playwright scenarios.</li>
+</ul>
+<h2 id="4-findings-register">4. Findings register</h2>
+<p>Every finding is a measured gap against the target, not a runtime defect unless stated. IDs are stable across the roadmap and the filed issues.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Severity</th>
+<th>Gap</th>
+<th>Evidence (measured at <code>main@cb09be41de</code>)</th>
+<th>Recommendation</th>
+<th>Horizon</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DA-R01</code></td>
+<td>High</td>
+<td>Metadata is table-level only: no columns, definitions, types, owners, classification, retention or glossary.</td>
+<td><code>data-entities.json</code> v1: 239 entities, keys <code>table, context, created_in, tenancy, lifecycle, core, notes, relationships</code>; notes on 3/239; 33 <code>COMMENT ON</code> (6 table, 27 column) across 19 migrations; <code>check-data-architecture.py</code> replays tables/RLS/FKs only.</td>
+<td>Extend the catalogue (<code>data-entities/v2</code>) with column dictionary, glossary, annotations and a drift gate that refuses an undescribed column (U1).</td>
+<td>H0</td>
+</tr>
+<tr>
+<td><code>DA-R02</code></td>
+<td>High</td>
+<td>Lineage is prose only; the one cross-ledger read is bounded and excludes most evidence tables.</td>
+<td><code>data-architecture.md</code> §8 (lines 234–241) names ledgers, no read model; <code>trace_links.view</code> roots at one requirement/run (cards → runs → steps → artefacts → evidence, capped) and excludes <code>inference_call</code>, <code>audit_event</code>, <code>action_invocation</code>, <code>card_ledger</code>, <code>knowledge_retrieval</code>, <code>decision</code>, <code>revision</code>; no <code>data.*</code>/<code>lineage.*</code>/<code>metadata.*</code> action family; <code>models.traceability*</code> and <code>architecture.artifacts_links</code> are model/artefact traceability.</td>
+<td>Build an end-to-end lineage read model and provenance query over the ledgers, refs and hashes; name every gap it cannot close (U3).</td>
+<td>H1</td>
+</tr>
+<tr>
+<td><code>DA-R03</code></td>
+<td>High</td>
+<td>Data governance is absent: no owners/stewards, classification, data quality rules, data policy, access review or retention policy rows.</td>
+<td>Zero schema/action hits for data owner/steward/classification/PII/quality rule/data incident/access review; retention is constants and worker jobs (<code>crates/store/src/prune.rs</code>, <code>apps/server/src/worker.rs</code>); <code>architecture_maturity</code> is TOGAF 9 dimensions (<code>0054_architecture.sql:309</code>) and <code>metrics.maturity</code> is C0–C5 over nine approval/run/benefit metrics (<code>0059_metrics.sql:16</code>) — neither is data maturity.</td>
+<td>Add governance rows, actions and gates: ownership, classification, retention classes, quality rules/measures, incidents (U2).</td>
+<td>H1</td>
+</tr>
+<tr>
+<td><code>DA-R04</code></td>
+<td>High</td>
+<td>No master-data register or cross-system identity crosswalk; no golden-record/dedupe rules.</td>
+<td>No glossary, master hub, crosswalk, golden record or party master in schema or actions (only a retired historical <code>tenant_id_crosswalk</code> note in <code>docs/plans/02-DATA-ARCHITECTURE.md:2069</code>); <code>catalogue_entry</code> is an 11-kind vocabulary (<code>0002_domain.sql:322</code>) plus global <code>gate_kind</code>, <code>commercial_price</code>, <code>dependency_registry</code>; external ids are ad hoc columns (<code>tenant.slug</code>, <code>app_user.oidc_subject</code>, <code>document.external_ref</code>, <code>job_binding.release_hash</code>, <code>development_project.issue_ref</code>, <code>runner_run.namespace/job_name</code>).</td>
+<td>Define the master entity register, source-of-truth matrix and identity crosswalk with a no-copy gate (U4).</td>
+<td>H2</td>
+</tr>
+<tr>
+<td><code>DA-R05</code></td>
+<td>Medium</td>
+<td>The full scope outside the record DB is uncatalogued or partially inventoried.</td>
+<td><code>data-architecture.md</code> §11 (lines 500–506) names only four <code>apps/*</code> stores; measured 4 app stores · 24 migration files · 88 <code>CREATE TABLE</code> statements; strata rows are in no catalogue (only the pins/ledgers of §2.3); MinIO objects are referenced only by <code>document.object_key/content_hash</code> and <code>runner_artefact.object_key/sha256</code>; the served record and design pack are described only in code/gateways.</td>
+<td>Add the external-store inventory to the catalogue and governance (owners, boundary, retention class, access); fold strata/MinIO/served-record into metadata H0 and governance H1.</td>
+<td>H0/H1</td>
+</tr>
+<tr>
+<td><code>DA-R06</code></td>
+<td>Medium</td>
+<td>Programme and architecture docs misstate the measured record.</td>
+<td><code>current-state.md:215-218</code> says 171 migration files and live table count <code>to measure</code> (actual 183 migrations, 239 tables); <code>data-architecture.md:199</code> says "Five tables are deliberately global" while <code>tenancy_allowlist</code> names 8; <code>architecture.js:1993</code> says "179-table catalogue"; <code>data-architecture.md:516</code> names a <code>delivery-governance</code> job that is now a step in job <code>policy</code>; measured action/prefix counts in <code>current-state.md</code>/<code>future-state.md</code>/<code>plateau-plan.md</code> lag (925/182 vs 956/188).</td>
+<td>Correct the data-domain counts and links in this unit (U0); re-measure the remaining programme counts under the programme docs owner.</td>
+<td>H0</td>
+</tr>
+<tr>
+<td><code>DA-R07</code></td>
+<td>Medium</td>
+<td>Programme/project-management data documentation has no data-management target, and the maturity track holds only the configuration loop.</td>
+<td><code>future-state.md</code> §4 lists target aggregate groups and G-07/G-08 only; <code>programme-architecture.md</code> §6 covers ownership and proposed aggregates only; <code>plateau-plan.md</code> §4.5 maturity track = C1; <code>docs/plans/maturity/</code> holds <code>C1-measurement-and-improvement.md</code> (CMMI-5 loop over roles/jobs/processes/procedures/prompts/tools) only; no data maturity dimension in the programme metrics.</td>
+<td>Add the target data-management capabilities to the programme docs and publish the data maturity roadmap with the four units (U0).</td>
+<td>H0</td>
+</tr>
+<tr>
+<td><code>DA-R08</code></td>
+<td>Medium</td>
+<td>Lifecycle classes are a column-name heuristic and disagree with append-only intent; retention is per-module code, not policy.</td>
+<td><code>lifecycle_for</code> (<code>scripts/check-data-architecture.py:408-415</code>) derives from <code>deleted_at</code>/<code>updated_at</code>/<code>created_at</code>; distribution 171 mutable / 60 append-only / 8 mutable / 0 soft-delete; <code>event</code>, <code>audit_event</code> and <code>action_invocation</code> carry <code>updated_at</code> and are catalogued "mutable (updated in place)" while their comments declare append-only/evidence; <code>--check</code> does not compare stored lifecycle to the derived flags; retention = prune constants (<code>crates/store/src/prune.rs</code>) and snapshot-n=2 (<code>crates/store/src/record.rs</code>).</td>
+<td>Make lifecycle a declared class verified by the catalogue gate (U1); add retention classes, enforcing tests and evidence (U2).</td>
+<td>H0/H1</td>
+</tr>
+<tr>
+<td><code>DA-R09</code></td>
+<td>Medium</td>
+<td>Served-record provenance is indirect and partly out-of-band files.</td>
+<td><code>record_page</code> stores <code>(tenant, version, path, content, sha256)</code> with no FK to <code>record_snapshot</code>/<code>document</code> (<code>0133_record_page.sql:11-28</code>); path is <code>docs/standards/&lt;artefact-id&gt;.html</code>; mapping runs through <code>record_snapshot.json</code> artefact document path/sha and <code>sources[kind=documents].items[].id</code> (<code>scripts/generate-standards.py:1883-1905,3148-3154</code>); output pages map by <code>document.id</code> filename + provenance hash (<code>crates/pack/src/outputs.rs:84-104,318-379</code>); record snapshot <code>source_sha</code> is a git commit, not rows.</td>
+<td>Record a per-page provenance link (doc/page/snapshot/source rows) and expose it through the lineage read model (U3, with U1's identifiers).</td>
+<td>H1</td>
+</tr>
+<tr>
+<td><code>DA-R10</code></td>
+<td>Medium</td>
+<td>No data-quality measurement or data-incident route.</td>
+<td><code>quality.score</code> is governed-asset document quality (<code>crates/actions/src/governance/quality.rs:60</code>, <code>0007_requirements.sql:86</code>), not data quality; design-pack checks are structural (catalogue drift, links); no data-quality rules, measures, thresholds or data-incident register (<code>project_register_item</code> covers programme risk/issue).</td>
+<td>Add data-quality rules, read-time measures, versioned thresholds and a data-incident route (U2); measure them in the maturity read model (H3).</td>
+<td>H1</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-recommendations-and-the-roadmap">5. Recommendations and the roadmap</h2>
+<p>The findings are ordered into four horizons in <a href="data-maturity-roadmap.html"><code>data-maturity-roadmap.md</code></a>. Each horizon's deliverables map to one filed unit:</p>
+<table>
+<thead>
+<tr>
+<th>Horizon</th>
+<th>Deliverable</th>
+<th>Findings</th>
+<th>Issue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H0</td>
+<td>Metadata management: catalogue v2, column dictionary, glossary, annotations fields, lifecycle declaration check</td>
+<td><code>DA-R01</code>, <code>DA-R05</code> (inventory), <code>DA-R08</code> (class)</td>
+<td>U1</td>
+</tr>
+<tr>
+<td>H1</td>
+<td>Data governance rows and gates: ownership, classification, retention, quality, incidents</td>
+<td><code>DA-R03</code>, <code>DA-R08</code> (retention), <code>DA-R10</code></td>
+<td>U2</td>
+</tr>
+<tr>
+<td>H1</td>
+<td>Data lineage read model and provenance query</td>
+<td><code>DA-R02</code>, <code>DA-R09</code></td>
+<td>U3</td>
+</tr>
+<tr>
+<td>H2</td>
+<td>Master data register, source-of-truth matrix, identity crosswalk</td>
+<td><code>DA-R04</code>, <code>DA-R05</code> (crosswalk)</td>
+<td>U4</td>
+</tr>
+<tr>
+<td>H3</td>
+<td>Data maturity read model and standing measured loop</td>
+<td><code>DA-R06</code>, <code>DA-R07</code> (measurement)</td>
+<td>owner decision (see §7)</td>
+</tr>
+</tbody>
+</table>
+<p>U1 lands first; U2 consumes the catalogue fields U1 adds; U3 and U4 are related to U1 and U2 but file-disjoint. Each issue carries its own BDD acceptance and <code>Verify:</code> route. The review itself is delivered with the programme-doc corrections and four diagrams; no runtime change is made here.</p>
+<h2 id="6-corrections-applied-to-the-programme-documents">6. Corrections applied to the programme documents</h2>
+<p>In this unit (U0):</p>
+<ul>
+<li><code>docs/plans/architecture/current-state.md</code> §4: the measured footprint is corrected (183 migration files, 239 tables, 13 contexts, 28 core, 8 global allowlist, 231 force RLS) and the full-scope inventory (§2.2–§2.6) is added with the review linked.</li>
+<li><code>docs/plans/architecture/future-state.md</code> §4: the target data domain adds the governance, lineage, master-data and metadata layers and links this review and the roadmap.</li>
+<li><code>docs/plans/architecture/programme-architecture.md</code> §6: the data layer states the full-scope ownership, the seven data principles and the data-management capabilities.</li>
+<li><code>docs/design/architecture/data-architecture.md</code> §8, §11, §12: links to this review and the roadmap; §8 names the bounded ledger joins and the roadmap; §11 names strata, MinIO and the served record; the tenancy paragraph names all eight global tables.</li>
+<li><code>docs/design/architecture.js</code>: the canonical ERD caption names the measured 239-table catalogue; four diagrams are registered (this review's full-scope and lineage diagrams, the roadmap's maturity and master/metadata diagrams).</li>
+<li><code>docs/plans/00-INDEX.md</code>: entry for this review and the roadmap.</li>
+<li><code>scripts/ci/tests/data_architecture_review.sh</code> and its line in <code>scripts/ci/design-pack.sh</code>: the static gate for this review, the roadmap, the four diagrams and the corrected documents.</li>
+</ul>
+<p>Remaining doc drift recorded as <code>DA-R06</code> (action/prefix counts and the <code>delivery-governance</code> step name in <code>data-architecture.md</code> §12) is left to the next programme-docs unit rather than silently changed here.</p>
+<h2 id="7-open-questions-and-what-this-review-does-not-claim">7. Open questions and what this review does not claim</h2>
+<ul>
+<li><strong>Recorded decision (owner, 2026-12-15).</strong> The owner approved registering the standing project row; C2 — Data governance and management is registered in the maturity track at tranche 15 by #2787 (SPEC_V2 §12 C2, D87), with its plan <code>docs/plans/maturity/C2-data-governance-and-management.md</code> and inception set <code>docs/plans/inception/C2/</code>. The four units (#2781–#2784) carry the <code>C2</code> label; they were filed under <code>T9</code> when this review was authored and are now C2's units.</li>
+<li><strong>Not claimed.</strong> No count here is a live database count: the record catalogue is derived from the migrations (the live schema was not queried for this review). No runtime defect is claimed beyond what the evidence names; <code>to measure</code> items (for example live row volumes, table sizes, per-tenant growth) are left open. No CMMI or DAMA appraisal is claimed. No migration, seed, action or live publish is part of this unit.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/data-architecture-review.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

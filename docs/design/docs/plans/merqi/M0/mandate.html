@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Mandate — merqi consolidation increment · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/mandate.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="mandate--merqi-consolidation-increment">Mandate — merqi consolidation increment</h1>
+<h2 id="1-mandate-statement">1. Mandate statement</h2>
+<p>The owner commissions the delivery of <strong>"pull-based marketing and agentic sales" inside the conveyor application</strong>, with carefully chosen dependencies on repositories outside conveyor. The existing marketing, sales and growth applications are inputs to be audited, not a baseline to preserve. The increment is defined and governed under the programme's MSP/TOGAF/SAFe/BDD standard, and no delivery project starts before its definition set is accepted.</p>
+<p><strong>Approval:</strong> the owner approves this mandate with the M0 definition set at the tranche-14 review. This session prepares the evidence; the owner signs.</p>
+<h2 id="2-drivers">2. Drivers</h2>
+<ol type="1">
+<li><strong>Duplicated and drifting surfaces.</strong> The capability is spread across separate sales, marketing and growth applications, plus a CRM. Cross-application contract mismatches have produced silent failures (recorded; to be re-measured by M1), and the same behaviour exists in more than one place.</li>
+<li><strong>Distrust of the current code.</strong> Many sessions touched these applications. Features were hallucinated, working behaviour was broken, and unwanted or duplicated features were added. Neither the code nor its tests can define acceptance.</li>
+<li><strong>The w2v toolset is already being absorbed.</strong> The production capabilities the marketing and sales flows depend on are partly in conveyor (<code>analyse.*</code>, <code>media.*</code>, <code>produce.script</code>, <code>decks.render</code>, <code>youtube.*</code>), and the remainder has a written disposition. Continuing to run a separate Studio control plane duplicates the conveyor's run, approval and document primitives.</li>
+<li><strong>One application, one operating model.</strong> Cards, runs, approvals, documents, procedures, knowledge, licensing and metering already exist in conveyor. A capability that uses them inherits audit, gates and tenancy instead of re-implementing them.</li>
+<li><strong>Two permanent clients exist.</strong> The Leptos operator app and the Gemba Walk game share one server contract. The walk names Marketing and Sales as role presets; campaign, lead and pipeline work rides the existing Portfolio &amp; plan destinations, and no new rooms are built (D5).</li>
+</ol>
+<h2 id="3-objectives">3. Objectives</h2>
+<ul>
+<li>O1. A marketing capability in conveyor that acquires, enriches, engages and qualifies leads, and hands them to sales with the evidence attached.</li>
+<li>O2. A sales capability in conveyor that carries a lead through demo, pricing, proposal, contract and onboarding.</li>
+<li>O3. The production toolset the two capabilities need, delivered as conveyor actions and blueprints; no resurrected Studio control plane.</li>
+<li>O4. The autonomy-governance surface measured against conveyor's own approvals, authority and RACI primitives; a confirmed gap closed in conveyor, or the project retired with the evidence.</li>
+<li>O5. The CRM facts carried by native typed cards and linked contact/company cards; no external CRM runtime.</li>
+<li>O6. The remaining w2v services retired with measured parity evidence; the old sales, marketing, growth and Twenty applications left untouched (D4).</li>
+</ul>
+<h2 id="4-boundaries">4. Boundaries</h2>
+<p><strong>In scope:</strong> the marketing application, the sales application, the growth application, the open-source Twenty fork, the w2v production toolset, and the conveyor primitives they consume. The four applications are read-only inputs (D4). The delivery includes analysis, architecture, delivery and the w2v service retirement.</p>
+<p><strong>Out of scope:</strong> resurrecting the w2v orchestrator or the Studio SPA; any external CRM runtime or Twenty/growth host; cutover, data migration or decommission of the old sales, marketing, growth or Twenty applications; customer care; a new UI client (the two existing clients carry the capability); behaviour parity with the current applications; any private host, credential or repository path in published programme documents.</p>
+<h2 id="5-success">5. Success</h2>
+<p>The increment is successful when the owner's target capability runs in conveyor for real traffic, the remaining w2v services are retired with parity evidence, the four old applications are still untouched, and the measured benefits (M1 baselines vs post-transition) are reported at a tranche review.</p>
+<h2 id="6-constraints">6. Constraints</h2>
+<ul>
+<li>The delivery standard is the programme's own: issue → branch → one PR, BDD acceptance per unit, typed artefacts for architecture, no local Rust compilation.</li>
+<li>Tenancy, licensing and metering are conveyor's; a paid render is metered and gated, never automatic by accident.</li>
+<li>One service = one database = one database user; no shared service credentials.</li>
+<li>Evidence over code: no as-is claim without a source.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/mandate.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

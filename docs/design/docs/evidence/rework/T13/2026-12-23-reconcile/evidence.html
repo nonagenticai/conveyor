@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T13 acceptance reconciliation — 2026-12-23 (issue #3479) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T13/2026-12-23-reconcile/evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t13-acceptance-reconciliation--2026-12-23-issue-3479">T13 acceptance reconciliation — 2026-12-23 (issue #3479)</h1>
+<p>Reconciliation of the published T13 closure review output <code>01a27588-da9c-7408-9b5b-875e6cea6ccd</code> (title "Closure review — T13 (retrospective, 2026-11-28)", body dated 2026-11-26; gate <code>01a27588-fc81-77d8-8667-2a39e1b31e65</code>, body sha256 <code>b1cdb55e76e71f8079a006d7c591074e386d64368467f9d1d1da24513a865efb</code>) against the merged evidence at main@2389a9f0e0.</p>
+<h2 id="measured-state">Measured state</h2>
+<ul>
+<li><strong>Superseded output.</strong> <code>origin/design-pack-data:docs/design/docs/outputs.js</code> (generated 2026-12-21T20:41:58Z; 2,209 outputs) carries T13 as 43 outputs; all 43 carry <code>provenance.commit</code> <code>9f38514dae2516c9ba2775143f66f22aeb95dd2f</code>, a recorded gate and owner <code>georgiedekker</code> (one output owned by the admin CLI operator identity <code>FR Test</code> <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>). The superseded closure output is row <code>01a27588-da9c-7408-9b5b-875e6cea6ccd</code>, published 2026-12-14T17:32:01Z.</li>
+<li><strong>Live project row.</strong> <code>01a1d039-0d37-730f-8f8a-2f50e5a0933d</code> (key <code>T13</code>) reads <code>status: active</code>, version 18, <code>meta.reopen_decision_ref</code> <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (<code>docs/evidence/rework/T13/2026-12-16-projects-get.json</code>); it was reopened 2026-12-16 for the output commit-provenance gap pending the shared mechanism #2918. The 2026-12-21 snapshot now records commit provenance on all 43 outputs.</li>
+<li><strong>Acceptance receipt.</strong> <code>docs/evidence/rework/T13.json</code> is <code>verdict: green</code> (17 checks, 0 failures; refreshed at the integrated head 2026-12-24: snapshot git sha <code>2389a9f0e0f096227887f3befdd169557f41d6c6</code>, generated 2026-12-24T06:29:57Z). <code>python3 -I scripts/check-t13-tool-platform-gate.py --self-test</code> exits 0 at HEAD with 5 clauses, 16 tests, 6 reconciled open-item clauses and 14 reconciled tests mapped and bound, plus wire proof <code>S3_WIRE_PROVEN</code> <code>AES256</code>.</li>
+<li><strong>Wire proof.</strong> <code>docs/evidence/rework/T13/s3-wire-proof.json</code> records <code>backend: rustfs</code>, <code>sse: AES256</code>, <code>marker: S3_WIRE_PROVEN</code>, <code>exit: 0</code>, commit <code>9eb8bdd4f66dd20ecd69a9a19363c58ad2549680</code>, recorded 2026-12-22T13:03:10Z, over <code>s3_wire.rs::the_s3_wire_round_trips_over_http_with_sigv4</code>, <code>s3_wire.rs::the_job_storage_adapter_round_trips_under_the_tenant_prefix</code> and <code>tool_job_storage.rs::a_job_storage_round_trip_survives_a_new_process</code>.</li>
+<li><strong>Issues.</strong> Issue #3133 is recorded <code>OPEN</code> with label <code>status:claimed</code> at its 2026-12-21T20:40:30Z registry update in <code>docs/design/data/issues.json</code>. The wave-2 delivery merge is <code>6b56c67aa7</code> (PR #3266, "#3133 wave-2 completion: T13, T1/T2, T18, T20, T6/T7/T14 and T10").</li>
+</ul>
+<h2 id="open-item-verdicts">Open-item verdicts</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item / sub-item (as recorded in the superseded review)</th>
+<th>Verdict</th>
+<th>Evidence (file + id)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>v1-p116-1</code> (P1) — a missing operation opens a <code>tool_request</code> card and binds once published (recorded resolved at commit <code>68a38449a</code>)</td>
+<td>DISCHARGED</td>
+<td><code>crates/actions/tests/sop_ingestion.rs::a_missing_operation_opens_a_tool_request_and_binds_once_published</code> (line 1930; wired <code>crates/actions/tests/all.rs:797-798</code>, shard <code>scripts/ci/shard_packages.py:509</code>); <code>docs/evidence/v1-conformance-findings.json</code> id <code>v1-p116-1</code> <code>resolved_by.commit</code> <code>fa0ba44ac</code> names the same test</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>v1-p111-1</code> (P1) — no production <code>tool_binding</code> writer</td>
+<td>DISCHARGED</td>
+<td>Registered actions <code>tool_bindings.create</code> / <code>update</code> / <code>retire</code> / <code>list</code> in <code>crates/actions/src/toolkits/bindings.rs:178,328,440,507</code>; <code>crates/actions/tests/tool_platform.rs::a_registered_binding_writer_creates_the_grant</code> (line 738); <code>crates/actions/tests/tool_bindings.rs::the_production_path_writes_a_binding</code> (line 362, <code>@verify=TOOL.13</code>), <code>::create_then_the_run_sees_the_tool</code> (line 133); <code>docs/evidence/v1-conformance-findings.json</code> id <code>v1-p111-1</code> <code>resolved_by.commit</code> <code>fa0ba44ac</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>v1-p1110-1</code> (P1) — storage round trip falls back to the in-memory store when no endpoint is configured</td>
+<td>DISCHARGED</td>
+<td><code>crates/actions/tests/tool_store.rs::no_endpoint_refuses_instead_of_falling_back_to_memory</code> (line 17) asserts <code>StorageError::Unavailable</code> even with sentinel <code>CONVEYOR_S3_*</code> environment credentials and no sealed profile; <code>crates/actions/src/integrations/objects.rs</code> <code>MinioProfile</code> / <code>from_profile</code> has no process-env credential fallback (memory only on an explicit <code>backend: "memory"</code> profile, lines 94-99, 174-190); <code>crates/actions/tests/storage_actions.rs::a_job_object_round_trips_through_the_actions_and_a_cross_tenant_name_is_refused</code> (line 14); <code>scripts/check-t13-tool-platform-gate.py</code> refuses any <code>CONVEYOR_S3_*</code> fallback in <code>storage.rs</code>/<code>storage_actions.rs</code>; <code>docs/evidence/rework/T13/s3-wire-proof.json</code>; <code>docs/evidence/v1-conformance-findings.json</code> id <code>v1-p1110-1</code> <code>resolved_by.commit</code> <code>fa0ba44ac</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>A destructive execution path proved only for its refusal</td>
+<td>DISCHARGED</td>
+<td><code>crates/actions/tests/tool_execution_destructive.rs::a_destructive_tool_executes_under_its_gate</code> (line 16): ungated <code>secrets.rotate</code> refused 403 <code>approval_required</code>; the same call under an approved gate executes (200, version moves 1 → 2) and writes one <code>ok</code> audit row with an actor plus one <code>refused</code> row; mapped in the gate's destructive clause alongside <code>crates/actions/tests/tool_platform.rs::a_destructive_call_without_approvals_is_refused</code> (line 1144)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>The kag-era toolkit and V1 external-action migration recorded but not exercised by a live call</td>
+<td>DISCHARGED</td>
+<td>Live receipts <code>docs/evidence/t14/live/2026-11-26/01-probe.json</code> (<code>coding</code> and <code>retrieval</code> probe <code>live</code>, HTTP 200; retrieval service <code>strata_rag</code>, toolkit version 2), <code>14-call-coding.json</code> (job <code>7104f3e6-f814-4f91-a1e0-8a1c6bc30285</code>, <code>queued</code>), <code>14-call-retrieval.json</code> (strata_rag answer: <code>routing.mode_used</code> <code>hybrid</code>, <code>results</code> empty, <code>timings_ms.total</code> 20); asserted by <code>crates/actions/tests/toolkit_publish_live.rs::coding_and_kagera_toolkits_publish_with_probes</code> and <code>crates/actions/tests/tool_v1_migration.rs::a_v1_external_action_migrates_and_runs_live</code>; recorded in <code>docs/evidence/t14/live-gate.md</code> ("2026-11-26 execution"). Caveat recorded there: the receipts were taken through the branch binary, the deployment URLs for retrieval/scientific were set the same day (#1699), and retrieval returned zero hits because the tenant has no indexed leaves</td>
+</tr>
+<tr>
+<td>6a</td>
+<td>Sub-feature <code>v1-w4a-5</code> (P1) — long operations: <code>timeout_secs</code>, pending status, <code>resume_token</code></td>
+<td>DISCHARGED</td>
+<td><code>crates/actions/tests/tool_platform.rs::a_call_over_the_tool_timeout_is_pending_and_resumes</code> (line 995): 202 <code>pending</code> + <code>resume_token</code>, <code>tool_call</code> row <code>status: pending</code> with the token, then resumed completion; <code>docs/evidence/v1-conformance-findings.json</code> id <code>v1-w4a-5</code> <code>resolved_by.commit</code> <code>fa0ba44ac</code></td>
+</tr>
+<tr>
+<td>6b</td>
+<td>Sub-feature <code>v1-p111-3</code> (P1) — redaction unreachable</td>
+<td>DISCHARGED</td>
+<td><code>crates/actions/tests/tool_platform.rs::a_declared_redact_field_is_replaced</code> (line 605) asserts the declared field becomes <code>[redacted]</code>; <code>crates/actions/src/toolkits/manifest.rs::a_redact_only_change_moves_the_content_hash</code> (line 937); <code>docs/evidence/v1-conformance-findings.json</code> id <code>v1-p111-3</code> <code>resolved_by.commit</code> <code>fa0ba44ac</code></td>
+</tr>
+<tr>
+<td>6c</td>
+<td>Sub-feature <code>v1-p118-2</code> (P2) — <code>tool.output_schema</code> never stored or read</td>
+<td>DISCHARGED</td>
+<td><code>crates/actions/tests/tool_authoring.rs::a_published_tool_carries_its_idempotency_and_output_schema</code> (line 1122) asserts the published tool row carries a non-null <code>output_schema</code> and <code>idempotency = "required"</code>; <code>docs/evidence/v1-conformance-findings.json</code> id <code>v1-p118-2</code> <code>resolved_by.commit</code> <code>2d5590a4a1dddbdb1fb90647d21c85dd78b6f3bc</code></td>
+</tr>
+<tr>
+<td>6d</td>
+<td>Sub-feature <code>v1-w4a-6</code> (P1) — no BYO surface</td>
+<td>DISCHARGED</td>
+<td><code>crates/actions/tests/byo_tools.rs::only_the_bound_subset_is_callable_and_each_call_is_audited</code> (line 436), <code>::a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped</code> (line 526); <code>crates/actions/tests/tool_byo_publication.rs::a_byo_toolkit_publishes_or_is_waived</code> (line 102, <code>@verify=TOOL.11</code>); <code>crates/actions/tests/tool_authoring.rs::the_publishing_job_cannot_widen_its_own_effect_ceiling</code> (line 1213); <code>docs/evidence/v1-conformance-findings.json</code> id <code>v1-w4a-6</code> <code>resolved_by.commit</code> <code>a2ef9194eb2ce10ef99231e128aa66c5cdff9d18</code></td>
+</tr>
+</tbody>
+</table>
+<p>No item remains open. The register cards created for the items on 2026-11-24 (<code>docs/evidence/rework-apply.json</code>, keys <code>v1-p111-1:T13</code> … <code>v1-w4a-6:T13</code>) remain historical rows; the merged evidence above resolves each one.</p>
+<h2 id="decision">Decision</h2>
+<p>All items carried by the superseded closure review are discharged on merged evidence at main@2389a9f0e0. The reconciled closure review is <code>closure-review.md</code> beside this file.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T13/2026-12-23-reconcile/evidence.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

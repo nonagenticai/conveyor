@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Future state — the target architecture and its transition · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/future-state.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="future-state--the-target-architecture-and-its-transition">Future state — the target architecture and its transition</h1>
+<p>This is the target model for the four domains measured in <a href="current-state.html"><code>current-state.md</code></a>, and the transition that closes each as-is gap through a named project. It is the domain-level target under the programme-level description in <a href="programme-architecture.html"><code>programme-architecture.md</code></a>; the capability→resource derivation is <a href="capability-model.html"><code>capability-model.md</code></a>, and the gap findings it applies are <a href="resource-gap-analysis.html"><code>resource-gap-analysis.md</code></a>.</p>
+<p>It is a <strong>target</strong>, not a plan of record and not a delivery claim. A project key names the delivery mapping; the built state is the coverage record (<code>docs/design/data/coverage.json</code>) and the register (<code>seed/programme.json</code>), per <code>docs/SPEC_V2.md</code> §0.2 and §0.7.</p>
+<h2 id="1-method-and-mapping-to-the-as-is">1. Method and mapping to the as-is</h2>
+<p><strong>Evidence rule.</strong> Every target element below is one of: a named spec section (<code>docs/SPEC_V2.md</code> §…), a resolving repository path, a project row in <code>seed/programme.json</code>, an action family present in the served census (<code>docs/design/data/actions.json</code>, 1140 actions, version 1), or a table named in <code>docs/SPEC_V2.md</code> §10.3 or §11.8. A target element that is none of these is <strong><code>to measure</code></strong> or is not in this document. No table or action name is invented.</p>
+<p><strong>Mapping rule.</strong> Every future element either <strong>closes an as-is gap</strong> (the gap ids <code>G-01…G-13</code> are the five gap shapes of <code>current-state.md</code> §6) or <strong>continues an as-is element</strong> (the as-is element is named). Anything neither is outside the target.</p>
+<table>
+<thead>
+<tr>
+<th>Target element</th>
+<th>Relation to the as-is</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Business services BS-01…BS-09, BS-12…BS-17</td>
+<td>continues the served services of <code>current-state.md</code> §2.3</td>
+<td><code>capability-model.md</code> §5</td>
+</tr>
+<tr>
+<td>Business services BS-10 Marketing, BS-11 Sales</td>
+<td>closes <strong>G-01</strong> (no action family)</td>
+<td><code>resource-gap-analysis.md</code> P1-01</td>
+</tr>
+<tr>
+<td>C-07 standing improvement loop</td>
+<td>closes <strong>G-02</strong> (<code>planned</code>, instruments exist)</td>
+<td><code>docs/SPEC_V2.md</code> §0.5, D85–D86</td>
+</tr>
+<tr>
+<td>T12 one-organisation loop</td>
+<td>closes <strong>G-03</strong> (<code>unproven</code>)</td>
+<td><code>docs/SPEC_V2.md</code> §12 T12</td>
+</tr>
+<tr>
+<td>Coverage-attribution target</td>
+<td>closes <strong>G-04</strong>, <strong>G-07</strong>, <strong>G-08</strong></td>
+<td><code>coverage.json</code>; <code>docs/SPEC_V2.md</code> §0.7</td>
+</tr>
+<tr>
+<td>One procedure engine on the T0 run path</td>
+<td>closes <strong>G-05</strong> (two process vocabularies)</td>
+<td><code>docs/plans/02-DATA-ARCHITECTURE.md</code> §2.13; §12 T0</td>
+</tr>
+<tr>
+<td>Ownership boundary for service components</td>
+<td>closes <strong>G-06</strong> (retention <code>to measure</code>)</td>
+<td><code>docs/SPEC_V2.md</code> §10.1</td>
+</tr>
+<tr>
+<td><code>ops.host_*</code> mechanism</td>
+<td>closes <strong>G-09</strong> (absent until T7)</td>
+<td><code>docs/SPEC_V2.md</code> §10.4.1</td>
+</tr>
+<tr>
+<td>Storage adapter and bucket boundary</td>
+<td>closes <strong>G-10</strong> (lifecycle unowned)</td>
+<td><code>docs/SPEC_V2.md</code> §11.10</td>
+</tr>
+<tr>
+<td>Publication seam into the shared harness</td>
+<td>closes <strong>G-11</strong> (harness external, W1 <code>planned</code>)</td>
+<td><code>docs/SPEC_V2.md</code> §0.4, D82; W1</td>
+</tr>
+<tr>
+<td>Broker seam to external backends</td>
+<td>closes <strong>G-12</strong> (ownership outside the repo)</td>
+<td><code>docs/SPEC_V2.md</code> §10.1, §11.3; T13/T14</td>
+</tr>
+<tr>
+<td>Proof rule per delivery</td>
+<td>closes <strong>G-13</strong> (proof-thin)</td>
+<td><code>current-state.md</code> §6.5; §5.2 deploy gate</td>
+</tr>
+<tr>
+<td>Every data aggregate, technology service and surface</td>
+<td>continues the as-is element named in <code>current-state.md</code> §4–§5</td>
+<td>§10.1, §10.3, §10.6</td>
+</tr>
+</tbody>
+</table>
+<p><strong>ADM phases.</strong> This document is the Phase B–E target: §2 business, §3 data + application, §4–§5 data and technology, §6–§7 opportunities/solutions and the migration sequence. Phase F's migration contract and Phase G's per-delivery compliance review are per delivery project (<code>docs/SPEC_V2.md</code> §8.1, §12), not restated here.</p>
+<p><strong>Status is not here.</strong> A target element may be named while its project is <code>planned</code>, <code>unproven</code> or <code>paused</code>; the coverage record is the measured state, never this page.</p>
+<h2 id="2-business-domain-target">2. Business domain (target)</h2>
+<h3 id="21-target-positions-and-jobs">2.1 Target positions and jobs</h3>
+<p>The target does not grow the seeded catalogue; it <strong>binds</strong> it. The as-is catalogue is 3 industries, 14 departments and 50 jobs (5 <code>active</code>, 45 <code>draft</code>) under <code>seed/organisation.json</code> (<code>current-state.md</code> §2.1). The target is that catalogue with:</p>
+<ul>
+<li>at least one published immutable <code>job_release</code> and a live <code>job_binding</code> per active job, pinned by <code>release_hash</code> (P1, §4.4, §10.3);</li>
+<li>the human seats R-H01–R-H12 of <code>capability-model.md</code> §3.4 recorded as <code>position</code>, <code>position_authority</code> and <code>raci_assignment</code> rows through T20 (§4.7, §10.3);</li>
+<li>one accountable seat (<code>raci_assignment</code> role <code>A</code>) per capability, with the specific role named in the project plan where it is not an R-H row (the <strong>P2-04</strong> remedy). A project key is never a seat.</li>
+</ul>
+<p>Which seeded jobs are bound to a published release, and which of the 5 <code>active</code> jobs have live runs, is <strong><code>to measure</code></strong> (<code>current-state.md</code> §2.1, §7).</p>
+<h3 id="22-target-business-services">2.2 Target business services</h3>
+<p>Seventeen services, one per capability; BS-10 and BS-11 are target services, not as-is ones.</p>
+<table>
+<thead>
+<tr>
+<th>Business service</th>
+<th>Capability</th>
+<th>Target application service(s)</th>
+<th>Accountable seat (target)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BS-01</strong> Portfolio and programme</td>
+<td>C-01</td>
+<td>AS-01…AS-05</td>
+<td>SRO/BCM/programme manager (R-H01–R-H03)</td>
+</tr>
+<tr>
+<td><strong>BS-02</strong> Architecture management</td>
+<td>C-02</td>
+<td>AS-06, AS-07</td>
+<td>programme architect (R-H04); Board chair seat named at the sitting</td>
+</tr>
+<tr>
+<td><strong>BS-03</strong> Project delivery</td>
+<td>C-03</td>
+<td>AS-08, AS-09</td>
+<td>project manager / PM job (R-H06)</td>
+</tr>
+<tr>
+<td><strong>BS-04</strong> Work-package completion</td>
+<td>C-04</td>
+<td>AS-10…AS-13</td>
+<td>implementer / bound job (R-H10)</td>
+</tr>
+<tr>
+<td><strong>BS-05</strong> Decision forums</td>
+<td>C-05</td>
+<td>AS-14, AS-15</td>
+<td>accountable seat (R-H12); the <code>governance_body</code> row is the convener, not the seat</td>
+</tr>
+<tr>
+<td><strong>BS-06</strong> Accountability / RACI</td>
+<td>C-06</td>
+<td>AS-16…AS-19</td>
+<td>RACI <code>A</code> (R-H12)</td>
+</tr>
+<tr>
+<td><strong>BS-07</strong> Measurement and improvement</td>
+<td>C-07</td>
+<td>AS-20…AS-24</td>
+<td>quality manager / kata owner (R-H05, R-H08); outcome is the adoption decision</td>
+</tr>
+<tr>
+<td><strong>BS-08</strong> Tool governance</td>
+<td>C-08</td>
+<td>AS-25…AS-28</td>
+<td>accountable seat (R-H12); M5T added as a delivering project</td>
+</tr>
+<tr>
+<td><strong>BS-09</strong> Software delivery</td>
+<td>C-09</td>
+<td>AS-29, AS-30</td>
+<td>release-manager seat (R-H12), not the gate</td>
+</tr>
+<tr>
+<td><strong>BS-10</strong> Marketing</td>
+<td>C-10</td>
+<td>AS-31 (target), AS-32</td>
+<td>accountable seat (R-H12); M4</td>
+</tr>
+<tr>
+<td><strong>BS-11</strong> Sales</td>
+<td>C-11</td>
+<td>AS-33 (target)</td>
+<td>accountable seat (R-H12); M3</td>
+</tr>
+<tr>
+<td><strong>BS-12</strong> Content production</td>
+<td>C-12</td>
+<td>AS-34…AS-37</td>
+<td>accountable seat (R-H12); M5A, M5T, M5V</td>
+</tr>
+<tr>
+<td><strong>BS-13</strong> Content analysis</td>
+<td>C-13</td>
+<td>AS-38</td>
+<td>accountable seat (R-H12); M5B</td>
+</tr>
+<tr>
+<td><strong>BS-14</strong> Website review and redesign</td>
+<td>C-14</td>
+<td>AS-39</td>
+<td>accountable seat (R-H12); M5C</td>
+</tr>
+<tr>
+<td><strong>BS-15</strong> Web presence</td>
+<td>C-15</td>
+<td>AS-40</td>
+<td>accountable seat (R-H12); W1</td>
+</tr>
+<tr>
+<td><strong>BS-16</strong> Knowledge and memory</td>
+<td>C-16</td>
+<td>AS-41, AS-42</td>
+<td>accountable seat (R-H12); S15, T8, T16</td>
+</tr>
+<tr>
+<td><strong>BS-17</strong> Agent integration</td>
+<td>C-17</td>
+<td>AS-43, AS-44</td>
+<td>accountable seat (R-H12); S06b/S06c/S06d, A1</td>
+</tr>
+</tbody>
+</table>
+<p>This table applies the P2-04…P2-08 remedies as <strong>target</strong> accountability; the edit to <code>capability-model.md</code> is the Board's, not this document's. The services that need a service-level BDD before they can be called delivered remain AS-31, AS-33, AS-40, AS-41 and AS-43 (<code>capability-model.md</code> §6).</p>
+<h2 id="3-application-domain-target">3. Application domain (target)</h2>
+<h3 id="31-target-application-services-and-action-families">3.1 Target application services and action families</h3>
+<p>One binary (<code>apps/server</code>) serves the registry, the domain, the workflow, the executors, the broker and the instruments; <code>apps/web</code> and <code>apps/walk</code> are the two co-equal UI surfaces; <code>apps/media</code> is the media tool backend; <code>/mcp</code> exposes the task-level <code>projects.execute</code> action (§0.3, §10.6, D83). Every application service below names the action family that exposes it in the served census (<code>docs/design/data/actions.json</code>) or the family <code>docs/SPEC_V2.md</code> §10.4 registers. <strong><code>ABSENT</code></strong> marks the two services that have no family yet.</p>
+<table>
+<thead>
+<tr>
+<th>BS</th>
+<th>Target application services</th>
+<th>Action families</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BS-01</td>
+<td>AS-01 Portfolio; AS-02 Programme/tranche; AS-03 WBS/baseline/register; AS-04 Benefits; AS-05 Capability register</td>
+<td><code>portfolios.*</code>, <code>portfolio.in_flight</code>; <code>programmes.*</code>, <code>tranches.*</code>, <code>programme_config.*</code>, <code>cadences.*</code>; <code>wbs.*</code>, <code>baselines.*</code>, <code>registers.*</code>, <code>project_dependencies.*</code>; <code>benefits.*</code>; <code>capabilities.*</code>, <code>business_capabilities.*</code></td>
+</tr>
+<tr>
+<td>BS-02</td>
+<td>AS-06 Architecture repository/ADM; AS-07 Models/elements/views</td>
+<td><code>architecture.*</code>; <code>models.*</code>, <code>model_elements.*</code>, <code>model_relationships.*</code>, <code>model_views.*</code>, <code>view_objects.*</code>, <code>view_connections.*</code></td>
+</tr>
+<tr>
+<td>BS-03</td>
+<td>AS-08 Project lifecycle/PM; AS-09 Delivery project record</td>
+<td><code>projects.*</code>, <code>pm.*</code>; <code>development_projects.*</code></td>
+</tr>
+<tr>
+<td>BS-04</td>
+<td>AS-10 Board/card; AS-11 Run; AS-12 Approval; AS-13 Proof/evidence</td>
+<td><code>cards.*</code>, <code>boards.*</code>; <code>runs.*</code>; <code>approvals.*</code>, <code>approval_policies.*</code>; <code>proofs.*</code></td>
+</tr>
+<tr>
+<td>BS-05</td>
+<td>AS-14 Meeting; AS-15 Architecture Board sitting</td>
+<td><code>meetings.*</code>; <code>architecture.board_*</code></td>
+</tr>
+<tr>
+<td>BS-06</td>
+<td>AS-16 Position/authority; AS-17 RACI; AS-18 Collaboration/messaging; AS-19 Queues</td>
+<td><code>positions.*</code>, <code>authority.*</code>; <code>raci.*</code>; <code>collaboration.*</code>, <code>messages.*</code>; <code>queues.*</code></td>
+</tr>
+<tr>
+<td>BS-07</td>
+<td>AS-20 Metrics/metering; AS-21 Eval/benchmark; AS-22 Coach; AS-23 Kata; AS-24 Lessons</td>
+<td><code>metrics.*</code>, <code>billing.*</code>; <code>evals.*</code>, <code>eval_*</code>, <code>benchmark_*</code>; <code>coach.*</code>; <code>kata.*</code>; <code>lessons.*</code>, <code>programme_lessons.*</code></td>
+</tr>
+<tr>
+<td>BS-08</td>
+<td>AS-25 Tool estate/broker; AS-26 Tool authoring; AS-27 Credentials/endpoints; AS-28 Procedures/asset authoring</td>
+<td><code>tools.*</code>, <code>toolkits.*</code>, <code>tool_bindings.*</code>, <code>tool_calls.*</code>; <code>tool_authoring.*</code>; <code>secrets.*</code>, <code>service_endpoint.*</code>; <code>procedures.*</code>, <code>authoring.*</code></td>
+</tr>
+<tr>
+<td>BS-09</td>
+<td>AS-29 Development execution; AS-30 Operations</td>
+<td><code>dev.*</code>; <code>ops.*</code> (incl. <code>ops.host_*</code> after T7)</td>
+</tr>
+<tr>
+<td>BS-10</td>
+<td>AS-31 Marketing campaign/lead; AS-32 Blog</td>
+<td><strong><code>ABSENT — gap</code></strong>; <code>blog.*</code></td>
+</tr>
+<tr>
+<td>BS-11</td>
+<td>AS-33 Sales lead-to-order</td>
+<td><strong><code>ABSENT — gap</code></strong></td>
+</tr>
+<tr>
+<td>BS-12</td>
+<td>AS-34 Production; AS-35 Media/studio; AS-36 Documents; AS-37 Decks/sheets/music/speech</td>
+<td><code>produce.*</code>; <code>media.*</code>, <code>studio.*</code>; <code>documents.*</code>; <code>decks.*</code>, <code>sheets.*</code>, <code>music.*</code>, <code>speech.*</code></td>
+</tr>
+<tr>
+<td>BS-13</td>
+<td>AS-38 Analysis</td>
+<td><code>analyse.*</code></td>
+</tr>
+<tr>
+<td>BS-14</td>
+<td>AS-39 Web design/scrape</td>
+<td><code>webdesign.*</code>, <code>webscraper.*</code></td>
+</tr>
+<tr>
+<td>BS-15</td>
+<td>AS-40 Publication seam</td>
+<td><code>publish.start</code>, <code>publish.status</code></td>
+</tr>
+<tr>
+<td>BS-16</td>
+<td>AS-41 Knowledge query; AS-42 Memory</td>
+<td><code>knowledge.query</code>, <code>retrieval.query</code>; <code>memory.*</code></td>
+</tr>
+<tr>
+<td>BS-17</td>
+<td>AS-43 MCP task surface; AS-44 Channels/agent capability</td>
+<td><code>projects.execute</code>; <code>channels.*</code>, <code>capability_agents.*</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="32-the-executor-model">3.2 The executor model</h3>
+<p>Two live executor kinds behind one internal contract: <code>procedure</code> (a deterministic step sequence) and <code>internal_agent</code> (generation over a compiled prompt) (§4.5, D46/D61; <code>crates/domain/src/executor.rs</code>). <code>executor_kind</code> is an open slug stored as <code>TEXT</code> on <code>job_binding</code>, not a closed enum; T0's gate is that a test-only third kind registers without editing the run path, because the run path is shared (§12 T0). The retained V1 workflow engine (<code>crates/workflow</code>, the <code>workflow</code> table, <code>workflows.*</code>/<code>workflow_runs.*</code>) is the <strong>tool-sequence executor</strong>, not a second procedure engine: a process <code>call</code> step resolves <code>child_process_key</code> process-first, workflow-second (owner ruling 2026-11-09, <code>docs/plans/02-DATA-ARCHITECTURE.md</code> §2.13). That classification, plus the one shared run path, is how the target closes <strong>G-05</strong>.</p>
+<h3 id="33-the-agent-platform-boundary">3.3 The agent-platform boundary</h3>
+<p>The agent platform is an MCP consumer, not a surface and not a runtime (§0.3, §10.1, §10.2, D81/D59). The target boundary is unchanged from the as-is:</p>
+<ul>
+<li><strong>agent → conveyor:</strong> MCP <code>/mcp</code>, licence bearer, MCP tasks; a task start names the <code>job_binding_id</code>; approvals travel as task input requests (§10.2).</li>
+<li><strong>conveyor → agent:</strong> <strong>no call.</strong> An agent outage does not pause a conveyor run; the conveyor records the decision and <code>decided_by_kind</code>/<code>via</code> (§10.2).</li>
+<li>The agent platform's conversations, cases, journeys and autonomy configuration are its own product and never enter the conveyor model (§10.1). A1 is the wiring record; it does not absorb the runtime.</li>
+</ul>
+<h3 id="34-the-m3m4-service-contract-resource-gap-p1-01">3.4 The M3/M4 service contract (resource-gap P1-01)</h3>
+<p><code>docs/design/data/actions.json</code> has no <code>campaign.*</code>, <code>lead.*</code> or <code>sales.*</code> family, so BS-11 has no application service and BS-10 has only the blog. Two options were named in <code>resource-gap-analysis.md</code> P1-01:</p>
+<ol type="1">
+<li><strong>Typed-card substitution.</strong> Declare AS-31 and AS-33 as typed-card services over the served <code>cards.*</code>, <code>card_types.*</code> and <code>custom_fields.*</code> families, with <code>procedures.*</code>, <code>approvals.*</code> and <code>documents.*</code> carrying the governed steps. No new aggregate; the lead is a typed card, as <code>current-state.md</code> §2.3 already records.</li>
+<li><strong>A new action family</strong> registered in <code>docs/SPEC_V2.md</code> §10.4, with its own aggregate and data owner, a service-level BDD and a §10.3 table row. This adds a second representation of the lead unless it composes the existing card actions.</li>
+</ol>
+<p><strong>Recommendation (not the decision).</strong> Adopt option 1 — the typed-card substitution — for AS-31 and AS-33. It respects P1 (one record per fact) and P10 (no speculative aggregates), it builds on families the census already serves, and M3's own deliverable D1 and M4's D1/D3 are written as typed cards (<code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code>, <code>docs/plans/merqi/M0/briefs/M4-marketing-capability.md</code>). If the M3/M4 design gate finds verbs the generic card actions cannot express, the fallback is a <strong>composition</strong> family following the <code>dev.*</code> precedent — it composes card, approval and procedure actions and owns no table — not a new store.</p>
+<p>The decision is the Board's and the projects' at their design gate (§8.1, Phase C): the option must be recorded in <code>docs/SPEC_V2.md</code> §10.4 and a service-level BDD written per scenario before #2453 or #2454 builds.</p>
+<h2 id="4-data-domain-target">4. Data domain (target)</h2>
+<p>The target adds <strong>no table</strong> beyond <code>docs/SPEC_V2.md</code> §10.3, §10.4 and §11.8. It continues the as-is aggregates and closes G-07/G-08 by recording the served family per aggregate, not by adding a store.</p>
+<table>
+<thead>
+<tr>
+<th>Target aggregate group</th>
+<th>Tables (§10.3 unless noted)</th>
+<th>Ownership</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Organisation spine</td>
+<td><code>industry</code>, <code>department</code>, <code>job_catalogue</code>, <code>job_release</code>, <code>job_binding</code></td>
+<td>conveyor</td>
+</tr>
+<tr>
+<td>Work hierarchy</td>
+<td><code>portfolio</code>, <code>programme</code>, <code>project</code>, <code>wbs_node</code>, <code>card</code>, <code>run</code>, <code>approval</code>, <code>approval_policy</code></td>
+<td>conveyor</td>
+</tr>
+<tr>
+<td>Registers and baselines</td>
+<td><code>project_baseline</code>, <code>programme_baseline</code>, <code>project_register_item</code>, <code>project_dependency</code>, <code>programme_tranche</code>, <code>programme_cadence</code></td>
+<td>conveyor</td>
+</tr>
+<tr>
+<td>Benefits</td>
+<td><code>benefit_profile</code>, <code>benefit_link</code>, <code>benefit_transition</code>, <code>stakeholder_profile</code></td>
+<td>conveyor</td>
+</tr>
+<tr>
+<td>Architecture / ADM</td>
+<td><code>architecture_artifact</code> (+<code>_entry</code>, <code>_link</code>), <code>artifact_type</code>, <code>adm_profile</code>, <code>architecture_contract</code>, <code>architecture_compliance_review</code>, <code>architecture_waiver</code>, <code>architecture_maturity</code>, <code>architecture_skill_assessment</code>, <code>governance_body</code></td>
+<td>conveyor</td>
+</tr>
+<tr>
+<td>Decision forums</td>
+<td><code>meeting_type</code>, <code>meeting</code>, <code>meeting_agenda_item</code>, <code>meeting_attendance</code>, <code>meeting_position</code></td>
+<td>conveyor</td>
+</tr>
+<tr>
+<td>Positions / authority</td>
+<td><code>position</code>, <code>position_authority</code>, <code>position_delegation</code>, <code>raci_assignment</code>, <code>collaboration_request</code>, <code>message_thread</code></td>
+<td>conveyor</td>
+</tr>
+<tr>
+<td>Decision ledger</td>
+<td><code>decision</code>, <code>decision_option</code>, <code>decision_policy</code>, <code>decision_policy_refinement</code>, <code>laya_inference_config</code></td>
+<td>conveyor</td>
+</tr>
+<tr>
+<td>Procedure / capability</td>
+<td><code>procedure</code>, <code>procedure_step</code>, <code>capability</code>, <code>business_capability</code></td>
+<td>conveyor</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td><code>lesson</code></td>
+<td>conveyor</td>
+</tr>
+<tr>
+<td>Tool estate (§11.8)</td>
+<td><code>tool</code>, <code>toolkit</code>, <code>tool_binding</code>, <code>tool_call</code></td>
+<td>conveyor</td>
+</tr>
+<tr>
+<td>Documents and bytes</td>
+<td><code>document</code> + one MinIO object</td>
+<td>conveyor</td>
+</tr>
+<tr>
+<td>Reused rows</td>
+<td><code>programme</code>, <code>project</code>, <code>card</code>, <code>run</code>, <code>approval</code>, <code>governed_asset</code>, <code>trace_link</code>, <code>event</code>, <code>job</code>, <code>audit_event</code>, <code>inference_call</code>, <code>eval*</code>, <code>benchmark*</code></td>
+<td>conveyor (the agent platform's own conversations are its product)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ownership boundaries</strong> are the matrix in §10.1, unchanged: conveyor owns the organisation catalogue, the tool estate, work and governance rows, the document catalogue and every decision it evaluates; <code>strata_rag</code>/<code>strata_ingest</code> own domain-knowledge bytes and embeddings; <code>inference-router</code> owns text generation and <code>laya</code> the System-1 choice/score; <code>licenses</code>/<code>billing_service</code> own charging, entitlement and plans; the coding fleet and the cluster are executed through the broker; the agent platform owns its conversations, cases, journeys and autonomy configuration. The join is a pinned reference, never a copy (<code>job_binding</code> pins <code>release_hash</code>; §10.1, §4.4). The four views <code>chain_of_command</code>, <code>position_queue</code>, <code>working_set</code> and <code>team_queue</code> are <strong>computed, never stored</strong> (§10.3, §4.7). Document bytes are <code>document</code> plus one MinIO object under a mandatory <code>tenant/&lt;tenant_id&gt;/</code> prefix with server-side encryption, a content hash and a size cap; bucket administration is never a job action (§11.10, D57).</p>
+<p><strong>G-07/G-08 target.</strong> The census serves the families the proposed aggregates belong to — <code>wbs.*</code>, <code>baselines.*</code>, <code>registers.*</code>, <code>benefits.*</code>, <code>tranches.*</code>, <code>cadences.*</code>, <code>architecture.*</code>, <code>meetings.*</code>, <code>tools.*</code>, <code>tool_calls.*</code> — while the per-project coverage attribution for T1, T10 and T13 reads zero actions (<code>current-state.md</code> §6.3). The target is the same aggregates <strong>with the served family recorded</strong>; the evidence is a non-zero coverage row and a live probe, not a new table.</p>
+<p><strong>Data management target (H0–H3).</strong> The target keeps these aggregates and adds no second store: it makes the record, the external service stores (<code>apps/*</code>), <code>strata</code>, MinIO, the served record and the execution references governed and traceable. Four capabilities, ordered in <a href="data-maturity-roadmap.html"><code>data-maturity-roadmap.md</code></a>:</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Target</th>
+<th>Horizon</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Metadata management</td>
+<td><code>data-entities/v2</code> derives columns from the migrations and carries business definitions, glossary terms, owner, classification and retention class; the drift gate refuses an undescribed column and a lifecycle class that contradicts the columns</td>
+<td>H0</td>
+</tr>
+<tr>
+<td>Data governance</td>
+<td>owner and steward rows, a closed classification vocabulary with per-column assignment, a retention class with its enforcing path and evidence, data-quality rules with read-time measures and versioned thresholds, and a data-incident route</td>
+<td>H1</td>
+</tr>
+<tr>
+<td>Data lineage and provenance</td>
+<td>an end-to-end lineage read model and provenance query over the ledgers and reference tables of the review §2.7, pinned references, hashes, snapshots/pages, documents, MinIO objects and strata pins; gaps are named, never guessed</td>
+<td>H1</td>
+</tr>
+<tr>
+<td>Master data</td>
+<td>a master entity register, a source-of-truth matrix as rows, and a cross-system identity crosswalk (pinned references, deterministic merge only, no copies)</td>
+<td>H2</td>
+</tr>
+</tbody>
+</table>
+<p>The measured as-is landscape, the principles P7–P13 and the findings <code>DA-R01</code>–<code>DA-R10</code> are in <a href="data-architecture-review.html"><code>data-architecture-review.md</code></a>; the current-state counts are corrected in <a href="current-state.html"><code>current-state.md</code></a> §4.</p>
+<h2 id="5-technology-domain-target">5. Technology domain (target)</h2>
+<h3 id="51-target-runtime">5.1 Target runtime</h3>
+<ul>
+<li><strong>One binary, same Postgres, same namespace, no new port (8930)</strong> (§10.6); the same binary serves the API, the web UI and the public design site (§10.5).</li>
+<li>Durable jobs scale by worker replicas; each run is bounded by its budget; the queue uses <code>FOR UPDATE SKIP LOCKED</code> (§10.6).</li>
+<li>The tool broker is in-process — no sidecar, no new port; outbound calls use registered destination aliases, the MinIO storage adapter and the cluster egress policy (§10.6, §11.3).</li>
+<li><strong>PostgreSQL 19</strong> is the only system of record for conveyor rows; <strong>Redis</strong> is the event bus (a nudge, never the record); <strong>MinIO</strong> holds document and artefact bytes under tenant prefixes (<code>current-state.md</code> §5.1; §10.1, §10.6, §11.10).</li>
+</ul>
+<h3 id="52-cross-cutting-technology-services">5.2 Cross-cutting technology services</h3>
+<p>The target states the record, event, identity and workload services as <strong>cross-cutting</strong>, serving every capability (resource-gap <strong>P2-10</strong>), not only the capability a matrix row happened to name:</p>
+<table>
+<thead>
+<tr>
+<th>Technology service</th>
+<th>Node</th>
+<th>Serves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TS-01 Application database</td>
+<td>PostgreSQL 19</td>
+<td>every application service that reads or writes a conveyor row</td>
+</tr>
+<tr>
+<td>TS-03 Event bus</td>
+<td>Redis</td>
+<td>every card, run and approval transition</td>
+</tr>
+<tr>
+<td>TS-07 Identity</td>
+<td>Keycloak</td>
+<td>every tenant-authenticated call and the <code>/mcp</code> bearer</td>
+</tr>
+<tr>
+<td>TS-08 Workload / operations</td>
+<td>Kubernetes</td>
+<td>the binary, <code>apps/media</code>, and <code>ops.*</code> through the toolkit</td>
+</tr>
+<tr>
+<td>TS-02 Object storage</td>
+<td>MinIO</td>
+<td>document and artefact bytes</td>
+</tr>
+<tr>
+<td>TS-04 Text generation</td>
+<td>inference-router</td>
+<td>L2 generation</td>
+</tr>
+<tr>
+<td>TS-06 Domain knowledge</td>
+<td>strata</td>
+<td>pinned-leaf knowledge reads</td>
+</tr>
+<tr>
+<td>TS-05 System-1 choice/score</td>
+<td>laya</td>
+<td>the L1 rung of every selection/score decision</td>
+</tr>
+<tr>
+<td>TS-09 Entitlement / metering</td>
+<td>licenses / billing_service</td>
+<td>paid calls, licences and metering reconciliation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="53-licences-and-metering-resource-gap-p1-02">5.3 Licences and metering (resource-gap P1-02)</h3>
+<p>Licences and metering are <strong>cross-cutting technology services</strong>, not a late integration:</p>
+<ul>
+<li>M5T registers a tenant's licence app key and meters one paid call as a recorded prerequisite (<code>docs/plans/merqi/M5T/tool-estate-spec.md</code>); C-08's delivering set includes M5T.</li>
+<li>M3 and M5A acquire the licence gate before spend: M3.3 allows or refuses before the spend, and M5A.5 enforces the per-programme budget (<code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code>, <code>docs/plans/merqi/M0/briefs/M5A-content-creation.md</code>).</li>
+<li>The metering read models are computed from the conveyor's own ledgers (<code>inference_call</code>, <code>tool_call</code>, <code>run</code>) and reconciled with <code>billing_service</code>; charging stays <code>licenses</code>/ <code>billing_service</code>'s (§10.1, §11.9).</li>
+</ul>
+<h3 id="54-laya-as-a-cross-cutting-service-resource-gap-p1-03">5.4 <code>laya</code> as a cross-cutting service (resource-gap P1-03)</h3>
+<p><code>laya</code> is catalogued (R-T05/TS-05) but no §4 realization-matrix row cites it (<code>resource-gap-analysis.md</code> P1-03). The target states its place explicitly: <strong>laya serves the executor's L1 rung</strong>, not a business capability. The decision ladder L0–L3 makes System-1 the rung for every selection/score decision (§7.1–§7.2; <code>programme-architecture.md</code> §5); the target records the serving edge from R-T05 to the executor, and every per-service BDD's fail-closed scenario names the laya dependency. It is neither an orphan nor wrongly attached to one capability.</p>
+<h3 id="55-external-systems-at-the-envelope-edge">5.5 External systems at the envelope edge</h3>
+<p>The coding fleet and tool backends (Kubernetes/git APIs, media and AHTAPol services), the shared website harness, the agent platform and the product applications remain external and are reached only on the stated seams (§0.4, §10.1, §10.2, D80–D82). Their runtime ownership is per service or by the cluster; it is not a conveyor row (<code>current-state.md</code> §6.4). The conveyor-side mechanism is the broker seam (T13/T14) and the publication seam (W1).</p>
+<h2 id="6-gap-closure-matrix">6. Gap closure matrix</h2>
+<p>One row per as-is gap from <code>current-state.md</code> §6. "None named" means no project in the register is chartered to close that gap; it is stated, not hidden.</p>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>As-is (§6)</th>
+<th>Target element</th>
+<th>Delivering project</th>
+<th>Tranche</th>
+<th>Evidence that will prove closure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>G-01</strong></td>
+<td>C-10/C-11 have no action family</td>
+<td>AS-31/AS-33 as target services</td>
+<td>M4 (#2454), M3 (#2453)</td>
+<td>15</td>
+<td>the chosen contract recorded in §10.4; a service-level BDD with a <code>@verify</code> per scenario; the M3.1/M4.3 acceptance</td>
+</tr>
+<tr>
+<td><strong>G-02</strong></td>
+<td>C-07 standing loop <code>planned</code></td>
+<td>the CMMI-5 loop as a standing capability</td>
+<td>C1 (#2458)</td>
+<td>15</td>
+<td>a change without an instrument is refused; a deviation opens a causal analysis; adoption has a before/after pair (C1-D1…D4)</td>
+</tr>
+<tr>
+<td><strong>G-03</strong></td>
+<td>T12 loop <code>unproven</code></td>
+<td>the one-organisation loop acceptance</td>
+<td>T12</td>
+<td>13</td>
+<td>the audited request→delivery→ops→lesson loop within budget, plus one baselined and measured benefit; a fresh live probe</td>
+</tr>
+<tr>
+<td><strong>G-04</strong></td>
+<td>30/72 rows zero-measured; ~41 zero actions</td>
+<td>the coverage record regenerated per tranche</td>
+<td>P0 (instrument; B6)</td>
+<td>0 and every review</td>
+<td><code>coverage.json</code> and <code>seed/programme.json</code> regenerated and checked in CI; zero-action rows only where the row is definition-only</td>
+</tr>
+<tr>
+<td><strong>G-05</strong></td>
+<td>two process vocabularies</td>
+<td>one procedure engine on the T0 run path; retained workflow engine is the tool-sequence executor</td>
+<td>T0</td>
+<td>0</td>
+<td>T0 gate: a test-only third executor kind registers without editing the run path; one run path; §2.13 retention row</td>
+</tr>
+<tr>
+<td><strong>G-06</strong></td>
+<td>component persistence/retention <code>to measure</code></td>
+<td>the §10.1 ownership boundary; conveyor owns no aggregate for them</td>
+<td>T13 for the conveyor-side seam; <strong>retention: none named</strong></td>
+<td>3</td>
+<td>the seam is a broker call and a ledger row; the components' own retention is their owners' — <code>to measure</code></td>
+</tr>
+<tr>
+<td><strong>G-07</strong></td>
+<td>tables without a served family (T1 11/0, T10 1/0, T13 4/0)</td>
+<td>the same aggregates with the served family recorded</td>
+<td>P0 (re-attribution); rows T1/T10/T13</td>
+<td>0/1/3/4</td>
+<td>a non-zero coverage row for the named family and a live probe; no new table</td>
+</tr>
+<tr>
+<td><strong>G-08</strong></td>
+<td>proposed §10.3 aggregates unmeasured</td>
+<td>the <code>benefit_*</code>, <code>architecture_*</code>, <code>meeting_*</code> aggregates</td>
+<td>T1, T9, T19/T19F</td>
+<td>1, 4, 4/6</td>
+<td>a coverage table/action count and a live read through the registry</td>
+</tr>
+<tr>
+<td><strong>G-09</strong></td>
+<td><code>ops.host_*</code> absent until T7</td>
+<td>the host registry, per-host agent and forced-command verb set</td>
+<td>T7</td>
+<td>5</td>
+<td>one host operation through the registry with destructive effect, dry run and dual control (§10.4.1)</td>
+</tr>
+<tr>
+<td><strong>G-10</strong></td>
+<td>MinIO bucket lifecycle unowned</td>
+<td>the storage adapter and tenant-prefix boundary</td>
+<td>T13 (adapter); <strong>lifecycle owner: none named</strong></td>
+<td>3</td>
+<td>a tenant-prefixed object written and read with no S3 key in the prompt; the lifecycle owner remains <code>to measure</code></td>
+</tr>
+<tr>
+<td><strong>G-11</strong></td>
+<td>shared harness external; W1 <code>planned</code></td>
+<td>the publication seam into the harness</td>
+<td>W1 (#2457)</td>
+<td>14</td>
+<td>W1.7: the harness serves the versioned content; W1.8: republishing needs no harness change</td>
+</tr>
+<tr>
+<td><strong>G-12</strong></td>
+<td>backends owned outside the repo</td>
+<td>the broker seam to the external backends</td>
+<td>T13, T14</td>
+<td>3, 4</td>
+<td>each published toolkit has a probe and one live call; a backend outage unbinds new runs</td>
+</tr>
+<tr>
+<td><strong>G-13</strong></td>
+<td>proof-thin: 49/72 <code>unproven</code></td>
+<td>the proof rule per delivery</td>
+<td><strong>none named</strong> (programme-wide)</td>
+<td>every review</td>
+<td>a release receipt naming the deployed revision and a live probe per delivered unit; coverage regenerated at each tranche review</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Gaps with no delivering project:</strong> G-06 (the external components' persistence and retention), G-10 (the bucket-lifecycle owner), G-13 (the programme-wide proof obligation). They are <code>to measure</code> or owner-per-service items, not unbuilt features; the matrix names them rather than inventing a project.</p>
+<h2 id="7-transition-plan">7. Transition plan</h2>
+<h3 id="71-archimate-implementation--migration-mapping">7.1 ArchiMate Implementation &amp; Migration mapping</h3>
+<table>
+<thead>
+<tr>
+<th>ArchiMate element</th>
+<th>In this programme</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>work_package</code></td>
+<td>a project key in <code>seed/programme.json</code> (the identifier the register and coverage share)</td>
+</tr>
+<tr>
+<td><code>gap</code></td>
+<td>an as-is gap G-01…G-13; AS-31/AS-33 are the absent service instance</td>
+</tr>
+<tr>
+<td><code>plateau</code> / <code>transition</code></td>
+<td>a tranche, 0–16; its entry/exit criteria are <code>seed/programme-definition.json</code></td>
+</tr>
+<tr>
+<td><code>deliverable</code></td>
+<td>the project's D-row in <code>docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md</code></td>
+</tr>
+<tr>
+<td><code>implementation_event</code></td>
+<td>the tranche review and its typed outcome (continue, pause, stop)</td>
+</tr>
+</tbody>
+</table>
+<p>A project key is a delivery mapping, never a modelled capability (<code>capability-model.md</code> §1). The seed's <code>meta.depends_on</code> edges are the migration dependencies; <code>seed/programme-definition.json</code> records the tranche state (T0 <code>closed</code>, T1 <code>authorised</code>, T2–T16 <code>planned</code> as of authoring).</p>
+<h3 id="72-the-architecture-after-each-tranche">7.2 The architecture after each tranche</h3>
+<p>The tranche state is the review state; a project row may be closed before its tranche is reviewed.</p>
+<table>
+<thead>
+<tr>
+<th>Tranche</th>
+<th>Projects</th>
+<th>The architecture after it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>0</strong></td>
+<td>DESIGN-PUBLISH, P0, PLATFORM, S00, S01, SPEC-V2, T0, GEMBA-WALK</td>
+<td>the envelope, the ownership matrix, the plan spine and the one executor contract exist; the coverage instrument and the register agree</td>
+</tr>
+<tr>
+<td><strong>1</strong></td>
+<td>S02, T1, T11</td>
+<td>the plan spine (WBS, baseline, register, benefits) and the first metrics are rows; the portfolio view reads them</td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td>S03, T2</td>
+<td>the decision ladder is live: rule, laya and human decisions share one audit shape</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td>S04, T13, T3</td>
+<td>the tool platform (broker, effect classes, credential profiles, MinIO adapter) and the PM job exist</td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td>S05, S07, S09, T10, T14, T16, T18, T19, T4, T9</td>
+<td>the ADM capability and typed artefacts, the SAFe/MSP cadence, the forums, the estate toolkits and the real UI exist; <code>ops.host_*</code> is still absent</td>
+</tr>
+<tr>
+<td><strong>5</strong></td>
+<td>S06, S08, S17, T17, T7</td>
+<td>operations is complete, including the host mechanism; tenant asset authoring exists</td>
+</tr>
+<tr>
+<td><strong>6</strong></td>
+<td>S06a, S06b, S10, S11, T19F</td>
+<td>the agent direct interface exists; forum governance is versioned</td>
+</tr>
+<tr>
+<td><strong>7</strong></td>
+<td>S06c, S15, S16</td>
+<td>the MCP task surface and knowledge/memory are live</td>
+</tr>
+<tr>
+<td><strong>8</strong></td>
+<td>S06d, S13, S19</td>
+<td>the interaction connector, the retained tool-sequence engine and the output-grade instrument exist</td>
+</tr>
+<tr>
+<td><strong>9</strong></td>
+<td>S18, S20, S21</td>
+<td>the eval, benchmark and hillclimb instruments exist</td>
+</tr>
+<tr>
+<td><strong>10</strong></td>
+<td>S12, T5, T20</td>
+<td>the second UI wave, kata and the org charts/RACI exist; the accountable seat resolves through the chain of command</td>
+</tr>
+<tr>
+<td><strong>11</strong></td>
+<td>S14, T6, T8</td>
+<td>the development project (self-development with rollback) and organisational memory exist</td>
+</tr>
+<tr>
+<td><strong>12</strong></td>
+<td>T15</td>
+<td>tool authoring and BYO are governed</td>
+</tr>
+<tr>
+<td><strong>13</strong></td>
+<td>T12</td>
+<td>the one-organisation loop is accepted: strategy → delivery → operations → lesson, audited and within budget</td>
+</tr>
+<tr>
+<td><strong>14</strong></td>
+<td>M0, M1, M2, W1</td>
+<td>the as-is audit, the target design and the publication seam's boundary are defined</td>
+</tr>
+<tr>
+<td><strong>15</strong></td>
+<td>M3, M4, M5A, M5B, M5C, M5T, M5V, C1, C2, W1, BLOG-PROGRAMME, ASSET, M6</td>
+<td>Marketing and Sales run as typed-card service contracts; content is produced and analysed; licences and metering gate paid calls; the CMMI-5 loop is standing; the record's data is catalogued, governed, traceable and identity-resolved; web content publishes into the harness</td>
+</tr>
+<tr>
+<td><strong>16</strong></td>
+<td>M7</td>
+<td>the remaining w2v services retire with measured parity; the old applications are untouched</td>
+</tr>
+</tbody>
+</table>
+<h3 id="73-risks-of-the-sequence">7.3 Risks of the sequence</h3>
+<ol type="1">
+<li><strong>A paused definition gates a tranche.</strong> M2 is seed <code>status=paused</code> while measured <code>built</code>, yet M3, M4, M5A–M5C and W1 depend on it. The pause must be resolved (or the dependency re-based) before tranche 15 builds against it.</li>
+<li><strong>P1-01 undecided at the build gate.</strong> #2453/#2454 must not build against an unregistered service; the typed-card recommendation must become a recorded decision and a BDD first.</li>
+<li><strong>Licences and metering arrive in the same tranche as spend.</strong> M5T (tranche 15) registers the licence app key; M3/M5A also spend in tranche 15. The prerequisite must precede the first paid call, not follow it.</li>
+<li><strong><code>laya</code> stays optional if the BDD does not name it.</strong> The target's serving edge is only real when each per-service fail-closed scenario names the laya dependency.</li>
+<li><strong>A second engine can re-enter.</strong> The retained workflow engine is classified as the tool-sequence executor; a future project that adds a second procedure engine violates P10. T0's gate is the control, not a prose promise.</li>
+<li><strong>Proof lags build.</strong> Tranches 14–15 add a broad surface while the proof rule (G-13) is closed only at each review; a tranche that accepts a project without a live probe keeps the baseline proof-thin.</li>
+<li><strong>Retirement waits on parity.</strong> M7 depends on M3, M4 and M5A–M5C; the w2v estate persists until tranche 16, and a missing parity check blocks the retirement.</li>
+<li><strong>M6 is conditional.</strong> It is <code>paused</code> and may retire without a build (P2-07); it is not a delivering project for C-10/C-11.</li>
+</ol>
+<h2 id="8-layer-consistency-check">8. Layer consistency check</h2>
+<p>No application element without a business service above it or a technology service below it — or the exception is named.</p>
+<table>
+<thead>
+<tr>
+<th>Layer pair</th>
+<th>Check</th>
+<th>Exception</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Business → application</td>
+<td>every AS-01…AS-44 sits under a BS-01…BS-17</td>
+<td>AS-31/AS-33 sit under BS-10/BS-11 but are <code>ABSENT</code> target services until M3/M4; no other orphan</td>
+</tr>
+<tr>
+<td>Application → data</td>
+<td>every application service reads or writes an aggregate group of §10.3, or is a computed read model (<code>queues.*</code>, <code>metrics.*</code>, <code>billing.*</code>)</td>
+<td>none; the four views are computed, never stored</td>
+</tr>
+<tr>
+<td>Application → technology</td>
+<td>every application service names at least one TS; TS-01/TS-03/TS-07/TS-08 serve every capability (P2-10)</td>
+<td><code>apps/media</code> (R-A04) is an application component, not a technology service (P2-09); the target restates it as AS-35's component with TS-08 beneath it</td>
+</tr>
+<tr>
+<td>Data → technology</td>
+<td>every aggregate group is stored on TS-01; <code>document</code> + one object on TS-02</td>
+<td>no second store</td>
+</tr>
+<tr>
+<td>Business → data</td>
+<td>every capability's accountability resolves to a seat and to the rows it decides on</td>
+<td>C-10/C-11 resolve only once BS-10/BS-11 have the target service</td>
+</tr>
+</tbody>
+</table>
+<p>The AS-36/AS-37/AS-40/AS-41 rows that omit TS-01 in the as-is matrix (P2-10) are covered by the cross-cutting statement in §5.2: they read or write conveyor rows and therefore use TS-01.</p>
+<h2 id="9-what-the-target-does-not-claim">9. What the target does not claim</h2>
+<ul>
+<li><strong>Not a full TOGAF metamodel or a certification claim.</strong> This is the tailored ADM profile of <code>docs/SPEC_V2.md</code> §8.1; the full standard's catalogue is the reference.</li>
+<li><strong>No <code>models.*</code> row until the ADM unit.</strong> This is the derivation the model will be checked against; the model, its validation, its published revision, its render and its typed <code>architecture_artifact</code> row are authored under a delivery project's ADM unit (§8.1, T9).</li>
+<li><strong>Not delivery status.</strong> Status is the coverage record and the programme seed, never this page (§0.2, §0.7).</li>
+<li><strong>Not a live measurement.</strong> No probe, run or service call was made for this document; the live state is <code>to measure</code>.</li>
+<li><strong>Not the product runtimes, the shared website harness or the agent platform.</strong> They are external at the envelope edge (§0.4, §0.6, D80–D82).</li>
+<li><strong>Not the owner's private fleet.</strong> It is reference input only (<code>docs/plans/reuse/fleet-reference-inputs.md</code>).</li>
+<li><strong>No second store and no second procedure engine.</strong> One record per fact, one procedure engine; the retained workflow engine is the tool-sequence executor (§2.13; P1, P10).</li>
+<li><strong>No invented names.</strong> Every table, action family and project key cited is named in <code>docs/SPEC_V2.md</code> §10.3/§10.4/§11.8, <code>docs/design/data/actions.json</code> or <code>seed/programme.json</code>.</li>
+<li><strong>Not a maturity score.</strong> The capability-model maturity column is a 0–5 target, not a measured score; measured maturity is <code>to measure</code>.</li>
+</ul>
+<p>The two diagrams are <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/architecture/diagrams/future-state-domains.mmd"><code>future-state-domains.mmd</code></a> and <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/architecture/diagrams/future-state-transition.mmd"><code>future-state-transition.mmd</code></a>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/future-state.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

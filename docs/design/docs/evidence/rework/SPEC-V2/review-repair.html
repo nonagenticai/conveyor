@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>SPEC-V2 Phase-G compliance review — delegation re-authoring repair (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/SPEC-V2/review-repair.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="spec-v2-phase-g-compliance-review--delegation-re-authoring-repair-2026-12-16">SPEC-V2 Phase-G compliance review — delegation re-authoring repair (2026-12-16)</h1>
+<p>Unit #2887, batch G. The declared gate of SPEC-V2 includes <code>SPEC-V2-review</code>; it failed on the 2026-12-16 snapshot because the live delivery contract's Phase-G review cited an unpublished standing delegation.</p>
+<h2 id="measured-gap">Measured gap</h2>
+<p>The live delivery contract <code>01a23d05-95e0-7ddc-8a7d-ee113a8f850e</code> (version 2, requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>) carried Phase-G review <code>01a2420e-56c3-7ed9-8dda-3d5b44926043</code> (level <code>compliant</code>, recorded <code>2026-12-04T17:16:05.450285Z</code>). Its <code>evidence.delegation_ref</code> named <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>, the decision "Standing delegation — retrospective MSP/TOGAF rework" superseded and unpublished in the 2026-12 re-authoring (<code>publishable=False</code>, <code>published_at=None</code>). The published replacement is decision <code>01a2757d-b30b-7256-990c-b6bed029befa</code> ("Standing delegation — retrospective MSP/TOGAF rework", active, publishable, published <code>2026-12-14T17:04:04.458937Z</code>) — the re-authored decision of the same title, and the same id the project row records as <code>meta.reopen_decision_ref</code>.</p>
+<p><code>python3 scripts/verify-project.py --project SPEC-V2</code> failed <code>SPEC-V2-review</code>: "the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver".</p>
+<h2 id="attempted-in-place-repair--refused-by-the-stores-one-review-rule">Attempted in-place repair — refused by the store's one-review rule</h2>
+<p><code>architecture.reviews_record</code> on the same live contract was refused 409 (one review per <code>(tenant, project, contract)</code>; <code>record_review_tx</code> uses <code>ON CONFLICT DO NOTHING</code>). Measurement: <code>reviews-record-same-contract.err</code> and <code>2026-12-16-review-delegation.md</code>. The review cannot be rewritten in place.</p>
+<h2 id="governed-repair--delivery-contract-re-issued-under-the-published-delegation">Governed repair — delivery contract re-issued under the published delegation</h2>
+<p>Following the S00 precedent, the SPEC-V2 delivery contract is re-issued under the published delegation and the unchanged Phase-G verdict is recorded on the new live contract. Every write uses <code>scripts/programme-record.py</code> with an existing <code>--evidence</code> file and a read-back.</p>
+<table>
+<thead>
+<tr>
+<th>Act</th>
+<th>Action</th>
+<th>Actor</th>
+<th>Result / read-back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Re-issue contract</td>
+<td><code>architecture.contracts_request</code> (<code>reissue-contract-request-input.json</code>; supersedes <code>01a23d05-95e0-7ddc-8a7d-ee113a8f850e</code>, body preserved + <code>delegation_ref</code> <code>01a2757d-b30b-7256-990c-b6bed029befa</code> + <code>revision_note</code> + <code>enacting_actions: [architecture.reviews_record]</code>)</td>
+<td>requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code></td>
+<td>contract <code>01a2800e-332c-75a1-8e14-aa98d1f89e8c</code> created draft v1, read back — <code>reissue-contract-request.json</code></td>
+</tr>
+<tr>
+<td>Board decision</td>
+<td><code>architecture.board_decide</code> (<code>reissue-board-decide-input.json</code>; <code>approved</code>, subject contract <code>01a2800e-332c-75a1-8e14-aa98d1f89e8c</code>, body <code>01a1f2c0-b22a-7e27-a6cc-1a8e48db327e</code>, <code>delegation_ref</code> <code>01a2757d-b30b-7256-990c-b6bed029befa</code>)</td>
+<td><code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code></td>
+<td>approval <code>01a2800e-526d-72a2-9069-3f8e3d4f87bd</code>, status approved; board read back with <code>architecture.board_get</code> <code>{"key":"conveyor-architecture-board"}</code> — <code>reissue-board-decide.json</code></td>
+</tr>
+<tr>
+<td>Approve contract</td>
+<td><code>architecture.contracts_approve</code> (<code>reissue-contract-approve-input.json</code>; If-Match 1, approval <code>01a2800e-526d-72a2-9069-3f8e3d4f87bd</code>, delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code>)</td>
+<td><code>conveyor-approver</code> (distinct from requester)</td>
+<td>contract <code>01a2800e-332c-75a1-8e14-aa98d1f89e8c</code> live v2 at <code>2026-12-16T18:12:41.936044Z</code>, read back — <code>reissue-contract-approve.json</code></td>
+</tr>
+<tr>
+<td>Phase-G review</td>
+<td><code>architecture.reviews_record</code> on the live contract <code>01a2800e-332c-75a1-8e14-aa98d1f89e8c</code>, level <code>compliant</code>, same findings and evidence object + <code>repoint</code> note, <code>delegation_ref</code> <code>01a2757d-b30b-7256-990c-b6bed029befa</code> (<code>reissue-review-record-input.json</code>)</td>
+<td><code>conveyor-approver</code></td>
+<td>review <code>01a2800e-a419-704e-9ba9-1425db10df30</code>, read back by <code>architecture.reviews_get</code> — <code>reissue-review-record.json</code></td>
+</tr>
+</tbody>
+</table>
+<p>All four writes exited 0.</p>
+<h2 id="read-back-and-snapshot-lag">Read-back and snapshot lag</h2>
+<p><code>post-live-readback.json</code> holds the post-repair live reads: the delivery contract <code>01a2800e-332c-75a1-8e14-aa98d1f89e8c</code> is <code>live</code> v2, approved by board decision <code>01a2800e-526d-72a2-9069-3f8e3d4f87bd</code> under approver <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> distinct from requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>; the predecessor <code>01a23d05-95e0-7ddc-8a7d-ee113a8f850e</code> is <code>superseded</code> with <code>superseded_by_id = 01a2800e-332c-75a1-8e14-aa98d1f89e8c</code> and its historical review <code>01a2420e-56c3-7ed9-8dda-3d5b44926043</code> remains on it; the successor review <code>01a2800e-a419-704e-9ba9-1425db10df30</code> is level <code>compliant</code> and cites the published delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code>.</p>
+<p><code>docs/evidence/rework/SPEC-V2.json</code> was regenerated with <code>python3 scripts/verify-project.py --project SPEC-V2 --snapshot docs/design/data --evidence-dir docs/evidence/rework</code> (live transport env). It exits 1 (red: 17 checks, 3 failures — <code>SPEC-V2-review</code>, <code>gate</code>, <code>closed-on-red</code>) because the installed snapshot bundle <code>e399b0e908221b11c44ce4db6040e431d34720c8</code> (<code>generated_at</code> <code>2026-12-16T14:38:59Z</code>) predates both the reopen and these live writes and still carries the old live contract/review and the <code>closed</code> row. The live reads above show the repaired state; the next published design-pack bundle will carry the repaired rows.</p>
+<h2 id="fresh-snapshot-receipt-1802z-and-remaining-gaps">Fresh-snapshot receipt (18:02Z) and remaining gaps</h2>
+<p>The live repair was verified on the fresh read-only snapshot <code>/private/tmp/snap-2887/data</code> (generated 2026-12-16T18:02:57Z): the project row is <code>active</code>, the live contract is the repaired successor above, and the Phase-G review is <code>pass</code> citing the published delegation. The regenerated receipt <code>docs/evidence/rework/SPEC-V2.json</code> records that pass and the remaining open package gaps <code>std-safe-epic-spec-v2:SPEC-V2</code> and <code>seed_live_drift:SPEC-V2</code> (campaign-wide rework-register packages, recorded open — not part of this repair). The installed <code>docs/design/data</code> bundle (14:38Z) predates the live writes; the next published pack carries the repaired rows.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/SPEC-V2/review-repair.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

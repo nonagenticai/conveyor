@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T7 — injected pod-failure live-proof receipt · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t7/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t7--injected-pod-failure-live-proof-receipt">T7 — injected pod-failure live-proof receipt</h1>
+<p>Issue #3136 P3 (<code>OPSP3.1</code>, <code>OPSP3.2</code>). <code>scripts/ops-live-proof.sh</code> runs the drill in the tenant ops namespace (<code>nonagentic-ops</code>, disposable Deployment <code>ops-proof</code>): inject a crash-looping Deployment, open an incident, triage it with a published runbook, request human approval for the restart, mitigate under the approved gate, postmortem, resolve, read back and clean up the fixture.</p>
+<p><code>scripts/check-t7-ops-gate.py</code> content-verifies the committed receipt at <code>docs/evidence/t7/live-proof.json</code> and refuses a missing, empty, unparseable or step-label-only receipt. <code>scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP3.1</code> asserts the receipt's content.</p>
+<h2 id="receipt-schema-conveyor-t7-live-proofv1">Receipt schema (<code>conveyor-t7-live-proof/v1</code>)</h2>
+<pre class="json"><code>{
+  &quot;schema&quot;: &quot;conveyor-t7-live-proof/v1&quot;,
+  &quot;executed_at&quot;: &quot;2026-12-21T00:00:00Z&quot;,
+  &quot;tenant&quot;: &quot;nonagentic&quot;,
+  &quot;incident&quot;: {
+    &quot;card_id&quot;: &quot;&lt;incident card uuid&gt;&quot;,
+    &quot;service&quot;: &quot;ops-proof&quot;,
+    &quot;states&quot;: [&quot;open&quot;, &quot;triaged&quot;, &quot;mitigated&quot;, &quot;resolved&quot;],
+    &quot;detected_at&quot;: &quot;...&quot;,
+    &quot;triaged_at&quot;: &quot;...&quot;,
+    &quot;mitigated_at&quot;: &quot;...&quot;,
+    &quot;resolved_at&quot;: &quot;...&quot;,
+    &quot;postmortem_asset_id&quot;: &quot;&lt;governed asset uuid&gt;&quot;
+  },
+  &quot;triage&quot;: {&quot;runbook_procedure_id&quot;: &quot;&lt;published procedure uuid&gt;&quot;, &quot;narrative&quot;: &quot;...&quot;},
+  &quot;approval&quot;: {
+    &quot;id&quot;: &quot;&lt;approval uuid&gt;&quot;,
+    &quot;gate&quot;: &quot;ops.mitigate&quot;,
+    &quot;requester&quot;: &quot;&lt;requesting actor id/name&gt;&quot;,
+    &quot;decided_by&quot;: &quot;&lt;deciding approver id/name — distinct from requester&gt;&quot;,
+    &quot;decided_by_kind&quot;: &quot;human&quot;
+  },
+  &quot;mitigation&quot;: {
+    &quot;action&quot;: &quot;ops.k8s_restart&quot;,
+    &quot;target&quot;: &quot;incident/&lt;card_id&gt;/&lt;namespace&gt;/deployment/&lt;deployment&gt;/restart&quot;,
+    &quot;read_back&quot;: {&quot;checks&quot;: [{&quot;name&quot;: &quot;restarted_at_annotation&quot;, &quot;ok&quot;: true, &quot;detail&quot;: &quot;...&quot;}]}
+  },
+  &quot;postmortem&quot;: {&quot;asset_id&quot;: &quot;&lt;governed asset uuid&gt;&quot;, &quot;linked&quot;: true},
+  &quot;cleanup&quot;: {
+    &quot;namespace&quot;: &quot;nonagentic-ops&quot;,
+    &quot;deployment&quot;: &quot;ops-proof&quot;,
+    &quot;deleted&quot;: true,
+    &quot;read_back&quot;: &quot;deployment not found&quot;
+  }
+}</code></pre>
+<h2 id="live-drill-commands-serialised-live-window">Live drill commands (serialised live window)</h2>
+<p>Prerequisites: operator transport (<code>CONVEYOR_SSH_KEY=&lt;operator key&gt;</code>, <code>CONVEYOR_HOST=&lt;user&gt;@&lt;operator-host&gt;</code>), a board/list (<code>BOARD_ID</code>, <code>LIST_ID</code>) and a published crash-loop runbook (<code>RUNBOOK_ID</code>, a PUBLISHED procedure id; publish one with <code>procedures.create</code> + <code>procedures.publish</code> if none exists), state file under a unique temp path.</p>
+<pre class="bash"><code>export TENANT=nonagentic NAMESPACE=nonagentic-ops DEPLOYMENT=ops-proof \
+       STATE=/tmp/ops-live-proof-3136.state \
+       CONVEYOR_SSH_KEY=&quot;&lt;operator key&gt;&quot; CONVEYOR_HOST=&quot;&lt;user&gt;@&lt;operator-host&gt;&quot; \
+       BOARD_ID=&lt;board&gt; LIST_ID=&lt;list&gt; RUNBOOK_ID=&lt;published runbook&gt;
+scripts/ops-live-proof.sh inject
+scripts/ops-live-proof.sh open
+scripts/ops-live-proof.sh triage
+scripts/ops-live-proof.sh request        # prints DRY_RUN_APPROVAL_ID and APPROVAL_ID (service actor)</code></pre>
+<p><code>request</code> poses two gates: the §6.5 dry-run gate for <code>ops.k8s_restart</code> on the fixture, and the <code>ops.mitigate</code> gate for the incident. Decide both as the designated human approver (<code>conveyor-gate-approval</code> skill): mint the <code>conveyor-approver</code> token from SOPS <code>conveyor-secrets</code> keys <code>CONVEYOR_APPROVER_PASSWORD</code> and <code>CONVEYOR_AGENT_APPROVER_CLIENT_SECRET</code> in a 0700 temp dir, never printing it. Omit <code>delegation_ref</code> so <code>decided_by_kind</code> is <code>human</code>:</p>
+<pre class="bash"><code>TOKEN=$(curl -sS -X POST https://auth.nonagentic.ai/realms/conveyor/protocol/openid-connect/token \
+  -d grant_type=password -d client_id=conveyor-agent-approver -d username=conveyor-approver \
+  --data-urlencode client_secret@/dev/shm/client.secret --data-urlencode password@/dev/shm/approver.pw \
+  | python3 -c &#39;import json,sys; print(json.load(sys.stdin)[&quot;access_token&quot;])&#39;)
+for ID in &lt;DRY_RUN_APPROVAL_ID&gt; &lt;APPROVAL_ID&gt;; do
+  curl -sS -X POST https://conveyor.nonagentic.ai/api/actions/approvals.decide/invocations \
+    -H &quot;Authorization: Bearer $TOKEN&quot; -H &#39;content-type: application/json&#39; \
+    -d &quot;{\&quot;input\&quot;:{\&quot;approval_id\&quot;:\&quot;$ID\&quot;,\&quot;decision\&quot;:\&quot;approve\&quot;,\&quot;note\&quot;:\&quot;T7 injected pod-failure drill approval\&quot;}}&quot;
+done</code></pre>
+<p>Then finish the lifecycle and read back (<code>mitigate</code> records the approved <code>ops.k8s_restart</code> dry run before invoking <code>ops.mitigate</code> under its approval):</p>
+<pre class="bash"><code>scripts/ops-live-proof.sh wait
+scripts/ops-live-proof.sh mitigate
+scripts/ops-live-proof.sh resolve
+scripts/ops-live-proof.sh assert            # /tmp/ops-live-card.json carries the card meta
+scripts/ops-live-proof.sh cleanup</code></pre>
+<p>Capture the incident card (<code>cards.get</code>), the triage runbook id, the approval (<code>approvals.get</code>: id, requester, decisions — approver distinct from requester), the mitigation <code>read_back</code>, the linked postmortem asset id and the cleanup read-back as <code>docs/evidence/t7/live-proof.json</code>, then run:</p>
+<pre class="bash"><code>python3 -I scripts/check-t7-ops-gate.py --self-test
+bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP3.1</code></pre>
+<h2 id="opsmetrics-and-the-104-operations-names-opsp32"><code>ops.metrics</code> and the §10.4 operations names (<code>OPSP3.2</code>)</h2>
+<p><code>ops.metrics</code> (<code>crates/actions/src/ops/metrics.rs</code>) is a registered internal read on <code>ops:read</code> returning concrete counts from the tenant's incident card rows and <code>ops.*</code> approval rows. The operations family is cut over to SPEC_V2 §10.4 names:</p>
+<table>
+<thead>
+<tr>
+<th>old</th>
+<th>new</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ops.pods</code>, <code>ops.deployments</code>, <code>ops.events</code>, <code>ops.logs</code>, <code>ops.flux_status</code></td>
+<td><code>ops.k8s_pods</code>, <code>ops.k8s_deployments</code>, <code>ops.k8s_events</code>, <code>ops.k8s_logs</code>, <code>ops.k8s_flux_status</code></td>
+</tr>
+<tr>
+<td><code>ops.restart</code>, <code>ops.scale</code>, <code>ops.rollback</code>, <code>ops.flag_flip</code></td>
+<td><code>ops.k8s_restart</code>, <code>ops.k8s_scale</code>, <code>ops.k8s_rollback</code>, <code>ops.k8s_flag_flip</code></td>
+</tr>
+<tr>
+<td><code>ops.ci_status</code></td>
+<td><code>ops.git_ci_status</code></td>
+</tr>
+</tbody>
+</table>
+<p>Generator commands for the lead at integration (the tracked <code>docs/design/data/actions.json</code>, <code>crates/actions/tests/registry.rs</code>, <code>crates/actions/tests/parity_http_mcp.rs</code> and <code>crates/api/src/lib.rs</code> were regenerated statically by <code>python3 -I scripts/check-registry-invariants.py --root . --write</code>):</p>
+<pre class="bash"><code>cargo run --locked -q -p conveyor-server --bin conveyor -- --print-openapi --write-lock
+# or: bash scripts/ci/served-spec-lock.sh --binary &lt;built-conveyor&gt; --write
+bash scripts/ci/served-spec-lock.sh --binary &lt;built-conveyor&gt; --check</code></pre>
+<p>The design-pack data and index regenerate through the publish path (<code>docs/design/scripts/publish-data.sh --data-only</code> then the design-pack publisher dispatch, <code>scripts/ci/install-design-pack-data.sh &lt;bundle-ref&gt;</code>).</p>
+<h2 id="reconciliation--2026-12-23-issue-3479">Reconciliation — 2026-12-23 (issue #3479)</h2>
+<p>The published 2026-12-14 closure review <code>01a275aa-ecc2-73d5-a9ec-9bda813bfe38</code> is reconciled against the executed receipt above in <code>docs/evidence/rework/T7/2026-12-23-reconcile/evidence.md</code>:</p>
+<ul>
+<li>the deploy-bound cluster live proof is <strong>DISCHARGED</strong> — <code>docs/evidence/t7/live-proof.json</code> (<code>executed_at</code> 2026-12-21T07:31:16.290027Z) records the incident lifecycle on card <code>01a2977e-6125-79c9-b37e-da7666832af2</code>, the human approval <code>01a2977e-95fa-7f6f-813d-4954a25aa967</code> (requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> ≠ approver <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), the approved <code>ops.k8s_restart</code> read-back, the linked postmortem <code>01a29782-7f84-7e67-a3e5-5ad4c99139c0</code> and the cleaned-up fixture;</li>
+<li>the live pod-list read <code>the_live_read_returns_the_pod_list</code> (<code>crates/actions/tests/ops_read.rs:204</code>) is <strong>RESIDUAL</strong> — still <code>#[ignore]</code> behind its live-cluster env gate and no live <code>ops.k8s_pods</code> receipt is recorded; not claimed as executed.</li>
+</ul>
+<p><code>scripts/check-t7-ops-gate.py</code> now also requires <code>approval.decided_by_kind</code> to be <code>human</code> or <code>rule</code> (rejecting a service/agent self-approval), the mitigation action to be one of the four destructive write verbs, and the incident's <code>postmortem_asset_id</code> to match the linked postmortem.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t7/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

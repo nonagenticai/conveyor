@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5T — delivery contract (request) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5T/delivery-contract.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5t--delivery-contract-request">M5T — delivery contract (request)</h1>
+<p>Status: <strong>live and approved 2026-12-08</strong> — <code>01a25730-263d-7575-965f-363c6d85a716</code>, version 2, by the distinct <code>conveyor-approver</code> seat under the standing delegation. This version supersedes <code>01a25038-232f-7a77-8011-d7aef90d4267</code> (approved 2026-12-07) under CR-M5T-006: C6 cites the final migrations 0157/0158 and the delivered 805-action set. This is the body that was requested with <code>architecture.contracts_request</code> and approved by the Board's decision; the live row is the record, and an approved body is immutable (a change is a new version). The commitments below are accepted only by their named instrument at the delivery head.</p>
+<h2 id="commitments">Commitments</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Commitment</th>
+<th>Acceptance command (or the gate that carries it)</th>
+<th>Evidence</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1</td>
+<td>D10, the D7/D8 amendments and the M5T ADR register are recorded</td>
+<td><code>python3 scripts/generate-standards.py --check-category adr-register</code></td>
+<td>the decision files; <code>adr-register.md</code>; commit <code>5f4a705f2</code></td>
+<td>met (P1)</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>The design set is complete: brief, inception and architecture analyses, the tool-estate spec, the typed UML artefacts and render, the SoAW</td>
+<td><code>python3 -I scripts/model-artefacts.py --check --project M5T</code> then <code>--verify</code>; <code>python3 docs/design/scripts/build-docs.py --check</code></td>
+<td><code>docs/plans/merqi/M5T/</code>; <code>docs/architecture/m5t/</code>; commit <code>178343bc4</code>; the authored check is green; the live apply (46 writes/35 reads) and <code>--verify</code> are green at the lane head (evidence <code>docs/evidence/asset-authoring/m5t/20261207T103801Z</code>)</td>
+<td>met at P3: authored <code>--check</code> and live <code>--verify</code> both green; the model repair removed a self-message the action refuses</td>
+</tr>
+<tr>
+<td>C3</td>
+<td>The governance set is complete: this contract request, the Phase-G review, the WBS, the baseline, the registers and change control</td>
+<td><code>python3 -I scripts/check-output-standard.py</code>; <code>bash scripts/ci/publish-standards.sh --check</code></td>
+<td>this document set; commit <code>6b5069f34</code>; the live <code>architecture.contracts_get</code> read-back is pending the signature</td>
+<td>met: the SoAW (<code>01a25012-a693-774d-b5e4-13c7921f1ce0</code>) and this delivery contract (<code>01a25038-232f-7a77-8011-d7aef90d4267</code>) are live and approved 2026-12-07 by <code>conveyor-approver</code> under the standing delegation</td>
+</tr>
+<tr>
+<td>C4</td>
+<td>M5T is registered: seed row, live <code>development_projects</code> row, dossier/playbook/index, design pack</td>
+<td><code>bash scripts/ci/tests/merqi_m0_registration.sh</code>; <code>bash scripts/ci/build-design-pack.sh &amp;&amp; node docs/design/scripts/check-coverage.cjs</code>; the live row read-back</td>
+<td>seed commit <code>6d76d23d8</code> (55/56/54; merqi test 10/10); live project <code>01a24d64-a627-7d4b-a092-2e45aa35fc85</code>; coverage 55 projects, 49 actions</td>
+<td>met at P4</td>
+</tr>
+<tr>
+<td>C5</td>
+<td>The platform prerequisite is verified, not absorbed: <code>/tts/</code> and <code>/asr/</code> exposed and licence-bound to <code>conveyor</code>, the conveyor-tenant licence minted</td>
+<td><code>GET https://api.nonagentic.ai/tts/health</code> = 200 and <code>/asr/health</code> = 200; a POST with the conveyor-tenant token = 200</td>
+<td>the two estate change sets; the register D-M5T-01; the live checks at 2026-12-07: <code>/tts/health</code> and <code>/asr/health</code> 200, TTS POST 200 (WAV), ASR POST 200 (whisper transcript, after the Authorization-first host fix in asr_backend#9); the old conveyor licence <code>01a1dffb-…</code> and its tokens were revoked in the owner-approved reset and the new licence <code>5e09439c-a817-4aad-965e-4ce7eb1b653b</code> is active with <code>tts.token</code>/<code>asr.token</code>/<code>licence.token</code> sealed at v2</td>
+<td>met at S13</td>
+</tr>
+<tr>
+<td>C6</td>
+<td>The tenant service endpoint registry is delivered: migrations 0157/0158 (<code>0157_tenant_service_endpoint</code>, <code>0158_drop_tenant_inference_view</code>), the store, the vocabulary, the four <code>service_endpoint.*</code> actions, the engine precedence, the <code>produce.script</code> credential fix, the <code>/settings/services</code> e2e; the delivered action set is 805 = 768 internal + 37 external</td>
+<td>the lane's GitHub-hosted preflight: store, action and RLS tests, the migration ledger and <code>--check-lock</code>, the settings e2e; <code>bash scripts/ci/gate-affected.sh</code></td>
+<td>commits <code>079eab4dd</code>/<code>1054ffb86</code>; the renumber <code>dd802af83a</code>; the registry mirrors regenerated at 805 = 768 internal + 37 external (<code>9df2b0b5ae</code>); registry 18/18, engine 6/6, registration 6/6, API 1/1; egress green; the affected gate exit 0</td>
+<td>met at P6 (Rust); the settings e2e runs in the PR's web CI; the served-spec lock check is green at the lane head</td>
+</tr>
+<tr>
+<td>C7</td>
+<td>The production and delivery tools are registered with the full mirror set: <code>produce.brief</code>, <code>storyboard</code>, <code>still</code>, <code>qc</code>, <code>deliver</code>, <code>produce.redesign</code>, <code>analyse.inspect</code>, <code>analyse.assess</code>, <code>analyse.extract_frames</code>; the asset phases bind to the existing <code>webscraper.scrape_bulk</code> and <code>media_discovery.search</code>; <code>produce.render</code> is deferred to M5V (#1749, CR-M5T-004)</td>
+<td>the lane preflight: registry count/name tests, the phase-manifest test, the QC test, <code>parity_http_mcp</code>, the served-spec lock</td>
+<td>the catalogue in <code>tool-estate-spec.md</code> §3; the mirror commits</td>
+<td>met at P8: registry 779 = 747 internal + 32 external at the S14 merge (main's <code>media.generate_svg</code> included); <code>produce_phases</code> and <code>parity_http_mcp</code> green</td>
+</tr>
+<tr>
+<td>C8</td>
+<td>The video transport is delivered as one named submit/poll transport and proven by a stub contract test; the live leg is recorded <strong>blocked</strong> until a provider or service is designated</td>
+<td>the stub contract test; the manifest test asserting <code>unresolved.json</code> empty; <code>scripts/check-egress.py</code></td>
+<td><code>crates/actions/src/integrations/video.rs</code>; the stub test; the blocked live leg in this contract and the registers</td>
+<td>transport met (<code>video_contract</code> green); the live leg is recorded <strong>blocked</strong> — no provider designated</td>
+</tr>
+<tr>
+<td>C9</td>
+<td>The lane's full gate is green and one PR closes the unit</td>
+<td><code>bash scripts/ci/gate-affected.sh</code>; <code>python3 scripts/ci/board.py --contract 1725</code>; the PR's CI and its merge; <code>Closes #1725</code></td>
+<td>the verification table in #1725; the PR body's per-scenario evidence</td>
+<td>pending — P9</td>
+</tr>
+</tbody>
+</table>
+<p>Standing commitments carried by every part: Layout A (no new crate, vendor SDK, Python service or external repository); ADR 0007 (remote model hosts, conveyor owns the client); one action = one destination; the full mirror set in one commit; secrets write-only; no private reference in the public tree; w2v is a reference only, with no edit and no runtime dependency; M5A–M5C are not built here.</p>
+<h2 id="compliance-method">Compliance method</h2>
+<ol type="1">
+<li><strong>Subject.</strong> The Phase-G review is against the live, approved delivery contract — never the SoAW and never this draft (#395; programme-architect skill).</li>
+<li><strong>Evidence.</strong> Each commitment is evidenced by its command or gate, the result, and the lane head SHA at which it ran. A result without a recorded run is <code>not measured</code>, never a pass.</li>
+<li><strong>Level.</strong> <code>architecture.reviews_record</code> records exactly one of <code>irrelevant</code>, <code>consistent</code>, <code>compliant</code>, <code>conformant</code>, <code>fully_conformant</code> or <code>non_conformant</code>, with the evidence refs. The readable review is <a href="compliance-review.html">compliance-review.md</a>; its current decision is <code>pending</code>.</li>
+<li><strong>Deviations.</strong> A deviation is rejected, mitigated or waived. A waiver needs the accepting asset owner, the reason, the cost and risk, and the reassessment date; a session fills none of those. The video live leg is a recorded scope limitation, not a waiver; the platform prerequisite is an external dependency with its own checks, not a waiver.</li>
+<li><strong>Independence.</strong> The builder does not certify its own live or end-to-end part; a fresh verifier accepts it. The compliance level is signed by the Board/owner, never the requester.</li>
+<li><strong>Re-open.</strong> A change after approval is a new contract version (<code>change-control.md</code>) and re-opens the design gate and the Phase-G review.</li>
+</ol>
+<h2 id="approval">Approval</h2>
+<p><strong>Approved 2026-12-08</strong> — the Board's decision and the distinct approver's signature are read back in the table below; no session signs a contract. The approver acted under the published standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code> on the owner's 2026-12-07 CR-M5T-006 authorisation.</p>
+<table>
+<thead>
+<tr>
+<th>Slot</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Request</td>
+<td><code>architecture.contracts_request</code> with project M5T, kind <code>delivery_contract</code>, phase F, the title and this body; read back with <code>architecture.contracts_get</code></td>
+</tr>
+<tr>
+<td>Board decision</td>
+<td><code>architecture.board_decide</code> with the evidence and a published <code>delegation_ref</code>; the Board decides, the session never records the decision</td>
+</tr>
+<tr>
+<td>Signature</td>
+<td><code>architecture.contracts_approve</code> by a <strong>distinct approver</strong> — never the requester, never a claimed human</td>
+</tr>
+<tr>
+<td>Contract id</td>
+<td><code>01a25730-263d-7575-965f-363c6d85a716</code> (approval <code>01a25730-52e1-7c57-8f6e-ee6ad66d5f07</code>)</td>
+</tr>
+<tr>
+<td>Supersedes</td>
+<td><code>01a25038-232f-7a77-8011-d7aef90d4267</code> (approved 2026-12-07), under CR-M5T-006</td>
+</tr>
+<tr>
+<td>Version</td>
+<td>2 (row version at approval; the initial contract)</td>
+</tr>
+<tr>
+<td>Approval date</td>
+<td>2026-12-08T19:45:35Z</td>
+</tr>
+<tr>
+<td>Approver</td>
+<td><code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), under the standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code></td>
+</tr>
+<tr>
+<td>Conditions</td>
+<td>the platform prerequisite C5 verified or its blocked state explicitly accepted; the video live leg recorded blocked; no private reference; the evidence table complete at the delivery head</td>
+</tr>
+</tbody>
+</table>
+<p>The platform prerequisite is a dependency of this contract, not of the conveyor diff: C5's failure blocks the live proof, not the design, and it is tracked as D-M5T-01 in <a href="registers.html">registers.md</a>. An approved body is immutable; a change is a new version and re-opens the gate.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Compliance review: <a href="compliance-review.html">compliance-review.md</a></li>
+<li>Baseline: <a href="baseline.html">baseline.md</a></li>
+<li>WBS: <a href="wbs.html">wbs.md</a></li>
+<li>Registers: <a href="registers.html">registers.md</a></li>
+<li>Change control: <a href="change-control.html">change-control.md</a></li>
+<li>SoAW: <a href="statement-of-architecture-work.html">statement-of-architecture-work.md</a></li>
+<li>Design: <a href="tool-estate-spec.html">tool-estate-spec.md</a></li>
+<li>Unit: #1725</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5T/delivery-contract.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

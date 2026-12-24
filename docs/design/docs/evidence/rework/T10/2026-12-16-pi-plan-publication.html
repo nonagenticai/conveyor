@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T10 SAFe compliance document — publication evidence (2026-12-16, issue #2890) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T10/2026-12-16-pi-plan-publication.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t10-safe-compliance-document--publication-evidence-2026-12-16-issue-2890">T10 SAFe compliance document — publication evidence (2026-12-16, issue #2890)</h1>
+<p>A first draft <code>01a28059-4498-71d9-a637-1647385f0828</code> composed by the admin CLI operator identity <code>FR Test</code> was unpublished and replaced: a test identity must not own a published output. The replacement document was composed, requested, approved by <code>conveyor-approver</code> under the published standing delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, and published as actor <code>georgiedekker</code> <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code> through <code>scripts/programme-record.py</code> with read-back. The title, category <code>pi-plan</code>, unit <code>tranche-15</code> and body (the standard-required headings derived from the live record) are preserved from the draft.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Act</th>
+<th>Action</th>
+<th>Actor</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Unpublish draft</td>
+<td><code>documents.publish</code> publish false on <code>01a28059-4498-71d9-a637-1647385f0828</code></td>
+<td>admin operator</td>
+<td>unpublished, read back</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Compose draft</td>
+<td><code>documents.compose</code> category <code>pi-plan</code>, unit <code>tranche-15</code></td>
+<td><code>georgiedekker</code> <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code></td>
+<td>document <code>01a28060-7448-71fe-b38f-a960c797eea9</code> v1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Request publish</td>
+<td><code>documents.request_publish</code> If-Match 1</td>
+<td><code>georgiedekker</code></td>
+<td>publish_requested_at recorded</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Publish gate request</td>
+<td><code>approvals.request</code> gate <code>documents.publish</code>, target <code>document/01a28060-7448-71fe-b38f-a960c797eea9</code></td>
+<td><code>georgiedekker</code></td>
+<td>approval <code>01a28060-917d-7e10-8209-c5258cf15072</code> pending</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Publish gate decision</td>
+<td><code>approvals.decide</code> approve, delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></td>
+<td><code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (distinct from requester)</td>
+<td>approval <code>01a28060-917d-7e10-8209-c5258cf15072</code> approved</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Publish</td>
+<td><code>documents.publish</code> If-Match 1</td>
+<td><code>georgiedekker</code> <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code></td>
+<td><code>active</code>, <code>publishable: true</code>, <code>published_at=2026-12-16T19:42:30.894189Z</code></td>
+</tr>
+</tbody>
+</table>
+<p>Final document <code>01a28060-7448-71fe-b38f-a960c797eea9</code> authored by <code>georgiedekker</code> (owner in the outputs provenance). Inputs and outputs are the sibling <code>2026-12-16-pi-plan-*</code> files; the FR Test draft's files are under <code>fr-test-draft/</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T10/2026-12-16-pi-plan-publication.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

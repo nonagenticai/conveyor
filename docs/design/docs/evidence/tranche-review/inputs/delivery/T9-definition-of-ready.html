@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Definition of ready — T9 TOGAF ADM capability (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T9-definition-of-ready.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="definition-of-ready--t9-togaf-adm-capability-retrospective-2026-11-28">Definition of ready — T9 TOGAF ADM capability (retrospective, 2026-11-28)</h1>
+<h2 id="independent">Independent</h2>
+<p>The slice's dependencies are T1, T3, P0; no other unit's files are touched. The 2026-11-28 rework changes only T9's content pack, <code>acceptance/programme/T9.toml</code> and T9's record rows on the #854 lane.</p>
+<h2 id="negotiable">Negotiable</h2>
+<p>The outcome is fixed by the gate in <code>acceptance/programme/T9.toml</code> and <code>docs/SPEC_V2.md#12</code>; the pack's prose and the sequence of record acts were settled at delivery and are recorded rather than renegotiated here.</p>
+<h2 id="valuable">Valuable</h2>
+<p>The rework removes the 47 live v4 packages that name T9 TOGAF ADM capability: mandatory_artefacts, std-delivery-acceptance-criteria-t9, std-delivery-definition-of-done-t9, std-delivery-definition-of-ready-t9, std-delivery-user-stories-t9, std-pmp-project-registers-t9, std-togaf-architecture-artifact-instance-01a2027e-b3fc-7af8-a4d2-53e0ba2cca67, std-togaf-architecture-artifact-instance-01a2027e-e784-7a23-9098-ca96a7610047, std-togaf-architecture-artifact-instance-01a2027f-1a9a-78d0-bddb-1f7d1898d3f8, std-togaf-architecture-artifact-instance-01a2027f-4e4b-72dc-88de-d3ae876995c3, std-togaf-architecture-artifact-instance-01a2027f-835a-7682-922b-a5ed89a1c39e, std-togaf-architecture-artifact-instance-01a2027f-b71a-753f-adec-3d7c8185de80, std-togaf-architecture-artifact-instance-01a2027f-e9b2-7af9-9758-acc4947a9122. It makes the slice's claim auditable: every clause in the gate is carried by a named gate check, and the close or active state is decided by the instrument rather than by a status field.</p>
+<h2 id="estimable">Estimable</h2>
+<p>The baseline is <code>main@e9628d61a</code>; the acceptance instrument is <code>acceptance/programme/T9.toml</code>; the work is the 47 packages the live audit derives. The WSJF inputs are business value 10, time criticality 13, risk reduction 10, job size 8, recorded in the tranche-4 refinement cadence.</p>
+<h2 id="small">Small</h2>
+<p>One project, one content pack, one slice of the #854 lane. The other tranche-4 members, the two code findings and the tranche review remain outside this slice.</p>
+<h2 id="testable">Testable</h2>
+<p>Every criterion in the acceptance-criteria document carries a verify: the 17 checks of <code>verify-project.py --project T9</code>, the content checker, and the live snapshot. None is a prose assertion.</p>
+<h2 id="dependencies">Dependencies</h2>
+<ul>
+<li>blocked-by: T1, T3 and P0, the three keys named in <code>meta.depends_on</code>. - sequencing: SPEC_V2 §12 states that T9 and T10 follow T1 and T3 and may run in parallel once T1 and T3 exist. - acceptance-blocked-by: the tranche-4 exit criteria, which require every project in tranche 4 — S05, S07, S09, T10, T14, T16, T4 and T9 — to meet its acceptance with published evidence before the review records continue, pause or stop. - blocks: the delivery projects that need a live contract and a compliance review before design and delivery, because T9 is where that obligation is defined.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/delivery/T9-definition-of-ready.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M2 status and open gaps (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/M2/status-gaps.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m2-status-and-open-gaps-2026-12-16">M2 status and open gaps (2026-12-16)</h1>
+<p>Project <code>M2</code> <code>01a260f9-567f-7bf9-a803-d62df315f434</code> · issue #2859.</p>
+<h2 id="p1--executable-capability-acceptance-delivered-locally-by-this-lane">P1 — executable capability acceptance: DELIVERED locally by this lane</h2>
+<ul>
+<li>Manifest: <code>acceptance/programme/M2.toml</code> (declared gate bound to <code>M2-design-gate</code> plus the brief's five Verify checks <code>M2.1</code>–<code>M2.5</code>).</li>
+<li>Check: <code>python3 -I scripts/check-m2-design-gate.py --self-test</code> — 4 gate clauses mapped to 8 bound checks/records (M2.1–M2.5, <code>scripts/ci/check-m2-coverage.py</code>, snapshot contract and approved typed artefacts), exit 0; and <code>python3 scripts/verify-project.py --project M2 --snapshot docs/design/data --evidence-dir docs/evidence/rework</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/M2.json</code> — 6 checks, 0 failures, verdict green (exit 0) against snapshot <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code> (generated 2026-12-16T14:38:59Z).</li>
+</ul>
+<h2 id="p2--output-and-closure-provenance-open-not-closed-by-this-lane">P2 — output and closure provenance: OPEN (not closed by this lane)</h2>
+<ul>
+<li>Measured on the fresh bundle (<code>design-pack-data</code> <code>e399b0e90822</code>): 19 published outputs; <code>provenance.gate</code> recorded on 19/19, owner <code>georgiedekker</code>; <code>provenance.commit</code> recorded on 0/19 (<code>data-provenance-commit="unrecorded"</code> on every page); 0 retrospective; 0 TODO or placeholder pages (the 3 <code>architecture-artifact-instance</code> pages are legitimate SVG renders with attachments).</li>
+<li>Evidence: <code>docs/evidence/rework/M2/p2-provenance-gap.json</code>.</li>
+<li>Owner: Lane A <strong>#2918</strong> (<code>issue/2918-output-provenance</code>, PR #2923) records commit provenance and makes <code>check-outputs.cjs</code> require gate and commit. This lane does not touch its files and does not claim P2 passed.</li>
+</ul>
+<h2 id="p3--live-status-matches-measured-truth-reconciled-row-held-open-with-gaps-recorded">P3 — live status matches measured truth: RECONCILED (row held open with gaps recorded)</h2>
+<ul>
+<li>Live <code>projects.get</code> read-back after the governed write: <code>docs/evidence/rework/M2/2026-12-16-projects-get.json</code> — status <code>paused</code>, version 7.</li>
+<li>Governed action: <code>projects.update</code> at If-Match 6 via <code>scripts/programme-record.py</code> (exit 0), merging <code>meta.acceptance_reconciliation</code> with the measured P1/P2/P3 state and remaining gaps; status is not closed. Evidence: <code>docs/evidence/rework/M2/2026-12-16-status-reconciliation.md</code>.</li>
+<li>P3 closes only when P1 and P2 both pass; the row remains held open (<code>paused</code>) on the recorded P2 gap.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/M2/status-gaps.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

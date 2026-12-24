@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T16 — the two CODE findings (v1-p56-1, v1-p56-2), resolved · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/p56-code.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t16--the-two-code-findings-v1-p56-1-v1-p56-2-resolved">T16 — the two CODE findings (v1-p56-1, v1-p56-2), resolved</h1>
+<p>The only CODE residue in tranche 4. Both findings are SPEC_V2 §5.6: the SOP intake path. Resolved on the <code>issue/854-tranche-4</code> lane as its own slice (branch <code>slice/854/p56-code</code>, merged into the lane), 2026-11-28.</p>
+<h2 id="v1-p56-1--the-review-gate-resolves-from-the-tenants-policy">v1-p56-1 — the review gate resolves from the tenant's policy</h2>
+<p><strong>Was:</strong> <code>procedures.review_source</code> refused every non-user actor (<code>ctx.actor_kind != "user"</code>) and read no tenant policy, so a tenant could not configure a rule or machine pre-review.</p>
+<p><strong>Now:</strong> the action applies the same admission the one approval writer enforces (<code>crates/store/src/approval.rs</code>, SPEC §5.4):</p>
+<ol type="1">
+<li>a person is the default decider;</li>
+<li>a decision that names a <strong>published, P0-owned <code>category='decision'</code> output</strong> is a <code>rule</code> act — the reference is validated (<code>assert_delegation_ref</code>) and recorded;</li>
+<li>otherwise a non-human decider is admitted only when the tenant's <code>approval_policy</code> row for <code>procedures.review_source</code> names its kind (<code>store::approval_policy::allows_approver_kind</code>, migration 0093's vocabulary; an absent row is the strict <code>human</code> default).</li>
+</ol>
+<p>The act is recorded on the source's own <code>meta.review = {by, kind, delegation_ref}</code> — the asset carries no decision table, and §5.4's "by naming its delegation" must be readable afterwards.</p>
+<p><strong>Proof</strong> (<code>crates/actions/tests/sop_ingestion.rs</code>, driven through <code>conveyor_actions::invoke</code>, the one entry every transport uses — the HTTP machine path is closed earlier by the channel allowlist, a separate fail-closed guard):</p>
+<table>
+<thead>
+<tr>
+<th>test</th>
+<th>proves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a_machine_cannot_review_a_source_without_a_policy</code></td>
+<td>an <code>agent</code> decider with no policy row is refused <code>source.review_gate_refused</code> (403) and the source stays <code>draft</code></td>
+</tr>
+<tr>
+<td><code>a_policy_naming_the_agent_admits_it</code></td>
+<td>a policy row <code>approver_kind='agent'</code> admits it; the source is <code>approved</code> and <code>meta.review.kind='agent'</code></td>
+</tr>
+<tr>
+<td><code>a_delegated_rule_review_is_admitted</code></td>
+<td>an unknown delegation is refused <code>delegation_ref_invalid</code>; a published P0 delegation is admitted, the source is <code>approved</code>, <code>meta.review.kind='rule'</code> with the reference</td>
+</tr>
+</tbody>
+</table>
+<h2 id="v1-p56-2--intake-takes-a-batch">v1-p56-2 — intake takes a batch</h2>
+<p><strong>Was:</strong> every intake action took one source; 200 SOPs meant 200 calls, with no per-item result and no batch that could be held to "never publishes itself".</p>
+<p><strong>Now:</strong> <code>procedures.ingest_batch</code> takes <code>items: [IngestSopIn]</code> (1..=200), runs each item on its own savepoint through the same writer <code>procedures.ingest_sop</code> uses (<code>ingest_sop_tx</code>), and returns <code>{items: [{index, outcome, draft|refusal}], drafted, refused, published: 0}</code>. A refused item rolls back alone — including the <code>sop_source</code> asset it created before the fork refused — and the items before it stand.</p>
+<p><strong>Proof:</strong></p>
+<table>
+<thead>
+<tr>
+<th>test</th>
+<th>proves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a_two_source_batch_drafts_and_publishes_nothing</code></td>
+<td>two sources → <code>drafted: 2, refused: 0, published: 0</code>, both process rows <code>draft</code></td>
+</tr>
+<tr>
+<td><code>a_refused_batch_item_leaves_no_partial_rows</code></td>
+<td>item 1 drafts, item 2 is refused <code>procedure.draft_exists</code>, and the refused item's <code>sop_source</code> asset does not exist (savepoint rollback)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gates-at-the-head">Gates at the head</h2>
+<pre><code>cargo test -p conveyor-actions --test sop_ingestion         20 passed; 0 failed
+cargo test -p conveyor-actions --test registry              18 passed; 0 failed   (EXPECTED 636; 611 internal + 25 external)
+cargo fmt --all -- --check                                  exit 0
+build-docs.py --check                                       exit 0
+check-docs.cjs / check-data.cjs / check-standards.cjs       exit 0 / 465 checks passed / 1300 artefacts</code></pre>
+<p>Generated pins regenerated from this build: <code>docs/design/data/actions.json</code> (<code>conveyor admin actions dump --json</code>) and <code>served-spec.lock.json</code> (<code>conveyor snapshot --tenant nonagentic --print-openapi --write-lock</code>, 667 operations); the design-data manifest re-pinned (<code>repin-manifest.py</code>, one entry changed).</p>
+<h2 id="ledger">Ledger</h2>
+<p><code>docs/evidence/v1-conformance-findings.json</code> resolves both findings with the commit, the test names and the command result above.</p>
+<h2 id="not-claimed-here">Not claimed here</h2>
+<ul>
+<li>The deployed engine does not serve <code>procedures.ingest_batch</code> until this lane merges and the image rolls — no live act uses it yet.</li>
+<li>The transcode of a refused item's error into <code>refusal: "&lt;code&gt;: &lt;detail&gt;"</code> is the item's record, not a retry mechanism; a caller re-submits the refused items.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-4/p56-code.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

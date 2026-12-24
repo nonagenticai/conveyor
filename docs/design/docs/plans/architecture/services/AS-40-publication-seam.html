@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-40 — Publication seam · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-40-publication-seam.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-40--publication-seam">AS-40 — Publication seam</h1>
+<p>Layer: application · Capability: <strong>C-15</strong> Web presence · Business service: <strong>BS-15</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5, §6.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>publish.start</code></td>
+<td>start a versioned publish of a reviewed page spec into the shared harness</td>
+</tr>
+<tr>
+<td><code>publish.status</code></td>
+<td>report the publish's state and served revision</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>website content owner (W1)</strong>, I want <strong>a reviewed page spec to publish as a new versioned revision the shared harness serves</strong>, so that <strong>a content change is gated, versioned and reversible without the conveyor owning the harness or its hosting</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Publication seam
+  # source: capability-model.md §5 (AS-40); action family publish.start, publish.status
+
+  @verify=svc-40.1
+  Scenario: a reviewed page spec publishes as a new version
+    Given a page spec that has passed its review gate
+    When publish.start is invoked by an authorised owner
+    Then a publish is started with its own version
+    And publish.status reports the served revision
+
+  @verify=svc-40.2
+  Scenario: an unreviewed page spec is refused
+    Given a page spec with no review approval
+    When publish.start is invoked
+    Then the call is refused with a 409
+    And no publish is started
+
+  @verify=svc-40.3
+  Scenario: a harness failure is reported, not half-published
+    Given the shared harness is unreachable
+    When publish.start is invoked
+    Then the publish reports failure through publish.status
+    And no partial revision is reported as served
+
+  @verify=svc-40.4
+  Scenario: republishing keeps the prior version
+    Given a page that already has a served version
+    When a corrected spec is published
+    Then a new version is served
+    And the prior version remains retrievable</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-40.1</code></td>
+<td><code>cargo test -p conveyor-api --test publish_action</code></td>
+</tr>
+<tr>
+<td><code>svc-40.2</code></td>
+<td><code>cargo test -p conveyor-api --test publish_action</code></td>
+</tr>
+<tr>
+<td><code>svc-40.3</code></td>
+<td>to create at <code>crates/api/tests/publish_action.rs::a_harness_failure_is_reported_not_half_published</code></td>
+</tr>
+<tr>
+<td><code>svc-40.4</code></td>
+<td><code>cargo test -p conveyor-api --test publish_action</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>the seam is two actions; the harness stays external (R-E02), so the change does not enter the harness repo</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a versioned, gated publish) is fixed; the harness call shape settles with W1</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-15; W1 (unit #2457) has no service-level BDD today</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td><code>publish.start</code> and <code>publish.status</code> are in <code>actions.json</code>; <code>crates/api/tests/publish_action.rs</code> exists</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios; three existing commands and one <code>to create</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-40.1</code></td>
+<td>a new version served</td>
+<td><code>cargo test -p conveyor-api --test publish_action</code></td>
+</tr>
+<tr>
+<td><code>svc-40.2</code></td>
+<td>409, no publish</td>
+<td><code>cargo test -p conveyor-api --test publish_action</code></td>
+</tr>
+<tr>
+<td><code>svc-40.3</code></td>
+<td>failure reported, no served partial revision</td>
+<td>to create at <code>crates/api/tests/publish_action.rs::a_harness_failure_is_reported_not_half_published</code></td>
+</tr>
+<tr>
+<td><code>svc-40.4</code></td>
+<td>new version served, prior retrievable</td>
+<td><code>cargo test -p conveyor-api --test publish_action</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-6</strong> (evidence behind the publish) and <strong>INV-SVC-1</strong> (versions by pinned reference).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-40-publication-seam.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
