@@ -31,23 +31,24 @@ use uuid::Uuid;
 /// Process-global environment and stub serialization.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-const RAG_URL_ENV: &str = "CONVEYOR_EXTERNAL_STRATA_RAG_URL";
 const INGEST_URL_ENV: &str = "CONVEYOR_EXTERNAL_STRATA_INGEST_URL";
-const LICENCES_ENV: &str = "LICENCES_BASE_URL";
 const ALLOW_LOOPBACK: &str = "CONVEYOR_PROBE_ALLOW_LOOPBACK";
 const SLOT_DNS_ENV: &str = "CONVEYOR_SLOT_SYNC_TEST_DNS";
 
+/// Only touch this module's private DNS seam and the minted-token cache. The shared
+/// `CONVEYOR_PROBE_ALLOW_LOOPBACK` stays armed (the suite baseline) so a concurrent module's
+/// loopback stub is never refused; the strata fakes are reached through tenant override rows,
+/// not process environment URLs, so no shared endpoint variable is mutated.
 fn clear_envs() {
+    support::unset_env(SLOT_DNS_ENV);
+    strata_dependency::clear_minted_token_cache();
+}
+
+fn clear_ingest_envs() {
     for var in [
-        RAG_URL_ENV,
         INGEST_URL_ENV,
-        "CONVEYOR_STRATA_RAG_URL",
-        "STRATA_RAG_URL",
         "CONVEYOR_STRATA_INGEST_URL",
         "STRATA_INGEST_URL",
-        LICENCES_ENV,
-        SLOT_DNS_ENV,
-        ALLOW_LOOPBACK,
     ] {
         support::unset_env(var);
     }
@@ -240,6 +241,23 @@ async fn register_endpoint_row(
     .expect("register the tenant endpoint row");
 }
 
+/// Register the tenant's destination override for the strata owner service, so slot sync's
+/// uniform dependency rule reaches the fake provider-set server without touching shared env.
+async fn register_strata_owner(pg: &support::Pg, tenant: TenantId, owner: &str, base: &str) {
+    sqlx::query(
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (tenant_id, service) DO UPDATE
+            SET destination_url = excluded.destination_url",
+    )
+    .bind(tenant.as_uuid())
+    .bind(owner)
+    .bind(base)
+    .execute(&pg.super_pool)
+    .await
+    .expect("register the strata owner destination");
+}
+
 async fn pending_services(pg: &support::Pg, tenant: TenantId) -> Vec<String> {
     sqlx::query_scalar::<_, String>(
         "SELECT service FROM slot_sync_outbox
@@ -290,7 +308,6 @@ async fn platform_internal_destination_is_skipped_not_pushed() {
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (base, stub, task) = providers_stub().await;
-    support::set_env(RAG_URL_ENV, &base);
     support::set_env(ALLOW_LOOPBACK, "1");
     support::seal_tenant_secret(
         &pg,
@@ -300,6 +317,7 @@ async fn platform_internal_destination_is_skipped_not_pushed() {
     )
     .await;
     support::seal_tenant_secret(&pg, alice.tenant, "llm_medium.token", "sk-chat-secret").await;
+    register_strata_owner(&pg, alice.tenant, "strata_rag", &base).await;
     register_endpoint_row(
         &pg,
         alice.tenant,
@@ -362,7 +380,6 @@ async fn non_public_destination_is_skipped_public_syncs() {
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let bob = support::seed(&pg, "dev-b", "bob", "Bob").await;
     let (base, stub, task) = providers_stub().await;
-    support::set_env(RAG_URL_ENV, &base);
     support::set_env(ALLOW_LOOPBACK, "1");
     for (tenant, token) in [
         (alice.tenant, "sk-embed-alice"),
@@ -370,6 +387,7 @@ async fn non_public_destination_is_skipped_public_syncs() {
     ] {
         support::seal_tenant_secret(&pg, tenant, "strata_rag.token", "strata-platform-token").await;
         support::seal_tenant_secret(&pg, tenant, "embedding.token", token).await;
+        register_strata_owner(&pg, tenant, "strata_rag", &base).await;
     }
     register_endpoint_row(
         &pg,
@@ -447,7 +465,6 @@ async fn unsupported_chat_format_is_skipped_not_pushed() {
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (base, stub, task) = providers_stub().await;
-    support::set_env(RAG_URL_ENV, &base);
     support::set_env(ALLOW_LOOPBACK, "1");
     support::seal_tenant_secret(
         &pg,
@@ -457,6 +474,7 @@ async fn unsupported_chat_format_is_skipped_not_pushed() {
     )
     .await;
     support::seal_tenant_secret(&pg, alice.tenant, "llm_medium.token", "sk-chat-secret").await;
+    register_strata_owner(&pg, alice.tenant, "strata_rag", &base).await;
     let initial_view = json!({
         "embed": {
             "source": "tenant", "base_url": "https://93.184.216.34/v1",
@@ -566,7 +584,6 @@ async fn resolved_private_destination_is_skipped() {
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (base, stub, task) = providers_stub().await;
-    support::set_env(INGEST_URL_ENV, &base);
     support::set_env(ALLOW_LOOPBACK, "1");
     support::set_env(SLOT_DNS_ENV, "vlm.example.com=10.0.0.5");
     support::seal_tenant_secret(
@@ -577,6 +594,7 @@ async fn resolved_private_destination_is_skipped() {
     )
     .await;
     support::seal_tenant_secret(&pg, alice.tenant, "vlm.token", "sk-vision-secret").await;
+    register_strata_owner(&pg, alice.tenant, "strata_ingest", &base).await;
     register_endpoint_row(
         &pg,
         alice.tenant,
@@ -709,7 +727,6 @@ async fn state_without_strata_registration_resends_api_key() {
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (base, stub, task) = providers_stub().await;
-    support::set_env(RAG_URL_ENV, &base);
     support::set_env(ALLOW_LOOPBACK, "1");
     support::seal_tenant_secret(
         &pg,
@@ -719,6 +736,7 @@ async fn state_without_strata_registration_resends_api_key() {
     )
     .await;
     support::seal_tenant_secret(&pg, alice.tenant, "llm_medium.token", "sk-chat-secret").await;
+    register_strata_owner(&pg, alice.tenant, "strata_rag", &base).await;
     register_endpoint_row(
         &pg,
         alice.tenant,
@@ -908,7 +926,7 @@ async fn hit_stub() -> (String, Arc<AtomicUsize>, tokio::task::JoinHandle<()>) {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn external_strata_ingest_uses_uniform_dependency_rule() {
     let _serial = SERIAL.lock().await;
-    clear_envs();
+    clear_ingest_envs();
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (tenant_base, capture, tenant_task) = capture_stub().await;
@@ -961,7 +979,7 @@ async fn external_strata_ingest_uses_uniform_dependency_rule() {
 
     tenant_task.abort();
     deployment_task.abort();
-    clear_envs();
+    clear_ingest_envs();
 }
 
 /// @verify=TSFU.3.2 — a tenant `strata_ingest` override URL with no sealed tenant token is
@@ -969,7 +987,7 @@ async fn external_strata_ingest_uses_uniform_dependency_rule() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn external_strata_ingest_tenant_url_requires_tenant_token() {
     let _serial = SERIAL.lock().await;
-    clear_envs();
+    clear_ingest_envs();
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (tenant_base, tenant_hits, tenant_task) = hit_stub().await;
@@ -1009,5 +1027,5 @@ async fn external_strata_ingest_tenant_url_requires_tenant_token() {
 
     tenant_task.abort();
     deployment_task.abort();
-    clear_envs();
+    clear_ingest_envs();
 }
