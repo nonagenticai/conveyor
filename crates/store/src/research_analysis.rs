@@ -978,9 +978,9 @@ pub async fn run_list_tx(
     limit: i64,
 ) -> Result<Vec<ResearchAnalysisRunRow>, ResearchAnalysisStoreError> {
     let limit = limit.clamp(1, 200);
-    let sql = "SELECT r.id, r.spec_id, r.executor_kind, r.engine, r.engine_version, r.seed, \
-                      r.tolerances, r.invocation_ids, r.result_document_id, r.result_hash, \
-                      r.manifest, r.manifest_hash, r.created_by, r.created_at
+    let sql = "SELECT r.id, r.spec_id, r.executor_kind, r.engine, r.engine_version, r.use_mode, \
+                      r.seed, r.tolerances, r.invocation_ids, r.result_document_id, \
+                      r.result_hash, r.manifest, r.manifest_hash, r.created_by, r.created_at
                  FROM research_analysis_run r
                  JOIN research_analysis_spec s
                    ON s.tenant_id = r.tenant_id AND s.id = r.spec_id

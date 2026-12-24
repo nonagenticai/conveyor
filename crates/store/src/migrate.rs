@@ -1158,6 +1158,10 @@ mod tests {
                 // survival/economic method vocabulary
                 // (0290_research_synthesis_survival_methods.sql).
                 (290, "research synthesis survival methods".to_owned()),
+                // Session-12 deep-validation fix (conveyor#3423): the output guard froze the
+                // publication fields in the immutable snapshot tuple
+                // (0291_research_output_guard_publication_fix.sql).
+                (291, "research output guard publication fix".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

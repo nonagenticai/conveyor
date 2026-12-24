@@ -140,10 +140,6 @@ impl RightsVerdict {
     }
 }
 
-fn bool_at(rights: &Value, key: &str) -> Option<bool> {
-    rights.get(key).and_then(Value::as_bool)
-}
-
 /// The explicit per-basis boolean of a snapshot: `use_bases.<basis>` first, then the top-level
 /// key named after the basis.
 fn basis_flag(rights: &Value, basis: &str) -> Option<bool> {

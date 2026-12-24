@@ -66,8 +66,8 @@ async fn research_industry_seeds_idempotently_and_installs_into_any_tenant() {
         "every research job is described and compiles one release"
     );
     assert_eq!(
-        first[0].1.authority_created, 3,
-        "the research lead's protocol-lock row and the legal-governance seat's two rows"
+        first[0].1.authority_created, 5,
+        "the research lead's protocol-lock row, the legal-governance seat's two rows and the extractor/appraiser acceptance rows"
     );
 
     // The departments resolve in the research industry, in order, one primary.
@@ -171,7 +171,7 @@ async fn research_industry_seeds_idempotently_and_installs_into_any_tenant() {
         .expect("install the research organisation into acme");
     assert_eq!(installed.created, 37);
     assert_eq!(installed.releases_published, 15);
-    assert_eq!(installed.authority_created, 3);
+    assert_eq!(installed.authority_created, 5);
     let again = seed_research_organisation(&db.super_pool, "acme")
         .await
         .expect("a second install creates nothing");
@@ -550,7 +550,7 @@ async fn the_legal_governance_seat_is_vacant_and_resolves_to_position_vacant() {
     let counts = seed_research_organisation(&db.super_pool, "research-seat")
         .await
         .expect("install the research organisation");
-    assert_eq!(counts.authority_created, 3);
+    assert_eq!(counts.authority_created, 5);
 
     let tenant = TenantId::from_uuid(seeded.tenant).expect("tenant");
     let (position_id, holder, title): (Uuid, Option<Uuid>, String) = sqlx::query_as(

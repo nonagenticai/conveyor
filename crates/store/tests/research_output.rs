@@ -2265,7 +2265,17 @@ async fn pinned_publication_policy_survives_a_later_laxer_pin() {
         tenant,
         &NewResearchProfileVersion {
             profile_id: strict.id,
-            definition: json!({"publication": {"dual_control": true, "signoff": ["clinical"]}}),
+            definition: json!({
+                "publication": {"dual_control": true, "signoff": ["clinical"]},
+                "templates": {
+                    "default": {
+                        "title": "Strict report",
+                        "locale": "en",
+                        "headings": {"summary": "Summary", "claims": "Claims"},
+                        "labels": {"statement": "Statement"}
+                    }
+                }
+            }),
             created_by: Some(seeded.user),
         },
     )

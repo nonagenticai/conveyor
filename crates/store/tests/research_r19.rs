@@ -545,6 +545,8 @@ async fn settlement_stamps_are_frozen_and_legal_transitions_still_apply() {
     let accept_approval = seed_approved_approval(&db, seeded.tenant, "research.claim.accept").await;
     let accept_approval_two =
         seed_approved_approval(&db, seeded.tenant, "research.claim.accept").await;
+    let observation_approval =
+        seed_approved_approval(&db, seeded.tenant, "research.observation.accept").await;
     let supersede_approval =
         seed_approved_approval(&db, seeded.tenant, "research.claim.supersede").await;
 
@@ -653,7 +655,7 @@ async fn settlement_stamps_are_frozen_and_legal_transitions_still_apply() {
     .bind(seeded.tenant)
     .bind(observation.id)
     .bind(user)
-    .bind(accept_approval)
+    .bind(observation_approval)
     .execute(&mut *tx)
     .await
     .expect("accept the observation");

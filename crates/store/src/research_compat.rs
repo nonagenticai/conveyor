@@ -1396,8 +1396,10 @@ pub async fn evidence_snapshot_manifest_tx(
            JOIN research_corpus c
              ON c.tenant_id = v.tenant_id AND c.id = v.corpus_id
            JOIN research_protocol_version pv
-             ON pv.tenant_id = c.tenant_id AND pv.project_id = c.project_id
-          WHERE v.tenant_id = $1 AND pv.id = $2 AND v.status = 'sealed'
+             ON pv.tenant_id = c.tenant_id AND pv.id = $2
+           JOIN research_protocol p
+             ON p.tenant_id = pv.tenant_id AND p.id = pv.protocol_id
+          WHERE v.tenant_id = $1 AND p.project_id = c.project_id AND v.status = 'sealed'
           ORDER BY v.sealed_at DESC NULLS LAST, v.version_no DESC
           LIMIT 1",
     )

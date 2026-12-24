@@ -4241,7 +4241,7 @@ async fn research_observation_propose(
             meta,
             proposed_by: recorded_actor(ctx.actor_id),
             proposed_by_kind: proposed_kind(&ctx.actor_kind),
-            bitemporal: bitemporal,
+            bitemporal,
         },
     )
     .await
@@ -4579,7 +4579,7 @@ async fn research_claim_propose(
             meta,
             proposed_by: recorded_actor(ctx.actor_id),
             proposed_by_kind: proposed_kind(&ctx.actor_kind),
-            bitemporal: bitemporal,
+            bitemporal,
         },
     )
     .await
@@ -13422,7 +13422,7 @@ async fn research_guideline_register(
             published_year: input.published_year,
             meta,
             created_by: recorded_actor(ctx.actor_id),
-            bitemporal: bitemporal,
+            bitemporal,
         },
     )
     .await

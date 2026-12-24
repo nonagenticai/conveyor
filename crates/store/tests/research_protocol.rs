@@ -512,6 +512,8 @@ async fn sealed_corpus_version_refuses_member_changes_and_returns_its_member_has
 
     // An amendment is a new version: adding without a version id opens v2 from the sealed
     // member set and adds to it; v1 stays sealed with its two pinned members.
+    let third_document =
+        seed_document(&db, seeded.tenant, "Third document", Some(&"44".repeat(32))).await;
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
     let (v2, member_three) = corpus_add_member_tx(
         &mut tx,
@@ -520,9 +522,9 @@ async fn sealed_corpus_version_refuses_member_changes_and_returns_its_member_has
             corpus_id: corpus.id,
             version_id: None,
             research_source_id: None,
-            document_id: Some(document_id),
+            document_id: Some(third_document),
             source_id: None,
-            note: "second report".to_owned(),
+            note: "third report".to_owned(),
             meta: json!({}),
             created_by: Some(user),
         },
@@ -542,6 +544,7 @@ async fn sealed_corpus_version_refuses_member_changes_and_returns_its_member_has
     assert_eq!(v2_members.len(), 3);
     assert_eq!(v2_members[0].research_source_id, Some(source.id));
     assert_eq!(v2_members[1].document_id, Some(document_id));
+    assert_eq!(v2_members[2].document_id, Some(third_document));
     assert!(
         v2_members
             .iter()

@@ -28,10 +28,10 @@ async fn packs_install_idempotently_and_read_back() {
     let seeded = support::seed_tenant(&db.super_pool, "research-pack-r131").await;
     let tenant = tenant_of(&seeded);
 
-    // The built-in catalogue: eight packs, each with a definition that names no denied token.
+    // The built-in catalogue: ten packs, each with a definition that names no denied token.
     let catalogue = research_pack_catalogue();
     assert_eq!(catalogue.len(), RESEARCH_PACK_KEYS.len());
-    assert_eq!(catalogue.len(), 8);
+    assert_eq!(catalogue.len(), 10);
     for key in RESEARCH_PACK_KEYS {
         let spec = research_pack_spec(key).expect("the catalogue carries every listed key");
         assert_eq!(spec.key, key);

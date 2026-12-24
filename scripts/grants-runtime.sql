@@ -328,7 +328,7 @@ BEGIN
         REVOKE UPDATE, DELETE ON TABLE public.research_output FROM conveyor_runtime;
         GRANT UPDATE (status, documents, artifact_hash, manifest, manifest_hash,
                       governed_asset_id, publication_approval_id, published_by, published_at,
-                      updated_at)
+                      supersedes_id, withdrawn_by, withdrawn_at, withdraw_reason, updated_at)
             ON TABLE public.research_output TO conveyor_runtime;
     END IF;
 END $$;
