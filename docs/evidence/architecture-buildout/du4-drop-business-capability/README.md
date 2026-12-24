@@ -17,11 +17,11 @@ execution, no deploy, no commit or GitHub write from this session.
 
 ## What is prepared
 
-- **Contract migration:** `migrations/0278_drop_business_capability.sql` — a clean
+- **Contract migration:** `migrations/0282_drop_business_capability.sql` — a clean
   `DROP TABLE business_capability;` (no `CASCADE`; the only inbound FK is its own self-parent FK
   in `0145`, and its indexes, policy, constraints, comment and grants fall with the table).
-  Renumbered at pickup from the planned `0228`; at the 2026-12-23 merge over main's `0269_tool_timeout_bound_1500.sql` it moved from `0274` to `0275`.
-- **Ledger:** `crates/store/src/migrate.rs` carries `(277, "drop business capability")`.
+  Renumbered at pickup from the planned `0228`; at the 2026-12-23 merge over main's `0269_tool_timeout_bound_1500.sql` it moved from `0278` to `0279`.
+- **Ledger:** `crates/store/src/migrate.rs` carries `(281, "drop business capability")`.
   `python3 scripts/check-migration-ledger.py --check` exits 0 (the ledger matched 241 migrations at DU4's commit; 242 after 0246).
 - **Data catalogue regenerated** with the sanctioned `python3 scripts/check-data-architecture.py
   --write`: **308 tables / 3811 columns before → 307 tables / 3799 columns after** (13 bounded
@@ -44,14 +44,14 @@ execution, no deploy, no commit or GitHub write from this session.
 `migrations/README.md` requires:
 
 - `backward_compatible: false` — the drop is a contract (non-additive) migration; an
-  application-only rollback from a database carrying 0277 is refused (`schema_restore_required`
+  application-only rollback from a database carrying 0281 is refused (`schema_restore_required`
   by `RollbackBoundary::decide`).
 - `restore_path`: restore the record database to the matching schema generation immediately
-  before 0278 (`migration_generation` 276) from the last verified backup/dump through the gated
+  before 0282 (`migration_generation` 276) from the last verified backup/dump through the gated
   ops restore path, pin the prior image digest, and record the restore and `/health` as the
   rollback evidence.
 - `deploy_executed: false`, `status: prepared-live-pending`, `tested: false` — no live deploy or
-  restore is invented; the release that applies 0278 records its own digest and
+  restore is invented; the release that applies 0282 records its own digest and
   `migration_generation` live.
 
 ## Live status

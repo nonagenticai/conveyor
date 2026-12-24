@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "GEMBA-WALK",
   "gate": "walk",
-  "commit": "c9424dcaff1a4230898da18d8e9bd6e2ec392ec2",
+  "commit": "2ccd5c722dc56e4ca9e4564f8af3ba3e2d28107c",
   "filters": [
     "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
@@ -60,18 +60,9 @@
     "apps/walk/src/world/index.test.js::the engine config carries the building the module embeds",
     "apps/walk/src/world/index.test.js::the engine config carries the seed and the census rows"
   ],
-  "exit": 0,
+  "exit": 1,
   "tests_passed": [
-    "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
-    "apps/walk/e2e/portfolio/portfolio.spec.ts::the Portfolio read renders with its empty or populated state",
-    "apps/walk/e2e/portfolio/portfolio.spec.ts::a create carries Idempotency-Key, refetches, and a duplicate is refused verbatim",
-    "apps/walk/e2e/v1/board.spec.ts::the index renders each project with its boards and the project types",
-    "apps/walk/e2e/v1/board.spec.ts::the empty project list is the app's own message",
-    "apps/walk/e2e/v1/board.spec.ts::a read failure is the problem panel",
-    "apps/walk/e2e/v1/board.spec.ts::a refused create is the server's own words",
-    "apps/walk/e2e/shell/refusal.spec.ts::a refused action shows the server's field detail",
-    "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
     "apps/walk/src/forms/schema.test.js::required, enum, number and JSON fields are typed",
     "apps/walk/src/forms/schema.test.js::an optional field's null union stays its value type, not JSON",
@@ -82,39 +73,13 @@
     "apps/walk/src/destinations/approvals.test.js::no action is the honest planned gate",
     "apps/walk/src/destinations/improve.test.js::no action is the honest planned gate",
     "apps/walk/src/router/registry.test.js::the registry composes core first, then the wings, with unique walk patterns",
-    "apps/walk/e2e/portfolio/portfolio.spec.ts::a create carries Idempotency-Key, refetches, and a duplicate is refused verbatim",
-    "apps/walk/e2e/portfolio/portfolio.spec.ts::an update carries If-Match and refetches the new name",
-    "apps/walk/e2e/v1/board.spec.ts::projects.create is a schema sheet carrying an Idempotency-Key",
-    "apps/walk/e2e/v1/cockpit.spec.ts::cards.update carries the card's version as If-Match",
-    "apps/walk/e2e/v1/cockpit.spec.ts::runs.create carries an Idempotency-Key",
-    "apps/walk/e2e/v1/cockpit.spec.ts::approvals.decide is status-guarded and carries no If-Match",
-    "apps/walk/e2e/portfolio-organisation/organisation.spec.ts::a department write carries Idempotency-Key and refetches",
-    "apps/walk/e2e/portfolio-organisation/plan.spec.ts::the board renders its lanes and cards, and a move carries If-Match",
-    "apps/walk/e2e/portfolio-organisation/tools.spec.ts::a grant retire carries the row's version as If-Match",
-    "apps/walk/e2e/procedures-governance/models.spec.ts::publish and generate carry the headers and ids the handlers require",
-    "apps/walk/e2e/procedures-governance/models.spec.ts::an edit carries the row's version as If-Match",
-    "apps/walk/e2e/procedures-governance/procedures.spec.ts::a draft edit carries the row's lock version as If-Match",
-    "apps/walk/e2e/procedures-governance/process-map.spec.ts::a draft edit carries the row's lock version as If-Match",
-    "apps/walk/e2e/procedures-governance/processes.spec.ts::a draft edit carries the row's lock version as If-Match",
-    "apps/walk/e2e/procedures-governance/requirements.spec.ts::an edit carries the row's version as If-Match",
     "apps/walk/src/api/idempotency.test.js::a non-idempotent action that is not named create needs a key",
     "apps/walk/src/api/idempotency.test.js::an idempotent action needs none",
     "apps/walk/src/shell/write-outcome.test.js::a write and its refresh report plain success",
     "apps/walk/src/shell/write-outcome.test.js::a failed refresh is reported as an error, never as success",
-    "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
     "scripts/ci/tests/walk_gate_decision.sh",
     "scripts/ci/walk-gate-decision.sh",
-    "apps/walk/e2e/a11y/keyboard.spec.ts::the skip link and the room sheet are a keyboard path with focus return",
-    "apps/walk/e2e/a11y/keyboard.spec.ts::the advertised Ctrl/Cmd+K opens the Palette, and a field keeps its keystrokes",
-    "apps/walk/e2e/a11y/keyboard.spec.ts::world keys stay out of a focused field",
-    "apps/walk/e2e/a11y/keyboard.spec.ts::a not-live wall is readable text, not a disabled control",
-    "apps/walk/e2e/a11y/layout.spec.ts::the canvas is an image and is not in the tab order",
-    "apps/walk/e2e/a11y/layout.spec.ts::the palette is reachable by keyboard and closes on Escape",
-    "apps/walk/e2e/a11y/layout.spec.ts::at 390 px there is no horizontal scroll and the controls meet 44 px",
-    "apps/walk/e2e/a11y/layout.spec.ts::at 200 % zoom there is no horizontal scroll",
-    "apps/walk/e2e/a11y/layout.spec.ts::ink on paper meets WCAG 2.2 AA",
-    "scripts/ci/tests/walk_coverage.sh",
     "apps/walk/src/world/index.test.js::the engine config carries the building the module embeds",
     "apps/walk/src/world/index.test.js::the engine config carries the seed and the census rows"
   ],
@@ -243,7 +208,7 @@
     "apps/walk/src/world/index.js": "sha256:d3ad3ab091e57b27d0437628e0ab09b626851fd6cc968536f523545c56281864",
     "apps/walk/src/world/port.js": "sha256:05d9fcb7c35d845c0457303482733d8a445dc99beaf11e14dbd1f293ba4abc1a",
     "apps/walk/style.css": "sha256:53006aeb32e131a77110ddad9e0cbcafa4e3f45948db71fc74fc4b4241ccbf00",
-    "docs/evidence/walk-census.json": "sha256:b8bfad99aff555d3faa5ef3f8943deda0cb6ac410d729cd7241ceecf78f5d205",
+    "docs/evidence/walk-census.json": "sha256:5d9049cff3d13c8251d8d93e3698ff410a24db6332f9c6cf2a718c8d59ec8d1a",
     "scripts/build-v2-coverage.py": "sha256:67c9c3c5215113912d09cc68a829f119545f6414096d9aac3b87c4ab2f0d6342",
     "scripts/build-walk-coverage.py": "sha256:3f85a72091cfa5c556393830f8cc7199bf6488af34074e1620af3974050e6a23",
     "scripts/ci/walk-grounding-check.py": "sha256:b95fc2d4c7637b45fbfdfedf8395db4f60e716fe74d154da4eb8eb7576b083c2"
@@ -265,12 +230,12 @@
         ]
       ],
       "statuses": {
-        "scripts/ci/tests/walk_coverage.sh": 0,
+        "scripts/ci/tests/walk_coverage.sh": 1,
         "scripts/ci/tests/walk_grounding.sh": 0,
         "scripts/ci/tests/walk_gate_decision.sh": 0
       },
-      "exit": 0,
-      "output_digest": "sha256:cbd73262fc3cc39ab3834ac4486b8c897a789500d676f0ae6c33b8c4f62ca607"
+      "exit": 1,
+      "output_digest": "sha256:310eda2eea73f05f5138e0028d66eb90167b800344b8b7c9267ce1d31388d25a"
     },
     "node": {
       "commands": [
@@ -336,7 +301,7 @@
         "apps/walk/src/world/index.test.js": 0
       },
       "exit": 0,
-      "output_digest": "sha256:8ef11ce34aa3acadebecd235795f51ea8e72fb16cc9548e24a454278a3c4dcf1"
+      "output_digest": "sha256:0ff26270be74668028c933b2709ebc9a4c2f05ff7ca1d5eb4177fe48ed554e3f"
     },
     "playwright": {
       "command": [
@@ -344,11 +309,11 @@
         "playwright",
         "test"
       ],
-      "exit": 0,
-      "output_digest": "sha256:1c7dc2d302578e3a61f71d5a5bcdf0f18f9e9b3867efbabc4042f13cf91719b8",
-      "report_digest": "sha256:9b8879e0500907fa01d54825d4c7fccd7d4f8068c45abf7eec1755ca5a3a439a"
+      "exit": 1,
+      "output_digest": "sha256:334037c3d4ff77174ab0764c586309f4459e4a1a49656dbb80a4cbecf37acbbc",
+      "report_digest": "sha256:e5dd2891a5e36c4a3770511b06eda4a7408f009b7a79ad586fa989c4a3e8b462"
     }
   },
-  "output_digest": "sha256:a589d649a414e8647e8307d598c9495e2c8574c1fde6a5b4084866354ac6f042",
-  "ran_at": "2026-12-24T07:42:24.223050+00:00"
+  "output_digest": "sha256:001ad9ec738422cf5dce0b642cabf04a51126fb7f4def70cc99996ecb6150692",
+  "ran_at": "2026-12-24T22:02:42.343933+00:00"
 }

@@ -6,7 +6,7 @@
   "model": "w2v-ui-surfaces.uml.json",
   "view": "view-walk-destination-sequence",
   "title": "W2V-UI \u2014 Bevy walk destination run",
-  "purpose": "The ordered Bevy walk destination run: the tenant operator opens a destination panel, the walk client invokes a w2v action through the API server, follows the job on the job queue and media executor, and reads the artefact back through the job-artefact route. Bound to the seeded sequence_diagram row (migration 0280).",
+  "purpose": "The ordered Bevy walk destination run: the tenant operator opens a destination panel, the walk client invokes a w2v action through the API server, follows the job on the job queue and media executor, and reads the artefact back through the job-artefact route. Bound to the seeded sequence_diagram row (migration 0284).",
   "scope": "W2V-UI \u2014 the Bevy walk destination sequence (C/HLD offline draft; no live row).",
   "stakeholders": [
     "The programme office",

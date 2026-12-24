@@ -221,10 +221,10 @@
   "measured_at": "2026-12-24T13:09:27Z",
   "schema": "study-snapshot/v1",
   "source_files": {
-    "architecture.json": "d2bd97faec85aa1428224776c6c802abd1f9ba7e31f76323745b6f3c0fbb8f81",
-    "artefacts.json": "e697ced70cb8e39d90f5945b66e84f2df811032add7440d5abfe8dd6df6f4a0b",
-    "msp.json": "dfe57e204fb8e8e6e811bb06ff4927755a33d97819358ccdf93dc47a51da575a",
-    "programme.json": "ac76132ae156bc06101517352293ba2beea13d83f1166feac23bb6d668053fea"
+    "architecture.json": "c862722111d1c99ccaf9fc2b02e235489a52b9efa2929160c8bcad50ec6c9a15",
+    "artefacts.json": "1cc93aeb820f8bc6846acf29a4e13e62d9a5074cc9da0a2af5a865417226271f",
+    "msp.json": "a7156c8f1bcd0cbe0ab941e8dc1076caf79e3035c063cf1cc8e4a3490dd7eb21",
+    "programme.json": "5c1e4bd696fc46bcc831f2a0c1e77a4523952acbb1b85c0ef21c44b50b0099bb"
   },
   "supplementary_live_reads": null,
   "transport": "the installed design-pack-data bundle 4a205e3633cd04ed4fc63a79fd34c974c79fcebe (offline from the worktree, no live HTTP read, no database URL, host name or secret recorded here): docs/design/data/snapshot.js carries generated_at 2026-12-24T09:27:52.722495+00:00 and git_sha 266bb7ac392a68036c5d448cc03b604bf4a7c1c3; the bundle manifest.json carries generated_at 2026-12-24T09:27:52.722495+00:00 / git_sha 266bb7ac392a68036c5d448cc03b604bf4a7c1c3 (migration 271, tool row timeout backfill rls; tenant nonagentic)"

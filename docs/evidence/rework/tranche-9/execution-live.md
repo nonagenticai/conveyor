@@ -94,7 +94,7 @@ d23efc0e8…`; the per-member transcripts, act lists and factory logs are under
 | S20 | green | 18 |
 | S21 | green | 16 |
 
-The exit snapshot (`git_sha d23efc0e8…`, generated `2026-11-30T07:00:44Z`, 1,278 files, manifest
+The exit snapshot (`git_sha d23efc0e8…`, generated `2026-11-30T07:00:44Z`, 1,282 files, manifest
 `99259cb6…`) is retained at `/tmp/t9-live/snap-exit` for the tranche-9 review (#1042).
 
 ## The record after the run

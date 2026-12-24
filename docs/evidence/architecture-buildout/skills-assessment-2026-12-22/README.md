@@ -132,7 +132,7 @@ the committed role/skill citation (`seed/organisation.json`, `seed/role-disposit
   `harness-role-skills.md:49-52`), so `architecture.skills_assess` cannot record them today; a
   Board/owner decision on the instrument is pending.
 - **Prepared, not adopted.** The proposed levels are draft targets for the Board/owner; the runtime
-  owner is `architect` (`ASSESSMENT_OWNER_ROLE`, `migrations/0281_skill_assessment_links.sql:19`);
+  owner is `architect` (`ASSESSMENT_OWNER_ROLE`, `migrations/0285_skill_assessment_links.sql:19`);
   no approval, owner or decision row is written here. Live adoption via
   `architecture.skills_assess` stays **live-pending**.
 

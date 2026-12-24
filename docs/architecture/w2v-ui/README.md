@@ -11,7 +11,7 @@ The typed design for making the w2v content capabilities operable from both conv
 
 `manifest.json` declares the model and binds its five views to the seeded standard rows:
 `component_diagram` for `view-w2v-ui-components` and `sequence_diagram` for the four sequence
-views (migration 0280; `seed_standard_tx` carries both at C/HLD, non-mandatory). The bindings are
+views (migration 0284; `seed_standard_tx` carries both at C/HLD, non-mandatory). The bindings are
 offline source-of-record drafts — live apply and approval remain programme-architect's act:
 
     python3 -I scripts/model-artefacts.py --check --project W2V-UI

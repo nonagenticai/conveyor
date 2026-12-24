@@ -23,7 +23,7 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
 - Strategy capability (shipped, #2779 / PR #2849): `strategy.set_create`, `strategy.set_get`,
   `strategy.claim_add`, `strategy.claim_use`, `strategy.brand_identity_set` (5 actions;
   `crates/actions/src/strategy.rs`; `migrations/0200_strategy_capability.sql`,
-  `migrations/0275_strategy_architecture_join.sql`); plan
+  `migrations/0279_strategy_architecture_join.sql`); plan
   `docs/plans/merqi/M8/strategy-capability.md`; tenant A subject package
   `docs/plans/merqi/M8/tenant-a/README.md`.
 - GTM building-block action families at HEAD (`docs/design/data/actions.json`): `research.*`
@@ -43,7 +43,7 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   `runs.list`).
 - Strict `campaign.create`: requires a reviewed brief, an accountable seat, `strategy_set_id`, a
   published `course_of_action_element_id` and programme/project anchors
-  (`crates/actions/src/campaign.rs`; R-07; `migrations/0275_strategy_architecture_join.sql`).
+  (`crates/actions/src/campaign.rs`; R-07; `migrations/0279_strategy_architecture_join.sql`).
 - Wave D local campaign definitions: `docs/plans/merqi/wave-d/campaigns.json` (rows D1/D2/D3/D5/D6,
   local, live-pending on #3164 / #3337 / owner approval); lead qualification and handover
   shipped in #2916 (`lead.capture`, `lead.qualify`, `lead.handover`;

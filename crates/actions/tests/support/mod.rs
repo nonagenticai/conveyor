@@ -2030,6 +2030,11 @@ pub async fn seed_live_check_probe(
 /// other's server. Every laya test in a binary holds this for its stub's lifetime.
 pub static LAYA_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
+/// Serializes every test that flips `CONVEYOR_PROBE_ALLOW_LOOPBACK` (the test-only loopback
+/// destination hatch). The variable is process-global across the whole integration binary, so
+/// all probe/endpoint test modules share this one lock rather than each holding a private mutex.
+pub static PROBE_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// A laya stub: one answer document (re-settable) at `/v1/systemone`, with a call counter.
 ///
 /// The document is what `process::judge` reads — `{"answers": {"accept": {...}}}` — not the

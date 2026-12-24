@@ -6,7 +6,7 @@
   "model": "w2v-ui-surfaces.uml.json",
   "view": "view-studio-pane-sequence",
   "title": "W2V-UI \u2014 Leptos studio pane run",
-  "purpose": "The ordered Leptos studio pane run: the tenant operator invokes a w2v action from a /studio pane through the web client and API server, follows the job on the job queue and media executor, and reads the artefact back through the job-artefact route. Bound to the seeded sequence_diagram row (migration 0280).",
+  "purpose": "The ordered Leptos studio pane run: the tenant operator invokes a w2v action from a /studio pane through the web client and API server, follows the job on the job queue and media executor, and reads the artefact back through the job-artefact route. Bound to the seeded sequence_diagram row (migration 0284).",
   "scope": "W2V-UI \u2014 the Leptos studio pane sequence (C/HLD offline draft; no live row).",
   "stakeholders": [
     "The programme office",

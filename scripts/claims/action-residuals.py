@@ -3,7 +3,7 @@
 
 Every action row in `docs/evidence/claims.json` is either `PROVEN` by an executed probe or named
 here as an exact residual: its class, the obstacle the probe measured, an owner and a review date.
-The write-class (write, destructive, spend, send) rows are owned by `scripts/claims/write-bindings.json` (the binding
+The write-class (write, publish, destructive, spend, send) rows are owned by `scripts/claims/write-bindings.json` (the binding
 map, the live-probe receipts and its own residual set); this file owns every other non-PROVEN
 action row. Together the two files leave no non-PROVEN action row unowned.
 
@@ -51,7 +51,7 @@ SCHEMA = "action-residuals/v1"
 POLICY_VERSION = 1
 # The unit that owns every non-PROVEN action row's remediation link (the studio claims feed).
 REMEDIATION = "#2997"
-WRITE_CLASSES = ("write", "destructive", "spend", "send")
+WRITE_CLASSES = ("write", "publish", "destructive", "spend", "send")
 REVIEW_AT = "2027-01-12"
 
 # The classes and the role that resolves each. A class is earned from the probe's measured reason
@@ -129,16 +129,19 @@ def classify(row: dict) -> str:
     reason = (row.get("reason") or "").lower()
     if "broker-only internal action" in reason or "internal (broker-only)" in reason:
         return "broker"
-    if "declared at main after the 06:37 intake sweep" in reason:
-        return "intake"
     if "the branch declares it; the deployed" in reason:
         return "intake"
     if "landed" in reason and "after the deployed" in reason:
         return "intake"
+    # The policy defines `missing` as an action declared but not served by the deployed manifest
+    # (deploy lag / next intake). A reason that says exactly that earns `missing`, not `intake`
+    # ("served by a build newer than the one that answered the sweep").
+    if "declared at main after the 06:37 intake sweep" in reason:
+        return "missing"
     if "not served by the deployed manifest" in reason:
-        return "intake"
+        return "missing"
     if "no live invocation yet" in reason:
-        return "intake"
+        return "missing"
     if "upstream entitlement refusal" in reason:
         return "upstream"
     if "input fixture absent" in reason:
@@ -421,7 +424,9 @@ def self_test() -> None:
         row("a.fixture", "UNPROVEN", "input fixture absent (id): x returned no rows"),
         row("a.rejected", "UNPROVEN", "input rejected (422): bad"),
         row("a.broker", "UNPROVEN", "broker-only internal action (403 internal_action)"),
-        row("a.intake", "UNPROVEN", "declared at main after the 06:37 intake sweep"),
+        row("a.intake", "UNPROVEN", "the branch declares it; the deployed manifest predates it"),
+        row("a.missing", "UNPROVEN", "not served by the deployed manifest the last sweep measured"),
+        row("a.deploylag", "UNPROVEN", "declared at main after the 06:37 intake sweep"),
         row("a.upstream", "UNPROVEN", "upstream entitlement refusal (403 action-upstream-unauthenticated)"),
         row("a.empty", "HONEST-EMPTY", "typed not configured (503 action-service-unconfigured)",
             remediation=None),
@@ -436,11 +441,15 @@ def self_test() -> None:
     assert classify(ledger["rows"][3]) == "rejected"
     assert classify(ledger["rows"][4]) == "broker"
     assert classify(ledger["rows"][5]) == "intake"
-    assert classify(ledger["rows"][6]) == "upstream"
+    assert classify(ledger["rows"][6]) == "missing"
+    assert classify(ledger["rows"][7]) == "missing"
+    assert classify(ledger["rows"][8]) == "upstream"
     assert classify(ledger["rows"][0]) == "unclassified"  # proven rows are never residual
 
     expected = expected_residuals(ledger, bindings)
-    assert set(expected) == {"a.fixture", "a.rejected", "a.broker", "a.intake", "a.upstream"}, expected
+    assert set(expected) == {
+        "a.fixture", "a.rejected", "a.broker", "a.intake", "a.missing", "a.deploylag", "a.upstream"
+    }, expected
 
     document = build(ledger, bindings)
     assert check(ledger, document, bindings) == [], check(ledger, document, bindings)

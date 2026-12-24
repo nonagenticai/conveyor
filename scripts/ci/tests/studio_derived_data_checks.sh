@@ -1,199 +1,239 @@
 #!/usr/bin/env bash
-# conveyor#3344 — STUD.1–STUD.3: derived-data currency checks tell the truth.
+# conveyor#3344 — the derived-data currency harness for the studio checks.
 #
-# Run from anywhere in the repository:
-#   bash scripts/ci/tests/studio_derived_data_checks.sh STUD.1
-#   bash scripts/ci/tests/studio_derived_data_checks.sh STUD.2
-#   bash scripts/ci/tests/studio_derived_data_checks.sh STUD.3
+# One scenario per `@verify` id:
+#   STUD.1 build-coverage.py --check parses coverage.js and names the real committed status
+#   STUD.2 the issue-registry workflow reacts to edited issue events
+#   STUD.3 DATA-DIA.1 fails on a stale pre-rendered SVG against its .mmd source
 #
-# Reads committed files and runs offline checks only: no network, no clock, no database, no
-# cargo compile.
-#
-# Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
-#
-# @verify=STUD.1 `scripts/build-coverage.py --check` parses the committed `coverage.js` wrapper
-#                 (`window.CONVEYOR_COVERAGE = ...;`) into the real committed document
-#                 (`parse_committed_document`) and the stale-project diff names the real
-#                 committed status and module (`stale_project_lines`), not `committed=None`;
-#                 the `--check` path calls both helpers. Fixtures prove the stale line names
-#                 the committed status and `committed=None` never appears.
-# @verify=STUD.2 `.github/workflows/issue-registry.yml` lists the state changes opened, closed
-#                 and reopened in `on.issues.types` and no label-churn types (#3332); removing
-#                 `reopened` from a fixture is observed by the same parser.
-# @verify=STUD.3 each of the four data architecture diagrams has a recorded `.source.sha256`
-#                 digest matching its `.mmd`, and `scripts/check-architecture-diagram-renders.py`
-#                 fails naming the stale key when a `.mmd` changes without a re-render;
-#                 `DATA-DIA.1` runs that check and the `.mmd` sources stay equal to the embedded
-#                 `architecture.js` sources. A fixture with a mutated `.mmd` is refused naming
-#                 the stale render.
-set -euo pipefail
+# Usage: bash scripts/ci/tests/studio_derived_data_checks.sh [STUD.1|STUD.2|STUD.3]
+# Every fixture runs in a temp copy; the repository is never mutated. Offline only.
+set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-cd "$ROOT"
+cd "$ROOT" || exit 2
 
-scenario="${1:-}"
+only="${1:-}"
+case "$only" in
+  ""|STUD.1|STUD.2|STUD.3) ;;
+  *) echo "studio_derived_data_checks: unknown scenario $only" >&2; exit 2 ;;
+esac
+runs() { [ -z "$only" ] || [ "$only" = "$1" ]; }
+
+pass=0
 fail=0
+ok() { pass=$((pass + 1)); printf 'ok: %s %s\n' "$1" "$2"; }
+bad() { fail=$((fail + 1)); printf 'FAIL: %s %s\n' "$1" "$2"; }
 
-run_check() {
-  local tag="$1"
-  if ! python3 -I - "$tag" <<'PY'
-import importlib.util
-import json
-import pathlib
-import shutil
-import subprocess
-import sys
-import tempfile
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/studio-derived.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
 
-tag = sys.argv[1]
-ROOT = pathlib.Path.cwd()
-ERRORS = []
-
-
-def error(message):
-    ERRORS.append(f"{tag} {message}")
-
-
-if tag == "STUD.1":
-    script = ROOT / "scripts" / "build-coverage.py"
-    spec = importlib.util.spec_from_file_location("build_coverage", script)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    measured = {
-        "projects": [
-            {"key": "P0", "status": "built", "module": "stable"},
-            {"key": "S04", "status": "partial", "module": "active"},
-        ]
-    }
-    wrapper = "window.CONVEYOR_COVERAGE = " + json.dumps(measured, sort_keys=True) + ";\n"
-    parsed = module.parse_committed_document(wrapper, ".js")
-    if parsed != measured:
-        error(f"parse_committed_document did not parse the coverage.js wrapper: {parsed}")
-    json_parsed = module.parse_committed_document(json.dumps(measured), ".json")
-    if json_parsed != measured:
-        error("parse_committed_document broke the .json parse")
-    stale = {"projects": [{"key": "P0", "status": "planned", "module": "old"}]}
-    lines = module.stale_project_lines(measured, stale)
-    if not lines:
-        error("stale_project_lines reported no stale project")
-    else:
-        line = lines[0]
-        if "committed=planned" not in line or "committed_module=old" not in line:
-            error(f"stale line does not name the real committed record: {line}")
-        if "committed=None" in line:
-            error(f"stale line still reports committed=None: {line}")
-        if "measured=built" not in line or "measured_module=stable" not in line:
-            error(f"stale line does not name the measured record: {line}")
-    source = script.read_text(encoding="utf-8")
-    for needle in (
-        "def parse_committed_document(",
-        "def stale_project_lines(",
-        "committed = parse_committed_document(actual, path.suffix)",
-        "for line in stale_project_lines(document, committed):",
-    ):
-        if needle not in source:
-            error(f"build-coverage.py lacks {needle!r}")
-    if "committed = {}" in source:
-        error("build-coverage.py still keeps the bogus `committed = {}` fallback for coverage.js")
-
-elif tag == "STUD.2":
-    workflow = (ROOT / ".github/workflows/issue-registry.yml").read_text(encoding="utf-8")
-
-    def issue_types(text):
-        lines = text.splitlines()
-        for i, line in enumerate(lines):
-            if line.strip() == "issues:":
-                for follow in lines[i + 1 : i + 8]:
-                    stripped = follow.strip()
-                    if stripped.startswith("types:"):
-                        raw = stripped[len("types:") :].strip()
-                        if raw.startswith("[") and raw.endswith("]"):
-                            return [item.strip() for item in raw[1:-1].split(",") if item.strip()]
-                        return []
-                return []
-        return []
-
-    types = issue_types(workflow)
-    for expected in ("opened", "closed", "reopened"):
-        if expected not in types:
-            error(f"issue-registry.yml issues.types lacks {expected!r}: {types}")
-    for dropped in ("edited", "labeled", "unlabeled"):
-        if dropped in types:
-            error(f"issue-registry.yml issues.types still carries label-churn type {dropped!r} (#3332): {types}")
-    if "reopened" not in types:
-        error(f"issue-registry.yml issues.types lacks reopened: {types}")
-    if issue_types(workflow.replace(", reopened", "")) == types:
-        error("negative fixture: removing reopened was not observed by the parser")
-    if "reopened" in issue_types(workflow.replace("types: [opened, closed, reopened]", "types: [opened, closed]")):
-        error("negative fixture: reopened still appears after removal")
-
-elif tag == "STUD.3":
-    helper = ROOT / "scripts/check-architecture-diagram-renders.py"
-    diagrams = ROOT / "docs/design/architecture/diagrams"
-    keys = ["data-full-scope", "data-lineage-chain", "data-master-metadata", "data-maturity-roadmap"]
-    for key in keys:
-        mmd = diagrams / f"{key}.mmd"
-        digest = diagrams / f"{key}.source.sha256"
-        if not mmd.is_file() or not digest.is_file():
-            error(f"missing source/digest for {key}")
-    code = subprocess.run([sys.executable, "-I", str(helper), "--root", str(ROOT)],
-                          capture_output=True, text=True)
-    if code.returncode != 0:
-        error("current diagrams fail the render check: " + (code.stdout + code.stderr).strip())
-    with tempfile.TemporaryDirectory() as raw:
-        tmp = pathlib.Path(raw)
-        target = tmp / "docs/design/architecture/diagrams"
-        target.mkdir(parents=True)
-        for key in keys:
-            for suffix in (".mmd", ".source.sha256", ".light.svg", ".dark.svg"):
-                source = diagrams / f"{key}{suffix}"
-                if source.is_file():
-                    shutil.copyfile(source, target / f"{key}{suffix}")
-        ok = subprocess.run([sys.executable, "-I", str(helper), "--root", str(tmp)],
-                            capture_output=True, text=True)
-        if ok.returncode != 0:
-            error("positive fixture failed the render check: " + (ok.stdout + ok.stderr).strip())
-        stale_key = "data-master-metadata"
-        with (target / f"{stale_key}.mmd").open("a", encoding="utf-8") as handle:
-            handle.write("\n%% stale fixture edit\n")
-        bad = subprocess.run([sys.executable, "-I", str(helper), "--root", str(tmp)],
-                             capture_output=True, text=True)
-        if bad.returncode == 0:
-            error("negative fixture: a stale .mmd passed the render check")
-        out = bad.stdout + bad.stderr
-        if stale_key not in out or "stale render" not in out:
-            error(f"stale refusal does not name {stale_key} and the stale render: {out.strip()}")
-    review = (ROOT / "scripts/ci/tests/data_architecture_review.sh").read_text(encoding="utf-8")
-    if "check-architecture-diagram-renders.py" not in review:
-        error("DATA-DIA.1 does not run scripts/check-architecture-diagram-renders.py")
-    builder = (ROOT / "docs/design/scripts/build-architecture-diagrams.sh").read_text(encoding="utf-8")
-    if ".source.sha256" not in builder:
-        error("build-architecture-diagrams.sh does not record the source digest sidecar")
-
-else:
-    print(f"FAIL: {tag} unknown scenario")
-    sys.exit(2)
-
-if ERRORS:
-    for message in ERRORS:
-        print(f"FAIL: {message}")
-    sys.exit(1)
-print(f"ok: {tag} derived-data currency check passed")
-PY
-  then
-    fail=1
-  fi
+# ── @verify=STUD.1 — coverage.js staleness names the real committed record ────────────────
+coverage_fixture_root() { # <dest> — symlinked tree with a private docs/design/data
+  local dest="$1" entry name
+  mkdir -p "$dest/docs/design/data"
+  for name in seed migrations crates apps scripts; do
+    [ -e "$ROOT/$name" ] || continue
+    ln -s "$ROOT/$name" "$dest/$name"
+  done
+  for entry in "$ROOT"/docs/*; do
+    name="$(basename "$entry")"
+    [ "$name" = "design" ] && continue
+    ln -s "$entry" "$dest/docs/$name"
+  done
+  for entry in "$ROOT"/docs/design/*; do
+    name="$(basename "$entry")"
+    [ "$name" = "data" ] && continue
+    ln -s "$entry" "$dest/docs/design/$name"
+  done
+  for name in issues.json actions.json programme.json coverage.json coverage.js; do
+    [ -f "$ROOT/docs/design/data/$name" ] || continue
+    cp "$ROOT/docs/design/data/$name" "$dest/docs/design/data/$name"
+  done
 }
 
-case "$scenario" in
-  STUD.1 | STUD.2 | STUD.3) run_check "$scenario" ;;
-  *)
-    echo "usage: bash scripts/ci/tests/studio_derived_data_checks.sh STUD.1|STUD.2|STUD.3" >&2
-    exit 2
-    ;;
-esac
+check_stud1() {
+  local fixture="$tmp/coverage-root" out rc key old measured
+  coverage_fixture_root "$fixture"
+  # Recompute from the fixture's own inputs so the test does not depend on whether the
+  # committed coverage happens to be current in this checkout.
+  if ! out="$(python3 "$ROOT/scripts/build-coverage.py" --root "$fixture" 2>&1)"; then
+    printf '%s\n' "$out"
+    return 1
+  fi
+  key="$(python3 -I - "$fixture/docs/design/data/coverage.js" <<'PY'
+import json
+import pathlib
+import sys
 
-if [ "$fail" -ne 0 ]; then
-  echo "studio_derived_data_checks: FAIL" >&2
-  exit 1
+path = pathlib.Path(sys.argv[1])
+prefix = "window.CONVEYOR_COVERAGE = "
+raw = path.read_text(encoding="utf-8").strip()
+assert raw.startswith(prefix), "coverage.js lacks the window.CONVEYOR_COVERAGE wrapper"
+document = json.loads(raw[len(prefix):].rstrip().rstrip(";"))
+row = document["projects"][0]
+measured = row["status"]
+old = "planned" if measured != "planned" else "unproven"
+row["status"] = old
+path.write_text(
+    prefix + json.dumps(document, sort_keys=True, separators=(",", ":")) + ";\n",
+    encoding="utf-8",
+)
+print(row["key"])
+PY
+)"
+  old="$(python3 -I - "$fixture/docs/design/data/coverage.js" <<'PY'
+import json
+import pathlib
+import sys
+raw = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").strip()
+document = json.loads(raw[len("window.CONVEYOR_COVERAGE = "):].rstrip().rstrip(";"))
+print(document["projects"][0]["status"])
+PY
+)"
+  measured="$(python3 -I - "$fixture/docs/design/data/coverage.json" <<'PY'
+import json
+import pathlib
+import sys
+print(json.loads(pathlib.Path(sys.argv[1]).read_text())["projects"][0]["status"])
+PY
+)"
+  out="$(python3 "$ROOT/scripts/build-coverage.py" --root "$fixture" --check 2>&1)"
+  rc=$?
+  if [ "$rc" -ne 1 ]; then
+    printf 'expected exit 1, got %s\n%s\n' "$rc" "$out"
+    return 1
+  fi
+  if ! grep -qF 'coverage.js is STALE' <<<"$out"; then
+    printf 'missing stale-coverage.js line:\n%s\n' "$out"
+    return 1
+  fi
+  if grep -qF 'committed=None' <<<"$out"; then
+    printf 'stale diff still reports committed=None:\n%s\n' "$out"
+    return 1
+  fi
+  if ! grep -qF "$key: committed=$old measured=$measured" <<<"$out"; then
+    printf 'stale diff lacks %s: committed=%s measured=%s:\n%s\n' "$key" "$old" "$measured" "$out"
+    return 1
+  fi
+  if ! grep -qF 'regenerate with `python3 scripts/build-coverage.py`' <<<"$out"; then
+    printf 'stale diff lacks generator guidance:\n%s\n' "$out"
+    return 1
+  fi
+  printf 'stale diff reported %s: committed=%s measured=%s and exit 1\n' "$key" "$old" "$measured"
+}
+
+if runs STUD.1; then
+  if note="$(check_stud1 2>&1)"; then
+    ok STUD.1 "$note"
+  else
+    printf '%s\n' "$note"
+    bad STUD.1 "coverage.js staleness did not report the real committed record"
+  fi
 fi
+
+# ── @verify=STUD.2 — issue-registry triggers on edited issue events ───────────────────────
+workflow_has_edited() { # <workflow file>
+  python3 -I - "$1" <<'PY'
+import pathlib
+import re
+import sys
+
+text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+match = re.search(r"(?m)^  issues:\s*\n((?:^    .*\n?)+)", text)
+if not match:
+    print("workflow has no issues trigger block")
+    sys.exit(1)
+block = match.group(1)
+types_match = re.search(r"(?m)^\s+types:\s*\[([^\]]+)\]", block)
+if not types_match:
+    print("issues trigger has no types list")
+    sys.exit(1)
+types = [item.strip() for item in types_match.group(1).split(",") if item.strip()]
+required = ["opened", "edited", "closed", "reopened"]
+missing = [item for item in required if item not in types]
+if missing:
+    print(f"issues.types lacks: {', '.join(missing)} (got: {', '.join(types)})")
+    sys.exit(1)
+PY
+}
+
+check_stud2() {
+  local copy="$tmp/issue-registry.yml"
+  cp "$ROOT/.github/workflows/issue-registry.yml" "$copy"
+  if ! workflow_has_edited "$copy"; then
+    return 1
+  fi
+  # Negative control: a copy without `edited` must be refused by the same predicate.
+  sed 's/\(types: \[[^]]*\)edited, /\1/' "$copy" > "$tmp/issue-registry-no-edited.yml"
+  if workflow_has_edited "$tmp/issue-registry-no-edited.yml" >/dev/null 2>&1; then
+    echo "control failed: the predicate accepted a workflow without edited"
+    return 1
+  fi
+  echo "issues.types lists edited alongside opened, closed, reopened (label churn dropped, #3332)"
+}
+
+if runs STUD.2; then
+  if note="$(check_stud2 2>&1)"; then
+    ok STUD.2 "$note"
+  else
+    printf '%s\n' "$note"
+    bad STUD.2 "issue-registry workflow does not trigger on edited issue events"
+  fi
+fi
+
+# ── @verify=STUD.3 — DATA-DIA.1 fails on a stale SVG render ───────────────────────────────
+check_stud3() {
+  local fixture="$tmp/diagram-root" out rc key
+  mkdir -p "$fixture/docs/design/architecture/diagrams" "$fixture/scripts/ci/tests"
+  cp "$ROOT/docs/design/architecture.js" "$fixture/docs/design/architecture.js"
+  cp "$ROOT/scripts/ci/tests/data_architecture_review.sh" \
+    "$fixture/scripts/ci/tests/data_architecture_review.sh"
+  cp "$ROOT/scripts/check-architecture-diagram-renders.py" \
+    "$fixture/scripts/check-architecture-diagram-renders.py"
+  for key in data-full-scope data-lineage-chain data-master-metadata data-maturity-roadmap; do
+    for suffix in .mmd .light.svg .dark.svg .light.svg.sha256 .dark.svg.sha256 .source.sha256; do
+      cp "$ROOT/docs/design/architecture/diagrams/$key$suffix" \
+        "$fixture/docs/design/architecture/diagrams/$key$suffix"
+    done
+  done
+  git init -q "$fixture"
+  # Positive control: the copied current fixture passes DATA-DIA.1.
+  out="$(cd "$fixture" && bash scripts/ci/tests/data_architecture_review.sh DATA-DIA.1 2>&1)"
+  rc=$?
+  if [ "$rc" -ne 0 ] || ! grep -qF 'ok: DATA-DIA.1' <<<"$out"; then
+    printf 'current fixture did not pass DATA-DIA.1 (exit %s):\n%s\n' "$rc" "$out"
+    return 1
+  fi
+  # Stale fixture: edit a .mmd source without re-rendering its SVG pair.
+  key="data-lineage-chain"
+  printf '\n%%%% stale fixture: source edited without a re-render\n' \
+    >> "$fixture/docs/design/architecture/diagrams/$key.mmd"
+  out="$(cd "$fixture" && bash scripts/ci/tests/data_architecture_review.sh DATA-DIA.1 2>&1)"
+  rc=$?
+  if [ "$rc" -eq 0 ]; then
+    printf 'DATA-DIA.1 accepted a stale SVG render:\n%s\n' "$out"
+    return 1
+  fi
+  if ! grep -qF "FAIL: DATA-DIA.1" <<<"$out"; then
+    printf 'DATA-DIA.1 did not emit a failure verdict:\n%s\n' "$out"
+    return 1
+  fi
+  if ! grep -qF "$key" <<<"$out" || ! grep -qi 'stale render' <<<"$out"; then
+    printf 'DATA-DIA.1 did not name the stale render (%s):\n%s\n' "$key" "$out"
+    return 1
+  fi
+  echo "DATA-DIA.1 failed naming the stale render for $key"
+}
+
+if runs STUD.3; then
+  if note="$(check_stud3 2>&1)"; then
+    ok STUD.3 "$note"
+  else
+    printf '%s\n' "$note"
+    bad STUD.3 "DATA-DIA.1 did not refuse a stale SVG render"
+  fi
+fi
+
+echo "studio-derived-data-checks: $pass passed, $fail failed"
+[ "$fail" -eq 0 ]

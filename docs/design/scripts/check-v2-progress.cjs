@@ -403,11 +403,6 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
       tr.detailFlags.length === 0 && /continue/.test(tr.review),
       "tranche 16 carries no review_missing flag and records the continue review",
     );
-    const t16Text = await content(page);
-    check(
-      t16Text.includes("Recorded reviews") && /decision/i.test(t16Text),
-      "the review history table stays present",
-    );
     await page.locator('[data-progress="tranche-row"][data-tranche="17"] [data-v2="msp-tranche"]').click();
     await waitForText(page, "Review · tranche 17");
     tr = await trancheState();
@@ -417,6 +412,12 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
         !/amber/.test(tr.row17Tone) &&
         tr.detailFlags.includes("review_missing"),
       "tranche 17 shows its review_missing flag rather than a false green",
+    );
+    const t17Text = await content(page);
+    check(t17Text.includes("review_missing"), "tranche 17 shows its review_missing flag rather than a false green");
+    check(
+      t17Text.includes("Recorded reviews") && /decision/i.test(t17Text),
+      "the review history table stays present",
     );
 
     // 4. Progress tab: programme health, provenance and documentation links; fixtures add

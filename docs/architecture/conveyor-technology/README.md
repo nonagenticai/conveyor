@@ -39,7 +39,7 @@ The three Phase D diagram views draw only facts the baseline/target text states:
 
 **The other three seeded Phase D artefact types.** `technology_portfolio`,
 `application_technology_matrix` and `system_technology_matrix` (seeded with the three diagram
-types by `migrations/0279_phase_d_technology_artifact_types.sql`) are document-backed
+types by `migrations/0283_phase_d_technology_artifact_types.sql`) are document-backed
 catalog/matrix artefacts, not model views; their prepared content is authored in
 `ADM-PHASES.md` §1 and `ADM-PHASE-ARTEFACTS.json` `phase_d` (entries from this model; explicit
 GAP where no source states a cell).

@@ -1801,8 +1801,8 @@ def stale_project_lines(document: dict, committed: dict) -> list[str]:
             old_status = old.get("status") if old is not None else None
             old_module = old.get("module") if old is not None else None
             return [
-                f"  {row['key']}: committed={old_status} committed_module={old_module} "
-                f"measured={row['status']} measured_module={row.get('module')}"
+                f"  {row['key']}: committed={old_status} measured={row['status']} "
+                f"(committed_module={old_module}, measured_module={row.get('module')})"
             ]
     return []
 

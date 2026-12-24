@@ -6,7 +6,7 @@
   "model": "models/w2v-gap.uml.json",
   "view": "view-inbox-sequence",
   "title": "W2V-GAP \u2014 U3 review queue read and dismiss",
-  "purpose": "The primary ordered interaction of U3: the tenant operator or reviewer's Review inbox pane calls the review_inbox.list/dismiss handler through the API server and the conveyor store. Bound to the seeded sequence_diagram row (migration 0280).",
+  "purpose": "The primary ordered interaction of U3: the tenant operator or reviewer's Review inbox pane calls the review_inbox.list/dismiss handler through the API server and the conveyor store. Bound to the seeded sequence_diagram row (migration 0284).",
   "scope": "W2V-GAP \u2014 the U3 review queue read and dismiss sequence (C/HLD offline draft; no live row).",
   "stakeholders": [
     "The programme office",

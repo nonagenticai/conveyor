@@ -253,21 +253,33 @@ fn CockpitBody(
                         .get("id")
                         .and_then(|value| value.as_str())
                         .map(str::to_owned);
-                    if let Some(run_id) = run_id
-                        && let Err(error) = ctx
+                    if let Some(run_id) = run_id {
+                        match ctx
                             .invoke(
                                 "runs.start",
                                 json!({ "id": run_id }),
                                 InvokeOptions::default(),
                             )
                             .await
-                    {
-                        // The run exists as `queued`; only starting it refused. Report the
-                        // refusal and still refetch so the queued row (and its Start recovery
-                        // button) is visible.
-                        ctx.toast.set(Some(format!(
-                            "The run was created, but starting it failed: {error}"
-                        )));
+                        {
+                            Ok(_) => {}
+                            // RACE: the worker can claim the pending `run.execute` between
+                            // `runs.create` and `runs.start`, moving the run out of `queued`.
+                            // `runs.start` then answers 409 Conflict ("run ... is running; only
+                            // a queued run can start"). That is benign — the run is already
+                            // running or done, just not started by this click — so report no
+                            // false failure; the refetch below shows its actual state
+                            // (including any failure from execution).
+                            Err(ApiError::Conflict(_)) => {}
+                            Err(error) => {
+                                // The run exists as `queued`; only starting it refused. Report
+                                // the refusal and still refetch so the queued row (and its
+                                // Start recovery button) is visible.
+                                ctx.toast.set(Some(format!(
+                                    "The run was created, but starting it failed: {error}"
+                                )));
+                            }
+                        }
                     }
                     resource.refetch();
                 }

@@ -208,8 +208,7 @@ test("[four-state][happy] the catalogue renders a live published tool", async ({
     row = cataloguePage.items.find((item) => item.toolkit === published.key);
     cursor = cataloguePage.next_cursor;
     if (!cursor) break;
-  }
-  expect(row, "the published coding toolkit has at least one tool").toBeTruthy();
+  }  expect(row, "the published coding toolkit has at least one tool").toBeTruthy();
 
   await page.goto("/tools");
   await expect(page.getByRole("heading", { name: "Tools" })).toBeVisible();

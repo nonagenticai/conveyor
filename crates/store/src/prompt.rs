@@ -14,9 +14,9 @@ use conveyor_domain::TenantId;
 use conveyor_domain::memory::StepMemoryLine;
 use conveyor_domain::organisation::ReleaseAnatomy;
 use conveyor_domain::prompt::{
-    CapabilityFacts, CardFacts, KnowledgeFacts, KnowledgeSelector, MemorySelector, ProcessFacts,
-    ProjectFacts, PromptDefinition, PromptFacts, PromptSection, PromptSource, SelectorError,
-    StepFacts, cap_manifest_history, step_manifest_entries,
+    CapabilityFacts, CardFacts, KnowledgeFacts, KnowledgeSelector, MemorySelector, PreparePolicy,
+    ProcessFacts, ProjectFacts, PromptDefinition, PromptFacts, PromptSection, PromptSource,
+    SelectorError, StepFacts, cap_manifest_history, step_manifest_entries,
 };
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -38,6 +38,8 @@ pub struct PromptRecord {
     pub superseded_by: Option<Uuid>,
     /// Why this version was retired, recorded when a successor superseded it.
     pub deprecation_note: Option<String>,
+    /// The recipe-level preparation policy (`prompt.prepare`), defaulting to the auto policy.
+    pub prepare: PreparePolicy,
 }
 
 /// A catalogue read failure.
@@ -121,8 +123,10 @@ pub async fn get_prompt_tx(
         Option<i32>,
         Option<Uuid>,
         Option<String>,
+        Value,
     )> = sqlx::query_as(
-        "SELECT id, key, version, status, title, budget_chars, superseded_by, deprecation_note
+        "SELECT id, key, version, status, title, budget_chars, superseded_by, deprecation_note,
+                prepare
            FROM prompt
           WHERE tenant_id = $1 AND key = $2 AND version = $3",
     )
@@ -131,11 +135,21 @@ pub async fn get_prompt_tx(
     .bind(version)
     .fetch_optional(&mut *conn)
     .await?;
-    let Some((id, key, version, status, title, budget_chars, superseded_by, deprecation_note)) =
-        row
+    let Some((
+        id,
+        key,
+        version,
+        status,
+        title,
+        budget_chars,
+        superseded_by,
+        deprecation_note,
+        prepare,
+    )) = row
     else {
         return Ok(None);
     };
+    let prepare = PreparePolicy::parse(&prepare)?;
 
     let sections: Vec<(i32, String, bool, String, Value, Option<i32>)> = sqlx::query_as(
         "SELECT position, source_kind, required, template, selector, budget_chars
@@ -178,6 +192,7 @@ pub async fn get_prompt_tx(
         status,
         superseded_by,
         deprecation_note,
+        prepare,
     }))
 }
 
@@ -1031,6 +1046,8 @@ pub struct NewPrompt {
     pub budget_chars: Option<u32>,
     /// In order.
     pub sections: Vec<NewPromptSection>,
+    /// The preparation policy object; `{}` is the default auto policy.
+    pub prepare: Value,
 }
 
 /// One catalogue row without its sections, for `prompt_recipes.list`.
@@ -1096,6 +1113,7 @@ fn validate_new_prompt(prompt: &NewPrompt) -> Result<(), PromptStoreError> {
     if let Some(budget) = prompt.budget_chars {
         stored_budget(budget)?;
     }
+    let _prepare = PreparePolicy::parse(&prompt.prepare)?;
     let mut memory_seen = false;
     let mut knowledge_seen = false;
     for (index, section) in prompt.sections.iter().enumerate() {
@@ -1177,8 +1195,8 @@ pub async fn create_prompt_tx(
     // the existing draft; a bare 23505 would abort it before the SELECT. Every unique
     // violation (the version key or `uq_prompt_draft`) yields no row here.
     let inserted: Option<(Uuid, i32)> = sqlx::query_as(
-        "INSERT INTO prompt (tenant_id, key, version, status, title, budget_chars)
-         SELECT $1, $2, COALESCE(MAX(version), 0) + 1, 'draft', $3, $4
+        "INSERT INTO prompt (tenant_id, key, version, status, title, budget_chars, prepare)
+         SELECT $1, $2, COALESCE(MAX(version), 0) + 1, 'draft', $3, $4, $5
            FROM prompt
           WHERE tenant_id = $1 AND key = $2
          ON CONFLICT DO NOTHING
@@ -1188,6 +1206,7 @@ pub async fn create_prompt_tx(
     .bind(&prompt.key)
     .bind(&prompt.title)
     .bind(prompt.budget_chars.map(i64::from))
+    .bind(&prompt.prepare)
     .fetch_optional(&mut *conn)
     .await?;
     let Some((id, version)) = inserted else {

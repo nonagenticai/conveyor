@@ -35,7 +35,7 @@ Layer: application · Capability: **C-07** Measurement and improvement · Busine
 | `kata.sustain` | record the sustain Get |
 | `kata.close` | close the kata with a kept or reverted outcome |
 
-The `kata.*` family is 14 actions in `docs/design/data/actions.json` (1412 actions, version 1).
+The `kata.*` family is 14 actions in `docs/design/data/actions.json` (1413 actions, version 1).
 
 ## User story
 

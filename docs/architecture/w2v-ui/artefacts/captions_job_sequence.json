@@ -6,7 +6,7 @@
   "model": "w2v-ui-surfaces.uml.json",
   "view": "view-captions-job-sequence",
   "title": "W2V-UI \u2014 Leptos captions pane run",
-  "purpose": "The ordered Leptos captions pane run: the tenant operator invokes media.captions from the studio pane, follows the queued job on the media executor and reads the artefact back through the job-artefact route before rendering. Bound to the seeded sequence_diagram row (migration 0280).",
+  "purpose": "The ordered Leptos captions pane run: the tenant operator invokes media.captions from the studio pane, follows the queued job on the media executor and reads the artefact back through the job-artefact route before rendering. Bound to the seeded sequence_diagram row (migration 0284).",
   "scope": "W2V-UI \u2014 the Leptos captions pane sequence (C/HLD offline draft; no live row).",
   "stakeholders": [
     "The programme office",

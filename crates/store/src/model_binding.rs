@@ -74,7 +74,7 @@ pub async fn active_value_streams_tx(
     .await
 }
 
-/// The model's own programme anchor (`model.programme_id`, C-U4 migration 0275), when set.
+/// The model's own programme anchor (`model.programme_id`, C-U4 migration 0279), when set.
 pub async fn model_programme_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

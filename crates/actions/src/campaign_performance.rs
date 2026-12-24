@@ -20,7 +20,7 @@
 //!   basis honestly and marks the source `unmeasured` when the campaign has no project anchor
 //!   or no `produce.qc` step exists. A direct invocation outside a procedure run persists
 //!   its verdict, findings, evidence and deck evidence in the append-only `produce_qc_result`
-//!   table (migration 0283), and the read model returns those rows beside the run steps with
+//!   table (migration 0287), and the read model returns those rows beside the run steps with
 //!   the same honest shape and a per-row source.
 
 use chrono::{DateTime, Utc};
@@ -757,7 +757,7 @@ async fn campaign_performance_report_list(
 ///
 /// `produce.qc` records its verdict/findings on the procedure run's `run_step.output`, and a
 /// direct invocation outside a procedure run writes the append-only `produce_qc_result` row
-/// (migration 0283). The read joins the campaign's project anchor to both, states the linkage
+/// (migration 0287). The read joins the campaign's project anchor to both, states the linkage
 /// basis, and records a source `unmeasured` when the campaign has no project anchor or that
 /// source has no rows. Tenant-scoped; foreign campaigns are refused 404.
 #[crate::action(

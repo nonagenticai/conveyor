@@ -28,11 +28,11 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   `tenant_isolation` (`migrations/0208_campaign_lead_sales.sql`); `lead_qualification`,
   `lead_handover` (`migrations/0212_lead_qualification_handover.sql`); `strategy_set` and
   related tables (`migrations/0200_strategy_capability.sql`,
-  `migrations/0275_strategy_architecture_join.sql`); `conversation` / `conversation_turn`
+  `migrations/0279_strategy_architecture_join.sql`); `conversation` / `conversation_turn`
   (`migrations/0018_copilot.sql`).
 - Strict `campaign.create`: requires a reviewed brief, an accountable seat, `strategy_set_id`, a
   published `course_of_action_element_id`, programme/project and a CRM board/list
-  (`crates/actions/src/campaign.rs`; R-07/C-U4; `migrations/0275_strategy_architecture_join.sql`
+  (`crates/actions/src/campaign.rs`; R-07/C-U4; `migrations/0279_strategy_architecture_join.sql`
   tenant-composite anchors).
 - Three-tenant provisioning routine: `crates/store/src/provisioning.rs` documents the canonical
   tenant slugs `commonpractice`, `merqi` and `raisemyticket`, and the site slugs `commonpractice`,

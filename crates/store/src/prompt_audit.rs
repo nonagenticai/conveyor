@@ -648,6 +648,7 @@ pub async fn apply_finding_tx(
                     budget_chars: section.budget_chars,
                 })
                 .collect(),
+            prepare: base.prepare.to_json(),
         },
     )
     .await?;

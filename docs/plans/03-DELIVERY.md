@@ -287,6 +287,60 @@ blocker that had closed. `reap-stale-claims.sh` cannot see any of it: a claim is
   pending); `--dor N` (exit 1 when a `unit` issue created on/after 2026-11-18 has a missing or empty
   `## Programme` field). The fixtures run in the `checks` job; the job summary is the record.
 
+## Closure rule
+
+A `unit` issue's GitHub state is a record the programme reads, so it may not close without
+protocol evidence (owner decisions 2026-12-22; forward-only from **2026-12-22**). The gate is
+`scripts/ci/issue_integrity.py`, run by `.github/workflows/issue-integrity.yml` on the `closed`
+event; it leaves non-`unit` issues (rollups, programme issues) untouched.
+
+- **completed** is valid with a merged closing PR (`Closes`/`Fixes`/`Resolves #N` in a merged PR
+  body, a merged `closedByPullRequestsReferences` entry, or a `scripts/proof/adopted.json`
+  adoption record) OR a recorded completion class from the delivery-link classifier (`record`,
+  `already`, `covered by`, `supersede`, explicit `duplicate`, a recorded `<!-- decision -->` /
+  decision line, or an owner-approved `scripts/proof/superseded.json` entry). `unknown` or no
+  evidence is premature: the gate reopens the issue and comments the gaps. For a unit created
+  on/after the content-contract baseline (**2026-11-28**), the same forward-only date switches
+  as `board.readiness_verdict` (`INVEST_SINCE`, `DOD_EVIDENCE_SINCE`, `ROUTE_SINCE`,
+  `PRODUCED_GATE_SINCE`, `PROGRAMME_VALUES_SINCE`, `story_required`) are applied with
+  `issue_contract.contract_gaps(...)`; remaining DoD/scenario-contract gaps make the closure
+  premature. Earlier merged deliveries are exempt.
+- **NOT_PLANNED** is valid ONLY with an explicit recorded disposition in the title, body or
+  comments. The accepted case-insensitive patterns are: `duplicate of #N`, `superseded by #N`,
+  `replaced by #N`, `owner decision`, `decision #N`, `not planned because ... #N` (within 240
+  characters on one line), or the `<!-- decision -->` marker. The bare state reason is not
+  evidence: the gate reopens it as `not_planned_unexplained`.
+- Comments are idempotent (`<!-- issue-integrity:closure -->` / `<!-- issue-integrity:hierarchy -->`
+  plus a body hash); a repeated run posts no duplicate. Historical premature closures are
+  remediated by `python3 scripts/ci/issue_integrity.py --reopen-premature` (dry-run by default;
+  `--apply` comments and reopens the premature set; optional `--since-closure ISO`). It skips
+  rollups, non-`unit` issues, already-reopen issues and already-marked closures, and by default
+  does **not** reopen a `contract_incomplete` closure that already carries delivery evidence
+  (merged PR / adoption / recorded class): it reports those under
+  `contract_incomplete_not_reopened` instead of re-queueing delivered work for a record-format
+  gap; `--include-contract-gaps` opts into reopening them too.
+
+## Hierarchy binding
+
+A new `unit` issue must bind to the programme hierarchy **tranche -> project -> work package**
+(owner decisions 2026-12-22; forward-only for issues created on/after **2026-12-22**). Checked
+on `opened`/`edited`/`reopened` by the same workflow; the gaps are posted once under
+`<!-- issue-integrity:hierarchy -->`. Older issues are informational only and never gated.
+
+- **Project.** Exactly one known project-key label (the project's `key` from the programme
+  record; the explicit `project:<key>` form is also accepted). A missing, unknown or multiple
+  project key is a gap.
+- **Tranche.** The `## Programme` table's `Tranche` value must resolve to a number and equal the
+  project's tranche in the record. The milestone must be `T<tranche>` (missing or mismatched is
+  a gap).
+- **Work package.** Every `wp:<uuid>` label must resolve to a `wbs_node` of kind `work_package`
+  belonging to that project (malformed, unknown, foreign or wrong-kind labels are gaps). When
+  the project has WBS `work_package` nodes, the issue must carry at least one `wp:<uuid>` label.
+- **Reusable.** The record and link convention are generic (`scripts/ci/programme_hierarchy.py`:
+  `LinkConfig`, `load_record`, `resolve_issue`; default record `docs/design/data/programme.json`
+  + `docs/design/data/msp.json`), so another programme or repository reuses the same convention
+  with its own record and prefixes.
+
 ## Blockers are owned and aged
 
 A blocker is a register row (`kind='issue'`) with an owner and a `review_at`, or a dated coach

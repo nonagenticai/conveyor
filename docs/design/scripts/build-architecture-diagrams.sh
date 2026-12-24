@@ -47,5 +47,13 @@ for theme, svg in (("light", light), ("dark", dark)):
     lines.append(f"{theme}_sha256 {digest}")
 sidecar.write_text("\n".join(lines) + "\n", encoding="utf-8")
 PY
+  # Also record the source digest per theme (DATA-DIA.1's per-SVG digest record).
+  digest="$(python3 - "$src" <<'PY'
+import hashlib, pathlib, sys
+print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())
+PY
+)"
+  printf '%s\n' "$digest" > "${base}.light.svg.sha256"
+  printf '%s\n' "$digest" > "${base}.dark.svg.sha256"
 done
 echo "rendered $(ls architecture/diagrams/*.light.svg | wc -l | tr -d ' ') diagram(s) in light and dark"

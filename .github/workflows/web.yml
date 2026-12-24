@@ -44,11 +44,11 @@ jobs:
   web-gate:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
-    # Measured 2026-12-24 (run 51632531768, 644 tests): cold toolchain install ~10m30s, server
-    # debug build ~7m30s, leptos wasm build ~8m40s, and the serial one-worker Playwright suite
-    # ~29m at ~2.7s/test — about 57m total, so the 50m ceiling cancelled the job at test 471/644
-    # with no failure. 70m leaves margin for runner variance.
-    timeout-minutes: 70
+    # Measured 2026-12-24 (PR #3471, runs 51583467409 attempt 1 and 2): the site build took
+    # 24 min on a loaded runner, the Playwright suite 24 min and the JUnit verdict 6 min; the
+    # 50 min limit cancelled the job during the JUnit step after the suite itself passed.
+    # 90 min leaves headroom for the full chain.
+    timeout-minutes: 90
     permissions:
       contents: read
       pull-requests: read
@@ -369,6 +369,16 @@ jobs:
             E2E_PRESENCE_CLAIM=1 \
             PLAYWRIGHT_JUNIT_OUTPUT_NAME=test-results/junit.xml \
             npx playwright test --reporter=list,junit
+
+      # #1993 `suite-stays-green`: the executed verdict on the full suite is read from the
+      # JUnit report the step above just wrote (0 failures, 0 errors). It runs even when the
+      # suite failed so the verdict line names the report's counts; an absent report (a
+      # failure before Playwright starts) is a FAIL for this check, never an ok.
+      - name: the full suite stays green (read the executed JUnit)
+        if: ${{ always() && (steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true')) }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/tests/keybind_gap_ci.sh KBR.CI.1993 apps/web/test-results/junit.xml
 
       - name: server, worker and stub logs on failure
         if: ${{ failure() && (steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true')) }}

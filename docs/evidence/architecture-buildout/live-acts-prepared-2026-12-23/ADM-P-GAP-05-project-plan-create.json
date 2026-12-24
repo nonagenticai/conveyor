@@ -9,7 +9,7 @@
     "artifact_kind": "catalog",
     "title": "Conveyor — Architecture Capability Project Plan (Preliminary, PSA)",
     "purpose": "Prepared architecture capability project plan content from PROGRAMME.md (tranche 17, five ARCH projects, 11 milestones MS-01…MS-11, 28 work packages WP-01…WP-28), 6 roles, 2 capabilities and 6 foundations (ADM-PHASES.md §8.3).",
-    "scope": "Preliminary phase, plateau PSA; seeded type project_plan (catalog/preliminary/psa, owner decision 2026-12-23, migration 0280 / seed_standard_tx); prepared package content only, no live row claimed",
+    "scope": "Preliminary phase, plateau PSA; seeded type project_plan (catalog/preliminary/psa, owner decision 2026-12-23, migration 0284 / seed_standard_tx); prepared package content only, no live row claimed",
     "stakeholders": [
       "Architecture Board",
       "Programme governance seats",
@@ -852,7 +852,7 @@
         "axis_b": "",
         "value": {
           "name": "Governance, compliance, contracts, waivers",
-          "state": "BUILT: architecture_contract (4 kinds), architecture_compliance_review (6 levels), architecture_waiver; governance-baseline.md adopted 2026-12-19 (P-BA-06); review calendar migration 0274/0277",
+          "state": "BUILT: architecture_contract (4 kinds), architecture_compliance_review (6 levels), architecture_waiver; governance-baseline.md adopted 2026-12-19 (P-BA-06); review calendar migration 0278/0281",
           "source": "docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
         },
         "position": 56

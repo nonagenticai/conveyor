@@ -96,6 +96,7 @@ pub async fn snapshot_tx(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.key), '[]'::jsonb) FROM (
              SELECT p.id, p.key, p.name, p.description, p.status, p.programme_id,
+                    p.tranche_id,
                     p.portfolio_id, p.project_type_code, p.phase_code, p.repo_url,
                     p.programme_stage, p.meta,
                     p.version, p.created_at, p.updated_at,
@@ -1662,6 +1663,17 @@ pub async fn snapshot_tx(
     )
     .await?;
 
+    // The programme hierarchy read model: tranche → project → work package, derived from the
+    // bound project rows, the tranche rows, the active tranche memberships, the WBS nodes and
+    // the progress section just computed.
+    let hierarchy_section = crate::hierarchy::programme_hierarchy(
+        &projects,
+        &tranches,
+        &project_tranche_memberships,
+        &wbs_nodes,
+        &progress,
+    );
+
     // #1592: the stream × tranche matrix, read from the membership rows the same transaction
     // just selected. `project.meta.tranche` is deliberately not consulted.
     let stream_matrix_section = stream_matrix(
@@ -1756,7 +1768,8 @@ pub async fn snapshot_tx(
             "dependencies": dependency_section,
             "tranche_reconciliation": tranche_reconciliation_section,
             "predictability": predictability_section,
-            "stream_matrix": stream_matrix_section
+            "stream_matrix": stream_matrix_section,
+            "hierarchy": hierarchy_section
         }),
         artefacts: json!({"governed_assets": assets, "documents": documents}),
         architecture: json!({

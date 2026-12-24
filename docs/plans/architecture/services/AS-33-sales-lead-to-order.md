@@ -16,7 +16,7 @@ Layer: application · Capability: **C-11** Sales · Business service: **BS-11** 
 [`capability-model.md`](../capability-model.md) §5, §6.
 
 > **Action family served.** `sales.*` (2: `sales.advance`, `sales.approve`) exists in
-> `docs/design/data/actions.json` (1412 actions, version 1) and is implemented in
+> `docs/design/data/actions.json` (1413 actions, version 1) and is implemented in
 > `crates/actions/src/sales.rs`. The four scenarios are tested by
 > `crates/actions/tests/sales_lead_order.rs`, a module of the `integration` test target
 > (`cargo test -p conveyor-actions --test integration sales_lead_order`). The M3 delivery

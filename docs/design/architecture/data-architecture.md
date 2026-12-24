@@ -15,10 +15,6 @@ from it, so the picture and the record cannot disagree.
 | The catalogue `docs/design/architecture/data-entities.json` | The published snapshot `docs/design/data/architecture.json`, which is generated from the live record and must never be hand-edited |
 | The generated physical catalogue and ERD | Cluster-level storage (Postgres roles, backups, the standby); that is the estate's data runbook, not this record's model |
 
-`docs/design/data/coverage.json` is a gitignored build output (`.gitignore` ignores
-`/docs/design/data/*` except `actions.json` and `issues.json`), regenerated and verified by
-`python3 scripts/build-coverage.py --check`, not a committed snapshot.
-
 Sources: `docs/SPEC_V2.md` §8.1 (the artefact standard's Phase C data set), the T9 architecture
 plan's artefact standard, and the migrations themselves — every table fact in this document is
 derived by replaying those files, never typed from memory.
@@ -45,51 +41,29 @@ form is **derived** from that catalogue and is not authored independently; the o
 
 ## 2. Data principles
 
-The data principles are AP-21…AP-33 of the PF-1 v5 catalogue (`docs/architecture/principles/catalogue.v5.json`).
-
-- **AP-21 — One record database, born-locked.** Every service owns exactly one database and one user.
+- **AP-11 — One record database, born-locked.** Every service owns exactly one database and one user.
   A delivery service never reuses another's credentials and never queries another's tables. Exchange
   is by typed action, not by join.
-- **AP-22 — Tenant isolation is a database policy, not a query convention.** Every tenant-scoped table
+- **AP-01 — Tenant isolation is a database policy, not a query convention.** Every tenant-scoped table
   enables and forces row-level security with a `tenant_isolation` policy keyed on
   `app_current_tenant()`. A table without a tenant column is a deliberate global, named in the
   catalogue's `tenancy_allowlist` with its reason; the gate refuses an un-explained table.
-- **AP-23 — Identity and concurrency are explicit.** Rows carry `uuidv7()` primary keys (time-ordered),
+- **AP-02 — Identity and concurrency are explicit.** Rows carry `uuidv7()` primary keys (time-ordered),
   natural keys where the domain has one (`tenant.slug`, `project.key`, `programme.key`), and a
   `version` column on mutable aggregates for `If-Match`. An append-only fact carries `created_at`
   and no `version`.
-- **AP-24 — The outbox is the only fan-out source.** `event` is the transactional outbox: a state
+- **AP-03 — The outbox is the only fan-out source.** `event` is the transactional outbox: a state
   change and its event commit together, and every consumer reads the outbox rather than another
   domain's tables.
-- **AP-25 — Append-only facts are told apart from mutable aggregates.** The catalogue declares each
+- **AP-04 — Append-only facts are told apart from mutable aggregates.** The catalogue declares each
   table's `lifecycle_class` (`append-only`, `mutable`, `soft-delete`, `configuration`) and
   `scripts/check-data-architecture.py --check` verifies it against the derived columns: an
   append-only table may not carry `updated_at` or `deleted_at` without an authored exception and
   reason (the grant-enforced ledgers carry one), a soft-delete table must carry `deleted_at`, and a
   mutable or configuration table may not carry `deleted_at`.
-- **AP-26 — Generated artefacts are never hand-edited.** The physical catalogue section of this
+- **AP-05 — Generated artefacts are never hand-edited.** The physical catalogue section of this
   document and `diagrams/er-canonical.mmd` are written by `--write`; a hand edit fails `--check`.
   The same rule applies to the published design snapshot, which only the publisher writes.
-- **AP-27 — Metadata is data, generated and annotated.** The catalogue derives the physical facts
-  from the migrations and authors only what SQL cannot say; a field is described before it can be
-  used: a column with no definition, owner and classification is a gate failure, not an omission.
-- **AP-28 — Lineage is a derived read model.** Lineage edges are computed from recorded ledgers,
-  stored references, hashes and declared schema or model links; the record does not add a write path
-  only to please a lineage graph.
-- **AP-29 — Governance is rows.** Owner, steward, classification, retention class, quality rule and
-  threshold are rows or catalogue fields with an evidence gate; measures are computed at read time
-  from rows (D37), never stored as opinions.
-- **AP-30 — Master data once.** Every master fact has one canonical key and one system of record; a
-  cross-system identity is a pinned crosswalk entry, and the record never copies another system's
-  row to resolve identity.
-- **AP-31 — Lifecycle is declared and verified.** Append-only facts, mutable aggregates, soft-delete
-  rows and retention classes are declared; the catalogue check verifies the declaration against the
-  columns; retention is a policy with an enforcing test, not a constant in a prune function.
-- **AP-32 — Dissemination is evidenced.** Every served page or published output carries a recorded
-  reference (id, hash, version) to the document rows and record rows it was produced from.
-- **AP-33 — External stores are in the inventory.** Every persistent store is named with its owner,
-  boundary, retention class and access path; a persistent store that appears in no inventory is
-  drift.
 
 ## 3. The conceptual model
 
@@ -169,58 +143,6 @@ records; `feedback` is the feedback intake; `metric_threshold` and `metric_recon
 measured-level thresholds and the reconciliation record. `app_licence` and `commercial_price` are the
 licensing and commercial records.
 
-### 3.11 Organisation, jobs, meetings and authority
-
-The `organisation` bounded context owns **jobs, departments, positions, authority and decision
-forums** (`data-entities.json` `contexts.organisation`): 21 tenant-scoped tables, all FORCE RLS with
-tenant isolation, all catalogued under the owner `conveyor-organisation-data-owner`. Nineteen are
-`mutable`; `job_department` and `position_delegation` are `append-only` / `permanent`. `job` is the
-one `restricted` / `operational` table; the other 20 are `internal` / `tenant-lifetime`. None is a
-`core` ERD entity.
-
-**Organisation spine and job releases** (`0001_platform.sql`, `0040_organisation.sql`,
-`0074_organisation_layers.sql`, `0109_release_layers.sql`):
-
-| Table | Role |
-|---|---|
-| `industry` | Top of the organisation spine: one tenant may hold several industries, each with `key`, `name` and `status` (`active` \| `retired`); the departments inside it are ordered. |
-| `department` | One department concept, not a fork: the `(tenant, name, parent_id)` table grows `industry_id`, `ordinal`, `is_primary` and `archetype`; ordered inside an industry with exactly one primary department per industry. |
-| `job_catalogue` | The position/job definition: the editable draft anatomy lives in `definition` (`job_key`, `industry_id`, `family`, `title`, `status`, `meta`); a catalogue row is never executed directly. |
-| `job_department` | The ordered placement of a job in one or more departments of its industry, from 1, with exactly one primary (`job_department_*` FKs to `job_catalogue` and `department`). |
-| `job_release` | The immutable compiled release: `release_hash` (SHA-256 over the canonical snapshot) and `release_snapshot`; publishing again writes a new row, never an edit. |
-| `job_binding` | Position × release × executor binding: pins `job_id`, `release_id`, `release_hash`, `release_snapshot`, `capability_id`, `process_id`, `capability_agent_id` and `executor_kind`. |
-| `organisation_layer` | Release knowledge layers base → industry → department archetype → department → job: one row per `(tenant, level, scope, kind)` with an optional `value` and a `required` flag that tightens downward only. |
-| `organisation_layer_setting` | The layer/kind declarations a release compiles from: one declaration of one kind at one layer, with `archetype` keying rows by `(industry, archetype)`; stores declarations only, never a compiled result. |
-| `job` | V1's durable work queue (`kind`, `dedupe_key`, `status` `pending` \| `running` \| `succeeded` \| `failed` \| `dead`, `payload`, `run_after`, `attempts`, `max_attempts`, lease fields, `last_error`, `continuation`). Distinct from `job_catalogue` (the position): two concepts, two stores, neither renamed into the other; a job is claimed by a state transition guarded by `lease_token`, not by `If-Match`. |
-
-**Authority, seats and RACI** (`0095_job_authority.sql`, `0119_organisation_position.sql`,
-`0123_portfolio_hierarchy.sql`, `0144_safe_levels.sql`, `0121_organisation_raci.sql`):
-
-| Table | Role |
-|---|---|
-| `job_authority` | The tenant's meta-role × action authority matrix: stores only the cells a tenant changed; an absent row is the compiled default; a binding narrows, never grants. |
-| `position` | A seat, not a person: one command edge (`parent_position_id`), one scope (`scope_kind` over `tenant`, `department`, `portfolio`, `value_stream`, `programme`, `tranche`, `project`, `team`, `work_package` and `capability`, with exactly one matching scope FK and none for `tenant`), an optional holder (`holder_user_id` NULL = vacant) and optional `job_id`/`binding_id`; the line chain is tenant → department → job and the change chain is the tenant-scoped portfolio seat → programme → project → work package; `chain_of_command` is the only ancestry read. |
-| `position_authority` | Withholds or grants one `decision_class` on one `action` for one seat (`allowed`, `max_effect`, `updated_by`). |
-| `position_delegation` | Moves an authority to a user (`from_user_id` → `to_user_id`) and lapses on its own `ends_at`; append-only. |
-| `raci_assignment` | A RACI `letter` on one subject (capability, department, programme, project or work package) naming a `position_id`, never a user; exactly one A per subject, R with no A refuses `responsible_required`, and one holder as A and R refuses `dual_control_same_holder`. |
-
-**Decision forums** (`0065_meetings.sql`):
-
-| Table | Role |
-|---|---|
-| `meeting_type` | The versioned forum policy: agenda sources, required participation, quorum, decision rule, evidence minimum, decision window, timebox, allowed outcomes, convener authority. A meeting pins `meeting_type_id` and `meeting_type_version`, so a policy change never rewrites an in-flight forum. |
-| `meeting` | One instance on one card: convener (`convener_kind`, `convener_id`, `convener_governance_body_id`), type and version, `cadence_slot`, `opens_at`, `decision_window_end`, `closed_at`, `status`. |
-| `meeting_agenda_item` | The resolved objects of an agenda item: `resolved_kind`/`resolved_id`, `participating_departments`, `evidence_refs`, `outcome`, `outcome_ref`, `defer_reason`, `closed_at`. |
-| `meeting_attendance` | The seats: `participant_kind`/`participant_id`, `seat`, `department_id`, `invitation_state`, `response_state`, `delegated_from`. |
-| `meeting_position` | The deliberation: `stance`, `rationale`, `conditions`, `commitment`, `surface`; one live position per participant per item, and a changed stance supersedes the old row (`superseded_at`). The meeting is a card plus a typed record; no table here is a second decision store — a meeting decision is an `approval_decision` row through the participant extension. |
-
-**Collaboration** (`0122_collaboration.sql`): three layers, one rule — only an `approval` decides.
-
-| Table | Role |
-|---|---|
-| `collaboration_request` | The structured layer: requester and addressee seats (`from_position_id`, `to_position_id`), a subject (`subject_kind`, `subject_id`), a closed-set `kind`, a `verdict` (NULL until the addressee answers) and, for a handoff, the `card_id` that carries the work ("a handoff is still a card"). |
-| `message_thread` | The messaging layer's subject anchor: the subject is a card or an approval (`subject_kind`), `position_id` is the seat the thread belongs to, and `resolution_kind` (`card` \| `approval`) + `resolution_id` name the work it resolves into — never a second decision store. |
-
 ## 4. The logical model
 
 ### 4.1 Keys, scope and versioning
@@ -283,17 +205,14 @@ Every tenant-scoped table in the record runs `ALTER TABLE … ENABLE ROW LEVEL S
 the table owner is then subject to the policy too. A migration that backfills across tenants
 temporarily uses `NO FORCE` and restores `FORCE`, the pattern the Phase C artefact seed follows.
 
-13 tables are deliberately global, and the catalogue's `tenancy_allowlist` names them with
-the reason: `tenant` (the root itself — its id is the scoping key), `app_user` (a global identity;
-the tenant scope is carried by `membership`), `platform_admin` (a platform operator grant),
+Eight tables are deliberately global, and the catalogue's `tenancy_allowlist` names them with the
+reason: `tenant` (the root itself — its id is the scoping key), `app_user` (a global identity; the
+tenant scope is carried by `membership`), `platform_admin` (a platform operator grant),
 `host_registry` (the estate host registry), `commercial_price` (a global price list),
-`dependency_registry` (the estate dependency registry), `gate_kind` (the global gate vocabulary),
-`worker_heartbeat` (global worker liveness), `data_classification_class` (the global closed
-classification vocabulary), `data_retention_class` (the global closed retention-class vocabulary),
-`master_entity` (the global master entity register), `signup_approvals` (the platform-scoped
-signup intake/approval queue) and `source_of_truth_matrix` (the global source-of-truth matrix).
-The gate refuses a table with no RLS statement and no reason, and refuses an allowlisted table
-that does carry RLS — so the boundary cannot drift in either direction.
+`dependency_registry` (the estate dependency registry), `gate_kind` (the global gate vocabulary)
+and `worker_heartbeat` (global worker liveness). The gate refuses a table with no RLS statement
+and no reason, and refuses an allowlisted table that does carry RLS — so the boundary cannot drift
+in either direction.
 
 ## 6. Lifecycle, retention and deletion
 
@@ -337,13 +256,11 @@ elements. A provenance question is answered by joining those ledgers, never by a
 history.
 
 **Full-scope lineage review.** The end-to-end chain, the bounded `trace_links.view` (rooted at a
-requirement or run and excluding most ledgers) and the recorded lineage gaps (record page →
-document, output page → source rows, loose ledger references, fetched leaf ids) are measured in
-[`../../plans/architecture/data-architecture-review.md`](../../plans/architecture/data-architecture-review.md)
-(`DA-R02`, `DA-R09`). All four gaps are closed in `docs/design/architecture/data-lineage-gaps.json`:
-migration `0251_lineage_gap_closure.sql` adds the tenant-composite FKs and the
-`knowledge_retrieval_leaf` table, and the lineage read model is served as `data.lineage_query`; the
-roadmap is [`../../plans/architecture/data-maturity-roadmap.md`](../../plans/architecture/data-maturity-roadmap.md).
+requirement or run and excluding most ledgers) and the missing links (record page → document,
+output page → source rows, loose ledger references, fetched-not-persisted `leaf_ids`) are measured
+in [`../../plans/architecture/data-architecture-review.md`](../../plans/architecture/data-architecture-review.md)
+(`DA-R02`, `DA-R09`); the lineage read model is planned in
+[`../../plans/architecture/data-maturity-roadmap.md`](../../plans/architecture/data-maturity-roadmap.md).
 
 ## 9. The canonical ERD
 
@@ -356,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-370 tables in 13 bounded contexts; 4611 columns; 28 core entities.
+370 tables in 13 bounded contexts; 4612 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -369,7 +286,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `architecture_iteration` | architecture | force | mutable | 9 | `0141_project_stage_iterations.sql` |
 | `architecture_iteration_focus` | architecture | force | mutable | 8 | `0141_project_stage_iterations.sql` |
 | `architecture_maturity` | architecture | force | mutable | 12 | `0054_architecture.sql` |
-| `architecture_review_calendar` | architecture | force | mutable | 12 | `0274_waiver_review_calendar.sql` |
+| `architecture_review_calendar` | architecture | force | mutable | 12 | `0278_waiver_review_calendar.sql` |
 | `architecture_skill_assessment` | architecture | force | mutable | 13 | `0054_architecture.sql` |
 | `architecture_waiver` | architecture | force | mutable | 15 | `0054_architecture.sql` |
 | `artifact_type` | architecture | force | configuration | 13 | `0054_architecture.sql` |
@@ -487,7 +404,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `inference_call` | inference | force | append-only | 29 | `0024_s16_inference_audit.sql` |
 | `laya_inference_config` | inference | force | mutable | 8 | `0040_organisation.sql` |
 | `memory_record_exclusion` | inference | force | append-only | 7 | `0205_knowledge_read_models.sql` |
-| `prompt` | inference | force | mutable | 11 | `0030_prompt_catalogue.sql` |
+| `prompt` | inference | force | mutable | 12 | `0030_prompt_catalogue.sql` |
 | `prompt_audit` | inference | force | mutable | 11 | `0024_s16_inference_audit.sql` |
 | `prompt_audit_finding` | inference | force | mutable | 22 | `0024_s16_inference_audit.sql` |
 | `prompt_section` | inference | force | append-only | 10 | `0030_prompt_catalogue.sql` |
@@ -557,7 +474,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `storyboard_snapshot` | knowledge | force | append-only | 8 | `0202_storyboard_authoring.sql` |
 | `storyboard_vo_line` | knowledge | force | mutable | 10 | `0154_storyboard.sql` |
 | `strategy_artefact` | knowledge | force | mutable | 12 | `0259_icp_gtm_campaign_management.sql` |
-| `strategy_artefact_claim` | knowledge | force | mutable | 6 | `0259_icp_gtm_campaign_management.sql` |
+| `strategy_artefact_claim` | knowledge | force | append-only | 6 | `0259_icp_gtm_campaign_management.sql` |
 | `strategy_brand_fact` | knowledge | force | append-only | 7 | `0200_strategy_capability.sql` |
 | `strategy_brand_identity` | knowledge | force | mutable | 20 | `0200_strategy_capability.sql` |
 | `strategy_claim` | knowledge | force | mutable | 15 | `0200_strategy_capability.sql` |
@@ -686,7 +603,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `gtm_plan` | work | force | mutable | 14 | `0249_gtm_engine.sql` |
 | `gtm_run` | work | force | mutable | 21 | `0249_gtm_engine.sql` |
 | `gtm_run_step` | work | force | append-only | 12 | `0249_gtm_engine.sql` |
-| `icp_claim_link` | work | force | mutable | 6 | `0259_icp_gtm_campaign_management.sql` |
+| `icp_claim_link` | work | force | append-only | 6 | `0259_icp_gtm_campaign_management.sql` |
 | `icp_persona` | work | force | mutable | 15 | `0259_icp_gtm_campaign_management.sql` |
 | `icp_profile` | work | force | mutable | 14 | `0259_icp_gtm_campaign_management.sql` |
 | `icp_segment` | work | force | mutable | 13 | `0259_icp_gtm_campaign_management.sql` |
@@ -702,7 +619,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `process` | work | force | mutable | 22 | `0015_s11_procedure.sql` |
 | `process_map` | work | force | mutable | 11 | `0035_process_tree.sql` |
 | `process_step` | work | force | mutable | 24 | `0015_s11_procedure.sql` |
-| `produce_qc_result` | work | force | append-only | 11 | `0283_produce_qc_result.sql` |
+| `produce_qc_result` | work | force | append-only | 11 | `0287_produce_qc_result.sql` |
 | `review_item` | work | force | mutable | 11 | `0156_review_item.sql` |
 | `run` | work | force | mutable | 32 | `0002_domain.sql` |
 | `run_annotation` | work | force | mutable | 13 | `0159_run_annotation.sql` |
@@ -712,11 +629,11 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `run_step` | work | force | mutable | 27 | `0015_s11_procedure.sql` |
 | `run_step_gate` | work | force | append-only | 10 | `0174_run_step_gate.sql` |
 | `sales_contract` | work | force | mutable | 19 | `0253_proposals_pricing_contracts.sql` |
-| `sales_contract_acceptance` | work | force | append-only | 16 | `0260_pricing_acceptance.sql` |
+| `sales_contract_acceptance` | work | force | configuration | 16 | `0260_pricing_acceptance.sql` |
 | `sales_document_template` | work | force | append-only | 12 | `0260_pricing_acceptance.sql` |
 | `sales_pipeline` | work | force | mutable | 12 | `0247_sales_pipeline.sql` |
 | `sales_proposal` | work | force | mutable | 17 | `0253_proposals_pricing_contracts.sql` |
-| `sales_proposal_acceptance` | work | force | append-only | 16 | `0260_pricing_acceptance.sql` |
+| `sales_proposal_acceptance` | work | force | configuration | 16 | `0260_pricing_acceptance.sql` |
 | `sales_proposal_claim` | work | force | append-only | 6 | `0253_proposals_pricing_contracts.sql` |
 | `sales_proposal_line` | work | force | append-only | 12 | `0253_proposals_pricing_contracts.sql` |
 | `sales_quote` | work | force | append-only | 20 | `0260_pricing_acceptance.sql` |

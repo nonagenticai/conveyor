@@ -4606,6 +4606,13 @@
       "expires": "2027-03-24",
       "signer": "conveyor#3163 architecture buildout session 28",
       "reason": "web-only: the marketing screen lists GTM run steps via gtm.run_step_list; the walk has no GTM run-step surface"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "web-only: the operator console's /recipes screen edits an immutable next draft via prompt_recipes.update (prompt knowledge parts and preparation policy); the walk's /recipes destination reads the catalogue list only",
+      "signer": "prompt-improvements delivery author",
+      "surface": "prompt_recipes.update"
     }
   ]
 }
