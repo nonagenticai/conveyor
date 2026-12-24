@@ -37,6 +37,7 @@ use uuid::Uuid;
 
 use crate::documents::actions::{DocumentOut, NewBytesDocument, create_from_bytes, fetch_bytes};
 use crate::integrations::audio::LICENCE_TOKEN_SECRET;
+use crate::integrations::jobs::{self, JobAttempt, JobCall};
 use crate::invoke::{ActionError, HandlerCtx, bearer_from_secret, licence_refusal_marker};
 use crate::service_endpoint::gateway::join_endpoint;
 use crate::service_endpoint::probe::{ClientError, guarded_client};
@@ -430,16 +431,20 @@ async fn media_captions(
     let token = token.ok_or_else(|| ActionError::licence_unconfigured(ctx.tenant))?;
 
     let content_type = loaded.content_type.clone();
-    let part = reqwest::multipart::Part::bytes(loaded.bytes)
-        .file_name("upload")
-        .mime_str(&content_type)
-        .map_err(|_| ActionError::internal())?;
-    let mut form = reqwest::multipart::Form::new()
-        .part("file", part)
-        .text("response_format", "verbose_json");
-    if let Some(model) = model {
-        form = form.text("model", model);
-    }
+    let bearer = format!("Bearer {token}");
+    let headers = vec![
+        (
+            reqwest::header::AUTHORIZATION.as_str().to_owned(),
+            bearer.clone(),
+        ),
+        ("X-Tenant-Id".to_owned(), bearer),
+    ];
+    let job_input = serde_json::json!({
+        "audio_base64": jobs::encode_base64(&loaded.bytes),
+        "filename": jobs::upload_filename(&content_type),
+        "word_timestamps": false,
+        "return_srt": false,
+    });
     // This transport owns its own timeout and error mapping, exactly as `produce.rs` does.
     let client = match guarded_client(&base, Some(Duration::from_millis(u64::from(TIMEOUT_MS))))
         .await
@@ -461,30 +466,63 @@ async fn media_captions(
             return Err(ActionError::upstream_failed(SERVICE, 502));
         }
     };
-    let bearer = format!("Bearer {token}");
-    let response = client
-        .post(join_endpoint(&base, PATH))
-        .header(reqwest::header::AUTHORIZATION, bearer.clone())
-        .header("X-Tenant-Id", bearer)
-        .multipart(form)
-        .send()
-        .await
-        .map_err(|error| {
-            if error.is_timeout() {
-                ActionError::timeout(ACTION, TIMEOUT_MS)
-            } else {
-                ActionError::upstream_failed(SERVICE, 502)
+    let (status, body) = match jobs::run(JobCall {
+        client: &client,
+        base: &base,
+        headers: &headers,
+        kind: "transcription",
+        input: &job_input,
+        timeout_ms: TIMEOUT_MS,
+        poll_interval: None,
+        service: SERVICE,
+        action: ACTION,
+    })
+    .await
+    {
+        // The ASR job stores the TranscriptionResponse JSON; its `segments[].{start,end,text}`
+        // is the same shape the verbose_json parser reads.
+        JobAttempt::Answer { status, body, .. } => (status, bytes::Bytes::from(body)),
+        JobAttempt::Unsupported => {
+            let part = reqwest::multipart::Part::bytes(loaded.bytes)
+                .file_name("upload")
+                .mime_str(&content_type)
+                .map_err(|_| ActionError::internal())?;
+            let mut form = reqwest::multipart::Form::new()
+                .part("file", part)
+                .text("response_format", "verbose_json");
+            if let Some(model) = model {
+                form = form.text("model", model);
             }
-        })?;
-
-    let status = response.status();
+            let response = client
+                .post(join_endpoint(&base, PATH))
+                .header(reqwest::header::AUTHORIZATION, bearer.clone())
+                .header("X-Tenant-Id", bearer)
+                .multipart(form)
+                .send()
+                .await
+                .map_err(|error| {
+                    if error.is_timeout() {
+                        ActionError::timeout(ACTION, TIMEOUT_MS)
+                    } else {
+                        ActionError::upstream_failed(SERVICE, 502)
+                    }
+                })?;
+            let status = response.status();
+            if status.is_redirection() {
+                return Err(crate::service_endpoint::probe::redirect_action_error());
+            }
+            let body = response
+                .bytes()
+                .await
+                .map_err(|_| ActionError::upstream_failed(SERVICE, status.as_u16()))?;
+            (status, body)
+        }
+        JobAttempt::Timeout => return Err(ActionError::timeout(ACTION, TIMEOUT_MS)),
+        JobAttempt::Unreachable => return Err(ActionError::upstream_failed(SERVICE, 502)),
+    };
     if status.is_redirection() {
         return Err(crate::service_endpoint::probe::redirect_action_error());
     }
-    let body = response
-        .bytes()
-        .await
-        .map_err(|_| ActionError::upstream_failed(SERVICE, status.as_u16()))?;
     if !status.is_success() {
         let upstream: String = String::from_utf8_lossy(&body).chars().take(512).collect();
         if let Some(marker) =

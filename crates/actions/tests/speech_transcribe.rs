@@ -655,3 +655,294 @@ async fn a_transcription_licence_refusal_is_typed() {
         error.detail
     );
 }
+
+/// The async job dialect: a host that mounts `POST/GET /v1/jobs` is driven through the job
+/// surface and never through the sync route. A `succeeded` job stores the sync answer, which the
+/// engine reads exactly as the sync body (here the legacy narration envelope).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn produce_speech_runs_as_an_async_job_when_the_host_offers_one() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seal_licence_token(&pg, &seeded).await;
+
+    let envelope = json!({
+        "audio_base64": base64(&wav()),
+        "sample_rate": 24_000,
+        "duration_sec": 0.0,
+        "provider": "qwen3",
+        "voice": "af_heart",
+        "format": "wav",
+        "speech_seconds": 0.0,
+        "pause_seconds": 0.0,
+    });
+    let stored = json!({
+        "status": 200,
+        "content_type": "application/json",
+        "body_base64": base64(envelope.to_string().as_bytes()),
+    });
+    let paths = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let submitted = Arc::new(std::sync::Mutex::new(Value::Null));
+    let seen_headers = Arc::new(std::sync::Mutex::new(HeaderMap::new()));
+
+    let paths_post = paths.clone();
+    let submitted_post = submitted.clone();
+    let headers_post = seen_headers.clone();
+    let paths_get = paths.clone();
+    let stored_get = stored.clone();
+    let app = axum::Router::new()
+        .route(
+            "/v1/jobs",
+            axum::routing::post(
+                move |headers: HeaderMap, axum::Json(body): axum::Json<Value>| {
+                    let paths = paths_post.clone();
+                    let submitted = submitted_post.clone();
+                    let seen = headers_post.clone();
+                    async move {
+                        paths
+                            .lock()
+                            .unwrap_or_else(|poison| poison.into_inner())
+                            .push("POST /v1/jobs".to_owned());
+                        *submitted
+                            .lock()
+                            .unwrap_or_else(|poison| poison.into_inner()) = body;
+                        *seen.lock().unwrap_or_else(|poison| poison.into_inner()) = headers;
+                        (
+                            axum::http::StatusCode::ACCEPTED,
+                            axum::Json(
+                                json!({"id": "job-1", "kind": "speech", "status": "queued"}),
+                            ),
+                        )
+                    }
+                },
+            ),
+        )
+        .route(
+            "/v1/jobs/{id}",
+            axum::routing::get(
+                move |axum::extract::Path(id): axum::extract::Path<String>| {
+                    let paths = paths_get.clone();
+                    let stored = stored_get.clone();
+                    async move {
+                        paths
+                            .lock()
+                            .unwrap_or_else(|poison| poison.into_inner())
+                            .push(format!("GET /v1/jobs/{id}"));
+                        axum::Json(json!({
+                            "id": id,
+                            "kind": "speech",
+                            "status": "succeeded",
+                            "result": stored,
+                        }))
+                    }
+                },
+            ),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the job stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &base, None).await;
+
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "produce.speech",
+            seeded.user_id,
+            json!({"text": "a short line", "voice": "af_heart"}),
+        ),
+    )
+    .await
+    .expect("the job synthesis");
+
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_eq!(
+        *paths.lock().unwrap_or_else(|poison| poison.into_inner()),
+        vec!["POST /v1/jobs".to_owned(), "GET /v1/jobs/job-1".to_owned()],
+        "the sync route is never called when the job surface answers"
+    );
+    {
+        let sent = submitted
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        assert_eq!(sent["kind"], "speech", "{sent}");
+        assert_eq!(sent["input"]["text"], "a short line", "{sent}");
+        assert_eq!(sent["input"]["voice"], "af_heart", "{sent}");
+        assert!(
+            sent["input"].get("input").is_none(),
+            "the narration body is the legacy dialect: {sent}"
+        );
+    }
+    {
+        let sent = seen_headers
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        assert_eq!(presented_bearer(&sent), Some("Bearer test-licence-token"));
+        assert_eq!(
+            presented_tenant_credential(&sent),
+            Some("Bearer test-licence-token")
+        );
+    }
+    assert!(
+        outcome.body["output"]["document"]["id"].is_string(),
+        "the job's WAV is stored as a document: {}",
+        outcome.body
+    );
+}
+
+/// `media.transcribe` over the job dialect: the upload bytes travel as `audio_base64` and the
+/// stored TranscriptionResponse's `text` becomes the transcript document.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn transcribe_runs_as_an_async_job_when_the_host_offers_one() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seal_licence_token(&pg, &seeded).await;
+    let running = support::Running::start(&pg).await;
+    let (status, created) = running
+        .invoke(
+            "documents.create",
+            "dev:alice",
+            json!({
+                "title": "narration take two",
+                "content_type": "audio/wav",
+                "content_base64": base64(&wav()),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let document = created["output"]["id"]
+        .as_str()
+        .expect("the document id")
+        .to_owned();
+
+    let transcript = json!({
+        "backend": "whisper-rs",
+        "model": "ggml-large-v3-turbo-q5_0",
+        "language": "en",
+        "duration": 1.5,
+        "text": "hello from the transcript",
+        "segments": [{
+            "id": 0,
+            "start": 0.0,
+            "end": 1.5,
+            "text": "hello from the transcript",
+            "words": []
+        }],
+        "usage": {"type": "duration", "seconds": 1.5}
+    });
+    let stored = json!({
+        "status": 200,
+        "content_type": "application/json",
+        "body_base64": base64(transcript.to_string().as_bytes()),
+    });
+    let paths = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let submitted = Arc::new(std::sync::Mutex::new(Value::Null));
+    let paths_post = paths.clone();
+    let submitted_post = submitted.clone();
+    let paths_get = paths.clone();
+    let stored_get = stored.clone();
+    let app = axum::Router::new()
+        .route(
+            "/v1/jobs",
+            axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
+                let paths = paths_post.clone();
+                let submitted = submitted_post.clone();
+                async move {
+                    paths
+                        .lock()
+                        .unwrap_or_else(|poison| poison.into_inner())
+                        .push("POST /v1/jobs".to_owned());
+                    *submitted
+                        .lock()
+                        .unwrap_or_else(|poison| poison.into_inner()) = body;
+                    (
+                        axum::http::StatusCode::ACCEPTED,
+                        axum::Json(
+                            json!({"id": "job-2", "kind": "transcription", "status": "queued"}),
+                        ),
+                    )
+                }
+            }),
+        )
+        .route(
+            "/v1/jobs/{id}",
+            axum::routing::get(
+                move |axum::extract::Path(id): axum::extract::Path<String>| {
+                    let paths = paths_get.clone();
+                    let stored = stored_get.clone();
+                    async move {
+                        paths
+                            .lock()
+                            .unwrap_or_else(|poison| poison.into_inner())
+                            .push(format!("GET /v1/jobs/{id}"));
+                        axum::Json(json!({
+                            "id": id,
+                            "kind": "transcription",
+                            "status": "succeeded",
+                            "result": stored,
+                        }))
+                    }
+                },
+            ),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the job stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    support::register_service_endpoint(&pg, seeded.tenant, "asr", &base, None).await;
+
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "media.transcribe",
+            seeded.user_id,
+            json!({"document": document}),
+        ),
+    )
+    .await
+    .expect("the job transcription");
+
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_eq!(
+        *paths.lock().unwrap_or_else(|poison| poison.into_inner()),
+        vec!["POST /v1/jobs".to_owned(), "GET /v1/jobs/job-2".to_owned()],
+        "the sync route is never called when the job surface answers"
+    );
+    {
+        use base64::Engine as _;
+        let sent = submitted
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        assert_eq!(sent["kind"], "transcription", "{sent}");
+        let encoded = sent["input"]["audio_base64"]
+            .as_str()
+            .expect("audio_base64 is sent");
+        let decoded = base64::engine::general_purpose::STANDARD
+            .decode(encoded)
+            .expect("audio_base64 decodes");
+        assert!(
+            decoded.windows(4).any(|window| window == b"RIFF"),
+            "the job input carries the uploaded WAV bytes"
+        );
+        assert_eq!(sent["input"]["filename"], "upload.wav", "{sent}");
+    }
+    let rows: Vec<(String, Value)> =
+        sqlx::query_as("SELECT title, meta FROM document WHERE title = 'Transcript'")
+            .fetch_all(&pg.super_pool)
+            .await
+            .expect("the transcript row");
+    assert_eq!(rows.len(), 1, "one transcription, one transcript document");
+    assert_eq!(rows[0].1["content_type"], "text/plain");
+}

@@ -145,7 +145,7 @@ mod tests {
         assert_eq!(spec.kind, ActionKind::External);
         assert_eq!(spec.effect, Effect::Spend);
         assert_eq!(spec.tenancy, Tenancy::Tenant);
-        assert_eq!(spec.timeout_ms, 120_000);
+        assert_eq!(spec.timeout_ms, 1_200_000);
         match &spec.handler {
             HandlerRef::External {
                 service,

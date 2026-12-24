@@ -54,6 +54,7 @@ use crate::integrations::audio::{
 use crate::integrations::imagegen::{
     GenerateImageIn, SERVICE as IMAGE_SERVICE, TOKEN_SECRET as IMAGE_TOKEN_SECRET,
 };
+use crate::integrations::jobs::{self, JobAttempt, JobCall};
 use crate::invoke::{
     ActionError, HandlerCtx, bearer_from_secret, licence_refusal_marker, registration_settings,
 };
@@ -330,32 +331,57 @@ pub(crate) async fn generate_image(
     });
     let client = guarded(&base, TIMEOUT_MS, IMAGE_SERVICE, action).await?;
     let started = std::time::Instant::now();
-    let response = licence_headers(
-        client
-            .post(join_endpoint(&base, IMAGES_PATH))
-            // A declared artefact is carried in the JSON answer; ask for it explicitly.
-            .header(reqwest::header::ACCEPT, "application/json")
-            .json(&body),
-        &token,
-    )
-    .send()
+    let headers = licence_header_pairs(&token);
+    let (status, body) = match jobs::run(JobCall {
+        client: &client,
+        base: &base,
+        headers: &headers,
+        kind: "image",
+        input: &body,
+        timeout_ms: TIMEOUT_MS,
+        poll_interval: None,
+        service: IMAGE_SERVICE,
+        action,
+    })
     .await
-    .map_err(|error| {
-        if error.is_timeout() {
-            ActionError::timeout(action, TIMEOUT_MS)
-        } else {
-            tracing::warn!(%error, service = IMAGE_SERVICE, %action, "the image transport failed");
-            ActionError::upstream_unreachable(IMAGE_SERVICE)
+    {
+        JobAttempt::Answer { status, body, .. } => (status, bytes::Bytes::from(body)),
+        // A destination with no /v1/jobs surface (BYO vendor): the sync route.
+        JobAttempt::Unsupported => {
+            let response = licence_headers(
+                client
+                    .post(join_endpoint(&base, IMAGES_PATH))
+                    // A declared artefact is carried in the JSON answer; ask for it explicitly.
+                    .header(reqwest::header::ACCEPT, "application/json")
+                    .json(&body),
+                &token,
+            )
+            .send()
+            .await
+            .map_err(|error| {
+                if error.is_timeout() {
+                    ActionError::timeout(action, TIMEOUT_MS)
+                } else {
+                    tracing::warn!(%error, service = IMAGE_SERVICE, %action, "the image transport failed");
+                    ActionError::upstream_unreachable(IMAGE_SERVICE)
+                }
+            })?;
+            let status = response.status();
+            if status.is_redirection() {
+                return Err(crate::service_endpoint::probe::redirect_action_error());
+            }
+            let body = response
+                .bytes()
+                .await
+                .map_err(|_| ActionError::upstream_failed(IMAGE_SERVICE, status.as_u16()))?;
+            (status, body)
         }
-    })?;
-    let status = response.status();
+        JobAttempt::Timeout => return Err(ActionError::timeout(action, TIMEOUT_MS)),
+        JobAttempt::Unreachable => return Err(ActionError::upstream_unreachable(IMAGE_SERVICE)),
+    };
     if status.is_redirection() {
         return Err(crate::service_endpoint::probe::redirect_action_error());
     }
-    let body = response
-        .bytes()
-        .await
-        .map_err(|_| ActionError::upstream_failed(IMAGE_SERVICE, status.as_u16()))?;
     if !status.is_success() {
         let upstream = redact(&String::from_utf8_lossy(&body), Some(&token));
         if let Some(marker) =
@@ -423,31 +449,61 @@ pub(crate) async fn generate_speech(
     let body = crate::integrations::audio::speech_body_from_settings(&input, settings.as_ref())?;
     let client = guarded(&base, TIMEOUT_MS, SPEECH_SERVICE, "studio.media_generate").await?;
     let started = std::time::Instant::now();
-    let response = licence_headers(
-        client
-            .post(join_endpoint(&base, SPEECH_PATH))
-            .header(reqwest::header::ACCEPT, "application/json")
-            .json(&body),
-        &token,
-    )
-    .send()
+    let headers = licence_header_pairs(&token);
+    let (status, body) = match jobs::run(JobCall {
+        client: &client,
+        base: &base,
+        headers: &headers,
+        kind: "speech",
+        input: &body,
+        timeout_ms: TIMEOUT_MS,
+        poll_interval: None,
+        service: SPEECH_SERVICE,
+        action: "studio.media_generate",
+    })
     .await
-    .map_err(|error| {
-        if error.is_timeout() {
-            ActionError::timeout("studio.media_generate", TIMEOUT_MS)
-        } else {
-            tracing::warn!(%error, service = SPEECH_SERVICE, "studio.media_generate: the speech transport failed");
-            ActionError::upstream_unreachable(SPEECH_SERVICE)
+    {
+        // The host answers the legacy narration body with the JSON envelope carrying
+        // `audio_base64` (the same body the sync route returns).
+        JobAttempt::Answer { status, body, .. } => (status, bytes::Bytes::from(body)),
+        JobAttempt::Unsupported => {
+            let response = licence_headers(
+                client
+                    .post(join_endpoint(&base, SPEECH_PATH))
+                    .header(reqwest::header::ACCEPT, "application/json")
+                    .json(&body),
+                &token,
+            )
+            .send()
+            .await
+            .map_err(|error| {
+                if error.is_timeout() {
+                    ActionError::timeout("studio.media_generate", TIMEOUT_MS)
+                } else {
+                    tracing::warn!(%error, service = SPEECH_SERVICE, "studio.media_generate: the speech transport failed");
+                    ActionError::upstream_unreachable(SPEECH_SERVICE)
+                }
+            })?;
+            let status = response.status();
+            if status.is_redirection() {
+                return Err(crate::service_endpoint::probe::redirect_action_error());
+            }
+            let body = response
+                .bytes()
+                .await
+                .map_err(|_| ActionError::upstream_failed(SPEECH_SERVICE, status.as_u16()))?;
+            (status, body)
         }
-    })?;
-    let status = response.status();
+        JobAttempt::Timeout => {
+            return Err(ActionError::timeout("studio.media_generate", TIMEOUT_MS));
+        }
+        JobAttempt::Unreachable => {
+            return Err(ActionError::upstream_unreachable(SPEECH_SERVICE));
+        }
+    };
     if status.is_redirection() {
         return Err(crate::service_endpoint::probe::redirect_action_error());
     }
-    let body = response
-        .bytes()
-        .await
-        .map_err(|_| ActionError::upstream_failed(SPEECH_SERVICE, status.as_u16()))?;
     if !status.is_success() {
         let upstream = redact(&String::from_utf8_lossy(&body), Some(&token));
         if let Some(marker) =
@@ -529,20 +585,14 @@ pub(crate) async fn transcribe(
     )
     .await?
     .ok_or_else(|| ActionError::licence_unconfigured(ctx.tenant))?;
-    let part = reqwest::multipart::Part::bytes(bytes)
-        .file_name("upload")
-        .mime_str(content_type)
-        .map_err(|_| ActionError::internal())?;
-    let mut form = reqwest::multipart::Form::new()
-        .part("file", part)
-        .text("language", language.to_owned())
-        .text(
-            "word_timestamps",
-            if word_timing { "true" } else { "false" },
-        );
-    if let Some(model) = model {
-        form = form.text("model", model);
-    }
+    let headers = licence_header_pairs(&token);
+    let job_input = serde_json::json!({
+        "audio_base64": jobs::encode_base64(&bytes),
+        "filename": jobs::upload_filename(content_type),
+        "language": language,
+        "word_timestamps": word_timing,
+        "return_srt": false,
+    });
     let client = guarded(
         &base,
         TRANSCRIBE_TIMEOUT_MS,
@@ -550,31 +600,77 @@ pub(crate) async fn transcribe(
         "studio.caption_transcribe",
     )
     .await?;
-    let response = licence_headers(
-        client
-            .post(join_endpoint(&base, TRANSCRIBE_PATH))
-            .header(reqwest::header::ACCEPT, "application/json")
-            .multipart(form),
-        &token,
-    )
-    .send()
+    let (status, body) = match jobs::run(JobCall {
+        client: &client,
+        base: &base,
+        headers: &headers,
+        kind: "transcription",
+        input: &job_input,
+        timeout_ms: TRANSCRIBE_TIMEOUT_MS,
+        poll_interval: None,
+        service: TRANSCRIBE_SERVICE,
+        action: "studio.caption_transcribe",
+    })
     .await
-    .map_err(|error| {
-        if error.is_timeout() {
-            ActionError::timeout("studio.caption_transcribe", TRANSCRIBE_TIMEOUT_MS)
-        } else {
-            tracing::warn!(%error, service = TRANSCRIBE_SERVICE, "studio.caption_transcribe: the ASR transport failed");
-            ActionError::upstream_unreachable(TRANSCRIBE_SERVICE)
+    {
+        // The ASR job stores the TranscriptionResponse JSON: `segments[].{start,end,text,words}`
+        // is the same shape this transport reads from `/api/transcribe`.
+        JobAttempt::Answer { status, body, .. } => (status, bytes::Bytes::from(body)),
+        JobAttempt::Unsupported => {
+            let part = reqwest::multipart::Part::bytes(bytes)
+                .file_name("upload")
+                .mime_str(content_type)
+                .map_err(|_| ActionError::internal())?;
+            let mut form = reqwest::multipart::Form::new()
+                .part("file", part)
+                .text("language", language.to_owned())
+                .text(
+                    "word_timestamps",
+                    if word_timing { "true" } else { "false" },
+                );
+            if let Some(model) = model {
+                form = form.text("model", model);
+            }
+            let response = licence_headers(
+                client
+                    .post(join_endpoint(&base, TRANSCRIBE_PATH))
+                    .header(reqwest::header::ACCEPT, "application/json")
+                    .multipart(form),
+                &token,
+            )
+            .send()
+            .await
+            .map_err(|error| {
+                if error.is_timeout() {
+                    ActionError::timeout("studio.caption_transcribe", TRANSCRIBE_TIMEOUT_MS)
+                } else {
+                    tracing::warn!(%error, service = TRANSCRIBE_SERVICE, "studio.caption_transcribe: the ASR transport failed");
+                    ActionError::upstream_unreachable(TRANSCRIBE_SERVICE)
+                }
+            })?;
+            let status = response.status();
+            if status.is_redirection() {
+                return Err(crate::service_endpoint::probe::redirect_action_error());
+            }
+            let body = response
+                .bytes()
+                .await
+                .map_err(|_| ActionError::upstream_failed(TRANSCRIBE_SERVICE, status.as_u16()))?;
+            (status, body)
         }
-    })?;
-    let status = response.status();
+        JobAttempt::Timeout => {
+            return Err(ActionError::timeout(
+                "studio.caption_transcribe",
+                TRANSCRIBE_TIMEOUT_MS,
+            ));
+        }
+        JobAttempt::Unreachable => {
+            return Err(ActionError::upstream_unreachable(TRANSCRIBE_SERVICE));
+        }
+    };
     if status.is_redirection() {
         return Err(crate::service_endpoint::probe::redirect_action_error());
     }
-    let body = response
-        .bytes()
-        .await
-        .map_err(|_| ActionError::upstream_failed(TRANSCRIBE_SERVICE, status.as_u16()))?;
     if !status.is_success() {
         let upstream = redact(&String::from_utf8_lossy(&body), Some(&token));
         if let Some(marker) =
