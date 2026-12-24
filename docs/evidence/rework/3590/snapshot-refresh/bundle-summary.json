@@ -1,0 +1,17 @@
+{
+  "schema": "design-pack-snapshot-refresh/v1",
+  "bundle_commit": "4a205e3633cd04ed4fc63a79fd34c974c79fcebe",
+  "manifest_sha256": "c850bd2b86dc515cbe8b9f6d1d0075cfb8e4b64c7b43c1ac1daee1dde4c0ef98",
+  "generated_at": "2026-12-24T09:27:52.722495+00:00",
+  "git_sha": "266bb7ac392a68036c5d448cc03b604bf4a7c1c3",
+  "migration": {
+    "description": "tool row timeout backfill rls",
+    "version": 271
+  },
+  "outputs": 2219,
+  "docs_pages": 2220,
+  "projects": 82,
+  "governed_assets": 315,
+  "built_at": "2026-12-24T13:01:09Z",
+  "binary_source": "origin/main 266bb7ac392a68036c5d448cc03b604bf4a7c1c3 via ~/.claude/scripts/cargo-guard.py build --locked --bin conveyor in /private/tmp/3590-main; binary sha256 88693edb297e31cfab28feaece88ec938fafcf7c1448d32a2bbc6b2aae2c86c1"
+}
