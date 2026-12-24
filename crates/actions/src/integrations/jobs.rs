@@ -82,9 +82,9 @@ pub(crate) struct JobCall<'a> {
     /// Test override of the poll cadence; `None` uses [`POLL_INTERVAL_ENV`] or the default.
     pub poll_interval: Option<Duration>,
     /// The service key, for logs.
-    pub service: &'static str,
+    pub service: &'a str,
     /// The action name, for logs.
-    pub action: &'static str,
+    pub action: &'a str,
 }
 
 fn with_headers(
