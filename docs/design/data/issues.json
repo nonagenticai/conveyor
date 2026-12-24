@@ -3,15 +3,118 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-24T06:49:40Z"
+    "generated_at": "2026-12-24T07:28:14Z"
   },
   "issues": [
+    {
+      "number": 3554,
+      "title": "fix: produce.demo_film chain and leg budgets for the real v2 film",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3554",
+      "updatedAt": "2026-12-24T07:17:26Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T15",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        },
+        {
+          "name": "M5A",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor operator, I want `produce.demo_film` to allow its animated slides and the full render enough time inside one invocation, so that the real 77-chapter OpenPlanner v2 film is composed by the action instead of timing out at 900 s.",
+        "scenarios": [
+          {
+            "key": "DFB-1.1",
+            "name": "the demo film chain and leg budgets cover the real animated slides and render",
+            "part": "P1",
+            "given": [
+              "the committed produce.demo_film action and its budget constants"
+            ],
+            "when": [
+              "the registered action spec and the chain budget helper are read"
+            ],
+            "then": [
+              "the chain budget is at least 6,000,000 ms",
+              "the slide leg allows at least 900,000 ms per slide",
+              "the render leg allows at least 2,400,000 ms",
+              "the captions leg allows at least 600,000 ms and the mux leg at least 1,200,000 ms",
+              "the registered action advertises the chain budget"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "lands on `origin/main`; files are `crates/actions/src/produce/demo_film.rs`, `crates/actions/src/produce/mod.rs` and `crates/actions/tests/demo_film.rs`; no open lane owns them.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "outcome fixed (the real 77-chapter v2 film completes in one invocation); exact budgets settled at delivery from the measured slide durations.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the measured 504 `demo-film-step-timeout` that blocks producing the real v2 demo film through conveyor.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@4a736587e231d17efe1b3a0e18544041b1a53f3d`, the three files, constants and verify target named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; budget constants and one test.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "one unique `@verify=DFB-1.1` scenario naming `crates/actions/tests/demo_film.rs::the_budget_covers_the_real_animated_slides_and_render`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "DFB-1.1",
+            "evidence": "pending",
+            "evidenced": true,
+            "verify": "crates/actions/tests/demo_film.rs::the_budget_covers_the_real_animated_slides_and_render"
+          }
+        ],
+        "routes": [
+          {
+            "id": "DFB-1.1",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
     {
       "number": 3550,
       "title": "ci: decide the local gate S3 wire requirement from the real selection and refuse incomplete caller S3",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3550",
-      "updatedAt": "2026-12-24T06:48:47Z",
+      "updatedAt": "2026-12-24T07:00:29Z",
       "labels": [
         {
           "name": "bug",
@@ -192,49 +295,49 @@
         "dod": [
           {
             "scenario": "GATELOCAL.1",
-            "evidence": "`bash scripts/ci/tests/gate_local_parity.sh GATELOCAL.1` \u2014 PASS at the PR head (pending push)",
+            "evidence": "`bash scripts/ci/tests/gate_local_parity.sh GATELOCAL.1` \u2014 PASS at `3cbf575bfb` (offline run in worktree)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_local_parity.sh GATELOCAL.1"
           },
           {
             "scenario": "GATELOCAL.2",
-            "evidence": "`bash scripts/ci/tests/gate_local_parity.sh GATELOCAL.2` \u2014 PASS at the PR head (pending push)",
+            "evidence": "`bash scripts/ci/tests/gate_local_parity.sh GATELOCAL.2` \u2014 PASS at `3cbf575bfb` (offline run in worktree)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_local_parity.sh GATELOCAL.2"
           },
           {
             "scenario": "GATELOCAL.3",
-            "evidence": "`bash scripts/ci/tests/gate_local_parity.sh GATELOCAL.3` \u2014 PASS at the PR head (pending push)",
+            "evidence": "`bash scripts/ci/tests/gate_local_parity.sh GATELOCAL.3` \u2014 PASS at `3cbf575bfb` (offline run in worktree)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_local_parity.sh GATELOCAL.3"
           },
           {
             "scenario": "GATEFIX.1.1",
-            "evidence": "`bash scripts/ci/tests/gate_services.sh GATEFIX.1.1` \u2014 PASS at the PR head (pending push)",
+            "evidence": "`bash scripts/ci/tests/gate_services.sh GATEFIX.1.1` \u2014 PASS at `3cbf575bfb` (offline run in worktree)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_services.sh GATEFIX.1.1"
           },
           {
             "scenario": "GATEFIX.4.3",
-            "evidence": "`bash scripts/ci/tests/gate_remote_env.sh GATEFIX.4.3` \u2014 PASS at the PR head (pending push)",
+            "evidence": "`bash scripts/ci/tests/gate_remote_env.sh GATEFIX.4.3` \u2014 PASS at `3cbf575bfb` (offline run in worktree)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_remote_env.sh GATEFIX.4.3"
           },
           {
             "scenario": "gate-remote-full.8",
-            "evidence": "`bash scripts/ci/tests/gate_remote_full.sh` \u2014 PASS at the PR head (pending push)",
+            "evidence": "`bash scripts/ci/tests/gate_remote_full.sh` \u2014 PASS at `3cbf575bfb` (offline run in worktree)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_remote_full.sh"
           },
           {
             "scenario": "gate-remote-full.6",
-            "evidence": "`bash scripts/ci/tests/gate_remote_full.sh` \u2014 PASS at the PR head (pending push)",
+            "evidence": "`bash scripts/ci/tests/gate_remote_full.sh` \u2014 PASS at `3cbf575bfb` (offline run in worktree)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_remote_full.sh"
           },
           {
             "scenario": "S3GATE.1",
-            "evidence": "`bash scripts/ci/tests/gate_services.sh S3GATE.1` \u2014 PASS at the PR head (pending push)",
+            "evidence": "`bash scripts/ci/tests/gate_services.sh S3GATE.1` \u2014 PASS at `3cbf575bfb` (offline run in worktree)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_services.sh S3GATE.1"
           }
@@ -434,7 +537,7 @@
       "title": "ci: lane truth ignores merged work and closing a unit needs a merged PR",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3548",
-      "updatedAt": "2026-12-24T06:47:50Z",
+      "updatedAt": "2026-12-24T07:19:34Z",
       "labels": [
         {
           "name": "unit",
@@ -577,37 +680,37 @@
         "dod": [
           {
             "scenario": "LTRM.1",
-            "evidence": "`9e53d507b8` \u2014 `bash scripts/ci/tests/lane_truth_merged.sh LTRM.1` exit 0: `ok: LTRM.1 merged PR worktree is delivered and an open PR branch is a live lane`",
+            "evidence": "`64b1b1f95d` \u2014 `bash scripts/ci/tests/lane_truth_merged.sh LTRM.1` exit 0: `ok: LTRM.1 merged PR worktree is delivered and an open PR branch is a live lane`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/lane_truth_merged.sh LTRM.1"
           },
           {
             "scenario": "LTRM.2",
-            "evidence": "`9e53d507b8` \u2014 `bash scripts/ci/tests/lane_truth_merged.sh LTRM.2` exit 0: `ok: LTRM.2 merge commit attributes no issue and a post-merge commit is live local work`",
+            "evidence": "`64b1b1f95d` \u2014 `bash scripts/ci/tests/lane_truth_merged.sh LTRM.2` exit 0: `ok: LTRM.2 merge commit attributes no issue and a post-merge commit is live local work`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/lane_truth_merged.sh LTRM.2"
           },
           {
             "scenario": "CLOSE.1",
-            "evidence": "`9e53d507b8` \u2014 `bash scripts/ci/tests/unmerged_close_guard.sh CLOSE.1` exit 0: `ok: CLOSE.1 a unit with no merged closing PR is refused and CLOSE_OVERRIDE is audited` (one audit line)",
+            "evidence": "`64b1b1f95d` \u2014 `bash scripts/ci/tests/unmerged_close_guard.sh CLOSE.1` exit 0: `ok: CLOSE.1 a unit with no merged closing PR is refused and CLOSE_OVERRIDE is audited` (one audit line)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/unmerged_close_guard.sh CLOSE.1"
           },
           {
             "scenario": "CLOSE.2",
-            "evidence": "`9e53d507b8` \u2014 `bash scripts/ci/tests/unmerged_close_guard.sh CLOSE.2` exit 0: `ok: CLOSE.2 a unit with a merged linked PR closes normally`",
+            "evidence": "`64b1b1f95d` \u2014 `bash scripts/ci/tests/unmerged_close_guard.sh CLOSE.2` exit 0: `ok: CLOSE.2 a unit with a merged linked PR closes normally`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/unmerged_close_guard.sh CLOSE.2"
           },
           {
             "scenario": "CLOSE.3",
-            "evidence": "`9e53d507b8` \u2014 `bash scripts/ci/tests/unmerged_close_guard.sh CLOSE.3` exit 0: `ok: CLOSE.3 gh issue edit --state closed is refused the same way`",
+            "evidence": "`64b1b1f95d` \u2014 `bash scripts/ci/tests/unmerged_close_guard.sh CLOSE.3` exit 0: `ok: CLOSE.3 gh issue edit --state closed is refused the same way`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/unmerged_close_guard.sh CLOSE.3"
           },
           {
             "scenario": "CLOSE.4",
-            "evidence": "`9e53d507b8` \u2014 `bash scripts/ci/tests/unmerged_close_guard.sh CLOSE.4` exit 0: `ok: CLOSE.4 a non-unit issue, unrelated command and unreadable lookup fail open`",
+            "evidence": "`64b1b1f95d` \u2014 `bash scripts/ci/tests/unmerged_close_guard.sh CLOSE.4` exit 0: `ok: CLOSE.4 a non-unit issue, unrelated command and unreadable lookup fail open`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/unmerged_close_guard.sh CLOSE.4"
           }
@@ -649,7 +752,7 @@
       "title": "walk: the Bevy game shows flow/activity/queues, searches the tenant, and saves the assumed role",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3547",
-      "updatedAt": "2026-12-24T06:22:26Z",
+      "updatedAt": "2026-12-24T07:25:27Z",
       "labels": [
         {
           "name": "unit",
@@ -1442,9 +1545,9 @@
     {
       "number": 3531,
       "title": "ci: docs-only merge_group skips shard-plan with an unexpanded matrix name and reds merge-verdict on main",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3531",
-      "updatedAt": "2026-12-24T06:14:48Z",
+      "updatedAt": "2026-12-24T07:06:50Z",
       "labels": []
     },
     {
@@ -2116,7 +2219,7 @@
       "title": "walk: the Bevy game closes its remaining reference-gap slices (targeting, narrow screens, notebook, character depth, notices)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3527",
-      "updatedAt": "2026-12-24T06:01:15Z",
+      "updatedAt": "2026-12-24T07:10:01Z",
       "labels": [
         {
           "name": "unit",
@@ -2251,31 +2354,31 @@
         "dod": [
           {
             "scenario": "BGG.1",
-            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.1` passed at bb846c4143; native job success and wasm type-check + clippy success in bevy run 51454778288 at 650d5c5dae (targeting native tests included in the native half)",
+            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.1` passed at 1fe2581819; native job success and wasm type-check + clippy success in bevy run 51454778288 at 650d5c5dae (targeting native tests included in the native half)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/bevy_game_gaps.sh BGG.1"
           },
           {
             "scenario": "BGG.2",
-            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.2` passed at bb846c4143; bevy wasm compile/clippy success at 650d5c5dae; the 390x844 @verify=BGG.2 Chrome test is in ui.spec.ts and runs in the PR bevy e2e run",
+            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.2` passed at 1fe2581819; bevy wasm compile/clippy success at 650d5c5dae; the 390x844 @verify=BGG.2 Chrome test is in ui.spec.ts and runs in the PR bevy e2e run",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/bevy_game_gaps.sh BGG.2"
           },
           {
             "scenario": "BGG.3",
-            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.3` passed at bb846c4143; native job success at 650d5c5dae (observations edit/thread/round tests in the native half)",
+            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.3` passed at 1fe2581819; native job success at 650d5c5dae (observations edit/thread/round tests in the native half)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/bevy_game_gaps.sh BGG.3"
           },
           {
             "scenario": "BGG.4",
-            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.4` passed at bb846c4143; native job success at 650d5c5dae (tied-hair motion tests in the native half)",
+            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.4` passed at 1fe2581819; native job success at 650d5c5dae (tied-hair motion tests in the native half)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/bevy_game_gaps.sh BGG.4"
           },
           {
             "scenario": "BGG.5",
-            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.5` passed at bb846c4143; bevy wasm compile/clippy success at 650d5c5dae; the @verify=BGG.5 Chrome test is in ui.spec.ts and runs in the PR bevy e2e run",
+            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.5` passed at 1fe2581819; bevy wasm compile/clippy success at 650d5c5dae; the @verify=BGG.5 Chrome test is in ui.spec.ts and runs in the PR bevy e2e run",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/bevy_game_gaps.sh BGG.5"
           }
@@ -4977,7 +5080,7 @@
       "title": "record: reconcile the wave-2 closure reviews and acceptance records \u2014 discharge closed carriers, keep honest residuals",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3479",
-      "updatedAt": "2026-12-24T06:46:55Z",
+      "updatedAt": "2026-12-24T07:27:08Z",
       "labels": [
         {
           "name": "unit",
@@ -5148,49 +5251,49 @@
         "dod": [
           {
             "scenario": "RECON.1",
-            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.1` exit 0 at `ba37178c0e`; T12 residuals measured (t6 rollback receipt, t10 benefit read-backs); manifest/docs/gate/pack agree; `check-t12-loop-gate.py --self-test` exit 0",
+            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.1` exit 0 at `b15b711635`; T12 residuals measured (t6 rollback receipt, t10 benefit read-backs); manifest/docs/gate/pack agree; `check-t12-loop-gate.py --self-test` exit 0",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.1"
           },
           {
             "scenario": "RECON.2",
-            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.2` exit 0 at `ba37178c0e`; T12 review prepared, hold recorded; live latest remains review `01a2936f-6c0c-75c1-938f-500d92eed3ac`; claims project:T12 UNPROVEN acceptance-open",
+            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.2` exit 0 at `b15b711635`; T12 review prepared, hold recorded; live latest remains review `01a2936f-6c0c-75c1-938f-500d92eed3ac`; claims project:T12 UNPROVEN acceptance-open",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.2"
           },
           {
             "scenario": "RECON.3",
-            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.3` and `t20_closure_evidence.sh` exit 0 at `ba37178c0e`; T20 review `01a2a33d-e184-71f1-915b-ec870b7b4c62` published (gate `01a2a33e-096c-7f1a-a8be-b6c336093eaf`, rule approve), Open items None.",
+            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.3` and `t20_closure_evidence.sh` exit 0 at `b15b711635`; T20 review `01a2a33d-e184-71f1-915b-ec870b7b4c62` published (gate `01a2a33e-096c-7f1a-a8be-b6c336093eaf`, rule approve), Open items None.",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_closure_evidence.sh && bash scripts/ci/tests/closure_record_reconciliation.sh RECON.3"
           },
           {
             "scenario": "RECON.4",
-            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.4` exit 0 at `ba37178c0e`; T14 `01a2a33e-6e40-7522-9d21-00a70d3f9b07`, T6 `01a2a343-fc40-7362-a7c5-62eaade011b3`, T7 `01a2a344-84ab-767c-b26d-999a5583661d` published with None. and residual risks; `t6_t7_t14_live_proofs.sh` exit 0",
+            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.4` exit 0 at `b15b711635`; T14 `01a2a33e-6e40-7522-9d21-00a70d3f9b07`, T6 `01a2a343-fc40-7362-a7c5-62eaade011b3`, T7 `01a2a344-84ab-767c-b26d-999a5583661d` published with None. and residual risks; `t6_t7_t14_live_proofs.sh` exit 0",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.4"
           },
           {
             "scenario": "RECON.5",
-            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.5` exit 0 at `ba37178c0e`; latest published reviews None. for T20/T14/T13/T15/T6/T7; T12 held; claims T13/T14/T15/T6 PROVEN, T12/T7 UNPROVEN honest, T20 UNPROVEN no closure gate",
+            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.5` exit 0 at `b15b711635`; latest published reviews None. for T20/T14/T13/T15/T6/T7; T12 held; claims T13/T14/T15/T6 PROVEN, T12/T7 UNPROVEN honest, T20 UNPROVEN no closure gate",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.5"
           },
           {
             "scenario": "RECON.6",
-            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.6`, `t13_tool_platform_proof.sh`, `t15_publish_contract.sh` exit 0 at `ba37178c0e`; T13 `01a2a33e-bd23-75c0-9583-402d3c249a88`, T15 `01a2a33f-123f-7147-a70c-e6eea8b1eba4` published, Open items None.",
+            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.6`, `t13_tool_platform_proof.sh`, `t15_publish_contract.sh` exit 0 at `b15b711635`; T13 `01a2a33e-bd23-75c0-9583-402d3c249a88`, T15 `01a2a33f-123f-7147-a70c-e6eea8b1eba4` published, Open items None.",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.6"
           },
           {
             "scenario": "RECON.7",
-            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.7` exit 0 at `ba37178c0e`; claims 3,650 rows (3,094 PROVEN), verify-claims --check and closure-open-items --check exit 0; receipts T13/T14/T15/T20/T6 green; T12 red acceptance-open; T7 red manifest-status",
+            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.7` exit 0 at `b15b711635`; claims 3,669 rows (3,120 PROVEN; 2,215 outputs), verify-claims --check and closure-open-items --check exit 0; receipts T13/T14/T15/T20/T6 green; T12 red acceptance-open; T7 red manifest-status",
             "evidenced": true,
             "verify": "python3 -I scripts/verify-claims.py --check && python3 -I scripts/closure-open-items.py --check && bash scripts/ci/tests/closure_record_reconciliation.sh RECON.7"
           },
           {
             "scenario": "RECON.8",
-            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.8` exit 0 at `ba37178c0e`; README 14 published / 3 draft toolkits vs seed; PACK_DATA_REF finding recorded moot in docs/evidence/rework/3479/gate-remote-pack-data-ref.md",
+            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.8` exit 0 at `b15b711635`; README 15 published / 2 draft toolkits vs seed (erp published by #3461); PACK_DATA_REF finding recorded moot in docs/evidence/rework/3479/gate-remote-pack-data-ref.md",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.8"
           }
@@ -14419,17 +14522,13 @@
     {
       "number": 3378,
       "title": "docs: correct stale code/docs references \u2014 GITHUB_READ_TOKEN comment, queue-heal.yml, SPEC_V2 live facts and ADR-0003 workflow names",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3378",
-      "updatedAt": "2026-12-23T14:20:12Z",
+      "updatedAt": "2026-12-24T07:16:23Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
-        },
-        {
-          "name": "status:claimed",
-          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -14532,19 +14631,19 @@
         "dod": [
           {
             "scenario": "DOCDR.1",
-            "evidence": "static check 2026-12-22 at lane HEAD 8d543d4f8c: `bash scripts/ci/tests/docs_code_drift.sh` -> docs_code_drift fixture passed; commit e503bb3074; PR #3427 open, not yet merged",
+            "evidence": "main@7fb5dbc5d4 \u2014 `bash scripts/ci/tests/docs_code_drift.sh DOCDR.1` exit 0: ok: DOCDR.1 GITHUB_READ_TOKEN doc comment names crates/api/src/record.rs (standards record) and the live issue route's sealed repository credential, not this field; docs fix and harness merged in PR #3435 (4ac3287709)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/docs_code_drift.sh DOCDR.1"
           },
           {
             "scenario": "DOCDR.2",
-            "evidence": "static check 2026-12-22 at lane HEAD 8d543d4f8c: `bash scripts/ci/tests/docs_code_drift.sh` -> docs_code_drift fixture passed; commit e503bb3074; PR #3427 open, not yet merged",
+            "evidence": "main@7fb5dbc5d4 \u2014 `bash scripts/ci/tests/docs_code_drift.sh DOCDR.2` exit 0: ok: DOCDR.2 served-spec-lock.py references .github/workflows/queue-alarm.yml and scripts/ci/queue_heal.py, no queue-heal.yml, and every workflow path it names exists; docs fix and harness merged in PR #3435 (4ac3287709)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/docs_code_drift.sh DOCDR.2"
           },
           {
             "scenario": "DOCDR.3",
-            "evidence": "static check 2026-12-22 at lane HEAD 8d543d4f8c: `bash scripts/ci/tests/docs_code_drift.sh` -> docs_code_drift fixture passed; commit e503bb3074; PR #3427 open, not yet merged",
+            "evidence": "main@7fb5dbc5d4 \u2014 `bash scripts/ci/tests/docs_code_drift.sh DOCDR.3` exit 0: ok: DOCDR.3 SPEC_V2 deployment sentence is labelled historical with the 2026-11-10 measurement date and carries no unlabelled 3 pods live claim; docs fix and harness merged in PR #3435 (4ac3287709)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/docs_code_drift.sh DOCDR.3"
           },
@@ -15931,17 +16030,13 @@
     {
       "number": 3370,
       "title": "closure follow-up: record the #1594 design-pack publish and published study URL check (closed #1594)",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3370",
-      "updatedAt": "2026-12-22T17:05:05Z",
+      "updatedAt": "2026-12-24T07:16:15Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
-        },
-        {
-          "name": "status:claimed",
-          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -16003,8 +16098,8 @@
         "dod": [
           {
             "scenario": "CF-1594.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "main@7fb5dbc5d4 \u2014 `bash scripts/ci/tests/closure_followup_1594.sh CF-1594.1` exit 0: ok: CF-1594.1 the committed snapshot-2026-12-21 figures match the recorded values; harness merged in PR #3435 (4ac3287709)",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/closure_followup_1594.sh CF-1594.1"
           }
         ],
@@ -16016,10 +16111,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `CF-1594.1` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -16401,17 +16494,13 @@
     {
       "number": 3365,
       "title": "closure follow-up: record the #921 deploy-completion evidence for migration 98 (closed #921)",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3365",
-      "updatedAt": "2026-12-22T17:04:41Z",
+      "updatedAt": "2026-12-24T07:16:07Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
-        },
-        {
-          "name": "status:claimed",
-          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -16477,8 +16566,8 @@
         "dod": [
           {
             "scenario": "CF-921.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "main@7fb5dbc5d4 \u2014 `bash scripts/ci/tests/closure_followup_921.sh CF-921.1` exit 0: ok: CF-921.1 the evidence records the merge sha, oldest observation and basis, migrate init and migration 0098; harness merged in PR #3435 (4ac3287709)",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/closure_followup_921.sh CF-921.1"
           }
         ],
@@ -16490,10 +16579,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `CF-921.1` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -16597,17 +16684,13 @@
     {
       "number": 3363,
       "title": "closure follow-up: the web workflow is green for the #572 typed-evidence console acceptance (closed #572)",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3363",
-      "updatedAt": "2026-12-22T17:04:31Z",
+      "updatedAt": "2026-12-24T07:16:00Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
-        },
-        {
-          "name": "status:claimed",
-          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -16673,8 +16756,8 @@
         "dod": [
           {
             "scenario": "CF-572.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "main@7fb5dbc5d4 \u2014 `bash scripts/ci/tests/closure_followup_572.sh CF-572.1` exit 0: ok: CF-572.1 the evidence records the green web run, head sha, named spec/test and gate.sh exit 0; harness merged in PR #3435 (4ac3287709)",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/closure_followup_572.sh CF-572.1"
           }
         ],
@@ -16686,26 +16769,20 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `CF-572.1` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
       "number": 3362,
       "title": "closure follow-up: record the #20 CI timeout values and measured test-step timing evidence (closed #20)",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3362",
-      "updatedAt": "2026-12-22T17:04:26Z",
+      "updatedAt": "2026-12-24T07:15:53Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
-        },
-        {
-          "name": "status:claimed",
-          "color": "FBCA04"
         }
       ],
       "readiness": {
@@ -16763,8 +16840,8 @@
         "dod": [
           {
             "scenario": "CF-20.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "main@7fb5dbc5d4 \u2014 `bash scripts/ci/tests/closure_followup_20.sh CF-20.1` exit 0: ok: CF-20.1 the evidence records the 55/70 timeouts and the 25.4 min \u2192 22m27s timings with run ids; harness merged in PR #3435 (4ac3287709)",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/closure_followup_20.sh CF-20.1"
           }
         ],
@@ -16776,10 +16853,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `CF-20.1` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -16927,17 +17002,13 @@
     {
       "number": 3360,
       "title": "closure follow-up: S17-CORE carries the live sandbox and gold/empty control receipts (closed #11)",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3360",
-      "updatedAt": "2026-12-22T17:04:14Z",
+      "updatedAt": "2026-12-24T07:15:46Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
-        },
-        {
-          "name": "status:claimed",
-          "color": "FBCA04"
         },
         {
           "name": "S17",
@@ -16999,8 +17070,8 @@
         "dod": [
           {
             "scenario": "CF-11.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "main@7fb5dbc5d4 \u2014 `bash scripts/ci/tests/closure_followup_11.sh CF-11.1` exit 0: ok: CF-11.1 S17-CORE carries the live sandbox lifecycle proof, the final gold 50/50 and empty 0/50 controls (control_ok=true) on relay image sha256:4548be62 / main@87de8e2e, and the workspace-suite result; harness merged in PR #3435 (4ac3287709)",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/closure_followup_11.sh CF-11.1"
           }
         ],
@@ -17012,10 +17083,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `CF-11.1` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -198141,17 +198210,13 @@
     {
       "number": 1594,
       "title": "study: the programme page is re-measured live and the MSP mapping is stated",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1594",
-      "updatedAt": "2026-12-22T21:35:10Z",
+      "updatedAt": "2026-12-24T07:16:54Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
-        },
-        {
-          "name": "status:needs-human",
-          "color": "5319E7"
         },
         {
           "name": "T0",
@@ -264268,9 +264333,9 @@
     {
       "number": 921,
       "title": "fix(db): migration 98 must not validate 0083's legacy impact constraint",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/921",
-      "updatedAt": "2026-12-22T21:35:01Z",
+      "updatedAt": "2026-12-24T07:16:49Z",
       "labels": [
         {
           "name": "unit",
@@ -264283,10 +264348,6 @@
         {
           "name": "programme",
           "color": "5319E7"
-        },
-        {
-          "name": "status:not-ready",
-          "color": "B60205"
         }
       ],
       "readiness": {
@@ -281878,17 +281939,13 @@
     {
       "number": 572,
       "title": "v1-ui-1: typed evidence in the console's destructive flow",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/572",
-      "updatedAt": "2026-12-22T21:34:56Z",
+      "updatedAt": "2026-12-24T07:16:43Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
-        },
-        {
-          "name": "status:needs-human",
-          "color": "5319E7"
         },
         {
           "name": "T0",
@@ -313073,17 +313130,13 @@
     {
       "number": 20,
       "title": "CI cost: caller switches to nextest over a shared per-job Postgres",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/20",
-      "updatedAt": "2026-12-23T14:10:45Z",
+      "updatedAt": "2026-12-24T07:16:37Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
-        },
-        {
-          "name": "status:ready",
-          "color": "0E8A16"
         }
       ],
       "readiness": {
@@ -314192,17 +314245,13 @@
     {
       "number": 11,
       "title": "S17 \u2014 live sandbox lifecycle and the gold/empty controls",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/11",
-      "updatedAt": "2026-12-23T14:10:49Z",
+      "updatedAt": "2026-12-24T07:16:32Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
-        },
-        {
-          "name": "status:ready",
-          "color": "0E8A16"
         },
         {
           "name": "S17",
