@@ -186,3 +186,23 @@ fn every_choice_blank_is_false_when_any_choice_is_usable() {
         serde_json::from_value(json!({"model": "gemma", "choices": []})).expect("fixture");
     assert!(every_choice_blank(&no_choices));
 }
+
+/// @verify=irr1.4
+#[test]
+fn a_reasoning_only_message_is_blank() {
+    let parsed: ChatCompletionResponse = serde_json::from_value(json!({
+        "model": "gemma",
+        "choices": [{
+            "index": 0,
+            "finish_reason": "stop",
+            "message": {
+                "role": "assistant",
+                "content": "",
+                "reasoning_content": "the answer"
+            }
+        }]
+    }))
+    .expect("fixture");
+    assert_eq!(completion_reason(&parsed), Some(EmptyReason::Blank));
+    assert!(every_choice_blank(&parsed));
+}
