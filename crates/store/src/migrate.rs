@@ -1003,17 +1003,25 @@ mod tests {
                 // media.generate_image's 1,500 s budget (0269_tool_timeout_bound_1500.sql;
                 // renumbered from 0247 over main's 0267-0268 at the 2026-12-23 merge).
                 (269, "tool timeout bound 1500".to_owned()),
+                // conveyor#3532: existing published media.generate_image tool rows kept their
+                // pre-0269 timeout because publish is content-idempotent; backfill them to
+                // 1,500 s (0270_tool_row_timeout_backfill.sql).
+                (270, "tool row timeout backfill".to_owned()),
+                // conveyor#3538: 0270 matched zero rows because `tool` is FORCE RLS and the
+                // migration role carries no tenant GUC; re-apply under NO FORCE/FORCE
+                // (0271_tool_row_timeout_backfill_rls.sql).
+                (271, "tool row timeout backfill rls".to_owned()),
                 // Prompt-management follow-up: active `project_tranche_membership` rows
                 // backfilled from pre-existing `project.tranche_id` assignments
-                // (0270_project_tranche_membership_backfill.sql).
-                (270, "project tranche membership backfill".to_owned()),
-                // Prompt preparation policy (0271_prompt_prepare_policy.sql).
-                (271, "prompt prepare policy".to_owned()),
-                // Prompt compaction inference-call role (0272_prompt_compaction_call_role.sql).
-                (272, "prompt compaction call role".to_owned()),
+                // (0272_project_tranche_membership_backfill.sql).
+                (272, "project tranche membership backfill".to_owned()),
+                // Prompt preparation policy (0273_prompt_prepare_policy.sql).
+                (273, "prompt prepare policy".to_owned()),
+                // Prompt compaction inference-call role (0274_prompt_compaction_call_role.sql).
+                (274, "prompt compaction call role".to_owned()),
                 // Signup removal lifecycle SECURITY DEFINER delete helpers
-                // (0273_tenant_removal.sql).
-                (273, "tenant removal".to_owned()),
+                // (0275_tenant_removal.sql).
+                (275, "tenant removal".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

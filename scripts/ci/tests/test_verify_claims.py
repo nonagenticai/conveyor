@@ -1220,12 +1220,12 @@ class WriteProofs(unittest.TestCase):
             # Re-measured 2026-12-21 after merging #3177: the GitHub channel's write action
             # development_projects.sync_github adds one write claim: 623 writes, 45 destructive,
             # 28 spend, one send.
-            # Re-measured at the 2026-12-23 merge of CONTENT WP4/WP2, the T6 development
-            # gate-set (#3326/#3327), the agent-platform adoption lane (#3353-#3356) and this
-            # lane's #3382 effect classes (blog.publish is the publish class;
-            # prompt_recipes.discard destructive; prompt_recipes.update write):
-            # 665 writes, one publish, 46 destructive, 32 spend, two send.
-            {"write": 665, "publish": 1, "destructive": 46, "spend": 32, "send": 2},
+            # Re-measured at the 2026-12-23 merge of main's #3542/#3530/#3543 (667 writes,
+            # 45 destructive, 32 spend, two send) with this lane's #3382 effect classes
+            # (blog.publish is the publish class; prompt_recipes.discard destructive;
+            # prompt_recipes.update write): 666 writes, one publish, 46 destructive, 32 spend,
+            # two send.
+            {"write": 666, "publish": 1, "destructive": 46, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.

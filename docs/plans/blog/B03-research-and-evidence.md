@@ -144,8 +144,13 @@ The value of this area is in what it refuses, not in what it wraps.
 - **A short external capture does not back conveyor implementation.** When the captured source
   body does not mention conveyor, a source claim asserting conveyor implementation or design is
   refused `claim_exceeds_capture`; the conveyor detail belongs to the repository design record as
-  a conveyor claim. Research compose attributes repository-path claims to conveyor claims and drops
-  process-leak open questions (spec paths, truncation or document-read notes) before merge.
+  a conveyor claim. Research compose attributes repository-path claims to conveyor claims, promotes
+  an artefact-only `repo_path` claim into `conveyor_claims` deterministically (or refuses a
+  missing non-repo claim `artefact_claim_unresolved` naming the artefact and claim), and drops
+  process-leak open questions (spec paths, truncation or document-read notes) before merge. The
+  researcher prompt names `claims` (captured external source), `conveyor_claims` (repository or
+  conveyor design), and the requirement that every artefact claim matches one of them by exact
+  text.
 - **The shelf's completeness is unresolved.** The strata shelf is private, and a 393-page PDF ingest
   was OOM-killed. That is an open question about capacity and coverage, not a proven defect of the
   integration and not a licence to cite a summary instead. The action reports what the shelf returns;

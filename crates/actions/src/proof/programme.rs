@@ -91,10 +91,12 @@ use super::render;
 /// (migration 0237), the one compiler's callers and the closed manifest decision/budget
 /// vocabulary; and for the deep-duplication workflow lane: §11.3 now names the `redundancy`
 /// batch kind and its `coding.redundancy/1` structural-candidate document, and the
-/// `code_duplication_analysis` process's redundancy dispatch; and §7.7/§9.4 now carry the three
+/// `code_duplication_analysis` process's redundancy dispatch; §7.7/§9.4 now carry the three
 /// prompt knowledge parts, the preparation stage (laya + agent compaction) and the closed prompt
-/// improvement loop (ADR 0041). The model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "8cef14abb0cb4915643ed7ec27f49e03b00db0fe56d23c70f5314e51c9296ea8";
+/// improvement loop (ADR 0041); and re-pinned again for #3508, where the FR retirement wording
+/// changed (the `fr` toolkit retired with fr; V1 D19). The model is unchanged, so this is a spec
+/// re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "fd8b0049c804994522b191c3ddb0fddd5acd5cde2b23dc2c4ff85c8bddf874b2";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

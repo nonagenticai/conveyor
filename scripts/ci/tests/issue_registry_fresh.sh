@@ -4,18 +4,22 @@
 #   # @verify=REG.1 — a scheduled refresh exists and the committed registry is fresh.
 #   #                  REG.1a: .github/workflows/issue-registry.yml regenerates
 #                  docs/design/data/issues.json on a schedule and on issue changes (opened,
-#                  edited, closed, reopened, labeled, unlabeled) — never on push to main,
-#                  which made every merged refresh spawn the next (#3344) — and lands the
+#                  edited, closed, reopened) — never on push to main, which made every merged
+#                  refresh spawn the next (#3344), and no label churn (#3332); it lands the
 #                  result through one auto-merged PR.
 #                  REG.1b: the committed registry's provenance.generated_at is within 24 h.
 #   # @verify=REG.2 — every open issue that existed when the registry was generated is an OPEN
 #                  row of the registry (issues opened after its stamp are the next refresh's).
 #   # @verify=REG.3 — every workflow named in fetch-issues.sh / delivery.yml headers exists.
+#   # @verify=REG.4 — the refresh mints only the App permissions it was granted (contents write,
+#   #                  issues read, pull-requests write) and no broader installation scope.
+#   # @verify=REG.5 — the refresh PR is created with the ci-bot App token, so its pull_request
+#   #                  runs are not parked at action_required and need no approval polling.
 #   # @verify=REGC.1 — the refresh workflow runs verify-claims.py --projects and stages
 #   #                  docs/evidence/claims.json with the registry in one commit (#3125).
 #   # @verify=REGC.2 — a workflow copy without the claims refresh is refused (#3125).
-#   # @verify=REG.4 — the registry transform requests stateReason and the pull sweep and
-#   #                  publishes state_reason/stateReason, merged/mergedAt and linked `prs`
+#   # @verify=REG.FETCH.1 — the registry transform requests stateReason and the pull sweep
+#   #                  and publishes state_reason/stateReason, merged/mergedAt and linked `prs`
 #   #                  (exercised offline by scripts/ci/tests/fetch_issues_transform.sh).
 #
 # Run: bash scripts/ci/tests/issue_registry_fresh.sh
@@ -253,7 +257,7 @@ if [ "$found" -eq 0 ]; then
   bad "REG.3 no workflow reference was read from the headers"
 fi
 
-# ── REG.4 — the transform carries stateReason and linked PR facts ───────────────────────────
+# ── REG.FETCH.1 — the transform carries stateReason and linked PR facts ───────────────────────────
 if python3 -I - scripts/fetch-issues.sh <<'PY'
 import sys
 
@@ -274,15 +278,129 @@ if missing:
     sys.exit(1)
 PY
 then
-  ok "REG.4 fetch-issues.sh requests stateReason and PR links and publishes both key shapes"
+  ok "REG.FETCH.1 fetch-issues.sh requests stateReason and PR links and publishes both key shapes"
 else
-  bad "REG.4 fetch-issues.sh drops stateReason or linked PR facts"
+  bad "REG.FETCH.1 fetch-issues.sh drops stateReason or linked PR facts"
 fi
 if transform_out="$(bash scripts/ci/tests/fetch_issues_transform.sh 2>&1)"; then
-  ok "REG.4 the offline transform fixtures pass (stateReason, prs, mergedAt, merged)"
+  ok "REG.FETCH.1 the offline transform fixtures pass (stateReason, prs, mergedAt, merged)"
 else
-  bad "REG.4 the offline transform fixtures fail: $transform_out"
+  bad "REG.FETCH.1 the offline transform fixtures fail: $transform_out"
 fi
 
+# ── REG.4 / REG.5 — least-privilege App token and unparked refresh PR ────────────────────────
+# The 2026-12-19 failure was HTTP 422 from create-github-app-token asking for permissions the
+# installation did not grant. The resolution on main (run 51328922722) grants the App exactly the
+# scoped permissions the workflow requests, and the PR is opened with that App token so its
+# pull_request runs are not parked at action_required. These checks pin that resolution with
+# negative fixtures; they do not pretend a different workflow-token design exists.
+registry_token_ok() { # <workflow file> <scoped|app-pr>
+  python3 -I - "$1" "$2" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+mode = sys.argv[2]
+text = path.read_text(encoding="utf-8") if path.is_file() else ""
+errors = []
+
+expected = {
+    "permission-contents": "write",
+    "permission-issues": "read",
+    "permission-pull-requests": "write",
+}
+if mode == "scoped":
+    found = dict(re.findall(r"(?m)^\s*#?\s*(permission-[a-z-]+):\s*([a-z]+)\s*$", text))
+    # Only the create-github-app-token step's permission-* inputs count.
+    step = re.search(
+        r"(?ms)^\s*- name: mint the ci-bot App token.*?(?=^\s*- name:|\Z)", text
+    )
+    step_text = step.group(0) if step else ""
+    step_found = dict(
+        re.findall(r"(?m)^\s*(permission-[a-z-]+):\s*([a-z]+)\s*$", step_text)
+    )
+    if "actions/create-github-app-token" not in step_text:
+        errors.append("the ci-bot App token step is missing")
+    if step_found != expected:
+        errors.append(
+            f"App token permissions are {step_found!r}, expected exactly {expected!r}"
+        )
+    for key in found:
+        if key not in expected:
+            errors.append(f"unexpected permission input {key!r}")
+        elif found[key] != expected[key]:
+            errors.append(f"{key} is {found[key]!r}, expected {expected[key]!r}")
+elif mode == "app-pr":
+    # Only the step that pushes the branch, opens the PR and arms its merge needs the App token.
+    # A read-only helper step (e.g. the #3332 burst throttle listing open refresh PRs) may carry
+    # `github.token`; that is checked nowhere here, so scope the parked-run rule to this step.
+    refresh = re.search(
+        r"(?ms)^\s*- name: regenerate the registry.*?(?=^\s*- name:|\Z)", text
+    )
+    refresh_text = refresh.group(0) if refresh else ""
+    if not refresh_text:
+        errors.append("the registry refresh step is missing")
+    elif "${{ steps.app-token.outputs.token }}" not in refresh_text:
+        errors.append("the App token output is not wired into the refresh step")
+    if re.search(
+        r"\b(?:GH_TOKEN|GITHUB_TOKEN):\s*\$\{\{\s*github\.token\s*\}\}", refresh_text
+    ):
+        errors.append(
+            "the refresh step's token uses github.token; a workflow-token PR is parked at action_required"
+        )
+    if "x-access-token:${GITHUB_TOKEN}" not in refresh_text:
+        errors.append("branch push does not use the App token URL form")
+    if "gh pr create" not in refresh_text:
+        errors.append("the refresh does not open its pull request")
+    if "gh run approve" in text or re.search(r"(?m)^\s*actions:\s*write\s*$", text):
+        errors.append("the App path should not require run-approval polling")
+else:
+    errors.append(f"unknown mode {mode!r}")
+if errors:
+    print("; ".join(errors), file=sys.stderr)
+    sys.exit(1)
+PY
+}
+
+if [ -f "$wf" ]; then
+  if registry_token_ok "$wf" scoped; then
+    ok "REG.4 $wf mints only contents:write, issues:read and pull-requests:write"
+  else
+    bad "REG.4 $wf does not mint only the granted App permissions"
+  fi
+  if registry_token_ok "$wf" app-pr; then
+    ok "REG.5 $wf opens its PR with the App token, so pull_request runs are not parked"
+  else
+    bad "REG.5 $wf does not use the App token path that avoids parked PR runs"
+  fi
+
+  scope_fixture="$tmp/workflow-broad-scope.yml"
+  sed -e '/permission-pull-requests: write/a\
+          permission-administration: write' "$wf" > "$scope_fixture"
+  if registry_token_ok "$scope_fixture" scoped; then
+    bad "REG.4 the harness accepted a workflow requesting administration:write"
+  else
+    ok "REG.4 the harness refuses an App token with an ungranted administration scope"
+  fi
+  issue_write_fixture="$tmp/workflow-issue-write.yml"
+  sed -e 's/permission-issues: read/permission-issues: write/' "$wf" > "$issue_write_fixture"
+  if registry_token_ok "$issue_write_fixture" scoped; then
+    bad "REG.4 the harness accepted issues:write when only issues:read was granted"
+  else
+    ok "REG.4 the harness refuses issues:write beyond the granted scope"
+  fi
+  parked_fixture="$tmp/workflow-parked.yml"
+  sed -e 's/GH_TOKEN: \${{ steps.app-token.outputs.token }}/GH_TOKEN: ${{ github.token }}/' \
+    "$wf" > "$parked_fixture"
+  if registry_token_ok "$parked_fixture" app-pr; then
+    bad "REG.5 the harness accepted github.token as the PR token (parked-run path)"
+  else
+    ok "REG.5 the harness refuses a github.token refresh PR that would park its runs"
+  fi
+else
+  bad "REG.4 $wf is missing"
+  bad "REG.5 $wf is missing"
+fi
 echo "issue_registry_fresh: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
