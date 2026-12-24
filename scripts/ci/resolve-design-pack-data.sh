@@ -13,20 +13,23 @@
 # went red when refs/heads/design-pack-data moved to a bundle carrying ADR 0041 and 2,209
 # outputs that main did not have).
 #
-# The staging branch refs/heads/design-pack-data is publisher INPUT only and is never resolved
-# here as a bundle to install. Its tip is read in ONE case only: to verify that the bundle commit
-# a PR explicitly pins in docs/evidence/design-pack/pin.json is reachable from (or equal to) it.
+# The staging branch refs/heads/design-pack-data is publisher INPUT only and is never installed
+# as a ref. Its tip is read in ONE case only: to verify that the bundle commit a PR explicitly
+# pins in docs/evidence/design-pack/pin.json is reachable from (or equal to) one of the staging
+# candidate refs.
 #
 # Tracked pin file — docs/evidence/design-pack/pin.json (checked BEFORE the base-tag walk):
 #   {"schema": "design-pack-pin/v1", "bundle": "<40-hex lowercase commit sha>", "reason": "..."}
 # A register-advancing PR may commit a bundle built for its new register that is newer than any
 # tag at its base. It names that immutable bundle commit in the pin file; the resolver prints the
-# pinned commit when it is a commit in this repository AND is reachable from (or equal to) the
-# staging tip refs/remotes/origin/design-pack-data (offline: remote-tracking then refs/heads;
-# online: fetched first, falling back to refs/heads when origin is unreachable). A malformed pin
-# file, a pinned commit that is absent from the object store, an unresolved staging ref, or a
-# pinned commit not reachable from the staging tip each fail closed with exit 1 — never a silent
-# fall back to a tag or an arbitrary sha.
+# pinned commit when it is a commit in this repository AND is reachable from (or equal to) ANY
+# resolved staging candidate ref: refs/remotes/origin/design-pack-data or
+# refs/heads/design-pack-data (online, the remote-tracking ref is refreshed first when origin is
+# reachable). Each candidate is tried independently, so CI works after the operator pushes to
+# origin and a local developer can mirror the act with `git update-ref refs/heads/design-pack-data
+# <bundle>`. A malformed pin file, a pinned commit absent from the object store, neither candidate
+# resolving, or no resolved candidate containing the commit each fail closed with exit 1 — never
+# a silent fall back to a tag or an arbitrary sha.
 #
 # When the pin file is absent the behaviour is unchanged: the highest-priority snapshot is the
 # refs/tags/design-pack-data-at/<main-sha> tag at the base commit, or the nearest first-parent
@@ -62,7 +65,7 @@ while [ "$#" -gt 0 ]; do
       shift
       ;;
     -h | --help)
-      sed -n '2,45p' "$0"
+      sed -n '2,48p' "$0"
       exit 0
       ;;
     *)
@@ -138,29 +141,10 @@ print(bundle)
 PY
 )" || exit 1
 
-  # Resolve the staging tip: offline uses the local remote-tracking ref then the local head;
-  # online fetches the remote-tracking ref first and, if origin is unreachable, prefers the
-  # local refs/heads staging tip over a stale remote-tracking ref.
-  staging_candidates="refs/remotes/origin/design-pack-data refs/heads/design-pack-data"
+  # Refresh the remote-tracking staging ref when online and origin is reachable (best effort).
   if [ "$offline" = 0 ] && git remote get-url origin >/dev/null 2>&1; then
-    if git fetch -q --no-tags origin "+refs/heads/design-pack-data:refs/remotes/origin/design-pack-data" 2>/dev/null; then
-      staging_candidates="refs/remotes/origin/design-pack-data refs/heads/design-pack-data"
-    else
-      staging_candidates="refs/heads/design-pack-data refs/remotes/origin/design-pack-data"
-    fi
+    git fetch -q --no-tags origin "+refs/heads/design-pack-data:refs/remotes/origin/design-pack-data" 2>/dev/null || true
   fi
-  staging_ref=""
-  for candidate in $staging_candidates; do
-    if git rev-parse --verify --quiet "${candidate}^{commit}" >/dev/null 2>&1; then
-      staging_ref="$candidate"
-      break
-    fi
-  done
-  if [ -z "$staging_ref" ]; then
-    echo "resolve-design-pack-data: pin file $pin_file names $pin_sha, but neither refs/remotes/origin/design-pack-data nor refs/heads/design-pack-data resolves" >&2
-    exit 1
-  fi
-  staging_tip="$(git rev-parse --verify "${staging_ref}^{commit}")"
 
   # The pinned commit must be a local commit object; fetch it by sha when online and missing.
   if ! git cat-file -e "${pin_sha}^{commit}" 2>/dev/null; then
@@ -173,14 +157,24 @@ PY
     fi
   fi
 
-  # Reachability rule: the pinned bundle commit must be reachable from (or equal to) the
-  # staging tip; otherwise the pin names a bundle no publish has carried. Fail closed.
-  if ! git merge-base --is-ancestor "$pin_sha" "$staging_tip" 2>/dev/null; then
-    echo "resolve-design-pack-data: pin file $pin_file names $pin_sha, which is not reachable from $staging_ref ($staging_tip); push the pinned bundle commit to refs/heads/design-pack-data first" >&2
-    exit 1
-  fi
-  printf '%s\n' "$pin_sha"
-  exit 0
+  # Reachability rule: the pinned bundle commit must be reachable from (or equal to) ANY
+  # resolved staging candidate ref (remote-tracking or local head); each candidate is tried
+  # independently. Fail closed when neither resolves or no resolved candidate contains it.
+  tried=""
+  for candidate in refs/remotes/origin/design-pack-data refs/heads/design-pack-data; do
+    tip="$(git rev-parse --verify --quiet "${candidate}^{commit}" 2>/dev/null || true)"
+    if [ -z "$tip" ]; then
+      tried="${tried:+$tried, }$candidate (absent)"
+      continue
+    fi
+    tried="${tried:+$tried, }$candidate ($tip)"
+    if git merge-base --is-ancestor "$pin_sha" "$tip" 2>/dev/null; then
+      printf '%s\n' "$pin_sha"
+      exit 0
+    fi
+  done
+  echo "resolve-design-pack-data: pin file $pin_file names $pin_sha, which is not reachable from any staging candidate tried: $tried; push the pinned bundle commit to refs/heads/design-pack-data first" >&2
+  exit 1
 fi
 
 if [ "$offline" = 0 ] && git remote get-url origin >/dev/null 2>&1; then

@@ -27,6 +27,9 @@
 # @verify=DPPIN.10 — with no pin file the base-tag resolution is unchanged (exact tag, nearest
 #                    first-parent ancestor tag, exit 3 with no tag).
 # @verify=DPPIN.11 — pin mode still refuses a branch ref in install-design-pack-data.sh.
+# @verify=DPPIN.12 — reachability tries every resolved staging candidate: a pin contained by
+#                    refs/heads/design-pack-data (local head) while the remote-tracking ref does
+#                    not contain it is accepted, and a pin contained by neither fails closed.
 set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
@@ -442,5 +445,33 @@ echo "ok: DPPIN.8 an unreachable or absent pinned commit fails closed with no ta
 echo "ok: DPPIN.9 malformed pin files fail closed"
 echo "ok: DPPIN.10 an absent pin file keeps base-tag resolution unchanged"
 echo "ok: DPPIN.11 pin mode refuses a branch ref in the installer"
+
+# ── DPPIN.12 — reachability tries every resolved staging candidate ─────────────────────────────
+# Local refs/heads/design-pack-data carries the pin while refs/remotes/origin/design-pack-data
+# does not: the pin is accepted (a developer mirrored the operator's push with update-ref).
+git -C "$pincheckout" update-ref refs/heads/design-pack-data "$boff"
+set_pin "$(valid_pin "$boff")"
+got="$(pinresolve --offline --base "$c1" 2>"$tmp/pin-local-head.err")" ||
+  { cat "$tmp/pin-local-head.err" >&2; fail "DPPIN.12: local refs/heads staging containing the pin was refused"; }
+[ "$got" = "$boff" ] || fail "DPPIN.12: offline local staging candidate resolved to $got, want $boff"
+got="$(pinresolve --base "$c1" 2>"$tmp/pin-local-head-online.err")" ||
+  { cat "$tmp/pin-local-head-online.err" >&2; fail "DPPIN.12: online resolver refused a pin reachable only from local refs/heads staging"; }
+[ "$got" = "$boff" ] || fail "DPPIN.12: online local staging candidate resolved to $got, want $boff"
+
+# Neither candidate contains a fresh bundle: fail closed and name what was tried.
+bnone="$(make_bundle "$pincheckout" none)"
+set_pin "$(valid_pin "$bnone")"
+rc=0
+got="$(pinresolve --offline --base "$c1" 2>"$tmp/pin-none.err")" || rc=$?
+[ "$rc" -eq 1 ] || fail "DPPIN.12: neither-candidate pin exit $rc, want 1"
+[ -z "$got" ] || fail "DPPIN.12: neither-candidate pin printed a SHA ($got)"
+grep -q 'not reachable from any staging candidate' "$tmp/pin-none.err" ||
+  { cat "$tmp/pin-none.err" >&2; fail "DPPIN.12: neither-candidate error did not name the candidates"; }
+grep -q 'refs/remotes/origin/design-pack-data' "$tmp/pin-none.err" ||
+  fail "DPPIN.12: neither-candidate error did not name the remote-tracking candidate"
+grep -q 'refs/heads/design-pack-data' "$tmp/pin-none.err" ||
+  fail "DPPIN.12: neither-candidate error did not name the local head candidate"
+
+echo "ok: DPPIN.12 reachability tries every resolved staging candidate (local head accepted, neither refuses)"
 
 echo "design_pack_pin: all scenarios passed"
