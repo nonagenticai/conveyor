@@ -1732,7 +1732,7 @@ async fn brief_spec_v2_merge_adds_omitted_repo_path_artefact_with_adopted_metada
             "documents": [],
             "research": [model],
             "artefacts": spec_v2_brief_artefacts(),
-            "meta": meta
+            "meta": meta.clone()
         }),
     )
     .await

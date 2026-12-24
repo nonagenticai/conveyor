@@ -1508,6 +1508,48 @@ fn find_research_claim_for_path(research: &[Value], path: &str) -> Option<(usize
     None
 }
 
+/// Canonicalize a model claim's repository-path locator to the brief target's canonical path
+/// (`docs/SPEC_V2.md`, no section suffix) when the brief coverage attaches its missing artefact.
+fn canonicalize_research_claim_locator(
+    research: &mut [Value],
+    entry_index: usize,
+    claim_text: &str,
+    canonical_ref: &str,
+) {
+    let Some(entry) = research.get_mut(entry_index).and_then(Value::as_object_mut) else {
+        return;
+    };
+    let claim_key = conveyor_blog::normalize(claim_text);
+    let target_path = repository_locator_path(canonical_ref);
+    for array_key in ["conveyor_claims", "claims"] {
+        let Some(Value::Array(claims)) = entry.get_mut(array_key) else {
+            continue;
+        };
+        for claim in claims {
+            let Some(object) = claim.as_object_mut() else {
+                continue;
+            };
+            let text = object
+                .get("text")
+                .and_then(Value::as_str)
+                .map(conveyor_blog::normalize);
+            let locator = object
+                .get("locator")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or("");
+            if text.as_deref() == Some(claim_key.as_str())
+                && repository_locator_path(locator) == target_path
+            {
+                object.insert(
+                    "locator".to_owned(),
+                    Value::String(canonical_ref.to_owned()),
+                );
+            }
+        }
+    }
+}
+
 /// Append a coverage claim and `repo_path` artefact to one composed research entry, deduping on
 /// normalized claim text and artefact (claim, kind, ref).
 fn append_research_coverage(
@@ -1611,6 +1653,7 @@ async fn cover_brief_repo_artefacts_in_research_tx(
             let (entry_index, claim_text, note) = if let Some((index, text)) = model_claim.take()
                 && research.get(index).is_some_and(|entry| entry.is_object())
             {
+                canonicalize_research_claim_locator(&mut research, index, &text, &canonical_ref);
                 (
                     index,
                     text,
@@ -2073,6 +2116,20 @@ async fn blog_dossier_merge(
     // An open question's stable id is a content hash, so a repeated question is the same id; it is
     // refused here rather than silently dropped by the merge's dedupe.
     let mut seen_questions: Vec<String> = Vec::new();
+    // Brief repository-path artefacts whose model claim arrived without its matching artefact are
+    // covered after the reference loop instead of refusing `artefact_missing` (#3634).
+    let brief_groups = brief_repo_groups(&input.artefacts);
+    let mut brief_claim_dates: Vec<String> = dossiers
+        .iter()
+        .flat_map(|dossier| dossier.artefact.iter())
+        .map(|artefact| artefact.date.clone())
+        .collect();
+    for reference in &input.research {
+        for artefact in &reference.artefacts {
+            brief_claim_dates.push(artefact.date.clone());
+        }
+    }
+    let mut pending_brief_claims: Vec<(String, String, String)> = Vec::new();
     for reference in &input.research {
         if conveyor_workflow::blog_research::is_research_item_id(&reference.source_id) {
             return Err(bad(
@@ -2353,6 +2410,27 @@ async fn blog_dossier_merge(
                     && artefact_refs_repo_path(&artefact.reference, &path)
             });
             if !covered {
+                if let Some(group) = brief_groups.iter().find(|group| group.path == path) {
+                    let key = conveyor_blog::normalize(&claim.text);
+                    let pending_key = (path.clone(), key);
+                    let exists = pending_brief_claims.iter().any(|(text, pending_path, _)| {
+                        pending_path == &pending_key.0
+                            && conveyor_blog::normalize(text) == pending_key.1
+                    });
+                    if !exists {
+                        let canonical_ref = canonical_repo_document_ref(
+                            &group.repo,
+                            &group.path,
+                            group.pin.as_deref(),
+                        );
+                        pending_brief_claims.push((
+                            claim.text.clone(),
+                            path.clone(),
+                            canonical_ref,
+                        ));
+                    }
+                    continue;
+                }
                 return Err(bad(
                     "artefact_missing",
                     format!(
@@ -2492,6 +2570,19 @@ async fn blog_dossier_merge(
                 text: question.clone(),
             });
         }
+    }
+    for (claim_text, _path, canonical_ref) in pending_brief_claims {
+        let date = brief_repo_observation_date(
+            &brief_claim_dates,
+            &conveyor_blog::CaptureMetadata::default(),
+        );
+        research_artefacts.push(Artefact {
+            claim: claim_text,
+            kind: Some("repo_path".to_owned()),
+            reference: canonical_ref,
+            date,
+            note: None,
+        });
     }
     if !research_sources.is_empty() || !research_conveyor_claims.is_empty() {
         dossiers.push(Dossier {
