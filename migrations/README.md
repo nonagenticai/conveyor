@@ -74,9 +74,10 @@ reserved for the lane's whole life; unused numbers are released only when the la
 | `issue/3501-image-broker-timeout` | `0269`–`0269` | `0269_tool_timeout_bound_1500.sql` |
 | `issue/3532-image-row-timeout-backfill` | `0270`–`0270` | `0270_tool_row_timeout_backfill.sql` |
 | `issue/3538-image-row-timeout-rls-backfill` | `0271`–`0271` | `0271_tool_row_timeout_backfill_rls.sql` |
-| `issue/3392-prompt-parts-preparation` | `0272`–`0275` | `0272_project_tranche_membership_backfill.sql`, `0273_prompt_prepare_policy.sql`, `0274_prompt_compaction_call_role.sql`, `0275_tenant_removal.sql` |
+| `issue/3533-tenant-services-followups` | `0272`–`0272` | `0272_slot_sync_secret_trigger.sql` |
+| `issue/3392-prompt-parts-preparation` | `0273`–`0276` | `0273_project_tranche_membership_backfill.sql`, `0274_prompt_prepare_policy.sql`, `0275_prompt_compaction_call_role.sql`, `0276_tenant_removal.sql` |
 
-The next free number after the reserved blocks is `0276`.
+The next free number after the reserved blocks is `0277`.
 
 ### Observed unmerged migrations pending renumber
 
@@ -91,5 +92,5 @@ Only the **Reserved blocks** table above claims numbers.
 | `lane/research-capability` | `0243`–`0245` | pending renumber |
 | `issue/3353-agent-platform-adoption` | `0244`–`0246` | pending renumber |
 
-The latest migration is `0275_tenant_removal.sql`; the next free number is
-`0276`.
+The latest migration is `0276_tenant_removal.sql`; the next free number is
+`0277`.

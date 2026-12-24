@@ -1011,17 +1011,20 @@ mod tests {
                 // migration role carries no tenant GUC; re-apply under NO FORCE/FORCE
                 // (0271_tool_row_timeout_backfill_rls.sql).
                 (271, "tool row timeout backfill rls".to_owned()),
+                // conveyor#3533 P2: a change to a slot-synced `<service>.token` secret enqueues
+                // slot sync (0272_slot_sync_secret_trigger.sql).
+                (272, "slot sync secret trigger".to_owned()),
                 // Prompt-management follow-up: active `project_tranche_membership` rows
                 // backfilled from pre-existing `project.tranche_id` assignments
-                // (0272_project_tranche_membership_backfill.sql).
-                (272, "project tranche membership backfill".to_owned()),
-                // Prompt preparation policy (0273_prompt_prepare_policy.sql).
-                (273, "prompt prepare policy".to_owned()),
-                // Prompt compaction inference-call role (0274_prompt_compaction_call_role.sql).
-                (274, "prompt compaction call role".to_owned()),
+                // (0273_project_tranche_membership_backfill.sql).
+                (273, "project tranche membership backfill".to_owned()),
+                // Prompt preparation policy (0274_prompt_prepare_policy.sql).
+                (274, "prompt prepare policy".to_owned()),
+                // Prompt compaction inference-call role (0275_prompt_compaction_call_role.sql).
+                (275, "prompt compaction call role".to_owned()),
                 // Signup removal lifecycle SECURITY DEFINER delete helpers
-                // (0275_tenant_removal.sql).
-                (275, "tenant removal".to_owned()),
+                // (0276_tenant_removal.sql).
+                (276, "tenant removal".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
