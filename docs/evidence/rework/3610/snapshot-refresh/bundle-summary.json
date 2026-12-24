@@ -1,15 +1,15 @@
 {
-  "binary_source": "origin/main e74eb6e876f4d313402bce74d144a8e381eee86d via ~/.claude/scripts/cargo-guard.py build --locked --bin conveyor in /private/tmp/3610-main; binary sha256 b57e7cbeb6e43e502d87e95d2d32ea359bbe68c45f04040d4447b6d06fa831e7",
-  "built_at": "2026-12-24T15:55:53Z",
-  "bundle_commit": "720e0aae4d393773c1e5fbb25f8afbaa0f6a8740",
+  "binary_source": "origin/main e4cf308a0d36703257601af4cb2479f18fb95129 via ~/.claude/scripts/cargo-guard.py build --locked --bin conveyor in /private/tmp/3610-main; binary sha256 0fbecced9b71c2ef74c7c14ef5e0c9bb9b4913b3f67599aeac9f6741b0ce7938",
+  "built_at": "2026-12-24T21:10:57Z",
+  "bundle_commit": "17b17c4c6d95654f2860947aed115ffb9c149cbf",
   "docs_pages": 2221,
   "generated_at": "2026-12-24T15:24:35.500425+00:00",
-  "git_sha": "e74eb6e876f4d313402bce74d144a8e381eee86d",
+  "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
   "governed_assets": 315,
-  "manifest_sha256": "ca825357b9f097adbbb54faf95a5d75ce8260fb87793061eed6b840bb906cdca",
+  "manifest_sha256": "777e361e25e2e02db10e26822ac1cd3207140f059c1858ba2d6bcc550e4b1820",
   "migration": {
-    "description": "jeveration price",
-    "version": 273
+    "description": "tenant removal",
+    "version": 277
   },
   "outputs": 2220,
   "projects": 82,

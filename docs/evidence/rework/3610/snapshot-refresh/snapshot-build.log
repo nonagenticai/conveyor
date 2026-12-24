@@ -1,20 +1,20 @@
-{"timestamp":"2026-12-24T15:43:21.317105Z","level":"WARN","fields":{"message":"slow statement: execution time exceeded alert threshold","summary":"SELECT id, project_id, card_id, …","db.statement":"\n\nSELECT id, project_id, card_id, parent_document_id, kind, title, status, object_key, content_hash, body, external_ref, meta, publishable, category, unit, created_by, updated_by, published_at, published_by, publish_requested_at, version, created_at, updated_at FROM document\n          WHERE tenant_id = $1 AND published_at IS NOT NULL AND status = 'active'\n            AND (body IS NOT NULL OR (object_key IS NOT NULL AND content_hash IS NOT NULL))\n          ORDER BY created_at, id\n","rows_affected":2223,"rows_returned":2223,"elapsed":"2.100899959s","elapsed_secs":2.100899959,"slow_threshold":"1s"},"target":"sqlx::query"}
-{"timestamp":"2026-12-24T15:44:28.518647Z","level":"INFO","fields":{"message":"platform outputs written","outputs":2220,"dir":"/var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/tmp.hGTVbMxTwq/docs"},"target":"conveyor_pack::snapshot"}
-{"timestamp":"2026-12-24T15:44:28.666916Z","level":"INFO","fields":{"message":"snapshot written","tenant":"nonagentic","out":"/var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/tmp.hGTVbMxTwq/data","files":2240,"generated_at":"2026-12-24T15:24:35.500425+00:00","manifest_sha256":"0d38ee825fff212bd44677b999be13e5ac280953bdbfeb0d07fe3e7ab5be59c6"},"target":"conveyor"}
-{"timestamp":"2026-12-24T15:44:30.388621Z","level":"INFO","fields":{"message":"snapshot written","tenant":"nonagentic","out":"/var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/tmp.hGTVbMxTwq/data","files":2241,"generated_at":"2026-12-24T15:24:35.500425+00:00","manifest_sha256":"ca825357b9f097adbbb54faf95a5d75ce8260fb87793061eed6b840bb906cdca"},"target":"conveyor"}
+{"timestamp":"2026-12-24T21:05:43.882817Z","level":"WARN","fields":{"message":"slow statement: execution time exceeded alert threshold","summary":"SELECT id, project_id, card_id, …","db.statement":"\n\nSELECT id, project_id, card_id, parent_document_id, kind, title, status, object_key, content_hash, body, external_ref, meta, publishable, category, unit, created_by, updated_by, published_at, published_by, publish_requested_at, version, created_at, updated_at FROM document\n          WHERE tenant_id = $1 AND published_at IS NOT NULL AND status = 'active'\n            AND (body IS NOT NULL OR (object_key IS NOT NULL AND content_hash IS NOT NULL))\n          ORDER BY created_at, id\n","rows_affected":2223,"rows_returned":2223,"elapsed":"1.792841208s","elapsed_secs":1.792841208,"slow_threshold":"1s"},"target":"sqlx::query"}
+{"timestamp":"2026-12-24T21:06:04.216084Z","level":"INFO","fields":{"message":"platform outputs written","outputs":2220,"dir":"/var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/tmp.SQgzOLLNFc/docs"},"target":"conveyor_pack::snapshot"}
+{"timestamp":"2026-12-24T21:06:04.420702Z","level":"INFO","fields":{"message":"snapshot written","tenant":"nonagentic","out":"/var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/tmp.SQgzOLLNFc/data","files":2240,"generated_at":"2026-12-24T15:24:35.500425+00:00","manifest_sha256":"a105dcf1ed166a70095225a1f914098e95d1f4b70cf00f60874a9103ade50dfc"},"target":"conveyor"}
+{"timestamp":"2026-12-24T21:06:05.323552Z","level":"INFO","fields":{"message":"snapshot written","tenant":"nonagentic","out":"/var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/tmp.SQgzOLLNFc/data","files":2241,"generated_at":"2026-12-24T15:24:35.500425+00:00","manifest_sha256":"777e361e25e2e02db10e26822ac1cd3207140f059c1858ba2d6bcc550e4b1820"},"target":"conveyor"}
 publish-data: the bundle manifest verifies over 20 data file(s) and 2221 docs page(s)
-publish-data: design-pack bundle (data + docs) written to /private/tmp/3610-bundle (the homepage was not read)
+publish-data: design-pack bundle (data + docs) written to /private/tmp/3610-bundle-b3 (the homepage was not read)
 publish-data: the staging ref below is PUBLISHER INPUT ONLY. PR gates never read it: they install the immutable refs/tags/design-pack-data-at/<main-sha> tag that design-pack-publish.yml writes after a green fence, so this push cannot change another PR's snapshot.
 publish-data: push the bundle to its staging ref (never the live ref; the publisher owns that):
-  git -C "/private/tmp/3610-main" push origin "720e0aae4d393773c1e5fbb25f8afbaa0f6a8740:refs/heads/design-pack-data"
+  git -C "/private/tmp/3610-main" push origin "17b17c4c6d95654f2860947aed115ffb9c149cbf:refs/heads/design-pack-data"
 publish-data: a staging ref that already exists needs --force-with-lease=<its sha from git ls-remote origin refs/heads/design-pack-data>
 publish-data: dispatch the one leased writer with the bundle:
   gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data
 publish-data: commit this snapshot-refresh pin at docs/evidence/design-pack-snapshot-pin.json in the refresh PR (set CONVEYOR_PIN_ISSUE=#<n> to record the issue):
 {
   "schema": "design-pack-snapshot-pin/v1",
-  "bundle_commit": "720e0aae4d393773c1e5fbb25f8afbaa0f6a8740",
-  "bundle_manifest_sha256": "ca825357b9f097adbbb54faf95a5d75ce8260fb87793061eed6b840bb906cdca",
+  "bundle_commit": "17b17c4c6d95654f2860947aed115ffb9c149cbf",
+  "bundle_manifest_sha256": "777e361e25e2e02db10e26822ac1cd3207140f059c1858ba2d6bcc550e4b1820",
   "bundle_ref": "refs/heads/design-pack-data",
   "generated_at": "2026-12-24T15:24:35.500425+00:00",
   "outputs": 2220

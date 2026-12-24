@@ -3,7 +3,7 @@
   "issue": "#3002",
   "status": "blocked",
   "baseline": "docs/evidence/conformance-baseline.json",
-  "reason": "The accepted baseline (docs/evidence/conformance-baseline.json) was accepted for snapshot af1468728b65b4f2cb915b8b1ef349dc0d6e1db9@2026-12-07T12:37:46Z (manifest sha256 22a8c716075031153bed461d996ca087f463ed89d94ed64dd9141b3ace824895) with 0 entries. The measured snapshot e74eb6e876f4d313402bce74d144a8e381eee86d@2026-12-24T15:24:35.500425+00:00 (manifest sha256 ca825357b9f097adbbb54faf95a5d75ce8260fb87793061eed6b840bb906cdca) carries 49 P0/P1 gaps (4 P0, 45 P1). Re-accepting a baseline requires scripts/audit-programme-conformance.py --accept-baseline with --accepted-by, --approver, --acceptance-ref and --delegation-ref; this session may not invent an owner approval or grow the shrink-only accepted baseline. The gate therefore names this blocker; it fails on any new or worsened P0/P1 gap outside this exact record.",
+  "reason": "The accepted baseline (docs/evidence/conformance-baseline.json) was accepted for snapshot af1468728b65b4f2cb915b8b1ef349dc0d6e1db9@2026-12-07T12:37:46Z (manifest sha256 22a8c716075031153bed461d996ca087f463ed89d94ed64dd9141b3ace824895) with 0 entries. The measured snapshot e4cf308a0d36703257601af4cb2479f18fb95129@2026-12-24T15:24:35.500425+00:00 (manifest sha256 777e361e25e2e02db10e26822ac1cd3207140f059c1858ba2d6bcc550e4b1820) carries 49 P0/P1 gaps (4 P0, 45 P1). Re-accepting a baseline requires scripts/audit-programme-conformance.py --accept-baseline with --accepted-by, --approver, --acceptance-ref and --delegation-ref; this session may not invent an owner approval or grow the shrink-only accepted baseline. The gate therefore names this blocker; it fails on any new or worsened P0/P1 gap outside this exact record.",
   "required_action": "programme owner accepts the current P0/P1 set via `python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --strict --fail-on P0,P1 --accept-baseline --baseline docs/evidence/conformance-baseline.json --accepted-by <decision actor> --approver <programme owner> --acceptance-ref <decision> --delegation-ref <published delegation>`, or the gaps are closed; then remove this record",
   "baseline_snapshot": {
     "git_sha": "af1468728b65b4f2cb915b8b1ef349dc0d6e1db9",
@@ -12,10 +12,10 @@
     "outputs": 1782
   },
   "recorded_from": {
-    "source": "refs/heads/design-pack-data@720e0aae4d393773c1e5fbb25f8afbaa0f6a8740",
-    "manifest_git_sha": "e74eb6e876f4d313402bce74d144a8e381eee86d",
+    "source": "refs/heads/design-pack-data@17b17c4c6d95654f2860947aed115ffb9c149cbf",
+    "manifest_git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
     "manifest_generated_at": "2026-12-24T15:24:35.500425+00:00",
-    "manifest_sha256": "ca825357b9f097adbbb54faf95a5d75ce8260fb87793061eed6b840bb906cdca",
+    "manifest_sha256": "777e361e25e2e02db10e26822ac1cd3207140f059c1858ba2d6bcc550e4b1820",
     "outputs": 2220,
     "note": "manifest_sha256 is the immutable staged bundle commit docs/design/data/manifest.json; the gate measures the installed (source-rebuilt) manifest separately"
   },

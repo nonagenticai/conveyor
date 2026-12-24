@@ -1,15 +1,15 @@
-== 3610-regen 2026-12-24T15:46:31Z ==
+== 3610-regen 2026-12-24T21:07:13Z ==
 worktree: <worktree>
-HEAD: e12cf2f9d4 branch issue/3610-wave2-t14-receipts
+HEAD: 95992505e3 branch issue/3610-wave2-t14-receipts
 -- operator transport configured (key path and host omitted)
 -- probing transport with programme-record.py --check pm.get (T6)
 ok: transport live (pm.get returned a charter)
 == 1. install fresh design-pack-data bundle ==
-old installed manifest git_sha: 266bb7ac392a68036c5d448cc03b604bf4a7c1c3
-bundle commit: 720e0aae4d393773c1e5fbb25f8afbaa0f6a8740
+old installed manifest git_sha: e74eb6e876f4d313402bce74d144a8e381eee86d
+bundle commit: 17b17c4c6d95654f2860947aed115ffb9c149cbf
 install-design-pack-data: verified 20 data file(s) and 2221 docs page(s) against manifest.json
-install-design-pack-data: installed the data and docs halves from 720e0aae4d393773c1e5fbb25f8afbaa0f6a8740 (720e0aae4d393773c1e5fbb25f8afbaa0f6a8740)
-installed manifest git_sha=e74eb6e876f4d313402bce74d144a8e381eee86d generated_at=2026-12-24T15:24:35.500425+00:00 outputs=2220 date=2026-12-24
+install-design-pack-data: installed the data and docs halves from 17b17c4c6d95654f2860947aed115ffb9c149cbf (17b17c4c6d95654f2860947aed115ffb9c149cbf)
+installed manifest git_sha=e4cf308a0d36703257601af4cb2479f18fb95129 generated_at=2026-12-24T15:24:35.500425+00:00 outputs=2220 date=2026-12-24
 == 2. regenerate snapshot-affected project receipts: T6 T7 T13 T14 T15 T16 T12 T20 ==
 -- verify-project T6
 == T6 ==
@@ -30,7 +30,7 @@ PASS  T6-artefact-standard  no open standard artefact package for this project
 PASS  T6-rework  no unresolved P0/P1 package for this project
 PASS  T6-dev-gate  exit 0
 T6: green — 17 checks, 0 failures, 0 warnings
-ok: T6 verdict=green checks=17 snapshot=e74eb6e876f4
+ok: T6 verdict=green checks=17 snapshot=e4cf308a0d36
 -- verify-project T7
 == T7 ==
 PASS  T7-project  project T7 is active
@@ -50,7 +50,7 @@ PASS  T7-artefact-standard  no open standard artefact package for this project
 PASS  T7-rework  no unresolved P0/P1 package for this project
 PASS  T7-ops-gate  exit 0
 T7: green — 17 checks, 0 failures, 0 warnings
-ok: T7 verdict=green checks=17 snapshot=e74eb6e876f4
+ok: T7 verdict=green checks=17 snapshot=e4cf308a0d36
 -- verify-project T13
 == T13 ==
 PASS  T13-project  project T13 is active
@@ -70,7 +70,7 @@ PASS  T13-artefact-standard  no open standard artefact package for this project
 PASS  T13-rework  no unresolved P0/P1 package for this project
 PASS  T13-tool-platform-gate  exit 0
 T13: green — 17 checks, 0 failures, 0 warnings
-ok: T13 verdict=green checks=17 snapshot=e74eb6e876f4
+ok: T13 verdict=green checks=17 snapshot=e4cf308a0d36
 -- verify-project T14
 == T14 ==
 PASS  T14-project  project T14 is active
@@ -90,7 +90,7 @@ PASS  T14-artefact-standard  no open standard artefact package for this project
 PASS  T14-rework  no unresolved P0/P1 package for this project
 PASS  T14-toolkit-gate  exit 0
 T14: green — 17 checks, 0 failures, 0 warnings
-ok: T14 verdict=green checks=17 snapshot=e74eb6e876f4
+ok: T14 verdict=green checks=17 snapshot=e4cf308a0d36
 -- verify-project T15
 == T15 ==
 PASS  T15-project  project T15 is active
@@ -110,7 +110,7 @@ PASS  T15-artefact-standard  no open standard artefact package for this project
 PASS  T15-rework  no unresolved P0/P1 package for this project
 PASS  T15-tool-gate  exit 0
 T15: green — 17 checks, 0 failures, 0 warnings
-ok: T15 verdict=green checks=17 snapshot=e74eb6e876f4
+ok: T15 verdict=green checks=17 snapshot=e4cf308a0d36
 -- verify-project T16
 == T16 ==
 PASS  T16-project  project T16 is active
@@ -130,7 +130,7 @@ PASS  T16-artefact-standard  no open standard artefact package for this project
 PASS  T16-rework  no unresolved P0/P1 package for this project
 PASS  T16-sop-gate  exit 0
 T16: green — 17 checks, 0 failures, 0 warnings
-ok: T16 verdict=green checks=17 snapshot=e74eb6e876f4
+ok: T16 verdict=green checks=17 snapshot=e4cf308a0d36
 -- verify-project T12
 == T12 ==
 FAIL  acceptance-open  the acceptance manifest declares open acceptance: the production rollback exercise through the deployment repository and GitOps remains GATED (docs/evidence/receipts/2094/P4-runtime-rollback.md, p42: applier); the delivered rollback receipt docs/evidence/t6/production-deploy-rollback.json exercises the disposable t6-drill workload through development_projects.rollback/ops.k8s_rollback and records the failed live-verify command and the rollback_exercise read-back, not the deployment-repository/GitOps route
@@ -151,7 +151,7 @@ PASS  T12-artefact-standard  no open standard artefact package for this project
 PASS  T12-rework  no unresolved P0/P1 package for this project
 PASS  T12-loop-gate  exit 0
 T12: red — 18 checks, 1 failures, 0 warnings
-ok: T12 verdict=red checks=18 snapshot=e74eb6e876f4
+ok: T12 verdict=red checks=18 snapshot=e4cf308a0d36
 -- verify-project T20
 == T20 ==
 PASS  T20-project  project T20 is active
@@ -166,16 +166,16 @@ PASS  T20-sole-holder  exit 0
 PASS  T20-benefit-accountable-seat  exit 0
 PASS  T20-chain-gate  exit 0
 T20: green — 12 checks, 0 failures, 0 warnings
-ok: T20 verdict=green checks=12 snapshot=e74eb6e876f4
+ok: T20 verdict=green checks=12 snapshot=e4cf308a0d36
 == 3. verify-claims --build then --check ==
-claims: 3674 rows {'PROVEN': 3123, 'UNPROVEN': 548, 'HONEST-EMPTY': 2, 'MISSING': 1} -> docs/evidence/claims.json
-claims: 3674 observations; every verdict has its evidence; 0 source claim(s) await intake (unproven)
-  project:T6: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-24T15:48:11.443723+00:00
-  project:T7: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-24T15:48:22.419856+00:00
-  project:T13: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-24T15:48:33.922393+00:00
-  project:T14: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-24T15:48:41.275595+00:00
-  project:T15: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-24T15:48:51.053574+00:00
-  project:T16: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-24T15:49:00.169486+00:00
+claims: 3675 rows {'PROVEN': 3121, 'UNPROVEN': 551, 'HONEST-EMPTY': 2, 'MISSING': 1} -> docs/evidence/claims.json
+claims: 3675 observations; every verdict has its evidence; 0 source claim(s) await intake (unproven)
+  project:T6: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-24T21:07:56.242640+00:00
+  project:T7: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-24T21:08:03.498622+00:00
+  project:T13: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-24T21:08:10.849532+00:00
+  project:T14: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-24T21:08:17.670015+00:00
+  project:T15: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-24T21:08:24.502576+00:00
+  project:T16: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-24T21:08:30.842713+00:00
   project:T12: UNPROVEN — the acceptance receipt is red: acceptance-open (P0): the acceptance manifest declares open
   project:T20: UNPROVEN — no approved closure gate for the project
   outputs: 2220
@@ -202,12 +202,12 @@ old -> new figure deltas (10 changed):
   projects.total: 81 -> 82
   streams.unassigned: 20 -> 21
 target evidence directory: docs/evidence/study-snapshot-2026-12-24/
-manifest: generated_at 2026-12-24T15:24:35.500425+00:00 git_sha e74eb6e876f4d313402bce74d144a8e381eee86d migration {'description': 'jeveration price', 'version': 273}
+manifest: generated_at 2026-12-24T15:24:35.500425+00:00 git_sha e4cf308a0d36703257601af4cb2479f18fb95129 migration {'description': 'tenant removal', 'version': 277}
 source_files: {
   "architecture.json": "5068694828c6682d6b60fd5ba7080cf90adb7c30b68968f47478e8e2880ae724",
   "artefacts.json": "25aae6b77142b065a4d1024c926de8c55e20868e62ccb0790f40e677f96d4464",
-  "msp.json": "650dcf4e9971038fb4c8f1543601df81aea7ea18a9a6a9c2f107547ebfa2b2a4",
-  "programme.json": "e2436ca170cf276715ade448a6633f977035f571b88758e9b958f41f874c3fe0"
+  "msp.json": "bd9f4ccbe1a876fc3392c791b3ab2ee36542404f9fc8d75d58d1f419f8d1126e",
+  "programme.json": "d3efdfc177aea5e6223491c55841a1fd1786b5cbd2b3951fc435af4ce5c7d368"
 }
 wrote docs/evidence/study-snapshot-2026-12-24/figures.json and docs/evidence/study-snapshot-2026-12-24/README.md
 == 7. choice analysis shortcut register ==
@@ -217,9 +217,9 @@ build-programme-progress: wrote /Users/georgedekker/Movies/nonagenticai/conveyor
 == 9. refresh evidence pack docs/evidence/rework/3610/snapshot-refresh ==
 wrote docs/evidence/rework/3610/snapshot-refresh
 == 10. post-regeneration checks ==
-study freshness: parity — 102 figures match study-snapshot-2026-12-24 (measured_at 2026-12-24T15:51:12Z)
-live record: generated_at 2026-12-24T15:24:35.500425+00:00 · git_sha e74eb6e87 — the stamp is a secondary signal; only a figure difference fails
-claims: 3674 observations; every verdict has its evidence; 0 source claim(s) await intake (unproven)
+study freshness: parity — 102 figures match study-snapshot-2026-12-24 (measured_at 2026-12-24T21:09:34Z)
+live record: generated_at 2026-12-24T15:24:35.500425+00:00 · git_sha e4cf308a0 — the stamp is a secondary signal; only a figure difference fails
+claims: 3675 observations; every verdict has its evidence; 0 source claim(s) await intake (unproven)
 closure open items: 160 items carried across 135 reviews
 coverage: docs/design/data/coverage.json is current
 coverage: docs/design/data/coverage.js is current
@@ -235,7 +235,7 @@ check-registers: 0 finding(s) — P0 0 / P1 0 / P2 0
   risks 154 · issues 137 (open 96) · adr rows 121 · benefits 13 · measurements 35
 {
   "schema": "check-registers/v1",
-  "generated_at": "2026-12-24T15:51:36.808301+00:00",
+  "generated_at": "2026-12-24T21:09:41.314886+00:00",
   "snapshot": "docs/design/data",
   "summary": {
     "findings": 0,
@@ -261,9 +261,9 @@ ok: REC.2 the shortcut register states the published truth (live snapshot rebuil
    - scripts/ci/tests/programme_progress_docs.sh: replace study-snapshot-2026-12-23 -> study-snapshot-2026-12-24 (lines 130,327,531)
    - scripts/ci/tests/test_audit_t13.py: T13 output count 44 -> (printed above; residual expects 45); regenerate docs/evidence/rework/T13/output-provenance.json outputs_count accordingly
 2. Page docs/design/Program_Architecture_and_Benefits_Realization.md:
-   - §5 heading/date/bundle/stamp/migration/study path -> 2026-12-24 / 720e0aae4d / 2026-12-24T15:24:35.500425+00:00 / e74eb6e876f4d313402bce74d144a8e381eee86d
+   - §5 heading/date/bundle/stamp/migration/study path -> 2026-12-24 / 17b17c4c6d / 2026-12-24T15:24:35.500425+00:00 / e4cf308a0d36703257601af4cb2479f18fb95129
    - apply the old->new figure deltas printed above by 3610-study.py (and §7 realization sentence, §8 reference entry)
-3. docs/evidence/rework/3570/snapshot-refresh-residual.md: #3590 already records the resolution for 4a205e36; add the superseding 2026-12-24-jeveration refresh note (bundle 720e0aae4d393773c1e5fbb25f8afbaa0f6a8740, date 2026-12-24) without removing the #3590 text.
-4. docs/evidence/conformance-baseline-blocker.json: if gap set unchanged, update recorded_from (refs/heads/design-pack-data@720e0aae4d393773c1e5fbb25f8afbaa0f6a8740, manifest_git_sha e74eb6e876f4d313402bce74d144a8e381eee86d, generated_at 2026-12-24T15:24:35.500425+00:00, manifest_sha256 of docs/design/data/manifest.json, outputs 2220) and the reason's measured snapshot/counts; if gaps changed, reconcile (new gap = gate failure, needs fix or owner --accept-baseline).
+3. docs/evidence/rework/3570/snapshot-refresh-residual.md: #3590 already records the resolution for 4a205e36; add the superseding 2026-12-24-jeveration refresh note (bundle 17b17c4c6d95654f2860947aed115ffb9c149cbf, date 2026-12-24) without removing the #3590 text.
+4. docs/evidence/conformance-baseline-blocker.json: if gap set unchanged, update recorded_from (refs/heads/design-pack-data@17b17c4c6d95654f2860947aed115ffb9c149cbf, manifest_git_sha e4cf308a0d36703257601af4cb2479f18fb95129, generated_at 2026-12-24T15:24:35.500425+00:00, manifest_sha256 of docs/design/data/manifest.json, outputs 2220) and the reason's measured snapshot/counts; if gaps changed, reconcile (new gap = gate failure, needs fix or owner --accept-baseline).
 5. Run: bash scripts/ci/tests/study_remeasure.sh; bash scripts/ci/tests/programme_progress_docs.sh all; bash scripts/ci/tests/claims27.sh; bash scripts/ci/conformance-gate.sh; bash scripts/ci/tests/closure_record_reconciliation.sh
 == 3610-regen done ==

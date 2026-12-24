@@ -1,4 +1,4 @@
-# Study snapshot — 2026-12-24 (design-pack-data bundle 720e0aae4d)
+# Study snapshot — 2026-12-24 (design-pack-data bundle 17b17c4c6d)
 
 `figures.json` is the evidence behind every live figure in
 `docs/design/Program_Architecture_and_Benefits_Realization.md` §5 and the §7 realization sentence.
@@ -13,10 +13,10 @@ installed `docs/design/data/snapshot.js`, whose four sections equal the projecti
 each file's top-level `schema` and `generated_at` fields.
 
 This directory is the re-measure on the **2026-12-24** installed design-pack-data bundle
-**720e0aae4d** (`generated_at` **2026-12-24T15:24:35.500425+00:00**, `git_sha`
-**e74eb6e876f4d313402bce74d144a8e381eee86d**; bundle manifest `generated_at`
-2026-12-24T15:24:35.500425+00:00 / `git_sha` e74eb6e876f4d313402bce74d144a8e381eee86d, migration
-**273** `jeveration price`, tenant `nonagentic`). No database URL, host name or secret is
+**17b17c4c6d** (`generated_at` **2026-12-24T15:24:35.500425+00:00**, `git_sha`
+**e4cf308a0d36703257601af4cb2479f18fb95129**; bundle manifest `generated_at`
+2026-12-24T15:24:35.500425+00:00 / `git_sha` e4cf308a0d36703257601af4cb2479f18fb95129, migration
+**277** `tenant removal`, tenant `nonagentic`). No database URL, host name or secret is
 recorded here, and there were no supplementary live reads (`supplementary_live_reads: null`).
 
 The record now carries:

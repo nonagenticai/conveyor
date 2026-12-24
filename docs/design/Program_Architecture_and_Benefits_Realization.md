@@ -172,10 +172,10 @@ silent fork.
 ## 5. The buildout under its own capability — measured 2026-12-24
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from the installed design-pack-data bundle **720e0aae4d** (`docs/design/data/snapshot.js`) of the
+from the installed design-pack-data bundle **17b17c4c6d** (`docs/design/data/snapshot.js`) of the
 live programme at **2026-12-24** (the snapshot generated stamp is 2026-12-24T15:24:35.500425+00:00 and its git
-sha is `e74eb6e876`; the bundle manifest carries generated_at 2026-12-24T15:24:35.500425+00:00 /
-git_sha `e74eb6e876f4d313402bce74d144a8e381eee86d`, migration **273** `jeveration price`, tenant
+sha is `e4cf308a0d`; the bundle manifest carries generated_at 2026-12-24T15:24:35.500425+00:00 /
+git_sha `e4cf308a0d36703257601af4cb2479f18fb95129`, migration **277** `tenant removal`, tenant
 `nonagentic`). The command, the transport and the sha256 of the four source projections are
 committed in `docs/evidence/study-snapshot-2026-12-24/figures.json`; no count below is typed from
 memory. The 2026-12-16 re-measure answered the daily freshness check (#1708) and the
@@ -238,7 +238,7 @@ ADM phase unset 4→**5**; programme stage unset 6→**7**); projects without a 
 (the new unlinked project `PROCESS-FLOW-PROBE-2026-12-24`); streams' unassigned 20→**21**;
 tranches, contracts, compliance reviews, benefit profiles, measurements, registers, iterations,
 dependencies and plan bindings unchanged.
-**On 2026-12-24 the bundle 720e0aae4d** re-measured the live record after the superseding T14
+**On 2026-12-24 the bundle 17b17c4c6d** re-measured the live record after the superseding T14
 closure review (issue #3610): documents 2,219→**2,220** (all published); governed assets,
 projects, tranches, contracts, compliance reviews, benefit profiles, measurements, registers,
 streams, iterations, dependencies and plan bindings unchanged.
@@ -439,7 +439,7 @@ a benefits discipline is supposed to make visible.
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
 - `docs/evidence/study-snapshot-2026-12-24/` — the measured figures behind §5 on the 2026-12-24
-  bundle 720e0aae4d (2,220 documents, 315 governed assets, 16 closed / 2 authorised
+  bundle 17b17c4c6d (2,220 documents, 315 governed assets, 16 closed / 2 authorised
   tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 82 live projects),
   the command, the transport and the sha256 of the source projections.
 - `docs/evidence/study-snapshot-2026-12-23/` — the prior record (measured 2026-12-23) on the

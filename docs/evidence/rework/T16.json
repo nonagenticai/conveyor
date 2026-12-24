@@ -163,16 +163,16 @@
           "crates/actions/tests/sop_ingestion.rs::a_false_precondition_stops_the_run",
           "crates/actions/tests/sop_ingestion.rs::an_unreviewed_source_cannot_bind"
         ],
-        "output_digest": "sha256:67b44b789d79888f60176bcab25b09c442a5a2aea454e2e3201a74afc7d42519",
+        "output_digest": "sha256:3efacdcc964de11da1d8aa95ca562c021766976283143fa82317cd3bbf607456",
         "schema": "gate-content/v1",
         "script": "scripts/check-t16-sop-gate.py",
         "snapshot": {
           "generated_at": "2026-12-24T15:24:35.500425+00:00",
-          "git_sha": "e74eb6e876f4d313402bce74d144a8e381eee86d"
+          "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129"
         },
         "source_files": {
           "crates/actions/src/capability/capabilities.rs": "sha256:6757c740b1870085dfd2b5c34ef447bd867424cfb6c83733bf17e635308b8c49",
-          "crates/actions/src/invoke.rs": "sha256:bf1786295cf65685249b3ca092163ba9334484f0de383d6b4800fbcad5c656c6",
+          "crates/actions/src/invoke.rs": "sha256:bc09b1a62d15c74cae752a4b3d0c9b7523a498ca16df6ab460f78eb144a6208e",
           "crates/actions/src/procedure/convert/bpmn.rs": "sha256:06b1a7758c75b3cde661e62e3f2ee9200bb0e07c3dd18d341fafe9a3b574eff4",
           "crates/actions/src/procedure/convert/drawio.rs": "sha256:56328fc4bcf5bf62800456cadfd4cd260c8ed42a69b3a8aacf0a7dd09fc1443d",
           "crates/actions/src/procedure/convert/mod.rs": "sha256:2ba7968fa19c2c9c5a83cd0f277e6565074fde8ec2004c66a893a58b750c1a3e",
@@ -197,7 +197,7 @@
           "crates/actions/tests/procedure_bpmn.rs": "sha256:b817becca67299ac241daaf7793370f32e18edb2e283947158825952f64809d9",
           "crates/actions/tests/procedure_versioning.rs": "sha256:aaeab40624e94ab2a9c2907327acefba42d5409962fa0c14b3d5c312966ce780",
           "crates/actions/tests/sop_ingestion.rs": "sha256:05322c1b40ee0805998608fd51e60be801227d024c5c01f6ddff1aa0a8c18ba6",
-          "crates/actions/tests/support/mod.rs": "sha256:70af816275fa051c62111647ce45983c9a980190196d1164664df293181ee319"
+          "crates/actions/tests/support/mod.rs": "sha256:965fa609d86c93946380396675bccdaad628c6178bba381fd42dbdbf360826f3"
         },
         "tests_passed": [
           "crates/actions/tests/sop_ingestion.rs::a_pdf_sop_becomes_a_pddl_procedure_draft",
@@ -226,7 +226,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t16-sop-gate: evidence at 59ce553f49d3c7ed276833ba3fbfa618ab239d75 covers all 16 named tests\n"
+      "stdout": "t16-sop-gate: evidence at a6186ea9c203cdb5d7caf01c4807d931354e54c6 covers all 16 named tests\n"
     },
     {
       "check": null,
@@ -240,7 +240,7 @@
   ],
   "failures": [],
   "gate": "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
-  "generated_at": "2026-12-24T15:49:00.169486+00:00",
+  "generated_at": "2026-12-24T21:08:30.842713+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T16.toml",
   "name": "SOP, RDF/OWL and process-document ingestion",
@@ -248,7 +248,7 @@
   "schema": "project-acceptance/v1",
   "snapshot": {
     "generated_at": "2026-12-24T15:24:35.500425+00:00",
-    "git_sha": "e74eb6e876f4d313402bce74d144a8e381eee86d",
+    "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
     "path": "docs/design/data"
   },
   "verdict": "green",

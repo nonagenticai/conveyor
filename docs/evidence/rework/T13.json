@@ -168,13 +168,13 @@
         "script": "scripts/check-t13-tool-platform-gate.py",
         "snapshot": {
           "generated_at": "2026-12-24T15:24:35.500425+00:00",
-          "git_sha": "e74eb6e876f4d313402bce74d144a8e381eee86d"
+          "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129"
         },
         "source_files": {
           "crates/actions/src/broker.rs": "sha256:26ff76dc2133fc62e1c9fd52cd62c17f5b93ea999dd89cd9f7b4bab124958e43",
           "crates/actions/src/integrations/external.rs": "sha256:3b96f30f360f8d72347f25075a08af2d59c9a779b9f4ba7c8bd2f6beed1a4905",
           "crates/actions/src/integrations/objects.rs": "sha256:47736af4ef18c4fec75a68a21269f65356be85b4e7037d055673e97e105970f7",
-          "crates/actions/src/invoke.rs": "sha256:bf1786295cf65685249b3ca092163ba9334484f0de383d6b4800fbcad5c656c6",
+          "crates/actions/src/invoke.rs": "sha256:bc09b1a62d15c74cae752a4b3d0c9b7523a498ca16df6ab460f78eb144a6208e",
           "crates/actions/src/storage.rs": "sha256:97c290d0104f504e10b7226433ed4d0bcbf15b321e5ac3b7007eeef929096758",
           "crates/actions/src/storage_actions.rs": "sha256:f87a9377ab6b3b6dcbf37c11057a40f1185cc2107c86dcc95a9897896df24fe8",
           "crates/actions/src/toolkits/usage.rs": "sha256:c62b3f4d203ae1f25dbf6e2b810c1fc87af2af331fd3aa83e60bbf537f015ab2",
@@ -234,7 +234,7 @@
   ],
   "failures": [],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-24T15:48:33.922393+00:00",
+  "generated_at": "2026-12-24T21:08:10.849532+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",
@@ -242,7 +242,7 @@
   "schema": "project-acceptance/v1",
   "snapshot": {
     "generated_at": "2026-12-24T15:24:35.500425+00:00",
-    "git_sha": "e74eb6e876f4d313402bce74d144a8e381eee86d",
+    "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
     "path": "docs/design/data"
   },
   "verdict": "green",
