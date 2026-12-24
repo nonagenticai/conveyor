@@ -1,5 +1,5 @@
-//! `speech.voices` — the Qwen3-TTS speaker catalogue as a registered internal read
-//! (#2775, updating #2345).
+//! `speech.voices` — the speech voice catalogue as a registered internal read
+//! (#2775, updating #2345; Dutch Piper voice #3530).
 //!
 //! The registry's name grammar (CONTRACT §6, enforced at macro expansion in
 //! `crates/actions-derive`) is `<resource>.<verb>` with **exactly one dot**, so the `produce`
@@ -7,10 +7,11 @@
 //! own read: resource `speech` (the route registry's app key for `/tts/`), verb `voices` — the
 //! same noun-as-verb shape as `media.capabilities`.
 //!
-//! The data is pure and lives in `conveyor_produce::speech` — the nine CustomVoice speaker
-//! ids the live TTS host (Qwen3-TTS) validates against; every other name is a 400. This
-//! module owns only the registration, the closed empty input and the wire schema. There is no
-//! store, no model and no external call: the read is of a constant this build carries.
+//! The data is pure and lives in `conveyor_produce::speech` — the nine CustomVoice speaker ids
+//! the live TTS host (Qwen3-TTS) validates against plus the Piper Dutch voice; every other name
+//! is a 400. This module owns only the registration, the closed empty input and the wire schema.
+//! There is no store, no model and no external call: the read is of a constant this build
+//! carries.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -49,7 +50,7 @@ pub struct VoicesOut {
     pub voices: Vec<VoiceOut>,
     /// The one default voice id (`aiden`).
     pub default: String,
-    /// Every BCP-47 language code the catalogue speaks, sorted (e.g. `en-US`, `ja-JP`, `ko-KR`, `zh-CN`).
+    /// Every BCP-47 language code the catalogue speaks, sorted (e.g. `en-US`, `ja-JP`, `ko-KR`, `nl-NL`, `zh-CN`).
     pub languages: Vec<String>,
 }
 

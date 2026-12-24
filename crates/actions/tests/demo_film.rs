@@ -2292,6 +2292,106 @@ async fn chapter_animation_and_transition_reach_the_motion_page_and_standalone_d
     );
 }
 
+/// DV2-2.2 — a deck title subtitle and speaker notes reach the animated single-slide model and
+/// the emitted standalone deck; the animation targeting the subtitle shape validates.
+/// @verify=DV2-2.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn deck_slide_subtitles_and_notes_reach_emitted_deck_and_animation() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [
+                    {
+                        "kind": "slide",
+                        "source": "0",
+                        "seconds": 2.0,
+                        "animation": {
+                            "animations": {
+                                "slide_1": [{
+                                    "shape": "subtitle",
+                                    "type": "fade",
+                                    "trigger": "on_click",
+                                    "duration_ms": 400,
+                                    "order": 1
+                                }]
+                            }
+                        }
+                    },
+                    {"kind": "slide", "source": "1", "seconds": 2.0}
+                ],
+                "deck": {
+                    "title": "Animated deck",
+                    "slides": [
+                        {
+                            "layout": "title",
+                            "title": "Opening",
+                            "subtitle": "Demo voor Belastingdienst",
+                            "notes": "Title note"
+                        },
+                        {
+                            "layout": "bullets",
+                            "title": "Agenda",
+                            "bullets": ["one"],
+                            "notes": "Bullets note"
+                        }
+                    ]
+                },
+                "output": {"width": 1280, "height": 720, "fps": 24}
+            }),
+        ),
+    )
+    .await
+    .expect("the film with a titled deck composes");
+    worker.abort();
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let pages: Vec<String> = jobs
+        .iter()
+        .filter(|job| job.0.as_str() == PRODUCE_VIDEO_KIND)
+        .filter_map(|job| job.2["params"]["html"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(pages.len(), 2, "{jobs:?}");
+    let first = &pages[0];
+    assert!(
+        first.contains("data-role=\"subtitle\""),
+        "the title subtitle is a motion layer: {first}"
+    );
+    assert!(
+        first.contains("Demo voor Belastingdienst"),
+        "the subtitle text reaches the motion page: {first}"
+    );
+    assert!(first.contains("data-dur=\"400\""), "{first}");
+
+    let pptx_id = outcome.body["output"]["deck_pptx_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the deck pptx document id");
+    let pptx = document_bytes(&pg, seeded.tenant, pptx_id).await;
+    let contains = |needle: &str| {
+        pptx.windows(needle.len())
+            .any(|window| window == needle.as_bytes())
+    };
+    assert!(
+        contains("Demo voor Belastingdienst"),
+        "subtitle in the deck"
+    );
+    assert!(contains("Title note"), "title speaker notes in the deck");
+    assert!(
+        contains("Bullets note"),
+        "bullets speaker notes in the deck"
+    );
+}
+
 /// FILM-X.1 — cross-segment transitions overlap consecutive chapters in the stored render plan:
 /// fade and wipe emit `transition_in` with 45 000 ticks (500 ms), cut starts at the previous end,
 /// the film duration shrinks by the overlaps, marks follow the shifted chapter starts and a
