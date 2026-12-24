@@ -324,16 +324,18 @@ async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scoped tx");
-    create_secret_tx(
-        &mut tx,
-        seeded.tenant,
-        "licence.token",
-        b"kbr-estate-licence-token",
-        "tenant",
-    )
-    .await
-    .expect("seal the licence token");
-    tx.commit().await.expect("commit the licence token");
+    for name in ["tts.token", "asr.token", "media_discovery.token"] {
+        create_secret_tx(
+            &mut tx,
+            seeded.tenant,
+            name,
+            b"kbr-estate-licence-token",
+            "tenant",
+        )
+        .await
+        .expect("seal the canonical service credential");
+    }
+    tx.commit().await.expect("commit the service credentials");
 }
 
 async fn stub_speech_host() -> (String, Arc<AtomicUsize>) {

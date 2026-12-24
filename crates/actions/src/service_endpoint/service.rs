@@ -541,6 +541,106 @@ pub fn env_fallback_url(service: &str) -> Option<String> {
     })
 }
 
+/// Every deployment standard-dependency base URL for `service`, normalised for comparison.
+///
+/// The contract names `https://api.nonagentic.ai/<service>`; the deployed routes that predate
+/// the canonical keys (`inference-router`, `laya`, `image-gen`) are accepted beside the
+/// canonical segment, and the strata standard dependency also accepts its configured
+/// environment fallback URL.
+pub fn deployment_standard_urls(service: &str) -> Vec<String> {
+    let canonical = normalise(service);
+    let mut segments: Vec<String> = vec![canonical.to_owned()];
+    let hyphenated = canonical.replace('_', "-");
+    if hyphenated != canonical {
+        segments.push(hyphenated);
+    }
+    match canonical {
+        "llm_small" | "llm_medium" | "llm_large" => segments.push("inference-router".to_owned()),
+        "decision_model" => segments.push("laya".to_owned()),
+        "image_gen" => segments.push("image-gen".to_owned()),
+        _ => {}
+    }
+    let mut urls: Vec<String> = segments
+        .into_iter()
+        .map(|segment| format!("https://api.nonagentic.ai/{segment}"))
+        .collect();
+    if let Some(fallback) = env_fallback_url(canonical) {
+        urls.push(fallback);
+    }
+    urls
+}
+
+/// Normalise a base URL for destination comparison: HTTPS only, lower-case host, default port
+/// omitted, and trailing `/` characters trimmed exactly as the runtime URL builder does.
+fn normalise_destination_for_compare(raw: &str) -> Option<String> {
+    let parsed = url::Url::parse(raw.trim()).ok()?;
+    if parsed.scheme() != "https" || parsed.query().is_some() || parsed.fragment().is_some() {
+        return None;
+    }
+    let host = parsed
+        .host_str()?
+        .trim_end_matches('.')
+        .to_ascii_lowercase();
+    let port = parsed.port().unwrap_or(443);
+    let path = parsed.path().trim_end_matches('/');
+    Some(format!("{host}:{port}{path}"))
+}
+
+/// Whether `destination` equals the deployment standard-dependency URL for `service`
+/// (trailing slash normalised). A `source:"licences"` minted envelope is valid only here.
+pub fn is_deployment_standard_destination(service: &str, destination: &str) -> bool {
+    let Some(actual) = normalise_destination_for_compare(destination) else {
+        return false;
+    };
+    deployment_standard_urls(service).iter().any(|candidate| {
+        normalise_destination_for_compare(candidate).as_deref() == Some(actual.as_str())
+    })
+}
+
+/// Resolve a sealed `<service>.token` value into the bearer to send to `destination`.
+///
+/// A raw bearer is always returned. A JSON envelope carrying `source: "licences"` is a
+/// platform-minted credential and is accepted only when `destination` is the deployment's
+/// standard-dependency URL for `service`; any other destination requires a raw tenant bearer,
+/// so the minted envelope is refused (the returned error never carries the token).
+pub fn bearer_for_destination(
+    service: &str,
+    destination: &str,
+    bytes: Vec<u8>,
+) -> Result<Option<String>, String> {
+    let Ok(text) = String::from_utf8(bytes) else {
+        return Ok(None);
+    };
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if trimmed.starts_with('{') {
+        let Ok(value) = serde_json::from_str::<Value>(trimmed) else {
+            return Ok(None);
+        };
+        let Some(token) = value
+            .get("token")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .filter(|token| !token.trim().is_empty())
+        else {
+            return Ok(None);
+        };
+        let source = value.get("source").and_then(Value::as_str);
+        if source == Some("licences") && !is_deployment_standard_destination(service, destination) {
+            return Err(format!(
+                "the sealed {} credential is a minted licence envelope; it is valid only for the \
+                 deployment standard-dependency URL for {service}; a raw tenant bearer is required \
+                 for this destination",
+                credential_name(service)
+            ));
+        }
+        return Ok(Some(token));
+    }
+    Ok(Some(trimmed.to_owned()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -553,7 +653,7 @@ mod tests {
     fn the_catalogue_bytes_are_pinned() {
         assert_eq!(
             crate::spec::sha256_hex(CATALOGUE_JSON.as_bytes()),
-            "7092654efa5c4958c2583c9b28ea497d14357dab60287c9aa5ef993cbdc071cb"
+            "55917435d05f837bea30ecc2d882777dba11350bf2733b7aaddc6b71e1575d61"
         );
     }
 

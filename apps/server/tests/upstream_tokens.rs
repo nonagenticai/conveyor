@@ -648,6 +648,7 @@ fn canonical_secret_names_are_managed() {
     for service in [
         UpstreamService::Speech,
         UpstreamService::Strata,
+        UpstreamService::StrataIngest,
         UpstreamService::Lean4,
         UpstreamService::ImageGen,
         UpstreamService::Tts,
@@ -707,6 +708,12 @@ fn each_upstream_names_its_secret_and_app() {
             "strata-rag",
             false,
         ),
+        (
+            UpstreamService::StrataIngest,
+            "strata_ingest.token",
+            "strata-ingest",
+            false,
+        ),
         (UpstreamService::Lean4, "lean4.token", "lean4-prover", false),
         (
             UpstreamService::ImageGen,
@@ -730,6 +737,7 @@ fn each_upstream_names_its_secret_and_app() {
             UpstreamService::Inference,
             UpstreamService::Speech,
             UpstreamService::Strata,
+            UpstreamService::StrataIngest,
             UpstreamService::Lean4,
             UpstreamService::ImageGen,
             UpstreamService::Tts,

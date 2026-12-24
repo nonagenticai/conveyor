@@ -18,10 +18,13 @@ async fn a_fresh_database_gets_the_conveyor_app() {
     let summary = seed_apps::seed_pool(&database.pool)
         .await
         .expect("seed the app rows");
-    assert_eq!(summary.created, 1, "the fresh database has no app rows");
+    assert_eq!(
+        summary.created, 3,
+        "the fresh database seeds conveyor, strata-rag and strata-ingest"
+    );
     assert_eq!(summary.existing, 0);
-    assert_eq!(summary.plans_created, 1);
-    assert_eq!(summary.issuers_created, 1);
+    assert_eq!(summary.plans_created, 3);
+    assert_eq!(summary.issuers_created, 3);
 
     // The acceptance: the app list contains the key a mint names.
     let apps = db::catalogue_apps::list_apps(&database.pool)
@@ -74,13 +77,13 @@ async fn a_second_run_writes_nothing_and_keeps_the_same_app() {
     let first = seed_apps::seed_pool(&database.pool)
         .await
         .expect("first seed");
-    assert_eq!(first.created, 1);
+    assert_eq!(first.created, 3);
 
     let second = seed_apps::seed_pool(&database.pool)
         .await
         .expect("second seed");
     assert_eq!(second.created, 0);
-    assert_eq!(second.existing, 1);
+    assert_eq!(second.existing, 3);
     assert_eq!(second.plans_created, 0);
     assert_eq!(second.issuers_created, 0);
 

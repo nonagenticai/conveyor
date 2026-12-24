@@ -334,7 +334,22 @@ pub(crate) async fn test_endpoint_core(
             match store::secret::open_named_tx(&mut *conn, tenant, &credential_name(found.key))
                 .await
             {
-                Ok(bytes) => crate::invoke::bearer_from_secret(bytes),
+                Ok(bytes) => match crate::service_endpoint::service::bearer_for_destination(
+                    found.key,
+                    &destination_url,
+                    bytes,
+                ) {
+                    Ok(token) => token,
+                    Err(detail) => {
+                        return Ok(probe_answer(
+                            found.key,
+                            source,
+                            Some(destination_url),
+                            UNCONFIGURED,
+                            Some(detail),
+                        ));
+                    }
+                },
                 Err(store::secret::SecretError::NotFound) => None,
                 Err(error) => {
                     tracing::error!(%error, service = found.key, action, "probe: open the credential");

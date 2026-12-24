@@ -105,7 +105,7 @@ impl Fixture {
         store::secret::create_secret_tx(
             &mut tx,
             self.seeded.tenant,
-            "licence.token",
+            "media_discovery.token",
             b"parity-media-licence-token",
             "tenant",
         )

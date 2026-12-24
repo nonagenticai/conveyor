@@ -16,8 +16,10 @@
 //! **The licence credential.** Both hosts run an armed licence gate that resolves the tenant from
 //! a licence token (`POST /license/introspect`) and refuses an anonymous call: speech answers
 //! `503 license_unavailable`, transcription `401 INVALID_TOKEN` (`token_not_found`) — measured
-//! 2026-11-19 (#410). The tenant's own token is sealed under [`LICENCE_TOKEN_SECRET`]; the engine
-//! opens it under the caller's tenant and sends it as the bearer. An unsealed tenant is refused
+//! 2026-11-19 (#410). The tenant's own token is sealed under the canonical service secret
+//! ([`SPEECH_TOKEN_SECRET`] / [`TRANSCRIBE_TOKEN_SECRET`]); the engine opens it under the
+//! caller's tenant and sends it as the bearer. There is no `licence.token` fallback. An unsealed
+//! tenant is refused
 //! before any call, and a token the gate rejects becomes a typed conveyor refusal (never the
 //! host's raw 401/503 passed through as an upstream fault).
 //!
@@ -51,13 +53,15 @@ pub const SPEECH_SERVICE: &str = "tts";
 /// The canonical transcription service key.
 pub const TRANSCRIBE_SERVICE: &str = "asr";
 
-/// The per-tenant sealed secret carrying the tenant's licence token.
+/// The canonical per-tenant sealed secret carrying the speech host's credential (`tts.token`).
 ///
-/// Both media-2 gates resolve the tenant **from the token itself**, so the token — not the bare
-/// tenant id every other external call carries — is the credential that entitles the call. A
-/// tenant seals its own under this name (the licences API mints the JSON envelope that
-/// `bearer_from_secret` unwraps); there is no platform token.
-pub const LICENCE_TOKEN_SECRET: &str = "licence.token";
+/// The tenant-services registry declares `tts.token` as the auth for `produce.speech`; the
+/// legacy shared `licence.token` is not a fallback.
+pub const SPEECH_TOKEN_SECRET: &str = "tts.token";
+
+/// The canonical per-tenant sealed secret carrying the transcription host's credential
+/// (`asr.token`). The legacy shared `licence.token` is not a fallback.
+pub const TRANSCRIBE_TOKEN_SECRET: &str = "asr.token";
 
 /// The typed refusal code for a language the configured voice/provider cannot speak (#2711 P4).
 pub const VOICE_LANGUAGE_UNSUPPORTED: &str = "voice_language_unsupported";
@@ -568,7 +572,7 @@ fn speech() -> ActionSpec {
             method: Cow::Borrowed("POST"),
             path: Cow::Borrowed("/api/tts/synthesize"),
             // The host's licence gate is armed: an anonymous call is `503 license_unavailable`.
-            auth: Some(Cow::Borrowed(LICENCE_TOKEN_SECRET)),
+            auth: Some(Cow::Borrowed(SPEECH_TOKEN_SECRET)),
             auth_optional: false,
             upload: None,
         },
@@ -612,7 +616,7 @@ fn transcribe() -> ActionSpec {
             method: Cow::Borrowed("POST"),
             path: Cow::Borrowed("/v1/audio/transcriptions"),
             // The host rejects a request with no licence token: `401 INVALID_TOKEN`.
-            auth: Some(Cow::Borrowed(LICENCE_TOKEN_SECRET)),
+            auth: Some(Cow::Borrowed(TRANSCRIBE_TOKEN_SECRET)),
             auth_optional: false,
             upload: Some(Upload {
                 input: "document",
@@ -668,8 +672,8 @@ mod tests {
                 assert_eq!(path, "/api/tts/synthesize");
                 assert_eq!(
                     auth.as_deref(),
-                    Some(LICENCE_TOKEN_SECRET),
-                    "the host's licence gate is armed (#410)"
+                    Some(SPEECH_TOKEN_SECRET),
+                    "the host's licence gate is armed on the canonical tts.token (#410)"
                 );
                 assert!(
                     !auth_optional,
@@ -710,8 +714,8 @@ mod tests {
                 assert_eq!(path, "/v1/audio/transcriptions");
                 assert_eq!(
                     auth.as_deref(),
-                    Some(LICENCE_TOKEN_SECRET),
-                    "the host rejects a request with no licence token (#410)"
+                    Some(TRANSCRIBE_TOKEN_SECRET),
+                    "the host rejects a request with no licence token on the canonical asr.token (#410)"
                 );
                 assert!(
                     !auth_optional,
