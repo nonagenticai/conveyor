@@ -3637,12 +3637,19 @@ def self_test() -> int:
         failures += 1
         print(f"FAIL: queue guard — prose slash became scope: {gaps!r}")
     total += 1
-    found = contract.referenced_paths("see `scripts/ci/board.py` and docs/plans/03-DELIVERY.md")
-    if found == {"scripts/ci/board.py", "docs/plans/03-DELIVERY.md"}:
-        print("ok: queue guard — repository paths are recognised")
+    found = contract.referenced_paths(
+        "## References\n"
+        "| Kind | Reference | Resolves at |\n"
+        "|---|---|---|\n"
+        "| Code | `scripts/ci/board.py` | main@abc |\n"
+        "| Contract | `docs/plans/03-DELIVERY.md` | main@abc |\n"
+        "| Code | `scripts/ci/gate-affected.sh` | main@abc |\n"
+    )
+    if found == {"scripts/ci/board.py"}:
+        print("ok: queue guard — declared code scope is recognised and shared references are excluded")
     else:
         failures += 1
-        print(f"FAIL: queue guard — repository paths missed: {sorted(found)}")
+        print(f"FAIL: queue guard — scope paths wrong: {sorted(found)}")
 
     # The per-scenario DoD evidence (#2472): ten rows that all read `to fill` satisfy the shape
     # and prove nothing. The unfilled cell is a gap; a filled one is not.
