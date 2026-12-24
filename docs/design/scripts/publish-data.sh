@@ -16,8 +16,17 @@
 # fresh temp dir): the snapshot's data files, its generated docs/ pages, and their manifest.json
 # (the pages are named `../docs/…`). Both halves come from the same snapshot, so the publisher
 # installs them together. It never reads or writes the homepage checkout. It prints the
-# staging-ref push and the publisher dispatch; the live ref is still written only by that one
-# leased writer, never by this script.
+# staging-ref push, the publisher dispatch, and a ready-to-commit snapshot-refresh pin block
+# (docs/evidence/design-pack-snapshot-pin.json, schema design-pack-snapshot-pin/v1: the immutable
+# bundle commit, its manifest sha256, the staging bundle_ref, generated_at, the output count and
+# the issue); the live ref is still written only by that one leased writer, never by this script.
+#
+# Snapshot-refresh flow: build the bundle here (`--data-only`) -> push the bundle commit to the
+# staging ref refs/heads/design-pack-data -> commit the printed pin block at
+# docs/evidence/design-pack-snapshot-pin.json in the refresh PR -> the PR's gates resolve that
+# immutable pin commit and validate the branch's regenerated records against the exact bundle
+# they were built from -> after merge the publisher installs staging and tags the merge sha
+# refs/tags/design-pack-data-at/<main-sha>.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -31,7 +40,7 @@ data_only=0
 for arg in "$@"; do
   case "$arg" in
     --data-only) data_only=1 ;;
-    -h | --help) sed -n '2,21p' "$0"; exit 0 ;;
+    -h | --help) sed -n '2,/^set -euo pipefail/p' "$0"; exit 0 ;;
     *) echo "publish-data: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
@@ -231,6 +240,36 @@ PY
   echo "publish-data: a staging ref that already exists needs --force-with-lease=<its sha from git ls-remote origin refs/heads/design-pack-data>"
   echo "publish-data: dispatch the one leased writer with the bundle:"
   echo "  gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data"
+  # The snapshot-refresh pin: the immutable bundle commit and its manifest sha256, ready to commit
+  # at docs/evidence/design-pack-snapshot-pin.json so the refresh PR's gates validate the derived
+  # records against this exact bundle (resolve-design-pack-data.sh reads the pin before any base
+  # tag; a concurrent publish cannot change an immutable commit).
+  pin_json="$(python3 -I - "$bundle/docs/design/data/manifest.json" "$bundle/docs/design/docs" "$commit" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+manifest_path = Path(sys.argv[1])
+docs = Path(sys.argv[2])
+commit = sys.argv[3]
+raw = manifest_path.read_bytes()
+manifest = json.loads(raw.decode("utf-8"))
+pin = {
+    "schema": "design-pack-snapshot-pin/v1",
+    "bundle_commit": commit,
+    "bundle_manifest_sha256": hashlib.sha256(raw).hexdigest(),
+    "bundle_ref": "refs/heads/design-pack-data",
+    "generated_at": manifest.get("generated_at", ""),
+    "outputs": len(list(docs.glob("output-*.html"))),
+    "issue": "#3590",
+}
+print(json.dumps(pin, indent=2, ensure_ascii=False))
+PY
+)"
+  echo "publish-data: commit this snapshot-refresh pin at docs/evidence/design-pack-snapshot-pin.json in the refresh PR:"
+  printf '%s\n' "$pin_json"
+  echo "publish-data: refresh flow: build the bundle (this script) -> push staging (above) -> commit the pin file -> merge; the publisher then installs staging and tags the merge sha as design-pack-data-at/<main-sha>"
   exit 0
 fi
 
