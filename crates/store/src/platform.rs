@@ -533,14 +533,6 @@ fn platform_actor(
     }
 }
 
-/// The database error inside a [`PlatformError`], for the membership-guard error type.
-fn scope_error(error: PlatformError) -> sqlx::Error {
-    match error {
-        PlatformError::Database(error) => error,
-        other => sqlx::Error::Protocol(other.to_string()),
-    }
-}
-
 /// Every member of one tenant, oldest first.
 ///
 /// `membership` is FORCE RLS: the read opens the tenant's scoped transaction, so a foreign
@@ -601,7 +593,7 @@ pub async fn set_member_role(
 ) -> Result<MemberSummary, crate::rbac::MemberStoreError> {
     let mut tx = begin_scoped(pool, tenant)
         .await
-        .map_err(|error| crate::rbac::MemberStoreError::Database(scope_error(error)))?;
+        .map_err(crate::rbac::MemberStoreError::Database)?;
     let row =
         crate::rbac::member_set_role_tx(&mut tx, tenant, user_id, role, expected_version).await?;
     let user_status: String = sqlx::query_scalar("SELECT status FROM app_user WHERE id = $1")
@@ -657,7 +649,7 @@ pub async fn remove_member(
 ) -> Result<(), crate::rbac::MemberStoreError> {
     let mut tx = begin_scoped(pool, tenant)
         .await
-        .map_err(|error| crate::rbac::MemberStoreError::Database(scope_error(error)))?;
+        .map_err(crate::rbac::MemberStoreError::Database)?;
     crate::rbac::member_remove_tx(&mut tx, tenant, user_id).await?;
     let (actor_id, actor_kind, reference) = platform_actor(actor, actor_ref);
     let mut details = serde_json::json!({});
