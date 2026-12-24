@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WP-2 / WP-3 seeds — the seeded standard diagram/catalog types (migration 0277) and the
+# WP-2 / WP-3 seeds — the seeded standard diagram/catalog types (migration 0278) and the
 # STUDIO / W2V-GAP / W2V-UI UML bindings.
 #
 # One scenario per `@verify` id. Run from anywhere in the repository:
@@ -13,7 +13,7 @@
 #                 ArchiMate 3.2 standard viewpoints by layer-to-phase convention, and the two
 #                 Preliminary catalog types owner-decided 2026-12-23); migration
 #                 0278_architecture_standard_diagram_types.sql exists with all seventeen keys in
-#                 the NO FORCE/FORCE RLS idempotent backfill pattern and migrate.rs pins 277.
+#                 the NO FORCE/FORCE RLS idempotent backfill pattern and migrate.rs pins 278.
 # @verify=STDTPL.2 STUDIO, W2V-GAP and W2V-UI each bind every model view to component_diagram or
 #                 sequence_diagram and pass `model-artefacts.py --check`; a tampered fixture
 #                 (unbound model or a missing/unknown type key) is refused.
@@ -176,15 +176,15 @@ def check_ledger():
     if not text:
         return
     if not re.search(
-        r'\(\s*277,\s*"architecture standard diagram types"\.to_owned\(\)\s*,?\s*\)', text
+        r'\(\s*278,\s*"architecture standard diagram types"\.to_owned\(\)\s*,?\s*\)', text
     ):
-        error("crates/store/src/migrate.rs does not pin (277, architecture standard diagram types)")
+        error("crates/store/src/migrate.rs does not pin (278, architecture standard diagram types)")
     versions = [
         int(v)
         for v in re.findall(r'\(\s*(\d+),\s*"[^"]+"\.to_owned\(\)\s*,?\s*\)', text)
     ]
-    if not versions or max(versions) != 280:
-        error(f"crates/store/src/migrate.rs highest ledger version is {max(versions) if versions else None}, expected 280")
+    if not versions or max(versions) != 281:
+        error(f"crates/store/src/migrate.rs highest ledger version is {max(versions) if versions else None}, expected 281")
 
 
 def stdtpl_1():

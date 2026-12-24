@@ -98,7 +98,7 @@ ALTER TABLE artifact_type
   core diagrams and extension diagrams: catalogues and matrices are their own groups and do not
   carry a core/extension extent, so their value is NULL. Five seeded diagram keys are not placed
   in either group by the committed chart; guessing their extent would invent a classification,
-  so they also stay NULL (unmeasured). Twenty such keys exist in the 64-row standard: the 5 above from the 2026-12-22 47-row seed and the 15 diagram rows migration 0277 added on 2026-12-23 (2 UML diagram types + 13 ArchiMate 3.2 viewpoint diagrams). The CHECK refuses any extent on a non-diagram kind and
+  so they also stay NULL (unmeasured). Twenty such keys exist in the 64-row standard: the 5 above from the 2026-12-22 47-row seed and the 15 diagram rows migration 0278 added on 2026-12-23 (2 UML diagram types + 13 ArchiMate 3.2 viewpoint diagrams). The CHECK refuses any extent on a non-diagram kind and
   refuses any value outside `core` / `extension`.
 - **Expand-only and RLS-safe backfill.** One nullable column plus a CHECK every existing row
   satisfies (all existing rows are NULL before the backfill); no table/column is dropped or
@@ -125,14 +125,14 @@ ALTER TABLE artifact_type
 | `principle_derivation`, `principle_realization` | conveyor principle diagrams; Slide 58's Preliminary column carries no diagram |
 | `class_diagram`, `sequence_diagram` | UML diagram families; not named in the TOGAF artifact reference chart |
 | `value_stream_stages` | seeded as a diagram, but the chart names "Value Stream Stages Catalog" (a catalogue) and "Value Stream Map" (a core diagram); no chart diagram has this name, so it is not guessed |
-| `component_diagram`, `package_diagram` | UML diagram families added by migration 0277 (2026-12-23); not named in the TOGAF artifact reference chart |
-| `organization`, `business_process_cooperation`, `product`, `application_cooperation`, `application_structure`, `application_usage`, `service_realization`, `physical`, `requirements_realization`, `strategy`, `outcome_realization`, `resource`, `layered` | ArchiMate 3.2 standard viewpoint diagrams added by migration 0277 (2026-12-23); the TOGAF artifact reference chart does not name them, so no extent is invented |
+| `component_diagram`, `package_diagram` | UML diagram families added by migration 0278 (2026-12-23); not named in the TOGAF artifact reference chart |
+| `organization`, `business_process_cooperation`, `product`, `application_cooperation`, `application_structure`, `application_usage`, `service_realization`, `physical`, `requirements_realization`, `strategy`, `outcome_realization`, `resource`, `layered` | ArchiMate 3.2 standard viewpoint diagrams added by migration 0278 (2026-12-23); the TOGAF artifact reference chart does not name them, so no extent is invented |
 
 **Non-diagrams — 25 seeded keys (NULL):** all `catalog`, `principles_catalog` and `matrix` rows
 (including `system_technology_matrix`, which is also absent from the chart, the conveyor
 process artefacts `implementation_migration_plan`, `compliance_review`,
 `architecture_change_request`, `architecture_requirement`, and the two Preliminary catalogs
-`terminology_register` and `project_plan` added by migration 0277 on 2026-12-23).
+`terminology_register` and `project_plan` added by migration 0278 on 2026-12-23).
 
 Total 64 seeded rows: 13 core + 6 extension + 45 NULL (20 unmeasured diagrams + 25 non-diagrams).
 

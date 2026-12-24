@@ -1037,7 +1037,7 @@ mod tests {
                 // alias rows (`inference`/`llm`/`laya`) and their legacy secret names, keeping
                 // the canonical `llm_medium`/`decision_model` rows and secrets
                 // (0267_tenant_service_endpoint_contract_drop.sql; main's number kept at the
-                // 2026-12-23 merge; the lane's old 0267/0268 moved to 0276/0277).
+                // 2026-12-23 merge; the lane's old 0267/0268 moved to 0279/0280).
                 (267, "tenant service endpoint contract drop".to_owned()),
                 // T6 (conveyor#3326): the tenant-scoped per-repository development gate set —
                 // protected paths, required checks and the explicit auto-merge policy

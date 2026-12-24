@@ -17,7 +17,7 @@
     "kind": "contract (non-additive)",
     "statements": ["DROP TABLE business_capability;"],
     "cascade": false,
-    "renumbering": "issue planned 0228; next free id at pickup was 0273; moved to 0274 at the 2026-12-23 merge and to 0275 at the 2026-12-24 merge over main's 0269_tool_timeout_bound_1500.sql",
+    "renumbering": "issue planned 0228; next free id at pickup was 0273; moved to 0276 at the 2026-12-23 merge and to 0276 at the 2026-12-24 merge over main's 0269_tool_timeout_bound_1500.sql",
     "dependencies_in_schema": "only inbound FK is the self-parent FK in 0145; its indexes, RLS policy, constraints, comment and grants fall with the table; no view or other table references it",
     "historical_migrations_untouched": [
       "migrations/0145_safe_work_items.sql",

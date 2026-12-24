@@ -39,11 +39,10 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
   `0228_drop_business_capability.sql` (the 0228 migration at HEAD is
   `0228_tenant_memory_store.sql`) and is `0276_drop_business_capability.sql`. Session 18 added
   `0277_phase_d_technology_artifact_types.sql`, session 24 added
-  `0278_architecture_standard_diagram_types.sql`; main then added `0267`, `0268` and `0269`, and
-  the architecture-buildout lane's old `0267`/`0268` were renumbered to `0279_skill_assessment_links.sql`
-  and `0280_capability_domain_vocabulary.sql`, its old `0269`–`0277` to `0271`–`0280`, at the
-  2026-12-23 and 2026-12-24 merges (main added `0270_tool_row_timeout_backfill.sql` at the second). At HEAD the highest migration id is `0281_produce_qc_result.sql`
-  (275 migrations), so the next free migration id is **0281**.
+  `0278_architecture_standard_diagram_types.sql`; main added `0267`–`0270`, and at the
+  2026-12-24 second merge main added `0271_tool_row_timeout_backfill_rls.sql` while the
+  architecture-buildout lane's block became `0272`–`0281`. At HEAD the highest migration id is
+  `0281_produce_qc_result.sql` (276 migrations), so the next free migration id is **0282**.
 - **Not executed here:** the #3117 remainder did not drop the table (the drop is not dropped here;
   it lives in DU4 #3165's `migrations/0276_drop_business_capability.sql`, prepared locally and
   **live-pending** — no live migration, deploy or restore ran on this lane);
@@ -52,7 +51,7 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
   release's rollback path (all rows copied into `capability` with ids preserved). The new store
   reads and writes only `capability` (`crates/store/src/safe_work_items.rs:15-18`); the schema
   test `crates/actions/tests/safe_work_items.rs::capability_table_comment_disambiguates` asserts
-  the table is absent after 0274 and the capability comment stands. `business_capability_map` is
+  the table is absent after 0276 and the capability comment stands. `business_capability_map` is
   an `artifact_type` (a rendered view), not the table.
 - **Gate check:** DU4's own harness is `scripts/ci/tests/arch_drop_business_capability.sh`
   (DU4.1–DU4.3, prepared-live-pending; rollback plan in

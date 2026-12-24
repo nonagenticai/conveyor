@@ -8,8 +8,8 @@
     "plateau": "hld",
     "artifact_kind": "diagram",
     "title": "Conveyor — Logical Data Diagram (Phase C, HLD)",
-    "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD 0216c61628.",
-    "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 0216c61628, committed migrations 0251–0280 included, with 0262 never committed",
+    "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD 3ac1bab42d.",
+    "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 3ac1bab42d, committed migrations 0251–0280 included, with 0262 never committed",
     "stakeholders": [
       "Architecture Board",
       "Programme governance seats",
@@ -92,7 +92,7 @@
               "licensing": 3
             }
           },
-          "description": "Each table belongs to exactly one bounded context; the catalogue is grouped by the 13 contexts: spine 46, architecture 39, delivery 57, organisation 21, work 86, knowledge 50, inference 28, benefits 6, kata 7, operations 10, benchmark 4, eval 12, licensing 3 (measured at committed HEAD 0216c61628).",
+          "description": "Each table belongs to exactly one bounded context; the catalogue is grouped by the 13 contexts: spine 46, architecture 39, delivery 57, organisation 21, work 86, knowledge 50, inference 28, benefits 6, kata 7, operations 10, benchmark 4, eval 12, licensing 3 (measured at committed HEAD 3ac1bab42d).",
           "source": "docs/design/architecture/data-architecture.md §4.4",
           "measured_source": "docs/design/architecture/data-entities.json"
         },
@@ -222,7 +222,7 @@
             "fk_relationships": 909,
             "entities_with_fk": 331
           },
-          "description": "The generated physical catalogue: 370 tables in 13 bounded contexts, 4611 columns, 28 core entities, 1752 glossary terms, 912 foreign-key relationships on 332 entities, 13 tenancy_allowlist tables (357 force-RLS, 13 none), 275 committed migration files ending 0281_produce_qc_result.sql at HEAD 0216c61628.",
+          "description": "The generated physical catalogue: 370 tables in 13 bounded contexts, 4611 columns, 28 core entities, 1752 glossary terms, 912 foreign-key relationships on 332 entities, 13 tenancy_allowlist tables (357 force-RLS, 13 none), 276 committed migration files ending 0281_produce_qc_result.sql at HEAD 3ac1bab42d.",
           "source": "docs/design/architecture/data-architecture.md §10",
           "measured_source": "docs/design/architecture/data-entities.json"
         },

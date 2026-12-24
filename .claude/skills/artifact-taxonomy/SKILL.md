@@ -64,7 +64,7 @@ it makes no `job_catalogue` claim.
    standard (`standard`) and profile; never hardcode a type id. The standard is 64 seeded
    `artifact_type` rows across catalogs, matrices and diagrams with `key`, `name`, `artifact_kind`,
    `phase_code`, `plateau`, `mandatory` and `position` (grown 36 → 38 via migration 0168, then
-   38 → 41 via 0271, 41 → 47 via 0274 and 47 → 64 via 0275).
+   38 → 41 via 0274, 41 → 47 via 0277 and 47 → 64 via 0278).
 2. **Resolve the kind and type.** Pick `artifact_kind` from `catalog`, `principles_catalog`,
    `matrix` or `diagram` and the matching `artifact_type_key`. The TOGAF chart's groups are the
    catalogues, matrices, core diagrams and extension diagrams; the phase-mandatory set is the

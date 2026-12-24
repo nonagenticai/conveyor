@@ -13,7 +13,7 @@
 # LIVE-PENDING: the results of `models.validate`, `models.publish` (and its `content_hash` /
 # published revision) and `models.traceability` are live results this offline harness cannot
 # run. It checks the authored model document and the committed source surface only. The
-# `model` table carries `programme_id` and `portfolio_id` anchor columns (migration 0272,
+# `model` table carries `programme_id` and `portfolio_id` anchor columns (migration 0273,
 # migrations/0273_strategy_architecture_join.sql, C-U4 #3159; crates/store/src/model.rs); the
 # authored document carries the programme anchor in top-level `meta`, and anchoring the live model
 # row and publishing it are live-pending (no live work).
@@ -35,7 +35,7 @@
 # @verify=CU9.2 COA-01..COA-07 are kind course_of_action and the model description/meta is
 #                 tenant-attributable through the tenant-scoped model schema
 #                 (crates/store/src/model.rs + migrations/0009_s08_models.sql), carrying the
-#                 programme anchor in meta (migration 0272 adds model.programme_id/portfolio_id,
+#                 programme anchor in meta (migration 0273 adds model.programme_id/portfolio_id,
 #                 C-U4 #3159; the live model row anchor/publish is live-pending); no
 #                 campaign or benefit trace_link bindings are written by this unit (the model has
 #                 no trace/binding fields; crates/store/src/trace_link.rs END_TYPES states the
@@ -988,13 +988,13 @@ def cu92_model_errors(model, programme_text):
     if not isinstance(meta, dict):
         errs.append(
             "top-level meta is required to carry the programme/tenant anchor "
-            "(migration 0272 adds model.programme_id; live model row anchor/publish live-pending)"
+            "(migration 0273 adds model.programme_id; live model row anchor/publish live-pending)"
         )
         meta = {}
     if meta.get("programme_anchor") != "meta":
         errs.append(
             "meta.programme_anchor must be 'meta' (the committed document carries the anchor in "
-            "meta; migration 0272 adds model.programme_id; live model row anchor/publish "
+            "meta; migration 0273 adds model.programme_id; live model row anchor/publish "
             f"live-pending), got {meta.get('programme_anchor')!r}"
         )
 
@@ -1469,7 +1469,7 @@ if tag == "CU9.1":
         "21 active capabilities (c-11 absent), Motivation spine, AP-01..AP-33 PF-1 v5 uid/version "
         "grounded; endpoints and views resolve; models.validate/models.publish source present "
         "(live validate/publish results live-pending; model.programme_id column from migration "
-        "0272, live model row anchor live-pending)"
+        "0273, live model row anchor live-pending)"
     )
 elif tag == "CU9.2":
     print(
@@ -1477,7 +1477,7 @@ elif tag == "CU9.2":
         "tenant-attributable (tenant-scoped model schema, tenant_id/FORCE RLS verified statically) "
         "with the programme anchor in meta; no campaign/benefit trace_link binding fields are "
         "written; trace_link END_TYPES states the allowed ends (live publish/traceability results "
-        "live-pending; model.programme_id column from migration 0272, live model row anchor "
+        "live-pending; model.programme_id column from migration 0273, live model row anchor "
         "live-pending)"
     )
 else:

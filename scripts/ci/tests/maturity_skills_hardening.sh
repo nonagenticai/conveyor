@@ -16,7 +16,7 @@
 #                 prepared dated target plan template is pending with no live claim; the live
 #                 Then (a dated target plan recorded in the tenant) is printed live-pending and
 #                 is not claimed satisfied.
-# @verify=MSH.2 migration 0278 adds the composite job_catalogue FK NOT VALID and the owner_role
+# @verify=MSH.2 migration 0279 adds the composite job_catalogue FK NOT VALID and the owner_role
 #                 columns (default + non-blank CHECK), the ledger and data-entities catalogue are
 #                 updated, architecture.skills_assess validates job_key/role against the tenant
 #                 job_catalogue with typed 422 refusals and keeps legacy rows readable, the
@@ -268,15 +268,15 @@ elif tag == "MSH.2":
             "CHECK (btrim(owner_role) <> '')",
         ):
             if needle not in flat:
-                errors.append(f"migration 0278 lacks {needle!r}")
+                errors.append(f"migration 0279 lacks {needle!r}")
         if flat.count("ADD COLUMN owner_role text NOT NULL DEFAULT 'architect'") < 2:
-            errors.append("migration 0278 must add owner_role to both assessment tables")
+            errors.append("migration 0279 must add owner_role to both assessment tables")
         for forbidden in ("DROP TABLE", "DROP COLUMN", "RENAME COLUMN", "ALTER COLUMN"):
             if forbidden in MIGRATION:
-                errors.append(f"migration 0278 is not additive: it contains {forbidden!r}")
+                errors.append(f"migration 0279 is not additive: it contains {forbidden!r}")
 
-    if '(278, "skill assessment links".to_owned())' not in MIGRATE:
-        errors.append("crates/store/src/migrate.rs lacks the (278, \"skill assessment links\") ledger row")
+    if '(279, "skill assessment links".to_owned())' not in MIGRATE:
+        errors.append("crates/store/src/migrate.rs lacks the (279, \"skill assessment links\") ledger row")
     code, out = run([sys.executable, "scripts/check-migration-ledger.py", "--check"])
     if code != 0:
         errors.append(f"check-migration-ledger.py --check exited {code}: {out.strip()[:200]}")
@@ -451,7 +451,7 @@ if tag == "MSH.1":
     )
 else:
     print(
-        "ok: MSH.2 migration 0278 adds the job_catalogue FK NOT VALID and owner_role default/check, "
+        "ok: MSH.2 migration 0279 adds the job_catalogue FK NOT VALID and owner_role default/check, "
         "ledger and data-entities updated, skills_assess validates job_key/role with typed 422 "
         "refusals and legacy rows readable, fixtures/tests updated, runtime owner architect named "
         "and granted architecture.assessments_remove (destructive, approval-gated)"
