@@ -43,7 +43,7 @@
       "state": "authorised",
       "authorised_at": "2026-12-15T10:53:46+00:00",
       "review_at": null,
-      "authorisation_review_id": "review-14"
+      "authorisation_review_id": null
     },
     {
       "id": "tranche-16",
@@ -53,6 +53,15 @@
       "authorised_at": null,
       "review_at": "2027-01-15T00:00:00+00:00",
       "authorisation_review_id": null
+    },
+    {
+      "id": "tranche-17",
+      "number": 17,
+      "name": "Tranche 17 — Architecture buildout",
+      "state": "authorised",
+      "authorised_at": "2026-12-21T20:42:25+00:00",
+      "review_at": null,
+      "authorisation_review_id": "review-16"
     },
     {
       "id": "tranche-18",
@@ -104,6 +113,13 @@
       "reviewed_by": "user-reviewer"
     },
     {
+      "id": "review-16",
+      "tranche_id": "tranche-16",
+      "decision": "continue",
+      "reviewed_at": "2026-12-21T20:42:25+00:00",
+      "reviewed_by": "user-reviewer"
+    },
+    {
       "id": "review-21",
       "tranche_id": "tranche-21",
       "decision": "continue",
@@ -118,6 +134,7 @@
     {"number": 14, "authorised": true, "flags": [], "review": {"decision": "continue"}},
     {"number": 15, "flags": ["review_missing"]},
     {"number": 16, "flags": ["review_missing"]},
+    {"number": 17, "authorised": true, "declared_state": "authorised", "flags": ["review_missing"], "review": null},
     {"number": 18, "flags": []},
     {"number": 21, "authorised": true, "flags": [], "review": {"decision": "continue"}}
   ]

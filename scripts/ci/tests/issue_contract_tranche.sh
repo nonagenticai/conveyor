@@ -5,9 +5,11 @@
 # is absent or unreadable. Offline and deterministic: every input is a temporary body plus the
 # committed tranche-table fixture; no network, no git writes, no clock.
 #
-# @verify=TRANCHE.1 an authorised, reviewed tranche is accepted
-# @verify=TRANCHE.2 a missing, planned, retired, review-missing or authorised-without-authorised_at
-#   tranche is refused with its number and state
+# @verify=TRANCHE.1 an authorised, reviewed tranche is accepted, including a review_missing flag
+#   resolved by its linked authorisation review (a continue review of this or the previous tranche,
+#   the store's engine rule)
+# @verify=TRANCHE.2 a missing, planned, retired, review-missing (unlinked) or
+#   authorised-without-authorised_at tranche is refused with its number and state
 # @verify=TRANCHE.3 an unreadable tranche source fails closed
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -156,6 +158,42 @@ PY
     ok "TRANCHE.1 a closed legacy tranche 14 with authorised_at null and reconciliation authorised true is accepted"
   else
     bad "TRANCHE.1 the reconciliation-authorised legacy tranche 14 was refused (fixture=$fixture_ok, rc=$rc14): $out14"
+  fi
+
+  # The live tranche 17 shape (conveyor#3067): the row is authorised with authorised_at set and
+  # the reconciliation still flags review_missing (its own review is absent), but
+  # authorisation_review_id names a `continue` review of the previous tranche (16). The store's
+  # engine rule accepts that link (`assert_project_tranche_authorised_tx`), so the contract
+  # accepts it too; a genuinely unlinked review_missing flag still refuses (TRANCHE.2).
+  linked="$tmp/tranche-17-linked.md"
+  write_body 17 "$linked"
+  if python3 - "$FIXTURE" <<'PY'
+import json
+import sys
+
+table = json.load(open(sys.argv[1], encoding="utf-8"))
+row = next(t for t in table["tranches"] if t["number"] == 17)
+recon = next(r for r in table["tranche_reconciliation"] if r["number"] == 17)
+assert "review_missing" in (recon.get("flags") or []), recon
+review = next(
+    r for r in table["tranche_reviews"] if r["id"] == row["authorisation_review_id"]
+)
+prev = next(t for t in table["tranches"] if t["number"] == 16)
+assert review["decision"] == "continue", review
+assert review["tranche_id"] == prev["id"], (review, prev)
+PY
+  then
+    linked_fixture_ok=0
+  else
+    linked_fixture_ok=1
+  fi
+  rc17=0
+  out17=$($B --contract-body "$linked" --tranche-table "$FIXTURE" --json 2>&1) || rc17=$?
+  if [ "$linked_fixture_ok" -eq 0 ] && [ "$rc17" -eq 0 ] \
+    && [[ "$out17" == *'"ready": true'* ]] && [[ "$out17" != *"review-missing"* ]]; then
+    ok "TRANCHE.1 an authorised tranche 17 whose review_missing flag is resolved by the previous tranche's continue review is accepted"
+  else
+    bad "TRANCHE.1 the linked authorisation review of the previous tranche was refused (fixture=$linked_fixture_ok, rc=$rc17): $out17"
   fi
 fi
 

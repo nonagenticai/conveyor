@@ -118,7 +118,10 @@ shape is `.github/ISSUE_TEMPLATE/unit.md`; the rules are:
   record is the row's `authorised_at`, or for a closed legacy tranche that predates the column
   (`authorised_at: null`, live tranches 0 and 14) the snapshot reconciliation's explicit
   `authorised: true` with a recorded review decision; such a legacy row is never given a
-  fabricated `authorised_at`.
+  fabricated `authorised_at`. A `review_missing` reconciliation flag does not refuse a tranche
+  whose `authorisation_review_id` names a `continue` review of the tranche itself or of the
+  previous tranche in the same programme — the store's engine rule
+  (`assert_project_tranche_authorised_tx`); an unlinked `review_missing` flag still refuses.
 - **References.** Every spec/plan/audit/code/test reference is a path that resolves at the ref it
   names, or an issue number that resolves. Cite `path:symbol`; line numbers only when re-verified at
   the baseline. A path the issue must create is marked `to create`.

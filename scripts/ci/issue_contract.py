@@ -15,7 +15,10 @@ THE RULES (docs/plans/03-DELIVERY.md § "Issue content contract", SPEC_V2 §5.8)
   Tranche resolves against the programme's tranche rows when a table/source is supplied
   (conveyor#3328): authorised or closed, with an `authorised_at` (or, only for a closed legacy
   tranche with `authorised_at: null`, the reconciliation's `authorised: true` plus a recorded
-  review), a recorded review and no review-missing flag.
+  review), a recorded review and no review-missing flag. A `review_missing` flag does not refuse
+  a tranche whose `authorisation_review_id` names a `continue` review of the tranche itself or
+  its previous tranche in the same programme -- the store's engine rule
+  (`assert_project_tranche_authorised_tx`).
 - Every `### P<n>` part carries a `Verify:` line.
 - A unit created on/after `INVEST_SINCE` names the six INVEST criteria with its own evidence —
   a row that restates the template's generic explanation is not evidence.
@@ -55,10 +58,14 @@ PROGRAMME_FIELDS = ("Tranche", "Brief", "ADM phase/plateau", "Benefits")
 # `authorised` and `closed`; it must also carry an authorisation record -- the row's
 # `authorised_at`, or only for the closed legacy shape (tranches 0 and 14, which predate the
 # column: `authorised_at: null`) the snapshot reconciliation's explicit `authorised: true` with
-# a recorded review decision -- a recorded review and no review-missing flag. An `authorised`
-# row with `authorised_at: null` is never accepted by the reconciliation fallback.
-# `pending #N` and other non-numeric values remain authored values; only a value that names a
-# number is resolved.
+# a recorded review decision -- a recorded review and no review-missing flag. The recorded
+# review includes the tranche's linked authorisation review: a `continue` review of the tranche
+# itself or of the previous tranche (`number - 1`) in the same programme, exactly the rule
+# `crates/store/src/spine.rs` `assert_project_tranche_authorised_tx` accepts. That link resolves
+# a `review_missing` flag raised by the reconciliation snapshot (live tranche 17); with no
+# resolving link the flag still refuses. An `authorised` row with `authorised_at: null` is never
+# accepted by the reconciliation fallback. `pending #N` and other non-numeric values remain
+# authored values; only a value that names a number is resolved.
 TRANCHE_ACCEPTED_STATES = frozenset({"authorised", "closed"})
 TRANCHE_NUMBER_RE = re.compile(r"^`?(\d+)`?(?=$|[\s(\[,;:—–-])")
 
@@ -375,6 +382,63 @@ def _tranche_flags(row: dict, recon: dict | None) -> set[str]:
     return flags
 
 
+def _tranche_authorisation_review(
+    row: dict, tranches: list, reviews: list
+) -> dict | None:
+    """The review that authorises ``row``, resolved like the store's engine rule.
+
+    ``row['authorisation_review_id']`` must name a ``continue`` review whose ``tranche_id`` is
+    the tranche itself OR the previous tranche of the same programme (``number - 1``, matching
+    ``programme_id`` when both rows carry it). This mirrors
+    ``assert_project_tranche_authorised_tx`` in ``crates/store/src/spine.rs``. No link, a
+    missing review, a non-``continue`` decision, or a review of an unrelated tranche resolves to
+    None (fail closed).
+    """
+    linked_id = row.get("authorisation_review_id")
+    if linked_id is None or (isinstance(linked_id, str) and not linked_id.strip()):
+        return None
+    review = None
+    for candidate in reviews:
+        if not isinstance(candidate, dict):
+            continue
+        if candidate.get("id") is not None and str(candidate.get("id")) == str(linked_id):
+            review = candidate
+            break
+    if review is None:
+        return None
+    if str(review.get("decision") or "").strip() != "continue":
+        return None
+    review_tranche_id = review.get("tranche_id")
+    if review_tranche_id is None:
+        return None
+    if row.get("id") is not None and str(review_tranche_id) == str(row.get("id")):
+        return review
+    try:
+        number = int(row.get("number"))
+    except (TypeError, ValueError):
+        return None
+    row_programme = row.get("programme_id")
+    for prev in tranches:
+        if not isinstance(prev, dict):
+            continue
+        try:
+            prev_number = int(prev.get("number"))
+        except (TypeError, ValueError):
+            continue
+        if prev_number != number - 1:
+            continue
+        prev_programme = prev.get("programme_id")
+        if (
+            row_programme is not None
+            and prev_programme is not None
+            and str(row_programme) != str(prev_programme)
+        ):
+            continue
+        if prev.get("id") is not None and str(prev.get("id")) == str(review_tranche_id):
+            return review
+    return None
+
+
 def _tranche_has_review(row: dict, reviews: list, recon: dict | None) -> bool:
     tranche_id = row.get("id")
     number = row.get("number")
@@ -455,13 +519,24 @@ def _tranche_gaps(
     flags = _tranche_flags(row, recon)
     reviews = tranche_table.get("tranche_reviews")
     reviews_list = reviews if isinstance(reviews, list) else []
+    tranches = tranche_table.get("tranches")
+    tranches_list = tranches if isinstance(tranches, list) else []
+    # The store's engine rule (`assert_project_tranche_authorised_tx`): the tranche's
+    # `authorisation_review_id` names a `continue` review of the tranche itself or its previous
+    # tranche in the same programme. That record is the tranche's recorded review, so a
+    # `review_missing` flag from the reconciliation snapshot does not refuse it on its own.
+    authorisation_review = _tranche_authorisation_review(row, tranches_list, reviews_list)
+    recorded_review = authorisation_review is not None or _tranche_has_review(
+        row, reviews_list, recon
+    )
     gaps: list[str] = []
     if any("review" in flag and "missing" in flag for flag in flags):
-        gaps.append(
-            f"`Programme` Tranche {number} is {state} and review-missing "
-            "(review_missing flag)"
-        )
-    elif not _tranche_has_review(row, reviews_list, recon):
+        if authorisation_review is None:
+            gaps.append(
+                f"`Programme` Tranche {number} is {state} and review-missing "
+                "(review_missing flag)"
+            )
+    elif not recorded_review:
         gaps.append(
             f"`Programme` Tranche {number} is {state} and review-missing "
             "(no recorded review)"
@@ -480,7 +555,7 @@ def _tranche_gaps(
         and not authorised_at_present
         and isinstance(recon, dict)
         and recon.get("authorised") is True
-        and _tranche_has_review(row, reviews_list, recon)
+        and recorded_review
     )
     if not authorised_at_present and not legacy_closed_authorised:
         gaps.append(
@@ -519,7 +594,11 @@ def programme_gaps(
     the reconciliation's explicit `authorised: true` with a recorded review for a closed legacy
     tranche whose `authorised_at` is null (tranches 0 and 14); an `authorised` state still
     requires `authorised_at` -- a recorded review and no review-missing flag; the returned gaps
-    name the tranche number and its missing or refused state (conveyor #3328).
+    name the tranche number and its missing or refused state (conveyor #3328). The recorded
+    review includes the tranche's linked authorisation review -- a `continue` review of the
+    tranche itself or its previous tranche in the same programme (the store engine rule,
+    `assert_project_tranche_authorised_tx`) -- which resolves a `review_missing` flag; an
+    unlinked flag still refuses.
     A configured `tranche_source` with no readable table fails closed naming the source, and never
     returns a gap-free Programme for a numeric tranche.
     """
