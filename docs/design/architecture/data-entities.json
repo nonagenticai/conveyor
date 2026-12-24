@@ -21073,7 +21073,7 @@
           "nullable": false,
           "default": "300",
           "constraints": [
-            "check: (timeout_secs BETWEEN 1 AND 1200)",
+            "check: (timeout_secs BETWEEN 1 AND 1500)",
             "check: (timeout_secs BETWEEN 1 AND 300)"
           ],
           "definition": "Numeric value Timeout secs recorded on the Capability agent row.",
