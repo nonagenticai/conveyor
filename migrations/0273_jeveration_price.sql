@@ -1,4 +1,4 @@
--- 0272_jeveration_price.sql — the Jeveration image surface has a commercial unit rate.
+-- 0273_jeveration_price.sql — the Jeveration image surface has a commercial unit rate.
 --
 -- 0047 priced the token-less media surfaces through `unit` and `unit_usd`; the Jeveration
 -- text-to-image action already records one `image` unit per render on the `jeveration` ledger

@@ -364,7 +364,7 @@ async fn eval_subject_kind_check_carries_prompt_and_the_pin_rule() {
 /// the queue on a frozen vector here.
 ///
 /// @verify=JPRICE.1 — the embedded ledger and the migrations directory agree, including the
-/// Jeveration price migration 0272, above the reserved gaps 0232 and 0247-0266.
+/// Jeveration price migration 0273, above the reserved gaps 0232 and 0247-0266.
 #[tokio::test]
 async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
     let db = support::TestDb::fresh().await;
