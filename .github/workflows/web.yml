@@ -44,7 +44,11 @@ jobs:
   web-gate:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    # Measured 2026-12-24 (PR #3471, runs 51583467409 attempt 1 and 2): the site build took
+    # 24 min on a loaded runner, the Playwright suite 24 min and the JUnit verdict 6 min; the
+    # 50 min limit cancelled the job during the JUnit step after the suite itself passed.
+    # 90 min leaves headroom for the full chain.
+    timeout-minutes: 90
     permissions:
       contents: read
       pull-requests: read
