@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-01 — Portfolio and in-flight read · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-01--portfolio-and-in-flight-read">AS-01 — Portfolio and in-flight read</h1>
+<p>Layer: application · Capability: <strong>C-01</strong> Portfolio and programme management · Business service: <strong>BS-01</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>portfolios.create</code></td>
+<td>create one portfolio row</td>
+</tr>
+<tr>
+<td><code>portfolios.get</code>, <code>portfolios.list</code></td>
+<td>read a portfolio or the tenant's portfolios</td>
+</tr>
+<tr>
+<td><code>portfolios.update</code></td>
+<td>update with an <code>If-Match</code> precondition</td>
+</tr>
+<tr>
+<td><code>portfolio.in_flight</code></td>
+<td>the scoped in-flight set: one portfolio's programmes and solo projects</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>programme manager</strong>, I want <strong>one portfolio record and one in-flight read over programmes and solo projects</strong>, so that <strong>the portfolio view is computed from the registered rows rather than maintained as a second copy</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Portfolio and in-flight read
+  # source: capability-model.md §5 (AS-01); action family portfolios.*, portfolio.in_flight
+
+  @verify=svc-01.1
+  Scenario: a portfolio is created once
+    Given an authorised programme manager in a tenant scope
+    When portfolios.create is invoked with a valid name and owner
+    Then exactly one portfolio row is written
+    And exactly one event is recorded for the creation
+
+  @verify=svc-01.2
+  Scenario: a duplicate portfolio is refused
+    Given a portfolio already exists in the tenant scope
+    When portfolios.create is invoked with the same key
+    Then the call is refused with a 409
+    And no second row is written
+
+  @verify=svc-01.3
+  Scenario: an update without its precondition is refused
+    Given an existing portfolio with version 3
+    When portfolios.update is invoked without a matching If-Match
+    Then the call is refused with a 409
+    And the stored row keeps version 3
+
+  @verify=svc-01.4
+  Scenario: the in-flight set is one scoped read
+    Given one portfolio with two programmes and one solo project
+    When portfolio.in_flight is invoked for that portfolio
+    Then the response names both programmes and the solo project
+    And no row is copied; each item carries its pinned id
+
+  @verify=svc-01.5
+  Scenario: a cross-tenant read is refused
+    Given a caller scoped to tenant B
+    When the caller reads a portfolio that belongs to tenant A
+    Then the call is refused and returns no row</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-01.1</code></td>
+<td><code>cargo test -p conveyor-actions --test portfolio</code></td>
+</tr>
+<tr>
+<td><code>svc-01.2</code></td>
+<td><code>cargo test -p conveyor-actions --test portfolio</code></td>
+</tr>
+<tr>
+<td><code>svc-01.3</code></td>
+<td><code>cargo test -p conveyor-actions --test portfolio</code></td>
+</tr>
+<tr>
+<td><code>svc-01.4</code></td>
+<td><code>cargo test -p conveyor-actions --test portfolio</code></td>
+</tr>
+<tr>
+<td><code>svc-01.5</code></td>
+<td><code>cargo test -p conveyor-store --test portfolio</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>touches <code>crates/actions</code> portfolio surface, <code>crates/store</code> portfolio rows and the web Portfolio destination; no other service's files</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (one portfolio row, one computed in-flight set) is fixed; the response shape is settled at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-01 and gives T1/T10 the in-flight set the programme view reads</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>4 actions; the <code>portfolios.*</code> and <code>portfolio.in_flight</code> rows are in <code>actions.json</code>; <code>crates/actions/tests/portfolio.rs</code> is the baseline</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>five scenarios, each with a <code>@verify</code> and an existing command</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-01.1</code></td>
+<td>one portfolio row and one event</td>
+<td><code>cargo test -p conveyor-actions --test portfolio</code></td>
+</tr>
+<tr>
+<td><code>svc-01.2</code></td>
+<td>409 and row count unchanged</td>
+<td><code>cargo test -p conveyor-actions --test portfolio</code></td>
+</tr>
+<tr>
+<td><code>svc-01.3</code></td>
+<td>409 and version unchanged</td>
+<td><code>cargo test -p conveyor-actions --test portfolio</code></td>
+</tr>
+<tr>
+<td><code>svc-01.4</code></td>
+<td>response names two programmes and one solo project</td>
+<td><code>cargo test -p conveyor-actions --test portfolio</code></td>
+</tr>
+<tr>
+<td><code>svc-01.5</code></td>
+<td>cross-tenant refusal, no row</td>
+<td><code>cargo test -p conveyor-store --test portfolio</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-3</strong> (tenant scope) and <strong>INV-SVC-1</strong> (no copied fact).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

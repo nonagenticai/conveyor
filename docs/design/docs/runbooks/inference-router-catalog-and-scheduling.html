@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>inference-router: catalog hot reload and capability scheduling · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/runbooks/inference-router-catalog-and-scheduling.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="inference-router-catalog-hot-reload-and-capability-scheduling">inference-router: catalog hot reload and capability scheduling</h1>
+<p><code>apps/inference-router</code> polls its providers file (<code>INFERENCE_ROUTER_PROVIDERS_CONFIG_PATH</code>, the whole-directory ConfigMap mount) every <code>INFERENCE_ROUTER_CATALOG_RELOAD_SECONDS</code> (default 10; <code>0</code> disables reload). A changed file that parses and validates becomes the next generation; an invalid file, missing credential or unbuildable provider is rejected and the active generation is kept. In-flight requests finish on the snapshot they started with. The admin catalogue response carries the active <code>routing</code> block: generation, provider capacity/health, capabilities, breaker states and the last reload rejection.</p>
+<h2 id="capabilities-and-routing-aliases">Capabilities and routing aliases</h2>
+<p>A provider may declare optional <code>capabilities</code> (<code>context_window</code>, <code>max_output_tokens</code>, <code>input_modalities</code>, <code>output_modalities</code>, <code>supports_tools</code>, <code>family</code>, <code>quality_tier</code>, <code>speed_tps</code>, <code>quantization</code>, <code>accelerator</code>, <code>vram_gb</code>, <code>loaded_adapters</code>). Absent capabilities mean unknown and never exclude a provider, so an existing catalog keeps its behaviour. Malformed capability blocks or unknown keys reject the reload.</p>
+<p>Implicit-chain requests (<code>default_chain</code>) are filtered only when a declared capability contradicts the request (tools, context/output budget, input/output modality). Candidates are ordered by scheduler breaker state, free slots, quality preference and declared speed, with <code>default_chain</code> order as the final tiebreak. Pinned <code>X-Provider</code>, provider-alias auto-pin and tenant-policy hops are unchanged.</p>
+<p>A catalog-level <code>routing_aliases</code> map defines logical names (for example <code>auto</code>) resolved through the scheduler over all enabled providers instead of auto-pinning: <code>quality_tier</code>, <code>requires_tools</code>, <code>input_modalities</code>, <code>output_modalities</code>, <code>min_context</code>.</p>
+<h2 id="admission-semantics">Admission semantics</h2>
+<p><code>max_concurrent</code> is a per-process semaphore. With N replicas the fleet ceiling is N x <code>max_concurrent</code>; the scheduler's free-slot read is a per-pod snapshot, not a global reservation. Size <code>max_concurrent</code> against the backend's real concurrency limit divided by replica count. There is no cross-replica limiter.</p>
+<h2 id="breakers-and-thresholds">Breakers and thresholds</h2>
+<ul>
+<li><code>INFERENCE_ROUTER_SCHEDULER_BREAKER_THRESHOLD</code> (default 3, <code>0</code> disables) and <code>INFERENCE_ROUTER_SCHEDULER_BREAKER_COOLDOWN_SECONDS</code> (default 30) control the scheduling breaker. Only scheduler-routed chain attempts update it.</li>
+<li><code>INFERENCE_ROUTER_BUDGET_GATE_BREAKER_THRESHOLD</code> (default 5, <code>0</code> disables) and <code>INFERENCE_ROUTER_BUDGET_GATE_BREAKER_COOLDOWN_SECONDS</code> (default 30) skip the billing reserve (<code>circuit_open</code>, allowed) after consecutive infrastructure failures. Explicit billing verdicts never open the breaker.</li>
+<li><code>INFERENCE_ROUTER_LAYA_MIN_TOP_PROBABILITY</code> and <code>INFERENCE_ROUTER_LAYA_MIN_MARGIN</code> (default 0) make the shadow classifier record an abstain (metric plus <code>abstain_*</code> in the shadow row's error field) instead of a level. Routing never reads Laya.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/runbooks/inference-router-catalog-and-scheduling.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

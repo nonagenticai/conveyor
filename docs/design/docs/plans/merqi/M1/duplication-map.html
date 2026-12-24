@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M1 — duplication map: the w2v stack against conveyor · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M1/duplication-map.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m1--duplication-map-the-w2v-stack-against-conveyor">M1 — duplication map: the w2v stack against conveyor</h1>
+<p>Every capability present in both the w2v stack and conveyor, with each copy, the measured difference and the disposition that resolves it. Disposition IDs are rows in <code>docs/plans/merqi/M1/disposition-register.md</code>. A copy marked <code>unverified</code> is a w2v service whose repository is not an input to this unit; the absorption record names its conveyor destination but the copy itself was not read.</p>
+<h2 id="1-map-26-rows">1. Map (26 rows)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Capability</th>
+<th>w2v copy</th>
+<th>conveyor copy</th>
+<th>Measured difference</th>
+<th>Resolving disposition</th>
+<th>Register rows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DM-01</td>
+<td>script and storyline generation</td>
+<td><code>w2v-orchestrator:src/services/stages/*/script.py</code> (7 files) + the <code>shared/script_doctor.py</code>, <code>audiobook/plan.py</code> and <code>course/outline.py</code> stages</td>
+<td><code>crates/actions/src/produce/script.rs:82</code> + <code>crates/produce/src/script.rs</code></td>
+<td>the w2v stage writes per-blueprint prompts and evaluator loops; conveyor is one action (prompt assembly + answer parsing bound to ids and a duration budget)</td>
+<td>keep conveyor; the per-blueprint prompt content converts to knowledge rows (CI-D05)</td>
+<td>CI-A34, CI-D05</td>
+</tr>
+<tr>
+<td>DM-02</td>
+<td>speech synthesis and narration</td>
+<td><code>w2v-orchestrator:src/services/stages/*/narrate.py</code> (9 files) + the thin speech fan-out</td>
+<td><code>crates/actions/src/integrations/audio.rs:205</code> (<code>produce.speech</code>)</td>
+<td>w2v fans out per-shot narration through a service; conveyor synthesises per call behind a licence gate with a sealed <code>licence.token</code> (captures_usage)</td>
+<td>keep conveyor; the thin speech fan-out is dropped (CI-D28)</td>
+<td>CI-A35, CI-C01, CI-D28</td>
+</tr>
+<tr>
+<td>DM-03</td>
+<td>slides and decks</td>
+<td><code>w2v-orchestrator:src/services/stages/*/slides.py</code> (7 files) + the slide/deck service</td>
+<td><code>crates/actions/src/deck.rs:51</code> (<code>decks.render</code>) + <code>crates/deck</code>; persisted path <code>media.generate_deck</code> (<code>deck.rs:54</code>)</td>
+<td>w2v renders each blueprint's slides server-side; conveyor has an in-process deck model plus a persisted PPTX document path, and <code>produce.still</code> composes title cards</td>
+<td>keep conveyor; the deck service is reused as <code>decks.render</code> (CI-D18)</td>
+<td>CI-A17, CI-A10, CI-D18</td>
+</tr>
+<tr>
+<td>DM-04</td>
+<td>stills and image generation</td>
+<td><code>w2v-orchestrator:src/services/stages/generic/ai_image_gen.py</code>, <code>lesson/ai_image_gen.py</code>, <code>promo/image_prompts.py</code>, <code>course</code> image phases</td>
+<td><code>crates/actions/src/media.rs:118</code> (<code>media.generate_image</code>) + <code>crates/actions/src/produce/still.rs:89</code> (<code>produce.still</code>)</td>
+<td>w2v generates per-shot stills inside the DAG; conveyor separates model generation (<code>media.generate_image</code>, metered) from composed title cards (<code>produce.still</code>) and renders through <code>media.render_html</code></td>
+<td>keep conveyor (two measured copies inside conveyor are distinct: model image vs composed card)</td>
+<td>CI-A36, CI-A18, CI-C03</td>
+</tr>
+<tr>
+<td>DM-05</td>
+<td>video compile and render</td>
+<td><code>w2v-orchestrator:src/services/stages/*/compile.py</code> (8 files) + <code>video_render</code>, <code>promo_render</code>, <code>course_stitch</code></td>
+<td><code>crates/actions/src/media.rs:51</code> (<code>media.compile_video</code>) + <code>apps/media/src/ffmpeg</code></td>
+<td>w2v compile stages call the assembly service per blueprint; conveyor enqueues one measured executor kind behind the action (the 8 files are one operation)</td>
+<td>keep conveyor; render ordering converts to blueprint phases (CI-D03)</td>
+<td>CI-A15, CI-D17</td>
+</tr>
+<tr>
+<td>DM-06</td>
+<td>audio concatenation</td>
+<td><code>w2v-orchestrator:src/services/stages/audiobook/stitch.py</code> + <code>lesson</code>/<code>audit_video</code> compile tails</td>
+<td><code>crates/actions/src/media.rs:55</code> (<code>media.concat_audio</code>) + <code>media.mux_video</code> (<code>media_mux.rs:42</code>)</td>
+<td>w2v stitches chapters inside the audiobook blueprint; conveyor has a dedicated concat kind and a mux kind that joins narration to video</td>
+<td>keep conveyor; the audiobook ordering converts to the <code>audiobook</code> blueprint</td>
+<td>CI-A16, CI-A21</td>
+</tr>
+<tr>
+<td>DM-07</td>
+<td>thumbnails</td>
+<td><code>w2v-orchestrator:src/services/stages/course/thumbnail.py</code></td>
+<td><code>crates/actions/src/media.rs:53</code> (<code>media.thumbnail</code>)</td>
+<td>one poster-frame operation in both; w2v calls it inside course assembly, conveyor enqueues the executor kind</td>
+<td>keep conveyor</td>
+<td>CI-A28</td>
+</tr>
+<tr>
+<td>DM-08</td>
+<td>browser recording</td>
+<td><code>w2v-orchestrator:src/services/stages/*/record.py</code> (7 files) + the authenticated browser-recording gap</td>
+<td><code>crates/actions/src/media.rs:67</code> (<code>media.record_browser</code>) + <code>apps/media/src/browser</code></td>
+<td>w2v records through its frontend_test_runner/bdd service per blueprint; conveyor records through one executor kind; authenticated recording is a recorded conveyor gap owned by #1802 (08 §2 gap 3)</td>
+<td>keep conveyor; the gap is owned by #1802, not re-declared here</td>
+<td>CI-A25, CI-D17</td>
+</tr>
+<tr>
+<td>DM-09</td>
+<td>HTML render and site capture</td>
+<td><code>w2v-orchestrator:src/services/blueprints/web_design.py:WebDesignStage</code> (html_render job) + <code>site_capture</code> stages</td>
+<td><code>crates/actions/src/media.rs:49</code> (<code>media.render_html</code>) + <code>analyse.site</code> (<code>analysis/actions.rs:16</code>)</td>
+<td>w2v holds an html_render job id as the deliverable handle (DESIGN_JOB probe); conveyor enqueues a render kind and stores bytes/documents; capture is <code>analyse.site</code> or <code>media.record_browser</code></td>
+<td>keep conveyor; the DESIGN_JOB probe has no conveyor field (CI-D02 refactor)</td>
+<td>CI-A26, CI-A08, CI-D17</td>
+</tr>
+<tr>
+<td>DM-10</td>
+<td>site scan and crawl</td>
+<td><code>w2v-orchestrator:src/services/stages/*/scan.py</code> (3 files) + <code>site_capture</code></td>
+<td><code>crates/actions/src/analysis/actions.rs:16</code> (<code>analyse.site</code>) + <code>webscraper.scrape_bulk</code> (<code>integrations/research.rs:247</code>)</td>
+<td>w2v scan stages POST the analysis service per audit type; conveyor splits capture (<code>analyse.site</code>) from bulk fetch (<code>webscraper.scrape_bulk</code>)</td>
+<td>keep conveyor (owner decision 2026-12-07: reuse the scraper, do not declare <code>produce.asset</code>)</td>
+<td>CI-A08, CI-A39, CI-D16</td>
+</tr>
+<tr>
+<td>DM-11</td>
+<td>critique and scored assessment</td>
+<td><code>w2v-orchestrator:src/services/stages/*/critique.py</code> (2 files) + <code>app_critique</code>, <code>website_critique</code>, <code>promo_review</code></td>
+<td><code>crates/actions/src/analysis/assess.rs:27</code> (<code>analyse.assess</code>) + <code>crates/analysis</code> rubrics</td>
+<td>w2v critique stages send findings back to the analysis service; conveyor assesses against the captured 92-operation rubric library (<code>crates/analysis/tests/parity.rs</code>)</td>
+<td>keep conveyor; the service is reused as <code>analyse.*</code> (CI-D16)</td>
+<td>CI-A02, CI-D16</td>
+</tr>
+<tr>
+<td>DM-12</td>
+<td>analysis service capabilities (site, brand, content, report, video)</td>
+<td>the site-analysis service (external role; 05 §2)</td>
+<td><code>analyse.app</code>, <code>analyse.brand</code>, <code>analyse.content</code>, <code>analyse.report</code>, <code>analyse.site</code>, <code>analyse.video</code>, <code>analyse.assess</code>, <code>analyse.inspect</code>, <code>analyse.extract_frames</code> (9 registered actions)</td>
+<td>the w2v service is one HTTP service; conveyor carries nine actions over <code>crates/analysis</code> and media executors; the service repository is not an input here (unverified copy)</td>
+<td>reuse conveyor (CI-D16)</td>
+<td>CI-A01..CI-A09, CI-D16</td>
+</tr>
+<tr>
+<td>DM-13</td>
+<td>media discovery</td>
+<td><code>w2v-orchestrator:src/services/stages/generic/media_discovery.py</code> and the parallel stages in promo/lesson/course/website_review</td>
+<td><code>crates/actions/src/integrations/media_discovery.rs</code> (<code>media_discovery.search</code>)</td>
+<td>w2v stage searches stock media inside the DAG; conveyor exposes five <code>media_discovery.*</code> actions (search, sources, score, collections) where the blueprints bind only <code>search</code></td>
+<td>keep conveyor (owner decision 2026-12-07: reuse <code>media_discovery.search</code>)</td>
+<td>media_discovery.search is outside the six inventoried families; it is registered and bound by generic, action_reel and promo</td>
+</tr>
+<tr>
+<td>DM-14</td>
+<td>source ingest</td>
+<td><code>w2v-orchestrator:src/services/blueprints/_factories.py:SOURCE_INGEST_FACTORY</code></td>
+<td><code>crates/actions/src/integrations/research.rs:247</code> (<code>webscraper.scrape_bulk</code>)</td>
+<td>w2v has one factory shared by nine blueprints; conveyor reuses the webscraper's bulk action (owner decision 2026-12-07 rejects <code>produce.source_ingest</code>)</td>
+<td>reuse conveyor</td>
+<td>CI-A39</td>
+</tr>
+<tr>
+<td>DM-15</td>
+<td>generated video</td>
+<td><code>w2v-orchestrator:src/services/stages/generic/ai_video_gen.py</code> + the image/video generation fan-out</td>
+<td><code>crates/actions/src/media.rs:127</code> (<code>media.generate_video</code>) + <code>crates/actions/src/integrations/video.rs</code> (submit/poll/result)</td>
+<td>w2v's fan-out calls a video provider service; conveyor's transport is tenant-registered (<code>video_gen</code> endpoint) with a bounded poll; the live leg stays blocked until a provider is designated (tool-estate-spec §8)</td>
+<td>keep conveyor; the fan-out service is dropped (CI-D22)</td>
+<td>CI-A20, CI-D22</td>
+</tr>
+<tr>
+<td>DM-16</td>
+<td>motion graphics</td>
+<td><code>w2v-orchestrator:src/services/stages/generic/motion_graphics_gen.py</code> + <code>action_reel/graphics_design.py</code> + <code>promo/motion_brief.py</code></td>
+<td><code>crates/actions/src/media.rs:67</code> (<code>media.record_browser</code>) bound by the <code>generic</code> phase <code>motion_graphics</code></td>
+<td>w2v renders animated overlays through its recorder templates; conveyor records through the browser executor; the graphic design content is a procedure/knowledge concern</td>
+<td>keep conveyor; ordering and template choice convert to procedures</td>
+<td>CI-A25, CI-D03</td>
+</tr>
+<tr>
+<td>DM-17</td>
+<td>YouTube publish</td>
+<td><code>w2v-orchestrator:src/api/routes/youtube.py:router</code></td>
+<td><code>crates/actions/src/youtube.rs:84..104</code> (<code>youtube.*</code>, 10 actions)</td>
+<td>the w2v route surface publishes per project; conveyor has ten actions including client get/set, consent, privacy, retract and status</td>
+<td>reuse conveyor (CI-D13)</td>
+<td>CI-A41..CI-A50, CI-D13</td>
+</tr>
+<tr>
+<td>DM-18</td>
+<td>storyboard</td>
+<td><code>w2v-orchestrator:src/services/storyboard/</code> + <code>src/database/models.py:1615</code> (<code>storyboards</code>) + the <code>storyboard_draft</code>/<code>promo_storyboard</code> stages</td>
+<td><code>crates/actions/src/storyboard/boards.rs:30</code> (<code>storyboards.create</code>) + <code>produce.storyboard</code> (<code>produce/storyboard.rs:86</code>)</td>
+<td>w2v stores storyboard panels/scenes/branches in its own tables; conveyor has typed actions and a branch/merge surface; the generation step is one compose action</td>
+<td>reuse conveyor (CI-D08); storyboard branch/merge remains U5 in 08 §2 gap 7</td>
+<td>CI-A37, CI-D08</td>
+</tr>
+<tr>
+<td>DM-19</td>
+<td>music and audio bed</td>
+<td><code>w2v-orchestrator:src/services/stages/action_reel/music_select.py</code>, <code>promo/sound_director.py</code>, <code>src/services/stages/sound_catalog.py</code>, <code>tenant_sound_assets</code></td>
+<td><code>crates/actions/src/music.rs:112</code> (<code>music.register</code>), <code>:203</code> (<code>music.list</code>), <code>:228</code> (<code>music.attach</code>)</td>
+<td>w2v selects from a tenant sound library inside stages; conveyor has a rights-attested library and attach actions; ducking lives in the compile path (08 §2 gap 4 delivered by #1820)</td>
+<td>reuse conveyor (CI-D11)</td>
+<td>CI-D11</td>
+</tr>
+<tr>
+<td>DM-20</td>
+<td>captions</td>
+<td><code>w2v-orchestrator:src/services/captions.py:build_srt</code></td>
+<td><code>crates/actions/src/captions.rs:40</code> (<code>media.captions</code>)</td>
+<td>w2v builds captions from the demo-video narration spine; conveyor has a captions action over the ASR text (per-shot, not word-timed: 08 §5 R1)</td>
+<td>reuse conveyor (CI-D12)</td>
+<td>CI-A14, CI-D12</td>
+</tr>
+<tr>
+<td>DM-21</td>
+<td>runs, stages and scheduling</td>
+<td><code>w2v-orchestrator:src/services/runs/dag_executor.py</code> + the runs route package (<code>src/api/routes/runs/events.py</code>, <code>lifecycle.py</code>, <code>read.py</code>, <code>stages.py</code>, <code>usage.py</code>) + <code>runs</code>/<code>stage_outputs</code>/<code>stage_step_results</code></td>
+<td>conveyor <code>runs.*</code> (7 actions) + <code>procedures.*</code> (13 actions) + blueprint phase data</td>
+<td>w2v executes a DAG per project type in its own store; conveyor runs are projects/work packages with procedures and a typed stage ledger; the DAG ordering is the blueprint data, not a scheduler</td>
+<td>drop the orchestrator service (DR-08); the ordering converts (CI-D03); conveyor runs.* is reused</td>
+<td>CI-D06, CI-D27, DR-08</td>
+</tr>
+<tr>
+<td>DM-22</td>
+<td>per-tenant licensing and metering</td>
+<td><code>w2v-orchestrator:src/database/models.py:425</code> (<code>tenant_api_keys</code>), <code>:488</code> (<code>tenant_connections</code>), <code>:1415</code> (<code>run_usage</code>)</td>
+<td><code>crates/actions/src/handlers.rs:961</code> (<code>licences.get</code>) + <code>service_endpoint.*</code> + <code>captures_usage</code> + <code>billing.*</code></td>
+<td>w2v holds partner keys and provider connections per tenant and meters into <code>run_usage</code>; conveyor seals <code>&lt;service&gt;.token</code> per tenant, resolves endpoints tenant→env→unconfigured, gates spend per run and reports usage through four actions</td>
+<td>reuse conveyor; the w2v key store is not carried (CI-D15, CI-C08)</td>
+<td>CI-C01..CI-C09, CI-D15</td>
+</tr>
+<tr>
+<td>DM-23</td>
+<td>deliverable record and manifest</td>
+<td><code>w2v-orchestrator:src/database/models.py:980</code> (<code>deliverables</code>) + <code>demo_video/render_manifest.py</code></td>
+<td><code>crates/actions/src/produce/deliver.rs:86</code> (<code>produce.deliver</code>) + documents.*</td>
+<td>w2v records one deliverables row probed by object-store existence; conveyor assembles a manifest from active documents and stores the artefact as a tenant document</td>
+<td>keep conveyor; the render-manifest stage converts to <code>produce.deliver</code> plus a procedure step</td>
+<td>CI-A31, CI-D02, CI-D14</td>
+</tr>
+<tr>
+<td>DM-24</td>
+<td>the project-type vocabulary</td>
+<td><code>w2v-orchestrator:src/services/blueprints/registry.py</code> (16 types incl. <code>showcase</code>)</td>
+<td><code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code> (16 blueprints incl. <code>audit_video</code>)</td>
+<td>15 types are common; the orchestrator has <code>showcase</code> (authored demo payloads) and conveyor has <code>audit_video</code> (frame/OCR/vision audit); the conveyor set is data validated against the registry, the orchestrator set is code</td>
+<td>reuse the 15 common; <code>showcase</code> refactors onto <code>demo_video</code>; <code>audit_video</code> has no orchestrator project type (conveyor-only)</td>
+<td>CI-B01..CI-B16, CI-D01</td>
+</tr>
+<tr>
+<td>DM-25</td>
+<td>video and audio measurement</td>
+<td>the video measurement service (external role; 05 §2)</td>
+<td><code>crates/actions/src/media.rs:59</code> (<code>media.analyze_video</code>), <code>:61</code> (<code>media.analyze_audio</code>), <code>:63</code> (<code>media.ocr</code>) + <code>analyse.extract_frames</code>/<code>analyse.video</code></td>
+<td>w2v has one measurement service; conveyor splits measuring a video (<code>analyse.video</code>), audio (<code>media.analyze_audio</code>), frames (<code>analyse.extract_frames</code>) and OCR (<code>media.ocr</code>); the service repository is not an input here (unverified copy)</td>
+<td>reuse conveyor (CI-D29)</td>
+<td>CI-A12, CI-A11, CI-A22, CI-A05, CI-A09, CI-D29</td>
+</tr>
+<tr>
+<td>DM-26</td>
+<td>video assembly</td>
+<td>the video assembly producer (external role; 05 §2)</td>
+<td><code>crates/actions/src/media.rs:65</code> (<code>media.produce_video</code>)</td>
+<td>w2v calls one assembly service per project type; conveyor enqueues the <code>produce_video</code> executor kind behind the action; the service repository is not an input here (unverified copy)</td>
+<td>reuse conveyor (CI-D30)</td>
+<td>CI-A24, CI-D30</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-duplicated-in-role-only--no-conveyor-copy-yet">2. Duplicated in role only — no conveyor copy yet</h2>
+<p>These are not duplications; they are measured gaps where the w2v capability has no conveyor home yet, recorded so M2 does not read the map as complete coverage:</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>w2v source</th>
+<th>Missing conveyor home</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authoring presets (5 named style starting points)</td>
+<td><code>w2v-orchestrator:src/services/planning/presets.py:_BUILTIN_BASELINE</code></td>
+<td>no conveyor preset exists; target is a knowledge row (inventory row CI-D04)</td>
+</tr>
+<tr>
+<td>prompt templates (21 files)</td>
+<td><code>w2v-orchestrator:templates/</code></td>
+<td>templates are compiled into <code>crates/produce/src/script.rs</code>, not database rows; D2 makes a repository-file template out of contract (CI-D05)</td>
+</tr>
+<tr>
+<td>authenticated browser recording</td>
+<td><code>w2v-orchestrator:src/services/stages/*/record.py</code> and the recording service</td>
+<td>conveyor <code>media.record_browser</code> is public-only; the gap is owned by #1802 (<code>08-W2V-GAP-REGISTER.md</code> §2 gap 3)</td>
+</tr>
+<tr>
+<td>storyboard branches and three-way merge</td>
+<td><code>w2v-orchestrator:src/database/models.py:2199</code> (<code>storyboard_branches</code>)</td>
+<td>conveyor has <code>storyboards.*</code> but branch/merge is unowned unit U5 (<code>08</code> §2 gap 7)</td>
+</tr>
+<tr>
+<td>generated-video live leg</td>
+<td><code>w2v-orchestrator:src/services/stages/generic/ai_video_gen.py</code></td>
+<td><code>media.generate_video</code> exists; the live leg is blocked until a tenant provider is designated (<code>M5T/tool-estate-spec.md</code> §8)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-conveyor-only-surfaces-with-no-w2v-copy">3. Conveyor-only surfaces with no w2v copy</h2>
+<p><code>audit_video</code> (the frame/OCR/vision audit blueprint — the orchestrator's <code>audit_video</code> directory holds shared base classes, not a project type), <code>produce.walkthrough</code> (the detached one-run composer, #1802), <code>media.generate_svg</code>, <code>service_endpoint.*</code>, and the data-driven blueprint manifest itself. These are additions, not duplications; they are inventoried in the capability inventory and need no resolving disposition.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M1/duplication-map.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

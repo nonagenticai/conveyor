@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>wp3-qa-build-verify · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/content-production/issues/wp3-qa-build-verify.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><blockquote>
+<p>Live issue: #2942 — the live GitHub issue body is authoritative; this file preserves the design baseline.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>Add the browser QA runner that records a plan-bound <code>content.qa_report/1</code> and the sandboxed build/verify runner that returns a bounded report and changed build outputs, so content delivery is gated on deterministic QA and a repository-admin build profile.</p>
+<h2 id="plan--audit-source">Plan / audit source</h2>
+<ul>
+<li>Plan: <code>docs/plans/content-production.md</code> § Requirements R9–R10; § Target design § QA report and gate, § Build and verify; § Milestones M1.</li>
+<li>Inception: <code>docs/plans/inception/CONTENT/00-project-brief.md</code>, <code>01-inception-analysis.md</code>, <code>02-architecture-design.md</code> § Requirements, § Aggregates, tables and actions (I8, I9), § Decisions AD5, AD7, AD11.</li>
+<li>Queue: <code>docs/plans/content-production/issue-map.md</code> (design lane) — WP3 absorbs U10, U11 and U12; it depends on no other WP.</li>
+</ul>
+<h2 id="programme">Programme</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tranche</td>
+<td>15 (design #2914 / PR #2927; WP1 registers the CONTENT row)</td>
+</tr>
+<tr>
+<td>Brief</td>
+<td><code>docs/plans/inception/CONTENT/00-project-brief.md</code> and <code>docs/plans/content-production.md</code></td>
+</tr>
+<tr>
+<td>ADM phase/plateau</td>
+<td>A · PSA/HLD — adds media.qa_page, content.qa_record and content.build_verify runner kinds and schemas (AD5, AD7, AD11)</td>
+</tr>
+<tr>
+<td>Benefits</td>
+<td>enabling — closes the gap that no browser QA runner, QA report gate or sandboxed build/verify runner exists; enables CONTENT.6 and CONTENT.7</td>
+</tr>
+</tbody>
+</table>
+<h2 id="claim">Claim</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Branch</td>
+<td>—</td>
+</tr>
+<tr>
+<td>HEAD</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Session</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Updated</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Adopted-from</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="references">References</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Reference</th>
+<th>Resolves at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plan</td>
+<td><code>docs/plans/content-production.md</code> § Target design § QA report and gate, § Build and verify</td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Architecture</td>
+<td><code>docs/plans/inception/CONTENT/02-architecture-design.md</code> § Aggregates, tables and actions</td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Register</td>
+<td><code>docs/architecture/content/manifest.json</code></td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Issue map</td>
+<td><code>docs/plans/content-production/issue-map.md</code></td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>apps/media/src/browser/cdp.rs</code> (CDP <code>Session</code>, existing <code>LaunchLock</code>)</td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/actions/src/media.rs</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Action</td>
+<td><code>media.inspect_app</code>, <code>media.run_gherkin</code>, <code>media.record_browser</code>, <code>media.render_html</code></td>
+<td>main@ea4b8d2f7b (<code>docs/design/data/actions.json</code>)</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/content_qa.rs::qa_report_and_gate</code>, <code>content_build_verify.rs::sandbox_profile_only</code></td>
+<td>to create (this WP)</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>apps/media/tests/qa_page.rs::viewport_matrix_report</code></td>
+<td>to create (this WP)</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#2914 (closed, PR #2927), #2927 (merged), #1290, #2942</td>
+<td>open</td>
+</tr>
+</tbody>
+</table>
+<h2 id="baseline">Baseline</h2>
+<ul>
+<li>Code: <code>main@ea4b8d2f7b13cbe41121376be05b175c78f43eb6</code>, measured 2026-12-16.</li>
+<li>Design docs resolve at main@ea4b8d2f7b (design PR #2927 merged); re-pin this baseline and the doc blob shas to the design merge sha when this issue is created after #2914 merges.</li>
+</ul>
+<h2 id="current-state-measured">Current state (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1 <code>media.qa_page</code> browser QA runner</td>
+<td>ABSENT</td>
+<td><code>media.qa_page</code> is absent from <code>docs/design/data/actions.json</code>; the CDP <code>Session</code> and browser helpers exist at <code>apps/media/src/browser/cdp.rs</code></td>
+</tr>
+<tr>
+<td>P2 <code>content.qa_record</code> and QA report gate</td>
+<td>ABSENT</td>
+<td>no <code>content.qa_record</code> or <code>content.qa_report/1</code> schema at baseline; no plan-sha QA gate</td>
+</tr>
+<tr>
+<td>P3 <code>content.build_verify</code> sandbox runner</td>
+<td>ABSENT</td>
+<td><code>content.build_verify</code> is absent from <code>docs/design/data/actions.json</code>; no sandbox profile runner exists</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a delivery reviewer, I want browser QA and the repository's own build/verify to produce deterministic, plan-bound reports in a bounded sandbox, so that content cannot be opened as a PR unless it is visibly correct and builds cleanly.</p>
+<h2 id="parts-and-acceptance-criteria">Parts and acceptance criteria</h2>
+<h3 id="p1--browser-qa-runner-mediaqa_page">P1 — Browser QA runner <code>media.qa_page</code></h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § QA report and gate; unit U10; requirement R9. Requirement: add proposed runner kind <code>media.qa_page</code> over the existing CDP <code>Session</code>, accepting a stored dist document or loopback base URL, page path set, viewport matrix and click-through expectations, producing deterministic <code>report.json</code> and <code>screenshots.zip</code> with recorded sha256.</p>
+<pre class="gherkin"><code>Feature: browser QA runs across viewports and records deterministic evidence
+
+  @verify=contentwp3.1
+  Scenario: browser QA checks a rendered plan across the viewport matrix
+    Given a rendered content plan served from a stored dist document or a loopback base URL with page paths and a viewport matrix
+    When media.qa_page runs the browser QA checks
+    Then it records HTTP status, console and page errors, failed requests and assets, horizontal overflow, anchor and internal link targets, click-through assertions and legibility checks with a default 16px body-text minimum
+    And a clean page passes with report.json hashes and a screenshots.zip artifact sha256
+    And remote URLs without allow_network are refused, per-job page, viewport and byte caps apply, and one Chromium runs per pod under the existing LaunchLock</code></pre>
+<p>Verify: <code>crates/actions/tests/content_qa.rs::qa_page_runner_viewport_matrix</code> — contentwp3.1 (to create in this WP)</p>
+<h3 id="p2--contentqa_record-report-legibility-and-the-plan-sha-gate">P2 — <code>content.qa_record</code>, report, legibility and the plan-sha gate</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § QA report and gate; unit U11; requirement R9. Requirement: add <code>content.qa_record</code> storing the <code>content.qa_report/1</code> document bound to <code>page_plan_sha</code>, <code>source_commit</code>, profile, viewports, checks, status and artifact hashes, refusing a pass when any blocking check failed and gating delivery on a matching plan sha.</p>
+<pre class="gherkin"><code>Feature: the QA report records checks and binds delivery to the page plan sha
+
+  @verify=contentwp3.2
+  Scenario: a QA report fails on blocking defects and passes only when clean
+    Given a media.qa_page result with one blocking defect or a clean run
+    When content.qa_record stores the result as a content.qa_report/1 document
+    Then the report records page_plan_sha, source_commit, profile, viewports, checks, status and the report.json and screenshots.zip hashes
+    And a result with any blocking overflow, console error, failed asset, broken anchor, failed click-through or legibility finding cannot be stored with status pass
+
+  @verify=contentwp3.3
+  Scenario: delivery refuses a QA report for a different page plan sha
+    Given a stored content.qa_report/1 with status pass for one page_plan_sha and source commit
+    When the delivery readiness gate checks the current page plan sha
+    Then a matching page_plan_sha and source_commit is accepted
+    And a stale or different page_plan_sha or source_commit is refused with the QA-gate error and no delivery eligibility</code></pre>
+<p>Verify: <code>crates/actions/tests/content_qa.rs::qa_report_and_gate</code> — contentwp3.2 (to create in this WP) Verify: <code>crates/actions/tests/content_qa.rs::qa_plan_sha_gate</code> — contentwp3.3 (to create in this WP)</p>
+<h3 id="p3--sandboxed-buildverify-runner-contentbuild_verify">P3 — Sandboxed build/verify runner <code>content.build_verify</code></h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § Build and verify; unit U12; requirement R10. Requirement: add proposed runner kind and action <code>content.build_verify</code> running only repository-admin configured profiles in a sandbox with read-only fetch, no write token, no egress by default, non-root and CPU, memory, wall and output caps, returning <code>report.json</code> with status, commands, changed files and artifacts.</p>
+<pre class="gherkin"><code>Feature: build and verify runs only a configured profile in a bounded sandbox
+
+  @verify=contentwp3.4
+  Scenario: build and verify runs only a repository-admin configured profile in the sandbox
+    Given a repository id, ref and a repository-admin configured build/verify profile
+    When content.build_verify runs
+    Then it runs only the configured profile with read-only fetch, no write token, no egress by default, non-root and cpu, memory, wall and output caps
+    And arbitrary commands supplied by the content spec are refused and an unknown runner kind fails permanently by name
+    And a Rust repository uses the non-compiling hooks and GitHub-hosted preflight.yml as the compile verdict and never local compiling Cargo
+
+  @verify=contentwp3.5
+  Scenario: build verify returns a bounded report and changed build outputs
+    Given a configured profile that succeeds or whose verify command exits non-zero
+    When content.build_verify completes
+    Then report.json records status, commands with argv, exit_code, ms and tail, changed_files with path, sha256 and document_id, and artifact references
+    And changed build outputs are returned for the delivery lane without overriding or editing build scripts or hosting configuration
+    And a non-zero verify exit fails delivery and is recorded as a failed build_verified status</code></pre>
+<p>Verify: <code>crates/actions/tests/content_build_verify.rs::sandbox_profile_only</code> — contentwp3.4 (to create in this WP) Verify: <code>crates/actions/tests/content_build_verify.rs::report_and_changed_outputs</code> — contentwp3.5 (to create in this WP)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why (source)</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>related</td>
+<td>#2914</td>
+<td>design issue defining CONTENT and the issue map; closed by merged design PR #2927</td>
+<td>closed</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1290</td>
+<td>programme backlog rollup (at its 100-sub-issue limit); the live CONTENT rollup is the parent</td>
+<td>open</td>
+</tr>
+</tbody>
+</table>
+<p>Live issue #2942 depends on no other WP on the issue map and may start beside WP1 and WP2; U11 runs after U10 inside this issue. Shared registry files (<code>docs/design/data/actions.json</code>, <code>served-spec.lock.json</code>, registry/parity tests) are sequenced through the WP order and no parallel issue is opened for the same files.</p>
+<h2 id="definition-of-ready">Definition of ready</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" /><strong>Independent</strong> — no <code>blocked-by</code>; WP3 edits <code>apps/media/src/browser/</code> QA runner code, new <code>crates/actions/src/content/</code> QA and build-verify modules, and new tests <code>crates/actions/tests/content_qa.rs</code> and <code>content_build_verify.rs</code>; U10 precedes U11 inside the issue; registry files are sequenced through the WP order.</label></li>
+<li><label><input type="checkbox" /><strong>Negotiable</strong> — the outcome fixed is the browser QA runner, the <code>content.qa_report/1</code> plan-sha gate and the sandboxed build/verify runner; exact legibility heuristics, default viewport sizes and sandbox launcher details are settled at delivery.</label></li>
+<li><label><input type="checkbox" /><strong>Valuable</strong> — closes the named gaps that no <code>media.qa_page</code> runner, no <code>content.qa_report/1</code> delivery gate and no <code>content.build_verify</code> sandbox exist (R9–R10; CONTENT.6, CONTENT.7).</label></li>
+<li><label><input type="checkbox" /><strong>Estimable</strong> — baseline <code>main@ea4b8d2f7b</code> measured 2026-12-16; files named: <code>apps/media/src/browser/cdp.rs</code>, <code>crates/actions/src/media.rs</code>, new <code>crates/actions/src/content/</code> QA and build-verify modules, <code>docs/design/data/actions.json</code>, <code>served-spec.lock.json</code> and the two test files.</label></li>
+<li><label><input type="checkbox" /><strong>Small</strong> — one issue, one branch, one PR for the three absorbed units (U10, U11, U12), with U11 after U10 in the same PR.</label></li>
+<li><label><input type="checkbox" /><strong>Testable</strong> — five scenarios <code>contentwp3.1</code>–<code>contentwp3.5</code>, each with a <code>Verify:</code> route in planned <code>crates/actions/tests/content_qa.rs</code> and <code>content_build_verify.rs</code> targets.</label></li>
+</ul>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contentwp3.1</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp3.2</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp3.3</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp3.4</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp3.5</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>The delivery lane commit, PR and status actions (WP4) and the deterministic content checks (WP2).</li>
+<li>A new browser stack or second browser executor (uses the existing CDP <code>Session</code> and <code>LaunchLock</code>).</li>
+<li>Egress or network access for QA by default; arbitrary commands from the content spec; editing repository build scripts, hosting or cluster configuration.</li>
+<li>Vision-model legibility review (<code>content.visual_review</code> is optional M3 depth, AD7); old-system shutdown/parity, 348-flow retirement, old-ledger import, 218-item parity and local compiling Cargo.</li>
+</ul>
+<h2 id="deployment-prerequisite">Deployment prerequisite</h2>
+<p>No — the unit lands behind the repo gate (<code>preflight.yml</code> compile/lint verdict and the PR's <code>ci-public</code> suite); no deployment is required.</p>
+<h2 id="open-questions">Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Owner</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Vision-based legibility review: does <code>inference.chat</code> accept image input through documents?</td>
+<td>solution-architect</td>
+<td>Ship deterministic legibility checks in M1/M2; add optional <code>content.visual_review</code> only when the capability is verified supported (AD7, M3)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evidence-at-completion">Evidence at completion</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command / test</th>
+<th>Result</th>
+<th>SHA</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/content-production/issues/wp3-qa-build-verify.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

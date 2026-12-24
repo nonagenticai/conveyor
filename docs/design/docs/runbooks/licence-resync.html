@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Licence resync — the licence.sync job · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/runbooks/licence-resync.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="licence-resync--the-licencesync-job">Licence resync — the <code>licence.sync</code> job</h1>
+<p>The conveyor entitlement is read only from the local <code>app_licence</code> row, never fetched on a request path. The <code>licence.sync</code> job is what refreshes that row from the licences service. When the row goes stale, every licence-gated request is refused with the problem code <code>licence_required</code> (the refusal's own slug <code>licence_stale</code> is recorded in the log), and the refusal names this runbook (<code>docs/runbooks/licence-resync.md</code>) as the manual route.</p>
+<h2 id="what-the-refusal-means">What the refusal means</h2>
+<p><code>LicenceRefusal::Stale</code> in <code>crates/auth/src/licence.rs</code> refuses any row whose <code>checked_at</code> is older than <code>LICENCE_MAX_AGE_SECS</code> = 3600 seconds. The message carries the measured age and 3600, names the <code>licence.sync</code> job (scheduled every 5 minutes) and points here.</p>
+<p>The window is twelve missed five-minute runs: it survives one outage, yet a revoked entitlement cannot outlive an hour.</p>
+<h2 id="the-job-its-writer-and-its-schedule">The job, its writer and its schedule</h2>
+<ul>
+<li>Job kind: <code>licence.sync</code>.</li>
+<li>Sync client: <code>LicenceSyncClient::fetch</code> in <code>crates/auth/src/licence.rs</code> — one <code>GET /licenses/active?tenant_id=&amp;app_key=</code> with the service-to-service bearer.</li>
+<li>The production writer: <code>upsert</code> in <code>crates/store/src/licence.rs</code> writes <code>app_licence</code> and stamps <code>checked_at = now()</code> (the <code>APP_ENV</code>-gated dev seed writes one fixture row too).</li>
+<li>The one-off provision write: the tenant <code>create</code> route in <code>crates/api/src/routes/platform.rs</code> syncs once after provisioning; a failure there is logged and left to the periodic job.</li>
+<li>Default schedule: <code>("licence.sync", "*/5 * * * *")</code> in <code>DEFAULT_SCHEDULES</code> in <code>crates/store/src/schedule.rs</code>.</li>
+<li>Materialisation: the <code>licence.sync</code> arm in <code>apps/server/src/worker.rs</code> claims the materialised job and runs the fetch + upsert; the same worker's schedule tick materialises each due row, so an enabled schedule row is all that is needed.</li>
+</ul>
+<p><code>LICENCES_BASE_URL</code> must be set in the deployment. Unset, every <code>licence.sync</code> job fails <strong>permanently</strong> with <code>LICENCES_BASE_URL is not set; licence.sync cannot run</code> — the fix is a deployment change (set the variable and restart the worker), not a retry.</p>
+<h2 id="manual-trigger">Manual trigger</h2>
+<p>The HTTP surface is licence-gated, so the sanctioned route while the row is stale is the pod's admin CLI, which invokes the same action engine as <code>POST /api/actions/&lt;name&gt;/invocations</code>:</p>
+<ol type="1">
+<li><p>List the tenant's failed or dead jobs and find the <code>licence.sync</code> one:</p>
+<pre class="bash"><code>echo &#39;{&quot;status&quot;:&quot;dead&quot;}&#39; | conveyor admin action invoke --tenant &lt;tenant-slug&gt; \
+    --name jobs.list --input /dev/stdin</code></pre>
+<p>Repeat with <code>{"status":"failed"}</code> if the dead list is empty.</p></li>
+<li><p>Retry that job by id:</p>
+<pre class="bash"><code>echo &#39;{&quot;id&quot;:&quot;&lt;job-id&gt;&quot;}&#39; | conveyor admin action invoke --tenant &lt;tenant-slug&gt; \
+    --name jobs.retry --input /dev/stdin</code></pre></li>
+<li><p>If the schedule row is absent or disabled, re-arm it — the worker materialises the next due tick:</p>
+<pre class="bash"><code>echo &#39;{&quot;kind&quot;:&quot;licence.sync&quot;,&quot;cron&quot;:&quot;*/5 * * * *&quot;,&quot;enabled&quot;:true}&#39; | \
+    conveyor admin action invoke --tenant &lt;tenant-slug&gt; \
+    --name schedules.upsert --input /dev/stdin</code></pre></li>
+</ol>
+<p>A successful resync shows a fresh <code>checked_at</code> and an INFO <code>licence.sync</code> line carrying the tenant and the synced status in the worker log; the licence-gated routes pass <code>RequireLicence</code> again.</p>
+<h2 id="what-is-not-sanctioned">What is not sanctioned</h2>
+<p>Direct <code>app_licence</code> writes are not a resync route: the row is the synced, authoritative value, and a hand-set <code>checked_at</code> would assert a confirmation the licences service never gave. The one direct-SQL step in CI — the keeper in <code>scripts/ci/tests/walk_game_e2e.sh</code> — is a fixture bypass for the walk suite, not an operator procedure.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/runbooks/licence-resync.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

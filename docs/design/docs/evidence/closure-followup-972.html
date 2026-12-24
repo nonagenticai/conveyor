@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure follow-up — #972 fresh arm's five cases at the 1200 s bound · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/closure-followup-972.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-follow-up--972-fresh-arms-five-cases-at-the-1200-s-bound">Closure follow-up — #972 fresh arm's five cases at the 1200 s bound</h1>
+<p>Closure-followup evidence for closed issue <strong>#972</strong> ("inference: stream the model call past the public edge's 100 s window, and lift the agent bound to 1200 s"), recorded by <strong>#3366</strong>. Facts were recovered read-only on 2026-12-22 from the closed issue record, committed evidence and the tree; the live fresh-arm receipt is missing and is recorded as missing, not invented.</p>
+<h2 id="source-issue-and-merge">Source issue and merge</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Issue</td>
+<td>#972 "inference: stream the model call past the public edge's 100 s window, and lift the agent bound to 1200 s" (closed)</td>
+<td>GitHub issue record</td>
+</tr>
+<tr>
+<td>PR</td>
+<td>#995</td>
+<td>PR #995</td>
+</tr>
+<tr>
+<td>PR head</td>
+<td><code>b7371bf982e8c1a845211d33e141c604828fd2ed</code></td>
+<td>PR #995 <code>headRefOid</code></td>
+</tr>
+<tr>
+<td>Merged</td>
+<td>2026-11-29T12:10:11Z, merge commit <code>58d744f0ab018123f3254533989e70fd8354eb23</code></td>
+<td>PR #995 <code>mergedAt</code> / <code>mergeCommit</code></td>
+</tr>
+<tr>
+<td>Bound on main</td>
+<td><code>pub const MAX_TIMEOUT_SECS: i32 = 1200;</code> (<code>crates/domain/src/capability.rs:20</code>)</td>
+<td>committed tree</td>
+</tr>
+<tr>
+<td>Agent resolution</td>
+<td><code>crates/actions/src/capability/agents.rs</code> — create defaults to <code>input.timeout_secs.unwrap_or(300)</code>; update preserves <code>current.timeout_secs</code> unless overridden; both validate against <code>MAX_TIMEOUT_SECS</code></td>
+<td>committed tree</td>
+</tr>
+<tr>
+<td>Unchecked DoD row</td>
+<td><code>#972</code> line 89: <code>- [ ] The benchmark capability agent's \</code>timeout_secs` is 1200 live; the fresh arm's five cases are ok.`</td>
+<td>closed #972 record</td>
+</tr>
+</tbody>
+</table>
+<h2 id="latest-recorded-12-case-direct-arm">Latest recorded 12-case direct arm</h2>
+<p>Committed evidence <code>docs/evidence/2026-11-28-p31-yield.md</code> § "The post-#1151 run — the rolls are survived, the gate is still not met (2026-12-01 15:33–16:24Z)" records the latest 12-case direct arm:</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run</td>
+<td><code>01a2323c-df47-788d-a9c0-8ff08a99c22d</code> · arm <code>baseline</code> · label <code>baseline-oracle-files-1151+failing-test</code></td>
+</tr>
+<tr>
+<td>Window</td>
+<td>15:33:01–16:24:39Z, 2026-12-01</td>
+</tr>
+<tr>
+<td>Revisions</td>
+<td><code>sha-1c2134f</code> at start → <code>sha-6ace066</code> at end (pods rolled twice inside the window)</td>
+</tr>
+<tr>
+<td>Result</td>
+<td>2 resolved, 1 unresolved, 4 apply_failed, 5 no_attempt · <strong><code>n_graded = 3</code></strong></td>
+</tr>
+</tbody>
+</table>
+<p>Per case on the five required cases:</p>
+<table>
+<thead>
+<tr>
+<th>Instance</th>
+<th>Produce status</th>
+<th>Attempts</th>
+<th>Verdict / note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>django__django-11149</code></td>
+<td><code>ok</code></td>
+<td>2</td>
+<td><code>apply_failed</code> — no apply command succeeded</td>
+</tr>
+<tr>
+<td><code>django__django-11490</code></td>
+<td><code>no_attempt</code></td>
+<td>3</td>
+<td>detail <code>{}</code></td>
+</tr>
+<tr>
+<td><code>django__django-13112</code></td>
+<td><code>no_attempt</code></td>
+<td>3</td>
+<td>detail <code>{}</code></td>
+</tr>
+<tr>
+<td><code>django__django-13158</code></td>
+<td><code>no_attempt</code></td>
+<td>3</td>
+<td>detail <code>{}</code></td>
+</tr>
+<tr>
+<td><code>django__django-13401</code></td>
+<td><code>no_attempt</code></td>
+<td>3</td>
+<td>detail <code>{}</code></td>
+</tr>
+</tbody>
+</table>
+<p>No recorded arm in the committed evidence shows all five cases 11149, 11490, 13112, 13158 and 13401 at <code>produce_status ok</code>. The P2.1 section of the same evidence file also records that <code>13112</code> and <code>13158</code> were answered by a 524 in both earlier arms and that "Their <code>produce_status</code> is ok" was <strong>not met</strong>.</p>
+<h2 id="missing-live-evidence--cf-9721-is-blocked">Missing live evidence — CF-972.1 is blocked</h2>
+<p>Two facts required by the acceptance scenario are live-only and are <strong>not recoverable</strong> from the static repository or read-only run history (checked 2026-12-22):</p>
+<ol type="1">
+<li><strong>The deployed benchmark capability agent's live <code>timeout_secs</code> is 1200.</strong> <code>MAX_TIMEOUT_SECS = 1200</code> is on main, but the live capability agent row for tenant <code>nonagentic</code> is database/service state; no live read of <code>timeout_secs</code> is recorded. Missing: the live capability-agent value showing <code>timeout_secs = 1200</code> and the deployed revision/digest carrying #972's change.</li>
+<li><strong>A fresh 12-case direct arm against the live service with the five cases <code>produce_status ok</code>.</strong> The latest recorded arm <code>01a2323c-df47-788d-a9c0-8ff08a99c22d</code> has four of the five cases <code>no_attempt</code> and only <code>11149</code> producing. Missing: a fresh arm run id, its <code>benchmark_runs.get</code> / <code>benchmark_cases.list</code> receipt, and per-case rows proving 11149, 11490, 13112, 13158 and 13401 each carry <code>produce_status ok</code> with no case recording <code>inference answered 524</code> or <code>agent.timeout</code>.</li>
+</ol>
+<p>The static-only validation mode forbids starting the service, database or Docker and performing a live deployed arm; no receipt is fabricated here.</p>
+<h2 id="status">Status</h2>
+<p><code>@verify=CF-972.1</code> — <strong>BLOCKED</strong>: the code bound <code>MAX_TIMEOUT_SECS = 1200</code> and the latest recorded arm are recovered, but the live <code>timeout_secs = 1200</code> configuration and a fresh 12-case direct arm with the five cases at <code>produce_status ok</code> are missing and cannot be produced statically.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/closure-followup-972.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement Of Intent — Native benchmark harness · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-coverage-2356/bodies/S17/statement-of-intent.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-intent--native-benchmark-harness">Statement Of Intent — Native benchmark harness</h1>
+<h2 id="intended-use">Intended use</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:44:10.365653+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S17 absorbs `conveyor-bench`: the conveyor seeds the SWE-bench subset, produces a patch per instance for an arm, runs the graded test in a sandbox, parses the log with the ported swebench parser, resolves it, stores the verdict and compares runs. The old repo becomes a frozen oracle and the build and image contain no Python.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S17-benchmark-harness.md` \u00a77: `benchmark_parity` reproduces 555/555 graded rows against the banked verdicts, gold controls are 50/50 and empty 0/50; the 50 golden eval scripts match; the exact two-sided McNemar vectors (9/p=0.180 counts-only, 8/p=0.289) pass; all four tables are RLS-forced and two tenants cannot see each other&#39;s run; the sandbox is fail-closed on config. The live cluster proof is a named gap: `apps/server/tests/sandbox_live.rs` does not exist and no `#[ignore]` sandbox test is claimed. The gate also runs `benchmark_rls`, `benchmark_jobs`, the workspace suite and the standalone seed tool.&quot;,
+        &quot;Ownership&quot;: &quot;S17 is the owning programme project (issues #21) and was built; `benchmark.run.poll` is the only writer of progress, no benchmark action is in `AGENT_TOOLS`, and the baseline is the model control rather than an arm of the product.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:44:05.700568+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f94-cbc7-7b0a-91c5-0e8c31ec4926&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-794f-bd53-c72986b18e60&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S17&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:44:10.365653+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="ownership">Ownership</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:44:10.365653+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S17 absorbs `conveyor-bench`: the conveyor seeds the SWE-bench subset, produces a patch per instance for an arm, runs the graded test in a sandbox, parses the log with the ported swebench parser, resolves it, stores the verdict and compares runs. The old repo becomes a frozen oracle and the build and image contain no Python.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S17-benchmark-harness.md` \u00a77: `benchmark_parity` reproduces 555/555 graded rows against the banked verdicts, gold controls are 50/50 and empty 0/50; the 50 golden eval scripts match; the exact two-sided McNemar vectors (9/p=0.180 counts-only, 8/p=0.289) pass; all four tables are RLS-forced and two tenants cannot see each other&#39;s run; the sandbox is fail-closed on config. The live cluster proof is a named gap: `apps/server/tests/sandbox_live.rs` does not exist and no `#[ignore]` sandbox test is claimed. The gate also runs `benchmark_rls`, `benchmark_jobs`, the workspace suite and the standalone seed tool.&quot;,
+        &quot;Ownership&quot;: &quot;S17 is the owning programme project (issues #21) and was built; `benchmark.run.poll` is the only writer of progress, no benchmark action is in `AGENT_TOOLS`, and the baseline is the model control rather than an arm of the product.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:44:05.700568+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f94-cbc7-7b0a-91c5-0e8c31ec4926&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-794f-bd53-c72986b18e60&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S17&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:44:10.365653+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="measures-of-effectiveness">Measures of effectiveness</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:44:10.365653+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S17 absorbs `conveyor-bench`: the conveyor seeds the SWE-bench subset, produces a patch per instance for an arm, runs the graded test in a sandbox, parses the log with the ported swebench parser, resolves it, stores the verdict and compares runs. The old repo becomes a frozen oracle and the build and image contain no Python.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S17-benchmark-harness.md` \u00a77: `benchmark_parity` reproduces 555/555 graded rows against the banked verdicts, gold controls are 50/50 and empty 0/50; the 50 golden eval scripts match; the exact two-sided McNemar vectors (9/p=0.180 counts-only, 8/p=0.289) pass; all four tables are RLS-forced and two tenants cannot see each other&#39;s run; the sandbox is fail-closed on config. The live cluster proof is a named gap: `apps/server/tests/sandbox_live.rs` does not exist and no `#[ignore]` sandbox test is claimed. The gate also runs `benchmark_rls`, `benchmark_jobs`, the workspace suite and the standalone seed tool.&quot;,
+        &quot;Ownership&quot;: &quot;S17 is the owning programme project (issues #21) and was built; `benchmark.run.poll` is the only writer of progress, no benchmark action is in `AGENT_TOOLS`, and the baseline is the model control rather than an arm of the product.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:44:05.700568+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f94-cbc7-7b0a-91c5-0e8c31ec4926&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-794f-bd53-c72986b18e60&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S17&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:44:10.365653+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-coverage-2356/bodies/S17/statement-of-intent.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CODING-DRILL status and open gaps (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/CODING-DRILL/status-gaps.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="coding-drill-status-and-open-gaps-2026-12-16">CODING-DRILL status and open gaps (2026-12-16)</h1>
+<p>Project <code>CODING-DRILL</code> <code>01a266e5-f94a-7efa-ac45-bea03042b9b0</code> · issue #2855.</p>
+<h2 id="p1--executable-capability-acceptance-delivered-locally-by-this-lane">P1 — executable capability acceptance: DELIVERED locally by this lane</h2>
+<ul>
+<li>Manifest: <code>acceptance/programme/CODING-DRILL.toml</code> (gate bound to <code>CODING-DRILL-capability-gate</code>).</li>
+<li>Check: <code>python3 scripts/check-coding-drill-gate.py</code>; source <code>docs/decisions/0035-coding-drill-decision-record.md</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/CODING-DRILL.json</code> — <code>python3 scripts/verify-project.py --project CODING-DRILL</code> reports green (exit 0, 2 checks, 0 failures) against the fresh snapshot (<code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59.448137+00:00).</li>
+</ul>
+<h2 id="p2--output-and-closure-provenance-open-not-closed-by-this-lane">P2 — output and closure provenance: OPEN (not closed by this lane)</h2>
+<ul>
+<li>Measured on the fresh snapshot: 1 published output; <code>provenance.gate</code> recorded on 1/1 (<code>01a2759c-956a-796b-9a4c-40dad1c9ef58</code>); <code>provenance.commit</code> recorded on 0/1 (<code>null</code>).</li>
+<li>Evidence: <code>docs/evidence/rework/CODING-DRILL/p2-provenance-gap.json</code>.</li>
+<li>Owner: Lane A <strong>#2918</strong> (<code>issue/2918-output-provenance</code>, PR #2923) records commit provenance and makes <code>check-outputs.cjs</code> require gate and commit. This lane does not touch its files and does not claim P2 passed.</li>
+</ul>
+<h2 id="p3--live-status-matches-measured-truth-held-open-with-gaps-recorded-on-the-row">P3 — live status matches measured truth: HELD OPEN with gaps recorded on the row</h2>
+<ul>
+<li>Live <code>projects.get</code> readback: <code>docs/evidence/rework/CODING-DRILL/2026-12-16-projects-get.json</code> — status <code>active</code> (version 5), not closed while P2 is OPEN.</li>
+<li>Reconciled through the sanctioned live transport: <code>projects.update</code> (version 4 → 5) recorded <code>meta.acceptance_status = held-open</code>, <code>meta.acceptance_p1</code>, <code>meta.acceptance_p2</code> and <code>meta.acceptance_gaps</code> naming #2918 on the row, leaving status <code>active</code>. Receipt: <code>docs/evidence/rework/CODING-DRILL/2026-12-16-status-reconcile.md</code>.</li>
+<li>P3 closes only when P1 and P2 both pass; the row stays open with the P2 gap recorded.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/CODING-DRILL/status-gaps.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

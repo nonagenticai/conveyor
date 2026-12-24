@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>#2488 — the twelve TOGAF artefact instances, measured 2026-12-13 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/artefacts/2026-12-13-packages.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="2488--the-twelve-togaf-artefact-instances-measured-2026-12-13">#2488 — the twelve TOGAF artefact instances, measured 2026-12-13</h1>
+<p>Lane <code>issue/2488-togaf-artefact-instances</code>. Every count is copied from a <code>scripts/rework_register.py</code> run over a live snapshot taken through the deployed pod binary.</p>
+<h2 id="method">Method</h2>
+<table>
+<thead>
+<tr>
+<th>Half</th>
+<th>Source</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live baseline</td>
+<td>the register after #2485 (<code>generated_at</code> 2026-12-13T12:50:00Z, manifest <code>3f081e19…</code>): 31 open packages</td>
+<td><code>python3 -I scripts/rework_register.py --snapshot &lt;snap&gt;/data --out &lt;register&gt;</code></td>
+</tr>
+<tr>
+<td>Writes</td>
+<td><code>architecture.artifacts_link</code> ×3 (BLOG), <code>architecture.artifacts_supersede</code> + <code>artifacts_update</code> (document) + <code>artifacts_approve</code> ×8, <code>documents.compose</code> + <code>approvals.request</code> + <code>approvals.decide</code> + <code>documents.publish</code> for M2, <code>artifacts_update</code> ×1 (M2 draft), <code>artifacts_link</code> ×5 (restored edges)</td>
+<td>row ids in the measure file</td>
+</tr>
+<tr>
+<td>Live post</td>
+<td>a snapshot at 13:00:00Z (manifest <code>06ab7e6b…</code>, 27 packages) and the final at 13:10:00Z (manifest <code>b7dc9190…</code>, 19 packages)</td>
+<td>the same register command</td>
+</tr>
+<tr>
+<td>Audit half</td>
+<td>the audit's own register rebuild (<code>--rework-out</code>) with the same inputs</td>
+<td>as in the #2490 receipt</td>
+</tr>
+</tbody>
+</table>
+<h2 id="writes">Writes</h2>
+<p><strong>BLOG-PROGRAMME's three Links packages.</strong> A fresh verifier rejected the first pair table (production → review → publish is workflow succession, not derivation; a process realizes a capability) and accepted the project's own authored pattern: every process flow derives from <code>Process/application realization</code> (<code>01a26144-5eea</code>, approved). Three <code>derivation</code> edges were written from the three flow artefacts to that anchor (<code>01a26f70-e086</code>, <code>-e699</code>, <code>-ece4</code>).</p>
+<p><strong>T20's five Document packages.</strong> The five artefacts were APPROVED, and an approved artefact refuses a <code>document_id</code> edit (<em>"an approved artefact is immutable; supersede it with a new version"</em>). Each was superseded, the T20 set document <code>01a25037-b0b2</code> attached at the draft, and the new version approved.</p>
+<p><strong>M2's four Document packages.</strong> M2 had no published set document; one was composed (<code>01a26f72-4526</code>, category <code>architecture-artifact</code>, Metadata/Entries/Links/Document), its publication gate opened for <code>document/&lt;id&gt;</code>, decided by <code>conveyor-approver</code>, and published (12:48:22Z). The three approved artefacts went through the same supersede → attach → approve chain; the capability map, still a draft, took the document directly.</p>
+<p><strong>The five restored edges.</strong> A supersede copies the artefact and its entries but not its links, so every new version was an orphan (the Links section is any edge touching the artefact). The true relations the two set documents already record were re-created on the new ids: T20 Drivers →derivation→ Requirements; T20 Stakeholder map →dependency→ the approved command-structure capability map; T20 Data entity catalog →realization→ Technology standards; M2 Stakeholder map →dependency→ Drivers; M2 Drivers →derivation→ Requirements.</p>
+<h2 id="measurement">Measurement</h2>
+<table>
+<thead>
+<tr>
+<th>Point</th>
+<th>Register packages</th>
+<th>TOGAF instance packages</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline</td>
+<td>31</td>
+<td>12 open</td>
+</tr>
+<tr>
+<td>After the documents and supersedes</td>
+<td>27</td>
+<td>8 open, all on the new version ids (links orphaned)</td>
+</tr>
+<tr>
+<td>After the five restored edges</td>
+<td><strong>19</strong></td>
+<td><strong>0 open</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The audit's own register rebuild and a second derivation each produce the same 19-package set, byte-identical (<code>sha256 b1cad26e…</code>).</p>
+<h2 id="instruments-that-did-not-count">Instruments that did not count</h2>
+<ul>
+<li><code>--rework-check</code> refuses a fully cleared key; the audit's register rebuild is the acceptance instrument, as in #2490 and #2485.</li>
+<li>The 27-package intermediate is recorded, not hidden: publishing documents alone cleared the three Links packages and the M2 capability map, and created eight packages on the superseded ids until their links were restored.</li>
+</ul>
+<h2 id="residual">Residual</h2>
+<ul>
+<li><strong>Harness defect recorded, not fixed here</strong>: <code>scripts/model-artefacts.py</code> <code>ensure_all_links</code> keys artefacts by <code>artifact_type_key</code> rather than <code>authoring_key</code> (≈:1636-1665), so process-flow rows collide and only one receives its edge. It is the likely cause of the never-authored edges this unit restored by hand; it needs its own issue.</li>
+<li>The served pack (<code>docs/design/data</code>, owner-gated dispatch) refreshes the register only at that step.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/artefacts/2026-12-13-packages.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
