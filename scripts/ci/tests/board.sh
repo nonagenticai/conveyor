@@ -18,8 +18,8 @@ fail=0
 
 only="${1:-}"
 case "$only" in
-  ""|QLBL.1|QLBL.2|QLBL.3|QBRD.1|QBRD.2|QBRD.3|QBRD.4|QBRD.5|QG.1) ;;
-  *) echo "board.sh: unknown scenario $only (want QLBL.1|QLBL.2|QLBL.3|QBRD.1|QBRD.2|QBRD.3|QBRD.4|QBRD.5|QG.1)" >&2; exit 2 ;;
+  ""|QLBL.1|QLBL.2|QLBL.3|QBRD.1|QBRD.2|QBRD.3|QBRD.4|QBRD.5|QG.1|LGFIX.3) ;;
+  *) echo "board.sh: unknown scenario $only (want QLBL.1|QLBL.2|QLBL.3|QBRD.1|QBRD.2|QBRD.3|QBRD.4|QBRD.5|QG.1|LGFIX.3)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 
@@ -80,7 +80,7 @@ esac
 # installed in the early-gate/CI checkout, so the committed fixture is the tranche table here;
 # `--json` is still passed as the plan's CLI form requires.
 # @verify=LGFIX.3 Package: none is refused only on declared overlapping code scope; shared references do not collide
-if wants QG.1; then
+if wants QG.1 || [ "$only" = "LGFIX.3" ]; then
   qg_tmp="$(mktemp -d)"
   cat >"$qg_tmp/template.md" <<'EOF'
 ## Goal
@@ -223,6 +223,9 @@ PY
     ok "QG.1 a bare Package: none is refused for the missing reason"
   else
     bad "QG.1 bare none exited $qg_rc: $qg_out"
+  fi
+  if { [ "$only" = "LGFIX.3" ] || [ -z "$only" ]; } && [ "$fail" -eq 0 ]; then
+    ok "LGFIX.3 shared contract, gate, workflow and skill references are not scope while a declared code overlap is refused"
   fi
   rm -rf "$qg_tmp"
 fi

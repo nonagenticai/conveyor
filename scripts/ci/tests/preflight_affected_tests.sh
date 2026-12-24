@@ -22,10 +22,11 @@ cd "$ROOT"
 
 only="${1:-}"
 case "$only" in
-  ""|CI-PREFLIGHT-AFFECTED.1|CI-PREFLIGHT-AFFECTED.2|CI-PREFLIGHT-AFFECTED.3|PFAFF.1|PFAFF.2|PFAFF.3|PFAFF.4) ;;
+  ""|CI-PREFLIGHT-AFFECTED.1|CI-PREFLIGHT-AFFECTED.2|CI-PREFLIGHT-AFFECTED.3|PFAFF.1|PFAFF.2|PFAFF.3|PFAFF.4|LGFIX.1) ;;
   *) echo "preflight_affected_tests: unknown scenario $only" >&2; exit 2 ;;
 esac
-runs() { [ -z "$only" ] || [ "$only" = "$1" ]; }
+# LGFIX.1 (conveyor#3564) runs the PFAFF.3 block as its own verify id.
+runs() { [ -z "$only" ] || [ "$only" = "$1" ] || { [ "$1" = "PFAFF.3" ] && [ "$only" = "LGFIX.1" ]; }; }
 
 pass=0
 fail=0
@@ -415,14 +416,16 @@ else:
     )
 PY
 )"
+  scenario_id="PFAFF.3"
+  [ "$only" = "LGFIX.1" ] && scenario_id="LGFIX.1"
   if [ "$broad_rc" -eq 0 ] \
      && [ "$markers" -eq 35 ] \
      && [ "${test_invocations:-0}" -eq 1 ] \
      && [ "$bad_thread_lines" -eq 0 ] \
      && [[ "$thread_budget_check" == OK* ]]; then
-    ok "PFAFF.3 35-package affected set runs in one --test-threads=4 invocation, every package runs, rc=0 (elapsed=${broad_elapsed}s logged) ($thread_budget_check)"
+    ok "$scenario_id 35-package affected set runs in one --test-threads=4 invocation, every package runs, rc=0 (elapsed=${broad_elapsed}s logged) ($thread_budget_check)"
   else
-    bad "PFAFF.3 rc=$broad_rc elapsed=${broad_elapsed}s markers=$markers test_invocations=${test_invocations:-0} bad_thread_lines=${bad_thread_lines:-?} thread_budget='$thread_budget_check' out=$(tr '\n' ' ' < "$out")"
+    bad "$scenario_id rc=$broad_rc elapsed=${broad_elapsed}s markers=$markers test_invocations=${test_invocations:-0} bad_thread_lines=${bad_thread_lines:-?} thread_budget='$thread_budget_check' out=$(tr '\n' ' ' < "$out")"
   fi
 fi
 
