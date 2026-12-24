@@ -15,7 +15,7 @@ const RESEARCH_PATHS: [&str; 6] = [
 
 const BUSINESS_PATH: &str = "/research/business";
 
-const RESEARCH_ACTIONS: [&str; 101] = [
+const RESEARCH_ACTIONS: [&str; 103] = [
     "research.analysis_decide",
     "research.analysis_get",
     "research.analysis_run",
@@ -74,6 +74,8 @@ const RESEARCH_ACTIONS: [&str; 101] = [
     "research.output_get",
     "research.output_prepare",
     "research.output_publish",
+    "research.output_supersede",
+    "research.output_withdraw",
     "research.output_signoff",
     "research.pack_get",
     "research.pack_install",

@@ -21,10 +21,11 @@ use conveyor_store::record::record_page::sha256_hex;
 use conveyor_store::research_output::{
     NewCompiledOutput, NewResearchOutput, OutputDocumentRef, ResearchOutputStoreError,
     apply_output_publish_tx, build_artifact_tx, build_output_manifest,
-    build_output_manifest_with_context, built_in_template, compile_check_tx,
-    create_publication_asset_tx, manifest_hash, mark_compiled_tx, output_approvals_tx,
-    output_get_tx, output_list_tx, output_manifest_context_tx, prepare_tx, publish_check_tx,
-    render_csv, render_html, render_json, template_for_output_tx, verify_output_tx,
+    build_output_manifest_with_context, built_in_template, canonical_counts, canonical_counts_hash,
+    compile_check_tx, create_publication_asset_tx, manifest_hash, mark_compiled_tx,
+    output_approvals_tx, output_get_tx, output_list_tx, output_manifest_context_tx,
+    output_supersede_tx, output_withdraw_tx, prepare_tx, publish_check_tx, render_csv, render_html,
+    render_json, template_for_output_tx, verify_output_tx,
 };
 use conveyor_store::research_profile::{
     NewResearchProfile, NewResearchProfilePin, NewResearchProfileVersion, profile_activate_tx,
@@ -1987,4 +1988,233 @@ fn polish_hta_template_renders_sources_heading_and_labels() {
         html.contains("<strong>Obserwacja</strong>"),
         "the sources list uses the template observation label: {html}"
     );
+}
+
+/// R20.4 — a published output is withdrawn or superseded only through the human store action,
+/// the successor links back, and `canonical_counts_hash` detects any count drift.
+#[tokio::test]
+async fn a_published_output_is_withdrawn_or_superseded_and_counts_drift_is_detected() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-output-r20d").await;
+    let tenant = tenant_of(&seeded);
+    let (_protocol_id, version_id, _hash) =
+        seed_protocol_version(&db, seeded.tenant, seeded.project, seeded.user, "withdraw").await;
+    seed_claim(
+        &db,
+        seeded.tenant,
+        version_id,
+        seeded.user,
+        "accepted",
+        "Supported claim.",
+    )
+    .await;
+
+    // Prepare, compile and publish output A.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let (row_a, _) = prepare_tx(
+        &mut tx,
+        tenant,
+        &NewResearchOutput {
+            protocol_version_id: version_id,
+            corpus_version_id: None,
+            claim_ids: None,
+            observation_ids: None,
+            analysis_run_ids: None,
+            template_name: None,
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .expect("prepare A");
+    let compiled_a = compile_output(&mut tx, tenant, seeded.project, row_a.id).await;
+    assert_eq!(compiled_a.status, "compiled");
+    assert_eq!(
+        compiled_a.manifest["counts"],
+        json!({"claims": 1, "observations": 0, "analysis_runs": 0})
+    );
+    let expected_counts_hash = canonical_counts_hash(&compiled_a.snapshot);
+    assert_eq!(
+        compiled_a.manifest["canonical_counts_hash"],
+        json!(expected_counts_hash)
+    );
+    tx.commit().await.expect("commit compile A");
+    let mut tx = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope publish A");
+    let approval_a = seed_publication_approval(
+        &db,
+        seeded.tenant,
+        &format!("research_output/{}", row_a.id),
+        1,
+    )
+    .await;
+    let published_a =
+        apply_output_publish_tx(&mut tx, tenant, row_a.id, approval_a, Some(seeded.user))
+            .await
+            .expect("publish A");
+    assert_eq!(published_a.status, "published");
+    tx.commit().await.expect("commit publish A");
+
+    // A clean verify passes with the canonical counts pinned.
+    let mut tx = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope verify");
+    let clean = verify_output_tx(&mut tx, tenant, row_a.id)
+        .await
+        .expect("verify A");
+    assert!(
+        clean.verified,
+        "a clean output verifies: {:?}",
+        clean.mismatches
+    );
+
+    // Count drift: a tampered manifest counts value is detected by verify_output_tx. The
+    // compiled manifest is frozen by the trigger, so the drift is written with triggers
+    // bypassed as an out-of-band DB actor could.
+    let mut drift = db.super_pool.begin().await.expect("drift tx");
+    sqlx::query("SET LOCAL session_replication_role = 'replica'")
+        .execute(&mut *drift)
+        .await
+        .expect("bypass triggers for drift");
+    sqlx::query(
+        "UPDATE research_output
+            SET manifest = jsonb_set(manifest, '{counts,claims}', '99'::jsonb)
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(row_a.id)
+    .execute(&mut *drift)
+    .await
+    .expect("tamper manifest counts");
+    drift.commit().await.expect("commit drift");
+    let drifted = verify_output_tx(&mut tx, tenant, row_a.id)
+        .await
+        .expect("verify drifted");
+    assert!(!drifted.verified);
+    assert!(
+        drifted
+            .mismatches
+            .iter()
+            .any(|item| item.starts_with("counts:")),
+        "count drift is detected: {:?}",
+        drifted.mismatches
+    );
+    // Restore the true manifest (bypassing the freeze trigger again).
+    let mut restore = db.super_pool.begin().await.expect("restore tx");
+    sqlx::query("SET LOCAL session_replication_role = 'replica'")
+        .execute(&mut *restore)
+        .await
+        .expect("bypass triggers for restore");
+    sqlx::query(
+        "UPDATE research_output
+            SET manifest = jsonb_set(manifest, '{counts,claims}', '1'::jsonb)
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(row_a.id)
+    .execute(&mut *restore)
+    .await
+    .expect("restore manifest counts");
+    restore.commit().await.expect("commit restore");
+
+    // Output B pins a different snapshot (a second accepted claim), so it can supersede A.
+    seed_claim(
+        &db,
+        seeded.tenant,
+        version_id,
+        seeded.user,
+        "accepted",
+        "Second supported claim.",
+    )
+    .await;
+    let (row_b, _) = prepare_tx(
+        &mut tx,
+        tenant,
+        &NewResearchOutput {
+            protocol_version_id: version_id,
+            corpus_version_id: None,
+            claim_ids: None,
+            observation_ids: None,
+            analysis_run_ids: None,
+            template_name: None,
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .expect("prepare B");
+    assert_ne!(row_b.snapshot_hash, row_a.snapshot_hash);
+    assert_eq!(canonical_counts(&row_b.snapshot)["claims"], json!(2));
+
+    // Supersede refuses a successor whose snapshot equals the predecessor's and a
+    // non-published predecessor.
+    let same =
+        output_supersede_tx(&mut tx, tenant, row_a.id, row_a.id, Some(seeded.user), "").await;
+    assert!(matches!(same, Err(ResearchOutputStoreError::Invalid(_))));
+    let not_published =
+        output_supersede_tx(&mut tx, tenant, row_b.id, row_a.id, Some(seeded.user), "").await;
+    assert!(matches!(
+        not_published,
+        Err(ResearchOutputStoreError::Invalid(_))
+    ));
+
+    // Supersede A with B: A becomes superseded (who and why), B links back.
+    let (predecessor, successor) = output_supersede_tx(
+        &mut tx,
+        tenant,
+        row_a.id,
+        row_b.id,
+        Some(seeded.user),
+        "erratum",
+    )
+    .await
+    .expect("supersede A with B");
+    assert_eq!(predecessor.status, "superseded");
+    assert_eq!(predecessor.withdrawn_by, Some(seeded.user));
+    assert_eq!(predecessor.withdraw_reason, "erratum");
+    assert_eq!(successor.supersedes_id, Some(row_a.id));
+
+    // A superseded output cannot be published, compiled or withdrawn again.
+    let again = publish_check_tx(&mut tx, tenant, row_a.id).await;
+    assert!(matches!(again, Err(ResearchOutputStoreError::Withdrawn(_))));
+    let withdraw_again = output_withdraw_tx(&mut tx, tenant, row_a.id, Some(seeded.user), "").await;
+    assert!(matches!(
+        withdraw_again,
+        Err(ResearchOutputStoreError::Invalid(_))
+    ));
+
+    // A prepared output cannot be withdrawn: only a published output can.
+    let prepared_withdraw =
+        output_withdraw_tx(&mut tx, tenant, row_b.id, Some(seeded.user), "").await;
+    assert!(matches!(
+        prepared_withdraw,
+        Err(ResearchOutputStoreError::Invalid(_))
+    ));
+
+    // Publish B (linked successor) and withdraw it: the human store action moves it once.
+    let compiled_b = compile_output(&mut tx, tenant, seeded.project, row_b.id).await;
+    tx.commit().await.expect("commit compile B");
+    let mut tx = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope publish B");
+    let approval_b = seed_publication_approval(
+        &db,
+        seeded.tenant,
+        &format!("research_output/{}", row_b.id),
+        1,
+    )
+    .await;
+    apply_output_publish_tx(&mut tx, tenant, row_b.id, approval_b, Some(seeded.user))
+        .await
+        .expect("publish B");
+    let withdrawn = output_withdraw_tx(&mut tx, tenant, row_b.id, Some(seeded.user), "retracted")
+        .await
+        .expect("withdraw B");
+    assert_eq!(withdrawn.status, "withdrawn");
+    assert_eq!(withdrawn.withdrawn_by, Some(seeded.user));
+    assert_eq!(withdrawn.withdraw_reason, "retracted");
+    assert_eq!(withdrawn.supersedes_id, Some(row_a.id));
+    let _ = compiled_b;
+    tx.commit().await.expect("commit withdraw B");
 }

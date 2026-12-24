@@ -70,6 +70,9 @@ pub enum ResearchOutputStoreError {
     /// The caller named a value the output model refuses (`output_invalid`).
     #[error("output_invalid: {0}")]
     Invalid(&'static str),
+    /// The output was withdrawn or superseded and can no longer move.
+    #[error("the output is {0}")]
+    Withdrawn(String),
     /// A snapshotted claim is not accepted (or changed since the snapshot was prepared).
     #[error("claim {claim_id} is {state}")]
     UnresolvedClaim {
@@ -186,6 +189,14 @@ pub struct ResearchOutputRow {
     pub published_by: Option<Uuid>,
     /// When the output was published.
     pub published_at: Option<DateTime<Utc>>,
+    /// The predecessor this output supersedes, when it supersedes one (R20-D).
+    pub supersedes_id: Option<Uuid>,
+    /// The person who withdrew or superseded the output (R20-D).
+    pub withdrawn_by: Option<Uuid>,
+    /// When the output was withdrawn or superseded (R20-D).
+    pub withdrawn_at: Option<DateTime<Utc>>,
+    /// Why the output was withdrawn or superseded (R20-D).
+    pub withdraw_reason: String,
     /// The creating actor.
     pub created_by: Option<Uuid>,
     /// `user | agent | service`.
@@ -201,7 +212,9 @@ const OUTPUT_COLUMNS: &str = "id, project_id, protocol_version_id, corpus_versio
                               template_name, template_profile_version_id, template_content_hash, \
                               status, documents, artifact_hash, manifest, manifest_hash, \
                               governed_asset_id, publication_approval_id, published_by, \
-                              published_at, created_by, created_by_kind, created_at, updated_at";
+                              published_at, supersedes_id, withdrawn_by, withdrawn_at, \
+                              withdraw_reason, created_by, created_by_kind, created_at, \
+                              updated_at";
 
 /// A new output to prepare (or resolve to the existing row of the same snapshot hash).
 #[derive(Clone, Debug)]
@@ -1220,6 +1233,8 @@ pub async fn build_artifact_tx(
         "observations": observations,
         "claims": claims,
         "analysis_runs": runs,
+        "counts": canonical_counts(&row.snapshot),
+        "canonical_counts_hash": canonical_counts_hash(&row.snapshot),
     }))
 }
 
@@ -2302,6 +2317,8 @@ pub fn build_output_manifest_with_context(
             "html": documents.get("html").and_then(|entry| entry.get("content_hash")),
             "csv": documents.get("csv").and_then(|entry| entry.get("content_hash")),
         },
+        "counts": canonical_counts(&row.snapshot),
+        "canonical_counts_hash": canonical_counts_hash(&row.snapshot),
         "artifact_hash": artifact_hash,
         "approvals": approvals,
         "environment": context.environment,
@@ -2445,6 +2462,7 @@ pub async fn publish_check_tx(
         "prepared" => return Err(ResearchOutputStoreError::NotCompiled(row.status)),
         "published" => return Err(ResearchOutputStoreError::AlreadyPublished),
         "compiled" => {}
+        "withdrawn" | "superseded" => return Err(ResearchOutputStoreError::Withdrawn(row.status)),
         _ => {
             return Err(ResearchOutputStoreError::Invalid(
                 "the output status is unknown",
@@ -2663,6 +2681,7 @@ pub async fn verify_output_tx(
     let mut documents_verified = 0i64;
     let mut json_recorded_hash: Option<String> = None;
     let mut json_recomputed_hash: Option<String> = None;
+    let mut json_body_text: Option<String> = None;
     for format in ["json", "html", "csv"] {
         let Some(entry) = row.documents.get(format) else {
             mismatches.push(format!("document {format}: missing from the output"));
@@ -2708,6 +2727,9 @@ pub async fn verify_output_tx(
             mismatches.push(format!("document {format}: body is missing"));
             continue;
         };
+        if format == "json" {
+            json_body_text = Some(body.clone());
+        }
         let recomputed = crate::record::record_page::sha256_hex(body.as_bytes());
         if recomputed != recorded_hash {
             mismatches.push(format!(
@@ -2781,6 +2803,50 @@ pub async fn verify_output_tx(
             content_hash(&current_terminology)
         ));
     }
+    // R20-D (S4): the producer flow counts and their canonical hash must agree across the
+    // snapshot, the compiled artifact JSON and the manifest; any drift is a mismatch.
+    if row.status != "prepared" {
+        let expected_counts = canonical_counts(&row.snapshot);
+        let expected_counts_hash = canonical_counts_hash(&row.snapshot);
+        match row.manifest.get("counts") {
+            Some(recorded) if recorded == &expected_counts => {}
+            _ => mismatches.push(format!(
+                "counts: the manifest counts do not match the snapshot counts {expected_counts}"
+            )),
+        }
+        match row
+            .manifest
+            .get("canonical_counts_hash")
+            .and_then(Value::as_str)
+        {
+            Some(recorded) if recorded == expected_counts_hash => {}
+            _ => mismatches.push(format!(
+                "counts: the manifest canonical_counts_hash does not match {expected_counts_hash}"
+            )),
+        }
+        if let Some(body) = json_body_text.as_deref() {
+            match serde_json::from_str::<Value>(body) {
+                Ok(artifact) => {
+                    if artifact.get("counts") != Some(&expected_counts) {
+                        mismatches.push(format!(
+                            "counts: the compiled artifact counts do not match the snapshot counts {expected_counts}"
+                        ));
+                    }
+                    if artifact
+                        .get("canonical_counts_hash")
+                        .and_then(Value::as_str)
+                        != Some(expected_counts_hash.as_str())
+                    {
+                        mismatches.push(format!(
+                            "counts: the compiled artifact canonical_counts_hash does not match {expected_counts_hash}"
+                        ));
+                    }
+                }
+                Err(_) => mismatches
+                    .push("counts: the compiled JSON artifact body is not parseable".to_owned()),
+            }
+        }
+    }
     Ok(OutputVerifyReport {
         output_id: row.id,
         verified: mismatches.is_empty(),
@@ -2788,6 +2854,151 @@ pub async fn verify_output_tx(
         documents_verified,
         mismatches,
     })
+}
+
+// ── R20-D — withdraw and supersede (S4) ──────────────────────────────────────────────────
+
+/// Withdraw a published output (R20-D, S4): the state moves only through the human
+/// `research.output_withdraw` action, from `published` to `withdrawn`, recording who withdrew
+/// it and why. Terminal: a withdrawn output never moves again; a corrected output is a new row.
+pub async fn output_withdraw_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    output_id: Uuid,
+    withdrawn_by: Option<Uuid>,
+    reason: &str,
+) -> Result<ResearchOutputRow, ResearchOutputStoreError> {
+    let row = output_get_tx(&mut *conn, tenant, output_id)
+        .await?
+        .ok_or(ResearchOutputStoreError::NotFound("research output"))?;
+    match row.status.as_str() {
+        "published" => {}
+        "withdrawn" | "superseded" => {
+            return Err(ResearchOutputStoreError::Invalid(
+                "the output is already withdrawn or superseded",
+            ));
+        }
+        _ => {
+            return Err(ResearchOutputStoreError::Invalid(
+                "only a published output can be withdrawn",
+            ));
+        }
+    }
+    let reason = reason.trim();
+    if reason.chars().count() > 1000 {
+        return Err(ResearchOutputStoreError::Invalid(
+            "the withdrawal reason is at most 1000 characters",
+        ));
+    }
+    let sql = format!(
+        "UPDATE research_output
+            SET status = 'withdrawn', withdrawn_by = $3, withdrawn_at = now(),
+                withdraw_reason = $4, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND status = 'published'
+         RETURNING {OUTPUT_COLUMNS}"
+    );
+    let updated: Option<ResearchOutputRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(output_id)
+        .bind(withdrawn_by)
+        .bind(reason)
+        .fetch_optional(&mut *conn)
+        .await?;
+    updated.ok_or(ResearchOutputStoreError::Invalid(
+        "the output is no longer published",
+    ))
+}
+
+/// Supersede a published output with a successor output row (R20-D, S4): the predecessor
+/// moves from `published` to `superseded` (recording who and why) and the successor links
+/// back through `supersedes_id`. The successor must be a different output of the same project
+/// with a different snapshot, still `prepared` or `compiled` and not already linked. Returns
+/// `(predecessor, successor)`.
+pub async fn output_supersede_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    output_id: Uuid,
+    successor_id: Uuid,
+    withdrawn_by: Option<Uuid>,
+    reason: &str,
+) -> Result<(ResearchOutputRow, ResearchOutputRow), ResearchOutputStoreError> {
+    if output_id == successor_id {
+        return Err(ResearchOutputStoreError::Invalid(
+            "an output cannot supersede itself",
+        ));
+    }
+    let predecessor = output_get_tx(&mut *conn, tenant, output_id)
+        .await?
+        .ok_or(ResearchOutputStoreError::NotFound("research output"))?;
+    if predecessor.status != "published" {
+        return Err(ResearchOutputStoreError::Invalid(
+            "only a published output can be superseded",
+        ));
+    }
+    let successor = output_get_tx(&mut *conn, tenant, successor_id)
+        .await?
+        .ok_or(ResearchOutputStoreError::NotFound("research output"))?;
+    if successor.project_id != predecessor.project_id {
+        return Err(ResearchOutputStoreError::Invalid(
+            "the successor belongs to another project",
+        ));
+    }
+    if successor.snapshot_hash == predecessor.snapshot_hash {
+        return Err(ResearchOutputStoreError::Invalid(
+            "the successor must pin a different snapshot",
+        ));
+    }
+    if successor.supersedes_id.is_some() {
+        return Err(ResearchOutputStoreError::Invalid(
+            "the successor already supersedes an output",
+        ));
+    }
+    if !matches!(successor.status.as_str(), "prepared" | "compiled") {
+        return Err(ResearchOutputStoreError::Invalid(
+            "the successor must be prepared or compiled, not published or withdrawn",
+        ));
+    }
+    let reason = reason.trim();
+    if reason.chars().count() > 1000 {
+        return Err(ResearchOutputStoreError::Invalid(
+            "the supersession reason is at most 1000 characters",
+        ));
+    }
+    let successor_sql = format!(
+        "UPDATE research_output
+            SET supersedes_id = $3, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND supersedes_id IS NULL
+            AND status IN ('prepared', 'compiled')
+         RETURNING {OUTPUT_COLUMNS}"
+    );
+    let successor: Option<ResearchOutputRow> = sqlx::query_as(sqlx::AssertSqlSafe(successor_sql))
+        .bind(tenant.as_uuid())
+        .bind(successor_id)
+        .bind(output_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let successor = successor.ok_or(ResearchOutputStoreError::Invalid(
+        "the successor is no longer prepared or compiled",
+    ))?;
+    let predecessor_sql = format!(
+        "UPDATE research_output
+            SET status = 'superseded', withdrawn_by = $3, withdrawn_at = now(),
+                withdraw_reason = $4, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND status = 'published'
+         RETURNING {OUTPUT_COLUMNS}"
+    );
+    let predecessor: Option<ResearchOutputRow> =
+        sqlx::query_as(sqlx::AssertSqlSafe(predecessor_sql))
+            .bind(tenant.as_uuid())
+            .bind(output_id)
+            .bind(withdrawn_by)
+            .bind(reason)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let predecessor = predecessor.ok_or(ResearchOutputStoreError::Invalid(
+        "the predecessor is no longer published",
+    ))?;
+    Ok((predecessor, successor))
 }
 
 // ── R20-C — analysis-run publishability refusal (S3) ─────────────────────────────────────

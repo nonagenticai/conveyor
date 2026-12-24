@@ -1172,7 +1172,7 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 
 ## R20 — Source-delta register implementation (session 9: all S1–S15 + conformance leftovers)
 
-**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280). Queued: R20-C, D, G, H, I, J, K, M, N, O, P, Q, R. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
+**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281). Queued: R20-C, D, G, H, I, J, K, M, N, O, P, Q, R. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
 
 **User story:** As a research sponsor, quality reviewer and legal/health-economics researcher, I
 want the ideas recorded in the session-8 source-delta register implemented as first-class
@@ -1346,10 +1346,26 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-D — output withdraw/supersede and canonical counts (S4, `@verify=R20.4`)
 
-- `research_output.rs`: states `withdrawn|superseded` with `supersedes_id`/`withdrawn_by`;
-  actions `research.output_withdraw`, `research.output_supersede`; compiled output and manifest
-  carry producer flow counts and `canonical_counts_hash` verified by `verify_output_tx`.
-- Migration state CHECK + triggers; tests in `research_output.rs`.
+**Implemented (session 10, migration `0281_research_output_withdraw.sql`).**
+
+- `crates/store/src/research_output.rs`: states `withdrawn | superseded` with `supersedes_id`
+  (write-once successor link), `withdrawn_by`, `withdrawn_at`, `withdraw_reason`;
+  `output_withdraw_tx` (`published -> withdrawn`) and `output_supersede_tx`
+  (`published -> superseded`, successor links back; different project/snapshot/state checks);
+  `canonical_counts` / `canonical_counts_hash` (pinned claims/observations/analysis_runs)
+  recorded in the compiled artifact and manifest and verified by `verify_output_tx` against
+  the snapshot, the JSON artifact and the manifest; `publish_check_tx` refuses a
+  withdrawn/superseded output with the new `Withdrawn(state)` error (`409 output_withdrawn`).
+- Migration widens the status CHECK, adds the columns/FKs/CHECKs and replaces
+  `guard_research_output()` so `published -> withdrawn | superseded` is the only new edge, the
+  publication identity is frozen and `supersedes_id` is write-once before publication.
+- Actions `research.output_withdraw`, `research.output_supersede` (human-only
+  `403 output_withdrawal_requires_human`); the output view carries the four fields; walk
+  catalog `/research/outputs` names both; census re-frozen (1,377 actions); catalogue/glossary.
+- Tests: `crates/store/tests/research_output.rs`
+  (`a_published_output_is_withdrawn_or_superseded_and_counts_drift_is_detected`) and
+  `crates/actions/tests/research_r20.rs`
+  (`the_output_withdraw_and_supersede_actions_validate_their_targets`).
 
 ### R20-E — typed EvidenceLocation selector union (S5, `@verify=R20.5`)
 

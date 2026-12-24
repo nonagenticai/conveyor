@@ -350,6 +350,11 @@ composites where a typed absence is needed):**
 - **Decision ladder.** Routing/prioritisation via rule/laya; generation (extraction, summaries,
   report drafts) via LLM as drafts; acceptance via approval. An LLM never selects, classifies or
   approves.
+- **Withdrawn and superseded outputs (R20-D).** A published output stays immutable but can be
+  retired honestly: `research.output_withdraw` moves it to `withdrawn` and
+  `research.output_supersede` moves it to `superseded` while the successor links back through
+  `supersedes_id` (human-only; who and why recorded). Compiled artifacts and manifests pin the
+  producer flow counts and `canonical_counts_hash`, verified by `research.export_verify`.
 - **Diagnostic gate (R20-C).** An analysis spec/run carries `use_mode` `exploratory |
   publication`. `research.analysis_decide` records the human diagnostic decision
   (`unreviewed | accepted | rejected`, append-only, a rejected decision terminal for its run);

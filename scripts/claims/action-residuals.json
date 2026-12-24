@@ -1077,6 +1077,18 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "research.output_supersede": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "research.output_withdraw": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "research.pack_get": {
       "class": "unclassified",
       "reason": "no probe recorded",

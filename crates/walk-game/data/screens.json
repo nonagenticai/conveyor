@@ -6463,6 +6463,16 @@
       ],
       "actions": [
         {
+          "action": "research.output_withdraw",
+          "label": "Withdraw published output",
+          "input": {}
+        },
+        {
+          "action": "research.output_supersede",
+          "label": "Supersede published output",
+          "input": {}
+        },
+        {
           "action": "research.output_prepare",
           "label": "Prepare output",
           "input": {}

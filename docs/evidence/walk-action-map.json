@@ -2441,6 +2441,8 @@
         "research.output_prepare",
         "research.output_publish",
         "research.output_signoff",
+        "research.output_supersede",
+        "research.output_withdraw",
         "research.quarantine_list"
       ]
     },

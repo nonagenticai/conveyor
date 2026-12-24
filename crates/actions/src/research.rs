@@ -9659,6 +9659,11 @@ fn output_error(
             "output_approval_not_passed",
             format!("{action}: the publication approval has not passed"),
         ),
+        E::Withdrawn(state) => ActionError::new(
+            409,
+            "output_withdrawn",
+            format!("{action}: the output is {state} and cannot move"),
+        ),
     }
 }
 
@@ -9692,7 +9697,7 @@ pub struct OutputOut {
     /// The SHA-256 of the template object.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub template_content_hash: Option<String>,
-    /// `prepared | compiled | published`.
+    /// `prepared | compiled | published | withdrawn | superseded`.
     pub status: String,
     /// `{json, html, csv}` -> `{document_id, content_hash}`.
     pub documents: Value,
@@ -9716,6 +9721,17 @@ pub struct OutputOut {
     /// When the output was published.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub published_at: Option<DateTime<Utc>>,
+    /// The predecessor this output supersedes, when it supersedes one (R20-D).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supersedes_id: Option<Uuid>,
+    /// The person who withdrew or superseded the output (R20-D).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub withdrawn_by: Option<Uuid>,
+    /// When the output was withdrawn or superseded (R20-D).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub withdrawn_at: Option<DateTime<Utc>>,
+    /// Why the output was withdrawn or superseded (R20-D).
+    pub withdraw_reason: String,
     /// Creation instant.
     pub created_at: DateTime<Utc>,
     /// Last change.
@@ -9745,6 +9761,10 @@ fn output_view(row: &store::research_output::ResearchOutputRow) -> OutputOut {
         publication_approval_id: row.publication_approval_id,
         published_by: row.published_by,
         published_at: row.published_at,
+        supersedes_id: row.supersedes_id,
+        withdrawn_by: row.withdrawn_by,
+        withdrawn_at: row.withdrawn_at,
+        withdraw_reason: row.withdraw_reason.clone(),
         created_at: row.created_at,
         updated_at: row.updated_at,
     }
@@ -16297,5 +16317,127 @@ async fn research_analysis_decide(
         created_at: row.created_at,
         use_mode: publishability.use_mode,
         publishable: publishability.publishable,
+    })
+}
+
+// ── R20-D — withdraw and supersede a published output (S4) ───────────────────────────────
+
+/// `research.output_withdraw` input — withdraw a published output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OutputWithdrawIn {
+    /// The published output to withdraw.
+    pub output_id: Uuid,
+    /// Why the output is withdrawn (recorded verbatim).
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+/// `research.output_supersede` input — supersede a published output with a successor row.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OutputSupersedeIn {
+    /// The published output being superseded.
+    pub output_id: Uuid,
+    /// The prepared or compiled successor output that replaces it.
+    pub successor_id: Uuid,
+    /// Why the output is superseded (recorded verbatim).
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+/// `research.output_supersede` output — the superseded predecessor and the linked successor.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct OutputSupersedeOut {
+    /// The predecessor, now `superseded`.
+    pub predecessor: OutputOut,
+    /// The successor, now carrying `supersedes_id`.
+    pub successor: OutputOut,
+}
+
+/// Withdraw a published output (`published -> withdrawn`, recording who and why). The state
+/// moves only through this human action; a withdrawn output never moves again (R20-D, S4).
+#[crate::action(
+    name = "research.output_withdraw",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_output_withdraw(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: OutputWithdrawIn,
+) -> Result<OutputOut, ActionError> {
+    let action = "research.output_withdraw";
+    if ctx.actor_kind != "user" {
+        return Err(ActionError::new(
+            403,
+            "output_withdrawal_requires_human",
+            format!(
+                "{action}: withdrawing a published output is a person's decision, not a {} principal's",
+                ctx.actor_kind
+            ),
+        ));
+    }
+    let row = store::research_output::output_withdraw_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.output_id,
+        recorded_actor(ctx.actor_id),
+        input.reason.as_deref().unwrap_or_default(),
+    )
+    .await
+    .map_err(|error| output_error(error, action))?;
+    Ok(output_view(&row))
+}
+
+/// Supersede a published output with a successor row (`published -> superseded`, the successor
+/// links back through `supersedes_id`, who and why recorded). The state moves only through
+/// this human action (R20-D, S4).
+#[crate::action(
+    name = "research.output_supersede",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_output_supersede(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: OutputSupersedeIn,
+) -> Result<OutputSupersedeOut, ActionError> {
+    let action = "research.output_supersede";
+    if ctx.actor_kind != "user" {
+        return Err(ActionError::new(
+            403,
+            "output_withdrawal_requires_human",
+            format!(
+                "{action}: superseding a published output is a person's decision, not a {} principal's",
+                ctx.actor_kind
+            ),
+        ));
+    }
+    let (predecessor, successor) = store::research_output::output_supersede_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.output_id,
+        input.successor_id,
+        recorded_actor(ctx.actor_id),
+        input.reason.as_deref().unwrap_or_default(),
+    )
+    .await
+    .map_err(|error| output_error(error, action))?;
+    Ok(OutputSupersedeOut {
+        predecessor: output_view(&predecessor),
+        successor: output_view(&successor),
     })
 }

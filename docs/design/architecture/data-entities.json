@@ -10281,6 +10281,18 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
+      "term": "withdrawn_by",
+      "definition": "The app_user who withdrew or superseded the output (R20-D).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "withdraw_reason",
+      "definition": "Why the output was withdrawn or superseded (R20-D); empty before withdrawal.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "research_diagnostic_decision",
       "definition": "The research_diagnostic_decision table stores the append-only human diagnostic verdict on one research_analysis_run (unreviewed, accepted or rejected) with a note, the deciding person and the instant (R20-C, #3423). The latest row per run wins, absence means unreviewed, and a rejected decision is terminal for its run; an exploratory run or a run whose decision is not accepted cannot be compiled or published.",
       "owner": "conveyor-knowledge-data-owner",
@@ -62922,6 +62934,10 @@
           "kind": "foreign_key"
         },
         {
+          "to": "research_output",
+          "kind": "foreign_key"
+        },
+        {
           "to": "research_profile_version",
           "kind": "foreign_key"
         },
@@ -62941,6 +62957,7 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
+            "check: (supersedes_id IS NULL OR supersedes_id <> id)",
             "primary key",
             "unique (tenant_id, id)"
           ],
@@ -62958,6 +62975,7 @@
           "constraints": [
             "references project(tenant_id, id)",
             "references research_corpus_version(tenant_id, id)",
+            "references research_output(tenant_id, id)",
             "references research_profile_version(tenant_id, id)",
             "references research_protocol_version(tenant_id, id)",
             "references tenant(id)",
@@ -63126,10 +63144,12 @@
           "nullable": false,
           "default": "'prepared'",
           "constraints": [
+            "check: ( (status IN ('withdrawn', 'superseded')) = (withdrawn_by IS NOT NULL AND withdrawn_at IS NOT NULL) )",
             "check: ( documents ?& ARRAY['json', 'html', 'csv'] OR status = 'prepared' )",
             "check: ( status <> 'published' OR (published_at IS NOT NULL AND publication_approval_id IS NOT NULL) )",
             "check: ( status = 'prepared' OR (artifact_hash IS NOT NULL AND manifest_hash IS NOT NULL AND governed_asset_id IS NOT NULL AND documents <> '{}'::jsonb) )",
-            "check: (status IN ('prepared', 'compiled', 'published'))"
+            "check: ( status IN ('withdrawn', 'superseded') OR withdraw_reason = '' )",
+            "check: (status IN ('prepared', 'compiled', 'published', 'withdrawn', 'superseded'))"
           ],
           "definition": "The output lifecycle: prepared, compiled or published.",
           "glossary_term": "status",
@@ -63303,6 +63323,64 @@
           "constraints": [],
           "definition": "Last change instant.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "supersedes_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (supersedes_id IS NULL OR supersedes_id <> id)",
+            "references research_output(tenant_id, id)"
+          ],
+          "definition": "The predecessor research_output this output supersedes, when it supersedes one (R20-D); write-once before publication.",
+          "glossary_term": "supersedes_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "withdrawn_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (status IN ('withdrawn', 'superseded')) = (withdrawn_by IS NOT NULL AND withdrawn_at IS NOT NULL) )",
+            "references app_user(id)"
+          ],
+          "definition": "The app_user who withdrew or superseded the output (R20-D).",
+          "glossary_term": "withdrawn_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "withdrawn_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (status IN ('withdrawn', 'superseded')) = (withdrawn_by IS NOT NULL AND withdrawn_at IS NOT NULL) )"
+          ],
+          "definition": "When the output was withdrawn or superseded (R20-D).",
+          "glossary_term": "withdrawn_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "withdraw_reason",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [
+            "check: ( status IN ('withdrawn', 'superseded') OR withdraw_reason = '' )"
+          ],
+          "definition": "Why the output was withdrawn or superseded (R20-D); empty before withdrawal.",
+          "glossary_term": "withdraw_reason",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

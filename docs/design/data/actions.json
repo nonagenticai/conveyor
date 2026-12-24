@@ -1081,6 +1081,8 @@
     "research.output_prepare",
     "research.output_publish",
     "research.output_signoff",
+    "research.output_supersede",
+    "research.output_withdraw",
     "research.pack_get",
     "research.pack_install",
     "research.pack_list",

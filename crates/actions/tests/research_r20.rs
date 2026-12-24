@@ -267,3 +267,26 @@ async fn the_analysis_decide_action_validates_its_vocabulary_and_run() {
         .await;
     assert_eq!(status, 422, "an unknown decision is refused: {body}");
 }
+
+/// R20.4 — the withdraw and supersede actions validate their targets: an unknown output is
+/// 404 and an output cannot supersede itself.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_output_withdraw_and_supersede_actions_validate_their_targets() {
+    let fixture = Fixture::new("research-r20-output-lifecycle").await;
+    let unknown = Uuid::now_v7();
+    let (status, body) = fixture
+        .invoke(
+            "research.output_withdraw",
+            json!({"output_id": unknown, "reason": "erratum"}),
+        )
+        .await;
+    assert_eq!(status, 404, "an unknown output is not found: {body}");
+
+    let (status, body) = fixture
+        .invoke(
+            "research.output_supersede",
+            json!({"output_id": unknown, "successor_id": unknown}),
+        )
+        .await;
+    assert_eq!(status, 422, "an output cannot supersede itself: {body}");
+}

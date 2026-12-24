@@ -5437,6 +5437,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("research.output_prepare", json!({}), None),
         plain("research.output_publish", json!({}), None),
         plain("research.output_signoff", json!({}), None),
+        plain("research.output_supersede", json!({}), None),
+        plain("research.output_withdraw", json!({}), None),
         plain("research.pack_get", json!({}), None),
         plain("research.pack_install", json!({}), None),
         plain("research.pack_list", json!({}), None),

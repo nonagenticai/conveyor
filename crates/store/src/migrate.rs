@@ -1126,6 +1126,9 @@ mod tests {
                 // R20-C (conveyor#3423): analysis use_mode and the append-only diagnostic
                 // decision (0280_research_diagnostic_decision.sql).
                 (280, "research diagnostic decision".to_owned()),
+                // R20-D (conveyor#3423): withdraw/supersede states, the successor link and the
+                // widened output lifecycle (0281_research_output_withdraw.sql).
+                (281, "research output withdraw".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
