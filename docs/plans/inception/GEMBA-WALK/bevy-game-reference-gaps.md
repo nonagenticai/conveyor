@@ -2,6 +2,29 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Shared player conversation · 2026-12-24
+
+The HUD now offers a **Messages** button when the tenant grants `messages.list`. It opens a
+modal over the existing `messages.*` collaboration contract: the tenant's threads, the selected
+thread's note log, posting a note with an intent, opening a card thread and resolving a thread.
+
+- [The conversation helpers](../../../../crates/walk-game/src/model/messages.rs) parse the
+  `messages.list` thread list and note log, label threads, notes and subjects, validate bodies
+  and UUIDs before any request, and build the `messages.post`, `messages.open_thread` and
+  `messages.resolve` inputs.
+- [The conversation modal](../../../../crates/walk-game/src/shell/messages.rs) is opened from
+  [the HUD](../../../../crates/walk-game/src/shell/hud.rs) only when `messages.list` is granted;
+  it reads and writes only granted actions, discards late replies on a session or tenant change,
+  and shows server refusals verbatim. The colleague inbox and approval requests stay independent.
+- The fixture check in
+  [messages.world.spec.ts](../../../../crates/walk-game/e2e/messages.world.spec.ts) drives the
+  thread list, note log, access gating, an empty-body refusal, a server refusal, a posted note
+  with its intent, an opened card thread and a resolved thread.
+
+**Still open** The local API returns 502, so live tenant conversations and a real server
+refusal remain unverified. Messages refresh on open and on the Refresh button; no real-time
+message push is wired.
+
 ## Flow, connection, activity and queues · 2026-12-24
 
 The HUD's location plate now shows who is signed in, the active tenant and whether the stream is
@@ -454,7 +477,7 @@ Implementation anchors include [world input and seating](../../../../crates/walk
 | --- | --- | --- |
 | Player presence and shared view | The mock shows other players, their locations and a player roster by sharing positions across tabs or devices. Bevy renders the local avatar and local colleague figures and receives server events for records. It has no player presence feed, player list or remote avatars. | Two principals in one tenant see each other enter, walk, move floors and leave. A different tenant sees none of those events. Design the production path around authenticated presence. |
 | Role selection and saved viewpoint | Bevy supports taking and releasing a nearby workstation seat and shows its role while seated. A player with the roster reads can now assume a configured department or position role as a view preset: the HUD and the player's nameplate show it, the walker moves to the role's authored floor, and the role, floor, room and camera mode are restored from `conveyor.walk.prefs.v1` on reload. The action manifest and authorization are untouched. | Verify the live tenant roster and physical-device reload behaviour; the local API returns 502. |
-| Player messages | The mock has a shared player-message list on its Kanban collaboration tab. Bevy implements colleague questions, run-backed responses and an inbox for notifications and requests. It has no shared player conversation surface. | Add a tenant-scoped conversation path only where the server contract supports it. Keep current colleague threads and approval requests independently accessible. |
+| Player messages | The mock has a shared player-message list on its Kanban collaboration tab. Bevy implements colleague questions, run-backed responses and an inbox for notifications and requests. The HUD now opens a Messages modal over the existing tenant-scoped `messages.list`, `messages.post`, `messages.open_thread` and `messages.resolve` contract: it lists threads, shows a note log, posts with an intent, opens a card thread and resolves a thread while the colleague inbox and approval requests stay independent. | Verify live tenant conversations against the API (local API returns 502); real-time push is not wired. |
 | Tenant-driven floor population | The mock adds a desk when a work package, portfolio, programme, project or staffed position is created. Bevy reads the job and position estate but renders authored room codes, including seeded work-package rooms. | Create each supported record and reconcile the associated station from authoritative data. Keep position, room IDs and deep links stable across refreshes and avoid duplicates after retry. |
 
 ## Operating walls and workstation workflows
