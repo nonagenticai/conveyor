@@ -18,10 +18,24 @@
 # below for what it can and cannot tell apart.
 set -euo pipefail
 
-root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
-  echo "install-hooks: not inside a git repository" >&2
-  exit 1
-}
+# Resolve the top level and the common git directory in one `git rev-parse`: a linked worktree
+# does not share the main clone's working tree, and the shared hooks live in the common dir.
+# Fall back for git versions without --path-format.
+root=""
+common_dir=""
+rev_out=""
+if rev_out="$(git rev-parse --show-toplevel --path-format=absolute --git-common-dir 2>/dev/null)"; then
+  root="${rev_out%%$'\n'*}"
+  case "$rev_out" in
+    *$'\n'*) common_dir="${rev_out#*$'\n'}" ;;
+  esac
+fi
+if [ -z "$root" ]; then
+  root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
+    echo "install-hooks: not inside a git repository" >&2
+    exit 1
+  }
+fi
 cd "$root"
 
 # --- Verify before mutating ---------------------------------------------------------------
@@ -39,10 +53,6 @@ cd "$root"
 # A repository with no commits has no reference to compare against. That case proceeds — it is
 # the documented first install into a fresh repository — and verifies nothing; the hooks are then
 # whatever the operator placed there, and nothing here claims otherwise.
-head_exists=0
-if git rev-parse --verify --quiet HEAD >/dev/null 2>&1; then
-  head_exists=1
-fi
 
 # The hooks this repository ships. An install run from anywhere other than a conveyor checkout
 # cannot proceed without them, so a missing one is an error, not something to verify.
@@ -82,37 +92,152 @@ shared_libs="lib-secret-scan.sh lib-rust-gate.sh lib-prepush-remote.sh prepush-r
 #     skipping them keeps a macOS .DS_Store from failing an otherwise clean install.
 unverified=""
 untracked=""
+
+# Batch the verification: one `git ls-tree` reads every tracked blob hash under .githooks and
+# one `git hash-object --stdin-paths` hashes the working-tree entries, instead of two git
+# processes per entry. Unusual entry names or non-regular entries fall back to the per-entry
+# checks so the verdict and its wording are unchanged.
+batch=1
 for entry in .githooks/*; do
-  # An unmatched glob stays literal, and -e/-L reject it, so an empty directory needs no nullglob.
   [ -e "$entry" ] || [ -L "$entry" ] || continue
   base="${entry##*/}"
-  is_managed=0
-  for lib in $shared_libs; do
-    if [ "$base" = "$lib" ]; then
-      is_managed=1
-      break
-    fi
-  done
-  if [ "$is_managed" -eq 1 ]; then
-    continue
-  fi
-  if [ "$head_exists" -ne 1 ]; then
-    continue
-  fi
-  # git rev-parse echoes the argument back on stdout when a revision does not resolve, so the
-  # exit status is the only reliable signal; clear the value on every non-zero exit.
-  tracked=""
-  if tracked="$(git rev-parse "HEAD:$entry" 2>/dev/null)"; then
-    :
-  else
-    tracked=""
-  fi
-  if [ -z "$tracked" ]; then
-    untracked="$untracked $entry"
-  elif [ "$(git hash-object "$entry")" != "$tracked" ]; then
-    unverified="$unverified $entry"
+  case "$base" in
+    *[!A-Za-z0-9._-]*) batch=0 ;;
+  esac
+  if [ -L "$entry" ] || [ ! -f "$entry" ]; then
+    batch=0
   fi
 done
+
+head_exists=0
+tracked_map=""
+if [ "$batch" -eq 1 ]; then
+  # `git ls-tree` fails when HEAD does not resolve (unborn/absent branch), which is the
+  # no-reference case; an existing HEAD with no `.githooks` entries succeeds with no output.
+  if tracked_raw="$(git ls-tree -r HEAD -- .githooks 2>/dev/null)"; then
+    head_exists=1
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      meta="${line%%$'\t'*}"
+      path="${line#*$'\t'}"
+      oid="${meta##* }"
+      tracked_map="${tracked_map}${path}"$'\t'"${oid}"$'\n'
+    done <<EOF
+$tracked_raw
+EOF
+  fi
+fi
+
+if [ "$batch" -eq 1 ]; then
+  verify_entries=()
+  verify_expected=()
+  verify_paths=""
+  if [ "$head_exists" -eq 1 ]; then
+    for entry in .githooks/*; do
+      # An unmatched glob stays literal, and -e/-L reject it, so an empty directory needs no nullglob.
+      [ -e "$entry" ] || [ -L "$entry" ] || continue
+      base="${entry##*/}"
+      is_managed=0
+      for lib in $shared_libs; do
+        if [ "$base" = "$lib" ]; then
+          is_managed=1
+          break
+        fi
+      done
+      if [ "$is_managed" -eq 1 ]; then
+        continue
+      fi
+      tracked=""
+      while IFS= read -r line; do
+        case "$line" in
+          "$entry"$'\t'*) tracked="${line#*$'\t'}"; break ;;
+        esac
+      done <<EOF
+$tracked_map
+EOF
+      if [ -z "$tracked" ]; then
+        untracked="$untracked $entry"
+      else
+        n=${#verify_entries[@]}
+        verify_entries[$n]="$entry"
+        verify_expected[$n]="$tracked"
+        if [ -z "$verify_paths" ]; then
+          verify_paths="$entry"
+        else
+          verify_paths="${verify_paths}"$'\n'"$entry"
+        fi
+      fi
+    done
+  fi
+  if [ "${#verify_entries[@]}" -gt 0 ]; then
+    batch_ok=0
+    if hashes="$(git hash-object --stdin-paths 2>/dev/null <<EOF
+$verify_paths
+EOF
+)"; then
+      batch_ok=1
+    fi
+    h_idx=0
+    if [ "$batch_ok" -eq 1 ]; then
+      while IFS= read -r hline; do
+        if [ "$h_idx" -ge "${#verify_entries[@]}" ]; then
+          batch_ok=0
+          break
+        fi
+        if [ "$hline" != "${verify_expected[$h_idx]}" ]; then
+          unverified="$unverified ${verify_entries[$h_idx]}"
+        fi
+        h_idx=$((h_idx + 1))
+      done <<EOF
+$hashes
+EOF
+    fi
+    if [ "$batch_ok" -ne 1 ] || [ "$h_idx" -ne "${#verify_entries[@]}" ]; then
+      # A failed or partial batch must not be read as a pass: redo every entry one at a time.
+      unverified=""
+      untracked=""
+      batch=0
+    fi
+  fi
+fi
+
+if [ "$batch" -eq 0 ]; then
+  # Per-entry fallback for unusual entry names or non-regular files. git rev-parse echoes the
+  # argument back on stdout when a revision does not resolve, so the exit status is the only
+  # reliable signal; clear the value on every non-zero exit.
+  head_exists=0
+  if git rev-parse --verify --quiet HEAD >/dev/null 2>&1; then
+    head_exists=1
+  fi
+  for entry in .githooks/*; do
+    [ -e "$entry" ] || [ -L "$entry" ] || continue
+    base="${entry##*/}"
+    is_managed=0
+    for lib in $shared_libs; do
+      if [ "$base" = "$lib" ]; then
+        is_managed=1
+        break
+      fi
+    done
+    if [ "$is_managed" -eq 1 ]; then
+      continue
+    fi
+    if [ "$head_exists" -ne 1 ]; then
+      continue
+    fi
+    tracked=""
+    if tracked="$(git rev-parse "HEAD:$entry" 2>/dev/null)"; then
+      :
+    else
+      tracked=""
+    fi
+    if [ -z "$tracked" ]; then
+      untracked="$untracked $entry"
+    elif [ "$(git hash-object "$entry")" != "$tracked" ]; then
+      unverified="$unverified $entry"
+    fi
+  done
+fi
 
 if [ -n "$unverified$untracked" ]; then
   paths="$unverified$untracked"
@@ -149,9 +274,11 @@ for hook in $required_hooks; do
 done
 
 # The shared local-CI hooks live in the common git directory's hooks/ folder (for a linked
-# worktree that is the main clone's .git/hooks). Resolve it absolutely so the symlink targets are
-# valid from any worktree; fall back for git versions without --path-format.
-common_dir="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+# worktree that is the main clone's .git/hooks). Resolved absolutely above where the git version
+# supports --path-format; fall back for older git or an empty/odd result.
+if [ -z "$common_dir" ] || [ ! -d "$common_dir" ]; then
+  common_dir="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+fi
 if [ -z "$common_dir" ]; then
   raw_common="$(git rev-parse --git-common-dir 2>/dev/null || true)"
   if [ -n "$raw_common" ]; then

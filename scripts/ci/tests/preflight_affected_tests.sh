@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Offline fixture for .github/workflows/preflight.yml and scripts/ci/preflight-affected-tests.sh:
-# pins the ci-workflows rust-preflight SHA + test_after_lint wiring, and drives the affected-test
+# pins the ci-workflows rust-preflight SHA + lint/compile-only wiring (#3332), and drives the
+# affected-test
 # script with a fake cargo in throwaway git repositories (no compile, no network, no database).
 #
 # Usage: bash scripts/ci/tests/preflight_affected_tests.sh [@verify-id]
 # With an id, runs only that scenario's checks and emits an attester-readable `ok: <id>` /
 # `FAIL: <id>` line; with no id, runs the whole fixture.
 #
-# @verify=CI-PREFLIGHT-AFFECTED.1 preflight pins the merged rust-preflight SHA and opt-in tests
+# @verify=CI-PREFLIGHT-AFFECTED.1 preflight pins the merged rust-preflight SHA and runs lint/compile only (no test_after_lint)
 # @verify=CI-PREFLIGHT-AFFECTED.2 docs/scripts-only diffs exit 0 without invoking cargo
 # @verify=CI-PREFLIGHT-AFFECTED.3 crate diffs run their affected packages in parallel under a timeout
 # @verify=PFAFF.1 a timed-out affected-test run is labelled timeout-not-compile-verdict and exits 124
@@ -39,48 +40,35 @@ pin_gaps() { # <workflow-file> -> missing assertions, one per line
   grep -qF "nonagenticai/ci-workflows/.github/workflows/rust-preflight.yml@${NEW_SHA}" "$f" \
     || out+="rust-preflight is not pinned to ${NEW_SHA}"$'\n'
   grep -qF "$OLD_SHA" "$f" && out+="old ci-workflows SHA is still pinned"$'\n'
-  grep -qE '^[[:space:]]+test_after_lint:[[:space:]]*true[[:space:]]*$' "$f" \
-    || out+="test_after_lint is not true"$'\n'
+  # #3332: preflight is lint/compile only; the test_after_lint phase duplicated the ci shards.
+  # The reusable workflow defaults test_after_lint to false; passing it true (or passing the
+  # test command/services) re-introduces the duplicate test run and is refused here.
+  grep -qE '^[[:space:]]+test_after_lint:[[:space:]]*(true|"true"|'\''true'\'')[[:space:]]*$' "$f" \
+    && out+="test_after_lint is still enabled (preflight is lint/compile only, #3332)"$'\n'
+  grep -qE '^[[:space:]]+test_command:' "$f" \
+    && out+="test_command is still passed (preflight runs no tests, #3332)"$'\n'
   grep -qE '^[[:space:]]+needs_redis:[[:space:]]*true[[:space:]]*$' "$f" \
-    || out+="needs_redis is not true"$'\n'
-  grep -qE '^[[:space:]]+test_command:[[:space:]]*bash scripts/ci/preflight-affected-tests\.sh[[:space:]]*$' "$f" \
-    || out+="test_command does not call scripts/ci/preflight-affected-tests.sh"$'\n'
-  grep -qE '^[[:space:]]+timeout_minutes:[[:space:]]*150[[:space:]]*$' "$f" \
-    || out+="timeout_minutes is not 150"$'\n'
-  local wf_timeout="" script_default=""
-  wf_timeout="$(grep -oE '^[[:space:]]+timeout_minutes:[[:space:]]*[0-9]+' "$f" | grep -oE '[0-9]+' | head -1 || true)"
-  script_default="$(grep -oE 'PREFLIGHT_TEST_TIMEOUT_SECONDS:-[0-9]+' scripts/ci/preflight-affected-tests.sh | head -1 | sed 's/.*:-//' || true)"
-  if [ -z "$wf_timeout" ] || [ -z "$script_default" ]; then
-    out+="timeout budget could not be read (workflow=${wf_timeout:-none} script=${script_default:-none})"$'\n'
-  elif [ $((wf_timeout * 60)) -lt $((script_default + 600)) ]; then
-    out+="workflow timeout ${wf_timeout}m leaves less than 600s over the script budget ${script_default}s"$'\n'
-  fi
+    && out+="needs_redis is still true (no tests need services, #3332)"$'\n'
+  grep -qE '^[[:space:]]+timeout_minutes:[[:space:]]*75[[:space:]]*$' "$f" \
+    || out+="timeout_minutes is not bounded to 75"$'\n'
   printf '%s' "$out"
 }
 
 if runs CI-PREFLIGHT-AFFECTED.1; then
   gaps="$(pin_gaps "$WF")"
   if [ -z "$gaps" ]; then
-    ok "CI-PREFLIGHT-AFFECTED.1 preflight pins ${NEW_SHA} and wires test_after_lint/needs_redis/test_command/timeout"
+    ok "CI-PREFLIGHT-AFFECTED.1 preflight pins ${NEW_SHA} and keeps the 75-minute lint/compile budget with no test_after_lint phase"
   else
     bad "CI-PREFLIGHT-AFFECTED.1 preflight wiring: $gaps"
   fi
   mut="$(mktemp "${TMPDIR:-/tmp}/preflight-wf-mutant.XXXXXX")"
-  grep -vF 'test_after_lint: true' "$WF" > "$mut" || true
+  sed 's/^      timeout_minutes:/      test_after_lint: true\n      timeout_minutes:/' "$WF" > "$mut"
   if [ -n "$(pin_gaps "$mut")" ]; then
-    ok "CI-PREFLIGHT-AFFECTED.1 mutation control refuses a missing test_after_lint"
+    ok "CI-PREFLIGHT-AFFECTED.1 mutation control refuses a re-enabled test_after_lint"
   else
-    bad "CI-PREFLIGHT-AFFECTED.1 mutation control accepted a workflow without test_after_lint"
+    bad "CI-PREFLIGHT-AFFECTED.1 mutation control accepted a workflow with test_after_lint enabled"
   fi
   rm -f "$mut"
-  mut_to="$(mktemp "${TMPDIR:-/tmp}/preflight-wf-timeout-mutant.XXXXXX")"
-  sed -E 's/^([[:space:]]+timeout_minutes:[[:space:]]*)150([[:space:]]*)$/\175\2/' "$WF" > "$mut_to"
-  if [ -n "$(pin_gaps "$mut_to")" ]; then
-    ok "CI-PREFLIGHT-AFFECTED.1 mutation control refuses a 75-minute job timeout under the script budget"
-  else
-    bad "CI-PREFLIGHT-AFFECTED.1 mutation control accepted a 75-minute job timeout under the script budget"
-  fi
-  rm -f "$mut_to"
 fi
 
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/preflight-affected-fixture.XXXXXX")"

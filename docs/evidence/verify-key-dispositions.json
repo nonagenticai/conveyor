@@ -1727,7 +1727,23 @@
       "disposition": "reopen",
       "evidence": "10 unbound key(s) (T10P1.1, T10P1.2, T10P1.3, T10P1.4, T10P1.5, T10P2.1, T10P2.2, T10P2.3, T10P2.4, T10P2.5): no executed test/harness carries the literal @verify tag for `T10P1.1`, `T10P1.2`, `T10P1.3`, `T10P1.4`, `T10P1.5`, `T10P2.1`, `T10P2.2`, `T10P2.3`, `T10P2.4`, `T10P2.5`. the T10 live-governance tests carry the keys only as doc-comment prose (crates/actions/tests/t10_live_governance.rs), not literal @verify tags (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3491 carries the missing dedicated tests/harness.",
       "gap_unit": 3491,
-      "reason": "closed unit has unbound scenario keys; reopened under the 2026-12-22 strict ruling with gap unit #3491"
+      "reason": "closed unit has unbound scenario keys; reopened under the 2026-12-22 strict ruling with gap unit #3491",
+      "resolution": {
+        "gap_unit": 3491,
+        "head": "cc5a8f3a98c7aa53dcd77e6d9e287f1f851a1275",
+        "tests": {
+          "T10P1.1": "crates/actions/tests/keybind_gap_wave2_closures_t10.rs::t10p1_1_pi_cadences_are_approved_timeboxed_and_materialised",
+          "T10P1.2": "crates/actions/tests/keybind_gap_wave2_closures_t10.rs::t10p1_2_safe_artefacts_are_typed_linked_rows",
+          "T10P1.3": "crates/actions/tests/keybind_gap_wave2_closures_t10.rs::t10p1_3_demo_credits_share_the_approval_record",
+          "T10P1.4": "crates/actions/tests/keybind_gap_wave2_closures_t10.rs::t10p1_4_retros_close_and_lessons_belong_to_closed_retros",
+          "T10P1.5": "crates/actions/tests/keybind_gap_wave2_closures_t10.rs::t10p1_5_cadences_refine_shares_one_implementation",
+          "T10P2.1": "crates/actions/tests/keybind_gap_wave2_closures_t10.rs::t10p2_1_tranche_reviews_carry_evidence_and_document",
+          "T10P2.2": "crates/actions/tests/keybind_gap_wave2_closures_t10.rs::t10p2_2_benefit_profiles_are_six_group_gated_and_register_linked",
+          "T10P2.3": "crates/actions/tests/keybind_gap_wave2_closures_t10.rs::t10p2_3_transition_baselines_are_measured_and_plan_names_owner",
+          "T10P2.4": "crates/actions/tests/keybind_gap_wave2_closures_t10.rs::t10p2_4_benefit_status_agrees_with_realisation",
+          "T10P2.5": "crates/actions/tests/keybind_gap_wave2_closures_t10.rs::t10p2_5_never_refused_gate_flag_has_a_governance_consumer"
+        }
+      }
     },
     {
       "issue": 3136,
@@ -1742,7 +1758,17 @@
       "disposition": "reopen",
       "evidence": "4 unbound key(s) (OPSP1.1, OPSP3.1, OPSP4.1, OPSP4.2): no executed test/harness carries the literal @verify tag for `OPSP1.1`, `OPSP3.1`, `OPSP4.1`, `OPSP4.2`. scripts/ci/tests/t6_t7_t14_live_proofs.sh runs each scenario by id but carries no literal @verify tag (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3491 carries the missing dedicated tests/harness.",
       "gap_unit": 3491,
-      "reason": "closed unit has unbound scenario keys; reopened under the 2026-12-22 strict ruling with gap unit #3491"
+      "reason": "closed unit has unbound scenario keys; reopened under the 2026-12-22 strict ruling with gap unit #3491",
+      "resolution": {
+        "gap_unit": 3491,
+        "head": "cc5a8f3a98c7aa53dcd77e6d9e287f1f851a1275",
+        "tests": {
+          "OPSP1.1": "crates/actions/tests/keybind_gap_wave2_closures_ops.rs::opsp1_1_t14_scale_receipts_are_content_verified",
+          "OPSP3.1": "crates/actions/tests/keybind_gap_wave2_closures_ops.rs::opsp3_1_t7_pod_failure_live_proof_receipt_is_content_verified",
+          "OPSP4.1": "crates/actions/tests/keybind_gap_wave2_closures_ops.rs::opsp4_1_programme_deliveries_are_recorded_or_exempted",
+          "OPSP4.2": "crates/actions/tests/keybind_gap_wave2_closures_ops.rs::opsp4_2_exemption_names_class_reason_and_approver"
+        }
+      }
     },
     {
       "issue": 3142,
@@ -1760,7 +1786,20 @@
       "disposition": "reopen",
       "evidence": "7 unbound key(s) (T20P1.1, T20P1.2, T20P1.3, T20P2.1, T20P2.2, T20P3.1, T20P3.2): no executed test/harness carries the literal @verify tag for `T20P1.1`, `T20P1.2`, `T20P1.3`, `T20P2.1`, `T20P2.2`, `T20P3.1`, `T20P3.2`. scripts/ci/tests/t20_closure_evidence.sh runs each scenario by id but carries no literal @verify tag (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3491 carries the missing dedicated tests/harness.",
       "gap_unit": 3491,
-      "reason": "closed unit has unbound scenario keys; reopened under the 2026-12-22 strict ruling with gap unit #3491"
+      "reason": "closed unit has unbound scenario keys; reopened under the 2026-12-22 strict ruling with gap unit #3491",
+      "resolution": {
+        "gap_unit": 3491,
+        "head": "cc5a8f3a98c7aa53dcd77e6d9e287f1f851a1275",
+        "tests": {
+          "T20P1.1": "crates/actions/tests/keybind_gap_wave2_closures_t20.rs::t20p1_1_executed_playwright_web_proof",
+          "T20P1.2": "crates/actions/tests/keybind_gap_wave2_closures_t20.rs::t20p1_2_closure_evidence",
+          "T20P1.3": "crates/actions/tests/keybind_gap_wave2_closures_t20.rs::t20p1_3_closure_evidence",
+          "T20P2.1": "crates/actions/tests/keybind_gap_wave2_closures_t20.rs::t20p2_1_closure_evidence",
+          "T20P2.2": "crates/actions/tests/keybind_gap_wave2_closures_t20.rs::t20p2_2_closure_evidence",
+          "T20P3.1": "crates/actions/tests/keybind_gap_wave2_closures_t20.rs::t20p3_1_closure_evidence",
+          "T20P3.2": "crates/actions/tests/keybind_gap_wave2_closures_t20.rs::t20p3_2_closure_evidence"
+        }
+      }
     },
     {
       "issue": 3394,
@@ -1777,7 +1816,19 @@
       "disposition": "reopen",
       "evidence": "6 unbound key(s) (TOKEN-CANONICAL.P1.1, TOKEN-CANONICAL.P1.2, TOKEN-CANONICAL.P2.1, TOKEN-CANONICAL.P2.2, TOKEN-CANONICAL.P2.3, TOKEN-CANONICAL.P2.4): no executed test/harness carries the literal @verify tag for `TOKEN-CANONICAL.P1.1`, `TOKEN-CANONICAL.P1.2`, `TOKEN-CANONICAL.P2.1`, `TOKEN-CANONICAL.P2.2`, `TOKEN-CANONICAL.P2.3`, `TOKEN-CANONICAL.P2.4`. the tests named in #3394 were renamed to successor keys (token-refresh-minted, UPSTREAM-REFRESH.P2.1 and siblings), so the original keys are untagged (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3491 carries the missing dedicated tests/harness.",
       "gap_unit": 3491,
-      "reason": "closed unit has unbound scenario keys; reopened under the 2026-12-22 strict ruling with gap unit #3491"
+      "reason": "closed unit has unbound scenario keys; reopened under the 2026-12-22 strict ruling with gap unit #3491",
+      "resolution": {
+        "gap_unit": 3491,
+        "head": "cc5a8f3a98c7aa53dcd77e6d9e287f1f851a1275",
+        "tests": {
+          "TOKEN-CANONICAL.P1.1": "apps/server/tests/keybind_gap_wave2_closures_tokens.rs::token_canonical_p1_1_services_manage_only_canonical_secret_rows",
+          "TOKEN-CANONICAL.P1.2": "apps/server/tests/keybind_gap_wave2_closures_tokens.rs::token_canonical_p1_2_inference_fill_writes_only_the_canonical_row",
+          "TOKEN-CANONICAL.P2.1": "apps/server/tests/keybind_gap_wave2_closures_tokens.rs::token_canonical_p2_1_refresh_rotates_only_canonical_inference_row",
+          "TOKEN-CANONICAL.P2.2": "apps/server/tests/keybind_gap_wave2_closures_tokens.rs::token_canonical_p2_2_refresh_rotates_only_canonical_decision_model_row",
+          "TOKEN-CANONICAL.P2.3": "apps/server/tests/keybind_gap_wave2_closures_tokens.rs::token_canonical_p2_3_raw_canonical_is_skipped_and_legacy_alias_untouched",
+          "TOKEN-CANONICAL.P2.4": "apps/server/tests/keybind_gap_wave2_closures_tokens.rs::token_canonical_p2_4_refresh_never_creates_legacy_inference_alias"
+        }
+      }
     }
   ],
   "carried_by_3388": [

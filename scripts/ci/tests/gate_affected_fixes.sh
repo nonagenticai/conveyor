@@ -57,7 +57,7 @@ PY
 if [ "$only" = "all" ] || [ "$only" = "GATEAFF.5" ]; then
   out="$(bash scripts/ci/gate-affected.sh --self-test 2>&1)"
   rc=$?
-  if [ "$rc" -eq 0 ] && grep -q 'gate-affected self-test: passed=34 failed=0' <<<"$out"; then
+  if [ "$rc" -eq 0 ] && grep -q 'gate-affected self-test: passed=35 failed=0' <<<"$out"; then
     ok "GATEAFF.5 gate-affected --self-test passes with the string-constant case"
   else
     bad "GATEAFF.5 gate-affected --self-test rc=$rc out=$(tail -3 <<<"$out" | tr '\n' ' ')"
@@ -87,13 +87,25 @@ if [ "$only" = "all" ] || [ "$only" = "GATEAFF.6" ]; then
   fi
   mkdir -p "$sentinel_dir"
   : > "$sentinel"
+  # Reproduce main's shared-dir layout: drop the self-test's private temp dir AND the per-PID
+  # CHECK_TMP (branch #3332's structural fix). Then the EXIT trap removes the caller's .gate-tmp.
   mut="$mutdir/gate-affected-shared-tmp.sh"
   strip_lines "$ROOT/scripts/ci/gate-affected.sh" "$mut" \
     'CHECK_TMP="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-selftest.XXXXXX")"'
+  python3 -I - "$mut" <<'PY'
+import sys
+
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+needle = 'CHECK_TMP="$PWD/.gate-tmp/gate-$$"'
+assert needle in text, "per-PID CHECK_TMP line not found"
+text = text.replace(needle, 'CHECK_TMP="$PWD/.gate-tmp"', 1)
+open(path, "w", encoding="utf-8").write(text)
+PY
   bash "$mut" --self-test >/dev/null 2>&1
   rc=$?
   if [ ! -f "$sentinel" ]; then
-    ok "GATEAFF.6 mutation control: without the private temp dir the self-test deletes the caller's .gate-tmp"
+    ok "GATEAFF.6 mutation control: without the private temp dir and per-PID CHECK_TMP the self-test deletes the caller's .gate-tmp"
   else
     bad "GATEAFF.6 mutation control sentinel survived (rc=$rc) — fixture does not catch the shared-tmp bug"
   fi
