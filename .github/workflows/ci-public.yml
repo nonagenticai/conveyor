@@ -483,8 +483,9 @@ jobs:
     runs-on: ubuntu-latest
     # Measured 2026-12-24 (PR #3471): the fixture steps take 23–29 min and the slow apt ffmpeg
     # install alone took 306 s on a busy runner, so the 30 min limit cancelled the job at cargo
-    # clippy (started 11:14:19Z, cancelled 11:15:04Z). 45 min leaves headroom for the clippy step.
-    timeout-minutes: 45
+    # clippy (started 11:14:19Z, cancelled 11:15:04Z); a loaded runner then took 36 min (run
+    # 51583467355). 60 min leaves headroom for the clippy step and the merge-queue build.
+    timeout-minutes: 60
     permissions:
       contents: read
       issues: read
