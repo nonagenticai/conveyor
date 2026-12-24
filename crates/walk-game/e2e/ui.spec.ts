@@ -1004,6 +1004,12 @@ test("the work-package station opens its gallery with story, scenarios, readines
     .poll(async () => (await snapshot(page)).texts["wp.evidence.0"])
     .toContain("run r1");
   await waitNode(page, "wp.link.run.r1");
+  // The evidence and links sit below the fold on the 720 px canvas: scroll the panel first.
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, 500);
+  await expect
+    .poll(async () => (await snapshot(page)).scrolls["dest.screen"] ?? 0)
+    .toBeGreaterThan(50);
   await clickNode(page, "wp.link.run.r1");
   await expect.poll(async () => page.url()).toContain("/dest/runs/r1");
   // A station without a package still opens its catalogue destination.
