@@ -59396,7 +59396,7 @@
     {
       "table": "research_appraisal_judgement",
       "context": "knowledge",
-      "created_in": "0282_research_acceptance_gates.sql",
+      "created_in": "0283_research_acceptance_gates.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The research_appraisal_judgement table stores the append-only outcome of the human-only research.appraisal.judge gate on one research_appraisal_draft: accepted or rejected (accepted = judged as proposed), with the approving approval row, a note, the deciding person and the instant (R20-P, #3423). The latest row per draft wins.",
@@ -61375,7 +61375,7 @@
     {
       "table": "research_diagnostic_decision",
       "context": "knowledge",
-      "created_in": "0280_research_diagnostic_decision.sql",
+      "created_in": "0281_research_diagnostic_decision.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The research_diagnostic_decision table stores the append-only human diagnostic verdict on one research_analysis_run (unreviewed, accepted or rejected) with a note, the deciding person and the instant (R20-C, #3423). The latest row per run wins, absence means unreviewed, and a rejected decision is terminal for its run; an exploratory run or a run whose decision is not accepted cannot be compiled or published.",
@@ -62069,7 +62069,7 @@
     {
       "table": "research_extraction_acceptance",
       "context": "knowledge",
-      "created_in": "0282_research_acceptance_gates.sql",
+      "created_in": "0283_research_acceptance_gates.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The research_extraction_acceptance table stores the append-only outcome of the human-only research.extraction.accept gate on one research_extraction_proposal: accepted or rejected, with the approving approval row, a note, the deciding person and the instant (R20-P, #3423). The latest row per proposal wins.",
@@ -62536,7 +62536,7 @@
     {
       "table": "research_field_provenance",
       "context": "knowledge",
-      "created_in": "0286_research_field_provenance.sql",
+      "created_in": "0287_research_field_provenance.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The research_field_provenance table stores append-only field-level provenance rows: one JSON pointer into an observation, claim or evidence record, whether the field is present or absent with its typed absence reason, the completeness claim, and the supporting evidence and locator (R20-M, #3423).",
@@ -63482,7 +63482,7 @@
     {
       "table": "research_object",
       "context": "knowledge",
-      "created_in": "0288_research_object.sql",
+      "created_in": "0289_research_object.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The research_object table stores one ResearchObject study grouping: the reports of one study anchored to a project protocol version, with exactly one primary report and included-only members (R20-G, #3423).",
@@ -63656,7 +63656,7 @@
     {
       "table": "research_object_member",
       "context": "knowledge",
-      "created_in": "0288_research_object.sql",
+      "created_in": "0289_research_object.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The research_object_member table stores one member (document, source or evidence row) of a ResearchObject study grouping, with the primary or included role (R20-G, #3423).",
@@ -65922,7 +65922,7 @@
     {
       "table": "research_rights_grant",
       "context": "knowledge",
-      "created_in": "0279_research_rights_grant.sql",
+      "created_in": "0280_research_rights_grant.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The research_rights_grant table stores one append-only per-(action x use_basis) content-rights grant of a tenant for a tenant-wide, research_source or research_evidence subject: the basis (store, display, export, analysis_input, redistribute, provider_send, model_inference, translation), whether the use is granted, and the territory, attribution, expiry and link-only constraints (R20-A, #3423). Append-only: a changed grant is a new row and the latest row per (subject, action, use_basis) wins.",
@@ -68409,7 +68409,7 @@
     {
       "table": "research_surveillance_check",
       "context": "knowledge",
-      "created_in": "0289_research_source_surveillance.sql",
+      "created_in": "0290_research_source_surveillance.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The research_surveillance_check table stores one append-only surveillance observation of a registered research source: the HTTP status, ETag, Last-Modified and content hash seen, the outcome and whether a change was detected; a check reports change and never auto-withdraws (R20-K, #3423).",
@@ -69006,7 +69006,7 @@
     {
       "table": "research_verification_run",
       "context": "knowledge",
-      "created_in": "0283_research_verification_run.sql",
+      "created_in": "0284_research_verification_run.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The research_verification_run table stores one append-only Chain-of-Verification pass over a hash-pinned evidence set: the questions, answers and locators, the evidence ids read and the canonical hash of that evidence set (R20-Q, #3423).",
