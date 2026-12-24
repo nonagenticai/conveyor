@@ -45,7 +45,7 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
   `0271_tool_row_timeout_backfill_rls.sql`, `0272_slot_sync_secret_trigger.sql`), and at the
   2026-12-24 third merge the architecture-buildout lane's block became `0274`–`0283`. At HEAD
   the highest migration id is `0283_produce_qc_result.sql` (278 migrations), so the next free
-  migration id is **0283**.
+  migration id is **0284**.
 - **Not executed here:** the #3117 remainder did not drop the table (the drop is not dropped here;
   it lives in DU4 #3165's `migrations/0278_drop_business_capability.sql`, prepared locally and
   **live-pending** — no live migration, deploy or restore ran on this lane);

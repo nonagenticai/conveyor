@@ -1148,8 +1148,8 @@ stem = MIGRATION.stem
 if stem.startswith("0274_"):
     description = stem[len("0274_") :].replace("_", " ")
     require(
-        f'(273, "{description}".to_owned())' in ledger,
-        f"crates/store/src/migrate.rs ledger lacks (273, {description!r}) for {MIGRATION.name}",
+        f'(274, "{description}".to_owned())' in ledger,
+        f"crates/store/src/migrate.rs ledger lacks (274, {description!r}) for {MIGRATION.name}",
     )
 else:
     errors.append(f"migration 0274 file name is {MIGRATION.name!r}, expected 0274_*.sql")

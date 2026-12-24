@@ -274,8 +274,8 @@ def cu41_errors(sql, migrate_src, early_sql=""):
         errs.append("migration must not create a new table")
     if re.search(r"\bDROP\s+TABLE\b", sql, re.I):
         errs.append("migration must not drop a table")
-    if '(274, "strategy architecture join".to_owned())' not in migrate_src:
-        errs.append("migrate.rs ledger omits (274, \"strategy architecture join\")")
+    if '(275, "strategy architecture join".to_owned())' not in migrate_src:
+        errs.append("migrate.rs ledger omits (275, \"strategy architecture join\")")
     return errs
 
 
@@ -1176,7 +1176,7 @@ if tag == "CU4.1":
         "project at 0249 before their first FK, portfolio at 0275), the nullable "
         "model/strategy_set/campaign anchors, the composite model_project_fk, the at-most-one "
         "CHECKs and the partial indexes; no table is added; "
-        "the migrate.rs ledger names (274, \"strategy architecture join\") and "
+        "the migrate.rs ledger names (275, \"strategy architecture join\") and "
         "check-migration-ledger.py --check is 0; negative fixtures refused"
     )
 elif tag == "CU4.2":

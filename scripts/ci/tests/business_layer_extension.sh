@@ -1168,7 +1168,7 @@ def ba13_errors(root):
         if f'"{key}"' not in block:
             errs.append(f"seed_standard_tx does not seed {key}")
     mig_src = read(root, "crates/store/src/migrate.rs")
-    if '(275, "phase b business artifact types".to_owned())' not in mig_src:
+    if '(276, "phase b business artifact types".to_owned())' not in mig_src:
         errs.append("migrate.rs ledger lacks (276, phase b business artifact types)")
     try:
         record = json.loads(read(root, "docs/evidence/record/evidence/T9-acceptance-record-2026-11-25.json"))

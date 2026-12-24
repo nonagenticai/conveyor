@@ -275,8 +275,8 @@ elif tag == "MSH.2":
             if forbidden in MIGRATION:
                 errors.append(f"migration 0281 is not additive: it contains {forbidden!r}")
 
-    if '(280, "skill assessment links".to_owned())' not in MIGRATE:
-        errors.append("crates/store/src/migrate.rs lacks the (280, \"skill assessment links\") ledger row")
+    if '(281, "skill assessment links".to_owned())' not in MIGRATE:
+        errors.append("crates/store/src/migrate.rs lacks the (281, \"skill assessment links\") ledger row")
     code, out = run([sys.executable, "scripts/check-migration-ledger.py", "--check"])
     if code != 0:
         errors.append(f"check-migration-ledger.py --check exited {code}: {out.strip()[:200]}")

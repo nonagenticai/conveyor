@@ -176,15 +176,15 @@ def check_ledger():
     if not text:
         return
     if not re.search(
-        r'\(\s*279,\s*"architecture standard diagram types"\.to_owned\(\)\s*,?\s*\)', text
+        r'\(\s*280,\s*"architecture standard diagram types"\.to_owned\(\)\s*,?\s*\)', text
     ):
         error("crates/store/src/migrate.rs does not pin (280, architecture standard diagram types)")
     versions = [
         int(v)
         for v in re.findall(r'\(\s*(\d+),\s*"[^"]+"\.to_owned\(\)\s*,?\s*\)', text)
     ]
-    if not versions or max(versions) != 282:
-        error(f"crates/store/src/migrate.rs highest ledger version is {max(versions) if versions else None}, expected 282")
+    if not versions or max(versions) != 283:
+        error(f"crates/store/src/migrate.rs highest ledger version is {max(versions) if versions else None}, expected 283")
 
 
 def stdtpl_1():

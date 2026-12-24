@@ -931,13 +931,13 @@ elif tag == "ADMC.4":
         error(f"highest committed migration is {highest!r}, expected migrations/0283_produce_qc_result.sql")
     if not (ROOT / highest).is_file():
         error("highest committed migration file does not exist")
-    if ms.get("highest_version") != 282 or ms.get("next_free_id") != "0283":
-        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 282/0283")
+    if ms.get("highest_version") != 283 or ms.get("next_free_id") != "0284":
+        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 283/0284")
     migrate_text = read("crates/store/src/migrate.rs")
-    if not re.search(r'\(\s*282,\s*"produce qc result"', migrate_text):
-        error("crates/store/src/migrate.rs vector does not pin migration 282")
-    if not re.search(r'\(\s*278,\s*"phase d technology artifact types"', migrate_text):
-        error("crates/store/src/migrate.rs vector does not pin migration 278")
+    if not re.search(r'\(\s*283,\s*"produce qc result"', migrate_text):
+        error("crates/store/src/migrate.rs vector does not pin migration 283")
+    if not re.search(r'\(\s*279,\s*"phase d technology artifact types"', migrate_text):
+        error("crates/store/src/migrate.rs vector does not pin migration 279")
     renumbered = ms.get("renumbered_landed") or {}
     for key, want in (("planned_0226", "migrations/0275_strategy_architecture_join.sql"),
                       ("planned_0227", "migrations/0282_capability_domain_vocabulary.sql"),
