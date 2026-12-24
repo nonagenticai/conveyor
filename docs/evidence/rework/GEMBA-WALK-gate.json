@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "GEMBA-WALK",
   "gate": "walk",
-  "commit": "f678418b882f47e510ae607bfe4c5e7b8b16cc6f",
+  "commit": "071feb2fa3802ad48ac496d5f2aa2118364f449e",
   "filters": [
     "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
@@ -333,7 +333,7 @@
         "apps/walk/src/world/index.test.js": 0
       },
       "exit": 0,
-      "output_digest": "sha256:50d627d3b8ce96562b5c397bc188ab7628087c2bb7ef2173eff2ad40c714e75c"
+      "output_digest": "sha256:6bb9186cecbb076dbf705a839dbd16e1d366a255cbf391a0cfacf831bd84813b"
     },
     "playwright": {
       "command": [
@@ -342,10 +342,10 @@
         "test"
       ],
       "exit": 0,
-      "output_digest": "sha256:6e6d8ee18de869de63fcf41fa89ab86f3eac8629e3a8b72539511ccfa4e12489",
-      "report_digest": "sha256:e368b19ebbf3ff88c0e9a1c91dd6b977310f4a412c5496702ad1c2b6f79b70b2"
+      "output_digest": "sha256:58493afe42bf542b3d5f47969312bdeacce96267ad1b32b0ecc2067b9fa03152",
+      "report_digest": "sha256:f651424aa2736c443dbd79ffcd7abec40fcc270c295afcef6a6a1c83346708f0"
     }
   },
-  "output_digest": "sha256:72a1f484842ab0d475038d7fa3c480c687c81cc26ebdc7933d200fe45792df75",
-  "ran_at": "2026-12-24T12:46:33.365207+00:00"
+  "output_digest": "sha256:a69f8e932ee692f99c73724e619a5a94b4490e50a9f22300d611578f9f2d8e8d",
+  "ran_at": "2026-12-24T13:29:51.936881+00:00"
 }
