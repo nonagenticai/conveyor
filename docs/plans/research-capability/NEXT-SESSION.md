@@ -1,5 +1,84 @@
 # Research capability — next session (long-lift lane)
 
+## Session handoff (2026-12-24, session 9 — R20 source-delta register started, fresh audit fixes, static-only)
+
+**State:** `.worktrees/research-capability`, branch `lane/research-capability`, clean tree,
+local commits only (no push, no PR, no GitHub mutation — owner static-only working mode).
+`origin/main` merged early to `978677c5ee` (`d315b71b2a`); no new main migrations.
+
+**Commits this session (10):**
+- `d315b71b2a` merge origin/main 978677c5ee (T14 receipt kept, PROGRAMME-PROGRESS regenerated).
+- `81f2840e61` **R20-B** (S2) blinded screening aggregates — own-assignments-only queue while
+  blinded, `stages` empty / counts withheld as zero with `blinded: true`, 404 for a seat filter
+  the viewer does not hold.
+- `998a8b43ce` **R20-L** (S12) inter-rater reliability — new `research_reliability` store
+  module (agreement rate, Cohen's/Fleiss' kappa, ICC(1,1)), action
+  `research.reliability_compute` (refused 409 `screening_blinded` until completion; appraisal
+  drafts), walk screen read + destination table + e2e mock + action-map grant, catalog updated.
+- `b4c67f143a` **R20-0** conformance doc truth from the fresh static audit (migration refs,
+  Scope count, README tool table, appraisal frameworks, quarantine vocabulary, statement/R20-P
+  notes).
+- `0e61373639` **R20-E** (S5) typed EvidenceLocation selector union (`kind` union + legacy
+  free-form accepted), `quoted_text_digest` pinned at capture, `research.locator_resolve`
+  round-trip action, walk action entry + grant.
+- `400e5d29ac` **R20-AUDIT** session-9 adversarial audit fixes (audit findings 1,2,3,4,6,7,8,
+  10,11,12,13,14,16,17): stale protocol-lock approval refused; publication policy and sign-off
+  authorities from the output's pinned profile version; unblinding seat set includes assigned
+  seats; source_resolve display-rights leak closed; human-only screening unblind/adjudicate;
+  unblinded decisions visible only to the unblinding member/seat (or after completion); pinned
+  profile rights defaults in search_run/source_capture/import_create; protocol-version-row
+  lock serialises decisions/unblind/adjudicate/completion/dedupe; advisory lock on
+  source_resolve; idempotent source_capture evidence reuse; profile validators fail closed;
+  duplicate corpus member refused.
+- `fa5e2030ed` **R20-AUDIT-2** audit findings 5, 9, 15: analysis inputs resolve
+  observation/claim/document rights transitively; output evidence collection includes
+  observation/claim-referenced evidence; uncapped document evidence list; linked
+  research-source rights checked before generated drafts; migration
+  `0277_research_r20_gate_guards.sql` requires an approved gate row for observation/claim
+  acceptance and output publication.
+- `7eca520393` **R20-F** (S6) evidence-snapshot gates ledger — manifest records `protocol`,
+  `corpus`, `gates_evaluated`, `gates`, `fully_gated`; assertions added to the store test.
+
+**Validated this session (static only — no compile, no tests, no browser):**
+- `cargo fmt --all -- --check`; `scripts/ci/early-gate.sh`; migration ledger (273);
+  registry invariants (1371 actions); data architecture (359 tables); data governance; agent
+  wiring; walk coverage --check --game (90 routes / 1371 actions, 0 gaps); ui-parity;
+  walk npm tests; claims `--check` (3760 rows); action-residuals `--check`; T14 toolkit-gate
+  `--check` (all green at HEAD).
+- **Stale and recorded for deep validation:** `served-spec.lock.json` (1426 ops; missing
+  `research.reliability_compute` and `research.locator_resolve` — walk-grounding `--actions
+  --served` names them; needs a built binary); GEMBA-WALK receipt (content-bound; walk files
+  changed — re-record needs wasm + Playwright); all Rust tests (new R20 tests written but
+  never compiled/run); clippy.
+
+**R20 remaining (PLAN.md § R20, not started):** R20-C (S3 analysis use_mode/diagnostic
+decision), R20-D (S4 output withdraw/supersede + canonical counts), R20-G (S7 ResearchObject
+study grouping), R20-H (S8 synthesis depth), R20-I (S9 terminology release pinning), R20-J
+(S10 survival/EVPN/CEAC/CEAF), R20-K (S11 country/field packs + surveillance), R20-M (S13
+field-level provenance + typed absence), R20-N (S14 bitemporal assertions), R20-O (S15 rich
+ProposalBundle), R20-P (extraction/appraisal acceptance gates), R20-Q (contradiction/CoV),
+R20-R (released canonical-hash profile).
+
+**Deep-validation checklist (on owner request):**
+1. `cargo-guard.py check` / `clippy -D warnings` (store, actions, server, web, walk-game,
+   walk-world, all targets).
+2. Postgres 19 suites: the whole research store + action set, plus the new tests
+   (`crates/store/tests/research_evidence.rs`, `research_compat.rs`,
+   `crates/store/src/research_reliability.rs` unit tests, `crates/actions/tests/research_r20.rs`).
+   **Add tests for the R20-AUDIT fixes** (list in PLAN § R20-AUDIT) — they landed without a
+   compile/test run; confirm the migration 0277 gate-guard triggers do not break existing
+   superuser fixtures (they seed approved gate approvals; check every direct `UPDATE ... state
+   = 'accepted'`/`status = 'published'` fixture).
+3. Rebuild the server binary; `served-spec-lock.sh --write`; walk-grounding `--actions
+   --served`; GEMBA-WALK `--run`/`--check`; `gate-affected.sh`.
+4. The single PR remains owner-gated.
+
+**Environment recipe:** unchanged from session 8 (Postgres 19 docker on 55432/55433, Redis 8
+56379, RustFS, `cargo-guard build -p conveyor-server`, betterleaks 1.10.1 first on PATH for
+commits).
+
+---
+
 ## Session handoff (2026-12-24, session 8 — GEMBA unblock, fresh audit (both bases), R19, full local validation)
 
 **State:** `.worktrees/research-capability`, branch `lane/research-capability`, clean tree, local
