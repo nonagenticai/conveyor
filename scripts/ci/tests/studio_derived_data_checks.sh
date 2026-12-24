@@ -17,9 +17,9 @@
 #                 committed status and module (`stale_project_lines`), not `committed=None`;
 #                 the `--check` path calls both helpers. Fixtures prove the stale line names
 #                 the committed status and `committed=None` never appears.
-# @verify=STUD.2 `.github/workflows/issue-registry.yml` lists `edited` in `on.issues.types`
-#                 alongside opened, closed, reopened, labeled and unlabeled; removing `edited`
-#                 from a fixture is refused by the same parser.
+# @verify=STUD.2 `.github/workflows/issue-registry.yml` lists the state changes opened, closed
+#                 and reopened in `on.issues.types` and no label-churn types (#3332); removing
+#                 `reopened` from a fixture is observed by the same parser.
 # @verify=STUD.3 each of the four data architecture diagrams has a recorded `.source.sha256`
 #                 digest matching its `.mmd`, and `scripts/check-architecture-diagram-renders.py`
 #                 fails naming the stale key when a `.mmd` changes without a re-render;
@@ -114,13 +114,18 @@ elif tag == "STUD.2":
         return []
 
     types = issue_types(workflow)
-    for expected in ("opened", "edited", "closed", "reopened", "labeled", "unlabeled"):
+    for expected in ("opened", "closed", "reopened"):
         if expected not in types:
             error(f"issue-registry.yml issues.types lacks {expected!r}: {types}")
-    if issue_types(workflow.replace(", edited", "")) != ["opened", "closed", "reopened", "labeled", "unlabeled"]:
-        error("negative fixture: removing edited was not observed by the parser")
-    if "edited" in issue_types(workflow.replace("types: [opened, edited, closed, reopened, labeled, unlabeled]", "types: [opened, closed, reopened, labeled, unlabeled]")):
-        error("negative fixture: edited still appears after removal")
+    for dropped in ("edited", "labeled", "unlabeled"):
+        if dropped in types:
+            error(f"issue-registry.yml issues.types still carries label-churn type {dropped!r} (#3332): {types}")
+    if "reopened" not in types:
+        error(f"issue-registry.yml issues.types lacks reopened: {types}")
+    if issue_types(workflow.replace(", reopened", "")) == types:
+        error("negative fixture: removing reopened was not observed by the parser")
+    if "reopened" in issue_types(workflow.replace("types: [opened, closed, reopened]", "types: [opened, closed]")):
+        error("negative fixture: reopened still appears after removal")
 
 elif tag == "STUD.3":
     helper = ROOT / "scripts/check-architecture-diagram-renders.py"

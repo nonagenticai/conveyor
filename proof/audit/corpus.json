@@ -1813,7 +1813,7 @@
       "scenario": "the four RACI letters round-trip and the matrix reports completeness",
       "service": "AS-17",
       "source": "docs/plans/architecture/services/AS-17-raci.md",
-      "source_sha256": "3e045fb07facb857167d7a1dcf0bd75edc7bcc08f4b39e2ad785648b6a45c31e",
+      "source_sha256": "7fff7a9117aea3b24103a8c0df36b6f0aaac77d983c9f592ea7f72b7d4d9d51b",
       "steps": [
         {
           "kind": "Given",
@@ -1844,7 +1844,7 @@
       "scenario": "a second accountable is refused",
       "service": "AS-17",
       "source": "docs/plans/architecture/services/AS-17-raci.md",
-      "source_sha256": "3e045fb07facb857167d7a1dcf0bd75edc7bcc08f4b39e2ad785648b6a45c31e",
+      "source_sha256": "7fff7a9117aea3b24103a8c0df36b6f0aaac77d983c9f592ea7f72b7d4d9d51b",
       "steps": [
         {
           "kind": "Given",
@@ -1871,7 +1871,7 @@
       "scenario": "a responsible seat without an accountable is refused",
       "service": "AS-17",
       "source": "docs/plans/architecture/services/AS-17-raci.md",
-      "source_sha256": "3e045fb07facb857167d7a1dcf0bd75edc7bcc08f4b39e2ad785648b6a45c31e",
+      "source_sha256": "7fff7a9117aea3b24103a8c0df36b6f0aaac77d983c9f592ea7f72b7d4d9d51b",
       "steps": [
         {
           "kind": "Given",
@@ -1898,7 +1898,7 @@
       "scenario": "one holder cannot be both accountable and responsible",
       "service": "AS-17",
       "source": "docs/plans/architecture/services/AS-17-raci.md",
-      "source_sha256": "3e045fb07facb857167d7a1dcf0bd75edc7bcc08f4b39e2ad785648b6a45c31e",
+      "source_sha256": "7fff7a9117aea3b24103a8c0df36b6f0aaac77d983c9f592ea7f72b7d4d9d51b",
       "steps": [
         {
           "kind": "Given",
@@ -1925,7 +1925,7 @@
       "scenario": "a review request round-trips and records one verdict",
       "service": "AS-18",
       "source": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md",
-      "source_sha256": "f0dc29586ff5aca9790d0436ab288ae84429816df2f7bca94a1c3d1016be1a1b",
+      "source_sha256": "960cfd21a202867d7c920be06dde7c20aec24618cbbe08e9ee43fa1ff5736bd3",
       "steps": [
         {
           "kind": "Given",
@@ -1952,7 +1952,7 @@
       "scenario": "a consultation writes the addressee's C row and a non-RACI subject is refused",
       "service": "AS-18",
       "source": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md",
-      "source_sha256": "f0dc29586ff5aca9790d0436ab288ae84429816df2f7bca94a1c3d1016be1a1b",
+      "source_sha256": "960cfd21a202867d7c920be06dde7c20aec24618cbbe08e9ee43fa1ff5736bd3",
       "steps": [
         {
           "kind": "Given",
@@ -1979,7 +1979,7 @@
       "scenario": "a thread log lists its notes and resolves into its card",
       "service": "AS-18",
       "source": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md",
-      "source_sha256": "f0dc29586ff5aca9790d0436ab288ae84429816df2f7bca94a1c3d1016be1a1b",
+      "source_sha256": "960cfd21a202867d7c920be06dde7c20aec24618cbbe08e9ee43fa1ff5736bd3",
       "steps": [
         {
           "kind": "Given",
@@ -2006,7 +2006,7 @@
       "scenario": "a note to a vacant seat and an invalid thread subject or resolution are refused",
       "service": "AS-18",
       "source": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md",
-      "source_sha256": "f0dc29586ff5aca9790d0436ab288ae84429816df2f7bca94a1c3d1016be1a1b",
+      "source_sha256": "960cfd21a202867d7c920be06dde7c20aec24618cbbe08e9ee43fa1ff5736bd3",
       "steps": [
         {
           "kind": "Given",
@@ -2037,7 +2037,7 @@
       "scenario": "the position queue lists the seat's assigned live cards in board order",
       "service": "AS-19",
       "source": "docs/plans/architecture/services/AS-19-queues.md",
-      "source_sha256": "2b2b6c2bbb3098a0a16fbdbb6add5ac6b5c6960b354a709c76bf3ab75666374a",
+      "source_sha256": "a8f57a9551f712694147a9ab4c28cda59c559fa191d5a17219b2c0692db44b01",
       "steps": [
         {
           "kind": "Given",
@@ -2064,7 +2064,7 @@
       "scenario": "the working set narrows the queue to leased or running cards",
       "service": "AS-19",
       "source": "docs/plans/architecture/services/AS-19-queues.md",
-      "source_sha256": "2b2b6c2bbb3098a0a16fbdbb6add5ac6b5c6960b354a709c76bf3ab75666374a",
+      "source_sha256": "a8f57a9551f712694147a9ab4c28cda59c559fa191d5a17219b2c0692db44b01",
       "steps": [
         {
           "kind": "Given",
@@ -2091,7 +2091,7 @@
       "scenario": "the team queue reaches command-chain descendants and the R/A overlay",
       "service": "AS-19",
       "source": "docs/plans/architecture/services/AS-19-queues.md",
-      "source_sha256": "2b2b6c2bbb3098a0a16fbdbb6add5ac6b5c6960b354a709c76bf3ab75666374a",
+      "source_sha256": "a8f57a9551f712694147a9ab4c28cda59c559fa191d5a17219b2c0692db44b01",
       "steps": [
         {
           "kind": "Given",
@@ -2118,7 +2118,7 @@
       "scenario": "a queue for an unknown seat or team root is not found",
       "service": "AS-19",
       "source": "docs/plans/architecture/services/AS-19-queues.md",
-      "source_sha256": "2b2b6c2bbb3098a0a16fbdbb6add5ac6b5c6960b354a709c76bf3ab75666374a",
+      "source_sha256": "a8f57a9551f712694147a9ab4c28cda59c559fa191d5a17219b2c0692db44b01",
       "steps": [
         {
           "kind": "Given",
@@ -2249,7 +2249,7 @@
       "scenario": "an eval definition is one tenant-scoped draft with one event per transition",
       "service": "AS-21",
       "source": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md",
-      "source_sha256": "4b1e582d35c22346d377f1a8f6a9844b17662a4e85ab5a6b16bdd8f4c1f143ba",
+      "source_sha256": "91a4d532e6c51cdd6620f92660ee0b55a0b1cf3a320c1969221a14e7e8fb4261",
       "steps": [
         {
           "kind": "Given",
@@ -2276,7 +2276,7 @@
       "scenario": "an eval case never returns its gold answer key",
       "service": "AS-21",
       "source": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md",
-      "source_sha256": "4b1e582d35c22346d377f1a8f6a9844b17662a4e85ab5a6b16bdd8f4c1f143ba",
+      "source_sha256": "91a4d532e6c51cdd6620f92660ee0b55a0b1cf3a320c1969221a14e7e8fb4261",
       "steps": [
         {
           "kind": "Given",
@@ -2303,7 +2303,7 @@
       "scenario": "an eval is ready only with both sign-offs, a metric and a locked split",
       "service": "AS-21",
       "source": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md",
-      "source_sha256": "4b1e582d35c22346d377f1a8f6a9844b17662a4e85ab5a6b16bdd8f4c1f143ba",
+      "source_sha256": "91a4d532e6c51cdd6620f92660ee0b55a0b1cf3a320c1969221a14e7e8fb4261",
       "steps": [
         {
           "kind": "Given",
@@ -2330,7 +2330,7 @@
       "scenario": "a benchmark sandbox cannot be forged outside its trusted case and path jail",
       "service": "AS-21",
       "source": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md",
-      "source_sha256": "4b1e582d35c22346d377f1a8f6a9844b17662a4e85ab5a6b16bdd8f4c1f143ba",
+      "source_sha256": "91a4d532e6c51cdd6620f92660ee0b55a0b1cf3a320c1969221a14e7e8fb4261",
       "steps": [
         {
           "kind": "Given",
@@ -2357,7 +2357,7 @@
       "scenario": "an interruption yields one coach card, one triage and one remedy",
       "service": "AS-22",
       "source": "docs/plans/architecture/services/AS-22-coach.md",
-      "source_sha256": "6ee65cf9aa425534f18135af3ec03a2311e4935ce927e7cb166109425caa0a40",
+      "source_sha256": "e0a595bcbbcab330196e109ccb761cc98969e71aa22cd47286073b7df1023fa0",
       "steps": [
         {
           "kind": "Given",
@@ -2384,7 +2384,7 @@
       "scenario": "a low-confidence triage routes to ask and opens a human gate",
       "service": "AS-22",
       "source": "docs/plans/architecture/services/AS-22-coach.md",
-      "source_sha256": "6ee65cf9aa425534f18135af3ec03a2311e4935ce927e7cb166109425caa0a40",
+      "source_sha256": "e0a595bcbbcab330196e109ccb761cc98969e71aa22cd47286073b7df1023fa0",
       "steps": [
         {
           "kind": "Given",
@@ -2411,7 +2411,7 @@
       "scenario": "a repeat signature escalates instead of opening a second card",
       "service": "AS-22",
       "source": "docs/plans/architecture/services/AS-22-coach.md",
-      "source_sha256": "6ee65cf9aa425534f18135af3ec03a2311e4935ce927e7cb166109425caa0a40",
+      "source_sha256": "e0a595bcbbcab330196e109ccb761cc98969e71aa22cd47286073b7df1023fa0",
       "steps": [
         {
           "kind": "Given",
@@ -2438,7 +2438,7 @@
       "scenario": "a systemic class opens one measured kata",
       "service": "AS-22",
       "source": "docs/plans/architecture/services/AS-22-coach.md",
-      "source_sha256": "6ee65cf9aa425534f18135af3ec03a2311e4935ce927e7cb166109425caa0a40",
+      "source_sha256": "e0a595bcbbcab330196e109ccb761cc98969e71aa22cd47286073b7df1023fa0",
       "steps": [
         {
           "kind": "Given",
@@ -2465,7 +2465,7 @@
       "scenario": "an unmeasurable kata is not opened and a second open signature is refused",
       "service": "AS-23",
       "source": "docs/plans/architecture/services/AS-23-kata.md",
-      "source_sha256": "75586fdab61f7cc770fb853e0719a6119b6d7b81affbcd507ce75ca8451e44c7",
+      "source_sha256": "0e5a7566051c2ee1f361330b2cd7340862e29d3d28b0067244a474ac3925e4b1",
       "steps": [
         {
           "kind": "Given",
@@ -2492,7 +2492,7 @@
       "scenario": "the prediction is recorded before the measurement",
       "service": "AS-23",
       "source": "docs/plans/architecture/services/AS-23-kata.md",
-      "source_sha256": "75586fdab61f7cc770fb853e0719a6119b6d7b81affbcd507ce75ca8451e44c7",
+      "source_sha256": "0e5a7566051c2ee1f361330b2cd7340862e29d3d28b0067244a474ac3925e4b1",
       "steps": [
         {
           "kind": "Given",
@@ -2519,7 +2519,7 @@
       "scenario": "a procedure change is measured on the held-out split",
       "service": "AS-23",
       "source": "docs/plans/architecture/services/AS-23-kata.md",
-      "source_sha256": "75586fdab61f7cc770fb853e0719a6119b6d7b81affbcd507ce75ca8451e44c7",
+      "source_sha256": "0e5a7566051c2ee1f361330b2cd7340862e29d3d28b0067244a474ac3925e4b1",
       "steps": [
         {
           "kind": "Given",
@@ -2546,7 +2546,7 @@
       "scenario": "the kata cannot approve its own adoption",
       "service": "AS-23",
       "source": "docs/plans/architecture/services/AS-23-kata.md",
-      "source_sha256": "75586fdab61f7cc770fb853e0719a6119b6d7b81affbcd507ce75ca8451e44c7",
+      "source_sha256": "0e5a7566051c2ee1f361330b2cd7340862e29d3d28b0067244a474ac3925e4b1",
       "steps": [
         {
           "kind": "Given",
@@ -2573,7 +2573,7 @@
       "scenario": "a lesson needs two independent evidence references",
       "service": "AS-24",
       "source": "docs/plans/architecture/services/AS-24-lessons.md",
-      "source_sha256": "64c070aa4eec726f1f1dc4e50c4f0cb517900b7c6defedeef2adbb35446bdc26",
+      "source_sha256": "3be4d2374e495a4c4e01e35d0eacb42a9d000a2e4823b58b844b1979790c58b9",
       "steps": [
         {
           "kind": "Given",
@@ -2600,7 +2600,7 @@
       "scenario": "two independent references and a human review promote a source draft",
       "service": "AS-24",
       "source": "docs/plans/architecture/services/AS-24-lessons.md",
-      "source_sha256": "64c070aa4eec726f1f1dc4e50c4f0cb517900b7c6defedeef2adbb35446bdc26",
+      "source_sha256": "3be4d2374e495a4c4e01e35d0eacb42a9d000a2e4823b58b844b1979790c58b9",
       "steps": [
         {
           "kind": "Given",
@@ -2627,7 +2627,7 @@
       "scenario": "the proposing job cannot review its own lesson",
       "service": "AS-24",
       "source": "docs/plans/architecture/services/AS-24-lessons.md",
-      "source_sha256": "64c070aa4eec726f1f1dc4e50c4f0cb517900b7c6defedeef2adbb35446bdc26",
+      "source_sha256": "3be4d2374e495a4c4e01e35d0eacb42a9d000a2e4823b58b844b1979790c58b9",
       "steps": [
         {
           "kind": "Given",
@@ -2654,7 +2654,7 @@
       "scenario": "a rejected lesson needs new independent evidence to reopen",
       "service": "AS-24",
       "source": "docs/plans/architecture/services/AS-24-lessons.md",
-      "source_sha256": "64c070aa4eec726f1f1dc4e50c4f0cb517900b7c6defedeef2adbb35446bdc26",
+      "source_sha256": "3be4d2374e495a4c4e01e35d0eacb42a9d000a2e4823b58b844b1979790c58b9",
       "steps": [
         {
           "kind": "Given",
@@ -3341,7 +3341,7 @@
       "scenario": "a brief becomes one campaign and one typed lead",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "source_sha256": "c6271afddc865d8b05ae467c9277798d999369a7ebca061ca453a383205f8e9f",
+      "source_sha256": "6a0e060ccc9d544ca2d157fe2d516d94a46628cb5bc4520548416a99630e044d",
       "steps": [
         {
           "kind": "Given",
@@ -3368,7 +3368,7 @@
       "scenario": "a lead without a recorded consent or owner is refused",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "source_sha256": "c6271afddc865d8b05ae467c9277798d999369a7ebca061ca453a383205f8e9f",
+      "source_sha256": "6a0e060ccc9d544ca2d157fe2d516d94a46628cb5bc4520548416a99630e044d",
       "steps": [
         {
           "kind": "Given",
@@ -3395,7 +3395,7 @@
       "scenario": "a campaign with no contract fails closed",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "source_sha256": "c6271afddc865d8b05ae467c9277798d999369a7ebca061ca453a383205f8e9f",
+      "source_sha256": "6a0e060ccc9d544ca2d157fe2d516d94a46628cb5bc4520548416a99630e044d",
       "steps": [
         {
           "kind": "Given",
@@ -3422,7 +3422,7 @@
       "scenario": "intake is pull-based",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "source_sha256": "c6271afddc865d8b05ae467c9277798d999369a7ebca061ca453a383205f8e9f",
+      "source_sha256": "6a0e060ccc9d544ca2d157fe2d516d94a46628cb5bc4520548416a99630e044d",
       "steps": [
         {
           "kind": "Given",
@@ -3449,7 +3449,7 @@
       "scenario": "starting a commissioned row writes one brief and replays idempotently",
       "service": "AS-32",
       "source": "docs/plans/architecture/services/AS-32-blog.md",
-      "source_sha256": "12410c4986cf9eea5b8b02eba65cd32bb85ca215395761982c91f1d94d709de0",
+      "source_sha256": "bb3844d5263a240f103533ac23f1c15174af9763ddf76660634f28daaf2f9cc1",
       "steps": [
         {
           "kind": "Given",
@@ -3476,7 +3476,7 @@
       "scenario": "a draft renders into the article shape and refuses an unregistered citation",
       "service": "AS-32",
       "source": "docs/plans/architecture/services/AS-32-blog.md",
-      "source_sha256": "12410c4986cf9eea5b8b02eba65cd32bb85ca215395761982c91f1d94d709de0",
+      "source_sha256": "bb3844d5263a240f103533ac23f1c15174af9763ddf76660634f28daaf2f9cc1",
       "steps": [
         {
           "kind": "Given",
@@ -3503,7 +3503,7 @@
       "scenario": "publication opens one branch, one commit and one pull request, never a merge",
       "service": "AS-32",
       "source": "docs/plans/architecture/services/AS-32-blog.md",
-      "source_sha256": "12410c4986cf9eea5b8b02eba65cd32bb85ca215395761982c91f1d94d709de0",
+      "source_sha256": "bb3844d5263a240f103533ac23f1c15174af9763ddf76660634f28daaf2f9cc1",
       "steps": [
         {
           "kind": "Given",
@@ -3530,7 +3530,7 @@
       "scenario": "retrieval verification refuses an unmerged pull request",
       "service": "AS-32",
       "source": "docs/plans/architecture/services/AS-32-blog.md",
-      "source_sha256": "12410c4986cf9eea5b8b02eba65cd32bb85ca215395761982c91f1d94d709de0",
+      "source_sha256": "bb3844d5263a240f103533ac23f1c15174af9763ddf76660634f28daaf2f9cc1",
       "steps": [
         {
           "kind": "Given",
@@ -3557,7 +3557,7 @@
       "scenario": "a qualified lead advances to an order",
       "service": "AS-33",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "source_sha256": "fe4e8b53b48626b60f5c2ba26abf673ecfa2f71e7a9487d9b5539bacb86057c8",
+      "source_sha256": "581c36dae3be481501ae482121d8e92a92834e3427e07b57f8e37cfe1afa7e13",
       "steps": [
         {
           "kind": "Given",
@@ -3588,7 +3588,7 @@
       "scenario": "an unqualified lead cannot become an order",
       "service": "AS-33",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "source_sha256": "fe4e8b53b48626b60f5c2ba26abf673ecfa2f71e7a9487d9b5539bacb86057c8",
+      "source_sha256": "581c36dae3be481501ae482121d8e92a92834e3427e07b57f8e37cfe1afa7e13",
       "steps": [
         {
           "kind": "Given",
@@ -3615,7 +3615,7 @@
       "scenario": "the executor cannot approve its own sale",
       "service": "AS-33",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "source_sha256": "fe4e8b53b48626b60f5c2ba26abf673ecfa2f71e7a9487d9b5539bacb86057c8",
+      "source_sha256": "581c36dae3be481501ae482121d8e92a92834e3427e07b57f8e37cfe1afa7e13",
       "steps": [
         {
           "kind": "Given",
@@ -3642,7 +3642,7 @@
       "scenario": "a missing sales procedure fails closed",
       "service": "AS-33",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "source_sha256": "fe4e8b53b48626b60f5c2ba26abf673ecfa2f71e7a9487d9b5539bacb86057c8",
+      "source_sha256": "581c36dae3be481501ae482121d8e92a92834e3427e07b57f8e37cfe1afa7e13",
       "steps": [
         {
           "kind": "Given",
@@ -3669,7 +3669,7 @@
       "scenario": "a blueprint starts a run whose steps follow the blueprint",
       "service": "AS-34",
       "source": "docs/plans/architecture/services/AS-34-production.md",
-      "source_sha256": "914a0efa534d4a1beb697d836f9b70183b37a01b5e354ed64d212b078b39b037",
+      "source_sha256": "493823fea15c29652cb6d9ea065892ab8f32cfd69a9753eb63cccd60517232b8",
       "steps": [
         {
           "kind": "Given",
@@ -3696,7 +3696,7 @@
       "scenario": "a QC fail verdict fails the step and the run",
       "service": "AS-34",
       "source": "docs/plans/architecture/services/AS-34-production.md",
-      "source_sha256": "914a0efa534d4a1beb697d836f9b70183b37a01b5e354ed64d212b078b39b037",
+      "source_sha256": "493823fea15c29652cb6d9ea065892ab8f32cfd69a9753eb63cccd60517232b8",
       "steps": [
         {
           "kind": "Given",
@@ -3723,7 +3723,7 @@
       "scenario": "a drifted or secret-bearing package is refused",
       "service": "AS-34",
       "source": "docs/plans/architecture/services/AS-34-production.md",
-      "source_sha256": "914a0efa534d4a1beb697d836f9b70183b37a01b5e354ed64d212b078b39b037",
+      "source_sha256": "493823fea15c29652cb6d9ea065892ab8f32cfd69a9753eb63cccd60517232b8",
       "steps": [
         {
           "kind": "Given",
@@ -3750,7 +3750,7 @@
       "scenario": "a still enqueues a PNG render and refuses a non-image background",
       "service": "AS-34",
       "source": "docs/plans/architecture/services/AS-34-production.md",
-      "source_sha256": "914a0efa534d4a1beb697d836f9b70183b37a01b5e354ed64d212b078b39b037",
+      "source_sha256": "493823fea15c29652cb6d9ea065892ab8f32cfd69a9753eb63cccd60517232b8",
       "steps": [
         {
           "kind": "Given",
@@ -3777,7 +3777,7 @@
       "scenario": "captions map transcript segments to shot-local cues",
       "service": "AS-35",
       "source": "docs/plans/architecture/services/AS-35-media-and-studio.md",
-      "source_sha256": "9c78426f68f55a2969bd906df2cd94c16691723b233edb32f3e9ad0ca061e660",
+      "source_sha256": "d347e16b6af931518dedf27748dc91d2e0bb3745f80b4f2a145e84d7dd3696a7",
       "steps": [
         {
           "kind": "Given",
@@ -3804,7 +3804,7 @@
       "scenario": "inspect_app enqueues one browser job and refuses bad input",
       "service": "AS-35",
       "source": "docs/plans/architecture/services/AS-35-media-and-studio.md",
-      "source_sha256": "9c78426f68f55a2969bd906df2cd94c16691723b233edb32f3e9ad0ca061e660",
+      "source_sha256": "d347e16b6af931518dedf27748dc91d2e0bb3745f80b4f2a145e84d7dd3696a7",
       "steps": [
         {
           "kind": "Given",
@@ -3831,7 +3831,7 @@
       "scenario": "a video project opens with one revision-1 timeline and is tenant isolated",
       "service": "AS-35",
       "source": "docs/plans/architecture/services/AS-35-media-and-studio.md",
-      "source_sha256": "9c78426f68f55a2969bd906df2cd94c16691723b233edb32f3e9ad0ca061e660",
+      "source_sha256": "d347e16b6af931518dedf27748dc91d2e0bb3745f80b4f2a145e84d7dd3696a7",
       "steps": [
         {
           "kind": "Given",
@@ -3858,7 +3858,7 @@
       "scenario": "timeline edits write revisions and refuse stale or locked patches",
       "service": "AS-35",
       "source": "docs/plans/architecture/services/AS-35-media-and-studio.md",
-      "source_sha256": "9c78426f68f55a2969bd906df2cd94c16691723b233edb32f3e9ad0ca061e660",
+      "source_sha256": "d347e16b6af931518dedf27748dc91d2e0bb3745f80b4f2a145e84d7dd3696a7",
       "steps": [
         {
           "kind": "Given",
@@ -3885,7 +3885,7 @@
       "scenario": "a publish records the approval that decided it",
       "service": "AS-36",
       "source": "docs/plans/architecture/services/AS-36-documents.md",
-      "source_sha256": "a8cefeec6c42cc41513507d38490d7c0412d70233d68e811997549f122cd6f64",
+      "source_sha256": "43ed960829c72bb97ef43dcd55a24e8cedf347cbeadad02711063e4aa6bb26fa",
       "steps": [
         {
           "kind": "Given",
@@ -3912,7 +3912,7 @@
       "scenario": "a document with no content cannot publish",
       "service": "AS-36",
       "source": "docs/plans/architecture/services/AS-36-documents.md",
-      "source_sha256": "a8cefeec6c42cc41513507d38490d7c0412d70233d68e811997549f122cd6f64",
+      "source_sha256": "43ed960829c72bb97ef43dcd55a24e8cedf347cbeadad02711063e4aa6bb26fa",
       "steps": [
         {
           "kind": "Given",
@@ -3939,7 +3939,7 @@
       "scenario": "a generated draft cannot attach to a card through compose",
       "service": "AS-36",
       "source": "docs/plans/architecture/services/AS-36-documents.md",
-      "source_sha256": "a8cefeec6c42cc41513507d38490d7c0412d70233d68e811997549f122cd6f64",
+      "source_sha256": "43ed960829c72bb97ef43dcd55a24e8cedf347cbeadad02711063e4aa6bb26fa",
       "steps": [
         {
           "kind": "Given",
@@ -3966,7 +3966,7 @@
       "scenario": "an HTML document round-trips and a binary body is refused",
       "service": "AS-36",
       "source": "docs/plans/architecture/services/AS-36-documents.md",
-      "source_sha256": "a8cefeec6c42cc41513507d38490d7c0412d70233d68e811997549f122cd6f64",
+      "source_sha256": "43ed960829c72bb97ef43dcd55a24e8cedf347cbeadad02711063e4aa6bb26fa",
       "steps": [
         {
           "kind": "Given",
@@ -3993,7 +3993,7 @@
       "scenario": "an animated deck renders clips per slide and degrades a failed clip to a still",
       "service": "AS-37",
       "source": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
-      "source_sha256": "ce4ace0c33a3036bfe373c348eaa5f15c404e9dd7a0c7564cf7bb601a43192bc",
+      "source_sha256": "6b9723aae02fffbb6db3f499077998f9a55e561c91e101bdc3590a9cbb2c09ef",
       "steps": [
         {
           "kind": "Given",
@@ -4020,7 +4020,7 @@
       "scenario": "a workbook export imports and re-exports to the same bytes",
       "service": "AS-37",
       "source": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
-      "source_sha256": "ce4ace0c33a3036bfe373c348eaa5f15c404e9dd7a0c7564cf7bb601a43192bc",
+      "source_sha256": "6b9723aae02fffbb6db3f499077998f9a55e561c91e101bdc3590a9cbb2c09ef",
       "steps": [
         {
           "kind": "Given",
@@ -4047,7 +4047,7 @@
       "scenario": "a music track needs an attestation and is tenant scoped",
       "service": "AS-37",
       "source": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
-      "source_sha256": "ce4ace0c33a3036bfe373c348eaa5f15c404e9dd7a0c7564cf7bb601a43192bc",
+      "source_sha256": "6b9723aae02fffbb6db3f499077998f9a55e561c91e101bdc3590a9cbb2c09ef",
       "steps": [
         {
           "kind": "Given",
@@ -4074,7 +4074,7 @@
       "scenario": "the speech voices read returns one catalogue with a closed input schema",
       "service": "AS-37",
       "source": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
-      "source_sha256": "ce4ace0c33a3036bfe373c348eaa5f15c404e9dd7a0c7564cf7bb601a43192bc",
+      "source_sha256": "6b9723aae02fffbb6db3f499077998f9a55e561c91e101bdc3590a9cbb2c09ef",
       "steps": [
         {
           "kind": "Given",
@@ -4101,7 +4101,7 @@
       "scenario": "page-reading analysis runs on stored evidence and writes no row",
       "service": "AS-38",
       "source": "docs/plans/architecture/services/AS-38-analysis.md",
-      "source_sha256": "d5545f6f59ffd8a1fe45a1dbe7a7e8b51d35a25fff2a2d5d52a2e20cca47144b",
+      "source_sha256": "7562b7735f2fca9afb0f26a88a84db1bd0bd2198634e74bc1c400da59af72c20",
       "steps": [
         {
           "kind": "Given",
@@ -4128,7 +4128,7 @@
       "scenario": "two stored analyses compare and incomparable ids are refused",
       "service": "AS-38",
       "source": "docs/plans/architecture/services/AS-38-analysis.md",
-      "source_sha256": "d5545f6f59ffd8a1fe45a1dbe7a7e8b51d35a25fff2a2d5d52a2e20cca47144b",
+      "source_sha256": "7562b7735f2fca9afb0f26a88a84db1bd0bd2198634e74bc1c400da59af72c20",
       "steps": [
         {
           "kind": "Given",
@@ -4155,7 +4155,7 @@
       "scenario": "a stored critique exports a PDF and an unknown id writes nothing",
       "service": "AS-38",
       "source": "docs/plans/architecture/services/AS-38-analysis.md",
-      "source_sha256": "d5545f6f59ffd8a1fe45a1dbe7a7e8b51d35a25fff2a2d5d52a2e20cca47144b",
+      "source_sha256": "7562b7735f2fca9afb0f26a88a84db1bd0bd2198634e74bc1c400da59af72c20",
       "steps": [
         {
           "kind": "Given",
@@ -4182,7 +4182,7 @@
       "scenario": "the website_review scan runs on stored evidence and refuses an unknown stage action",
       "service": "AS-38",
       "source": "docs/plans/architecture/services/AS-38-analysis.md",
-      "source_sha256": "d5545f6f59ffd8a1fe45a1dbe7a7e8b51d35a25fff2a2d5d52a2e20cca47144b",
+      "source_sha256": "7562b7735f2fca9afb0f26a88a84db1bd0bd2198634e74bc1c400da59af72c20",
       "steps": [
         {
           "kind": "Given",
@@ -4209,7 +4209,7 @@
       "scenario": "a redesign stores a new HTML document",
       "service": "AS-39",
       "source": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
-      "source_sha256": "8618f65b8622a6413933127a3d4a5861988748b13ba454d074dbe77598c90fed",
+      "source_sha256": "6c44f010dd799d6d7e1cecbcd5df88a04e590b78c23e376d79a27290c288ecea",
       "steps": [
         {
           "kind": "Given",
@@ -4236,7 +4236,7 @@
       "scenario": "an unusable redesign answer is refused",
       "service": "AS-39",
       "source": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
-      "source_sha256": "8618f65b8622a6413933127a3d4a5861988748b13ba454d074dbe77598c90fed",
+      "source_sha256": "6c44f010dd799d6d7e1cecbcd5df88a04e590b78c23e376d79a27290c288ecea",
       "steps": [
         {
           "kind": "Given",
@@ -4259,7 +4259,7 @@
       "scenario": "scraper actions reach their declared paths and refuse unknown fields",
       "service": "AS-39",
       "source": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
-      "source_sha256": "8618f65b8622a6413933127a3d4a5861988748b13ba454d074dbe77598c90fed",
+      "source_sha256": "6c44f010dd799d6d7e1cecbcd5df88a04e590b78c23e376d79a27290c288ecea",
       "steps": [
         {
           "kind": "Given",
@@ -4286,7 +4286,7 @@
       "scenario": "an unset scraper destination is a typed refusal",
       "service": "AS-39",
       "source": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
-      "source_sha256": "8618f65b8622a6413933127a3d4a5861988748b13ba454d074dbe77598c90fed",
+      "source_sha256": "6c44f010dd799d6d7e1cecbcd5df88a04e590b78c23e376d79a27290c288ecea",
       "steps": [
         {
           "kind": "Given",
@@ -4951,17 +4951,17 @@
     {
       "path": "docs/plans/architecture/services/AS-17-raci.md",
       "scenarios": 4,
-      "sha256": "3e045fb07facb857167d7a1dcf0bd75edc7bcc08f4b39e2ad785648b6a45c31e"
+      "sha256": "7fff7a9117aea3b24103a8c0df36b6f0aaac77d983c9f592ea7f72b7d4d9d51b"
     },
     {
       "path": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md",
       "scenarios": 4,
-      "sha256": "f0dc29586ff5aca9790d0436ab288ae84429816df2f7bca94a1c3d1016be1a1b"
+      "sha256": "960cfd21a202867d7c920be06dde7c20aec24618cbbe08e9ee43fa1ff5736bd3"
     },
     {
       "path": "docs/plans/architecture/services/AS-19-queues.md",
       "scenarios": 4,
-      "sha256": "2b2b6c2bbb3098a0a16fbdbb6add5ac6b5c6960b354a709c76bf3ab75666374a"
+      "sha256": "a8f57a9551f712694147a9ab4c28cda59c559fa191d5a17219b2c0692db44b01"
     },
     {
       "path": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
@@ -4971,22 +4971,22 @@
     {
       "path": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md",
       "scenarios": 4,
-      "sha256": "4b1e582d35c22346d377f1a8f6a9844b17662a4e85ab5a6b16bdd8f4c1f143ba"
+      "sha256": "91a4d532e6c51cdd6620f92660ee0b55a0b1cf3a320c1969221a14e7e8fb4261"
     },
     {
       "path": "docs/plans/architecture/services/AS-22-coach.md",
       "scenarios": 4,
-      "sha256": "6ee65cf9aa425534f18135af3ec03a2311e4935ce927e7cb166109425caa0a40"
+      "sha256": "e0a595bcbbcab330196e109ccb761cc98969e71aa22cd47286073b7df1023fa0"
     },
     {
       "path": "docs/plans/architecture/services/AS-23-kata.md",
       "scenarios": 4,
-      "sha256": "75586fdab61f7cc770fb853e0719a6119b6d7b81affbcd507ce75ca8451e44c7"
+      "sha256": "0e5a7566051c2ee1f361330b2cd7340862e29d3d28b0067244a474ac3925e4b1"
     },
     {
       "path": "docs/plans/architecture/services/AS-24-lessons.md",
       "scenarios": 4,
-      "sha256": "64c070aa4eec726f1f1dc4e50c4f0cb517900b7c6defedeef2adbb35446bdc26"
+      "sha256": "3be4d2374e495a4c4e01e35d0eacb42a9d000a2e4823b58b844b1979790c58b9"
     },
     {
       "path": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
@@ -5021,47 +5021,47 @@
     {
       "path": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
       "scenarios": 4,
-      "sha256": "c6271afddc865d8b05ae467c9277798d999369a7ebca061ca453a383205f8e9f"
+      "sha256": "6a0e060ccc9d544ca2d157fe2d516d94a46628cb5bc4520548416a99630e044d"
     },
     {
       "path": "docs/plans/architecture/services/AS-32-blog.md",
       "scenarios": 4,
-      "sha256": "12410c4986cf9eea5b8b02eba65cd32bb85ca215395761982c91f1d94d709de0"
+      "sha256": "bb3844d5263a240f103533ac23f1c15174af9763ddf76660634f28daaf2f9cc1"
     },
     {
       "path": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
       "scenarios": 4,
-      "sha256": "fe4e8b53b48626b60f5c2ba26abf673ecfa2f71e7a9487d9b5539bacb86057c8"
+      "sha256": "581c36dae3be481501ae482121d8e92a92834e3427e07b57f8e37cfe1afa7e13"
     },
     {
       "path": "docs/plans/architecture/services/AS-34-production.md",
       "scenarios": 4,
-      "sha256": "914a0efa534d4a1beb697d836f9b70183b37a01b5e354ed64d212b078b39b037"
+      "sha256": "493823fea15c29652cb6d9ea065892ab8f32cfd69a9753eb63cccd60517232b8"
     },
     {
       "path": "docs/plans/architecture/services/AS-35-media-and-studio.md",
       "scenarios": 4,
-      "sha256": "9c78426f68f55a2969bd906df2cd94c16691723b233edb32f3e9ad0ca061e660"
+      "sha256": "d347e16b6af931518dedf27748dc91d2e0bb3745f80b4f2a145e84d7dd3696a7"
     },
     {
       "path": "docs/plans/architecture/services/AS-36-documents.md",
       "scenarios": 4,
-      "sha256": "a8cefeec6c42cc41513507d38490d7c0412d70233d68e811997549f122cd6f64"
+      "sha256": "43ed960829c72bb97ef43dcd55a24e8cedf347cbeadad02711063e4aa6bb26fa"
     },
     {
       "path": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
       "scenarios": 4,
-      "sha256": "ce4ace0c33a3036bfe373c348eaa5f15c404e9dd7a0c7564cf7bb601a43192bc"
+      "sha256": "6b9723aae02fffbb6db3f499077998f9a55e561c91e101bdc3590a9cbb2c09ef"
     },
     {
       "path": "docs/plans/architecture/services/AS-38-analysis.md",
       "scenarios": 4,
-      "sha256": "d5545f6f59ffd8a1fe45a1dbe7a7e8b51d35a25fff2a2d5d52a2e20cca47144b"
+      "sha256": "7562b7735f2fca9afb0f26a88a84db1bd0bd2198634e74bc1c400da59af72c20"
     },
     {
       "path": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
       "scenarios": 4,
-      "sha256": "8618f65b8622a6413933127a3d4a5861988748b13ba454d074dbe77598c90fed"
+      "sha256": "6c44f010dd799d6d7e1cecbcd5df88a04e590b78c23e376d79a27290c288ecea"
     },
     {
       "path": "docs/plans/architecture/services/AS-40-publication-seam.md",
