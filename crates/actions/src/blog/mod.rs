@@ -1129,7 +1129,7 @@ fn repo_document_target(
         .split_once(char::is_whitespace)
         .and_then(|(first, remainder)| {
             let rest = remainder.trim_start();
-            if !rest.starts_with("docs/") {
+            if !rest.starts_with("docs/") && repository_locator_path(rest).is_none() {
                 return None;
             }
             crate::integrations::research_evidence::parse_repo(first).map(|repo| (repo, rest))
@@ -1142,13 +1142,30 @@ fn repo_document_target(
             trimmed,
         ),
     };
-    let (path, pin) = match rest.rsplit_once('@') {
-        Some((path, sha)) if hex_of_len(sha, CAPTURE_BLOB_SHA1_LEN) => {
-            (path.to_owned(), Some(sha.to_owned()))
+    // A ref may carry a section locator (`docs/SPEC_V2.md, §4.7 Multiple org charts`), a trailing
+    // pin (`docs/file.md@<40-hex>`) or both; only the repository path is fetched, while the pin
+    // is honoured when present.
+    let mut pin = None;
+    let mut cleaned = rest.to_owned();
+    for token in rest.split_whitespace() {
+        let token =
+            token.trim_matches(|character: char| matches!(character, '`' | '"' | '\'' | ',' | ';'));
+        if let Some((_, sha)) = token.rsplit_once('@')
+            && hex_of_len(sha, CAPTURE_BLOB_SHA1_LEN)
+        {
+            pin = Some(sha.to_owned());
+            cleaned = cleaned.replace(&format!("@{sha}"), "");
         }
-        _ => (rest.to_owned(), None),
-    };
-    let path = path.trim_start_matches("./").to_owned();
+    }
+    let path = repository_locator_path(&cleaned)
+        .or_else(|| {
+            cleaned
+                .split_whitespace()
+                .next()
+                .map(|token| token.trim_matches(',').to_owned())
+        })?
+        .trim_start_matches("./")
+        .to_owned();
     if path.is_empty() {
         return None;
     }
@@ -1707,7 +1724,7 @@ async fn blog_dossier_merge(
         // from the closed set, a non-empty ref and an ISO date. Refusing in the typed path names the
         // field before the merge assigns ids; `merged_rows` would only refuse the date, after the
         // document had been written.
-        for artefact in &reference.artefacts {
+        for (artefact_index, artefact) in reference.artefacts.iter().enumerate() {
             if !conveyor_blog::ARTEFACT_KINDS.contains(&artefact.kind.as_str()) {
                 return Err(bad(
                     "artefact_kind_invalid",
@@ -1748,12 +1765,26 @@ async fn blog_dossier_merge(
                     .iter()
                     .any(|claim| conveyor_blog::normalize(&claim.text) == wanted);
             if !claimed_locally {
+                let available = reference
+                    .claims
+                    .iter()
+                    .chain(reference.conveyor_claims.iter())
+                    .map(|claim| format!("{:?}", claim.text))
+                    .collect::<Vec<_>>();
+                let available = if available.is_empty() {
+                    "none".to_owned()
+                } else {
+                    available.join(", ")
+                };
                 return Err(bad(
                     "artefact_claim_unresolved",
                     format!(
-                        "research source '{}' has an artefact whose claim '{}' is not a claim of \
-                         the same source",
-                        reference.source_id, artefact.claim
+                        "research source '{}' artefact[{artefact_index}] (kind {:?}, ref {:?}, date {:?}) names claim {:?}, which is not in its claims or conveyor_claims; declare the exact claim text in `claims` (captured external source, with a locator) or `conveyor_claims` (repository/conveyor design claim, with a repository-path locator); available claims: {available}",
+                        reference.source_id,
+                        artefact.kind,
+                        artefact.reference,
+                        artefact.date,
+                        artefact.claim
                     ),
                 ));
             }
@@ -1953,7 +1984,7 @@ fn merged_rows(dossier: &Dossier) -> Result<MergedRows, ActionError> {
     }
 
     let mut artefacts = Vec::with_capacity(dossier.artefact.len());
-    for artefact in &dossier.artefact {
+    for (artefact_index, artefact) in dossier.artefact.iter().enumerate() {
         let kind = artefact.kind.as_deref().map(str::trim).unwrap_or("");
         if !conveyor_blog::ARTEFACT_KINDS.contains(&kind) {
             return Err(bad(
@@ -1996,8 +2027,8 @@ fn merged_rows(dossier: &Dossier) -> Result<MergedRows, ActionError> {
             return Err(bad(
                 "artefact_claim_unresolved",
                 format!(
-                    "artefact names claim {:?}, which the merged dossier does not carry as a stable id or claim text",
-                    artefact.claim
+                    "artefact[{artefact_index}] (kind {kind:?}, ref {:?}, date {:?}) names claim {:?}, which the merged dossier does not carry as a stable id or claim text; declare the claim in the research reference's `claims` or `conveyor_claims` or correct the artefact claim",
+                    artefact.reference, artefact.date, artefact.claim
                 ),
             ));
         };

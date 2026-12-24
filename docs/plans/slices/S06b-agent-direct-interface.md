@@ -37,9 +37,10 @@ creates a project, reads its progress, answers an approval and closes the projec
 authentication, principal attribution, and an approval-request action. Also the agent-side registration contract
 (implemented in `agent`, gated here).
 
-**OUT** — the `fr` toolkit in `nonagenticai_mcp_server` (retires with fr at S14); the agent's task/elicitation
-extension for *external* MCP servers (**S06c**; v1 polls until it lands); the conveyor's copilot surface (S10); every
-other fr caller (S13). No HMAC channel is built.
+**OUT** — the `fr` toolkit in `nonagenticai_mcp_server` (retired with fr; FR retired 2026-12-23 audit: realm `fr`
+removed, no `fr` workloads or DNS); the agent's task/elicitation extension for *external* MCP servers (**S06c**;
+v1 polls until it lands); the conveyor's copilot surface (S10); every other fr caller (S13). No HMAC channel is
+built.
 
 ## 4. Source material
 

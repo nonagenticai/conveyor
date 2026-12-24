@@ -7,7 +7,7 @@
   "plateau": "psa",
   "authoring_key": "s14-independent-deployment-archimate-a-psa-v1",
   "title": "S14 — Solution concept (A / PSA)",
-  "description": "The independent deployment at a glance: the two client principals, the one service, the database hop and the identity realm. Source: docs/plans/slices/S14-cutover.md § 1, § 3, § 5 and the record's solution concept entries. The old fr, requirements_management and Planka services are separate systems and are deliberately not drawn: coexistence is indefinite and nothing here waits on them.",
+  "description": "The independent deployment at a glance: the two client principals, the one service, the database hop and the identity realm. Source: docs/plans/slices/S14-cutover.md § 1, § 3, § 5 and the record's solution concept entries. FR is retired (2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS); the old fr, requirements_management and Planka services are separate systems and are deliberately not drawn: nothing here waits on them.",
   "elements": [
     {
       "key": "ba-browser-user",

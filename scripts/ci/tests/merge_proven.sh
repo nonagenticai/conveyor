@@ -25,16 +25,24 @@ set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
-if ! out=$(python3 -I scripts/ci/merge_proven.py --self-test 2>&1); then
-  echo "merge_proven --self-test failed: $out" >&2
-  exit 1
-fi
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/merge-proven.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
 python3 - "$tmp" <<'PY'
-import json, subprocess, sys
+import io, json, sys
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+
+sys.path.insert(0, str(Path.cwd() / "scripts" / "ci"))
+import merge_proven
+
+self_test_out = io.StringIO()
+with redirect_stdout(self_test_out):
+    self_test_rc = merge_proven.self_test()
+if self_test_rc != 0:
+    print(f"merge_proven --self-test failed: {self_test_out.getvalue().strip()}",
+          file=sys.stderr)
+    raise SystemExit(1)
 
 tmp = Path(sys.argv[1])
 sha = "a" * 40
@@ -118,14 +126,15 @@ broken = write("broken.json", {})
 (tmp / "unreadable.json").write_text("{not json")
 
 def run(ci, web, walk, at=sha):
-    args = [sys.executable, "scripts/ci/merge_proven.py",
-            "--run-json", str(ci), "--sha", at]
+    args = ["--run-json", str(ci), "--sha", at]
     if web is not None:
         args += ["--web-run-json", str(web)]
     if walk is not None:
         args += ["--walk-run-json", str(walk)]
-    cp = subprocess.run(args, capture_output=True, text=True, check=False)
-    return cp.returncode, cp.stdout.strip(), cp.stderr.strip()
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        rc = merge_proven.main(args)
+    return rc, out.getvalue().strip(), err.getvalue().strip()
 
 # MERGEPROOF.2 — all nine required contexts green at the same SHA is proven.
 rc, out, err = run(green_path, web_green_path, walk_green_path)
@@ -222,8 +231,12 @@ PY
 
 # ---- docs-only merge_queue proof (CI-LATENCY.1) ---------------------------------------------
 python3 - "$tmp" <<'PY'
-import json, subprocess, sys
+import io, json, sys
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+
+sys.path.insert(0, str(Path.cwd() / "scripts" / "ci"))
+import merge_proven
 
 tmp = Path(sys.argv[1])
 sha = "a" * 40
@@ -249,11 +262,12 @@ walk = tmp / "docs-walk.json"
 walk.write_text(json.dumps({"id": 3, "head_sha": sha, "conclusion": "success",
                             "jobs": [{"name": "walk-gate", "conclusion": "success"}]}))
 def run(ci):
-    cp = subprocess.run(
-        [sys.executable, "scripts/ci/merge_proven.py", "--run-json", str(ci), "--sha", sha,
-         "--web-run-json", str(web), "--walk-run-json", str(walk)],
-        capture_output=True, text=True, check=False)
-    return cp.returncode, cp.stdout.strip(), cp.stderr.strip()
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        rc = merge_proven.main(
+            ["--run-json", str(ci), "--sha", sha,
+             "--web-run-json", str(web), "--walk-run-json", str(walk)])
+    return rc, out.getvalue().strip(), err.getvalue().strip()
 
 ok = run_capture("docs-only.json", base_jobs)
 rc, out, err = run(ok)

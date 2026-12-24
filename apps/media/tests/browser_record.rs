@@ -606,6 +606,7 @@ const FLOW_PAGE: &str = r#"<!doctype html>
 <body>
 <button id="first" type="button">First</button>
 <input id="name" type="text">
+<input id="email" type="email">
 <button id="second" type="button">Second</button>
 <div id="log"></div>
 <script>
@@ -621,8 +622,14 @@ const FLOW_PAGE: &str = r#"<!doctype html>
       log.textContent = state;
     }
   });
+  document.getElementById('email').addEventListener('input', (event) => {
+    if (event.target.value === 'ada@example.test' && state === 'first|Ada|') {
+      state += 'ada@example.test|';
+      log.textContent = state;
+    }
+  });
   document.getElementById('second').addEventListener('click', () => {
-    if (state === 'first|Ada|') {
+    if (state === 'first|Ada|ada@example.test|') {
       state += 'second';
       log.textContent = state;
     }
@@ -633,6 +640,7 @@ const FLOW_PAGE: &str = r#"<!doctype html>
 
 /// @verify=DF-U1.1 — a scripted `goto`/`click`/`fill`/`click`/`mark` flow executes in order over
 /// one live-time recording and emits the chapter mark.
+/// @verify=DV2-3.2 — a scripted fill works on an email input without a selection-range error.
 #[tokio::test]
 async fn scripted_steps_record_one_flow() {
     require_browser_tools();
@@ -643,8 +651,9 @@ async fn scripted_steps_record_one_flow() {
             {"kind": "goto", "url": format!("http://127.0.0.1:{port}/")},
             {"kind": "click", "selector": "#first"},
             {"kind": "fill", "selector": "#name", "text": "Ada"},
+            {"kind": "fill", "selector": "#email", "text": "ada@example.test"},
             {"kind": "click", "selector": "#second"},
-            {"kind": "wait_for_text", "text": "first|Ada|second"},
+            {"kind": "wait_for_text", "text": "first|Ada|ada@example.test|second"},
             {"kind": "mark", "key": "complete"}
         ],
         "allow_network": true,
@@ -662,7 +671,15 @@ async fn scripted_steps_record_one_flow() {
     assert_eq!(result["output"], json!("flow001.mp4"), "{result}");
     assert_eq!(
         result["steps"],
-        json!(["goto", "click", "fill", "click", "wait_for_text", "mark"]),
+        json!([
+            "goto",
+            "click",
+            "fill",
+            "fill",
+            "click",
+            "wait_for_text",
+            "mark"
+        ]),
         "the steps ran in the requested order: {result}"
     );
     let marks = result["marks"].as_array().expect("marks is a list");
@@ -680,6 +697,7 @@ async fn scripted_steps_record_one_flow() {
 
 /// @verify=DF-U1.2 — the live-time recording is H.264 yuv420p at the requested width/height/fps
 /// and the marks artefact names each chapter key with an `at_seconds` number.
+/// @verify=DV2-3.1 — marks use the captured frame time, so each mark lies inside the clip.
 #[tokio::test]
 async fn recording_is_h264_mp4_with_marks() {
     require_browser_tools();
@@ -727,7 +745,14 @@ async fn recording_is_h264_mp4_with_marks() {
         .expect("finale at_seconds is a number");
     assert!(
         finale >= start,
-        "marks are ordered in wall-clock time: {start} -> {finale}"
+        "marks are ordered in captured-frame time: {start} -> {finale}"
+    );
+    let duration = result["duration_seconds"]
+        .as_f64()
+        .expect("the encoded duration is a number");
+    assert!(
+        finale <= duration + 1e-6,
+        "a frame-aligned mark lies inside the encoded clip: mark {finale}s, duration {duration}s"
     );
 
     let info = probe_stream(&output).await;

@@ -2571,8 +2571,8 @@ ephemeral Kata execution — BYO is declarative only, so the conveyor never runs
 runner. The conveyor already owns actions, secrets, entitlements, audit and a durable job queue. One repo, one
 schema, one queue (owner direction, 2026-11-11). The mcp server remains the **agent platform's** gateway for its own
 backends; it is that platform's own roadmap, and the conveyor never routes through it. Its `coding` toolkit (repo
-provisioning, verified writes, PRs) is the reference for the conveyor's coding toolkit. The `fr` toolkit retires with
-fr at cutover (V1 D19).
+provisioning, verified writes, PRs) is the reference for the conveyor's coding toolkit. The `fr` toolkit retired
+with fr (FR retired 2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS; V1 D19).
 
 **Two paths, permanently (D59).** There is no planned convergence: the agent platform keeps its own gateway, and the
 conveyor broker is not exposed to it. "One audit path" is explicitly not a V2 goal; the conveyor's ledger covers
