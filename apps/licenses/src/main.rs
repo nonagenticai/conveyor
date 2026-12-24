@@ -35,6 +35,9 @@ struct Cli {
 }
 
 #[derive(Debug, Subcommand)]
+// One variant carries the provision-service-token flags (the largest by far); boxing it would
+// only move the allocation to parse time.
+#[allow(clippy::large_enum_variant)]
 enum Command {
     /// Serve HTTP. Never migrates implicitly.
     Serve,
