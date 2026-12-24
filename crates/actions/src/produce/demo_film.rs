@@ -90,17 +90,34 @@ use crate::spec::{
 pub const ACTION: &str = "produce.demo_film";
 
 /// The action's budget; every job wait is bounded strictly inside it.
-pub const TIMEOUT_MS: u32 = 900_000;
+///
+/// The real 77-chapter v2 film has nine animated slides rendered one at a time on a 500m browser
+/// runner; measured 2026-12-24, a 17.9 s slide took over five minutes, and the 2,827 slide frames
+/// alone need roughly 43 minutes before the render, captions and mux legs. 100 minutes leaves
+/// headroom for the whole chain.
+pub const TIMEOUT_MS: u32 = 6_000_000;
 
 /// The chain stops this long before the engine's own deadline.
 const SAFETY_MARGIN_MS: u64 = 30_000;
 
 /// Per-leg wait ceilings (each capped by the chain deadline).
-const SPEECH_BUDGET_MS: u64 = 300_000;
-const SLIDE_BUDGET_MS: u64 = 300_000;
-const RENDER_BUDGET_MS: u64 = 600_000;
-const CAPTIONS_BUDGET_MS: u64 = 120_000;
-const MUX_BUDGET_MS: u64 = 120_000;
+const SPEECH_BUDGET_MS: u64 = 600_000;
+const SLIDE_BUDGET_MS: u64 = 900_000;
+const RENDER_BUDGET_MS: u64 = 2_400_000;
+const CAPTIONS_BUDGET_MS: u64 = 600_000;
+const MUX_BUDGET_MS: u64 = 1_200_000;
+
+/// The chain ceiling followed by the speech, slide, render, captions and mux legs, in ms.
+pub fn chain_budgets_ms() -> [u64; 6] {
+    [
+        u64::from(TIMEOUT_MS),
+        SPEECH_BUDGET_MS,
+        SLIDE_BUDGET_MS,
+        RENDER_BUDGET_MS,
+        CAPTIONS_BUDGET_MS,
+        MUX_BUDGET_MS,
+    ]
+}
 
 /// How often the job store is read while waiting.
 const POLL_INTERVAL_MS: u64 = 500;
