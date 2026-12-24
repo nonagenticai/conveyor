@@ -34,7 +34,7 @@ use crate::ui::render::widgets::form::{self, FormSpec, Forms};
 use crate::ui::render::widgets::modal::{self, ModalSpec, ModalStack};
 use crate::ui::schema::{FieldKind, FieldSpec};
 
-use super::travel::{LiftPhase, Travel, near_lift};
+use super::travel::{LiftPhase, Travel};
 use super::{ActiveFloor, Avatar, Boom, BuildingData, PendingFloor, PhysicalArrival, Selection};
 
 thread_local! {
@@ -376,7 +376,7 @@ pub(super) fn move_avatar(
     if input.manual && !input.captured {
         walk.cancel();
     }
-    if input.captured || travel.lift.locks_movement() {
+    if input.captured || travel.lifts.locks_movement() {
         // A directory click can close the modal one frame before keyboard
         // capture clears. Keep the queued trip until movement is available.
         if (input.captured && !walk.waiting_to_start()) || !walk.guiding() {
@@ -391,7 +391,7 @@ pub(super) fn move_avatar(
     let position = avatar.translation.xz();
     let intent = if input.manual
         || travel.stairs.is_some()
-        || (!walk.guiding() && travel.lift.in_use(position.x, position.y))
+        || (!walk.guiding() && travel.lifts.in_use(position.x, position.y))
     {
         walk.cancel();
         input.intent
@@ -414,11 +414,12 @@ pub(super) fn move_avatar(
                 speed: motion.ground.speed,
                 dt: time.delta_secs(),
             },
-            &mut travel.lift,
+            &mut travel.lifts,
             person,
         )
     };
-    let lift_doors = travel.lift.doors;
+    let lift_doors = travel.lifts.main.doors;
+    let kata_doors = travel.lifts.kata.doors;
     arrival.target = motion.ground.step(
         &mut avatar.translation,
         &mut travel.stairs,
@@ -430,6 +431,7 @@ pub(super) fn move_avatar(
             intent,
             running: input.running && !walk.guiding(),
             lift_doors,
+            kata_doors,
             dt: time.delta_secs(),
         },
     );
@@ -604,7 +606,7 @@ pub(super) fn apply_presses(
     if pending.0.is_some()
         || arrival.target.is_some()
         || travel.stairs.is_some()
-        || travel.lift.locks_movement()
+        || travel.lifts.locks_movement()
     {
         presses.0.clear();
         return;
@@ -614,7 +616,13 @@ pub(super) fn apply_presses(
     };
     let p = avatar.translation;
     while let Some(press) = presses.0.pop_front() {
-        match press.apply(&mut travel.lift, active.level, p.x, p.z) {
+        match press.apply_cars(
+            &mut travel.lifts.main,
+            &mut travel.lifts.kata,
+            active.level,
+            p.x,
+            p.z,
+        ) {
             PressOutcome::Handled => {}
             PressOutcome::InspectRoom => inspect.0 += 1,
             PressOutcome::ChangeFloor(target) => {
@@ -778,7 +786,7 @@ pub(super) fn interact(
     if prompt.speaking.is_some() && active_colleague.is_none() {
         prompt.clear_dialogue();
     }
-    if travel.lift.locks_movement() && !walk.guiding() {
+    if travel.lifts.locks_movement() && !walk.guiding() {
         prompt.set_hint("Lift in transit");
         return;
     }
@@ -786,29 +794,35 @@ pub(super) fn interact(
         prompt.set_hint(hint);
         return;
     }
-    if travel.lift.in_use(p.x, p.z) {
-        let code = building
-            .0
-            .level(travel.lift.target)
-            .map_or("—", |floor| floor.code.as_str());
-        match travel.lift.phase {
-            LiftPhase::Open if travel.lift.can_select_floor(p.x, p.z) => {
-                prompt.set_hint(&format!(
-                    "E  Ride to {code}    F  Lift stops    Page Up / Down  Select floor"
-                ));
+    if let Some(shaft) = travel.lifts.addressed(p.x, p.z) {
+        let car = travel.lifts.get(shaft);
+        if car.in_use(p.x, p.z) {
+            let code = building
+                .0
+                .level(car.target)
+                .map_or("—", |floor| floor.code.as_str());
+            match car.phase {
+                LiftPhase::Open if car.can_select_floor(p.x, p.z) => {
+                    prompt.set_hint(&format!(
+                        "E  Ride to {code}    F  Lift stops    Page Up / Down  Select floor"
+                    ));
+                }
+                LiftPhase::Open => {
+                    prompt.set_hint("Step clear of the doorway to choose a floor");
+                }
+                _ => prompt.set_hint("Lift doors moving"),
             }
-            LiftPhase::Open => prompt.set_hint("Step clear of the doorway to choose a floor"),
-            _ => prompt.set_hint("Lift doors moving"),
+            return;
         }
-        return;
-    }
-    if near_lift(p.x, p.z) {
-        prompt.set_hint(match travel.lift.phase {
-            LiftPhase::Closed => "E  Call lift",
-            LiftPhase::Open => "Walk into the lift",
-            _ => "Lift arriving",
-        });
-        return;
+        if shaft.near_lift(p.x, p.z) {
+            prompt.set_hint(match (car.phase, shaft) {
+                (LiftPhase::Closed, crate::model::traversal::Shaft::Kata) => "E  Call Kata lift",
+                (LiftPhase::Closed, _) => "E  Call lift",
+                (LiftPhase::Open, _) => "Walk into the lift",
+                _ => "Lift arriving",
+            });
+            return;
+        }
     }
     if (STAIR_LEFT..=STAIR_RIGHT).contains(&p.x) {
         for (z, mouth, direction) in [
@@ -853,8 +867,13 @@ pub(super) fn interact(
         .iter()
         .map(|(_, transform, figure)| {
             let head = transform.translation + Vec3::Y * 1.6;
-            let visible =
-                super::sightline_clear(colliders.as_deref(), active.level, &travel.lift, eye, head);
+            let visible = super::sightline_clear(
+                colliders.as_deref(),
+                active.level,
+                &travel.lifts,
+                eye,
+                head,
+            );
             targeting::Candidate {
                 key: figure.room.clone(),
                 x: transform.translation.x,
@@ -992,7 +1011,7 @@ pub(super) fn interact(
             let visible = super::sightline_clear(
                 colliders.as_deref(),
                 active.level,
-                &travel.lift,
+                &travel.lifts,
                 eye,
                 focus,
             );

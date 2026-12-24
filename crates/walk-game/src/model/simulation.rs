@@ -7,6 +7,7 @@ use bevy_ecs::prelude::Resource;
 
 use crate::model::building::LEVELS;
 use crate::model::lift::{Lift, LiftPhase, near_lift};
+use crate::model::traversal::Shaft;
 
 /// One step at 60 Hz, rounded to the closest nanosecond.
 pub const STEP: Duration = Duration::from_nanos(16_666_667);
@@ -47,6 +48,62 @@ impl Press {
             }
             Self::Interact | Self::UseLift => lift.use_lift(floor, x, z),
             Self::RideTo(target) => lift.ride_to(floor, target, x, z),
+        }
+        PressOutcome::Handled
+    }
+
+    /// Resolve a press against both cars (#3586 BGG.11): the shaft the player stands in or
+    /// before takes the press; the floor keys change floor only when neither car is in use.
+    pub fn apply_cars(
+        self,
+        main: &mut Lift,
+        kata: &mut Lift,
+        floor: u32,
+        x: f32,
+        z: f32,
+    ) -> PressOutcome {
+        match self {
+            Self::Floor(delta) => {
+                let car = if main.in_use(x, z) {
+                    main
+                } else if kata.in_use(x, z) {
+                    kata
+                } else {
+                    if let Some(target) = floor.checked_add_signed(delta)
+                        && target < LEVELS
+                    {
+                        return PressOutcome::ChangeFloor(target);
+                    }
+                    return PressOutcome::Handled;
+                };
+                if car.phase == LiftPhase::Open {
+                    car.choose_floor(floor, delta);
+                }
+            }
+            Self::Interact
+                if !Shaft::Main.near_lift(x, z)
+                    && !Shaft::Kata.near_lift(x, z)
+                    && !main.in_use(x, z)
+                    && !kata.in_use(x, z) =>
+            {
+                return PressOutcome::InspectRoom;
+            }
+            Self::Interact | Self::UseLift => {
+                let car =
+                    if main.in_use(x, z) || (!kata.in_use(x, z) && Shaft::Main.near_lift(x, z)) {
+                        main
+                    } else {
+                        kata
+                    };
+                car.use_lift(floor, x, z);
+            }
+            Self::RideTo(target) => {
+                if main.can_select_floor(x, z) {
+                    main.ride_to(floor, target, x, z);
+                } else if kata.can_select_floor(x, z) {
+                    kata.ride_to(floor, target, x, z);
+                }
+            }
         }
         PressOutcome::Handled
     }

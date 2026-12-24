@@ -6,7 +6,7 @@ use bevy_ecs::prelude::Resource;
 use bevy_math::Vec2;
 
 use super::collision::{AVATAR_RADIUS, Aabb2, CharacterBody, CollisionMap};
-use super::traversal::{LIFT_BACK, LIFT_DOOR, LIFT_WIDTH, LIFT_X, stairwell};
+use super::traversal::{Shaft, stairwell};
 
 const CELL: f32 = 0.45;
 // A finer grid reaches the two inner T2 desks through their narrow aisle.
@@ -324,12 +324,7 @@ pub(super) struct Clearance<'a> {
 
 impl<'a> Clearance<'a> {
     pub(super) fn new(map: &CollisionMap, characters: &'a [CharacterBody]) -> Self {
-        let cabin = Aabb2::from_bounds(
-            LIFT_X - LIFT_WIDTH / 2.0,
-            LIFT_BACK,
-            LIFT_X + LIFT_WIDTH / 2.0,
-            LIFT_DOOR,
-        );
+        let cabins = Shaft::ALL.map(|shaft| shaft.cabin());
         Self {
             bounds: map.bounds.expand(-CLEARANCE),
             // Same-floor navigation keeps clear of the vertical routes, whose transitions
@@ -338,7 +333,8 @@ impl<'a> Clearance<'a> {
                 .solids
                 .iter()
                 .copied()
-                .chain([stairwell(), cabin])
+                .chain([stairwell()])
+                .chain(cabins)
                 .map(|solid| solid.expand(CLEARANCE))
                 .collect(),
             characters,

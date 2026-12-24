@@ -10,6 +10,7 @@ use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use wasm_bindgen_futures::spawn_local;
 
+use crate::model::chain::{self, CaseRow, KataLedgerRow};
 use crate::platform::runtime;
 use crate::ui::render::Theme;
 use crate::ui::render::focus::UiKey;
@@ -26,12 +27,14 @@ const STATE: &str = "andon.state";
 const HISTORY: &str = "andon.history";
 const ENGAGE: &str = "andon.engage";
 const RELEASE: &str = "andon.release";
+const COACH: &str = "coach.list";
+const KATAS: &str = "kata.list";
 
 #[derive(Clone, PartialEq, Eq)]
 struct Access {
     session: (String, String),
     tenant: String,
-    grants: [bool; 4],
+    grants: [bool; 6],
 }
 
 impl Access {
@@ -47,12 +50,12 @@ impl Access {
         Some(Self {
             session,
             tenant,
-            grants: [STATE, HISTORY, ENGAGE, RELEASE].map(runtime::granted),
+            grants: [STATE, HISTORY, ENGAGE, RELEASE, COACH, KATAS].map(runtime::granted),
         })
     }
 
     fn grants(&self, action: &str) -> bool {
-        [STATE, HISTORY, ENGAGE, RELEASE]
+        [STATE, HISTORY, ENGAGE, RELEASE, COACH, KATAS]
             .into_iter()
             .zip(self.grants)
             .any(|(name, allowed)| name == action && allowed)
@@ -86,6 +89,8 @@ struct Network {
     busy: bool,
     cord: Option<Result<Cord, String>>,
     history: Option<Result<Vec<Transition>, String>>,
+    cases: Option<Result<Vec<CaseRow>, String>>,
+    katas: Option<Result<Vec<KataLedgerRow>, String>>,
     notice: Option<String>,
 }
 
@@ -147,11 +152,27 @@ fn refresh(access: Access, change: Option<(bool, String)>) {
         let history = invoke::<History>(&access, HISTORY, json!({"scope_kind":"tenant"}))
             .await
             .map(|history| history.transitions);
+        let cases = if access.grants(COACH) {
+            invoke::<Value>(&access, COACH, json!({"limit": 50}))
+                .await
+                .map(|page| chain::cases(&page))
+        } else {
+            Err("Your role cannot read the coach queue.".into())
+        };
+        let katas = if access.grants(KATAS) {
+            invoke::<Value>(&access, KATAS, json!({}))
+                .await
+                .map(|list| chain::kata_ledger(&list))
+        } else {
+            Err("Your role cannot read the Kata ledger.".into())
+        };
         if Access::current().as_ref() == Some(&access) {
             with(|network| {
                 if network.revision == revision {
                     network.cord = Some(cord);
                     network.history = Some(history);
+                    network.cases = Some(cases);
+                    network.katas = Some(katas);
                     network.notice = notice;
                     network.busy = false;
                     network.revision += 1;
@@ -315,6 +336,25 @@ fn render(
         );
         return None;
     };
+    let improve = control(
+        commands,
+        body,
+        tokens,
+        "andon.improve",
+        "Open improvement ledger",
+        ButtonKind::Default,
+    );
+    commands.entity(improve).observe(
+        |_: On<Activate>, mut commands: Commands, mut stack: ResMut<ModalStack>| {
+            modal::close_modal(&mut commands, &mut stack, KEY);
+            let route = runtime::route_now();
+            runtime::write_route(crate::platform::route::Route {
+                level: route.level,
+                room: None,
+                dest: Some("/improve".into()),
+            });
+        },
+    );
     line(
         commands,
         body,
@@ -437,6 +477,33 @@ fn render(
             "Reading the transition history…",
         ),
         None => {}
+    }
+    if access.grants(COACH) || access.grants(KATAS) {
+        let cases = match &network.cases {
+            Some(Ok(cases)) => format!("Coach cases · {}", cases.len()),
+            Some(Err(problem)) => format!("Coach cases unavailable · {problem}"),
+            None if access.grants(COACH) => "Reading the coach queue…".into(),
+            None => "Your role cannot read the coach queue.".into(),
+        };
+        line(commands, body, tokens, "andon.cases", cases);
+        if let Some(Ok(cases)) = &network.cases
+            && let Some(first) = cases.first()
+        {
+            line(
+                commands,
+                body,
+                tokens,
+                "andon.latest",
+                chain::case_label(first),
+            );
+        }
+        let katas = match &network.katas {
+            Some(Ok(katas)) => format!("Kata ledger · {}", katas.len()),
+            Some(Err(problem)) => format!("Kata ledger unavailable · {problem}"),
+            None if access.grants(KATAS) => "Reading the Kata ledger…".into(),
+            None => "Your role cannot read the Kata ledger.".into(),
+        };
+        line(commands, body, tokens, "andon.katas", katas);
     }
     editor
 }
