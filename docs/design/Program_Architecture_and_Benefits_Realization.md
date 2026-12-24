@@ -174,10 +174,10 @@ silent fork.
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
 from the installed design-pack-data bundle **d63966eb6c** (`docs/design/data/snapshot.js`) of the
 live programme at **2026-12-23** (the snapshot generated stamp is 2026-12-23T14:18:40.584036+00:00 and its git
-sha is `2389a9f0e0`; the bundle manifest carries generated_at 2026-12-23T14:18:40.584036+00:00 /
-git_sha `2389a9f0e0f096227887f3befdd169557f41d6c6`, migration **238** `context manifest anchors`, tenant
+sha is `f118b11c87`; the bundle manifest carries generated_at 2026-12-23T14:18:40.584036+00:00 /
+git_sha `f118b11c87ce77ce1ac6b1f6ec8edea2d85fbe74`, migration **277** `capability domain vocabulary`, tenant
 `nonagentic`). The command, the transport and the sha256 of the four source projections are
-committed in `docs/evidence/study-snapshot-2026-12-23/figures.json`; no count below is typed from
+committed in `docs/evidence/study-snapshot-2026-12-24/figures.json`; no count below is typed from
 memory. The 2026-12-16 re-measure answered the daily freshness check (#1708) and the
 bundle refresh: #1977 put the five guide-paired plans and their source document on the record
 (against the 15:12Z measure, documents moved 1,785→1,859, governed assets 277→283 and approved
@@ -232,6 +232,10 @@ bindings unchanged. **On 2026-12-23 the bundle d63966eb6c** re-measured the live
 governed assets 311→**313**; realisation 4 realised / 5 baselined → **8 realised / 5 baselined**
 (the `transitioned` bucket is gone); projects, tranches, contracts, compliance reviews, benefit
 profiles, measurements, registers, streams, iterations, dependencies and plan bindings unchanged.
+**On 2026-12-24 the bundle 472a5de788f2** (the 121-row live register bundle; measured 2026-12-24)
+re-measured the live record: governed assets 313→**315** (the live-seeded adr-0042 and spec-d100 decision rows);
+documents, projects, tranches, contracts, compliance reviews, benefit profiles, measurements,
+registers, streams, iterations, dependencies and plan bindings unchanged.
 
 - **The programme carries 81 projects**: 10 closed, 66 active, 2 paused (`M2`, under the owner's
   2026-12-10 merqi pause, and `M6`), 2 draft (`BLOG-PROGRAMME`, `M7`) and 1 archived
@@ -241,7 +245,7 @@ profiles, measurements, registers, streams, iterations, dependencies and plan bi
   repair removed the last legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
   `closure-review` closure outputs. **2,215 of 2,215 documents are published**, and the record
-  carries **313 governed assets**.
+  carries **315 governed assets**.
 - **The 18 live tranches (numbers 0–17) are 16 closed / 2 authorised.** Tranche 15
   was authorised at 2026-12-15T10:53:46Z by tranche 14's `continue` review; tranche 16 was
   reviewed `continue` on 2026-12-21, closing it and authorising tranche 17 (Architecture
@@ -427,10 +431,12 @@ a benefits discipline is supposed to make visible.
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
-- `docs/evidence/study-snapshot-2026-12-23/` — the measured figures behind §5 on the 2026-12-23
-  bundle d63966eb6c (2,215 documents, 313 governed assets, 16 closed / 2 authorised
+- `docs/evidence/study-snapshot-2026-12-24/` — the measured figures behind §5 on the 2026-12-24
+  121-row bundle 472a5de788f2 (2,215 documents, 315 governed assets, 16 closed / 2 authorised
   tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 81 live projects),
   the command, the transport and the sha256 of the source projections.
+- `docs/evidence/study-snapshot-2026-12-23/` — the prior record (measured 2026-12-23) on the
+  bundle d63966eb6c (2,215 documents, 313 governed assets).
 - `docs/evidence/study-snapshot-2026-12-22/` — the prior record (measured 2026-12-22) on the
   bundle ba0a0ec5a5 (2,209 documents, 311 governed assets).
 - `docs/evidence/study-snapshot-2026-12-21/` — the prior record (measured 2026-12-21) behind §5 on the 2026-12-21
