@@ -1136,6 +1136,9 @@ mod tests {
                 // R20-Q (conveyor#3423): the append-only Chain-of-Verification pass record
                 // (0283_research_verification_run.sql).
                 (283, "research verification run".to_owned()),
+                // R20-I (conveyor#3423): the optional release pin (system, release) on both
+                // sides of a terminology mapping (0284_research_terminology_release_pin.sql).
+                (284, "research terminology release pin".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

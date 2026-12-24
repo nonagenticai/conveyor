@@ -255,3 +255,139 @@ async fn mapping_reads_reflect_state_and_accept_through_the_human_gate() {
     assert_eq!(status, 422, "denylisted identifier: {refused}");
     assert_eq!(refused["type"], json!("regulatory_model_denied"));
 }
+
+async fn accept_mapping(fixture: &Fixture, mapping_id: &str) {
+    let (status, gate) = fixture
+        .invoke("research.mapping_accept", json!({"mapping_id": mapping_id}))
+        .await;
+    assert_eq!(status, 200, "mapping_accept: {gate}");
+    let approval_id = output(&gate)["gate"]["approval_id"]
+        .as_str()
+        .or_else(|| output(&gate)["approval_id"].as_str())
+        .expect("the accept gate opened")
+        .to_owned();
+    let (status, decided) = fixture
+        .running
+        .invoke(
+            "approvals.decide",
+            support::REVIEWER,
+            json!({"approval_id": approval_id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approvals.decide: {decided}");
+}
+
+/// R20.9 — a pinned mapping round-trips its `ConceptRef(system, release, code)` sides, refuses
+/// a half pin, and `research.mapping_diff` reports added, changed and unchanged mappings across
+/// two releases of one system.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn mapping_release_pin_round_trips_and_diffs_releases() {
+    let fixture = Fixture::new().await;
+
+    let pinned = |from_code: &str, to_code: &str, from_release: &str, relation: &str| {
+        let mut input = propose_input(&fixture, from_code, to_code);
+        input["from_system"] = json!("icd11");
+        input["from_release"] = json!(from_release);
+        input["to_system"] = json!("snomed");
+        input["to_release"] = json!("2024");
+        input["relation"] = json!(relation);
+        input
+    };
+
+    let (status, first) = fixture
+        .invoke(
+            "research.mapping_propose",
+            pinned("1A", "X1", "2024", "exact"),
+        )
+        .await;
+    assert_eq!(status, 201, "pinned mapping 2024: {first}");
+    let first_id = output(&first)["mapping"]["id"]
+        .as_str()
+        .expect("mapping id")
+        .to_owned();
+    assert_eq!(output(&first)["mapping"]["from_system"], json!("icd11"));
+    assert_eq!(output(&first)["mapping"]["from_release"], json!("2024"));
+    assert_eq!(output(&first)["mapping"]["to_system"], json!("snomed"));
+    assert_eq!(output(&first)["mapping"]["to_release"], json!("2024"));
+
+    let (status, second) = fixture
+        .invoke(
+            "research.mapping_propose",
+            pinned("1A", "X1", "2025", "broader"),
+        )
+        .await;
+    assert_eq!(status, 201, "pinned mapping 2025: {second}");
+    let second_id = output(&second)["mapping"]["id"]
+        .as_str()
+        .expect("mapping id")
+        .to_owned();
+
+    let (status, third) = fixture
+        .invoke(
+            "research.mapping_propose",
+            pinned("1C", "X3", "2025", "exact"),
+        )
+        .await;
+    assert_eq!(status, 201, "added mapping 2025: {third}");
+    let third_id = output(&third)["mapping"]["id"]
+        .as_str()
+        .expect("mapping id")
+        .to_owned();
+
+    // A half pin is refused before any write.
+    let mut half = pinned("1D", "X4", "2025", "exact");
+    half["from_release"] = Value::Null;
+    let (status, refused) = fixture.invoke("research.mapping_propose", half).await;
+    assert_eq!(status, 422, "half pin refused: {refused}");
+
+    accept_mapping(&fixture, &first_id).await;
+    accept_mapping(&fixture, &second_id).await;
+    accept_mapping(&fixture, &third_id).await;
+
+    let (status, got) = fixture
+        .invoke("research.mapping_get", json!({"mapping_id": first_id}))
+        .await;
+    assert_eq!(status, 200, "mapping_get: {got}");
+    assert_eq!(output(&got)["from_release"], json!("2024"));
+    assert_eq!(output(&got)["claim_state"], json!("accepted"));
+
+    let (status, diff) = fixture
+        .invoke(
+            "research.mapping_diff",
+            json!({
+                "project_id": fixture.project_id,
+                "system": "icd11",
+                "release_a": "2024",
+                "release_b": "2025",
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "mapping_diff: {diff}");
+    let out = output(&diff);
+    assert_eq!(out["removed"].as_array().map(Vec::len), Some(0));
+    let added = out["added"].as_array().expect("added");
+    assert_eq!(added.len(), 1);
+    assert_eq!(added[0]["from_code"], json!("1C"));
+    assert_eq!(added[0]["from_release"], json!("2025"));
+    let changed = out["changed"].as_array().expect("changed");
+    assert_eq!(changed.len(), 1);
+    assert_eq!(changed[0]["before"]["relation"], json!("exact"));
+    assert_eq!(changed[0]["after"]["relation"], json!("broader"));
+    assert_eq!(out["unchanged"], json!(0));
+
+    let (status, refused) = fixture
+        .invoke(
+            "research.mapping_diff",
+            json!({
+                "project_id": fixture.project_id,
+                "system": " ",
+                "release_a": "2024",
+                "release_b": "2025",
+            }),
+        )
+        .await;
+    assert_eq!(status, 422, "an empty system is refused: {refused}");
+}

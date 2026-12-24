@@ -1005,6 +1005,12 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "research.mapping_diff": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "research.mapping_for_term": {
       "class": "unclassified",
       "reason": "no probe recorded",

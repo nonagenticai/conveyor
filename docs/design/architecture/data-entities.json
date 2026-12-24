@@ -9663,6 +9663,18 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
+      "term": "from_system",
+      "definition": "The terminology system a mapping's from term is pinned to, when pinned (R20-I).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "from_release",
+      "definition": "The release of the from system the mapping's code was read from, when pinned (R20-I).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "hit_count",
       "definition": "The number of hits reported across the queries of an executed search run.",
       "owner": "conveyor-knowledge-data-owner",
@@ -10709,6 +10721,18 @@
     {
       "term": "to_code",
       "definition": "The code of a terminology mapping's to term in its vocabulary, on research_terminology_mapping (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "to_system",
+      "definition": "The terminology system a mapping's to term is pinned to, when pinned (R20-I).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "to_release",
+      "definition": "The release of the to system the mapping's code was read from, when pinned (R20-I).",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
     },
@@ -67636,6 +67660,62 @@
           ],
           "definition": "The display class of the mapping: public, internal, confidential or restricted (null when unset).",
           "glossary_term": "display_class",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "from_system",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (from_system IS NULL AND from_release IS NULL) OR (from_system IS NOT NULL AND from_release IS NOT NULL AND btrim(from_system) <> '' AND btrim(from_release) <> '') )"
+          ],
+          "definition": "The terminology system the from term is pinned to, when pinned (R20-I).",
+          "glossary_term": "from_system",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "from_release",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (from_system IS NULL AND from_release IS NULL) OR (from_system IS NOT NULL AND from_release IS NOT NULL AND btrim(from_system) <> '' AND btrim(from_release) <> '') )"
+          ],
+          "definition": "The release of the from system the code was read from, when pinned (R20-I).",
+          "glossary_term": "from_release",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "to_system",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (to_system IS NULL AND to_release IS NULL) OR (to_system IS NOT NULL AND to_release IS NOT NULL AND btrim(to_system) <> '' AND btrim(to_release) <> '') )"
+          ],
+          "definition": "The terminology system the to term is pinned to, when pinned (R20-I).",
+          "glossary_term": "to_system",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "to_release",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (to_system IS NULL AND to_release IS NULL) OR (to_system IS NOT NULL AND to_release IS NOT NULL AND btrim(to_system) <> '' AND btrim(to_release) <> '') )"
+          ],
+          "definition": "The release of the to system the code was read from, when pinned (R20-I).",
+          "glossary_term": "to_release",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

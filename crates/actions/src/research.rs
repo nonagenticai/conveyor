@@ -10582,6 +10582,12 @@ pub struct MappingProposeIn {
     pub from_vocabulary: String,
     /// The `from` term's code in its vocabulary.
     pub from_code: String,
+    /// The system the `from` term's release is pinned to, when pinned (`R20-I`).
+    #[serde(default)]
+    pub from_system: Option<String>,
+    /// The release of the `from` system the code was read from, when pinned (`R20-I`).
+    #[serde(default)]
+    pub from_release: Option<String>,
     /// The `from` term's display label.
     #[serde(default)]
     pub from_label: Option<String>,
@@ -10589,6 +10595,12 @@ pub struct MappingProposeIn {
     pub to_vocabulary: String,
     /// The `to` term's code in its vocabulary.
     pub to_code: String,
+    /// The system the `to` term's release is pinned to, when pinned (`R20-I`).
+    #[serde(default)]
+    pub to_system: Option<String>,
+    /// The release of the `to` system the code was read from, when pinned (`R20-I`).
+    #[serde(default)]
+    pub to_release: Option<String>,
     /// The `to` term's display label.
     #[serde(default)]
     pub to_label: Option<String>,
@@ -10629,12 +10641,24 @@ pub struct MappingOut {
     pub from_vocabulary: String,
     /// The `from` term's code in its vocabulary.
     pub from_code: String,
+    /// The system the `from` term's release is pinned to, when pinned (`R20-I`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_system: Option<String>,
+    /// The release of the `from` system the code was read from, when pinned (`R20-I`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_release: Option<String>,
     /// The `from` term's display label.
     pub from_label: String,
     /// The vocabulary the `to` term belongs to.
     pub to_vocabulary: String,
     /// The `to` term's code in its vocabulary.
     pub to_code: String,
+    /// The system the `to` term's release is pinned to, when pinned (`R20-I`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_system: Option<String>,
+    /// The release of the `to` system the code was read from, when pinned (`R20-I`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_release: Option<String>,
     /// The `to` term's display label.
     pub to_label: String,
     /// `exact | broader | narrower | related | not_equivalent`.
@@ -10766,9 +10790,13 @@ fn mapping_view(row: &store::research_terminology_mapping::ResearchMappingViewRo
         claim_id: row.claim_id,
         from_vocabulary: row.from_vocabulary.clone(),
         from_code: row.from_code.clone(),
+        from_system: row.from_system.clone(),
+        from_release: row.from_release.clone(),
         from_label: row.from_label.clone(),
         to_vocabulary: row.to_vocabulary.clone(),
         to_code: row.to_code.clone(),
+        to_system: row.to_system.clone(),
+        to_release: row.to_release.clone(),
         to_label: row.to_label.clone(),
         relation: row.relation.clone(),
         method: row.method.clone(),
@@ -11003,9 +11031,13 @@ async fn research_mapping_propose(
             proposed_by_kind: proposed_kind(&ctx.actor_kind),
             from_vocabulary: input.from_vocabulary,
             from_code: input.from_code,
+            from_system: input.from_system,
+            from_release: input.from_release,
             from_label: input.from_label.unwrap_or_default(),
             to_vocabulary: input.to_vocabulary,
             to_code: input.to_code,
+            to_system: input.to_system,
+            to_release: input.to_release,
             to_label: input.to_label.unwrap_or_default(),
             relation: relation.to_owned(),
             method: input.method,
@@ -11025,9 +11057,13 @@ async fn research_mapping_propose(
         claim_id: row.claim_id,
         from_vocabulary: row.from_vocabulary,
         from_code: row.from_code,
+        from_system: row.from_system,
+        from_release: row.from_release,
         from_label: row.from_label,
         to_vocabulary: row.to_vocabulary,
         to_code: row.to_code,
+        to_system: row.to_system,
+        to_release: row.to_release,
         to_label: row.to_label,
         relation: row.relation,
         method: row.method,
@@ -11203,6 +11239,131 @@ async fn research_mapping_for_term(
     .map_err(|error| mapping_error(error, action))?;
     Ok(MappingForTermOut {
         mappings: rows.iter().map(mapping_view).collect(),
+    })
+}
+
+/// `research.mapping_diff` input (`R20-I`): compare the accepted mappings pinned to two
+/// releases of one terminology system.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MappingDiffIn {
+    /// The project whose accepted mappings are compared.
+    pub project_id: Uuid,
+    /// The terminology system the `from` side's release pin names.
+    pub system: String,
+    /// The first release compared.
+    pub release_a: String,
+    /// The second release compared.
+    pub release_b: String,
+}
+
+/// One release-pinned mapping entry in the diff output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MappingDiffEntryOut {
+    /// The mapping row id.
+    pub mapping_id: Uuid,
+    /// The `from` side's concept code.
+    pub from_code: String,
+    /// The `to` side's vocabulary.
+    pub to_vocabulary: String,
+    /// The `to` side's concept code.
+    pub to_code: String,
+    /// The mapping relation.
+    pub relation: String,
+    /// The mapping confidence in [0, 1].
+    pub confidence: f64,
+    /// The `from` release the mapping is pinned to.
+    pub from_release: String,
+    /// The `to` release the mapping is pinned to, when pinned.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_release: Option<String>,
+}
+
+/// One mapping whose relation, confidence or target release changed between the releases.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MappingDiffChangedOut {
+    /// The mapping in the first release.
+    pub before: MappingDiffEntryOut,
+    /// The mapping in the second release.
+    pub after: MappingDiffEntryOut,
+}
+
+/// `research.mapping_diff` output — mappings added, removed, changed and unchanged between two
+/// releases of a system.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MappingDiffOut {
+    /// The first release compared.
+    pub release_a: String,
+    /// The second release compared.
+    pub release_b: String,
+    /// Mappings accepted in `release_b` with no counterpart in `release_a`.
+    pub added: Vec<MappingDiffEntryOut>,
+    /// Mappings accepted in `release_a` with no counterpart in `release_b`.
+    pub removed: Vec<MappingDiffEntryOut>,
+    /// Mappings whose relation, confidence or target release changed.
+    pub changed: Vec<MappingDiffChangedOut>,
+    /// Mappings unchanged between the two releases.
+    pub unchanged: usize,
+}
+
+fn mapping_diff_entry_out(
+    entry: &store::research_terminology_mapping::MappingDiffEntry,
+) -> MappingDiffEntryOut {
+    MappingDiffEntryOut {
+        mapping_id: entry.mapping_id,
+        from_code: entry.from_code.clone(),
+        to_vocabulary: entry.to_vocabulary.clone(),
+        to_code: entry.to_code.clone(),
+        relation: entry.relation.clone(),
+        confidence: entry.confidence,
+        from_release: entry.from_release.clone(),
+        to_release: entry.to_release.clone(),
+    }
+}
+
+/// Compare the accepted mappings pinned to two releases of a terminology system (`R20-I`,
+/// `@verify=R20.9`).
+#[crate::action(
+    name = "research.mapping_diff",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_mapping_diff(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: MappingDiffIn,
+) -> Result<MappingDiffOut, ActionError> {
+    let action = "research.mapping_diff";
+    let diff = store::research_terminology_mapping::mapping_diff_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.project_id,
+        &input.system,
+        &input.release_a,
+        &input.release_b,
+    )
+    .await
+    .map_err(|error| mapping_error(error, action))?;
+    Ok(MappingDiffOut {
+        release_a: diff.release_a,
+        release_b: diff.release_b,
+        added: diff.added.iter().map(mapping_diff_entry_out).collect(),
+        removed: diff.removed.iter().map(mapping_diff_entry_out).collect(),
+        changed: diff
+            .changed
+            .iter()
+            .map(|change| MappingDiffChangedOut {
+                before: mapping_diff_entry_out(&change.before),
+                after: mapping_diff_entry_out(&change.after),
+            })
+            .collect(),
+        unchanged: diff.unchanged,
     })
 }
 

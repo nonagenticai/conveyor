@@ -1067,6 +1067,7 @@
     "research.locator_resolve",
     "research.manifest_build",
     "research.mapping_accept",
+    "research.mapping_diff",
     "research.mapping_for_term",
     "research.mapping_get",
     "research.mapping_list",

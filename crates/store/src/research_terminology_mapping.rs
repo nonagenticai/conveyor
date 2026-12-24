@@ -62,12 +62,20 @@ pub struct ResearchMappingRow {
     pub from_vocabulary: String,
     /// The `from` term's code in its vocabulary.
     pub from_code: String,
+    /// The system the `from` term's release is pinned to, when pinned (`R20-I`).
+    pub from_system: Option<String>,
+    /// The release of the `from` system the code was read from, when pinned (`R20-I`).
+    pub from_release: Option<String>,
     /// The `from` term's display label.
     pub from_label: String,
     /// The vocabulary the `to` term belongs to.
     pub to_vocabulary: String,
     /// The `to` term's code in its vocabulary.
     pub to_code: String,
+    /// The system the `to` term's release is pinned to, when pinned (`R20-I`).
+    pub to_system: Option<String>,
+    /// The release of the `to` system the code was read from, when pinned (`R20-I`).
+    pub to_release: Option<String>,
     /// The `to` term's display label.
     pub to_label: String,
     /// `exact | broader | narrower | related | not_equivalent`.
@@ -106,12 +114,20 @@ pub struct ResearchMappingViewRow {
     pub from_vocabulary: String,
     /// The `from` term's code in its vocabulary.
     pub from_code: String,
+    /// The system the `from` term's release is pinned to, when pinned (`R20-I`).
+    pub from_system: Option<String>,
+    /// The release of the `from` system the code was read from, when pinned (`R20-I`).
+    pub from_release: Option<String>,
     /// The `from` term's display label.
     pub from_label: String,
     /// The vocabulary the `to` term belongs to.
     pub to_vocabulary: String,
     /// The `to` term's code in its vocabulary.
     pub to_code: String,
+    /// The system the `to` term's release is pinned to, when pinned (`R20-I`).
+    pub to_system: Option<String>,
+    /// The release of the `to` system the code was read from, when pinned (`R20-I`).
+    pub to_release: Option<String>,
     /// The `to` term's display label.
     pub to_label: String,
     /// `exact | broader | narrower | related | not_equivalent`.
@@ -172,12 +188,20 @@ pub struct NewResearchMapping {
     pub from_vocabulary: String,
     /// The `from` term's code in its vocabulary.
     pub from_code: String,
+    /// The system the `from` term's release is pinned to, when pinned (`R20-I`).
+    pub from_system: Option<String>,
+    /// The release of the `from` system the code was read from, when pinned (`R20-I`).
+    pub from_release: Option<String>,
     /// The `from` term's display label.
     pub from_label: String,
     /// The vocabulary the `to` term belongs to.
     pub to_vocabulary: String,
     /// The `to` term's code in its vocabulary.
     pub to_code: String,
+    /// The system the `to` term's release is pinned to, when pinned (`R20-I`).
+    pub to_system: Option<String>,
+    /// The release of the `to` system the code was read from, when pinned (`R20-I`).
+    pub to_release: Option<String>,
     /// The `to` term's display label.
     pub to_label: String,
     /// `exact | broader | narrower | related | not_equivalent`.
@@ -199,18 +223,25 @@ pub struct NewResearchMapping {
     pub display_class: Option<String>,
 }
 
-const MAPPING_COLUMNS: &str = "id, project_id, claim_id, from_vocabulary, from_code, from_label, \
-                               to_vocabulary, to_code, to_label, relation, method, confidence, \
-                               notes, effective_from, effective_to, licence_class, display_class, \
+const MAPPING_COLUMNS: &str = "id, project_id, claim_id, from_vocabulary, from_code, from_system, \
+                               from_release, from_label, to_vocabulary, to_code, to_system, \
+                               to_release, to_label, relation, method, confidence, notes, \
+                               effective_from, effective_to, licence_class, display_class, \
                                created_by, created_at";
 
 const VIEW_COLUMNS: &str = "m.id, m.project_id, m.claim_id, m.from_vocabulary, m.from_code, \
-                            m.from_label, m.to_vocabulary, m.to_code, m.to_label, m.relation, \
+                            m.from_system, m.from_release, m.from_label, m.to_vocabulary, \
+                            m.to_code, m.to_system, m.to_release, m.to_label, m.relation, \
                             m.method, m.confidence, m.notes, m.effective_from, m.effective_to, \
                             m.licence_class, m.display_class, m.created_by, m.created_at, \
                             c.state AS claim_state, c.statement AS claim_statement, \
                             c.accepted_by AS reviewer_user_id, c.accepted_at AS reviewed_at, \
                             c.approval_id";
+
+/// Trim an optional string and collapse an empty one to `None`.
+fn trimmed(value: Option<&str>) -> Option<&str> {
+    value.map(str::trim).filter(|value| !value.is_empty())
+}
 
 /// Validate the structured fields of one mapping before any write.
 fn validate_mapping(input: &NewResearchMapping) -> Result<(), ResearchMappingStoreError> {
@@ -229,6 +260,29 @@ fn validate_mapping(input: &NewResearchMapping) -> Result<(), ResearchMappingSto
                 "to_code" => "to_code must not be empty",
                 _ => "method must not be empty",
             }));
+        }
+    }
+    for (system, release, label) in [
+        (
+            input.from_system.as_deref(),
+            input.from_release.as_deref(),
+            "from",
+        ),
+        (
+            input.to_system.as_deref(),
+            input.to_release.as_deref(),
+            "to",
+        ),
+    ] {
+        match (system.map(str::trim), release.map(str::trim)) {
+            (None, None) => {}
+            (Some(system), Some(release)) if !system.is_empty() && !release.is_empty() => {}
+            _ => {
+                return Err(ResearchMappingStoreError::Invalid(match label {
+                    "from" => "from_system and from_release are supplied together, non-empty",
+                    _ => "to_system and to_release are supplied together, non-empty",
+                }));
+            }
         }
     }
     if !MAPPING_RELATIONS.contains(&input.relation.as_str()) {
@@ -317,10 +371,12 @@ pub async fn mapping_propose_tx(
     .await?;
     let sql = format!(
         "INSERT INTO research_terminology_mapping
-             (tenant_id, project_id, claim_id, from_vocabulary, from_code, from_label,
-              to_vocabulary, to_code, to_label, relation, method, confidence, notes,
-              effective_from, effective_to, licence_class, display_class, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+             (tenant_id, project_id, claim_id, from_vocabulary, from_code, from_system,
+              from_release, from_label, to_vocabulary, to_code, to_system, to_release,
+              to_label, relation, method, confidence, notes, effective_from, effective_to,
+              licence_class, display_class, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+                 $18, $19, $20, $21, $22)
          RETURNING {MAPPING_COLUMNS}"
     );
     let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -329,9 +385,13 @@ pub async fn mapping_propose_tx(
         .bind(claim.id)
         .bind(input.from_vocabulary.trim())
         .bind(input.from_code.trim())
+        .bind(trimmed(input.from_system.as_deref()))
+        .bind(trimmed(input.from_release.as_deref()))
         .bind(input.from_label.trim())
         .bind(input.to_vocabulary.trim())
         .bind(input.to_code.trim())
+        .bind(trimmed(input.to_system.as_deref()))
+        .bind(trimmed(input.to_release.as_deref()))
         .bind(input.to_label.trim())
         .bind(&input.relation)
         .bind(input.method.trim())
@@ -459,13 +519,18 @@ pub async fn accepted_mapping_manifest_tx(
         from_code: String,
         to_vocabulary: String,
         to_code: String,
+        from_system: Option<String>,
+        from_release: Option<String>,
+        to_system: Option<String>,
+        to_release: Option<String>,
         relation: String,
         method: String,
         confidence: f64,
     }
     let rows: Vec<MappingManifestRow> = sqlx::query_as(
         "SELECT m.id, m.claim_id, m.from_vocabulary, m.from_code, m.to_vocabulary,
-                m.to_code, m.relation, m.method, m.confidence
+                m.to_code, m.from_system, m.from_release, m.to_system, m.to_release,
+                m.relation, m.method, m.confidence
            FROM research_terminology_mapping m
            JOIN research_claim c
              ON c.tenant_id = m.tenant_id AND c.id = m.claim_id
@@ -481,7 +546,7 @@ pub async fn accepted_mapping_manifest_tx(
     Ok(rows
         .into_iter()
         .map(|row| {
-            let semantic = json!({
+            let mut semantic = json!({
                 "mapping_id": row.id,
                 "claim_id": row.claim_id,
                 "from_vocabulary": row.from_vocabulary,
@@ -492,6 +557,20 @@ pub async fn accepted_mapping_manifest_tx(
                 "method": row.method,
                 "confidence": row.confidence,
             });
+            // R20-I: a pinned mapping carries its release pin in the manifest hash; a legacy
+            // unpinned mapping keeps its exact pre-R20-I entry shape.
+            if let Some(object) = semantic.as_object_mut() {
+                for (field, value) in [
+                    ("from_system", row.from_system),
+                    ("from_release", row.from_release),
+                    ("to_system", row.to_system),
+                    ("to_release", row.to_release),
+                ] {
+                    if let Some(value) = value {
+                        object.insert(field.to_owned(), json!(value));
+                    }
+                }
+            }
             let hash = content_hash(&semantic);
             let mut entry = semantic;
             if let Some(object) = entry.as_object_mut() {
@@ -610,4 +689,172 @@ pub async fn mapping_for_term_tx(
         .fetch_all(&mut *conn)
         .await?;
     Ok(rows)
+}
+
+/// One accepted release-pinned mapping as the release diff reads it (`R20-I`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct MappingDiffEntry {
+    /// The mapping row id.
+    pub mapping_id: Uuid,
+    /// The `from` side's concept code.
+    pub from_code: String,
+    /// The `to` side's vocabulary.
+    pub to_vocabulary: String,
+    /// The `to` side's concept code.
+    pub to_code: String,
+    /// `exact | broader | narrower | related | not_equivalent`.
+    pub relation: String,
+    /// The mapping confidence in [0, 1].
+    pub confidence: f64,
+    /// The `from` release the mapping is pinned to.
+    pub from_release: String,
+    /// The `to` release the mapping is pinned to, when pinned.
+    pub to_release: Option<String>,
+}
+
+/// One mapping whose semantic fields changed between two releases (`R20-I`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct MappingReleaseChange {
+    /// The mapping in the first release.
+    pub before: MappingDiffEntry,
+    /// The mapping in the second release.
+    pub after: MappingDiffEntry,
+}
+
+/// The accepted-mapping diff between two releases of one terminology system (`R20-I`).
+#[derive(Clone, Debug)]
+pub struct MappingReleaseDiff {
+    /// The first release compared.
+    pub release_a: String,
+    /// The second release compared.
+    pub release_b: String,
+    /// Mappings accepted in `release_b` with no counterpart in `release_a`.
+    pub added: Vec<MappingDiffEntry>,
+    /// Mappings accepted in `release_a` with no counterpart in `release_b`.
+    pub removed: Vec<MappingDiffEntry>,
+    /// Mappings present in both releases whose relation, confidence or `to` release changed.
+    pub changed: Vec<MappingReleaseChange>,
+    /// Mappings unchanged between the two releases.
+    pub unchanged: usize,
+}
+
+/// Compare the project's accepted mappings pinned to two releases of one system: mappings are
+/// matched on `(from_code, to_vocabulary, to_code)` and reported as added, removed, changed or
+/// unchanged (`R20-I`).
+///
+/// Only mappings whose claim is `accepted` and whose `from` side is pinned to
+/// `(from_system = system, from_release IN (release_a, release_b))` take part. When one key
+/// appears more than once in a release, the newest mapping row (by id) wins deterministically.
+pub async fn mapping_diff_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    system: &str,
+    release_a: &str,
+    release_b: &str,
+) -> Result<MappingReleaseDiff, ResearchMappingStoreError> {
+    let system = system.trim();
+    let release_a = release_a.trim();
+    let release_b = release_b.trim();
+    if system.is_empty() || release_a.is_empty() || release_b.is_empty() {
+        return Err(ResearchMappingStoreError::Invalid(
+            "system, release_a and release_b must not be empty",
+        ));
+    }
+    #[derive(sqlx::FromRow)]
+    struct DiffRow {
+        id: Uuid,
+        from_code: String,
+        to_vocabulary: String,
+        to_code: String,
+        relation: String,
+        confidence: f64,
+        from_release: String,
+        to_release: Option<String>,
+    }
+    let rows: Vec<DiffRow> = sqlx::query_as(
+        "SELECT m.id, m.from_code, m.to_vocabulary, m.to_code, m.relation, m.confidence,
+                m.from_release, m.to_release
+           FROM research_terminology_mapping m
+           JOIN research_claim c ON c.tenant_id = m.tenant_id AND c.id = m.claim_id
+          WHERE m.tenant_id = $1
+            AND m.project_id = $2
+            AND c.state = 'accepted'
+            AND m.from_system = $3
+            AND m.from_release IN ($4, $5)
+          ORDER BY m.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(system)
+    .bind(release_a)
+    .bind(release_b)
+    .fetch_all(&mut *conn)
+    .await?;
+
+    type Key = (String, String, String);
+    let mut side_a: std::collections::BTreeMap<Key, MappingDiffEntry> =
+        std::collections::BTreeMap::new();
+    let mut side_b: std::collections::BTreeMap<Key, MappingDiffEntry> =
+        std::collections::BTreeMap::new();
+    for row in rows {
+        let entry = MappingDiffEntry {
+            mapping_id: row.id,
+            from_code: row.from_code,
+            to_vocabulary: row.to_vocabulary,
+            to_code: row.to_code,
+            relation: row.relation,
+            confidence: row.confidence,
+            from_release: row.from_release.clone(),
+            to_release: row.to_release,
+        };
+        let key = (
+            entry.from_code.clone(),
+            entry.to_vocabulary.clone(),
+            entry.to_code.clone(),
+        );
+        let side = if row.from_release == release_a {
+            &mut side_a
+        } else {
+            &mut side_b
+        };
+        // Rows are ordered by id ascending, so the later insert is the newest mapping row.
+        side.insert(key, entry);
+    }
+
+    let mut added = Vec::new();
+    let mut removed = Vec::new();
+    let mut changed = Vec::new();
+    let mut unchanged = 0usize;
+    for (key, entry_b) in &side_b {
+        match side_a.get(key) {
+            None => added.push(entry_b.clone()),
+            Some(entry_a) => {
+                if entry_a.relation != entry_b.relation
+                    || entry_a.confidence != entry_b.confidence
+                    || entry_a.to_release != entry_b.to_release
+                {
+                    changed.push(MappingReleaseChange {
+                        before: entry_a.clone(),
+                        after: entry_b.clone(),
+                    });
+                } else {
+                    unchanged += 1;
+                }
+            }
+        }
+    }
+    for (key, entry_a) in &side_a {
+        if !side_b.contains_key(key) {
+            removed.push(entry_a.clone());
+        }
+    }
+    Ok(MappingReleaseDiff {
+        release_a: release_a.to_owned(),
+        release_b: release_b.to_owned(),
+        added,
+        removed,
+        changed,
+        unchanged,
+    })
 }

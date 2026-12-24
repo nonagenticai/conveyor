@@ -919,3 +919,217 @@ async fn a_corpus_version_refuses_a_duplicate_member() {
     );
     tx.rollback().await.expect("rollback");
 }
+
+// ── R20-I — terminology release pinning and the release diff ──────────────────────────────
+
+use conveyor_store::research_terminology_mapping::{
+    ResearchMappingStoreError, mapping_diff_tx, mapping_get_tx,
+};
+
+async fn seed_release_approval(db: &support::TestDb, tenant: Uuid) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status)
+         VALUES ($1, 'research.claim.accept', 'gate', 'approved')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed claim approval")
+}
+
+/// One accepted mapping claim and its release-pinned mapping row, seeded as the superuser.
+#[allow(clippy::too_many_arguments)]
+async fn seed_pinned_mapping(
+    db: &support::TestDb,
+    tenant: Uuid,
+    project_id: Uuid,
+    protocol_version_id: Uuid,
+    user: Uuid,
+    from_code: &str,
+    to_code: &str,
+    from_release: &str,
+    relation: &str,
+) -> Uuid {
+    let approval_id = seed_release_approval(db, tenant).await;
+    let statement = format!("{from_code}@{from_release} -> {to_code}");
+    let hash = content_hash(&json!({"statement": statement}));
+    let claim_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_claim
+             (tenant_id, protocol_version_id, kind, statement, assertion_basis, content_hash,
+              state, accepted_by, accepted_at, approval_id)
+         VALUES ($1, $2, 'mapping', $3, 'evidence', $4, 'accepted', $5, now(), $6)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(protocol_version_id)
+    .bind(&statement)
+    .bind(&hash)
+    .bind(user)
+    .bind(approval_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed accepted mapping claim");
+    sqlx::query_scalar(
+        "INSERT INTO research_terminology_mapping
+             (tenant_id, project_id, claim_id, from_vocabulary, from_code, from_system,
+              from_release, to_vocabulary, to_code, to_system, to_release, relation, method,
+              confidence)
+         VALUES ($1, $2, $3, 'icd11', $4, 'icd11', $5, 'snomed', $6, 'snomed', '2024', $7,
+                 'expert_panel', 0.8)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(project_id)
+    .bind(claim_id)
+    .bind(from_code)
+    .bind(from_release)
+    .bind(to_code)
+    .bind(relation)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed pinned mapping")
+}
+
+/// R20.9 — a mapping's release pin round-trips and `mapping_diff_tx` reports added, removed,
+/// changed and unchanged mappings between two releases of one system, counting only accepted
+/// mappings of the named project.
+#[tokio::test]
+async fn mapping_release_diff_reports_added_removed_and_changed() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-release-diff").await;
+    let tenant = tenant_of(&seeded);
+    let (protocol_id, version_id) = {
+        let protocol_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO research_protocol (tenant_id, key, title, project_id)
+             VALUES ($1, 'release-diff', 'Release diff', $2) RETURNING id",
+        )
+        .bind(seeded.tenant)
+        .bind(seeded.project)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed protocol");
+        let approval_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO approval (tenant_id, gate, kind, status)
+             VALUES ($1, 'research.protocol.lock', 'gate', 'approved') RETURNING id",
+        )
+        .bind(seeded.tenant)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed protocol approval");
+        let definition = json!({"question": "Release diff"});
+        let version_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO research_protocol_version
+                 (tenant_id, protocol_id, version_no, definition, content_hash, status,
+                  locked_by, locked_at, approval_id)
+             VALUES ($1, $2, 1, $3, $4, 'locked', $5, now(), $6) RETURNING id",
+        )
+        .bind(seeded.tenant)
+        .bind(protocol_id)
+        .bind(&definition)
+        .bind(content_hash(&definition))
+        .bind(seeded.user)
+        .bind(approval_id)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed protocol version");
+        (protocol_id, version_id)
+    };
+    let _ = protocol_id;
+
+    // 2024: 1A -> X1 exact, 1B -> X2 exact. 2025: 1A -> X1 broader (changed), 1B removed,
+    // 1C -> X3 added.
+    let kept = seed_pinned_mapping(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        version_id,
+        seeded.user,
+        "1A",
+        "X1",
+        "2024",
+        "exact",
+    )
+    .await;
+    seed_pinned_mapping(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        version_id,
+        seeded.user,
+        "1B",
+        "X2",
+        "2024",
+        "exact",
+    )
+    .await;
+    seed_pinned_mapping(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        version_id,
+        seeded.user,
+        "1A",
+        "X1",
+        "2025",
+        "broader",
+    )
+    .await;
+    seed_pinned_mapping(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        version_id,
+        seeded.user,
+        "1C",
+        "X3",
+        "2025",
+        "exact",
+    )
+    .await;
+
+    // The pin round-trips through the read path.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let row = mapping_get_tx(&mut tx, tenant, kept)
+        .await
+        .expect("mapping_get_tx");
+    assert_eq!(row.from_system.as_deref(), Some("icd11"));
+    assert_eq!(row.from_release.as_deref(), Some("2024"));
+    assert_eq!(row.to_system.as_deref(), Some("snomed"));
+    assert_eq!(row.to_release.as_deref(), Some("2024"));
+
+    let diff = mapping_diff_tx(&mut tx, tenant, seeded.project, "icd11", "2024", "2025")
+        .await
+        .expect("mapping_diff_tx");
+    tx.rollback().await.expect("rollback");
+
+    assert_eq!(diff.release_a, "2024");
+    assert_eq!(diff.release_b, "2025");
+    assert_eq!(
+        diff.added
+            .iter()
+            .map(|entry| entry.from_code.as_str())
+            .collect::<Vec<_>>(),
+        vec!["1C"]
+    );
+    assert_eq!(
+        diff.removed
+            .iter()
+            .map(|entry| entry.from_code.as_str())
+            .collect::<Vec<_>>(),
+        vec!["1B"]
+    );
+    assert_eq!(diff.changed.len(), 1);
+    assert_eq!(diff.changed[0].before.relation, "exact");
+    assert_eq!(diff.changed[0].after.relation, "broader");
+    assert_eq!(diff.unchanged, 0);
+
+    // An empty system is refused by store validation.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused = mapping_diff_tx(&mut tx, tenant, seeded.project, " ", "2024", "2025").await;
+    tx.rollback().await.expect("rollback");
+    assert!(matches!(
+        refused,
+        Err(ResearchMappingStoreError::Invalid(_))
+    ));
+}

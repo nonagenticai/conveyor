@@ -1172,7 +1172,7 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 
 ## R20 — Source-delta register implementation (session 9: all S1–S15 + conformance leftovers)
 
-**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Queued: R20-G, H, I, J, K, M, N, O. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
+**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Implemented session 11: R20-I (`@verify=R20.9`, migration 0284). Queued: R20-G, H, J, K, M, N, O. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
 
 **User story:** As a research sponsor, quality reviewer and legal/health-economics researcher, I
 want the ideas recorded in the session-8 source-delta register implemented as first-class
@@ -1411,9 +1411,23 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-I — terminology release pinning (S9, `@verify=R20.9`)
 
-- `research_terminology_mapping.rs`: `ConceptRef(system, release, code)` on both sides, release
-  pin, release diff action `research.mapping_diff`; migration columns; tests in
-  `crates/actions/tests/research_mapping.rs` and store `research_protocol.rs`.
+**Implemented (session 11, migration `0284_research_terminology_release_pin.sql`).**
+
+- `crates/store/src/research_terminology_mapping.rs`: optional release pin on both mapping
+  sides — `from_system`/`from_release`, `to_system`/`to_release` (`ConceptRef(system, release,
+  code)` alongside the existing vocabulary/code); a complete non-empty pair is required on the
+  side pinned (store validation and migration CHECKs); the manifest entry carries the pin
+  fields (and their hash contribution) only when set, so legacy mappings keep their hash.
+  `mapping_diff_tx` compares the accepted mappings pinned to two releases of one system, keyed
+  on `(from_code, to_vocabulary, to_code)`, returning added, removed, changed (relation,
+  confidence or `to` release differ) and unchanged.
+- Actions `research.mapping_diff` (read); `research.mapping_propose` input and every
+  `MappingOut` carry the pin fields; walk catalog `/research/evidence` names the action; census
+  re-frozen (1,384 actions).
+- Tests: `crates/store/tests/research_protocol.rs`
+  (`mapping_release_diff_reports_added_removed_and_changed`) and
+  `crates/actions/tests/research_mapping.rs`
+  (`mapping_release_pin_round_trips_and_diffs_releases`).
 
 ### R20-J — survival and economic models (S10, `@verify=R20.10`)
 

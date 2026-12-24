@@ -6322,6 +6322,11 @@
           "action": "research.object_revise",
           "label": "Revise object",
           "input": {}
+        },
+        {
+          "action": "research.mapping_diff",
+          "label": "Compare terminology releases",
+          "input": {}
         }
       ]
     },
