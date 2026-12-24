@@ -13988,6 +13988,116 @@ async fn research_screen_stages(
     })
 }
 
+/// `research.reliability_compute` input — inter-rater reliability over blinded screening
+/// decisions or appraisal drafts of one protocol version.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReliabilityComputeIn {
+    /// The protocol version whose ratings are read.
+    pub protocol_version_id: Uuid,
+    /// `screening | appraisal` (default `screening`).
+    #[serde(default)]
+    pub kind: Option<String>,
+    /// Narrow screening decisions to one stage (`title_abstract | full_text`).
+    #[serde(default)]
+    pub stage: Option<String>,
+}
+
+/// `research.reliability_compute` output — counts and coefficients only, never a rater
+/// identity.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ReliabilityComputeOut {
+    /// `screening | appraisal`.
+    pub kind: String,
+    /// The protocol version whose ratings were read.
+    pub protocol_version_id: Uuid,
+    /// The stage filter, when one was named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stage: Option<String>,
+    /// Items with at least two ratings.
+    pub items: i64,
+    /// Distinct raters across the ratings.
+    pub raters: i64,
+    /// Rater pairs that rated at least one item together.
+    pub pair_count: i64,
+    /// Share of items on which every rater agrees (0..=1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agreement_rate: Option<f64>,
+    /// Mean pairwise Cohen's kappa.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cohen_kappa: Option<f64>,
+    /// Fleiss' kappa.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fleiss_kappa: Option<f64>,
+    /// One-way random-effects ICC(1,1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icc_1_1: Option<f64>,
+}
+
+fn reliability_error(
+    error: store::research_reliability::ResearchReliabilityError,
+    action: &str,
+) -> ActionError {
+    use store::research_reliability::ResearchReliabilityError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),
+        E::Blinded => ActionError::new(
+            409,
+            "screening_blinded",
+            format!(
+                "{action}: the screening has not completed; no reliability aggregate is released while blinded"
+            ),
+        ),
+        E::Invalid(detail) => invalid("reliability", "invalid_value", detail),
+    }
+}
+
+/// Compute inter-rater reliability (Cohen's kappa, Fleiss' kappa, ICC(1,1), agreement rate)
+/// over the blinded screening decisions or appraisal drafts of one protocol version. The
+/// report carries counts and coefficients only — never a rater identity; the screening kind is
+/// refused with `409 screening_blinded` while the screening is still blinded.
+#[crate::action(
+    name = "research.reliability_compute",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_reliability_compute(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ReliabilityComputeIn,
+) -> Result<ReliabilityComputeOut, ActionError> {
+    let action = "research.reliability_compute";
+    let kind = input.kind.as_deref().unwrap_or("screening");
+    let report = store::research_reliability::reliability_compute_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.protocol_version_id,
+        kind,
+        input.stage.as_deref(),
+    )
+    .await
+    .map_err(|error| reliability_error(error, action))?;
+    Ok(ReliabilityComputeOut {
+        kind: report.kind,
+        protocol_version_id: report.protocol_version_id,
+        stage: report.stage,
+        items: report.items,
+        raters: report.raters,
+        pair_count: report.pair_count,
+        agreement_rate: report.agreement_rate,
+        cohen_kappa: report.cohen_kappa,
+        fleiss_kappa: report.fleiss_kappa,
+        icc_1_1: report.icc_1_1,
+    })
+}
+
 /// `research.evidence_snapshot` input — pin the accepted evidence spine of one protocol version.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

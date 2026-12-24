@@ -140,7 +140,22 @@ test("the screening destination renders the PRISMA identification counts from re
     route.fulfill(output({ assignments: [], stages: [], completed: false })),
   );
   await page.route("**/api/actions/research.screen_stages/invocations", (route) =>
-    route.fulfill(output({ stages: [], completed: false })),
+    route.fulfill(output({ stages: [], completed: false, blinded: true })),
+  );
+  await page.route("**/api/actions/research.reliability_compute/invocations", (route) =>
+    route.fulfill(
+      output({
+        kind: "screening",
+        protocol_version_id: "00000000-0000-4000-8000-000000000f06",
+        items: 4,
+        raters: 2,
+        pair_count: 1,
+        agreement_rate: 0.75,
+        cohen_kappa: 0.5,
+        fleiss_kappa: 0.5,
+        icc_1_1: 0.5,
+      }),
+    ),
   );
   await page.route("**/api/actions/research.screen_decisions/invocations", (route) =>
     route.fulfill(output({ decisions: [], completed: false })),

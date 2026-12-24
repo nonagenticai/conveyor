@@ -88,6 +88,7 @@ const RESEARCH_ACTIONS: [&str; 97] = [
     "research.protocol_lock",
     "research.protocol_version",
     "research.quarantine_list",
+    "research.reliability_compute",
     "research.repo_capture",
     "research.repo_read",
     "research.repo_snapshot",

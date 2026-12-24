@@ -1149,6 +1149,12 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "research.reliability_compute": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "research.repo_capture": {
       "class": "unclassified",
       "reason": "no probe recorded",

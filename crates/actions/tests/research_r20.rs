@@ -1,0 +1,150 @@
+//! R20 of the research capability (conveyor#3423): the source-delta register action suites.
+//!
+//! `cargo test -p conveyor-actions --test integration research_r20`.
+//!
+//! @verify=R20.12 `research.reliability_compute` refuses a blinded screening with 409
+//! `screening_blinded`, answers an empty appraisal report, validates its `kind` and `stage`
+//! vocabulary, and 404s an unknown protocol version.
+
+use crate::support;
+
+use conveyor_domain::compare::content_hash;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+const TOKEN: &str = "dev:alice";
+
+fn output(body: &Value) -> &Value {
+    body.get("output").unwrap_or(body)
+}
+
+struct Fixture {
+    pg: support::Pg,
+    seeded: support::Seeded,
+    running: support::Running,
+}
+
+impl Fixture {
+    async fn new(slug: &str) -> Fixture {
+        let pg = support::Pg::fresh().await;
+        let seeded = support::seed(&pg, slug, "alice", "Alice").await;
+        let running = support::Running::start(&pg).await;
+        Fixture {
+            pg,
+            seeded,
+            running,
+        }
+    }
+
+    async fn invoke(&self, action: &str, input: Value) -> (u16, Value) {
+        self.running
+            .invoke(action, TOKEN, input, None, None, None)
+            .await
+    }
+
+    async fn seed_project(&self, key: &str) -> Uuid {
+        let programme: Uuid = sqlx::query_scalar(
+            "INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(format!("Programme {key}"))
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("seed programme");
+        sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name, programme_id)
+             VALUES ($1, $2, 'Research project', $3) RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(key)
+        .bind(programme)
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("seed project")
+    }
+
+    async fn seed_protocol_version(&self, project: Uuid, key: &str) -> Uuid {
+        let definition = json!({"question": "Does it work?"});
+        let protocol_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO research_protocol (tenant_id, key, title, project_id)
+             VALUES ($1, $2, 'Research protocol', $3) RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(key)
+        .bind(project)
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("seed protocol");
+        let hash = content_hash(&definition);
+        sqlx::query_scalar(
+            "INSERT INTO research_protocol_version
+                 (tenant_id, protocol_id, version_no, definition, content_hash, status)
+             VALUES ($1, $2, 1, $3, $4, 'draft') RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(protocol_id)
+        .bind(&definition)
+        .bind(&hash)
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("seed protocol version")
+    }
+}
+
+/// R20.12 — the reliability action refuses a blinded screening, answers an empty appraisal
+/// report, validates its vocabulary and 404s an unknown protocol version.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_reliability_action_refuses_blinded_screening_and_validates_input() {
+    let fixture = Fixture::new("research-r20-reliability").await;
+    let project = fixture.seed_project("reliability").await;
+    let version = fixture.seed_protocol_version(project, "reliability").await;
+
+    let (status, body) = fixture
+        .invoke(
+            "research.reliability_compute",
+            json!({"protocol_version_id": version}),
+        )
+        .await;
+    assert_eq!(status, 409, "a blinded screening is refused: {body}");
+    assert_eq!(body["type"], "screening_blinded", "{body}");
+
+    let (status, body) = fixture
+        .invoke(
+            "research.reliability_compute",
+            json!({"protocol_version_id": version, "kind": "appraisal"}),
+        )
+        .await;
+    assert_eq!(status, 200, "empty appraisal report: {body}");
+    let out = output(&body);
+    assert_eq!(out["kind"], "appraisal");
+    assert_eq!(out["items"], 0);
+    assert_eq!(out["raters"], 0);
+    assert_eq!(out["pair_count"], 0);
+
+    let (status, body) = fixture
+        .invoke(
+            "research.reliability_compute",
+            json!({"protocol_version_id": version, "kind": "kappa"}),
+        )
+        .await;
+    assert_eq!(status, 422, "an unknown kind is refused: {body}");
+
+    let (status, body) = fixture
+        .invoke(
+            "research.reliability_compute",
+            json!({"protocol_version_id": version, "kind": "appraisal", "stage": "chat"}),
+        )
+        .await;
+    assert_eq!(status, 422, "an unknown stage is refused: {body}");
+
+    let (status, body) = fixture
+        .invoke(
+            "research.reliability_compute",
+            json!({"protocol_version_id": Uuid::now_v7(), "kind": "appraisal"}),
+        )
+        .await;
+    assert_eq!(
+        status, 404,
+        "an unknown protocol version is not found: {body}"
+    );
+}

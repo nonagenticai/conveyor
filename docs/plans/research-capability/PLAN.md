@@ -1360,9 +1360,18 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-L — inter-rater reliability (S12, `@verify=R20.12`)
 
-- New `crates/store/src/research_reliability.rs`: Cohen's κ, Fleiss' κ, ICC, agreement rates over
-  blinded decisions and appraisal judgements; action `research.reliability_compute` gated by the
-  blinding predicate; deterministic unit tests.
+- New `crates/store/src/research_reliability.rs`: `agreement_rate`, `cohen_kappa` (pairwise,
+  mean over defined pairs), `fleiss_kappa` (generalized varying-m), `icc_1_1` (one-way random
+  effects over the ordinal coding), `compute_summary`, and `reliability_compute_tx` over the
+  current leaf screening decisions (kind `screening`, refused `Blinded` while the screening is
+  not complete) or appraisal draft judgements (kind `appraisal`). The report carries counts and
+  coefficients only — never a rater identity.
+- Action `research.reliability_compute` (`research:read`; 409 `screening_blinded`, 422
+  `invalid_value`, 404 unknown protocol version); walk read in `screens.json`
+  `/research/screening`, destination table, e2e mock, walk action-map grant.
+- Tests: `crates/store/tests/research_compat.rs` (blinded refusal, completed screening
+  coefficients 0.75/0.5/0.4667/0.5714, appraisal coefficients, no identity), unit tests in
+  `research_reliability.rs`, `crates/actions/tests/research_r20.rs`.
 
 ### R20-M — field-level provenance and typed absence (S13, `@verify=R20.13`)
 

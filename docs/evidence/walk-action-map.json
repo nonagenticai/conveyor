@@ -2363,6 +2363,7 @@
       "actions": [
         "research.dedupe_resolve",
         "research.flow",
+        "research.reliability_compute",
         "research.screen_adjudicate",
         "research.screen_assign",
         "research.screen_complete",

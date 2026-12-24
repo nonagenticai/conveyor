@@ -5937,6 +5937,43 @@
               "key": "pending"
             }
           ]
+        },
+        {
+          "action": "research.reliability_compute",
+          "input": {
+            "protocol_version_id": "@2:/locked_version/id"
+          },
+          "title": "Inter-rater reliability",
+          "columns": [
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Items",
+              "key": "items"
+            },
+            {
+              "label": "Raters",
+              "key": "raters"
+            },
+            {
+              "label": "Agreement",
+              "key": "agreement_rate"
+            },
+            {
+              "label": "Cohen kappa",
+              "key": "cohen_kappa"
+            },
+            {
+              "label": "Fleiss kappa",
+              "key": "fleiss_kappa"
+            },
+            {
+              "label": "ICC(1,1)",
+              "key": "icc_1_1"
+            }
+          ]
         }
       ],
       "actions": [

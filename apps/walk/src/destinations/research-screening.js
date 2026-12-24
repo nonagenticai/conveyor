@@ -107,6 +107,33 @@ export async function render(ctx) {
               "walk-research-screening-stages",
             ),
           );
+          const reliability = await call(ctx, "research.reliability_compute", input);
+          body.append(
+            table(
+              "Inter-rater reliability",
+              [
+                "Kind",
+                "Items",
+                "Raters",
+                "Agreement",
+                "Cohen kappa",
+                "Fleiss kappa",
+                "ICC(1,1)",
+              ],
+              [
+                [
+                  text(reliability, "kind"),
+                  text(reliability, "items"),
+                  text(reliability, "raters"),
+                  text(reliability, "agreement_rate"),
+                  text(reliability, "cohen_kappa"),
+                  text(reliability, "fleiss_kappa"),
+                  text(reliability, "icc_1_1"),
+                ],
+              ],
+              "walk-research-screening-reliability",
+            ),
+          );
           const decisions = await call(ctx, "research.screen_decisions", input);
           body.append(
             table(

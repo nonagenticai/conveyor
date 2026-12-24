@@ -239,7 +239,11 @@ FORCE RLS, expand-only migration, composite tenant FKs; accepted rows are append
    `research.screen_queue`, `research.screen_stages`, `research.screen_conflicts`,
    `research.screen_unblind`, `research.screen_adjudicate`, `research.screen_policy_get`,
    `research.screen_policy_set`, `research.screen_complete`, `research.flow` (see
-   `SCIENTIFIC-COMPAT.md` for the evidence-review mapping).
+   `SCIENTIFIC-COMPAT.md` for the evidence-review mapping). `research.reliability_compute`
+   (R20-L) computes inter-rater reliability (Cohen's kappa, Fleiss' kappa, ICC(1,1), agreement
+   rate) over the blinded screening decisions (refused `409 screening_blinded` until the
+   screening completes) or appraisal draft judgements; the report carries counts and
+   coefficients only, never a rater identity.
 5. **`research_observation`** — typed extracted value: protocol_version_id, subject (research object),
    field, value jsonb, evidence_id, state `proposed|accepted|rejected|superseded`, proposed_by/kind,
    accepted_by, approval_id.

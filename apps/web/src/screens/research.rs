@@ -932,10 +932,18 @@ pub fn ResearchScreeningScreen() -> impl IntoView {
             let input = json!({ "protocol_version_id": version.trim() });
             let queue = call(ctx, "research.screen_queue", input.clone()).await?;
             let stages = call(ctx, "research.screen_stages", input.clone()).await?;
+            // Reliability is refused with 409 screening_blinded until the screening completes:
+            // a refused read renders the empty state instead of failing the whole screen.
+            let reliability = call(ctx, "research.reliability_compute", input.clone())
+                .await
+                .unwrap_or(Value::Null);
             let decisions = call(ctx, "research.screen_decisions", input.clone()).await?;
             let conflicts = call(ctx, "research.screen_conflicts", input.clone()).await?;
             let flow = call(ctx, "research.flow", input).await?;
-            Ok((policy, Some((queue, stages, decisions, conflicts, flow))))
+            Ok((
+                policy,
+                Some((queue, stages, reliability, decisions, conflicts, flow)),
+            ))
         }
     });
     let retry = Callback::new(move |_| data.refetch());
@@ -1006,7 +1014,7 @@ pub fn ResearchScreeningScreen() -> impl IntoView {
 #[component]
 fn ScreeningBody(
     policy: Value,
-    loaded: Option<(Value, Value, Value, Value, Value)>,
+    loaded: Option<(Value, Value, Value, Value, Value, Value)>,
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let policy_row = policy.get("policy").cloned().unwrap_or(Value::Null);
@@ -1042,7 +1050,7 @@ fn ScreeningBody(
                     .to_owned()/>
             }
             .into_any(),
-            Some((queue, stage_resource, decisions, conflicts, flow)) => {
+            Some((queue, stage_resource, reliability, decisions, conflicts, flow)) => {
                 let assignments = array_field(&queue, "assignments");
                 let stages = array_field(&queue, "stages");
                 let stage_rows = array_field(&stage_resource, "stages");
@@ -1142,6 +1150,32 @@ fn ScreeningBody(
                                         </tbody>
                                     </table>
                                 </div>
+                            }
+                            .into_any()
+                        }}
+                    </section>
+                    <section class="panel" data-testid="research-screening-reliability">
+                        <div class="ph"><span>"Inter-rater reliability"</span></div>
+                        {if reliability.is_null() {
+                            view! {
+                                <Empty message="Reliability is computed once the screening completes."
+                                    .to_owned()/>
+                            }
+                            .into_any()
+                        } else {
+                            view! {
+                                <p data-testid="research-screening-reliability-values">
+                                    {format!(
+                                        "{} · items {} · raters {} · agreement {} · Cohen {} · Fleiss {} · ICC(1,1) {}",
+                                        text(&reliability, "kind"),
+                                        text(&reliability, "items"),
+                                        text(&reliability, "raters"),
+                                        text(&reliability, "agreement_rate"),
+                                        text(&reliability, "cohen_kappa"),
+                                        text(&reliability, "fleiss_kappa"),
+                                        text(&reliability, "icc_1_1"),
+                                    )}
+                                </p>
                             }
                             .into_any()
                         }}

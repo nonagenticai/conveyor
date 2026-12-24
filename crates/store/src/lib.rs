@@ -296,6 +296,9 @@ pub mod research_rights;
 // R15-D of the research capability (#3423): the ordinary (non-canonical) legal guideline
 // registry (migrations/0262_research_brand_guideline.sql).
 pub mod research_guideline;
+// R20-L of the research capability (#3423): inter-rater reliability (Cohen's/Fleiss' kappa,
+// ICC(1,1), agreement rate) over blinded screening decisions and appraisal drafts.
+pub mod research_reliability;
 pub mod strategy_research;
 // conveyor#1821 (W2V gap U3): the needs-review queue — a run queued by an explicit request, read
 // and dismissed with a recorded reason, and reminded once after 24 hours.

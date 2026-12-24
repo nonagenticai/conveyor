@@ -43,6 +43,7 @@ use conveyor_store::research_evidence::{NewResearchEvidence, evidence_capture_tx
 use conveyor_store::research_observation::{
     NewResearchObservation, apply_observation_accept_tx, observation_propose_tx,
 };
+use conveyor_store::research_reliability::{ResearchReliabilityError, reliability_compute_tx};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -559,6 +560,174 @@ async fn screening_queue_blinding_matches_screen_decisions_predicate() {
         nobody.assignments.is_empty(),
         "a caller with no seat and no recorded decision sees no assignments while blinded"
     );
+}
+
+/// R20.12 — inter-rater reliability over screening decisions is refused while the screening is
+/// blinded; after completion Cohen's kappa, Fleiss' kappa, ICC(1,1) and the agreement rate are
+/// computed from the leaf decisions and appraisal drafts with no rater identity in the report.
+#[tokio::test]
+async fn reliability_computes_over_screening_after_completion_and_refuses_while_blinded() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-compat-reliability").await;
+    member(&db, seeded.tenant, seeded.user).await;
+    member(&db, seeded.tenant, seeded.other_user).await;
+    let tenant = tenant_of(&seeded);
+    let user1 = seeded.user;
+    let user2 = seeded.other_user;
+
+    let version_id = seed_protocol_version(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        user1,
+        "compat-reliability",
+    )
+    .await;
+    let seat1 = seed_seat(&db, seeded.tenant, "Reviewer 1", Some(user1), None).await;
+    let seat2 = seed_seat(&db, seeded.tenant, "Reviewer 2", Some(user2), Some(seat1)).await;
+
+    // Four sources: three unanimous and one disagreement.
+    for (title, first, second) in [
+        ("Source A", "include", "include"),
+        ("Source B", "exclude", "exclude"),
+        ("Source C", "include", "include"),
+        ("Source D", "include", "exclude"),
+    ] {
+        let source_id = seed_source(&db, seeded.tenant, title).await;
+        let a1 = seed_assignment(
+            &db,
+            seeded.tenant,
+            version_id,
+            source_id,
+            "title_abstract",
+            seat1,
+        )
+        .await;
+        let a2 = seed_assignment(
+            &db,
+            seeded.tenant,
+            version_id,
+            source_id,
+            "title_abstract",
+            seat2,
+        )
+        .await;
+        seed_decision(
+            &db,
+            seeded.tenant,
+            a1,
+            version_id,
+            source_id,
+            "title_abstract",
+            seat1,
+            first,
+            user1,
+        )
+        .await;
+        seed_decision(
+            &db,
+            seeded.tenant,
+            a2,
+            version_id,
+            source_id,
+            "title_abstract",
+            seat2,
+            second,
+            user2,
+        )
+        .await;
+    }
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let blinded = reliability_compute_tx(&mut tx, tenant, version_id, "screening", None).await;
+    assert!(
+        matches!(blinded, Err(ResearchReliabilityError::Blinded)),
+        "a blinded screening is refused: {blinded:?}"
+    );
+    let _ = tx.rollback().await;
+
+    // Complete the screening (a result row pins the completed state).
+    let approval = seed_pending_approval(&db, seeded.tenant, "research.screening.complete").await;
+    sqlx::query(
+        "INSERT INTO research_screening_result
+             (tenant_id, protocol_version_id, flow, content_hash, approval_id)
+         VALUES ($1, $2, '{}'::jsonb, $3, $4)",
+    )
+    .bind(seeded.tenant)
+    .bind(version_id)
+    .bind("0".repeat(64))
+    .bind(approval)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed the completed screening result");
+
+    // Two appraisal targets, two assessors: one unanimous low/low, one high/low.
+    let target_one = Uuid::now_v7();
+    let target_two = Uuid::now_v7();
+    for (target, user, judgement) in [
+        (target_one, user1, "low"),
+        (target_one, user2, "low"),
+        (target_two, user1, "high"),
+        (target_two, user2, "low"),
+    ] {
+        sqlx::query(
+            "INSERT INTO research_appraisal_draft
+                 (tenant_id, project_id, protocol_version_id, target_kind, target_id, framework,
+                  judgements, method, created_by, created_by_kind)
+             VALUES ($1, $2, $3, 'document', $4, 'rob', $5, 'caller_supplied', $6, 'user')",
+        )
+        .bind(seeded.tenant)
+        .bind(seeded.project)
+        .bind(version_id)
+        .bind(target)
+        .bind(json!({"risk_of_bias": judgement}))
+        .bind(user)
+        .execute(&db.super_pool)
+        .await
+        .expect("seed appraisal draft");
+    }
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let report = reliability_compute_tx(&mut tx, tenant, version_id, "screening", None)
+        .await
+        .expect("screening reliability report");
+    assert_eq!(report.kind, "screening");
+    assert_eq!(report.stage, None);
+    assert_eq!(report.items, 4);
+    assert_eq!(report.raters, 2);
+    assert_eq!(report.pair_count, 1);
+    assert_eq!(report.agreement_rate, Some(0.75));
+    // po = 0.75; rater1 include/exclude 3/1, rater2 2/2 -> pe = 0.5 -> kappa = 0.5.
+    assert_eq!(report.cohen_kappa, Some(0.5));
+    // 3 unanimous items + 1 split; include 5 / exclude 3 -> pe = 0.53125 -> kappa = 0.4667.
+    assert_eq!(report.fleiss_kappa, Some(0.4667));
+    assert_eq!(report.icc_1_1, Some(0.5714));
+
+    let appraisal = reliability_compute_tx(&mut tx, tenant, version_id, "appraisal", None)
+        .await
+        .expect("appraisal reliability report");
+    assert_eq!(appraisal.kind, "appraisal");
+    assert_eq!(appraisal.items, 2);
+    assert_eq!(appraisal.raters, 2);
+    assert_eq!(appraisal.agreement_rate, Some(0.5));
+    assert_eq!(appraisal.cohen_kappa, Some(0.0));
+    let serialized = format!("{report:?}{appraisal:?}");
+    assert!(
+        !serialized.contains(&user1.to_string()) && !serialized.contains(&user2.to_string()),
+        "the report carries no rater identity"
+    );
+
+    let bad_kind = reliability_compute_tx(&mut tx, tenant, version_id, "kappa", None).await;
+    assert!(matches!(
+        bad_kind,
+        Err(ResearchReliabilityError::Invalid(_))
+    ));
+    let missing = reliability_compute_tx(&mut tx, tenant, Uuid::now_v7(), "screening", None).await;
+    assert!(matches!(
+        missing,
+        Err(ResearchReliabilityError::NotFound(_))
+    ));
+    let _ = tx.rollback().await;
 }
 
 /// R9.5 — a mixed import batch imports valid records as `research_source` rows and quarantines
