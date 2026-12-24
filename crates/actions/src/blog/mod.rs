@@ -1632,15 +1632,23 @@ async fn blog_dossier_merge(
         }
 
         let mut effective_claims: Vec<ClaimIn> = reference.claims.clone();
+        // Only external-source claims count as claims drawn from the capture. A reference whose
+        // `claims` hold only repository-path claims is a misattributed source (refused
+        // `source_misattributed` below); do not manufacture an external claim for it here.
         let supplied_claim_texts: Vec<String> = reference
             .claims
             .iter()
+            .filter(|claim| !conveyor_blog::is_repository_document_reference(claim.locator.trim()))
             .map(|claim| claim.text.clone())
             .collect();
-        if let Some(text) = conveyor_blog::evidence::missing_capture_claim_text(
-            &supplied_claim_texts,
-            &capture_body,
-        ) {
+        let only_repository_claims =
+            !reference.claims.is_empty() && supplied_claim_texts.is_empty();
+        if !only_repository_claims
+            && let Some(text) = conveyor_blog::evidence::missing_capture_claim_text(
+                &supplied_claim_texts,
+                &capture_body,
+            )
+        {
             let locator = url.clone().unwrap_or_else(|| "captured source".to_owned());
             effective_claims.push(ClaimIn { text, locator });
         }
