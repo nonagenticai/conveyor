@@ -15,7 +15,9 @@
 #
 # The Rust tests run in ci-public (`cargo test -p conveyor-actions --test tool_authoring`); this
 # harness asserts the proving test targets and the T15 gate mappings exist and that the gate's
-# self-test passes. No cargo, no database, no network.
+# self-test passes, including the reconciled 2026-12-23 open-item targets (openapi31, TOOL.9
+# promotion platform_version and #3431 BYO tenant-endpoint probe). No cargo, no database, no
+# network.
 #
 # Usage: bash scripts/ci/tests/t15_publish_contract.sh [PUBP1.1|PUBP1.2|PUBP2.1|PUBP2.2]
 set -euo pipefail
@@ -47,6 +49,13 @@ gate_self_test() {
       return 1
       ;;
   esac
+  case "$out" in
+    *"reconciled clauses"*) ;;
+    *)
+      bad "the T15 gate self-test does not bind the reconciled open-item clauses: $out"
+      return 1
+      ;;
+  esac
   return 0
 }
 
@@ -58,6 +67,20 @@ case "$only" in
 esac
 
 gate_self_test || true
+
+# Reconciled 2026-12-23 closure-review open items: the dedicated OpenAPI 3.1 typed-refusal
+# fixture (T15-R1), the promotion platform_version stamp (TOOL.9), and the BYO tenant-endpoint
+# probe with no environment fallback (#3431).
+before=$fail
+have crates/actions/tests/openapi31.rs 'an_openapi31_typed_ref_is_refused' || true
+have crates/actions/tests/openapi31.rs 'openapi_typed_ref' || true
+have crates/actions/tests/tool_promotion.rs 'a_promotion_stamps_the_platform_version' || true
+have crates/actions/tests/jeveration_text_to_image.rs 'tools_probe_reads_the_tenant_jeveration_endpoint' || true
+have crates/actions/tests/jeveration_text_to_image.rs 'tools_probe_does_not_fall_back_to_env_for_byo' || true
+have scripts/check-t15-tool-gate.py 'RECONCILED_CLAUSES' || true
+if [ "$fail" -eq "$before" ]; then
+  ok "reconciled 2026-12-23 open-item targets and gate mapping exist"
+fi
 
 if runs PUBP1.1; then
   before=$fail

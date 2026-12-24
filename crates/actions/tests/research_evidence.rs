@@ -112,6 +112,19 @@ async fn stub_handler(State(stub): State<Stub>, request: Request) -> Response {
     // HTTP 200 responses whose body is not a JSON object: an HTML challenge page and a JSON array.
     if method == "POST" && path == "/api/scrape/url" {
         let requested = body.get("url").and_then(Value::as_str).unwrap_or_default();
+        if requested.contains("mu-artifact") {
+            return (
+                axum::http::StatusCode::OK,
+                axum::Json(json!({
+                    "status": "completed",
+                    "error": null,
+                    "title": "Visual Management - Lean Enterprise Institute",
+                    "text_content": "MU\nVisual Management - Lean Enterprise Institute\nVisual Management\nThe placement in plain view of all tools, parts, production activities, and indicators of production system performance, so the status of the system can be understood at a glance by everyone involved.\nSee:\nAndon\n;\nJidoka",
+                    "links": []
+                })),
+            )
+                .into_response();
+        }
         if requested.contains("unreadable-html") {
             return (
                 axum::http::StatusCode::OK,
@@ -1154,4 +1167,57 @@ async fn web_capture_keeps_null_error_success_and_non_null_refusal() {
         }
         CaptureResult::Captured(_) => panic!("HTTP 500 must not capture"),
     }
+}
+
+/// `@verify=B023CAP.2` — capture extraction strips the stray leading `MU` artifact line while
+/// preserving the page title and definition text, and hashes/word-counts the cleaned bytes.
+#[tokio::test]
+async fn capture_static_strips_stray_leading_mu_line() {
+    let (_stub, base) = start().await;
+    let http = research_http(Duration::from_secs(5));
+    let capture = match capture_static(&http, &base, "https://www.lean.org/mu-artifact").await {
+        CaptureResult::Captured(capture) => capture,
+        CaptureResult::Unavailable { reason } => panic!("expected a capture: {reason}"),
+    };
+    assert!(
+        capture
+            .markdown
+            .starts_with("Visual Management - Lean Enterprise Institute"),
+        "the stray MU line is stripped: {:?}",
+        capture.markdown
+    );
+    assert!(
+        !capture.markdown.lines().any(|line| line.trim() == "MU"),
+        "no stray MU line remains: {:?}",
+        capture.markdown
+    );
+    assert!(
+        capture
+            .markdown
+            .contains("The placement in plain view of all tools, parts, production activities"),
+        "the definition text is preserved: {:?}",
+        capture.markdown
+    );
+    assert_eq!(
+        capture.title,
+        "Visual Management - Lean Enterprise Institute"
+    );
+    assert_eq!(
+        capture.word_count,
+        capture.markdown.split_whitespace().count() as u32,
+        "word count is computed from the cleaned text"
+    );
+    let document = document_from_capture(&capture, tenant(), Uuid::now_v7());
+    assert_eq!(
+        document.meta["text_sha256"],
+        json!(conveyor_blog::sha256_hex(capture.markdown.as_bytes())),
+        "the stored hash matches the cleaned markdown"
+    );
+
+    // A clean capture remains byte-identical.
+    let clean = match capture_static(&http, &base, "https://example.test/page").await {
+        CaptureResult::Captured(capture) => capture,
+        CaptureResult::Unavailable { reason } => panic!("expected a capture: {reason}"),
+    };
+    assert_eq!(clean.markdown, "# Hello\n\nworld");
 }

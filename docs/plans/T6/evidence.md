@@ -1,12 +1,12 @@
 ---
 document: T6/evidence
-version: 1
+version: 2
 status: published
 project: T6
 category: evidence
 owner: programme-manager
 reviewer: Architecture Board
-review_date: 2026-11-25
+review_date: 2026-12-23
 artifact_kind: evidence
 phase: G
 plateau: capability
@@ -52,6 +52,16 @@ and the schema generation.
   and `::a_production_rollback_restores_the_prior_digest_and_observes_200`; the committed receipt
   `docs/evidence/t6/production-deploy-rollback.json` is content-verified by
   `scripts/check-t6-dev-gate.py` and the live drill commands are in `docs/evidence/t6/README.md`.
+- **Reconciliation (2026-12-23, issue #3479):** the receipt is executed (`executed_at`
+  2026-12-21T07:46:15.304516Z) on disposable workloads through conveyor's own actions: deploy
+  project `01a29775-d004-7f44-8a34-453cb6ffa2e9` (`sha256:c86e7e5d…`, `migration_generation`
+  233, `/health` 200) and rollback project `01a29778-10ab-7098-8241-dc05a31188f2`
+  (`sha256:1feb2679…` → restored `sha256:f63574ef…`, health 200, `ops_rollback.target`
+  `nonagentic-ops/deployment/t6-drill-rollback/rollback/previous`, `pod_template_restored` ok).
+  The published 2026-12-14 open items are reconciled in
+  `docs/evidence/rework/T6/2026-12-23-reconcile/evidence.md`: the applier gap and the
+  tranche-11 authorisation are discharged; the destructive/non-additive migration boundary has
+  the refusal test but no live exercise recorded.
 
 ## Verification
 
@@ -78,8 +88,13 @@ generation (`81`) without touching the cluster.
 The rollback evidence was not final at #658 and was corrected by #672 — this document cites the
 corrected record. The 2026-11-27 rollback (#669) ran through the deployment repository and the
 GitOps reconcile path; the production deploy/live-verify/rollback path now exists in conveyor
-(`development_projects.deploy`, `.live_verify`, `.rollback`) and its acceptance tests exercise it
-without `GitHubStub` or `ops_rollback_stub`. The committed receipt
-`docs/evidence/t6/production-deploy-rollback.json` is filled by the serialised live-window drill
-against a disposable workload (commands in `docs/evidence/t6/README.md`). The tranche-11
-authorisation is not claimed.
+(`development_projects.deploy`, `.live_verify`, `.rollback`), its acceptance tests exercise it
+without `GitHubStub` or `ops_rollback_stub`, and the committed receipt
+`docs/evidence/t6/production-deploy-rollback.json` records the 2026-12-21 live drill through
+those actions against disposable workloads (`docs/evidence/t6/README.md`). The tranche-11
+authorisation is recorded by the programme chain (authorised 2026-11-30; published tranche
+review `01a27599-10a0-76c0-8ad3-d3420e38ab0e`). One residual remains: the destructive/non-additive
+migration rollback boundary has the refusal test
+(`crates/actions/tests/development_project.rs::an_application_rollback_across_a_non_additive_migration_is_refused`)
+but no live exercise; the live receipt covers one migration boundary (`migration_generation`
+233).

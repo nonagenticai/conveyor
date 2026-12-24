@@ -140,6 +140,31 @@ pub async fn mark_succeeded_tx(
     Ok(())
 }
 
+/// Mark one outbox row skipped successfully (no strata call was made), recording `reason`.
+///
+/// The row completes as `succeeded` with the skip reason in `last_error` and its `attempts`
+/// incremented, so the skip is observable without fabricating a push or failing the outbox
+/// (conveyor#3533 P1).
+pub async fn mark_skipped_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    reason: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE slot_sync_outbox
+            SET status = 'succeeded', attempts = attempts + 1, last_error = $3,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(reason)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
 /// Mark one outbox row failed with `error` (never a secret).
 pub async fn mark_failed_tx(
     conn: &mut PgConnection,

@@ -15,9 +15,11 @@
 # #3332: preflight is LINT/COMPILE ONLY. The #3281 test-after-lint phase ran conveyor's
 # diff-scoped affected tests (scripts/ci/preflight-affected-tests.sh) after every push, which
 # duplicated the ci-public shards (measured 2026-12-23: 32.9 h/day / ~9,900 min/wk). The test
-# verdict belongs to ci-public; the local affected-test script remains for gate-affected.sh. The
-# reusable workflow's `test_after_lint` defaults to false and no test command or service images
-# are passed here, so the job pays only the fmt + lint compile.
+# verdict belongs to ci-public; the local gate owns the diff-scoped test run
+# (scripts/ci/gate-affected.sh). scripts/ci/preflight-affected-tests.sh is a standalone harness
+# this workflow and gate-affected.sh do not invoke. The reusable workflow's `test_after_lint`
+# defaults to false and no test command or service images are passed here, so the job pays only
+# the fmt + lint compile.
 name: preflight
 
 on:

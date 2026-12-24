@@ -8,7 +8,7 @@
 
 use bevy::prelude::*;
 use bevy::ui::GlobalZIndex;
-use bevy::ui_widgets::{ModalDialog, ModalDialogBarrier, RequestClose};
+use bevy::ui_widgets::{ModalDialog, ModalDialogBarrier, RequestClose, ScrollArea};
 
 use crate::ui::render::focus::UiKey;
 use crate::ui::render::style::{self, TextRole};
@@ -90,6 +90,7 @@ pub fn open_modal(
     let dialog = commands
         .spawn((
             ModalDialog,
+            ScrollArea,
             UiKey::new(spec.key),
             Node {
                 width: Val::Px(spec.width),
@@ -100,7 +101,9 @@ pub fn open_modal(
                 padding: UiRect::all(Val::Px(tokens.space[4])),
                 border: UiRect::all(Val::Px(1.0)),
                 border_radius: BorderRadius::all(Val::Px(tokens.radius)),
-                overflow: Overflow::clip(),
+                // Dialogs scroll instead of clipping when the viewport is narrow or the
+                // interface zoom is raised to 200 percent (#3527 BGG.2).
+                overflow: Overflow::scroll_y(),
                 ..default()
             },
             background,

@@ -54,6 +54,7 @@ fn map(body: &str) -> conveyor_blog::ClaimMapResult {
         slug: "visual-management-visible-without-asking".to_owned(),
         body: body.to_owned(),
         dossier_toml: DESIGN_DOSSIER.to_owned(),
+        sections: None,
     })
     .expect("the design dossier parses")
 }
@@ -379,6 +380,7 @@ fn map_with(dossier_toml: &str, body: &str) -> conveyor_blog::ClaimMapResult {
         slug: "visual-management-visible-without-asking".to_owned(),
         body: body.to_owned(),
         dossier_toml: dossier_toml.to_owned(),
+        sections: None,
     })
     .expect("the dossier parses")
 }

@@ -222,6 +222,16 @@ DPL="$(git rev-parse --verify --quiet refs/remotes/origin/design-pack-live^{comm
 if [ -n "$DPL" ]; then
   refspecs+=("+$DPL:refs/heads/design-pack-live")
 fi
+# #3479: while no design-pack-data-at/<sha> tag exists, pin mode bootstraps from the staging
+# bundle refs/heads/design-pack-data. The gate host has no origin remote, so its local staging
+# branch can be stale (measured on m1 2026-12-24: 289b12db from provisioning against origin's
+# d63966eb); push the current origin tip the same way, preferring it over the local branch, and
+# push no staging ref when neither resolves.
+git fetch -q origin "+refs/heads/design-pack-data:refs/remotes/origin/design-pack-data" 2>/dev/null || true
+DPD="$(git rev-parse --verify --quiet refs/remotes/origin/design-pack-data^{commit} 2>/dev/null || git rev-parse --verify --quiet refs/heads/design-pack-data^{commit} 2>/dev/null || true)"
+if [ -n "$DPD" ]; then
+  refspecs+=("+$DPD:refs/heads/design-pack-data")
+fi
 
 LIVE=""
 for h in $REACHABLE; do

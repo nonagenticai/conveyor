@@ -4,8 +4,8 @@ use bevy::{mesh::VertexAttributeValues, prelude::*};
 
 #[derive(Default)]
 pub(in crate::world) struct Cuts {
-    sam: [Option<Handle<Mesh>>; 4],
-    maya: [Option<Handle<Mesh>>; 4],
+    sam: [Option<Handle<Mesh>>; 6],
+    maya: [Option<Handle<Mesh>>; 6],
 }
 
 impl Cuts {
@@ -21,8 +21,9 @@ impl Cuts {
             "Maya | anatomical body.ponytail01" => true,
             _ => return,
         };
-        // Keep the original close crop and long ponytail in rotation.
-        let cut = (seed >> 4) % 5;
+        // Keep the original close crop and long ponytail in rotation, plus six authored
+        // silhouettes per model (#3527 BGG.4).
+        let cut = (seed >> 4) % 7;
         if cut == 0 {
             return;
         }
@@ -75,11 +76,32 @@ fn crop(p: Vec3, cut: usize) -> Vec3 {
                     0.013 * sweep,
                 )
         }
-        _ => {
+        4 => {
             // Rounded volume with irregular ridges along the original locks.
             let wave = (p.x * 184. + p.z * 57.).sin() * (p.z * 139.).cos();
             let radial = p - Vec3::new(0., 1.673, 0.042);
             p + radial * ramp((p.y - 1.646) / 0.084) * (0.26 + 0.058 * wave)
+        }
+        5 => {
+            // Short swept undercut: lifted crown, tapered sides.
+            let side = ramp((0.05 + p.x) / 0.12);
+            p + crown
+                * Vec3::new(
+                    0.18 * p.x + 0.030 * side,
+                    0.012 + 0.010 * front,
+                    0.016 * front * side,
+                )
+        }
+        _ => {
+            // Centre-parted wave: asymmetric ridges along the locks.
+            let part = ramp((p.x + 0.02) / 0.05);
+            let wave = ((p.x * 210. + p.z * 41.).sin() * 0.5 + 0.5) * ramp((p.z + 0.06) / 0.12);
+            p + crown
+                * Vec3::new(
+                    0.10 * p.x,
+                    0.010 + 0.020 * wave * part,
+                    0.024 * (1. - part) * front,
+                )
         }
     }
 }
@@ -106,11 +128,27 @@ fn ponytail(p: Vec3, cut: usize) -> Vec3 {
                 -0.015 * length,
             )
         }
-        _ => Vec3::new(
+        4 => Vec3::new(
             p.x * 1.12 * ramp(length * 4.),
             length * 0.054,
             -0.014 * (length * 9.).sin(),
         ),
+        5 => {
+            // Mid-length tied tail with a broader sweep.
+            Vec3::new(
+                p.x * 0.60 * ramp(length * 3.),
+                length * 0.130,
+                0.024 * (length * 5.).sin(),
+            )
+        }
+        _ => {
+            // Low, full tail gathered behind the crown.
+            Vec3::new(
+                p.x * 0.35 * ramp(length * 2.),
+                length * 0.170,
+                -0.030 * ramp(length * 3.),
+            )
+        }
     };
     p + lift + tail * delta
 }

@@ -209,6 +209,25 @@ pub struct FloorRoot {
 #[derive(Component)]
 pub(crate) struct FloorCollision(pub CollisionMap);
 
+/// Whether the straight sightline from `eye` to `focus` is clear of the floor's geometry
+/// (#3527 BGG.1): the same clearance rule the nameplates use, shared by the keyboard prompt and
+/// the pointer pick so both exclude an occluded subject.
+pub(crate) fn sightline_clear(
+    colliders: Option<&CollisionMap>,
+    level: u32,
+    lift: &crate::model::lift::Lift,
+    eye: Vec3,
+    focus: Vec3,
+) -> bool {
+    match colliders {
+        Some(map) => {
+            let clear = crate::model::camera::clear_reach(focus, eye, map, level, false, lift);
+            clear + 0.02 >= eye.distance(focus)
+        }
+        None => true,
+    }
+}
+
 /// The room a pickable station belongs to.
 #[derive(Component)]
 pub struct RoomId(pub String);

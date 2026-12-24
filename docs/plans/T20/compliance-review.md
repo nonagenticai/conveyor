@@ -134,17 +134,17 @@ existence of documents.
 - Commitment 1 (migrations 0119/0121/0122 forward-only on real Postgres) — met.
 - Commitment 2 (resolver withholds beyond the meta-role; U2 refusal through HTTP) — met.
 - Commitment 3 (one graph; second A `409 accountable_exists`; R alone `422 responsible_required`;
-  sole-holder exception; apps/web destinations) — met for the apps/web destinations; the walk's
-  Organisation routes are open follow-up #3191.
+  sole-holder exception; apps/web destinations) — met: the four `apps/web` specs and the walk's
+  Organisation routes are proved via #3191 (`docs/evidence/t20/walk/receipt.json`, 9/9 passed; seat empty/error remain exact NOT-RUN gaps).
 - Commitment 4 (three queues; a note never decides; vacant seat `409 position_vacant`) — met.
 - Commitment 5 (benefit resolves to accountable seat; per-clause evidence record) — met for the
-  resolution; U6's tranche-review copy of T12's re-run is open follow-up #3193, and the benefit
+  resolution; U6's tranche-review copy of T12's re-run is recorded via #3242 (issue #3193), and the benefit
   remains unmeasured by design.
 
-The level is `consistent` rather than `compliant` because two unit gates remain open on recorded
+The level is `consistent` rather than `compliant` because at the 2026-12-21 determination two unit gates remained on recorded
 follow-ups — the walk Organisation routes not yet proved (#3191) and U6's tranche-review copy not
 yet recorded (#3193) — together with the plan/seed/model-manifest record reconciliation (#3192).
-No waiver is proposed, accepted or implied; no second level is recorded.
+The 2026-12-23 reconciliation (issue #3479) records all three discharged with closed carriers; the live verdict `01a29732-2df8-740a-9f70-e2a3e495ee71` remains the recorded level and no second level is recorded. No waiver is proposed, accepted or implied.
 
 ## 6. What this document does not decide
 
@@ -153,8 +153,8 @@ No waiver is proposed, accepted or implied; no second level is recorded.
 - **No owner or SRO signature.** No Board decision, approval or signature is claimed beyond the
   live record cited in §1 and §3; the approver is the designated `conveyor-approver` account
   acting under the published standing delegation, recorded by the engine.
-- **No closure.** This review informs the closure review (T20-A17), which holds the project open
-  on the named follow-ups.
+- **No closure.** This review informs the closure review (T20-A17); the 2026-12-23 reconciliation
+  records the named follow-ups #3191/#3192/#3193 discharged and leaves closure to the tranche rollup #1256 and the owner.
 
 ## 7. Sign-off
 
@@ -165,7 +165,7 @@ Roles only; each live reference is the recorded row or published document.
 | programme-architect (preparer) | assembled the §3 evidence set and the recommendation | prepared | 2026-12-21 | review `01a29732-2df8-740a-9f70-e2a3e495ee71`; `docs/evidence/t20/closure/` |
 | Architecture Board (reviewer) | reviewed the artefact set and the contract's evidence; determined the single level | `consistent` | 2026-12-21 | review `01a29732-2df8-740a-9f70-e2a3e495ee71`; contract approval `01a25037-8777-773d-b932-125570701595` |
 | distinct approver (not the requester, not the author) | performed the live `architecture.reviews_record` act | recorded by `conveyor-approver` under delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b` | 2026-12-21 | review `01a29732-2df8-740a-9f70-e2a3e495ee71` (`reviewed_by` `01a1e8a7-8b23-76a9-9114-aafb95f7a545`) |
-| programme-manager (closure owner) | received the recorded verdict for the closure review (T20-A17) | received; project held open on #3191/#3192/#3193 | 2026-12-21 | closure review `01a29733-6fdb-7671-be32-ff6023267143`; live project row `01a249bc-6380-7de8-bf09-8367397aa880` (`active`) |
+| programme-manager (closure owner) | received the recorded verdict for the closure review (T20-A17); reconciliation 2026-12-23 records the follow-ups discharged | received; project held open on #3191/#3192/#3193 at 2026-12-21, closed carriers 2026-12-21 | 2026-12-23 | closure review `01a29733-6fdb-7671-be32-ff6023267143`; superseding output `docs/evidence/t20/closure/reconcile-act/`; live project row `01a249bc-6380-7de8-bf09-8367397aa880` (`active`) |
 
 ## 8. Links
 
@@ -176,5 +176,5 @@ Roles only; each live reference is the recorded row or published document.
 - Rulebook: `.claude/skills/programme-architect/SKILL.md`; T9 `docs/plans/T9-architecture-capability.md` §4.3–§4.5; #395
 - Spec: `docs/SPEC_V2.md` §4.7, §12 T20, §15.1 D70–D76
 - Owner direction: issue #1070 (2026-11-30); full mandatory artefact set (2026-11-25)
-- Closure review: `docs/plans/T20/closure-review.md` (T20-A17, complete; live document `01a29733-6fdb-7671-be32-ff6023267143`; recommendation to hold open)
-- Follow-ups: #3191, #3192, #3193; tranche rollup #1256
+- Closure review: `docs/plans/T20/closure-review.md` (T20-A17; live document `01a29733-6fdb-7671-be32-ff6023267143`, 2026-12-21; reconciled 2026-12-23 with superseding output under `docs/evidence/t20/closure/reconcile-act/`)
+- Follow-ups: #3191, #3192, #3193 (all closed 2026-12-21); tranche rollup #1256 (open)

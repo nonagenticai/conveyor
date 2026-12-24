@@ -31,6 +31,8 @@ pub(crate) fn sync(
     active: Res<ActiveFloor>,
     travel: Res<Travel>,
     avatar: Query<&Transform, With<Avatar>>,
+    windows: Query<&Window>,
+    scale: Res<UiScale>,
     mut stack: ResMut<ModalStack>,
     mut panel: ResMut<LiftPanelState>,
     mut presses: ResMut<Presses>,
@@ -56,6 +58,7 @@ pub(crate) fn sync(
         if stack.is_open(KEY) {
             modal::close_modal(&mut commands, &mut stack, KEY);
         } else if stack.top().is_none() {
+            let compact = style::compact_viewport(&windows, &scale);
             open(
                 &mut commands,
                 &theme.tokens,
@@ -63,6 +66,7 @@ pub(crate) fn sync(
                 &building.0,
                 active.level,
                 travel.lift.target,
+                compact,
             );
         }
     }
@@ -75,6 +79,7 @@ fn open(
     building: &Building,
     current: u32,
     target: u32,
+    compact: bool,
 ) {
     let dialog = modal::open_modal(
         commands,
@@ -90,7 +95,9 @@ fn open(
     let grid = commands
         .spawn(Node {
             display: Display::Grid,
-            grid_template_columns: RepeatedGridTrack::flex(3, 1.0),
+            // Two columns keep every stop a reachable target on a narrow, zoomed viewport
+            // (#3527 BGG.2); the dialog scrolls for the full nine-floor list.
+            grid_template_columns: RepeatedGridTrack::flex(if compact { 2 } else { 3 }, 1.0),
             row_gap: Val::Px(tokens.space[1]),
             column_gap: Val::Px(tokens.space[1]),
             ..default()
@@ -119,6 +126,10 @@ fn open(
                 },
             },
         );
+        commands
+            .entity(button)
+            .entry::<Node>()
+            .and_modify(|mut node| node.min_height = Val::Px(44.0));
         if here {
             commands.entity(button).insert(InteractionDisabled);
             continue;
