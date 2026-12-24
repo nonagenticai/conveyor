@@ -496,7 +496,7 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
     evidence-review is **kept and enhanced**, never retired; blog ledger unification is **out**
     (blogs/videos are outputs).
   - Catalogue + glossary for `strategy_claim_research` (338 tables); tests
-    `crates/store/tests/research_profiles.rs` (`@verify=R9.1`, `R9.2`), 
+    `crates/store/tests/research_profiles.rs` (`@verify=R9.1`, `R9.2`),
     `crates/store/tests/research_consumers.rs` (`@verify=R9.3`), extended
     `crates/actions/tests/strategy_capability.rs` (`@verify=R9.3`), and the static map check
     `scientific_evidence_review_families_are_mapped`.
