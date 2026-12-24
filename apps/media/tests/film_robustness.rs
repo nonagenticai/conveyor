@@ -360,8 +360,8 @@ async fn short_clip_windows_pad_to_segment_duration_and_exact_plan_duration() {
     let one_second = TICKS_PER_SECOND;
     let half_second = TICKS_PER_SECOND / 2;
     let settings = Settings {
-        width: 1280,
-        height: 720,
+        width: 1920,
+        height: 1080,
         fps: 30,
         sample_rate: 48_000,
         name: Some("short-window.mp4".to_owned()),
