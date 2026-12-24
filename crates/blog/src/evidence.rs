@@ -267,7 +267,7 @@ fn capture_content_sentences(capture_body: &str) -> Vec<String> {
         .iter()
         .position(|sentence| sentence.split_whitespace().count() >= 8)
     {
-        sentences.drain(..first_long);
+        sentences = sentences.split_off(first_long);
     }
     sentences
 }

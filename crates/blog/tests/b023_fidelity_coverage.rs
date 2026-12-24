@@ -479,11 +479,9 @@ fn thin_dossier_draft_coverage_and_capture_definition() {
         "sentence-level citations to the single source clear the deterministic sources rules: {:?}",
         cited.findings
     );
-    assert_eq!(
+    assert!(
         missing_capture_claim_text(&[THIN_CLAIM.to_owned()], LEI_CAPTURE)
-            .as_deref()
-            .map(|text| text.starts_with("The placement in plain view")),
-        Some(true),
+            .is_some_and(|text| text.starts_with("The placement in plain view")),
         "the research helper still reports the captured definition missing from the thin dossier"
     );
 }
