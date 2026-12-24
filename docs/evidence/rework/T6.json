@@ -169,7 +169,7 @@
         },
         "source_files": {},
         "test_files": {
-          "crates/actions/tests/development_closure_receipt.rs": "sha256:8212ea760e7445ebf227c4dbdcfc614db2d01956020f6e8398a1b4e895d2b4bf",
+          "crates/actions/tests/development_closure_receipt.rs": "sha256:b4476318643156feae3ee4d58042addb8d0d758565a7279c38d235a701fdfcb4",
           "crates/actions/tests/development_project.rs": "sha256:7382a3ee54abc5dc49ba05a688bac1a13b69875bbde74faca6a65f6c3faf17c2"
         },
         "tests_passed": [
@@ -210,7 +210,7 @@
   ],
   "failures": [],
   "gate": "T6 is accepted when `SPEC_V2` \u00a712's T6 acceptance is met: a real feature lands: lane \u2192 PR \u2192 CI \u2192 review \u2192 merge \u2192 deploy \u2192 live verify; the project cannot change its own gates; rollback tested.",
-  "generated_at": "2026-12-23T14:21:52.584384+00:00",
+  "generated_at": "2026-12-24T06:31:56.656439+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T6.toml",
   "name": "Development project",

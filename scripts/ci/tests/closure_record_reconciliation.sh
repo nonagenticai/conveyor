@@ -254,7 +254,7 @@ def check_recon8():
         statuses.append(json.loads(p.read_text()).get("status"))
     published = statuses.count("published")
     draft = statuses.count("draft")
-    assert (published, draft) == (14, 3), f"seed counts {(published, draft)}"
+    assert (published, draft) == (15, 2), f"seed counts {(published, draft)}"
     readme = text("docs/design/README.md")
     assert f"{published} published and {draft} draft toolkits" in readme, "README toolkit counts do not match seed"
     note = text("docs/evidence/rework/3479/gate-remote-pack-data-ref.md")

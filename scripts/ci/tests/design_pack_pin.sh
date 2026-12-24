@@ -208,7 +208,7 @@ grep -q 'branch ref' "$tmp/pin-refuse.out" || fail "DPPIN.1: branch-ref refusal 
 echo "ok: DPPIN.1 the resolver pins the base tag and a later publish never changes what an older base resolves to"
 echo "ok: DPPIN.2 an untagged base resolves to its nearest first-parent ancestor tag"
 
-# ── DPPIN.3 — no tag at or below the base: carry the published half; no staging input in PR CI ─
+# ── DPPIN.3 — no tag at or below the base: install the staging bundle as bootstrap; no staging input in PR CI ─
 rc=0
 got="$(resolve --base "$c0")" >"$tmp/no-tag.out" 2>&1 || rc=$?
 [ "$rc" -eq 3 ] || fail "DPPIN.3: untagged root base exit $rc, want 3"
@@ -262,7 +262,7 @@ printf '%s\n' \
 cmp -s "$tmp/wire.expected" "$wire_log" ||
   { cat "$wire_log" >&2; fail "DPPIN.3: PIN mode did not resolve and install the pinned SHA before the no-fetch build"; }
 
-echo "ok: DPPIN.3 no tag falls back to the published data half and PR CI reads no staging ref"
+echo "ok: DPPIN.3 no tag installs the staging bundle refs/heads/design-pack-data as bootstrap and PR CI reads no staging ref"
 
 # ── DPPIN.4 — publisher tag push precedence and the fence ──────────────────────────────────────
 pub_wf=.github/workflows/design-pack-publish.yml
