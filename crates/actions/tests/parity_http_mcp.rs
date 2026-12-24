@@ -5414,6 +5414,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("research.guideline_register", json!({}), None),
         plain("research.import_create", json!({}), None),
         plain("research.import_get", json!({}), None),
+        plain("research.locator_resolve", json!({}), None),
         plain("research.manifest_build", json!({}), None),
         plain("research.mapping_accept", json!({}), None),
         plain("research.mapping_for_term", json!({}), None),

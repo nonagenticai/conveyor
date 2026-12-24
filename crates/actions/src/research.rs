@@ -3822,6 +3822,90 @@ async fn research_evidence_get(
     Ok(evidence_view(&row))
 }
 
+/// `research.locator_resolve` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LocatorResolveIn {
+    /// The evidence row whose locator is resolved.
+    pub evidence_id: Uuid,
+}
+
+/// `research.locator_resolve` output — the typed selector kind, the quoted-text digest check
+/// and the target hash resolution (the locator resolve round-trip, R20-E).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct LocatorResolveOut {
+    /// The evidence row id.
+    pub evidence_id: Uuid,
+    /// The selector's typed `kind`, when the selector is typed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selector_kind: Option<String>,
+    /// The recorded quoted-text digest, when present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quoted_text_digest: Option<String>,
+    /// Whether the recorded digest matches the quoted text; omitted when no digest is recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quoted_text_digest_matches: Option<bool>,
+    /// Whether the stored selector is well-formed under the typed union.
+    pub selector_valid: bool,
+    /// The document's content hash, when the evidence names a document.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document_hash: Option<String>,
+    /// The research source record's canonical hash, when it names one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub research_source_hash: Option<String>,
+    /// The hash the target resolves to now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolved_hash: Option<String>,
+    /// True when the resolved hash still equals the hash pinned at capture.
+    pub resolves: bool,
+}
+
+/// Resolve one evidence row's typed locator: re-validate the stored selector, compare the
+/// recorded quoted-text digest with the quoted text, and recompute the target hash against the
+/// pinned one (R20-E).
+#[crate::action(
+    name = "research.locator_resolve",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_locator_resolve(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: LocatorResolveIn,
+) -> Result<LocatorResolveOut, ActionError> {
+    let action = "research.locator_resolve";
+    let resolved = store::research_evidence::evidence_locator_resolve_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.evidence_id,
+    )
+    .await
+    .map_err(|error| evidence_error(error, action))?;
+    if !store::research_rights::display_allowed(&resolved.evidence.rights) {
+        return Err(rights_denied(format!(
+            "{action}: the rights snapshot of evidence {} forbids display",
+            resolved.evidence.id
+        )));
+    }
+    Ok(LocatorResolveOut {
+        evidence_id: resolved.evidence.id,
+        selector_kind: resolved.selector_kind,
+        quoted_text_digest: resolved.quoted_text_digest,
+        quoted_text_digest_matches: resolved.quoted_text_digest_matches,
+        selector_valid: resolved.selector_valid,
+        document_hash: resolved.resolution.document_hash,
+        research_source_hash: resolved.resolution.research_source_hash,
+        resolved_hash: resolved.resolution.resolved_hash,
+        resolves: resolved.resolution.resolves,
+    })
+}
+
 /// List the tenant's evidence locations, newest first.
 #[crate::action(
     name = "research.evidence_list",

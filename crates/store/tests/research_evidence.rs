@@ -31,7 +31,7 @@ use conveyor_store::research_claim::{
 };
 use conveyor_store::research_evidence::{
     NewResearchEvidence, ResearchEvidenceStoreError, evidence_capture_tx, evidence_get_tx,
-    evidence_resolution_tx,
+    evidence_locator_resolve_tx, evidence_resolution_tx, quoted_text_digest, validate_selector,
 };
 use conveyor_store::research_observation::{
     NewResearchObservation, ResearchObservationStoreError, apply_observation_accept_tx,
@@ -1107,4 +1107,195 @@ async fn research_evidence_tables_force_rls() {
             "supersedes_id": null,
         }))
     );
+}
+
+/// R20.5 — the typed evidence selector union validates its kinds, pins the quoted-text
+/// digest at capture and round-trips through the locator resolve; legacy free-form selectors
+/// stay accepted and an unknown kind or a mismatched digest is refused.
+#[tokio::test]
+async fn locator_selector_union_validates_and_round_trips_with_quoted_text_digest() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-evidence-locator").await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+    let doc_hash = "ef".repeat(32);
+    let document_id =
+        seed_document(&db, seeded.tenant, "Clinical guideline", Some(&doc_hash)).await;
+
+    let quote = "The intervention reduced admissions.";
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let captured = evidence_capture_tx(
+        &mut tx,
+        tenant,
+        &NewResearchEvidence {
+            research_source_id: None,
+            document_id: Some(document_id),
+            source_id: None,
+            passage_id: None,
+            locator: "p. 4–5".to_owned(),
+            selector: json!({"kind": "page", "page": 4, "end_page": 5}),
+            quote: quote.to_owned(),
+            rights: None,
+            meta: json!({}),
+            captured_by: Some(user),
+        },
+    )
+    .await
+    .expect("typed page selector capture");
+    assert_eq!(
+        captured
+            .selector
+            .get("quoted_text_digest")
+            .and_then(Value::as_str),
+        Some(quoted_text_digest(quote).as_str()),
+        "the quoted-text digest is pinned at capture"
+    );
+    assert_eq!(
+        captured.selector.get("kind").and_then(Value::as_str),
+        Some("page")
+    );
+
+    let resolved = evidence_locator_resolve_tx(&mut tx, tenant, captured.id)
+        .await
+        .expect("locator resolve round-trip");
+    assert_eq!(resolved.selector_kind.as_deref(), Some("page"));
+    assert!(resolved.selector_valid);
+    assert_eq!(resolved.quoted_text_digest_matches, Some(true));
+    assert!(
+        resolved.resolution.resolves,
+        "the document hash still resolves"
+    );
+
+    // An explicit digest that matches the quoted text is accepted.
+    let matching_selector = json!({
+        "kind": "quote",
+        "quote": quote,
+        "quoted_text_digest": quoted_text_digest(quote),
+    });
+    assert!(validate_selector(&matching_selector).is_ok());
+    let matching = evidence_capture_tx(
+        &mut tx,
+        tenant,
+        &NewResearchEvidence {
+            research_source_id: None,
+            document_id: Some(document_id),
+            source_id: None,
+            passage_id: None,
+            locator: "quote".to_owned(),
+            selector: matching_selector,
+            quote: String::new(),
+            rights: None,
+            meta: json!({}),
+            captured_by: Some(user),
+        },
+    )
+    .await
+    .expect("matching explicit digest is accepted");
+    assert_eq!(
+        matching
+            .selector
+            .get("quoted_text_digest")
+            .and_then(Value::as_str),
+        Some(quoted_text_digest(quote).as_str())
+    );
+
+    // A mismatched digest, an unknown kind and a bad char range are refused.
+    let mismatched = evidence_capture_tx(
+        &mut tx,
+        tenant,
+        &NewResearchEvidence {
+            research_source_id: None,
+            document_id: Some(document_id),
+            source_id: None,
+            passage_id: None,
+            locator: "quote".to_owned(),
+            selector: json!({
+                "kind": "quote",
+                "quote": quote,
+                "quoted_text_digest": "00".repeat(32),
+            }),
+            quote: String::new(),
+            rights: None,
+            meta: json!({}),
+            captured_by: Some(user),
+        },
+    )
+    .await;
+    assert!(
+        matches!(mismatched, Err(ResearchEvidenceStoreError::Invalid(_))),
+        "a mismatched digest is refused: {mismatched:?}"
+    );
+    let unknown_kind = evidence_capture_tx(
+        &mut tx,
+        tenant,
+        &NewResearchEvidence {
+            research_source_id: None,
+            document_id: Some(document_id),
+            source_id: None,
+            passage_id: None,
+            locator: "x. 1".to_owned(),
+            selector: json!({"kind": "chapter", "chapter": 1}),
+            quote: String::new(),
+            rights: None,
+            meta: json!({}),
+            captured_by: Some(user),
+        },
+    )
+    .await;
+    assert!(
+        matches!(unknown_kind, Err(ResearchEvidenceStoreError::Invalid(_))),
+        "an unknown selector kind is refused: {unknown_kind:?}"
+    );
+    let bad_range = evidence_capture_tx(
+        &mut tx,
+        tenant,
+        &NewResearchEvidence {
+            research_source_id: None,
+            document_id: Some(document_id),
+            source_id: None,
+            passage_id: None,
+            locator: "chars".to_owned(),
+            selector: json!({"kind": "char_range", "start": 10, "end": 5}),
+            quote: String::new(),
+            rights: None,
+            meta: json!({}),
+            captured_by: Some(user),
+        },
+    )
+    .await;
+    assert!(
+        matches!(bad_range, Err(ResearchEvidenceStoreError::Invalid(_))),
+        "a reversed char_range is refused: {bad_range:?}"
+    );
+
+    // Every typed kind validates its own required field.
+    for (kind, selector) in [
+        ("section", json!({"kind": "section", "section": "3.2"})),
+        ("paragraph", json!({"kind": "paragraph", "paragraph": 2})),
+        ("figure", json!({"kind": "figure", "figure": "Figure 1"})),
+        ("table", json!({"kind": "table", "table": "Table 2"})),
+        ("xpath", json!({"kind": "xpath", "xpath": "//p[1]"})),
+        ("time", json!({"kind": "time", "start": "2024-01-01"})),
+        ("doi", json!({"kind": "doi", "doi": "10.1000/xyz"})),
+        (
+            "char_range",
+            json!({"kind": "char_range", "start": 0, "end": 12}),
+        ),
+        ("page", json!({"kind": "page", "page": 1})),
+        ("quote", json!({"kind": "quote", "quote": "a quote"})),
+    ] {
+        assert!(
+            validate_selector(&selector).is_ok(),
+            "{kind}: {selector} is a valid typed selector"
+        );
+    }
+    assert!(
+        validate_selector(&json!({})).is_ok(),
+        "an empty selector is legacy"
+    );
+    assert!(
+        validate_selector(&json!({"page": 12, "char_start": 400, "char_end": 520})).is_ok(),
+        "a legacy free-form selector stays accepted"
+    );
+    let _ = tx.rollback().await;
 }

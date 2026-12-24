@@ -1058,6 +1058,7 @@
     "research.guideline_register",
     "research.import_create",
     "research.import_get",
+    "research.locator_resolve",
     "research.manifest_build",
     "research.mapping_accept",
     "research.mapping_for_term",

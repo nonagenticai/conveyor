@@ -6199,6 +6199,11 @@
       ],
       "actions": [
         {
+          "action": "research.locator_resolve",
+          "label": "Resolve locator",
+          "input": {}
+        },
+        {
           "action": "research.evidence_capture",
           "label": "Capture evidence",
           "input": {}

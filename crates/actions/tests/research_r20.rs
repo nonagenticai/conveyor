@@ -148,3 +148,59 @@ async fn the_reliability_action_refuses_blinded_screening_and_validates_input() 
         "an unknown protocol version is not found: {body}"
     );
 }
+
+/// R20.5 — the locator resolve action reads a seeded evidence row, reports its typed selector
+/// kind, the quoted-text digest match and the target hash resolution; an unknown id is 404.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_locator_resolve_action_round_trips_a_typed_selector() {
+    use conveyor_store::research_evidence::quoted_text_digest;
+
+    let fixture = Fixture::new("research-r20-locator").await;
+    let hash = "ab".repeat(32);
+    let document_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, content_hash)
+         VALUES ($1, 'Guideline', $2) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(&hash)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed document");
+    let quote = "The intervention reduced admissions.";
+    let digest = quoted_text_digest(quote);
+    let evidence_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_evidence
+             (tenant_id, document_id, locator, selector, quote, content_hash)
+         VALUES ($1, $2, 'p. 4', $3, $4, $5) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(document_id)
+    .bind(json!({"kind": "page", "page": 4, "quoted_text_digest": digest}))
+    .bind(quote)
+    .bind(&hash)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed evidence");
+
+    let (status, body) = fixture
+        .invoke(
+            "research.locator_resolve",
+            json!({"evidence_id": evidence_id}),
+        )
+        .await;
+    assert_eq!(status, 200, "locator resolve: {body}");
+    let out = output(&body);
+    assert_eq!(out["selector_kind"], "page");
+    assert_eq!(out["quoted_text_digest_matches"], true);
+    assert_eq!(out["selector_valid"], true);
+    assert_eq!(out["resolves"], true);
+    assert_eq!(out["document_hash"], hash.as_str());
+
+    let (status, body) = fixture
+        .invoke(
+            "research.locator_resolve",
+            json!({"evidence_id": Uuid::now_v7()}),
+        )
+        .await;
+    assert_eq!(status, 404, "an unknown evidence row is not found: {body}");
+}

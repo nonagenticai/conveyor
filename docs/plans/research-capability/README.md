@@ -228,9 +228,13 @@ FORCE RLS, expand-only migration, composite tenant FKs; accepted rows are append
    kind, rights/licence class, origin) and **`research_evidence`** (evidence location: source_id,
    document_id, optional passage_id, locator text/selector jsonb, quote, content_hash, rights
    snapshot, captured_by). Reuses `source`/`source_passage`/`document`; the evidence row is the
-   exact, hash-pinned locator a claim resolves to.
+   exact, hash-pinned locator a claim resolves to. R20-E: the selector carries a typed
+   `kind` union (`page`, `char_range`, `section`, `paragraph`, `quote`, `figure`, `table`,
+   `xpath`, `time`, `doi`) validated at capture, a `quoted_text_digest` pinned from the quoted
+   text, and a resolve round-trip (`research.locator_resolve`); a legacy free-form selector
+   without `kind` stays accepted.
    Actions: `research.source_register`, `research.source_get`, `research.evidence_capture`,
-   `research.evidence_get`, `research.evidence_list`.
+   `research.evidence_get`, `research.evidence_list`, `research.locator_resolve`.
 4. **`research_screening_decision`** (protocol_version_id, source_id, stage `title_abstract|full_text`,
    decision `include|exclude|maybe|uncertain`, reason, reviewer, blinded round) and
    **`research_screening_conflict`** (unblind, adjudicate). Flow counts (identification → screened →

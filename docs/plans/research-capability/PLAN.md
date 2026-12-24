@@ -1317,10 +1317,20 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-E — typed EvidenceLocation selector union (S5, `@verify=R20.5`)
 
-- `research_evidence.rs`: validated selector union (page, paragraph, section, quote, char
-  range, figure, table, xpath, time, doi), `quoted_text_digest`, and a locator resolve
-  round-trip action `research.locator_resolve`; migration selector CHECK.
-- Tests in `research_evidence.rs` (store + actions).
+- `crates/store/src/research_evidence.rs`: `EVIDENCE_SELECTOR_KINDS` (page, char_range,
+  section, paragraph, quote, figure, table, xpath, time, doi), `validate_selector` (typed kind
+  fields; legacy kind-less selectors stay accepted), `quoted_text_digest` (SHA-256 hex of the
+  trimmed quoted text), `sealed_selector` (pins `quoted_text_digest` at capture; an explicit
+  digest must match), `evidence_capture_tx` validates and seals the selector, and
+  `evidence_locator_resolve_tx` re-validates the selector, checks the digest and recomputes the
+  target hash (round-trip).
+- Action `research.locator_resolve` (`research:read`; 404 unknown evidence, `rights_denied`
+  on a `display: false` snapshot); walk `/research/evidence` action entry and grant; census
+  re-frozen (1371 actions).
+- Tests: `crates/store/tests/research_evidence.rs` (typed capture, digest pin, matching and
+  mismatched digests, unknown kind, reversed char_range, every kind validates, legacy selector
+  accepted, round-trip `resolves: true`) and `crates/actions/tests/research_r20.rs` (action
+  round-trip and 404).
 
 ### R20-F — evidence-snapshot gates ledger (S6, `@verify=R20.6`)
 

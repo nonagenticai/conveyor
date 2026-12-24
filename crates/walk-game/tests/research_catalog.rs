@@ -53,6 +53,7 @@ const RESEARCH_ACTIONS: [&str; 97] = [
     "research.import_create",
     "research.import_get",
     "research.manifest_build",
+    "research.locator_resolve",
     "research.mapping_accept",
     "research.mapping_for_term",
     "research.mapping_get",

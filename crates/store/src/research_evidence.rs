@@ -20,8 +20,27 @@ use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::compare::content_hash;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use sqlx::PgConnection;
 use uuid::Uuid;
+
+/// The closed typed selector-kind vocabulary (R20-E, S5 of the source-delta register):
+/// `page` (page, optional end_page), `char_range` (start, end), `section`, `paragraph`,
+/// `quote`, `figure`, `table`, `xpath`, `time` (start, optional end) and `doi`. A selector
+/// object with no `kind` member is a legacy free-form selector and stays accepted (the typed
+/// union is additive); a selector with `kind` is validated against its kind's fields.
+pub const EVIDENCE_SELECTOR_KINDS: [&str; 10] = [
+    "page",
+    "char_range",
+    "section",
+    "paragraph",
+    "quote",
+    "figure",
+    "table",
+    "xpath",
+    "time",
+    "doi",
+];
 
 /// The closed translation-status vocabulary of the bilingual review fields recorded on
 /// `research_evidence.meta` and `research_claim.meta` under `translation_status` (`language`
@@ -123,6 +142,186 @@ const EVIDENCE_COLUMNS: &str = "id, research_source_id, document_id, source_id, 
                                 locator, selector, quote, content_hash, rights, meta, \
                                 captured_by, created_at";
 
+/// The SHA-256 hex digest of the trimmed quoted text (R20-E).
+pub fn quoted_text_digest(text: &str) -> String {
+    let digest = Sha256::digest(text.trim().as_bytes());
+    let mut hash = String::with_capacity(64);
+    for byte in digest.iter() {
+        use std::fmt::Write as _;
+        let _ = write!(hash, "{byte:02x}");
+    }
+    hash
+}
+
+fn is_hex64(text: &str) -> bool {
+    text.len() == 64
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+fn non_empty_str(map: &serde_json::Map<String, Value>, key: &str) -> bool {
+    map.get(key)
+        .and_then(Value::as_str)
+        .is_some_and(|text| !text.trim().is_empty())
+}
+
+/// Validate an evidence selector: an empty object is accepted (the locator text carries the
+/// location); a selector carrying `kind` must be one of [`EVIDENCE_SELECTOR_KINDS`] with that
+/// kind's required fields; a selector with no `kind` is a legacy free-form selector; a
+/// `quoted_text_digest`, when present, is 64 lowercase hex.
+pub fn validate_selector(selector: &Value) -> Result<(), &'static str> {
+    let Some(map) = selector.as_object() else {
+        return Err("selector is a JSON object");
+    };
+    if map.is_empty() {
+        return Ok(());
+    }
+    if let Some(kind_value) = map.get("kind") {
+        let Some(kind) = kind_value.as_str() else {
+            return Err("selector kind is a string");
+        };
+        if !EVIDENCE_SELECTOR_KINDS.contains(&kind) {
+            return Err(
+                "selector kind is page, char_range, section, paragraph, quote, figure, table, xpath, time or doi",
+            );
+        }
+        match kind {
+            "page" => {
+                let page = map
+                    .get("page")
+                    .and_then(Value::as_u64)
+                    .filter(|page| *page >= 1)
+                    .ok_or("page selector carries page (>= 1)")?;
+                if let Some(end_page) = map.get("end_page").and_then(Value::as_u64)
+                    && end_page < page
+                {
+                    return Err("page selector end_page is not before page");
+                }
+            }
+            "char_range" => {
+                let start = map
+                    .get("start")
+                    .and_then(Value::as_u64)
+                    .ok_or("char_range selector carries start (>= 0)")?;
+                let end = map
+                    .get("end")
+                    .and_then(Value::as_u64)
+                    .ok_or("char_range selector carries end")?;
+                if end <= start {
+                    return Err("char_range selector end is after start");
+                }
+            }
+            "section" => {
+                if !non_empty_str(map, "section") {
+                    return Err("section selector carries a non-empty section");
+                }
+            }
+            "paragraph" => {
+                if map
+                    .get("paragraph")
+                    .and_then(Value::as_u64)
+                    .filter(|paragraph| *paragraph >= 1)
+                    .is_none()
+                {
+                    return Err("paragraph selector carries paragraph (>= 1)");
+                }
+            }
+            "quote" => {
+                if !non_empty_str(map, "quote") {
+                    return Err("quote selector carries a non-empty quote");
+                }
+            }
+            "figure" => {
+                if !non_empty_str(map, "figure") {
+                    return Err("figure selector carries a non-empty figure");
+                }
+            }
+            "table" => {
+                if !non_empty_str(map, "table") {
+                    return Err("table selector carries a non-empty table");
+                }
+            }
+            "xpath" => {
+                if !non_empty_str(map, "xpath") {
+                    return Err("xpath selector carries a non-empty xpath");
+                }
+            }
+            "time" => {
+                if !non_empty_str(map, "start") {
+                    return Err("time selector carries a non-empty start");
+                }
+                if let Some(end) = map.get("end")
+                    && !end.as_str().is_some_and(|text| !text.trim().is_empty())
+                {
+                    return Err("time selector end is non-empty text");
+                }
+            }
+            "doi" => {
+                if !non_empty_str(map, "doi") {
+                    return Err("doi selector carries a non-empty doi");
+                }
+            }
+            _ => return Err("unknown selector kind"),
+        }
+    }
+    if let Some(digest) = map.get("quoted_text_digest")
+        && !digest.as_str().is_some_and(is_hex64)
+    {
+        return Err("quoted_text_digest is 64 lowercase hex");
+    }
+    Ok(())
+}
+
+/// The quoted text a selector names: its `quoted_text`, its `quote`, or the capture quote.
+fn selector_quoted_text<'a>(selector: &'a Value, quote: &'a str) -> Option<&'a str> {
+    let map = selector.as_object()?;
+    map.get("quoted_text")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .or_else(|| {
+            map.get("quote")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|text| !text.is_empty())
+        })
+        .or_else(|| {
+            let quote = quote.trim();
+            (!quote.is_empty()).then_some(quote)
+        })
+}
+
+/// Pin `quoted_text_digest` into the selector: an explicit digest must be 64 lowercase hex and
+/// match the quoted text when one is known; otherwise the digest of the quoted text is
+/// recorded (R20-E).
+pub fn sealed_selector(selector: &Value, quote: &str) -> Result<Value, &'static str> {
+    let Some(map) = selector.as_object() else {
+        return Err("selector is a JSON object");
+    };
+    let quoted = selector_quoted_text(selector, quote);
+    let mut out = map.clone();
+    if let Some(existing) = map.get("quoted_text_digest") {
+        let Some(existing) = existing.as_str() else {
+            return Err("quoted_text_digest is 64 lowercase hex");
+        };
+        if !is_hex64(existing) {
+            return Err("quoted_text_digest is 64 lowercase hex");
+        }
+        if let Some(quoted) = quoted
+            && existing != quoted_text_digest(quoted)
+        {
+            return Err("quoted_text_digest does not match the quoted text");
+        }
+    } else if let Some(quoted) = quoted {
+        out.insert(
+            "quoted_text_digest".to_owned(),
+            Value::String(quoted_text_digest(quoted)),
+        );
+    }
+    Ok(Value::Object(out))
+}
+
 /// The canonical hash of a `source_passage` row's content.
 fn passage_content_hash(source_id: Uuid, ordinal: i32, locator: &str, content: &str) -> String {
     content_hash(&json!({
@@ -169,6 +368,9 @@ pub async fn evidence_capture_tx(
             "evidence carries a locator: locator text or a non-empty selector object",
         ));
     }
+    validate_selector(&input.selector).map_err(ResearchEvidenceStoreError::Invalid)?;
+    let selector = sealed_selector(&input.selector, &input.quote)
+        .map_err(ResearchEvidenceStoreError::Invalid)?;
 
     let mut document_hash: Option<String> = None;
     if let Some(document_id) = input.document_id {
@@ -278,7 +480,7 @@ pub async fn evidence_capture_tx(
         .bind(input.source_id)
         .bind(input.passage_id)
         .bind(&locator)
-        .bind(&input.selector)
+        .bind(&selector)
         .bind(input.quote.trim())
         .bind(&hash)
         .bind(&rights)
@@ -409,5 +611,58 @@ pub async fn evidence_resolution_tx(
         research_source_hash,
         resolved_hash,
         resolves,
+    })
+}
+
+/// The typed locator resolution of one evidence row (R20-E, S5).
+#[derive(Clone, Debug)]
+pub struct EvidenceLocatorResolution {
+    /// The evidence row.
+    pub evidence: ResearchEvidenceRow,
+    /// The selector's `kind`, when the selector is typed.
+    pub selector_kind: Option<String>,
+    /// The recorded quoted-text digest, when present.
+    pub quoted_text_digest: Option<String>,
+    /// Whether the recorded digest matches the quoted text; `None` when no digest is recorded.
+    pub quoted_text_digest_matches: Option<bool>,
+    /// Whether the stored selector is well-formed under [`validate_selector`].
+    pub selector_valid: bool,
+    /// How the row resolves against its target today.
+    pub resolution: EvidenceResolution,
+}
+
+/// Resolve one evidence row's locator (R20-E): re-validate the stored selector against the
+/// typed union, compare the recorded quoted-text digest with the quoted text it names, and
+/// recompute the target hash against the pinned one — the locator resolve round-trip.
+pub async fn evidence_locator_resolve_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    evidence_id: Uuid,
+) -> Result<EvidenceLocatorResolution, ResearchEvidenceStoreError> {
+    let evidence = evidence_get_tx(&mut *conn, tenant, evidence_id).await?;
+    let selector_valid = validate_selector(&evidence.selector).is_ok();
+    let selector_kind = evidence
+        .selector
+        .get("kind")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    let digest = evidence
+        .selector
+        .get("quoted_text_digest")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    let matches = digest.as_ref().map(|digest| {
+        selector_quoted_text(&evidence.selector, &evidence.quote)
+            .map(quoted_text_digest)
+            .is_some_and(|computed| &computed == digest)
+    });
+    let resolution = evidence_resolution_tx(&mut *conn, tenant, &evidence).await?;
+    Ok(EvidenceLocatorResolution {
+        evidence,
+        selector_kind,
+        quoted_text_digest: digest,
+        quoted_text_digest_matches: matches,
+        selector_valid,
+        resolution,
     })
 }
