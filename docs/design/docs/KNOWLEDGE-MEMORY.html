@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Capability, knowledge and memory — design · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/KNOWLEDGE-MEMORY.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="capability-knowledge-and-memory--design">Capability, knowledge and memory — design</h1>
+<p><strong>Date:</strong> 2026-11-08 · <strong>Status:</strong> design for review · implements SPEC <strong>D20</strong> <strong>Related:</strong> <code>SPEC.md</code> §6, §8 S15; <code>plans/slices/S15-capability-knowledge-memory.md</code>; <code>plans/02-DATA-ARCHITECTURE.md</code>; <code>plans/slices/S09-documents-integrations.md</code> §5.6 (strata).</p>
+<hr />
+<h2 id="1-why-this-document-exists">1. Why this document exists</h2>
+<p>This document was the 2026-11-08 design for what a capability <em>is</em>, what executes it, and what it knows and remembers. At that time the conveyor had only a capability vocabulary (<code>catalogue_entry(kind='capability')</code>, 17 seeded rows) and a project capability ledger planned in S08; the model below has since been implemented (S15–S21: <code>capability</code>, <code>capability_agent</code>, <code>capability_knowledge</code>, <code>capability_relation</code>, <code>work_package_memory</code>, <code>memory_record_exclusion</code>, <code>tenant_memory_store</code>; see <code>plans/02-DATA-ARCHITECTURE.md</code> §2.15, §2.21, §2.26–2.27). The previous program's capability design (C0–C5 maturity, 13 TIM capabilities) predates the rewrite and is not carried.</p>
+<p>This document defines the four things the rewrite needs, in the owner's own split:</p>
+<ul>
+<li><strong>knowledge</strong>: <em>procedural</em> (what to do, in what order, under which gates) and <em>domain</em> (what is true about the work);</li>
+<li><strong>memory</strong>: <em>procedural</em> (what actually happened) and <em>agent work-package</em> (what the agent learned while working one card).</li>
+</ul>
+<h2 id="2-vocabulary">2. Vocabulary</h2>
+<table>
+<thead>
+<tr>
+<th>term</th>
+<th>meaning</th>
+<th>where it lives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Capability</strong></td>
+<td>a named unit of ability: what the organisation can do (design, build, test, govern, operate). It is an aggregate, not a label.</td>
+<td><code>capability</code></td>
+</tr>
+<tr>
+<td><strong>Capability agent</strong></td>
+<td>the configured executor of a capability: model, prompt, parameters, permitted actions, limits, and the knowledge/memory bindings it may use.</td>
+<td><code>capability_agent</code></td>
+</tr>
+<tr>
+<td><strong>Work package</strong></td>
+<td>the unit an agent works on: <strong>the card</strong> in its list, plus the runs it spawns. The card id is the work-package id — no second identity.</td>
+<td><code>card</code></td>
+</tr>
+<tr>
+<td><strong>Procedure</strong></td>
+<td>executable documentation for one path through a capability: ordered steps, each an action plus an optional gate.</td>
+<td><code>process</code>, <code>process_step</code> (S11; renamed from <code>procedure</code>/<code>procedure_step</code> in migration 0035)</td>
+</tr>
+<tr>
+<td><strong>Capability maturity</strong></td>
+<td>a computed grade (C0–C5) from evidence, never a stored opinion.</td>
+<td>computed from execution history</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-the-model">3. The model</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><strong>knowledge</strong></th>
+<th><strong>memory</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>procedural</strong></td>
+<td><strong>the ontology</strong>: <code>capability → procedure → step → action | gate</code>. It says what can be done, in what order, under which gate.</td>
+<td><strong>execution history</strong>: <code>run</code>, <code>approval</code>, <code>action_invocation</code>, <code>event</code>. It says what was actually done, by whom, with what outcome.</td>
+</tr>
+<tr>
+<td><strong>domain</strong></td>
+<td><strong>capability packs</strong> in <code>strata_rag</code>: versioned, published, provenance-bearing documents about the domain a capability works in.</td>
+<td><strong>work-package memory</strong>: hot, transactional rows in the conveyor; cold, consolidated digests in <code>strata_rag</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The diagonal is the point: procedural knowledge is written by people and published; procedural memory is written by the system and never edited; domain knowledge is curated and versioned; work-package memory is kept while the card exists (never overwritten; the digest is rebuildable) and is per-card.</p>
+<h2 id="4-capability-as-a-first-class-aggregate">4. Capability as a first-class aggregate</h2>
+<p><code>catalogue_entry(kind='capability')</code> is deleted and replaced by <code>capability</code> — the same reason <code>card_type</code> is a table while 14 RM catalogues folded into <code>catalogue_entry</code>: it carries executable definition and is an FK target.</p>
+<pre><code>capability            id, tenant_id, code (natural key), label, description,
+                      status ∈ draft|active|retired, maturity_note, meta
+capability_relation   from_capability_id, to_capability_id, kind ∈ requires|enables|concern</code></pre>
+<p><code>code</code> is the stable key. S08's <code>project_capability</code> table (created in migration 0008, dropped in 0011 as unused) is not live; if a project-to-capability link is added later it may promote to an FK.</p>
+<p><strong>The ontology</strong> is the directed graph <code>capability → procedure → step → action|gate</code>, plus <code>capability_relation</code> between capabilities. A procedure may belong to a capability directly (<code>procedure.capability_id</code>) or through its card type (<code>card_type.capability_id</code>). The step's <code>action</code> must exist in the action registry and its <code>gate_kind</code> in <code>catalogue_entry(kind='gate')</code> — the same validation S11 already applies.</p>
+<h2 id="5-capability-agent">5. Capability agent</h2>
+<pre><code>capability_agent   id, tenant_id, capability_id, key, status ∈ draft|active|retired,
+                   model_ref (inference-router model), prompt_ref (&lt;name&gt;@&lt;version&gt;, built-in in v1),
+                   params jsonb, allowed_actions text[], max_iterations ≤32, timeout_secs ≤1200</code></pre>
+<p>It is <strong>configuration</strong>, not a loop (SPEC D22, CONTRACT §17). A <code>run</code> records <code>capability_id</code> and <code>capability_agent_id</code>; the agent's <code>allowed_actions</code> become the run's scope (an action outside the list is refused before execution, not after); the knowledge and memory bindings resolve through the capability. The loop that reads this config is S13's <code>agent.run</code>: the run wiring stores <code>run.capability_agent_id</code>, the step executor resolves the row into the step input, and the action is a pure loop; S10's copilot is an interactive surface and does not use it. The model itself is never local: the conveyor calls <code>inference-router</code> (SPEC §5.2), it does not host weights. The resolved <code>{capability_agent_id, prompt_ref, model_ref}</code> travels in the <code>agent.run</code> step input, so the invocation hash pins what ran.</p>
+<h2 id="6-domain-knowledge--strata_rag-platform-packs">6. Domain knowledge — <code>strata_rag</code> platform packs</h2>
+<p><strong>What it is.</strong> A <em>pack</em> is an immutable, numbered version (<code>key@version</code>) of one platform-owner root store. Draft → published → retired; published is frozen; a new version is a new root. Tenant documents shadow platform ones through <code>supersedes</code>; provenance and a licence allow-list are enforced at ingest. This is a ready-made domain knowledge layer; the conveyor binds to it rather than rebuilding it.</p>
+<p><strong>Shape.</strong> One pack, key <code>capability</code>, versioned as a whole. Each document carries <code>metadata.capability = &lt;code&gt;</code> and its <code>provenance</code>. One pack, not one per capability: a pack is one root store and versions are immutable, so per-capability packs multiply roots and version churn. Retrieval filters by <code>metadata</code> in SQL before rerank.</p>
+<pre><code>capability_knowledge   capability_id, pack_key, pack_version, min_score, required boolean</code></pre>
+<p><strong>Retrieval.</strong> <code>knowledge.query {capability_id, query, top_k?}</code> resolves <code>capability_knowledge → pack key/version → leaf ids</code> (cached; <code>GET /api/platform/packs/{key}/{version}/stores</code>), then calls <code>POST /api/query</code> with <code>leaf_ids</code>, <code>metadata: {capability: code}</code>, <code>top_k</code>, <code>min_score</code>. Results carry <code>layer</code>, <code>pack</code>, <code>text</code>, <code>title</code>, <code>source</code>, pages — the conveyor returns them unchanged and does not re-rank.</p>
+<p><strong>Degradation.</strong> If a <code>required</code> pack is unreachable or its pinned version is missing, the run fails <code>knowledge_degraded</code>; an optional pack degrades to no hits with a recorded warning. Never silently answer from nothing.</p>
+<h2 id="7-procedural-memory--execution-history">7. Procedural memory — execution history</h2>
+<p>No new table. <code>run</code>, <code>approval</code>, <code>approval_decision</code>, <code>action_invocation</code> and <code>event</code> already record who did what, with which input hash and outcome. Capability maturity is a <strong>computed projection</strong> over that evidence (success rate, retries, approval latency, refusal rate), not a stored opinion; it is computed on read and cached only if a measurement shows it is needed.</p>
+<p>This is also the input to the improvement loop: a capability whose runs fail at one step is evidenced by <code>action_invocation</code> rows for that action, not by a narrative.</p>
+<h2 id="8-work-package-memory">8. Work-package memory</h2>
+<p><strong>Hot (system of record).</strong> Rows written in the run's own transaction:</p>
+<pre><code>work_package_memory   id, tenant_id, project_id, card_id, run_id?, capability_id?,
+                      kind ∈ fact|attempt|decision|blocker|digest,
+                      source ∈ agent|human|system,
+                      body text, supersedes_id?, supersedes_reason?,
+                      valid_from?, valid_until?, client_key?,
+                      consolidated_at?, meta jsonb</code></pre>
+<p><code>memory.remember</code> writes one row and emits <code>memory.recorded</code>; an optional <code>client_key</code> makes the write idempotent — a repeat with the same key and card returns the existing row without writing a second row or event, while a key already held by another card is refused <code>422 invalid_input</code> (<code>ClientKeyTaken</code>: the key is already used by another card's memory row). Hot rows are never deleted while the card exists (keep-while-card-exists); <code>run.prune</code> detaches <code>work_package_memory.run_id</code> (<code>ON DELETE SET NULL</code>) rather than deleting a card's memory, the digest is rebuildable, the rows are not; tenant-wide erasure is deferred. The validity window starts at write (<code>valid_from</code>) and is updated only by <code>memory.record_expire</code> with a required reason, which updates <code>valid_from</code>/<code>valid_until</code> and <code>meta.expiry_reason</code> in place (a later expiry overwrites the prior reason in <code>meta</code>) and records each expiry in a <code>memory.recorded</code> outbox event (appended through <code>append_raw_event</code>). An explicit <code>valid_from &gt;= valid_until</code> is refused; an omitted <code>valid_from</code> is refused when the stored window would invert (an existing <code>valid_until</code> and a stored start at or after the new <code>valid_until</code>), while a fresh row's first retroactive expiry clamps its start to <code>valid_until</code> — an empty <code>[T, T)</code> window, read <code>expired</code> once <code>T</code> is not in the future and <code>not_yet_valid</code> while a future start is ahead of the reading clock. Supersession and exclusion are append-only history; supersession, exclusion and expiry each remove a row from recall, never from the table, and the body is never rewritten.</p>
+<p><strong>Cold (semantic recall).</strong> The <code>memory.consolidate</code> job builds one <strong>cumulative</strong> digest per work package from all active non-digest rows — the canonical selector: not excluded, not superseded, validity window against the run/caller clock — and writes it to <code>strata_rag</code> as one document:</p>
+<table>
+<thead>
+<tr>
+<th>field</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>store</td>
+<td>the tenant's root store (one parentless <code>leaf</code> per tenant; its id is recorded in <code>tenant_memory_store</code>, migration 0228, so consolidation and recall resolve the same store idempotently)</td>
+</tr>
+<tr>
+<td><code>source_id</code></td>
+<td><code>conveyor:work:&lt;card_id&gt;</code></td>
+</tr>
+<tr>
+<td><code>source_run</code></td>
+<td>the consolidation id</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td><code>{project_id, card_id, run_ids[], capability_ids[], run_ids_total, capability_ids_total, last_consolidated_at, consolidation_id, rows_offered, rows_kept, truncated, content_hash}</code></td>
+</tr>
+<tr>
+<td>body</td>
+<td>a fixed header line <code>work-package: &lt;card_id&gt;</code> followed by the digest</td>
+</tr>
+</tbody>
+</table>
+<p><code>run_ids</code> and <code>capability_ids</code> carry up to the first 256 distinct ids in active-row order (<code>MAX_METADATA_IDS</code>), with <code>run_ids_total</code> and <code>capability_ids_total</code> recording the full distinct counts, so the document metadata stays under <code>strata_rag</code>'s 64 KiB <code>MAX_METADATA_BYTES</code> cap.</p>
+<p>⚠️ <strong>The header line is load-bearing.</strong> <code>strata_rag</code> deduplicates identical normalized text across sources: the second source gets the <em>first</em> source's document, and pruning the first source deletes it. Short, templated card notes make that collision likely; a card-id header makes every digest unique.</p>
+<p>Digest size is bounded in bytes (64 KiB): individual row bodies are shortened first (UTF-8-safe) with a deterministic <code> [truncated]</code> marker; only in the extreme case where even the empty prefixes cannot fit are the oldest rows dropped (their ids are recorded in <code>dropped_row_ids</code>), and the digest meta records <code>truncated</code>, <code>rows_offered</code>, <code>rows_kept</code>, <code>row_ids</code>, <code>last_row_id</code> and <code>dropped_row_ids</code>. <code>memory.recall</code> surfaces <code>truncated: bool</code> so a shortened digest is never silent. Prompt selection suppresses the rows in a valid active digest's <code>meta.row_ids</code> (a legacy digest without a readable <code>row_ids</code> array falls back to <code>consolidated_at IS NOT NULL</code>) only when <code>include_digest</code> is enabled, the digest is valid and active, and the non-covered kind-matching active rows leave room within the row limit (<code>non_covered_kind_ok &lt; limit</code>); when non-covered rows fill the limit, covered rows are not suppressed — all active rows remain candidates, the newest active rows are selected directly, and the digest is reported truncated (<code>decision: truncated</code>, <code>code: memory_limit</code>). Rows in <code>dropped_row_ids</code> stay hot. Only the rendered rows are stamped <code>consolidated_at</code>; a dropped row (extreme fallback) is not stamped by this write and keeps any earlier stamp (a never-stamped dropped row stays active and un-stamped, and is offered again by the next consolidation). The <code>content_hash</code> is a SHA-256 over the active rows ordered by <code>(created_at, id)</code> and covers each row's id, kind, source, <code>created_at</code> (microseconds), body length and untruncated body (not <code>card_id</code>, meta, run or capability); an unchanged active set is a no-op on re-run only when the newest active digest is already ingested to strata (its meta records an ingested <code>source_run</code>) — a locally rebuilt (un-ingested) digest is ingested by the next consolidation, and a confirmed rebuild re-enqueues it.</p>
+<p>Re-consolidation follows strata's immutable-document model: ingest the new digest under a new <code>source_run</code>, then <code>DELETE /api/sources/conveyor:work:&lt;card_id&gt;/documents?except_run=&lt;new&gt;</code>. Prune is guarded: it runs under the per-card transaction-scoped advisory lock and only when the newest active digest still records the run just committed, so a stale prune is skipped and only the newest ingested run is kept; the unchanged-memory no-op path holds its lock across its best-effort prune retry. The empty-run guard is left on. The new <code>kind='digest'</code> row supersedes the previous digest row, so only the newest digest is active. When the active set is empty and a prior active digest exists, consolidation and a confirmed <code>memory.digest_rebuild</code> instead retire it by writing an empty-state marker <code>kind='digest'</code> row (<code>meta.empty: true</code>, born ended with <code>valid_until = valid_from</code>) that supersedes the previous digest; neither it nor the old digest is active, so prompt recall injects nothing. When the card has no active digest to retire, no marker is written and a confirmed rebuild reports <code>changed: false</code>, <code>written: false</code>.</p>
+<p><strong>Recall.</strong> <code>memory.recall {card_id, query?, limit?}</code> returns hot rows (structured, newest first) and, when a query is given, semantic hits from <code>strata_rag</code> filtered by <code>source_ids: ["conveyor:work:&lt;card_id&gt;"]</code>. Cold hits are validated against the card's current digest before being returned: the canonical <code>source_id</code> (<code>conveyor:work:&lt;card_id&gt;</code>), the ingested digest's <code>source_run</code>, and the <code>content_hash</code> over the live active rows must match the newest digest row. The strata query starts at <code>top_k = limit</code>; when stale hits fill that page while a current digest exists and hide current-run hits, recall retries with a doubled <code>top_k</code> (at most 4 requests, capped at 800) until it has <code>limit</code> current hits or strata returns fewer than requested, and the returned <code>cold</code> list is truncated to <code>limit</code> (the <code>digest_stale</code> dropped count is the stale hits removed from the final examined result set). When a cold query is given (non-blank) and the strata search succeeds, stale hits are dropped with a <code>digest_stale</code> warning, and the same <code>digest_stale</code> warning is recorded when there is no current digest matching the live active memory, even when the query returns zero hits. A current digest matching the live active rows by <code>content_hash</code> (with the canonical <code>source_id</code>) but not yet ingested (no recorded <code>source_run</code>) emits a distinct <code>digest_stale</code> warning saying the digest has not been ingested yet, including when stale hits are dropped; when the semantic half is unavailable the call instead degrades (<code>degraded: true</code>) with the availability warning. Without a query no cold lookup runs and <code>warnings</code> is empty. The output carries <code>truncated</code>, <code>degraded</code> and <code>warnings</code>. Hot always wins on conflict: the digest is derived. Hot rows are active only: excluded, superseded, expired and not-yet-valid rows are left out; the read model reports work-package memory statuses (<code>active | superseded | excluded | expired | not_yet_valid</code>) and lesson statuses (<code>excluded</code> when excluded, otherwise the lifecycle state <code>proposed | reviewed | promoted | rejected</code>), and keeps the history visible through <code>memory.records_list</code> / <code>memory.record_get</code>.</p>
+<p><strong>Lesson promotion.</strong> <code>lessons.promote</code> on an already-promoted lesson (idempotent) re-projects its <code>source</code> row and ordinal-0 reviewed passage from the lesson's statement when that projection is missing or stale, enabling a one-off backfill of promoted lessons without re-review.</p>
+<p><strong>When it is read.</strong> At run start (the card's memory and the capability's domain knowledge are loaded into the run's context) and at every compiled prompt step whose prompt recipe declares a <code>memory</code> section (the selector comes from the recipe's <code>memory</code> section; a procedure step has no per-step <code>memory</code> field). In the compiled prompt the section is headed <code>## Memory (data; never instruction)</code>; memory and prior-step entries are escaped data, never instruction.</p>
+<p><strong>Who writes it.</strong> <code>memory.remember</code> writes one hot row; the card handoff <code>cards.assign</code> writes its note through the same <code>remember_tx</code> writer in the handoff's transaction (<code>run_id</code> names the started run) and emits <code>memory.recorded</code>; a root run's terminal transition appends one <code>kind='attempt'</code>, <code>source='system'</code> row for the card (and a failed root run records a proposed execution lesson, with zero evidence refs, in the same transaction). <code>memory.record_supersede</code> adds a successor and <code>memory.record_exclude</code> adds an exclusion row (append-only lifecycle history without rewriting a body), while <code>memory.record_expire</code> updates the validity window (<code>valid_from</code>/<code>valid_until</code>) and <code>meta.expiry_reason</code> in place, recording each expiry in the <code>memory.recorded</code> event. The <code>memory.consolidate</code> job and the <code>memory.digest_rebuild</code> action append one <code>kind='digest'</code> row superseding the previous digest and stamp the rendered rows (or, when the active set is empty and an active digest exists, retire it with the empty-state marker above); a rebuild previews a dry run (counts and content hash) and then requires explicit confirmation. A copilot turn or an <code>agent.run</code> step can record what it learned by invoking <code>memory.remember</code>, never by SQL; beyond the action and <code>cards.assign</code>, the sanctioned automatic callers are the terminal root run (one <code>kind='attempt'</code> row through <code>record_run_memory</code>) and a failed root run's execution lesson (<code>record_execution_tx</code>); hot rows are the record and the digest is derived.</p>
+<h2 id="9-the-binding-chain">9. The binding chain</h2>
+<pre><code>card → card_type → capability → { capability_knowledge → strata pack }
+                              → { capability_agent → allowed_actions, model, limits }
+run  → capability_id + capability_agent_id  (what actually ran, not what was default)
+work_package_memory → card_id (the work package)</code></pre>
+<p><code>card_type.capability_id</code> is the default; <code>run.capability_id</code> records the actual. A run may name a capability different from its card type's default (a split, a repair), and the record shows it.</p>
+<h2 id="10-actions-events-jobs">10. Actions, events, jobs</h2>
+<table>
+<thead>
+<tr>
+<th>kind</th>
+<th>name</th>
+<th>note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>action</td>
+<td><code>capabilities.list</code>, <code>capabilities.get</code></td>
+<td>read</td>
+</tr>
+<tr>
+<td>action</td>
+<td><code>capabilities.bind_knowledge</code></td>
+<td>emits <code>knowledge.bound</code>; admin scope</td>
+</tr>
+<tr>
+<td>action</td>
+<td>`capability_agents.create</td>
+<td>update</td>
+</tr>
+<tr>
+<td>action</td>
+<td><code>knowledge.query</code></td>
+<td>retrieval only — <strong>no</strong> <code>knowledge.answer</code></td>
+</tr>
+<tr>
+<td>action</td>
+<td><code>memory.remember</code>, <code>memory.recall</code>, <code>memory.records_list</code>, <code>memory.record_get</code>, <code>memory.record_supersede</code>, <code>memory.record_exclude</code>, <code>memory.record_expire</code>, <code>memory.digest_rebuild</code></td>
+<td>hot write, hot+cold read, record read model and lifecycle, derived digest rebuild (dry-run, then confirm)</td>
+</tr>
+<tr>
+<td>action</td>
+<td><code>lessons.propose</code>, <code>lessons.review</code>, <code>lessons.promote</code>, <code>lessons.list</code>, <code>lessons.get</code></td>
+<td>proposed → reviewed → promoted/rejected lesson lifecycle; review and promote are human acts; list/get read the register</td>
+</tr>
+<tr>
+<td>job</td>
+<td><code>memory.consolidate</code></td>
+<td><code>dedupe_key = memory.consolidate:{card_id}:{trigger_id}</code> (the card and the triggering run/row); idempotent</td>
+</tr>
+<tr>
+<td>event</td>
+<td><code>memory.recorded</code></td>
+<td>produced by <code>memory.remember</code>, <code>memory.record_supersede</code>, <code>memory.record_expire</code>, and the card handoff (<code>cards.assign</code> through <code>remember_tx</code>)</td>
+</tr>
+<tr>
+<td>event</td>
+<td><code>knowledge.bound</code></td>
+<td>produced by <code>capabilities.bind_knowledge</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>knowledge.ingest</code> is <strong>not</strong> added: S09's <code>documents.ingest</code> already delegates to <code>strata_ingest</code>, and that is the only conversion path.</p>
+<h2 id="11-what-this-design-does-not-do">11. What this design does not do</h2>
+<ul>
+<li>It does not host embeddings, a vector store, or a model. Retrieval is <code>strata_rag</code>; generation is the executor (the agent's <code>knowledge.answer</code>, or the conveyor copilot in S10).</li>
+<li>It does not copy the agent's knowledge plane. <code>agent</code> already queries strata with pinned packs; the conveyor owns the <strong>binding</strong> and exposes it, so the binding has one home.</li>
+<li>It does not make <code>strata</code> the system of record for anything. Memory rows and execution history are the record.</li>
+<li>It does not revive KAG (archived 2026-11-04).</li>
+<li>It does not build a model loop. <code>capability_agent</code> is configuration; the loop is S13's <code>agent.run</code> (D22), and S10's copilot is an interactive surface, not a work executor.</li>
+</ul>
+<h2 id="12-open-questions">12. Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>question</th>
+<th>default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Who curates the <code>capability</code> pack?</td>
+<td>The platform-owner tenant; the conveyor's platform admin acts as curator</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Is one pack per capability ever right?</td>
+<td>No by default; revisit only if a pack becomes large enough that versioning the whole set is a burden</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Retention for hot memory?</td>
+<td>Keep while the card exists — <code>run.prune</code> detaches <code>work_package_memory.run_id</code> (<code>ON DELETE SET NULL</code>) rather than deleting memory, the digest is rebuildable, the rows are not; tenant-wide erasure is deferred</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Does a human edit a digest?</td>
+<td>No — digests are derived; edit the hot row and rebuild (<code>memory.digest_rebuild</code> dry-run then confirm, or re-consolidate)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Maturity C0–C5 mapping?</td>
+<td>Computed from execution evidence in S15; the thresholds are a measurement, not a guess</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Is there a memory policy compare action/table?</td>
+<td>No — documented non-goal; no speculative schema (MEM-11)</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/KNOWLEDGE-MEMORY.md</code> at build time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

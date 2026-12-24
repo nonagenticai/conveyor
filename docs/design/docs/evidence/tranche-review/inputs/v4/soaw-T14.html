@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement of Architecture Work — T14 Estate toolkits (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-T14.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-architecture-work--t14-estate-toolkits-retrospective-2026-11-28">Statement of Architecture Work — T14 Estate toolkits (retrospective, 2026-11-28)</h1>
+<h2 id="assignment">Assignment</h2>
+<p>The programme assigns T14 the retrospective reconstruction of the estate-toolkit import wave (SPEC_V2 §12) on T13's tool platform, under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code> and the tranche-4 authorisation. The assignment covers the record, not a rebuild: the live gate executed on 2026-11-26, the closure was recorded on 2026-11-27, and this document is the architecture of record for the delivered wave.</p>
+<h2 id="scope">Scope</h2>
+<p>IN: the <code>toolkit</code>, <code>tool</code>, <code>tool_binding</code> and <code>tool_call</code> rows for the estate services; the broker-only call path; the publication rule (probe and one live call); the <code>scientific_processor</code> scale discipline; the zero-use report; the outage unbind. OUT: rebuilding the broker or the tool family (T13), tool authoring and BYO (T15), the V1 external-action retirement beyond the provenance gate, any toolkit UI, and the scientific toolkit's own delivery (#560's draft).</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<p>The Architecture Board approves this Statement and the delivery contract; the programme architect (<code>conveyor-e2e</code>) owns the record and the Phase-G review; the conveyor-approver decides the gates under the delegation; the platform owner at T13 owns the broker, the effect classes and the credential profiles; the T14/T15 estate lane owns open item 1 (<code>scientific_processor</code>).</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<p>The SPEC_V2 §12 gate: each published toolkit has a probe and one live call; <code>scientific_processor</code> is scaled up for its probe and call and scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish. The instrument is <code>acceptance/programme/T14.toml</code>. At closure, three clauses pass and the scientific clause is open item 1, recorded not waived.</p>
+<h2 id="contract">Contract</h2>
+<p>The delivery contract for T14 is the live row this rework requests and the Board approves (kind <code>delivery_contract</code>, phase F); its Phase-G review is recorded against that contract at level <code>consistent</code>, citing this Statement and the closure review <code>01a21ca3</code>. This Statement itself is the Phase-A contract (kind <code>statement_of_architecture_work</code>); it is not the compliance subject — the delivery contract is.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/v4/soaw-T14.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

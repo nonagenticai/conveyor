@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Re-author governance outputs — the governed batch · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/byte-batch/reauth-test.json.evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="re-author-governance-outputs--the-governed-batch">Re-author governance outputs — the governed batch</h1>
+<p>Every write this run made through <code>scripts/programme-record.py</code> (the deployed engine's operator path: ssh + <code>conveyor admin action invoke</code>, as the tenant's service actor) and the row each write read back.</p>
+<pre><code>== write: documents.create ==
+{
+  &quot;body&quot;: null,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+  &quot;content_hash&quot;: &quot;dc45508a657c956372c9ceecefc1d71003aa77cffecd54c2aa88a7442f627484&quot;,
+  &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T18:04:08.615641Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a275b9-ec87-75cc-a8e1-260bb4b0ace7&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;artifact_type_key&quot;: &quot;business_capability_map&quot;,
+    &quot;authoring_key&quot;: &quot;t19f-business_capability_map-v1&quot;,
+    &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+    &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+    &quot;graph_hash&quot;: &quot;bdaaf5bb7543eea67273cd3c258e00d2efb01e4a604ed8ffe15e693c4c017a92&quot;,
+    &quot;model_id&quot;: &quot;01a23054-ec34-7352-bb42-f6a8ad558a3e&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+      &quot;claim_id&quot;: &quot;output:01a23057-6870-7395-9a0c-42f609351a4d&quot;,
+      &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+      &quot;document_id&quot;: &quot;01a23057-6870-7395-9a0c-42f609351a4d&quot;,
+      &quot;sha256&quot;: &quot;dc45508a657c956372c9ceecefc1d71003aa77cffecd54c2aa88a7442f627484&quot;
+    },
+    &quot;render_sha256&quot;: &quot;dc45508a657c956372c9ceecefc1d71003aa77cffecd54c2aa88a7442f627484&quot;,
+    &quot;renderer_version&quot;: &quot;conveyor-render/2&quot;,
+    &quot;size_bytes&quot;: 5202,
+    &quot;unit&quot;: &quot;T19F&quot;,
+    &quot;view_id&quot;: &quot;01a23055-fd80-790c-996d-47f7add10858&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a210ba-b6cb-76cc-82a3-a2b45cfb498f&quot;,
+  &quot;publish_requested_at&quot;: null,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 5202,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;T19F \u2014 Business capability map \u2014 rendered svg&quot;,
+  &quot;unit&quot;: &quot;T19F&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T18:04:08.615641Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: documents.get ==
+{
+  &quot;body&quot;: null,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+  &quot;content_hash&quot;: &quot;dc45508a657c956372c9ceecefc1d71003aa77cffecd54c2aa88a7442f627484&quot;,
+  &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T18:04:08.615641Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a275b9-ec87-75cc-a8e1-260bb4b0ace7&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;artifact_type_key&quot;: &quot;business_capability_map&quot;,
+    &quot;authoring_key&quot;: &quot;t19f-business_capability_map-v1&quot;,
+    &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+    &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+    &quot;graph_hash&quot;: &quot;bdaaf5bb7543eea67273cd3c258e00d2efb01e4a604ed8ffe15e693c4c017a92&quot;,
+    &quot;model_id&quot;: &quot;01a23054-ec34-7352-bb42-f6a8ad558a3e&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+      &quot;claim_id&quot;: &quot;output:01a23057-6870-7395-9a0c-42f609351a4d&quot;,
+      &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+      &quot;document_id&quot;: &quot;01a23057-6870-7395-9a0c-42f609351a4d&quot;,
+      &quot;sha256&quot;: &quot;dc45508a657c956372c9ceecefc1d71003aa77cffecd54c2aa88a7442f627484&quot;
+    },
+    &quot;render_sha256&quot;: &quot;dc45508a657c956372c9ceecefc1d71003aa77cffecd54c2aa88a7442f627484&quot;,
+    &quot;renderer_version&quot;: &quot;conveyor-render/2&quot;,
+    &quot;size_bytes&quot;: 5202,
+    &quot;unit&quot;: &quot;T19F&quot;,
+    &quot;view_id&quot;: &quot;01a23055-fd80-790c-996d-47f7add10858&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a210ba-b6cb-76cc-82a3-a2b45cfb498f&quot;,
+  &quot;publish_requested_at&quot;: null,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 5202,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;T19F \u2014 Business capability map \u2014 rendered svg&quot;,
+  &quot;unit&quot;: &quot;T19F&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T18:04:08.615641Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: documents.create ==
+{
+  &quot;body&quot;: null,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+  &quot;content_hash&quot;: &quot;d8cda51177aa2e550d5c9727739be8ec2adcdf72422e03e4cf5253cb933dbf3c&quot;,
+  &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T18:04:08.615760Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a275b9-ec87-7014-b651-82934bf71ada&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;artifact_type_key&quot;: &quot;solution_concept&quot;,
+    &quot;authoring_key&quot;: &quot;t19f-solution_concept-v1&quot;,
+    &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+    &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+    &quot;graph_hash&quot;: &quot;61e9615cff80f4399ea09f718a6570cbcc8ba13e82aa9319e7f263614b8acd57&quot;,
+    &quot;model_id&quot;: &quot;01a23048-0cb4-7c9a-85b7-61eac0010711&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+      &quot;claim_id&quot;: &quot;output:01a23051-e7ac-77be-a863-2f271605b738&quot;,
+      &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+      &quot;document_id&quot;: &quot;01a23051-e7ac-77be-a863-2f271605b738&quot;,
+      &quot;sha256&quot;: &quot;d8cda51177aa2e550d5c9727739be8ec2adcdf72422e03e4cf5253cb933dbf3c&quot;
+    },
+    &quot;render_sha256&quot;: &quot;d8cda51177aa2e550d5c9727739be8ec2adcdf72422e03e4cf5253cb933dbf3c&quot;,
+    &quot;renderer_version&quot;: &quot;conveyor-render/2&quot;,
+    &quot;size_bytes&quot;: 13490,
+    &quot;unit&quot;: &quot;T19F&quot;,
+    &quot;view_id&quot;: &quot;01a2304b-3858-757c-aaaa-6724d5797712&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a210ba-b6cb-76cc-82a3-a2b45cfb498f&quot;,
+  &quot;publish_requested_at&quot;: null,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 13490,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;T19F \u2014 Solution concept diagram \u2014 rendered svg&quot;,
+  &quot;unit&quot;: &quot;T19F&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T18:04:08.615760Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: documents.get ==
+{
+  &quot;body&quot;: null,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+  &quot;content_hash&quot;: &quot;d8cda51177aa2e550d5c9727739be8ec2adcdf72422e03e4cf5253cb933dbf3c&quot;,
+  &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T18:04:08.615760Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a275b9-ec87-7014-b651-82934bf71ada&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;artifact_type_key&quot;: &quot;solution_concept&quot;,
+    &quot;authoring_key&quot;: &quot;t19f-solution_concept-v1&quot;,
+    &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+    &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+    &quot;graph_hash&quot;: &quot;61e9615cff80f4399ea09f718a6570cbcc8ba13e82aa9319e7f263614b8acd57&quot;,
+    &quot;model_id&quot;: &quot;01a23048-0cb4-7c9a-85b7-61eac0010711&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+      &quot;claim_id&quot;: &quot;output:01a23051-e7ac-77be-a863-2f271605b738&quot;,
+      &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+      &quot;document_id&quot;: &quot;01a23051-e7ac-77be-a863-2f271605b738&quot;,
+      &quot;sha256&quot;: &quot;d8cda51177aa2e550d5c9727739be8ec2adcdf72422e03e4cf5253cb933dbf3c&quot;
+    },
+    &quot;render_sha256&quot;: &quot;d8cda51177aa2e550d5c9727739be8ec2adcdf72422e03e4cf5253cb933dbf3c&quot;,
+    &quot;renderer_version&quot;: &quot;conveyor-render/2&quot;,
+    &quot;size_bytes&quot;: 13490,
+    &quot;unit&quot;: &quot;T19F&quot;,
+    &quot;view_id&quot;: &quot;01a2304b-3858-757c-aaaa-6724d5797712&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a210ba-b6cb-76cc-82a3-a2b45cfb498f&quot;,
+  &quot;publish_requested_at&quot;: null,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 13490,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;T19F \u2014 Solution concept diagram \u2014 rendered svg&quot;,
+  &quot;unit&quot;: &quot;T19F&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T18:04:08.615760Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: documents.request_publish ==
+{
+  &quot;body&quot;: null,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+  &quot;content_hash&quot;: &quot;d8cda51177aa2e550d5c9727739be8ec2adcdf72422e03e4cf5253cb933dbf3c&quot;,
+  &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T18:04:08.615760Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a275b9-ec87-7014-b651-82934bf71ada&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;artifact_type_key&quot;: &quot;solution_concept&quot;,
+    &quot;authoring_key&quot;: &quot;t19f-solution_concept-v1&quot;,
+    &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+    &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+    &quot;graph_hash&quot;: &quot;61e9615cff80f4399ea09f718a6570cbcc8ba13e82aa9319e7f263614b8acd57&quot;,
+    &quot;model_id&quot;: &quot;01a23048-0cb4-7c9a-85b7-61eac0010711&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+      &quot;claim_id&quot;: &quot;output:01a23051-e7ac-77be-a863-2f271605b738&quot;,
+      &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+      &quot;document_id&quot;: &quot;01a23051-e7ac-77be-a863-2f271605b738&quot;,
+      &quot;sha256&quot;: &quot;d8cda51177aa2e550d5c9727739be8ec2adcdf72422e03e4cf5253cb933dbf3c&quot;
+    },
+    &quot;render_sha256&quot;: &quot;d8cda51177aa2e550d5c9727739be8ec2adcdf72422e03e4cf5253cb933dbf3c&quot;,
+    &quot;renderer_version&quot;: &quot;conveyor-render/2&quot;,
+    &quot;size_bytes&quot;: 13490,
+    &quot;unit&quot;: &quot;T19F&quot;,
+    &quot;view_id&quot;: &quot;01a2304b-3858-757c-aaaa-6724d5797712&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a210ba-b6cb-76cc-82a3-a2b45cfb498f&quot;,
+  &quot;publish_requested_at&quot;: &quot;2026-12-14T18:04:12.026513Z&quot;,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 13490,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;T19F \u2014 Solution concept diagram \u2014 rendered svg&quot;,
+  &quot;unit&quot;: &quot;T19F&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T18:04:12.026513Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;updated_by_name&quot;: &quot;FR Test&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: documents.get ==
+{
+  &quot;body&quot;: null,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+  &quot;content_hash&quot;: &quot;d8cda51177aa2e550d5c9727739be8ec2adcdf72422e03e4cf5253cb933dbf3c&quot;,
+  &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T18:04:08.615760Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a275b9-ec87-7014-b651-82934bf71ada&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;artifact_type_key&quot;: &quot;solution_concept&quot;,
+    &quot;authoring_key&quot;: &quot;t19f-solution_concept-v1&quot;,
+    &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+    &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+    &quot;graph_hash&quot;: &quot;61e9615cff80f4399ea09f718a6570cbcc8ba13e82aa9319e7f263614b8acd57&quot;,
+    &quot;model_id&quot;: &quot;01a23048-0cb4-7c9a-85b7-61eac0010711&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+      &quot;claim_id&quot;: &quot;output:01a23051-e7ac-77be-a863-2f271605b738&quot;,
+      &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+      &quot;document_id&quot;: &quot;01a23051-e7ac-77be-a863-2f271605b738&quot;,
+      &quot;sha256&quot;: &quot;d8cda51177aa2e550d5c9727739be8ec2adcdf72422e03e4cf5253cb933dbf3c&quot;
+    },
+    &quot;render_sha256&quot;: &quot;d8cda51177aa2e550d5c9727739be8ec2adcdf72422e03e4cf5253cb933dbf3c&quot;,
+    &quot;renderer_version&quot;: &quot;conveyor-render/2&quot;,
+    &quot;size_bytes&quot;: 13490,
+    &quot;unit&quot;: &quot;T19F&quot;,
+    &quot;view_id&quot;: &quot;01a2304b-3858-757c-aaaa-6724d5797712&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a210ba-b6cb-76cc-82a3-a2b45cfb498f&quot;,
+  &quot;publish_requested_at&quot;: &quot;2026-12-14T18:04:12.026513Z&quot;,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 13490,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;T19F \u2014 Solution concept diagram \u2014 rendered svg&quot;,
+  &quot;unit&quot;: &quot;T19F&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T18:04:12.026513Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;updated_by_name&quot;: &quot;FR Test&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: documents.request_publish ==
+{
+  &quot;body&quot;: null,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+  &quot;content_hash&quot;: &quot;dc45508a657c956372c9ceecefc1d71003aa77cffecd54c2aa88a7442f627484&quot;,
+  &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T18:04:08.615641Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a275b9-ec87-75cc-a8e1-260bb4b0ace7&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;artifact_type_key&quot;: &quot;business_capability_map&quot;,
+    &quot;authoring_key&quot;: &quot;t19f-business_capability_map-v1&quot;,
+    &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+    &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+    &quot;graph_hash&quot;: &quot;bdaaf5bb7543eea67273cd3c258e00d2efb01e4a604ed8ffe15e693c4c017a92&quot;,
+    &quot;model_id&quot;: &quot;01a23054-ec34-7352-bb42-f6a8ad558a3e&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+      &quot;claim_id&quot;: &quot;output:01a23057-6870-7395-9a0c-42f609351a4d&quot;,
+      &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+      &quot;document_id&quot;: &quot;01a23057-6870-7395-9a0c-42f609351a4d&quot;,
+      &quot;sha256&quot;: &quot;dc45508a657c956372c9ceecefc1d71003aa77cffecd54c2aa88a7442f627484&quot;
+    },
+    &quot;render_sha256&quot;: &quot;dc45508a657c956372c9ceecefc1d71003aa77cffecd54c2aa88a7442f627484&quot;,
+    &quot;renderer_version&quot;: &quot;conveyor-render/2&quot;,
+    &quot;size_bytes&quot;: 5202,
+    &quot;unit&quot;: &quot;T19F&quot;,
+    &quot;view_id&quot;: &quot;01a23055-fd80-790c-996d-47f7add10858&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a210ba-b6cb-76cc-82a3-a2b45cfb498f&quot;,
+  &quot;publish_requested_at&quot;: &quot;2026-12-14T18:04:11.985242Z&quot;,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 5202,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;T19F \u2014 Business capability map \u2014 rendered svg&quot;,
+  &quot;unit&quot;: &quot;T19F&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T18:04:11.985242Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;updated_by_name&quot;: &quot;FR Test&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: documents.get ==
+{
+  &quot;body&quot;: null,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+  &quot;content_hash&quot;: &quot;dc45508a657c956372c9ceecefc1d71003aa77cffecd54c2aa88a7442f627484&quot;,
+  &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T18:04:08.615641Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a275b9-ec87-75cc-a8e1-260bb4b0ace7&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;artifact_type_key&quot;: &quot;business_capability_map&quot;,
+    &quot;authoring_key&quot;: &quot;t19f-business_capability_map-v1&quot;,
+    &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+    &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+    &quot;graph_hash&quot;: &quot;bdaaf5bb7543eea67273cd3c258e00d2efb01e4a604ed8ffe15e693c4c017a92&quot;,
+    &quot;model_id&quot;: &quot;01a23054-ec34-7352-bb42-f6a8ad558a3e&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;architecture-artifact-instance&quot;,
+      &quot;claim_id&quot;: &quot;output:01a23057-6870-7395-9a0c-42f609351a4d&quot;,
+      &quot;content_type&quot;: &quot;image/svg+xml&quot;,
+      &quot;document_id&quot;: &quot;01a23057-6870-7395-9a0c-42f609351a4d&quot;,
+      &quot;sha256&quot;: &quot;dc45508a657c956372c9ceecefc1d71003aa77cffecd54c2aa88a7442f627484&quot;
+    },
+    &quot;render_sha256&quot;: &quot;dc45508a657c956372c9ceecefc1d71003aa77cffecd54c2aa88a7442f627484&quot;,
+    &quot;renderer_version&quot;: &quot;conveyor-render/2&quot;,
+    &quot;size_bytes&quot;: 5202,
+    &quot;unit&quot;: &quot;T19F&quot;,
+    &quot;view_id&quot;: &quot;01a23055-fd80-790c-996d-47f7add10858&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a210ba-b6cb-76cc-82a3-a2b45cfb498f&quot;,
+  &quot;publish_requested_at&quot;: &quot;2026-12-14T18:04:11.985242Z&quot;,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 5202,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;T19F \u2014 Business capability map \u2014 rendered svg&quot;,
+  &quot;unit&quot;: &quot;T19F&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T18:04:11.985242Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;updated_by_name&quot;: &quot;FR Test&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: approvals.request ==
+{
+  &quot;approvals&quot;: 0,
+  &quot;card_id&quot;: null,
+  &quot;created_at&quot;: &quot;2026-12-14T18:04:15.442049Z&quot;,
+  &quot;decisions&quot;: [],
+  &quot;description&quot;: &quot;Re-author the architecture-artifact-instance output 01a23057-6870-7395-9a0c-42f609351a4d as a new version with the same body (sha256 dc45508a657c), then publish 01a275b9-ec87-75cc-a8e1-260bb4b0ace7 under this gate.&quot;,
+  &quot;expires_at&quot;: null,
+  &quot;gate&quot;: &quot;documents.publish&quot;,
+  &quot;id&quot;: &quot;01a275ba-07b8-723b-9bb1-f1d94ae50af2&quot;,
+  &quot;kind&quot;: &quot;gate&quot;,
+  &quot;project_id&quot;: null,
+  &quot;proposed_input&quot;: {
+    &quot;id&quot;: &quot;01a275b9-ec87-75cc-a8e1-260bb4b0ace7&quot;,
+    &quot;publish&quot;: true
+  },
+  &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;requested_by_label&quot;: &quot;FR Test&quot;,
+  &quot;required_decisions&quot;: 1,
+  &quot;requires_answer&quot;: false,
+  &quot;run_id&quot;: null,
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;target&quot;: &quot;document/01a275b9-ec87-75cc-a8e1-260bb4b0ace7&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: approvals.list ==
+{
+  &quot;approvals&quot;: 0,
+  &quot;card_id&quot;: null,
+  &quot;created_at&quot;: &quot;2026-12-14T18:04:15.442049Z&quot;,
+  &quot;decisions&quot;: [],
+  &quot;description&quot;: &quot;Re-author the architecture-artifact-instance output 01a23057-6870-7395-9a0c-42f609351a4d as a new version with the same body (sha256 dc45508a657c), then publish 01a275b9-ec87-75cc-a8e1-260bb4b0ace7 under this gate.&quot;,
+  &quot;expires_at&quot;: null,
+  &quot;gate&quot;: &quot;documents.publish&quot;,
+  &quot;id&quot;: &quot;01a275ba-07b8-723b-9bb1-f1d94ae50af2&quot;,
+  &quot;kind&quot;: &quot;gate&quot;,
+  &quot;project_id&quot;: null,
+  &quot;proposed_input&quot;: {
+    &quot;id&quot;: &quot;01a275b9-ec87-75cc-a8e1-260bb4b0ace7&quot;,
+    &quot;publish&quot;: true
+  },
+  &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;requested_by_label&quot;: &quot;FR Test&quot;,
+  &quot;required_decisions&quot;: 1,
+  &quot;requires_answer&quot;: false,
+  &quot;run_id&quot;: null,
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;target&quot;: &quot;document/01a275b9-ec87-75cc-a8e1-260bb4b0ace7&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: approvals.request ==
+{
+  &quot;approvals&quot;: 0,
+  &quot;card_id&quot;: null,
+  &quot;created_at&quot;: &quot;2026-12-14T18:04:15.441630Z&quot;,
+  &quot;decisions&quot;: [],
+  &quot;description&quot;: &quot;Re-author the architecture-artifact-instance output 01a23051-e7ac-77be-a863-2f271605b738 as a new version with the same body (sha256 d8cda51177aa), then publish 01a275b9-ec87-7014-b651-82934bf71ada under this gate.&quot;,
+  &quot;expires_at&quot;: null,
+  &quot;gate&quot;: &quot;documents.publish&quot;,
+  &quot;id&quot;: &quot;01a275ba-07b7-7e84-9eaa-e1ffb6c81d3d&quot;,
+  &quot;kind&quot;: &quot;gate&quot;,
+  &quot;project_id&quot;: null,
+  &quot;proposed_input&quot;: {
+    &quot;id&quot;: &quot;01a275b9-ec87-7014-b651-82934bf71ada&quot;,
+    &quot;publish&quot;: true
+  },
+  &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;requested_by_label&quot;: &quot;FR Test&quot;,
+  &quot;required_decisions&quot;: 1,
+  &quot;requires_answer&quot;: false,
+  &quot;run_id&quot;: null,
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;target&quot;: &quot;document/01a275b9-ec87-7014-b651-82934bf71ada&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: approvals.list ==
+{
+  &quot;approvals&quot;: 0,
+  &quot;card_id&quot;: null,
+  &quot;created_at&quot;: &quot;2026-12-14T18:04:15.441630Z&quot;,
+  &quot;decisions&quot;: [],
+  &quot;description&quot;: &quot;Re-author the architecture-artifact-instance output 01a23051-e7ac-77be-a863-2f271605b738 as a new version with the same body (sha256 d8cda51177aa), then publish 01a275b9-ec87-7014-b651-82934bf71ada under this gate.&quot;,
+  &quot;expires_at&quot;: null,
+  &quot;gate&quot;: &quot;documents.publish&quot;,
+  &quot;id&quot;: &quot;01a275ba-07b7-7e84-9eaa-e1ffb6c81d3d&quot;,
+  &quot;kind&quot;: &quot;gate&quot;,
+  &quot;project_id&quot;: null,
+  &quot;proposed_input&quot;: {
+    &quot;id&quot;: &quot;01a275b9-ec87-7014-b651-82934bf71ada&quot;,
+    &quot;publish&quot;: true
+  },
+  &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;requested_by_label&quot;: &quot;FR Test&quot;,
+  &quot;required_decisions&quot;: 1,
+  &quot;requires_answer&quot;: false,
+  &quot;run_id&quot;: null,
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;target&quot;: &quot;document/01a275b9-ec87-7014-b651-82934bf71ada&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/byte-batch/reauth-test.json.evidence.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

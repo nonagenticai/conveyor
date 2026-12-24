@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T14 live gate — measured 2026-11-25, executed 2026-11-26 · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t14/live-gate.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t14-live-gate--measured-2026-11-25-executed-2026-11-26">T14 live gate — measured 2026-11-25, executed 2026-11-26</h1>
+<p>The gate (<code>acceptance/programme/T14.toml</code>, SPEC_V2 §12 T14) requires, for each published toolkit, a probe and one live call; a <code>scientific_processor</code> scale-up/scale-back receipt; a zero-use report; and a backend outage that unbinds new runs while in-flight runs finish.</p>
+<h2 id="2026-11-26-execution--all-four-clauses">2026-11-26 execution — all four clauses</h2>
+<p>Destinations were reached from m4 over ssh port-forwards (<code>:22</code> is the only port the tailnet admits): media-2 tts <code>:9202</code> / asr <code>:9201</code>, media-1 image <code>:9204</code>, MinIO on storage-1 <code>:8389</code>, and the in-cluster <code>scientific-processor</code> <code>:8808</code>, <code>coding</code> <code>:8687</code>, <code>strata-rag</code> <code>:8092</code> and <code>licences</code> <code>:8544</code> through <code>kubectl port-forward</code> on strato. The branch binary ran locally against the replay record (tenant <code>nonagentic</code>); every call below is a real HTTP call to the estate service and leaves a <code>tool_call</code> row.</p>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>Result</th>
+<th>Receipts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>probe per published toolkit</td>
+<td><strong>PASS</strong> — coding, speech, transcription, image_gen, retrieval, scientific all <code>live</code> (200)</td>
+<td><code>2026-11-26/01-probe.json</code></td>
+</tr>
+<tr>
+<td>one live call per published toolkit</td>
+<td><strong>PASS</strong> — six calls, each a destination answer (below)</td>
+<td><code>2026-11-26/14-call-*.json</code></td>
+</tr>
+<tr>
+<td><code>scientific_processor</code> scaled up for its probe and call, then back</td>
+<td><strong>PASS</strong> — the drill recorded 2026-11-25 against the same deployment; after restore the probe is live and the call reached the service</td>
+<td><code>23-scale-zero.log</code>, <code>24-scale-up.log</code>, <code>26-scale-outage.log</code>, <code>29-scale-restore.log</code>, <code>31-scale-outage-2.log</code>, <code>34-scale-restore-2.log</code>, <code>36-probe-restored-final.json</code></td>
+</tr>
+<tr>
+<td>a zero-use report exists</td>
+<td><strong>PASS</strong> — <code>tools.usage</code>, 30-day window, one row per published tool version</td>
+<td><code>2026-11-26/02b-zero-use-after.json</code> (pre-call: <code>02-zero-use.json</code>)</td>
+</tr>
+<tr>
+<td>an outage unbinds new runs and in-flight runs finish</td>
+<td><strong>PASS</strong> — with the scientific pods gone the probe reported <code>unreachable</code>, two bindings were disabled, and <code>tools.call</code> was refused <code>409</code> before any network call; the in-flight half is the Rust test</td>
+<td><code>32-probe-outage-2.json</code>, <code>33-call-outage-2.json</code>, <code>crates/actions/tests/estate_toolkits.rs::an_in_flight_run_finishes_after_the_unbind</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-six-live-calls">The six live calls</h3>
+<table>
+<thead>
+<tr>
+<th>Toolkit</th>
+<th>Tool</th>
+<th>Run</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>speech</td>
+<td><code>speech.synthesize</code></td>
+<td><code>01a21a03-69b2-71d3-930f-ac6d5bec70d7</code></td>
+<td>320 KB WAV, document <code>01a21a03-711d-727f-a796-7c42d3543f7a</code></td>
+</tr>
+<tr>
+<td>transcription</td>
+<td><code>media.transcribe</code></td>
+<td><code>01a21a03-7d75-7ad3-94de-ec38ea8ad4ca</code></td>
+<td>the transcript text, from the speech document</td>
+</tr>
+<tr>
+<td>coding</td>
+<td><code>coding.jobs_create</code></td>
+<td><code>01a21a03-f612-75c9-9fa2-12a6b0c2b95b</code></td>
+<td>job <code>7104f3e6-f814-4f91-a1e0-8a1c6bc30285</code> queued</td>
+</tr>
+<tr>
+<td>image_gen</td>
+<td><code>image_gen.generate</code></td>
+<td><code>01a21a04-03b3-7f69-9a7c-f570fb0fe8e5</code></td>
+<td>512×512 PNG, document <code>01a21a05-1955-711a-897b-8d67ce3fb741</code></td>
+</tr>
+<tr>
+<td>scientific</td>
+<td><code>scientific_stats.meta_analysis</code></td>
+<td><code>01a21a05-2417-7472-9e2a-aaf4c3a88770</code></td>
+<td>pooled effect 0.3</td>
+</tr>
+<tr>
+<td>retrieval</td>
+<td><code>retrieval.query</code></td>
+<td><code>01a21a06-aea7-7f8a-9d81-c4b02971fa4b</code></td>
+<td>a real strata_rag answer (routing hybrid; zero hits — this tenant has no indexed leaves)</td>
+</tr>
+</tbody>
+</table>
+<p>Each binding and its effect ceiling is in <code>2026-11-26/13-bind-&lt;toolkit&gt;.json</code>; each request body is in the matching <code>-input.json</code>. The publication wave is <code>00-publish.json</code>: six published, two draft (webscraper, lean4).</p>
+<h3 id="what-had-to-be-true-to-get-there--measured-not-assumed">What had to be true to get there — measured, not assumed</h3>
+<ul>
+<li><strong>Reachability.</strong> All four hosts were up the whole time; the 2026-11-25 note "unreachable" was the ssh invocation, not an outage. <code>id_ed25519_mini</code> and <code>id_ed25519_mini2</code> are passphrase-protected and <code>-o UseKeychain=yes</code> is what unseals them. The tailnet ACL admits only <code>:22</code> from m4, so every service was reached through a tunnel.</li>
+<li><strong>Spend budget.</strong> A <code>spend</code>-class tool is refused <code>429</code> unless the run declares <code>limits.cost_budget_usd</code>. A plain run has no job binding, so the run's inputs are written by the operator (the agent runtime is the production writer); the write and the read-back are in <code>2026-11-26/11b-budget-*.json</code>.</li>
+<li><strong>Coding contract drift.</strong> The coding service requires an <code>Idempotency-Key</code> on the call (the broker claims it) and its current create body is <code>input.source = {kind:"inline", files:[{path,text}]}</code>; the older <code>files</code> map is a <code>422</code>.</li>
+<li><strong>Retrieval's schema.</strong> <code>retrieval.query</code> had an empty input schema, so the published tool could only send <code>{}</code>; it now declares a closed <code>{query, top_k}</code> body.</li>
+<li><strong>Credentials.</strong> The tenant's sealed <code>licence.token</code> is admitted by the TTS gate (its <code>W2V_LICENSE_GATE_TOKEN_APP_KEYS</code> is <code>speech</code>), by ASR (its entitlement gate is dormant, so any active licence is admitted) and by scientific (introspection only). <code>strata_rag</code> accepts only app <code>strata-rag</code>. The licences bundle-token mint was refused <code>403 Role required: bundle-token-minter</code> — a Keycloak realm role the conveyor's secure-apps client does not hold (the #776 gap). The owner chose the strata-rag service token instead: the <code>*:&lt;token&gt;</code> entry of <code>STRATA_API_TOKENS</code>, sealed as <code>strata.token</code> and never printed; the binding sends it as the Authorization bearer with the bare <code>X-Tenant-Id</code>. The refusal is kept at <code>2026-11-26/03-mint-strata.err</code>.</li>
+<li><strong>Object storage.</strong> Speech, transcription and image_gen store documents; the local engine used the deployment's MinIO bucket (<code>conveyor-documents</code>) through an storage-1 tunnel, with the S3 keys read from the deployment's SOPS secret.</li>
+</ul>
+<h2 id="2026-11-25-measurement-history">2026-11-25 measurement (history)</h2>
+<p>The first run of the gate found the code defects below and classified four calls as blocked: speech/transcription <code>503</code> (the staging copy carried no sealed <code>licence.token</code>), scientific <code>401</code> (the action sent no licence header), image_gen <code>503</code> (no object storage in the local engine). Those classes were real; the estate was not down. The 2026-11-26 execution above resolves them.</p>
+<h2 id="product-defects-the-live-gate-found">Product defects the live gate found</h2>
+<ol type="1">
+<li><strong>The outbound Idempotency-Key was never forwarded</strong> (2026-11-25). The coding service refuses a create without it; the engine claimed the key for its own dedupe and sent nothing. The external dispatcher now forwards the caller's key, and the admin CLI can carry one.</li>
+<li><strong><code>scientific</code> was not publishable</strong> (2026-11-25). Its manifest status was <code>draft</code> while the gate named its probe; it is published.</li>
+<li><strong><code>retrieval.query</code> could not carry a query</strong> (2026-11-26). The action's input was empty while strata_rag requires <code>query</code>; the schema now declares <code>{query, top_k}</code>.</li>
+<li><strong>The scientific and retrieval actions sent no credential</strong> (2026-11-26). Their toolkits now declare the <code>sealed-profile</code> adapter and their bindings carry the tenant secret, so the dispatcher sends <code>Authorization: Bearer &lt;secret&gt;</code> with the bare <code>X-Tenant-Id</code>.</li>
+</ol>
+<h2 id="2026-12-06-execution--the-webscraper-toolkit-1672">2026-12-06 execution — the webscraper toolkit (#1672)</h2>
+<p><code>webscraper</code> is published by this run. Its destination was set on both deployed containers by gitops#5580 (PR #5582, Flux-applied); what was missing was the gate's two receipts, and the gate itself could not accept them because <code>t14_live_receipts.rs</code> fixed its day to <code>2026-11-26</code>. A later run is now filed under its own date and the per-toolkit clause is satisfied by the run that measured that toolkit — the six 2026-11-26 toolkits keep their rows there.</p>
+<p>Both calls went through the deployed API (<code>https://conveyor.nonagentic.ai</code>) with the real tenant bearer of <code>conveyor-e2e</code> (auth-code + PKCE, <code>/api/me</code> → role <code>admin</code>, tenant <code>nonagentic</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>Result</th>
+<th>Receipt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a live probe for <code>webscraper</code></td>
+<td><strong>PASS</strong> — <code>tools.probe {"toolkit":"webscraper","dry_run":true}</code> → <code>probe: live</code>, HTTP 200, 129 ms, toolkit v1</td>
+<td><code>2026-12-06/01-probe.json</code></td>
+</tr>
+<tr>
+<td>one live call for <code>webscraper</code></td>
+<td><strong>PASS</strong> — <code>webscraper.scrape_url {"url":"https://example.com"}</code> → <code>Example Domain</code>, <code>final_url</code> <a href="https://example.com/">https://example.com/</a>, 1 492-byte answer, 192 ms, request <code>9ff5133f-…</code></td>
+<td><code>2026-12-06/14-call-webscraper.json</code> (input and envelope beside it)</td>
+</tr>
+</tbody>
+</table>
+<p>The live <code>toolkits.publish</code> runs <strong>after</strong> this merge deploys: <code>publish.rs:59</code> reads the embedded manifests, so the deployed binary cannot write a <code>published</code> row before it carries them. These two receipts prove the engine path, not the DB row; the post-merge probe in #1672 is the row's proof.</p>
+<h3 id="measured-while-taking-the-receipts--two-published-toolkits-are-dark-in-production">Measured while taking the receipts — two published toolkits are dark in production</h3>
+<p>A catalogue-wide <code>tools.probe {"dry_run":true}</code> through the deployed engine returns <code>retrieval: unconfigured</code> (<code>CONVEYOR_EXTERNAL_STRATA_RAG_URL is not set</code>) and <code>scientific: unconfigured</code> (<code>CONVEYOR_EXTERNAL_SCIENTIFIC_URL is not set</code>). Neither variable is present on either conveyor container (<code>deployment.yaml</code> external-url blocks at ~:297 and ~:666); their 2026-11-26 "live" rows came from the local branch binary, which carried them in its own env. So the 2026-11-26 receipts prove the actions, not the deployment. This is outside #1672's clause (recorded here as measured, filable as its own unit).</p>
+<p><strong>Resolved the same day — conveyor#1699.</strong> Both rows were configuration, not a service fault. gitops-production#5594 set <code>CONVEYOR_EXTERNAL_STRATA_RAG_URL</code> and <code>CONVEYOR_EXTERNAL_SCIENTIFIC_URL</code> on both containers, and added the <code>conveyor</code> namespace to strata-rag's NetworkPolicy <strong>and</strong> to its <code>strata-rag-callers-l4</code> mesh ALLOW — the Service is ambient, so the NetworkPolicy half alone admits nothing that carries identity. Flux applied <code>main@sha1:d44b7ce9…</code>; a catalogue-wide probe (request <code>3fc81fcc-bb36-4f72-ac2b-fb7c8f093b76</code>) returns twelve rows, <strong>all live</strong>, <code>retrieval v2</code> and <code>scientific v1</code> included. The measurement above stays as the record that found it.</p>
+<h2 id="2026-12-13-execution--the-unlimited_svg-toolkit-2530">2026-12-13 execution — the <code>unlimited_svg</code> toolkit (#2530)</h2>
+<p><code>unlimited_svg</code> is published by this run: the destination had been live since 2026-12-07, but #1746 shipped the toolkit as a draft and its publication follow-on was never filed. The named probe reads <code>latest_toolkit</code> whatever its status, so it was measurable while the row was draft; the render is an external action, which the admin CLI refuses, so it went through the deployed action route as the human <code>conveyor-approver</code> bearer (role <code>admin</code>, tenant <code>nonagentic</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>Result</th>
+<th>Receipt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a live probe for <code>unlimited_svg</code></td>
+<td><strong>PASS</strong> — <code>tools.probe {"toolkit":"unlimited_svg","dry_run":true}</code> → <code>probe: live</code>, HTTP 200, 13 ms, toolkit v1</td>
+<td><code>2026-12-13/01-probe.json</code></td>
+</tr>
+<tr>
+<td>one live call for <code>unlimited_svg</code></td>
+<td><strong>PASS</strong> — <code>media.generate_svg {"document":"01a27098-…"}</code> → a 176-byte SVG (<code>&lt;svg …&gt;</code>), host <code>seconds</code> 16.61, engine <code>duration_ms</code> 21 206, stored document <code>01a27099-6392-7017-8d0e-89189c51ff27</code> (<code>image/svg+xml</code>, hash <code>a6641231…</code>), request <code>2c64daa9-…</code></td>
+<td><code>2026-12-13/14-call-unlimited_svg.json</code> (input and envelope beside it)</td>
+</tr>
+</tbody>
+</table>
+<p>The live <code>toolkits.publish</code> runs <strong>after</strong> this merge deploys, for the same reason as webscraper: <code>publish.rs:59</code> reads the embedded manifests, so the deployed binary cannot write a <code>published</code> row before it carries them. These two receipts prove the engine path, not the DB row; the post-merge publish plus probe is the row's proof.</p>
+<h2 id="2026-12-21-execution--the-media_production-toolkit-3286">2026-12-21 execution — the <code>media_production</code> toolkit (#3286)</h2>
+<p><code>media_production</code> moves from draft to published in the seed. It is an internal toolkit (91 in <code>media.*</code> / <code>decks.*</code> / <code>produce.*</code> / <code>analyse.*</code> / <code>studio.*</code> tools at publication in #3286, 92 with <code>media_render_mermaid</code> added by #3435), so its T14 receipt is the served router's own <code>tools.call</code> answer for one read tool through a run-scoped binding (<code>tools.call media_production.media_capabilities</code>). The receipt pair is written by the evidence test <code>crates/actions/tests/media_production_toolkit.rs::published_media_production_toolkit_serves_the_tools_call_route</code> with <code>CONVEYOR_T14_RECEIPT_DIR</code> (the <code>ops</code> pattern from #2312).</p>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>Result</th>
+<th>Receipt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>one serve-route call for <code>media_production</code></td>
+<td><strong>PASS</strong> — <code>tools.call</code> <code>media_production.media_capabilities</code> returned the media capability kinds (including <code>produce.demo_film</code>, <code>media.verify_recording</code>, <code>media.render_timeline</code>), engine request <code>01a29976-cf4e-7468-9818-f931078c51c9</code>, 1 ms</td>
+<td><code>2026-12-21/14-call-media_production.json</code> (input beside it)</td>
+</tr>
+<tr>
+<td>the live demo-film chain on the deployed engine</td>
+<td><strong>PASS</strong> — <code>produce.vo_pack</code> → <code>produce.film_timeline</code> (<code>voice_over_document</code>) → <code>produce.demo_film</code> (1920×1080 30 fps, 4.026 s, 181 253 bytes, H.264 High yuv420p, AAC 48 kHz stereo, mov_text) → <code>media.verify_recording</code> (pass, zero findings) → <code>decks.render</code> (PDF, 1 page, 5 448 bytes) on tenant <code>nonagentic</code></td>
+<td><code>docs/evidence/demo-film/2026-12-21/live-proof.json</code> + <code>raw/</code></td>
+</tr>
+</tbody>
+</table>
+<p>Two deployment defects the live run found and fixed the same day:</p>
+<ul>
+<li><code>produce.demo_film</code> failed at <code>media.render_timeline</code> because the deployed <code>CONVEYOR_RUNNER_IMAGES</code> pinned the media-ffmpeg executor at release <code>sha-08bb3a5</code>, whose timeline settings lacked <code>master_lufs</code>/<code>true_peak_db</code> (added by #2968). gitops-production#5859 pins the ffmpeg executor kinds to <code>sha-ee05811</code> (<code>sha256:91452aff…</code>); Flux applied it and the worker pod rolled.</li>
+<li><code>media.verify_recording</code> refused <code>500 ffprobe_unavailable</code> on the serve pod's read-only root filesystem; #3286 makes <code>run_ffprobe</code> fall back to <code>/dev/shm</code> then <code>/var/tmp</code> (the live run used the locally recorded ffprobe JSON as <code>probe_evidence</code>; the default pod-probe path is re-run once #3286 deploys).</li>
+</ul>
+<p>The live <code>toolkits.publish</code> ran after this merge deployed (the embedded manifest carries <code>published</code>), followed by the <code>media_producer</code> binding; the post-merge publish, probe and binding were recorded under <code>2026-12-23</code> (#3436) below.</p>
+<h2 id="2026-12-23-execution--media_producer-armed-and-pod-probe-demo-film-re-run-3436">2026-12-23 execution — <code>media_producer</code> armed and pod-probe demo-film re-run (#3436)</h2>
+<p>Deployed binary: <code>main@6b56c67aa7</code> (<code>conveyor 0.1.0</code>), conveyor pods <code>sha256:116ec11e…</code> on tenant <code>nonagentic</code>. The sanctioned operator path (<code>conveyor admin action invoke</code>; <code>scripts/ci/apply-agent-wiring.py</code> for the wiring) recorded:</p>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>Result</th>
+<th>Receipt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>toolkits.publish</code></td>
+<td><strong>PASS</strong> — 17 embedded manifests; <code>media_production</code> <code>version_bumped</code> to v3 <code>published</code>, <code>ops</code> v2 <code>published</code>, <code>erp</code> v1 <code>draft</code> created, the rest unchanged</td>
+<td><code>2026-12-23/00-publish.json</code></td>
+</tr>
+<tr>
+<td>live <code>tools.probe</code></td>
+<td><strong>PASS</strong> — <code>tools.probe {"toolkit":"media_production","dry_run":true}</code> → <code>probe: live</code>, toolkit v3, <code>bindings_disabled: 0</code> (internal toolkit: the engine dispatches it)</td>
+<td><code>2026-12-23/01-probe-media_production.json</code></td>
+</tr>
+<tr>
+<td><code>media_producer</code> live binding</td>
+<td><strong>PASS</strong> — <code>apply-agent-wiring.py</code> applied 19 role texts, 38 process agents and 41 grants (one report-only coding writer, no broker surface); <code>tool_bindings.list</code> for agent <code>01a28474-9e66-78f9-bc6f-d2f08381a433</code> with <code>enabled: true</code> returns one enabled <code>media_production</code> v3 binding at the <code>spend</code> ceiling, id <code>01a2a181-de75-74be-ae79-8824c969ae86</code>, resolving all 91 tools; <code>docs/evidence/agent-wiring/role-text.json</code> records the same 91-tool resolved set</td>
+<td><code>2026-12-23/02-bindings-media_producer.json</code> (input beside it), <code>03-tools-list-page-*.json</code>, <code>docs/evidence/agent-wiring/role-text.json</code></td>
+</tr>
+<tr>
+<td>post-deploy demo-film default-probe re-run</td>
+<td><strong>PASS</strong> — <code>media.verify_recording</code> ran without <code>probe_evidence</code> on the stored film: report <code>01a2a182-d81f-7401-a658-458ba8f35d84</code> records <code>probe_source: ffprobe</code>, verdict <code>pass</code>, zero findings, 1920×1080 16:9 H.264 High yuv420p 30 fps AAC 48 kHz stereo mov_text, duration 4.026 s; film <code>01a2a182-c3f7-77ca-affb-965e48af391c</code> (181 253 bytes); deck document <code>01a2a182-e6a7-749e-add3-e4c15b7e54f0</code></td>
+<td><code>docs/evidence/demo-film/2026-12-23/live-proof.json</code> + <code>raw/</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="2026-12-21-execution--the-github-toolkit-and-the-conveyor-tenant-bindings-3178">2026-12-21 execution — the <code>github</code> toolkit and the conveyor tenant bindings (#3178)</h2>
+<p><code>github</code> is published by this run. The named probe reads <code>latest_toolkit</code> whatever its status, so the deployed build measured the draft row v1 before this merge; the one live read went through the deployed action route (<code>POST /api/github</code> via the human <code>conveyor-approver</code> bearer, role <code>admin</code>, tenant <code>nonagentic</code>) because the admin CLI refuses external actions.</p>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>Result</th>
+<th>Receipt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a live probe for <code>github</code></td>
+<td><strong>PASS</strong> — <code>tools.probe {"toolkit":"github","dry_run":true}</code> → <code>probe: live</code>, HTTP 200, 6 ms, toolkit v1, service <code>coding</code></td>
+<td><code>2026-12-21/01-probe.json</code></td>
+</tr>
+<tr>
+<td>a live probe for <code>coding</code></td>
+<td><strong>PASS</strong> — <code>tools.probe {"toolkit":"coding","dry_run":true}</code> → <code>probe: live</code>, HTTP 200, 5 ms, toolkit v8</td>
+<td><code>2026-12-21/02-probe-coding.json</code></td>
+</tr>
+<tr>
+<td>one live GitHub read</td>
+<td><strong>PASS</strong> — <code>github.issues_get {"op":"issues_get","repo":"nonagenticai/conveyor","issue_number":3178}</code> → issue 3178, <code>title</code> T14/T13, <code>state</code> open, engine <code>duration_ms</code> 1189, request <code>edd2af7b-…</code>; no credential returned</td>
+<td><code>2026-12-21/14-call-github.json</code> (input and envelope beside it)</td>
+</tr>
+</tbody>
+</table>
+<p>The live <code>toolkits.publish</code> and the seeded tenant bindings run <strong>after</strong> this merge deploys: <code>publish.rs:59</code> reads the embedded manifests, so the deployed binary cannot write the <code>published</code> github row or bind the tenant before it carries the seed. <code>seed/tenant-tool-bindings.json</code> declares the conveyor tenant's <code>github</code> (<code>github.token</code>) and <code>coding</code> (<code>licence.token</code>) bindings on the self-development role agents, applied idempotently by <code>scripts/ci/apply-tenant-tool-bindings.py</code>; the broker construction proof (published version, probe, bound call with the sealed alias, one <code>tool_call</code> row, and <code>409 tool_not_ready</code> for an absent or disabled binding) is <code>crates/actions/tests/toolkit_bindings.rs</code>.</p>
+<h2 id="open-not-gate-blocking">Open, not gate-blocking</h2>
+<ul>
+<li>Retrieval returns zero hits for this tenant: it has no indexed leaves. The call reached the service and was ledgered; an empty corpus is not a failed call.</li>
+<li>Issue 561 (research and Lean toolkits, first wave) is closed; <code>lean4</code> is published and inside the published-toolkit clause. <code>webscraper</code> is published by #1672.</li>
+<li>T14 stays <code>active</code> by its acceptance manifest; closure is not part of this gate.</li>
+</ul>
+<h2 id="2026-12-21--3136-p1-content-verified-scale-receipts-and-the-live-window-commands">2026-12-21 — #3136 P1: content-verified scale receipts and the live-window commands</h2>
+<p>The T14 scale receipts are no longer accepted on file existence: <code>crates/actions/tests/t14_live_receipts.rs</code> (<code>the_scale_zero_use_and_outage_receipts_exist</code>) and <code>scripts/check-t14-toolkit-gate.py</code> now parse <code>23-scale-zero.log</code>, <code>24-scale-up.log</code>, <code>29-scale-restore.log</code> and <code>34-scale-restore-2.log</code> and require each to record the deployment, <code>replicas_before</code>, <code>replicas_after</code> and the exact <code>command</code>, with the scale-down moving to zero and the scale-up/restore moving back above zero. An empty or hollow one-line <code>deployment.apps/scientific-processor scaled</code> receipt is refused, naming the missing replica counts and command (<code>OPSP1.2</code>).</p>
+<h3 id="live-window-regeneration-commands-serialised-window-cluster-target-cluster-control-node">Live-window regeneration commands (serialised window; cluster target <code>cluster control node</code>)</h3>
+<p>The scientific processor is Deployment <code>scientific-processor</code> in namespace <code>scientific-processor</code>. Reach it from the workstation over the control node's SSH key:</p>
+<pre class="bash"><code>SSH=(ssh -i &lt;ssh-key&gt; -o ConnectTimeout=10 &lt;admin&gt;@&lt;cluster-control-host&gt;)
+K=&quot;sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n scientific-processor&quot;
+
+# scale-down (23-scale-zero.log): before &gt; 0, after 0
+before=$(&quot;${SSH[@]}&quot; &quot;$K get deployment scientific-processor -o jsonpath=&#39;{.spec.replicas}&#39;&quot;)
+&quot;${SSH[@]}&quot; &quot;$K scale deployment/scientific-processor --replicas=0&quot;
+after=$(&quot;${SSH[@]}&quot; &quot;$K get deployment scientific-processor -o jsonpath=&#39;{.spec.replicas}&#39;&quot;)
+cat &gt; docs/evidence/t14/live/23-scale-zero.log &lt;&lt;LOG
+deployment: deployment.apps/scientific-processor
+namespace: scientific-processor
+replicas_before: $before
+replicas_after: $after
+command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=0
+LOG
+
+# scale-up (24-scale-up.log): before 0, after 1
+before=$(&quot;${SSH[@]}&quot; &quot;$K get deployment scientific-processor -o jsonpath=&#39;{.spec.replicas}&#39;&quot;)
+&quot;${SSH[@]}&quot; &quot;$K scale deployment/scientific-processor --replicas=1&quot;
+after=$(&quot;${SSH[@]}&quot; &quot;$K get deployment scientific-processor -o jsonpath=&#39;{.spec.replicas}&#39;&quot;)
+cat &gt; docs/evidence/t14/live/24-scale-up.log &lt;&lt;LOG
+deployment: deployment.apps/scientific-processor
+namespace: scientific-processor
+replicas_before: $before
+replicas_after: $after
+command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=1
+LOG</code></pre>
+<p>After the outage drills, restore the deployment with the same format for <code>29-scale-restore.log</code> and <code>34-scale-restore-2.log</code> (<code>replicas_before: 0</code>, <code>replicas_after: 1</code>, <code>command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=1</code>, after first scaling the outage to zero with <code>26</code>/<code>31</code>). The four receipts must carry structured fields; the old 44-byte one-line logs are refused by the test and the gate.</p>
+<p>The operations toolkit was renamed to §10.4 names (<code>ops.k8s_pods</code>, …; see <code>docs/evidence/t7/README.md</code>), so a new internal <code>ops</code> serve-route receipt naming <code>ops.k8s_pods</code> is needed in a new dated directory (do not rewrite the 2026-12-11 directory). Run the recorded test through the sanctioned preflight/CI run or the interactive guard:</p>
+<pre class="bash"><code>CONVEYOR_T14_RECEIPT_DIR=docs/evidence/t14/live/2026-12-21 \
+  ~/.claude/scripts/cargo-guard.py test -p conveyor-actions --test ops_toolkit \
+  the_binding_namespace_reaches_the_destination_and_one_ledger_row
+python3 -I scripts/check-t14-toolkit-gate.py --self-test
+bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP1.1</code></pre>
+<h2 id="2026-12-21-execution--t14-catalogue-and-receipt-truth-3187">2026-12-21 execution — T14 catalogue and receipt truth (#3187)</h2>
+<p>The T14 catalogue and gate truth reconciliation ran against the deployed conveyor (<code>admin action invoke --tenant nonagentic</code>, the same engine as the action route):</p>
+<ul>
+<li><strong>P1 catalogue.</strong> <code>docs/evidence/t14/toolkit-catalogue.json</code> records one status or disposition for every SPEC_V2 §12 T14 service and planned draft, including the <code>evidence_review</code> and planned AHTAPol draft entries, the <code>video_compiler</code> (absorbed in <code>media_production</code>) and <code>w2v_orchestrator</code> (out of scope) dispositions, and <code>discovery</code> as published after the 2026-12-07 probe and call. <code>docs/evidence/t14/estate-toolkit-drafts.json</code> matches the current seed draft set (<code>erp</code>, <code>jeveration</code>, <code>youtube</code>; <code>github</code> was published by #3178 and <code>media_production</code> by #3286).</li>
+<li><strong>P2 zero-use report.</strong> <code>2026-12-21/02b-zero-use-after.json</code> is the live <code>tools.usage</code> answer (<code>window_days: 30</code>, <code>since: 2026-11-21T16:22:22Z</code>): 150 rows covering all 12 published toolkits and their published tool versions (37 zero-use).
+<ul>
+<li><strong>Amendment (2026-12-23, #3435):</strong> the media_production manifest gains <code>media_render_mermaid</code> (<code>009f6d2f1f</code>), so the next published toolkit version is 4. Following the #3297 convention for a newly published toolkit version, the receipt carries the 92 version-4 media_production rows at zero use (calls 0); re-capture from the live <code>tools.usage</code> after the #3435 deploy.</li>
+</ul></li>
+<li><strong>P3 external live call.</strong> <code>2026-12-21/14-call-discovery.json</code> is a fresh live <code>discovery.search</code> call through the broker (<code>input</code>, <code>envelope</code> and ledger row <code>01a2996a-8f5c-79d4-9113-864499311510</code> filed beside it); the gate and receipt test now content-verify every published external toolkit's destination answer and recorded request input.</li>
+<li><strong>P4 outage call.</strong> <code>2026-12-21/33-call-outage-2.json</code> records the structured 409 <code>tools.call</code> refusal for <code>scientific.meta_analysis</code> (<code>refusal_class: tool_not_ready</code>, <code>field_code: invalid_value</code>), tied to the outage probe <code>32-probe-outage-2.json</code> toolkit <code>scientific</code>.</li>
+</ul>
+<h2 id="2026-12-23-execution--the-erp-toolkit-3355--3461">2026-12-23 execution — the <code>erp</code> toolkit (#3355 / #3461)</h2>
+<p><code>erp</code> moves from draft to published in the seed. It is an internal toolkit (38 in-process <code>erp.*</code> tools), so its T14 receipt is the served router's own <code>tools.call</code> answer for one read tool through a run-scoped binding (<code>tools.call erp.party_list</code>). The receipt pair is written by the evidence test <code>crates/actions/tests/erp_toolkit.rs::published_erp_toolkit_serves_the_tools_call_route</code> with <code>CONVEYOR_T14_RECEIPT_DIR</code> (the same pattern as <code>media_production</code>, #3286). The zero-use report now covers the 38 <code>erp</code> tools (owner <code>programme</code>, version 2 — the publish after the live draft v1), matching the readiness-batch convention for newly published toolkits.</p>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>Result</th>
+<th>Receipt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>one serve-route call for <code>erp</code></td>
+<td><strong>PASS</strong> — <code>tools.call</code> <code>erp.party_list</code> returned the empty-party list <code>{"items":[]}</code>, engine request <code>01a2a1a9-00b9-7379-b540-64571559b033</code>, 3 ms</td>
+<td><code>2026-12-23/14-call-erp.json</code> (input beside it)</td>
+</tr>
+</tbody>
+</table>
+<p>The live <code>toolkits.publish</code> runs after this merge deploys (the embedded manifest carries <code>published</code>; the live tenant row is draft v1 at <code>2026-12-23</code>), followed by the post-merge probe; the deployed publish is the row's proof.</p>
+<h2 id="2026-12-23-execution--the-jeveration-toolkit-3439">2026-12-23 execution — the <code>jeveration</code> toolkit (#3439)</h2>
+<p><code>jeveration</code> is published by this run after #3431 deploys <code>tools.probe</code>'s BYO endpoint resolution. The tenant registers its Jeveration destination and sealed <code>jeveration.token</code>; the render is an external action, which the admin CLI refuses, so the live call went through the deployed action route (<code>POST /api/actions/media.jeveration_text_to_image/invocations</code>) as a tenant bearer; the <code>mcp</code> channel override set was snapshotted before the call, applied identically, and verified equal after it.</p>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>Result</th>
+<th>Receipt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a live probe for <code>jeveration</code></td>
+<td><strong>PASS</strong> — <code>tools.probe {"toolkit":"jeveration","dry_run":true}</code> → <code>probe: live</code>, HTTP 200, 286 ms, toolkit v1, service <code>jeveration</code></td>
+<td><code>2026-12-23/01-probe.json</code></td>
+</tr>
+<tr>
+<td>one live call for <code>jeveration</code></td>
+<td><strong>PASS</strong> — <code>media.jeveration_text_to_image {"prompt":"A lighthouse on a rocky coast at blue hour, watercolour illustration","seed":21}</code> → 512×512 PNG (385 220 bytes, sha256 <code>b1930f4fe98d4c2d78e3520cdb1cf58c2e4596400cda5e8d545b3333fe4eff93</code>), stored document <code>01a2a116-a4fa-75a7-8753-68d4b787fbb7</code> (<code>image/png</code>), engine <code>duration_ms</code> 4190, request <code>01a2a116-8d39-777d-a725-0836435c9607</code>, answer <code>seed</code> 21</td>
+<td><code>2026-12-23/14-call-jeveration.json</code> (input and envelope beside it)</td>
+</tr>
+</tbody>
+</table>
+<p>The live <code>toolkits.publish</code> runs <strong>after</strong> this merge deploys (the embedded manifest carries <code>published</code>), followed by the post-merge probe and zero-use read; the post-merge publish plus probe is the row's proof.</p>
+<p>The zero-use report <code>2026-12-23/02b-zero-use-after.json</code> is the live <code>tools.usage</code> answer (<code>window_days: 30</code>, <code>since: 2026-11-23T04:09:41.223568607Z</code>) plus the two toolkit versions this merge publishes (<code>media_production</code> v3, <code>jeveration</code> v2), recorded with zero calls in the window. It also carries the zero-call rows of the two versions merged main publishes after this branch's capture — <code>erp</code> v2 (38 tools) and <code>media_production</code> v4 (92 tools) — from the live <code>2026-12-21/02b-zero-use-after.json</code> <code>tools.usage</code> answer; both remain in the window with zero calls.</p>
+<h2 id="2026-12-23-reconciliation-of-the-published-closure-review-issue-3479">2026-12-23 reconciliation of the published closure review (issue #3479)</h2>
+<p>The published 2026-12-14 closure review <code>01a27589-416b-77e3-9804-95e8ea3dd433</code> is reconciled against the receipts above and the current seed/catalogue in <code>docs/evidence/rework/T14/2026-12-23-reconcile/evidence.md</code>:</p>
+<ul>
+<li><code>scientific_processor</code> probe and one live call, publish, scale up and back — <strong>DISCHARGED</strong>: <code>2026-11-26/01-probe.json</code> (scientific live, HTTP 200, v1), <code>2026-11-26/14-call-scientific.json</code> (pooled effect 0.3, run <code>01a21a05-2417-7472-9e2a-aaf4c3a88770</code>), the deployed-engine record <code>2026-12-11/scientific_processor.json</code>, the structured scale receipts <code>23-scale-zero.log</code>, <code>24-scale-up.log</code>, <code>29-scale-restore.log</code>, <code>34-scale-restore-2.log</code> and the restored probe <code>36-probe-restored-final.json</code>. <code>scripts/check-t14-toolkit-gate.py</code> now also content-checks the 2026-12-11 deployed receipt.</li>
+<li>the four draft toolkits (<code>worker_management</code>, <code>billing</code>, <code>artifacts</code>, <code>retrieval</code>) — <strong>DISCHARGED</strong> (superseded): <code>retrieval</code> is published (<code>seed/toolkits/retrieval.json</code>, probe and call 2026-11-26); <code>artifacts</code>, <code>billing</code> and <code>worker_management</code> v1 are the #450 residue rows retired live by decision <code>01a249c2-3204-708c-b3b2-ba0d36bdbec4</code> (issue #1610 AGEST.3, <code>toolkits.list</code> reads each <code>v1 retired</code>); <code>billing_and_licence_reads</code> is the <code>internal_action</code> disposition; <code>erp</code> was published by #3461 (<code>seed/toolkits/erp.json</code> <code>status: published</code>, 38 tools, dated 2026-12-23 serve-route receipt <code>2026-12-23/14-call-erp.json</code>) and <code>jeveration</code> was published by #3439 (<code>seed/toolkits/jeveration.json</code> <code>status: published</code>, 1 tool, dated 2026-12-23 T14 probe <code>2026-12-23/01-probe.json</code> and call <code>2026-12-23/14-call-jeveration.json</code>), so the current draft set is <code>youtube</code>, <code>draft_by_design</code> in <code>docs/evidence/t14/estate-toolkit-drafts.json</code> (recorded 2026-12-23).</li>
+<li>the 2026-11-26 six-toolkit catalogue vs the live re-measure — <strong>DISCHARGED</strong>: the current <code>docs/evidence/t14/toolkit-catalogue.json</code> (recorded 2026-12-21, <code>erp</code> entry updated 2026-12-23) records one status or disposition for all 27 subjects (16 published, 1 draft, 10 disposition) and matches <code>seed/toolkits/</code>; <code>estate-toolkit-remeasure.json</code> keeps the 2026-12-10 historical measurement; <code>2026-12-21/02b-zero-use-after.json</code> re-measures the live published set (408 rows, 15 toolkits, 295 zero-use).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t14/live-gate.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

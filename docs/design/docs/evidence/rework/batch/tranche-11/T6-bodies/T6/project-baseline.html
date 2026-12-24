@@ -1,0 +1,1459 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Baseline — Development project · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-11/T6-bodies/T6/project-baseline.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-baseline--development-project">Project Baseline — Development project</h1>
+<h2 id="scope">Scope</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:34.426426+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-1875-7512-a137-dda6f97d9f25&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T6-B1&quot;,
+            &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-D1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-A1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-I1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R2&quot;,
+            &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22ba6-172b-734b-847a-669bf28f86ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 6,
+            &quot;title&quot;: &quot;The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:50:34.426426+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:34.426426+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-1875-7512-a137-dda6f97d9f25&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T6-B1&quot;,
+            &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-D1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-A1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-I1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R2&quot;,
+            &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22ba6-172b-734b-847a-669bf28f86ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 6,
+            &quot;title&quot;: &quot;The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:50:34.426426+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:38.090747+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-2619-78ca-86c2-1b8a0dfd331a&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T6-B1&quot;,
+            &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-D1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-A1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-I1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R2&quot;,
+            &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22ba6-172b-734b-847a-669bf28f86ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 6,
+            &quot;title&quot;: &quot;The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:50:38.090747+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:45.76056+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-4406-7832-8aa5-8195bc0f9b49&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T6-B1&quot;,
+            &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-D1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-A1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-I1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R2&quot;,
+            &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22ba6-172b-734b-847a-669bf28f86ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 6,
+            &quot;title&quot;: &quot;The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:50:45.76056+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="schedule">Schedule</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:38.090747+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-2619-78ca-86c2-1b8a0dfd331a&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T6-B1&quot;,
+            &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-D1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-A1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-I1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R2&quot;,
+            &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22ba6-172b-734b-847a-669bf28f86ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 6,
+            &quot;title&quot;: &quot;The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:50:38.090747+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:34.426426+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-1875-7512-a137-dda6f97d9f25&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T6-B1&quot;,
+            &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-D1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-A1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-I1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R2&quot;,
+            &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22ba6-172b-734b-847a-669bf28f86ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 6,
+            &quot;title&quot;: &quot;The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:50:34.426426+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:38.090747+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-2619-78ca-86c2-1b8a0dfd331a&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T6-B1&quot;,
+            &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-D1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-A1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-I1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R2&quot;,
+            &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22ba6-172b-734b-847a-669bf28f86ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 6,
+            &quot;title&quot;: &quot;The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:50:38.090747+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:45.76056+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-4406-7832-8aa5-8195bc0f9b49&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T6-B1&quot;,
+            &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-D1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-A1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-I1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R2&quot;,
+            &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22ba6-172b-734b-847a-669bf28f86ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 6,
+            &quot;title&quot;: &quot;The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:50:45.76056+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="cost">Cost</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:45.76056+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-4406-7832-8aa5-8195bc0f9b49&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T6-B1&quot;,
+            &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-D1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-A1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-I1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R2&quot;,
+            &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22ba6-172b-734b-847a-669bf28f86ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 6,
+            &quot;title&quot;: &quot;The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:50:45.76056+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:34.426426+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-1875-7512-a137-dda6f97d9f25&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T6-B1&quot;,
+            &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-D1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-A1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-I1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R2&quot;,
+            &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22ba6-172b-734b-847a-669bf28f86ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 6,
+            &quot;title&quot;: &quot;The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:50:34.426426+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:38.090747+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-2619-78ca-86c2-1b8a0dfd331a&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T6-B1&quot;,
+            &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-D1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-A1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-I1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R2&quot;,
+            &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22ba6-172b-734b-847a-669bf28f86ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 6,
+            &quot;title&quot;: &quot;The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:50:38.090747+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:45.76056+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-4406-7832-8aa5-8195bc0f9b49&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T6-B1&quot;,
+            &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-D1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-A1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-I1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R2&quot;,
+            &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22ba6-172b-734b-847a-669bf28f86ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 6,
+            &quot;title&quot;: &quot;The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:50:45.76056+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="approval">Approval</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:34.426426+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22ba6-1944-7c30-9f8b-0527b8884681&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22ba6-1875-7512-a137-dda6f97d9f25&quot;,
+        &quot;description&quot;: &quot;Approve the scope baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:52:09.191169+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:38.090747+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22ba6-26f3-7cd4-bdf3-3f1936c6a5fa&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22ba6-2619-78ca-86c2-1b8a0dfd331a&quot;,
+        &quot;description&quot;: &quot;Approve the schedule baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:50:41.566106+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:45.76056+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22ba6-44da-7594-be5c-f9ebeaab616c&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22ba6-4406-7832-8aa5-8195bc0f9b49&quot;,
+        &quot;description&quot;: &quot;Approve the cost baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:50:49.147162+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;work.json#/approvals&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:34.426426+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-1875-7512-a137-dda6f97d9f25&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T6-B1&quot;,
+            &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-D1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-A1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-I1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R2&quot;,
+            &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22ba6-172b-734b-847a-669bf28f86ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 6,
+            &quot;title&quot;: &quot;The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:50:34.426426+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:38.090747+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-2619-78ca-86c2-1b8a0dfd331a&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T6-B1&quot;,
+            &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-D1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-A1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-I1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R2&quot;,
+            &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22ba6-172b-734b-847a-669bf28f86ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 6,
+            &quot;title&quot;: &quot;The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:50:38.090747+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:45.76056+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-4406-7832-8aa5-8195bc0f9b49&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T6-B1&quot;,
+            &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-D1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-A1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-I1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R2&quot;,
+            &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T6-R1&quot;,
+            &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22ba6-172b-734b-847a-669bf28f86ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 6,
+            &quot;title&quot;: &quot;The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:50:45.76056+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-11/T6-bodies/T6/project-baseline.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

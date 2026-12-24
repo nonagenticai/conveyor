@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M6 — Native CRM cards and the confirmed autonomy-governance gap · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m6--native-crm-cards-and-the-confirmed-autonomy-governance-gap">M6 — Native CRM cards and the confirmed autonomy-governance gap</h1>
+<h2 id="outcome">Outcome</h2>
+<p>The CRM facts the sales and marketing flows use are carried by conveyor's native typed cards and documents, and any autonomy-governance gap the evidence confirms — effective autonomy, a capability matrix, policy history, or the agent RACI linkage — is either closed in conveyor or explicitly dispositioned. No Twenty or growth runtime is introduced. If M1 and the coverage note confirm no gap, this project is retired and its remaining card work is delivered by M3/M4.</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> the reopen decision on measured evidence; the design and build of a confirmed autonomy-governance gap over the existing <code>approvals.*</code>, <code>authority.*</code>, <code>raci.*</code> and <code>job_authorities.*</code> primitives; the native card model's coverage of the CRM facts actually used; the acceptance evidence.</p>
+<p><strong>Out:</strong> refactoring growth in place; the Twenty fork, its SSO overlay and workspace provisioning; any external CRM system of record; the marketing/sales domain actions (M3/M4); new walk rooms (D5) or new org units (D5).</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Question the analysis answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M1's disposition of the growth application and CRM facts</td>
+<td>which governance surfaces and CRM facts are real and used?</td>
+</tr>
+<tr>
+<td><code>M0/autonomy-governance-coverage.md</code></td>
+<td>which claims are covered, partial or absent, and which gap is worth closing?</td>
+</tr>
+<tr>
+<td>M2's contract and client-surface reuse map</td>
+<td>the boundary this project implements and the card model it extends</td>
+</tr>
+<tr>
+<td><code>approvals.*</code>, <code>authority.*</code>, <code>raci.*</code>, <code>job_authorities.*</code></td>
+<td>which gap rides on an existing primitive and which needs a new read or linkage?</td>
+</tr>
+<tr>
+<td>Conveyor licences and metering</td>
+<td>how each capability authenticates per tenant</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inception-units">Inception units</h2>
+<p><code>analysis</code> (the measured growth/CRM facts and the gap) and <code>architecture</code> (the gap-closure design). The <strong>reopen decision is made here</strong>, informed by M1 and M2, and is expected to be "no reopen" unless the evidence names a gap.</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>blocked-by</td>
+<td>M1</td>
+<td>the measured growth/CRM surfaces and facts</td>
+</tr>
+<tr>
+<td>blocked-by</td>
+<td>M2</td>
+<td>the design frame and the card model</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M3, M4</td>
+<td>the lead/handover data boundary and the native card build</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<pre class="gherkin"><code>Feature: the CRM facts are native and any governance gap is closed or dispositioned
+
+  @verify=M6.1
+  Scenario: the reopen is decided on measured evidence
+    Given M1&#39;s usage inventory and the coverage note
+    When the inception closes
+    Then a confirmed gap is selected for delivery, or the project is retired
+    And the reason and the measured cost are recorded with who approved it
+
+  @verify=M6.2
+  Scenario: a confirmed gap closes on an existing conveyor primitive
+    Given a confirmed autonomy-governance gap
+    When the unit lands
+    Then the read or linkage exists and is covered by tests
+    And no Twenty or growth runtime is added
+
+  @verify=M6.3
+  Scenario: the native card model carries the CRM facts actually used
+    Given the CRM facts M1 measures as used
+    When M3 and M4 deliver
+    Then each fact is represented by the typed card model, a link or a document
+    And no external CRM is introduced</code></pre>
+<p>Verify: <code>docs/plans/merqi/M6/reopen-decision.md</code> (to create) — M6.1 Verify: <code>docs/plans/merqi/M6/gap-closure.md</code> (to create) — M6.2 Verify: <code>docs/plans/merqi/M1/disposition-register.md</code> and the M3/M4 acceptance evidence — M6.3</p>
+<h2 id="capabilities">Capabilities</h2>
+<p>Solution architecture, Rust delivery, governance and authority, identity and licensing.</p>
+<h2 id="plan">Plan</h2>
+<p>Registers when its first unit is opened, after the tranche-14 review. If the reopen decision is "no gap", the project closes without a build and the dossier records the retirement.</p>
+<p>Session starter: <code>docs/plans/merqi/M0/session-playbook.md</code> §M6 — the first unit, skills and registration.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

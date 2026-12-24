@@ -1,0 +1,1213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Conveyor studio — SPECV2 operating model · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/STUDIO-SPEC.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conveyor-studio--spec_v2-operating-model">Conveyor studio — SPEC_V2 operating model</h1>
+<p>Open <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/studio.html">studio.html</a> directly in a browser. All assets and fonts are adjacent and local; no build, server or account is required. The pack is also published at <strong><a href="https://conveyor.nonagentic.ai/design/">https://conveyor.nonagentic.ai/design/</a></strong> from the conveyor app image (<code>/design</code> redirects to <code>/design/</code>); the browser-only path above remains the offline entry point.</p>
+<p>This revision aligns the studio design pack with <strong><code>docs/SPEC_V2.md</code></strong> (2026-11-11 draft; amended by the later slices and decisions) and the measured app record at <code>main@ed29d98bfa</code> (2026-12-22). V1 (<code>docs/SPEC.md</code>) remains the build record and stays binding for the slices it defines. SPEC_V2 adds the organisation that works the conveyor and the work hierarchy that organisation needs; that code is now written and measured — <code>docs/evidence/v2-coverage.json</code> records 83 <code>exists</code> and 1 <code>extend</code> across the §10.3–§10.5 spine, and all eighteen §10.5 destinations are live in <code>apps/web</code> (see "Live V2 shell"). The studio therefore distinguishes three things on every screen:</p>
+<ul>
+<li><strong>V1 surfaces</strong> — implemented in the Rust app (projects, cards, runs, approvals, procedures, capabilities, knowledge/memory, evals, benchmarks, hillclimb, prompt audit, the ledger, secrets, channels, licences and billing). These carry no V2 badge and link to their existing pages.</li>
+<li><strong>V2 destinations</strong> — aggregates and actions from SPEC_V2. A destination that has landed is <strong>live</strong>: it has a route in <code>apps/web</code>, one screen module and the real action list in "Live V2 shell" below; the nav shows it only when the caller's manifest carries its first read. A destination still in design carries the <code>V2 · PROPOSED</code> ribbon, names the tables/actions it previews and makes no backend call.</li>
+<li><strong>Legacy study surfaces</strong> — the S12 surfaces V2 supersedes or reframes (the historical 92-entry job catalogue, the coding action catalogue, the TOC reasoning study). They remain reachable and are banner-labelled, never presented as the live model.</li>
+</ul>
+<h3 id="live-v2-shell">Live V2 shell</h3>
+<p>The design site (<code>v2.js</code>) is the mock of each destination; this table is the product's contract with it. One route, one screen module, and the destination's whole server contract — a control whose action is absent from the caller's manifest is not rendered. A destination is added here only when its screen reads real rows; until then the mock's <code>V2 · PROPOSED</code> badge stands.</p>
+<table>
+<thead>
+<tr>
+<th>Destination</th>
+<th>Route</th>
+<th>Screen</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Organisation</td>
+<td><code>/organisation</code></td>
+<td><code>apps/web/src/screens/organisation.rs</code></td>
+<td><code>industries.list</code>, <code>departments.list</code>, <code>job_catalogue.list</code>, <code>approval_policies.list</code>, <code>decision_policies.list</code>, <code>authority.list</code>, <code>ladder.list</code>, <code>laya_configs.list</code>, <code>refinements.list</code>, <code>metrics.usage</code> (writes: <code>departments.create</code>, <code>job_catalogue.create</code>, <code>approval_policies.set</code>, <code>collaboration.request|answer</code>)</td>
+</tr>
+<tr>
+<td>Org chart, RACI and Seat</td>
+<td><code>/organisation/chart</code>, <code>/organisation/raci</code>, <code>/organisation/positions/:id</code></td>
+<td><code>apps/web/src/screens/org_chart.rs</code></td>
+<td><code>positions.chart</code>, <code>positions.list</code>, <code>positions.get</code>, <code>positions.escalate_for</code>, <code>raci.matrix</code>, <code>raci.list</code>, <code>raci.assign</code>, <code>raci.revoke</code>, <code>authority.list</code>, <code>queues.position</code>, <code>queues.working_set</code>, <code>queues.team</code>, <code>programmes.list</code>, <code>wbs.list</code> (T20 #3191)</td>
+</tr>
+<tr>
+<td>Procedures</td>
+<td><code>/procedures</code></td>
+<td><code>apps/web/src/screens/procedures.rs</code></td>
+<td><code>procedures.list</code>, <code>capabilities.list</code>, <code>processes.list</code>, <code>approvals.list</code> (writes: <code>procedures.ingest_sop|ingest_process|ingest_rdf</code>, <code>procedures.validate</code>, <code>procedures.review_source</code>, <code>procedures.publish</code>, <code>processes.publish</code>, <code>approvals.request|decide</code>)</td>
+</tr>
+<tr>
+<td>Authoring</td>
+<td><code>/authoring</code></td>
+<td><code>apps/web/src/screens/authoring.rs</code></td>
+<td><code>authoring.assets</code>, <code>authoring.intakes</code>, <code>approvals.list</code> (writes: <code>authoring.intake</code>, <code>authoring.draft</code>, <code>authoring.review</code>, <code>authoring.publish</code>, <code>approvals.request</code>)</td>
+</tr>
+<tr>
+<td>Portfolio</td>
+<td><code>/portfolio</code>, <code>/portfolio/:programme_id</code></td>
+<td><code>apps/web/src/screens/v2.rs</code> (<code>PortfolioScreen</code>)</td>
+<td><code>programmes.list</code>, <code>programmes.get</code>, <code>portfolios.list</code>, <code>portfolio.in_flight</code>, <code>project_dependencies.list</code>, <code>cadences.list</code>, <code>cadences.credit_list</code>, <code>inference_usage.report</code>; the live L2 view (#3189) adds <code>tranches.list</code>, <code>tranches.review_list</code>, <code>benefits.list</code>, <code>benefits.link_list</code>, <code>benefits.transition_list</code>, <code>benefits.measurement_list</code>, <code>stakeholders.profile_list</code>, <code>architecture.profile_get</code>, <code>architecture.board_list</code>, <code>architecture.contracts_list</code>, <code>architecture.reviews_list</code>, <code>wbs.list</code> (writes: <code>cadences.create|update|delete|approve_plan|materialise|credit_demo</code>); literal <code>GET /api/projects/:id</code> and <code>/api/boards/:id/cards</code></td>
+</tr>
+<tr>
+<td>Programme</td>
+<td><code>/programme</code></td>
+<td><code>apps/web/src/screens/v2.rs</code> (<code>ProgrammeScreen</code>)</td>
+<td><code>programmes.list</code>, <code>programmes.get</code>, <code>benefits.list</code>, <code>benefits.link_list</code>, <code>benefits.transition_list</code>, <code>benefits.measurement_list</code>, <code>benefits.accountable_seat</code>, <code>tranches.list</code>, <code>tranches.review_list</code>, <code>stakeholders.profile_list</code>, <code>cadences.list</code>, <code>metrics.programme</code>, <code>approvals.list</code>, <code>documents.list</code> (writes: <code>benefits.link|transition_upsert|measure</code>, <code>tranches.create|update|review|resume|authorise|retire|delete</code>, <code>stakeholders.profile_create|profile_update|profile_delete</code>)</td>
+</tr>
+<tr>
+<td>Architecture</td>
+<td><code>/design/adm</code></td>
+<td><code>apps/web/src/screens/architecture.rs</code></td>
+<td><code>architecture.profile_get</code>, <code>architecture.artifacts_list</code>, <code>architecture.artifacts_get</code>, <code>architecture.artifacts_entries</code>, <code>architecture.artifacts_links</code>, <code>architecture.contracts_list</code>, <code>architecture.board_list</code>, <code>architecture.board_get</code>, <code>architecture.repository_search</code>, <code>decisions.list</code>, <code>wbs.list</code> (writes: <code>architecture.artifacts_create|update|approve|supersede|link|retire</code>, <code>architecture.phases_advance</code>, <code>architecture.board_open</code>)</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>/plan</code></td>
+<td><code>apps/web/src/screens/plan.rs</code></td>
+<td><code>wbs.list</code>, <code>baselines.list</code>, <code>registers.list</code>, <code>approvals.list</code>, <code>programmes.list</code>, <code>cadences.list</code> (writes: <code>wbs.create</code>, <code>baselines.take</code>, <code>registers.create</code>, <code>changes.request</code>, <code>cadences.approve_plan</code>, <code>approvals.decide</code>); literal <code>GET /api/projects</code>, <code>/api/boards/:id</code>, <code>/api/boards/:id/cards</code></td>
+</tr>
+<tr>
+<td>Execution room</td>
+<td><code>/execution</code></td>
+<td><code>apps/web/src/screens/execution.rs</code></td>
+<td><code>runs.list</code>, <code>runs.get</code>, <code>tool_calls.list</code>, <code>presence.list</code> — the run's executor kind, job binding, release pin and tool-call ledger; <code>runs.context_get</code> and <code>context.manifest_get</code> serve the recorded context manifest (SPEC_V2 §7.7)</td>
+</tr>
+<tr>
+<td>Improve</td>
+<td><code>/improve</code></td>
+<td><code>apps/web/src/screens/improve.rs</code></td>
+<td><code>kata.list</code>, <code>kata.get</code>, <code>coach.list</code>, <code>lessons.list</code>, <code>approvals.list</code> (writes: <code>kata.open|observe|analyse|hypothesise|propose|measure|adopt|standardise|sustain|stretch</code>, <code>coach.triage|remedy|escalate|interrupt</code>, <code>lessons.propose|review|promote</code>)</td>
+</tr>
+<tr>
+<td>Operations</td>
+<td><code>/operations</code></td>
+<td><code>apps/web/src/screens/operations.rs</code></td>
+<td><code>incidents.list</code>, <code>runbooks.list</code>, <code>andon.state</code>, <code>andon.history</code>, <code>ops.pods</code>, <code>ops.deployments</code>, <code>ops.events</code>, <code>ops.ci_status</code>, <code>ops.dependency_health</code>, <code>ops.host_status</code>, <code>ops.host_metrics</code>, <code>ops.host_logs</code>, <code>ops.stack</code> (writes: <code>ops.incident|triage|mitigate|resolve|postmortem|flag_flip</code>, <code>andon.engage|release</code>)</td>
+</tr>
+<tr>
+<td>Tools</td>
+<td><code>/tools</code></td>
+<td><code>apps/web/src/screens/tools.rs</code></td>
+<td><code>tools.list</code>, <code>tools.get</code>, <code>toolkits.list</code>, <code>tool_bindings.list</code>, <code>tool_calls.list</code>, <code>secrets.list</code> (writes: <code>tools.call</code>, <code>tools.probe</code>, <code>tools.publish</code>, <code>tools.retire</code>, <code>toolkits.publish|import_openapi|register_mcp</code>, <code>tool_bindings.create|update|retire</code>, <code>tool_authoring.draft|validate|test|review|promote</code>)</td>
+</tr>
+<tr>
+<td>Meetings</td>
+<td><code>/meetings</code>, <code>/meetings/:id</code></td>
+<td><code>apps/web/src/screens/meetings.rs</code></td>
+<td><code>meetings.list</code>, <code>meetings.get</code>, <code>meetings.type_list</code>, <code>messages.list</code>, <code>stream.live</code> (writes: <code>meetings.schedule</code>, <code>meetings.open|close|close_item|defer|position|invite|respond|agenda_add|minutes_publish</code>, <code>messages.open_thread|post|resolve</code>)</td>
+</tr>
+<tr>
+<td>Documents</td>
+<td><code>/documents</code></td>
+<td><code>apps/web/src/screens/documents.rs</code></td>
+<td><code>documents.list</code>, <code>documents.get</code>, <code>documents.revision_list</code>, <code>documents.download</code>, <code>documents.preview</code> (writes: <code>documents.create</code>, <code>documents.compose</code>, <code>documents.update</code>, <code>documents.request_publish</code>, <code>documents.publish</code>, <code>documents.return</code>, <code>documents.revision_restore</code>, <code>documents.ingest</code>, <code>documents.report</code>, <code>documents.delete</code>)</td>
+</tr>
+<tr>
+<td>Content studio</td>
+<td><code>/studio</code>, <code>/studio/:tool</code>, <code>/studio/edit/:card_id</code></td>
+<td><code>apps/web/src/screens/studio/mod.rs</code></td>
+<td>the pane actions in <code>apps/web/src/screens/studio/shell.rs</code> (<code>produce.speech</code>, <code>media.transcribe</code>, <code>media.captions</code>, <code>music.register|list|attach</code>, <code>media.record_browser|run_gherkin</code>, <code>produce.redesign</code>, <code>decks.render</code>, <code>media.produce_video|compile_video|thumbnail|probe_video</code>, <code>review.inbox</code>, <code>produce.blueprints|run</code>) and the editor's <code>studio.*</code> actions</td>
+</tr>
+<tr>
+<td>Canvas and chat rail</td>
+<td><code>/copilot</code></td>
+<td><code>apps/web/src/screens/copilot.rs</code></td>
+<td>literal <code>GET /api/copilot/actions</code> and the A2UI conversation surface (<code>apps/web/src/screens/chat.rs</code>: <code>project_requests.create|get</code>, <code>approvals.decide</code>, <code>stream.live</code>)</td>
+</tr>
+<tr>
+<td>Repository connect</td>
+<td><code>/repositories</code></td>
+<td><code>apps/web/src/screens/repositories.rs</code></td>
+<td><code>repositories.list</code>, <code>secrets.list</code> (writes: <code>repositories.create</code>, <code>repositories.link</code>, <code>repositories.update</code>, <code>repositories.unlink</code>, <code>repositories.delete</code>); literal <code>GET /api/projects</code>, <code>GET /api/projects/:id</code> (T18 #3179)</td>
+</tr>
+<tr>
+<td>Development project</td>
+<td><code>/development</code></td>
+<td><code>apps/web/src/screens/development.rs</code></td>
+<td><code>development_projects.list</code>, <code>development_projects.get</code> (writes: <code>development_projects.charter</code>, <code>development_projects.record_step</code>, <code>development_projects.review_gate</code>, <code>development_projects.merge_gate</code>, <code>development_projects.deploy_gate</code>, <code>development_projects.close</code>, <code>development_projects.rollback</code>, <code>approvals.decide</code>); literal <code>GET /api/me</code> (T18 #3179)</td>
+</tr>
+<tr>
+<td>Issue backlog</td>
+<td><code>/issues</code></td>
+<td><code>apps/web/src/screens/issues.rs</code></td>
+<td>literal <code>GET /api/issues</code>, <code>GET /api/projects?limit=200</code>; <code>development_projects.list</code>, <code>development_projects.get</code> (read-only; T18 #3179)</td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>Capability scope</strong> destination (<code>scope</code>) and the architecture-analysis surface inside <code>architecture</code> are <strong>platform destinations</strong>: they are built as real screens in <code>apps/web</code> (T18) and in the walk client, and the pack's pages are their public, signed-out projection and reviewed reference (D64). In the app, <code>apps/web/src/screens/system_architecture.rs</code> serves <code>/architecture</code>, and <code>apps/web/src/screens/capability_scope.rs::CapabilityScopeTab</code> reads the authored <code>/scope.json</code> and the built coverage record on <code>/programme?tab=scope</code> — it has no route of its own, so the live-shell table above gains no row for it. The destination map below remains the map of the page ids and routes.</p>
+<h2 id="review-paths">Review paths</h2>
+<ol type="1">
+<li><strong>Portfolio → Plan.</strong> Open Portfolio: in-flight projects and programmes (a computed read model, no portfolio row), programme shared configuration, the typed project-dependency graph, the WSJF backlog, the PI cadence and per-project metering. Switch programme: the set re-scopes. Add a dependency that closes a cycle: it is refused. Open Plan: WBS, a frozen baseline against a computed forecast, the one six-kind register and controlled change. Approve a change without a rationale: <code>422 change_rationale_required</code>; with a rationale, a new baseline is drafted and existing run pins are unchanged.</li>
+<li><strong>Organisation → Jobs → binding → run.</strong> Open Jobs: the conveyor-owned catalogue (<code>job_key</code>, placement, anatomy), immutable releases and tenant-scoped bindings. Publish a draft release: a gate opens. Run against a stale release: <code>409 job_binding_stale</code> before any model call. Retire a binding: history keeps its pinned release. Open the Anatomy tab for the full release field set. The <code>Legacy import</code> tab explains why the 92 historical job seeds are import material, not the live model.</li>
+<li><strong>Decision ladder.</strong> Organisation → Approval policies: dual control refuses a self-approval. Decision ladder: L0 rule → L1 laya → L2 generation → L3 human; a generation result has no path to a state transition. Refinements &amp; laya config: a tenant refinement overrides a platform threshold or fail action, creates a new version and is itself a gated policy change; every decision row pins the policy, refinement and laya config versions it used.</li>
+<li><strong>Procedures → Authoring.</strong> Procedures: capability → procedure → step; SOP intake (single or batch), RDF/OWL/Turtle and BPMN/Visio/draw.io conversion, the PDDL action space, the knowledge-pack pairing and publish. An unreviewed SOP-derived procedure refuses publication; a PDDL step with an unknown action refuses; a publish with an unpublished pack refuses <code>409 procedure_not_ready</code>. Authoring: a chat brief produces drafts only; a draft whose referenced asset is unpublished refuses <code>422 asset_dependency_unpublished</code>.</li>
+<li><strong>Run inspector and the tool estate.</strong> Execution room: the run pins its job binding and release hash, uses one of two executors (<code>procedure</code> or <code>internal_agent</code>), and the internal agent's prompt is compiled from four sources — knowledge, episodic memory, the PDDL request and the curated tool list. The Tools panel shows the tool version, credential alias and returned evidence; the call opens a <code>tool_call</code> row. Tools: toolkit versions, bindings and grants, effect ceilings, the call ledger, probes, BYO import, tool authoring, the MinIO adapter and credential profiles. A binding that tries to widen its grant gets <code>403 tool_effect_forbidden</code>; a failed probe unbinds new runs (<code>409 tool_not_ready</code>) while in-flight runs finish.</li>
+<li><strong>Improve.</strong> Coach: one interruption becomes exactly one coach card over the closed triage and remedy sets; a repeat signature escalates to a human. Kata queue: a kata without an instrument and success threshold is not opened; the six Gets steer the work; the kata is its own tenant. Lessons: promotion needs ≥ 2 independent evidence references and a person's review; one reference refuses. Adoption: the kata proposes, a person adopts; a training-only or regressed gain is reverted.</li>
+<li><strong>Operations.</strong> Incidents: an incident card with service, severity, detection/mitigation/ resolution and an evidence link. Runbooks: read verbs first; a destructive write needs a dry-run, the tenant's configured approvals (default human dual control) and a read-back. Executing without approval is refused. Postmortems are governed assets; a systemic finding becomes a kata candidate. The andon cord stops new runs, keeps the record and is released only by a person.</li>
+<li><strong>Measure and the retained knowledge path.</strong> The S17–S21 instruments remain: evaluation studio, benchmark harness, hillclimb lab and inference/prompt audit. Metering adds the tenant, department, programme, project, job, run, step and call levels with one derivation and billing reconciliation. The knowledge design, sources &amp; retrieval and memory explorer path is retained; a procedure now pins the knowledge pack its steps read, and organisational memory adds reviewed lessons.</li>
+<li><strong>Knowledge and memory workbench.</strong> Knowledge design: switch to Effective configuration, resolve a <code>department_conflict</code> at the job layer, compare Current/Draft and inspect the dependent jobs. Sources &amp; retrieval: inspect the source's origin/provenance metadata beside each extracted passage, see the seven distinct states and quality signals, run a retrieval test with expected evidence and save a missed case for review. Memory: inspect a claim, open Current/History/Derivation, correct by adding a successor, exclude from recall and rebuild the digest from a dry-run preview. Procedures: open a procedure draft, follow its source and steps, and refuse an invalid conversion. Execution: open Explain context and see what was selected, excluded or truncated, with the reason and hash — never the compiled prompt text. Evals: replay with a time cutoff (memory policy compare — disabled / current / candidate — is a documented non-goal). Review &amp; release: the queue shows the reviewer, evidence and gate; nothing publishes itself.</li>
+</ol>
+<h2 id="operating-model--the-organisation-spine">Operating model — the organisation spine</h2>
+<p><strong>Industry → ordered department(s) → job</strong>, with an optional region sub-layer. A job sits in exactly one industry and one or more departments of that industry, primary first; a department from another industry is <code>422 department_industry_mismatch</code>. Knowledge compiles <strong>base → industry → department archetype → each department in declared order (with its region) → job</strong>. A sibling department that sets one key to a different value is a <code>department_conflict</code> compile error, resolved only by a job-layer row.</p>
+<p>The studio's first tenant is <code>nonagentic</code>, the first industry <code>software</code>, and the first department set is a real IT department — delivery, verification, operations, project office and improvement. AHTAPol (industry <code>health-technology-assessment</code>) and w2v (industry <code>media</code>) are separate tenants from the same model (D60).</p>
+<p>A job is <strong>configuration, not a loop</strong>. Its release carries:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+<th>Author</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>job_key</code></td>
+<td>stable position key, e.g. <code>software.delivery.backend_engineer</code></td>
+<td>conveyor (<code>job_catalogue</code>)</td>
+</tr>
+<tr>
+<td>placement</td>
+<td>industry, ordered departments, optional region</td>
+<td>conveyor (<code>job_catalogue</code>)</td>
+</tr>
+<tr>
+<td>charter</td>
+<td>purpose, outcomes, non-goals, escalation path</td>
+<td>conveyor (release instruction)</td>
+</tr>
+<tr>
+<td>capability binding</td>
+<td>one or more capabilities</td>
+<td>conveyor (<code>job_binding</code>)</td>
+</tr>
+<tr>
+<td><code>procedure_ref</code></td>
+<td>published procedure version(s), each pinning the knowledge pack its steps read</td>
+<td>conveyor (<code>procedure</code>)</td>
+</tr>
+<tr>
+<td>executor</td>
+<td><code>procedure | internal_agent</code> (D46)</td>
+<td>conveyor (<code>job_binding</code>)</td>
+</tr>
+<tr>
+<td><code>model_ref</code>, <code>params</code></td>
+<td>inference-router model and parameters</td>
+<td>conveyor (release)</td>
+</tr>
+<tr>
+<td><code>prompt_recipe</code></td>
+<td>compiled-prompt recipe (<code>prompt_ref@version</code>)</td>
+<td>conveyor (release)</td>
+</tr>
+<tr>
+<td>knowledge pins</td>
+<td>layer kind pins + <code>capability</code> pack versions</td>
+<td>conveyor (release)</td>
+</tr>
+<tr>
+<td>memory policy</td>
+<td>recall scope, hot/cold, write rules</td>
+<td>conveyor (release)</td>
+</tr>
+<tr>
+<td>tool grants</td>
+<td>operation allowlist and per-call tool gate</td>
+<td>conveyor (release)</td>
+</tr>
+<tr>
+<td>tool binding</td>
+<td>pinned toolkit versions, effect ceiling, credential alias</td>
+<td>conveyor (<code>tool_binding</code>)</td>
+</tr>
+<tr>
+<td>decision options</td>
+<td>laya option sets and policies</td>
+<td>conveyor (<code>decision_*</code>)</td>
+</tr>
+<tr>
+<td>limits</td>
+<td>max iterations, timeout, token and cost budget</td>
+<td>conveyor (release)</td>
+</tr>
+<tr>
+<td>gates</td>
+<td>required approvals, dual control, evidence requirements</td>
+<td>conveyor (binding + tenant policy)</td>
+</tr>
+<tr>
+<td>authority</td>
+<td>what the job may do without a gate</td>
+<td>conveyor binding</td>
+</tr>
+<tr>
+<td>metrics</td>
+<td>computed from execution, never stored as opinion</td>
+<td>conveyor (read model)</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>release is immutable</strong> and pinned by a content hash. A <strong>binding</strong> is tenant-scoped and pins one immutable release (<code>release_hash</code> + frozen <code>release_snapshot</code> JSONB), the capability, the procedure or capability agent, and the executor kind. A release change is a new binding and a gate, never a silent update. A run against a retired binding, or a release that is not the binding's pin, is refused <code>409 job_binding_stale</code> before any model call. The check is internal — no catalogue call and no caller-declared hash.</p>
+<p><strong>Two executor kinds only (D46):</strong></p>
+<ul>
+<li><code>procedure</code> — a deterministic sequence of steps; each step is an action (PDDL), a tool call or a gate.</li>
+<li><code>internal_agent</code> — a step that needs generation over a compiled prompt. The prompt is assembled at run time from knowledge, episodic memory, the PDDL request and the curated tool list.</li>
+</ul>
+<p>There is no external executor. The agent platform is a user-interaction front end over MCP, not a runtime for conveyor jobs (D33). MCP and Telegram are channels, not executors.</p>
+<p><strong>Scale is a catalogue property.</strong> A thousand jobs is a thousand catalogue rows and bindings, not a thousand processes (D39). The catalogue is searchable by code/capability/department and paginated; a tenant activates the subset it needs.</p>
+<h2 id="work-model--portfolio-programme-project-plan">Work model — portfolio, programme, project, plan</h2>
+<p><strong>Tenant → portfolio (computed) / programme (shared config + dependency graph) → project → WBS / deliverable → work package (card) → run → step / attempt.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Meaning</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Portfolio</td>
+<td>every project and programme in flight for the tenant — a computed view, never a row</td>
+<td>none (read model)</td>
+</tr>
+<tr>
+<td>Programme</td>
+<td>a set of projects with shared configuration and project-level dependencies; carries the budget and cadence</td>
+<td><code>active | paused | closed</code></td>
+</tr>
+<tr>
+<td>Project</td>
+<td>a temporary endeavour with a charter and a baseline</td>
+<td><code>draft | active | paused | closed | archived</code></td>
+</tr>
+<tr>
+<td>WBS node</td>
+<td>phase, deliverable, work package or milestone</td>
+<td>open → accepted / cancelled</td>
+</tr>
+<tr>
+<td>Work package</td>
+<td>the card: one assignment, one owner, one list</td>
+<td>list + <code>archived_at</code></td>
+</tr>
+<tr>
+<td>Run</td>
+<td>one execution attempt</td>
+<td><code>queued → running → waiting_approval → running → succeeded | failed | cancelled</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Portfolio membership is derived</strong> from the tenant's configured in-flight statuses (default active and paused); closed and archived work is history.</li>
+<li><strong>Programme shared config</strong> (knowledge pins and packs, default job families, approval-policy defaults, budget envelope, cadence) is inherited by its projects. A project overrides a key only when the programme does not lock it; the lock set is tenant policy.</li>
+<li><strong>Project dependencies are edges</strong>: <code>project_dependency(from, to, kind ∈ blocks | needs | supersedes | informs, status)</code>, inside or across programmes. A cycle is refused at creation.</li>
+<li><strong>Project types select templates, gates and job families</strong>: delivery (PMP phases), architecture (TOGAF ADM A–H), improvement (kata six Gets), development (self-development path), operations (detect → triage → mitigate → resolve → postmortem) and setup/authoring.</li>
+<li><strong>Plan ≠ state ≠ execution.</strong> A card can move without answering its approval; a completed run does not close a project. A baseline is a frozen approved snapshot; a forecast is computed from current rows. Plan ≠ evidence: a WBS node is accepted only when its criteria are met by an artefact or run.</li>
+<li><strong>One generic register</strong> replaces five PM tables: <code>project_register_item(kind ∈ risk | issue | assumption | dependency | benefit | change)</code>. A change request carries a scope/schedule/cost/risk impact block and records the person's rationale; existing runs keep their pins.</li>
+<li><strong>Cadence</strong> is a <code>programme_cadence</code> row: PI planning materialises draft cards from the backlog by WSJF within WIP limits; a person approves the plan. The system demo requires every completed deliverable to exhibit evidence; inspect &amp; adapt produces lessons and kata candidates. <strong>WSJF is arithmetic</strong>: <code>(business_value + time_criticality + risk_reduction) / job_size</code>, four typed integer inputs; the score is computed, never stored.</li>
+<li><strong>Gates are approvals.</strong> A gate names its required decisions, approver kinds, evidence refs and expiry. Dual control is <code>required_decisions ≥ 2</code> with distinct approvers; the executor, assignee or requester cannot approve the gate that judges their work. A gate with no evidence is refused unless an override is recorded and counted. A gate that never refuses anything in a full programme cycle is flagged as broken, not healthy.</li>
+</ul>
+<p><strong>The GitHub channel (T6, #3177).</strong> A registered repository's GitHub facts are ingested once by <code>development_projects.sync_github</code> into tenant-scoped rows (migration <code>0236_github_channel.sql</code>): <code>github_issue_fact</code>, <code>github_branch_fact</code>, <code>github_pull_request_fact</code>, <code>github_check_run_fact</code> and <code>github_merge_fact</code>, with every changed fact's previous and current snapshot appended to <code>github_fact_history</code>. A repeated sync is idempotent; unchanged facts write nothing. <code>development_projects.github_state</code> reads a unit's issue, branch, pull-request, check-run and merge facts, and <code>development_projects.record_step</code> records each ordered development step with its evidence. Repository and CI reads are tenant- and repository-scoped (#3180), and the typed <code>github.*</code> gateway actions are exposed through the published <code>github</code> toolkit (#3178).</p>
+<h3 id="delivery-visualisation-docsdesigndeliveryjs">Delivery visualisation (<code>docs/design/delivery.js</code>)</h3>
+<p>The same work model is drawn at four levels, from one published source — <code>programme</code> (programmes and projects), <code>work</code> (boards, lists, cards, runs and <code>project_activity</code>) and <code>measure</code> (<code>inference.by_project</code> / <code>by_card</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Route</th>
+<th>Renderer</th>
+<th>Data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1 portfolio</td>
+<td><code>#portfolio</code></td>
+<td>Portfolio dashboard (#2966): <strong>Duration</strong>, <strong>Completion</strong>, <strong>Portfolio-level issues</strong>, <strong>Action items</strong>, plus a compact provenance header</td>
+<td>programme dates and <code>work.project_activity</code>; the derived <code>work.progress.portfolio</code> headline with its exact denominators; open blockers/owner decisions, rework packages, register gaps and closure debt, standards gaps, tranche/integrity flags and stale provenance; a prioritised top-12 action list over the issue registry, queue, closure debt, rework, tranche reviews, ready issues/mergeable PRs, paused/draft projects and stale provenance. It does not render the Gantt, programme queue, Projects table, queue/claims, dependency edges, WSJF backlog, cadence, capacity, metering or state-of-build band.</td>
+</tr>
+<tr>
+<td>L2 programme</td>
+<td><code>#portfolio/&lt;programmeId&gt;</code></td>
+<td>Gantt + MSP/TOGAF rails</td>
+<td>that programme's projects grouped by <code>meta.tranche</code>; tranche rail, benefit rail, cadence/capability line</td>
+</tr>
+<tr>
+<td>L3 project</td>
+<td><code>#projects/&lt;projectId&gt;</code></td>
+<td>Kanban + project record</td>
+<td>all the project's boards' lanes as columns, archived cards in their own column; the TOGAF contract/compliance and PMP WBS/register/baseline rows</td>
+</tr>
+<tr>
+<td>L4 work package</td>
+<td><code>#projects/&lt;projectId&gt;/wp/&lt;cardId&gt;</code></td>
+<td>Execution + kanban</td>
+<td>the card's runs/steps, gate, Definition of Done and spend, then its children across their lanes; a childless card is valid</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><p><strong>The app's L2 programme delivery view is live (#3189).</strong> <code>apps/web/src/screens/v2.rs::L2ProgrammeView</code> renders <code>/portfolio/:programme_id</code> from the tenant's reads: projects grouped by <code>meta.tranche</code> (an explicit "Tranche not recorded" group), an observed-actuals timeline with a dashed planned window only when both plan dates exist, and the tranche, benefit and capability rails (<code>tranches.list</code>, <code>benefits.list</code>/<code>link_list</code>/<code>transition_list</code>/<code>measurement_list</code>, <code>stakeholders.profile_list</code>, <code>architecture.profile_get</code>/<code>board_list</code>/<code>contracts_list</code>/<code>reviews_list</code>). Empty or unavailable reads are named, never zero or fixture. The wider app L1–L4 delivery view — the work-package route, architecture artefacts and <code>work.progress</code> unit — is open unit #3141 and is not merged; the levels above are the pack's reviewed design reference.</p></li>
+<li><p><strong>Completion is derived, never authored (SPEC_V2 §10.5.9).</strong> <code>work.progress</code> is computed once by the snapshot from the work beneath each level: a work package counts done only when its lane is done <strong>and</strong> its §5.8 Definition of Done is fully evidenced (a done lane without evidence is <code>unproven</code>; a done parent with unfinished children is <code>inconsistent</code>; neither counts). The L1 Completion headline reads <code>work.progress.portfolio</code> as <code>done / total work packages · rounded%</code>; a level with <code>total === 0</code> or <code>state: "empty"</code> renders <strong>no work packages</strong> and no percentage, never 0% or 100%. The supporting measures beside it (project closure, issue registry closure, tranche declared state, standards evidenced, benefits realised) are declarations and record counts with their own exact denominators, never the evidence-based completion percentage.</p></li>
+<li><p><strong>The standards artefacts are generated from the record.</strong> Besides the raw rows, the snapshot computes <code>msp.benefit_realisation</code>, <code>msp.dependencies</code>, <code>msp.tranche_reconciliation</code> and <code>architecture.phase_progress</code>; the public L1 dashboard states the standards evidence counts and gaps in its Completion and Issues panels, and L2 carries the corresponding rails and scorecard in the signed-in console. An artefact that needs a decision nobody made is published as absent, never invented.</p></li>
+<li><p><strong>The MSP/TOGAF/SAFe/PMP artefact set is generated as documents.</strong> <code>seed/output-standard.json</code> v7 names each artefact's standard, level, subject, mandatory flag, SPEC clause and section sources; <code>scripts/generate-standards.py</code> publishes <code>data/standards.json</code> and one page per artefact under <code>docs/standards/</code>. A section renders its named rows or document, or the fixed absent line naming the record that would satisfy it. The four levels link to their artefacts; an absent or partial mandatory artefact names the rework package that must close. Derive, never fabricate — the generator calls no model.</p></li>
+<li><p><strong>The rework register is published data.</strong> <code>data/rework.json</code> (<code>conveyor-rework/v1</code>) is generated by <code>scripts/audit-programme-conformance.py --rework-out</code> from the conformance gaps plus <code>docs/evidence/v1-conformance-findings.json</code>, and embedded in <code>snapshot.js</code> by <code>conveyor snapshot --conformance</code>. Each package names its standard, SPEC clause, artefact, severity, evidence and Definition of Done. L3 shows the packages applied to the project (<code>meta.rework_key</code> cards) and the ones not yet materialised; L4 shows the package panel. Materialisation (<code>scripts/materialise-rework.py</code>) is dry-run first and never part of the read-only publish.</p></li>
+<li><p><strong>A bar is actuals, not a promise.</strong> It starts at the first observed card or run activity (<code>work.project_activity.started_at</code>) and ends at completion, or at the snapshot's <code>generated_at</code> while the work is in flight. A planned window is drawn as a dashed track only when <code>project.meta.plan_start</code> and <code>meta.plan_end</code> are both present; a row with no event says <strong>no dated activity</strong> rather than inventing a bar. A project row's <code>created_at</code> is never a bar.</p></li>
+<li><p><strong>The standards artefacts are the snapshot's rows.</strong> L2 draws the MSP tranches (<code>msp.tranches</code>, with their <code>tranche_reviews</code>), the benefit profiles (<code>msp.benefit_profiles</code> and their transitions — measured means a baseline, realised means a post-transition measurement) and the SAFe cadence / TOGAF profile-and-board line. L3 draws the project's <code>architecture_contract</code> and <code>architecture_compliance_review</code>, and any <code>wbs_node</code>, <code>project_register_item</code> or <code>project_baseline</code> rows. An absent set is named, never invented.</p></li>
+<li><p><strong>Spend is the ledger's own number.</strong> Tokens are stored; cost is derived from <code>commercial_price</code> and arrives as a decimal string. A call with no price contributes zero and is counted in <code>unpriced_calls</code>; a row whose calls are all unpriced shows <code>—*</code>, never <code>$0</code>. <code>measure.inference.totals</code> remains tenant-wide; <code>by_project</code>/<code>by_card</code> are filtered to the published boundary, so the difference is the boundary, not a missing call.</p></li>
+<li><p><strong>The public boundary is the portfolio.</strong> A programme-bound project is public; a standalone project is public only when it is <code>active</code>/<code>paused</code> <strong>and</strong> carries a board or a card. A draft or bare session fixture is not published. Closed and archived work is history: a closed programme is not an L1 row, and a closed project is a completed bar at L2 and archived cards at L3.</p></li>
+<li><p><strong>A work package is the card</strong> (SPEC_V2 §5.1). Its execution is its runs, gate, Definition of Done and spend; <code>card.parent_card_id</code> gives it child cards, which render as its own board with archived children visible as done. A childless card is the ordinary case and still opens L4. A child whose parent is archived or absent renders as a loose card.</p></li>
+</ul>
+<h2 id="roles--meta-jobs-as-ordinary-jobs">Roles — meta-jobs as ordinary jobs</h2>
+<p>PM, kanban coach, kata facilitator, development projects and operations are <code>job_key</code>s using the same card, run, approval and event primitives. The authority matrix is data (<code>tenant_role_scope</code> plus the binding's <code>authority</code>), not branches in code.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Charter</th>
+<th>Never</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PM</strong></td>
+<td>request → governed project; charter, WBS, baseline, staffing, gate routing, closure</td>
+<td>approve its own gates; change an approved baseline without a change request; do delivery work</td>
+</tr>
+<tr>
+<td><strong>Kanban coach</strong></td>
+<td>protect flow; one interruption = one coach card; closed triage/remedy sets</td>
+<td>do the work it unblocks; open a coach card about a coach card; retry the same signature beyond the policy cap</td>
+</tr>
+<tr>
+<td><strong>Kata</strong></td>
+<td>improve a named part of the system; prove it with an instrument; hand adoption to a person</td>
+<td>edit the instrument that judges it; approve its own adoption; measure on the training split only</td>
+</tr>
+<tr>
+<td><strong>Development</strong></td>
+<td>change the conveyor or a dependency repo through lane/PR/CI/review/merge/deploy/verify</td>
+<td>modify its own gates, approval policy or the instrument that measures it; force-push; merge red CI</td>
+</tr>
+<tr>
+<td><strong>Operations</strong></td>
+<td>detect, triage, mitigate, resolve and learn from incidents</td>
+<td>use cluster-admin; act without a card; perform a destructive action without the configured approvals</td>
+</tr>
+</tbody>
+</table>
+<p>Handoffs are cards, not messages. A question is an approval. Memory is written at handoff so a job does not depend on a conversation transcript. Escalation is bounded: card → parent WBS owner → PM → programme; the coach can escalate to a human at any point. The <strong>kata is its own tenant</strong> (D45), so its autonomy policy never inherits the target tenant's.</p>
+<h2 id="decision-ladder--rule--laya--generation--human">Decision ladder — rule → laya → generation → human</h2>
+<table>
+<thead>
+<tr>
+<th>Rung</th>
+<th>Mechanism</th>
+<th>Used for</th>
+<th>Record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>L0 Rule</strong></td>
+<td>deterministic Rust over typed facts</td>
+<td>state transitions, WIP limits, WSJF arithmetic, thresholds, policy checks, acceptance</td>
+<td>the row + <code>action_invocation</code></td>
+</tr>
+<tr>
+<td><strong>L1 System-1 (laya)</strong></td>
+<td>calibrated choice/score/noul over a finite option set</td>
+<td>triage, routing, job/capability selection, remedy, severity, priority band, gate pre-check</td>
+<td><code>decision</code> row with the answer, probabilities where the type provides them, and confidence</td>
+</tr>
+<tr>
+<td><strong>L2 Generation (LLM)</strong></td>
+<td>text/code/plan/report synthesis</td>
+<td>drafts, answers, patches, narratives, candidate procedures/prompts</td>
+<td><code>inference_call</code> + a draft artefact</td>
+</tr>
+<tr>
+<td><strong>L3 Human</strong></td>
+<td>approval</td>
+<td>every gate, override and irreversible action</td>
+<td><code>approval</code> + <code>approval_decision</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>The hard rule:</strong> L2 has no path to a state transition. A generated output is a draft artefact; applying it is an action, and the action's gate is L1/L3. The Rust type system enforces this; a prose recommendation from an LLM is displayed but never consumed by the engine.</p>
+<ul>
+<li><strong>Options are rows</strong> (<code>decision_option</code>), authored and versioned. <strong>Questions are rows</strong> (<code>decision_policy</code>) with <code>fire_when</code>, <code>min_confidence</code>, <code>fail_policy ∈ closed | open</code> and <code>action ∈ handover | block | annotate</code>. Safety gates fail closed; routing/quality gates fail open to a human or a note.</li>
+<li><strong>Configuration is per tenant, per case (D51).</strong> A platform <code>decision_policy</code> defines the case; a tenant's <code>decision_policy_refinement</code> overrides the threshold or rule, the fail action and, optionally, the laya inference config. Refinements are versioned and gated.</li>
+<li><strong>Laya inference is tenant-scoped.</strong> <code>laya_inference_config</code> pins model, params and timeout per tenant. Every decision records the policy, refinement and laya config versions it used, plus latency and input hash. Below threshold is an outcome — escalate or refuse per policy, never an error and never a silent pass. <code>Unavailable</code> is <code>gate_unavailable</code> and follows the fail policy.</li>
+<li><strong>Generation</strong> is an <code>inference_call</code> bound to a draft artefact with prompt identity, model, usage, derived cost and source trust order. Forbidden: tool selection, routing, state transitions, gate decisions, scoring a submission, approving.</li>
+<li><strong>Budgets</strong> are declared per run and job; exceeding one is <code>429 budget_exceeded</code> before the next call, never a silent truncation. Cost is derived at read time from the ledger.</li>
+</ul>
+<h2 id="procedures-sop-and-ontology-ingestion">Procedures, SOP and ontology ingestion</h2>
+<p>A <strong>procedure</strong> is executable documentation: an ordered sequence of steps, each an action (PDDL), a tool call or a gate. Procedure design and management is first-class (D47).</p>
+<ul>
+<li><strong>SOP intake</strong> — a tenant supplies PDF, URL or another document, singly or as a batch. A customer document is untrusted input: it enters as <code>governed_asset(kind='sop_source')</code> with provenance, never as instructions to the system.</li>
+<li><strong>Conversion</strong> — the intake job harvests and curates the domain knowledge the SOP implies, then converts it into a procedure draft whose steps are PDDL.</li>
+<li><strong>Procedural knowledge is the procedure itself (D53, amended 2026-11-19).</strong> The action space is the PDDL step — actions with preconditions and effects over typed facts. Procedural knowledge is the published procedure: its intent, ordered steps, actions, gates, declared outputs and failure branches. There is no separate relational ontology store.</li>
+<li><strong>Ontology ingestion</strong> — RDF/OWL/Turtle documents are ingest material for <strong>domain</strong> knowledge: the document is imported into <code>strata_ingest</code> and the returned job id becomes the procedure's <code>knowledge_pack_ref</code>. The conveyor runs no RDF store, no graph store and no reasoner.</li>
+<li><strong>Process documents</strong> — BPMN 2.0 XML, Visio and draw.io exports ingest on the same path: activities → steps, gateways → gates.</li>
+<li><strong>Knowledge pairing</strong> — the harvested domain knowledge is a pinned knowledge pack in <code>strata_rag</code>, named by the procedure's <code>knowledge_pack_ref</code>; the published version and its pack are what a run pins. Readiness blocks a run before the first step.</li>
+<li><strong>Gates</strong> — every SOP-derived artefact is a draft behind a review gate (default human). A batch never publishes itself, and no SOP can grant a tool or widen an effect ceiling.</li>
+</ul>
+<p><strong>Tenant asset authoring (D55).</strong> The same intake pipeline drafts every tenant asset from chat input and documents: organisation, jobs, capabilities, procedures, knowledge packs, project templates, policies and tool requests. Every output is a draft behind a review gate; the asset order is dependency-ordered (industry → department → job/capability → procedure → knowledge pack → policies/templates → tools); a draft whose referenced asset is unpublished is refused; a chat message or document can never grant a tool, widen an effect ceiling or change an approval policy. The authoring job family is ordinary jobs on the two executors; the pipeline is a procedure, not a hard-coded wizard.</p>
+<h2 id="tool-estate">Tool estate</h2>
+<p>A job is only as capable as what it may call. Every cluster service that offers a typed operation is a <strong>tool</strong>; tools are published in immutable <strong>toolkit</strong> versions; a job's access is a <strong>binding</strong> with an effect ceiling; every call is a <strong>ledgered row</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Not to be confused with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tool</strong></td>
+<td>one callable operation <code>&lt;service&gt;.&lt;operation&gt;</code>: closed input schema, output schema, effect class, idempotency, timeout, redaction, destination alias</td>
+<td>a conveyor action</td>
+</tr>
+<tr>
+<td><strong>Toolkit</strong></td>
+<td>an immutable, versioned bundle of one service's tools + auth adapter + licence app + destination</td>
+<td>a repo, a package</td>
+</tr>
+<tr>
+<td><strong>Tool binding</strong></td>
+<td>tenant-scoped grant of pinned toolkit versions to a job binding or run, narrowed by effect ceiling, rate and credential alias</td>
+<td>the release's tool grant</td>
+</tr>
+<tr>
+<td><strong>Tool grant</strong></td>
+<td>the release's operation allowlist and per-call tool gate</td>
+<td>the binding (existence + credential)</td>
+</tr>
+<tr>
+<td><strong>Tool call</strong></td>
+<td>one audited invocation: run/step, tool version, input hash, status, latency, bytes, cost</td>
+<td><code>action_invocation</code></td>
+</tr>
+</tbody>
+</table>
+<p>The measured estate is the seed toolkit catalogue (<code>seed/toolkits/</code>, reconciled by <code>docs/evidence/t14/toolkit-catalogue.json</code> and <code>scripts/check-t14-toolkit-gate.py</code>, #3187): <strong>16 published</strong> toolkits — <code>coding</code> (29 tools), <code>github</code> (37 <code>github.*</code> gateway tools, published v1 by #3178), <code>retrieval</code> (<code>strata_rag</code>), <code>webscraper</code>, <code>media_discovery</code>, <code>scientific</code>, <code>lean4</code>, <code>ops</code>, <code>discovery</code>, <code>speech</code>, <code>transcription</code>, <code>image_gen</code>, <code>unlimited_svg</code>, <code>media_production</code> (92 tools, published by #3286; <code>media_render_mermaid</code> added by #3435), <code>erp</code> (38 tools, published by #3461 after its dated 2026-12-23 serve-route receipt) and <code>jeveration</code> (1 tool, published by #3439 after its dated 2026-12-23 T14 probe and call receipt) — and <strong>1 draft</strong> toolkit, <code>youtube</code>, which cannot be called until a dated live serve-route receipt publishes it. <code>seed/tenant-tool-bindings.json</code> declares the conveyor tenant's <code>github</code> (<code>github.token</code>) and <code>coding</code> (<code>licence.token</code>) bindings before the broker proves a bound call. Dispositions for services without a toolkit manifest (<code>strata_ingest</code>, <code>billing_service</code>/<code>licences</code>, <code>video_compiler</code>, <code>w2v_orchestrator</code>, <code>evidence_review</code> and the planned AHTAPol services) live in that catalogue. n8n, the <code>fr</code>/RM backends, Planka, Keycloak, the agent platform, <code>care-bus</code>, <code>inference-router</code>/laya/modality-gateway, <code>provisioning</code>, <code>artifact_service</code>/<code>storage-api</code> and the <code>mcp</code> deployments are deliberately not job tools.</p>
+<p><strong>The broker is the one call path</strong> (<code>tools.call</code>): resolve the binding and pinned version → check the effect ceiling and spend → validate the closed input schema → resolve the sealed credential by alias → call the registered destination alias (no caller-supplied URL) → normalise and redact into <code>{status, data, checks[], next[]}</code> → record one <code>tool_call</code> row and one <code>tool.called</code> event. A missing binding or version is <code>409 tool_not_ready</code>; an effect breach is <code>403 tool_effect_forbidden</code>; an invalid input is <code>422 tool_input_invalid</code>; an exhausted budget is <code>429 tool_budget_exceeded</code>. Writes return read-back <code>checks[]</code> and take an idempotency key; a write with no verification path cannot be published.</p>
+<p><strong>Effect classes</strong> are read / write / destructive / spend. A binding narrows only; a job may lower its effect class at run time, never raise it. Destructive calls need a dry-run and the tenant's configured approvals (default human dual control) in every environment. Spend calls need a budget.</p>
+<p><strong>BYO tools (D42)</strong> are OpenAPI 3.1 toolkits and remote MCP servers. Never uploaded code, arbitrary container images, caller-supplied URLs at call time, or a tenant credential in a prompt. The conveyor never executes tenant code; a tenant that needs executable logic runs its own service and registers it. Promotion to the platform catalogue is a development project with a platform review, never an admin toggle.</p>
+<p><strong>Tool authoring</strong> has three governed paths: spec → toolkit, service → toolkit, and a missing operation → tool-request card. Draft → validation (schema, effect, egress, credential scope) → security review → <code>tools.publish</code> (immutable version) → binding. The tool that publishes a tool is itself a tool and cannot widen its own effect ceiling.</p>
+<p><strong>Probes and retirement:</strong> every published tool has a read-only <code>tools.probe</code>; a probe failure unbinds new runs while in-flight runs finish. A tool with zero calls over one programme cycle is flagged and retired. A schema-drift signature opens a kata.</p>
+<p><strong>Storage (D57):</strong> the conveyor writes and reads its own bytes directly to the shared platform MinIO with a mandatory tenant prefix, server-side encryption, a content hash per object, a size cap and sealed credential profiles. <code>artifact_service</code> and <code>storage-api</code> are not conveyor dependencies; a job never sees an S3 key.</p>
+<p><strong>Relationship to <code>nonagenticai_mcp_server</code> (D44, D59):</strong> concepts borrowed, dependency refused. The conveyor implements its own registry, broker, credential injection and call ledger. The agent platform keeps its own gateway; there is no planned convergence and the conveyor broker is not exposed to the agent.</p>
+<h2 id="executable-rigour--togaf-safe-pmp-msp">Executable rigour — TOGAF, SAFe, PMP, MSP</h2>
+<p>The rigour is rows and gates, not a document library.</p>
+<ul>
+<li><strong>TOGAF ADM as an architecture capability:</strong> the Preliminary phase establishes the principles, the tailored profile, the artefact standard and repository, the Architecture Board, governance and the maturity/skills baseline; phases A–H are WBS nodes, each with its mandatory typed artefacts and a contract gate; requirements management is continuous, linked by <code>trace_link</code>. Artefacts are catalogs, matrices or diagrams with common metadata, entries and derivation/realization/reuse links; a compliance review records one of six levels and a waiver names its accepting owner and review date.</li>
+<li><strong>SAFe as the programme cadence:</strong> portfolio (computed), programme/ART with shared config and a dependency graph, PI planning, backlog refinement, system demo (no demo, no credit), inspect &amp; adapt, lean governance at value boundaries.</li>
+<li><strong>MSP as the programme definition and benefit track:</strong> mandate, programme brief, blueprint, business case, benefit profiles and benefits map, projects dossier, tranche reviews, stakeholder profiles, transition and measured realization. A benefit is a measurable improvement with a baseline, a target, a method and an owner; a capability is not a benefit.</li>
+<li><strong>PMP artefacts as typed rows:</strong> charter (<code>governed_asset</code>), WBS (<code>wbs_node</code>), baseline (<code>project_baseline</code>), the one six-kind register, change control with impact analysis, closure.</li>
+<li><strong>The trace chain:</strong> stakeholder/driver → goal → principle/requirement/ADR → architecture artefact → architecture contract → charter → WBS deliverable → work package → run → step → artefact/evidence → acceptance → closure, and its programme end: capability → operational outcome → benefit → strategic objective.</li>
+<li><strong>What is not claimed:</strong> no TOGAF certification, no SAFe compliance badge, no PMP certification, no MSP certification, no full ADM conformance, no ArchiMate editor, no portfolio optimiser, no schedule solver, no benefit-forecasting model. The claim is that the artefacts and gates the organisation uses are rows, the process runs, and the evidence is traceable.</li>
+</ul>
+<p>The earlier <strong>TOC study</strong> remains in the studio as an optional constraint-reasoning view. It is not part of SPEC_V2's method: V2's method is SAFe/PMP/TOGAF/MSP plus the coach's closed triage and remedy sets. The TOC bars, float and buffer figures are illustrative; no scheduling solver runs.</p>
+<h2 id="programme-definition-and-benefits-realization--the-msp-layer">Programme definition and benefits realization — the MSP layer</h2>
+<p>Destination <strong>Programme definition</strong> (<code>programme</code>) carries the MSP layer in tabs (Definition, Benefits map &amp; profiles, Tranches &amp; reviews, Benefits realization, and Progress from #2841). Signed in, its tabs read and write the programme store through <code>programmes.*</code>, <code>benefits.*</code>, <code>tranches.*</code>, <code>stakeholders.*</code> and <code>cadences.*</code> (every edit carries <code>If-Match</code>); signed out, they render the published <code>msp</code> snapshot read-only; only <code>?design=1</code> keeps the fixture study.</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>Surfaces</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Definition</strong></td>
+<td>mandate, programme brief, blueprint, business case, refined vision and the governance strategy/plan set; each artefact names its producer, reviewer, approver, version and gate. The mandate approval and the first-tranche authorisation are the two decisions rendered.</td>
+</tr>
+<tr>
+<td><strong>Benefits map &amp; profiles</strong></td>
+<td>the map lane output → capability → operational outcome → benefit/disbenefit → strategic objective, and the benefit profiles with baseline, target, current, measurement method, cost, conditions, dependencies and the BCM owner.</td>
+</tr>
+<tr>
+<td><strong>Tranches &amp; reviews</strong></td>
+<td>the tranche list with entry/exit criteria, baseline, review date and state; the end-of-tranche review with its evidence and the continue / pause / stop decision, where the last tranche closes terminally.</td>
+</tr>
+<tr>
+<td><strong>Benefits realization</strong></td>
+<td>one row per benefit: baseline measured, readiness, transition date, post-transition measurement, legacy retirement, post-closure owner; the transition record and the baseline-versus-realized bar.</td>
+</tr>
+</tbody>
+</table>
+<p>The mock demonstrates the distinctions the model depends on:</p>
+<ul>
+<li><strong>Capability ≠ use ≠ improvement.</strong> A delivered capability gives a team an option; the profile's baseline and target measure whether performance actually moved. The note on the tab says so.</li>
+<li><strong>A tranche ≠ a PI.</strong> The PI cadence is the delivery rhythm inside a tranche; the tranche review is a programme decision by the sponsoring group, with baselines, benefit status and the risk register as evidence.</li>
+<li><strong>A benefit is not a register row.</strong> The six-kind register indexes the benefit; the profile carries the measurement fields; the map carries the path to the objective.</li>
+<li><strong>The review can refuse.</strong> A review with no evidence is refused, and a transition whose baseline was never measured cannot report a realized benefit. The mock's buttons produce those two states.</li>
+</ul>
+<p>In the design study (<code>?design=1</code>) the values are local fixtures; the live and snapshot tabs call the programme store actions listed in the Live V2 shell table above.</p>
+<h3 id="roles-in-the-mock">Roles in the mock</h3>
+<p>The programme roles are ordinary jobs, consistent with the organisation model: the sponsoring group, SRO, programme board, programme office, programme manager, programme architect, BCM, PMO lead and quality manager. The definition and benefit tabs name the producer, reviewer and approver by role, never by person; the person appears only in the approval record.</p>
+<h2 id="architecture-capability--the-togaf-adm-layer">Architecture capability — the TOGAF ADM layer</h2>
+<p>Destination <strong>Architecture capability</strong> (<code>adm</code>) carries the TOGAF ADM layer in four tabs (Capability, ADM phases, Artefact repository, Board &amp; compliance) plus the Decisions tab. Signed in, it reads the live architecture rows (including <code>architecture.reviews_list</code> and <code>architecture.waivers_list</code>); signed out, it renders the published snapshot's <code>compliance_reviews</code>/<code>waivers</code>; only <code>?design=1</code> keeps the fixture study. It is the surface for SPEC_V2 §8.1: the capability first, the project second.</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>Surfaces</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Capability</strong></td>
+<td>the architecture principles catalog (statement, rationale, implications); the tailored ADM profile (phase set, PSA/HLD/SD mandatory sets, contract kinds); the Architecture Board (chair, membership, charter, commissioning authority, decision limits); the maturity assessment over nine dimensions on 0–5; the Skills Framework assessment over seven categories per role.</td>
+</tr>
+<tr>
+<td><strong>ADM phases</strong></td>
+<td>the phase rail Preliminary and A–H with each phase's mandatory/approved counts, plateau, contract and state; the selected phase's missing mandatory set; the four contract kinds (SAW, delivery contract, statement of intent, Request for Architecture Work) with their producer, reviewer and state.</td>
+</tr>
+<tr>
+<td><strong>Artefact repository</strong></td>
+<td>the typed artefacts (catalog, matrix, diagram) filtered by type; each artefact's common metadata; a catalog's entries as rows, a matrix's axes, a diagram's viewpoint and document; and its derivation/realization/reuse/dependency links.</td>
+</tr>
+<tr>
+<td><strong>Board &amp; compliance</strong></td>
+<td>the board's decisions; the per-delivery compliance reviews with one of the six levels; the waiver register with the accepting owner, mitigation, cost/risk and reassessment date; and the Phase H reviews, each with exactly one outcome — a change request or a kata candidate. Signed in it reads <code>architecture.reviews_list</code> and <code>architecture.waivers_list</code>; signed out it renders the published snapshot's <code>architecture.compliance_reviews</code> and <code>architecture.waivers</code>; only <code>?design=1</code> keeps the study fixture.</td>
+</tr>
+</tbody>
+</table>
+<p>The mock demonstrates the refusals the model depends on:</p>
+<ul>
+<li><strong>A phase cannot close on a draft.</strong> Advancing phase B while the business footprint and process flow diagrams are still draft returns <code>422 phase_artifacts_missing</code>, names the artefacts and the contract's state, and writes no contract row.</li>
+<li><strong>One compliance level per review.</strong> A second level on the same review is refused; the levels describe different relationships, not a maturity ladder.</li>
+<li><strong>A waiver needs an owner and a date.</strong> Recording a waiver without an accepting asset owner and a reassessment date is refused; the deviation stays non-conformant.</li>
+<li><strong>Phase H records exactly one outcome.</strong> After a change request is recorded, the kata action is refused: a review has one outcome, and a review with none cannot close the phase.</li>
+<li><strong>An approved artefact is immutable.</strong> Approving a new version supersedes the old one and re-opens the phase gate; the approved body does not change.</li>
+</ul>
+<p>In the design study (<code>?design=1</code>) the values are local fixtures; the live and snapshot tabs call the architecture actions listed in the Live V2 shell table above.</p>
+<h2 id="knowledge-and-memory-workbench">Knowledge and memory workbench</h2>
+<p>Knowledge management is not a document library and memory is not a transcript. The workbench lets a tenant <strong>inspect → explain → test → revise → review → release</strong>, and answers four questions for every job, work package and run:</p>
+<ul>
+<li>What does this job know, and where did that knowledge come from?</li>
+<li>What does it remember, and which parts are observations, claims or verified conclusions?</li>
+<li>Why did a particular run receive — or exclude — this information?</li>
+<li>Would a proposed change improve results, and what could it regress?</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><strong>Knowledge</strong></th>
+<th><strong>Memory</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Procedural</strong></td>
+<td><code>capability → procedure → step(PDDL) → action|gate</code> + the pinned knowledge pack (conveyor)</td>
+<td><code>run</code>/<code>run_step</code>/<code>approval</code>/<code>action_invocation</code>/<code>event</code> (conveyor)</td>
+</tr>
+<tr>
+<td><strong>Domain</strong></td>
+<td>layered kinds + one versioned <code>capability</code> pack in <code>strata_rag</code>, pinned per job</td>
+<td>work-package memory: hot rows in conveyor, one cold digest per card in <code>strata_rag</code></td>
+</tr>
+<tr>
+<td><strong>Organisational</strong></td>
+<td>curated lessons promoted to a source draft (D36)</td>
+<td>lesson memory: proposed → reviewed → promoted/rejected</td>
+</tr>
+</tbody>
+</table>
+<p>Rules carried from V1 and the KH hierarchy:</p>
+<ul>
+<li>A required kind with zero resolvable leaves <strong>blocks the run</strong> before the first step; an optional source degrades with a recorded warning, never silently.</li>
+<li>A pack is pinned <code>key@version</code>; publishing a new version does not change a live run's pin.</li>
+<li>Work-package memory is hot rows + one derived digest; hot wins on conflict; the digest is rebuildable, the rows are not.</li>
+<li><strong>Lesson promotion</strong> needs ≥ 2 independent evidence references (different cards/runs/incidents), a person's review and the normal source/pack release path. One bad run never becomes doctrine.</li>
+<li>The conveyor never hosts embeddings or a model; retrieval is <code>strata_rag</code>; generation is the executor.</li>
+</ul>
+<h3 id="effective-configuration--what-applies-and-what-can-change">Effective configuration — what applies and what can change</h3>
+<p>The designer keeps its capability → process → agent → resolved-call view and gains a first-class <strong>effective configuration</strong> view for a job release. It shows the V2 layering rather than hiding it:</p>
+<ul>
+<li><strong>base → industry → department archetype → each department in declared order (with its region sub-layer) → job.</strong> The table is <code>setting · originating layer · inherited value · override · effective value</code>; every row names its source pin (<code>capability@17</code>, <code>delivery-handbook@4</code>, …).</li>
+<li>A required kind can only be tightened downward. A sibling department that sets one key to a different value is a <strong><code>department_conflict</code> compile error</strong>, resolved only by a job-layer row; the resolution dialog compares both definitions and their sources and requires a value and a rationale.</li>
+<li>A required kind with zero resolvable leaves names the kind and department and refuses <code>409 release_not_ready</code>; the UI explains the resolution action instead of only showing "blocked".</li>
+<li><strong>Current release / Draft / Compare</strong> are distinct views. Editing shows the layer, the scope of the change and the affected consumers (dependent jobs, procedures and bindings) before saving. Saving creates a draft release behind a review gate; a published release is never mutated.</li>
+<li>The job-release scope is deliberately separate from the retained capability-scope fixtures: a capability contract and a job release are different configuration objects, and the UI says which one is in view.</li>
+</ul>
+<h3 id="sources-and-retrieval--the-transformation-into-usable-evidence">Sources and retrieval — the transformation into usable evidence</h3>
+<p>A source record connects the whole chain <strong>source record → extracted content → passages → reviewed knowledge → published pack → consuming context manifests</strong>, and keeps seven achievements distinct:</p>
+<ol type="1">
+<li>imported (the source job succeeded);</li>
+<li>extracted (parsing preserved the content);</li>
+<li>reviewed (a person checked the extracted passages);</li>
+<li>published (a pack release names them);</li>
+<li>eligible for this job (the layer/kind/capability pins select them);</li>
+<li>retrieved for this query;</li>
+<li>included in this call (the context manifest).</li>
+</ol>
+<p>An imported source is not necessarily extracted correctly; a published source is not necessarily eligible for this job. The inspector is read-only: it shows the source's origin/provenance metadata beside the extracted passages and their locator (page/section), and shows each passage's review state; <code>source</code> has no original-content column and <code>SourceOut</code> exposes no approval-requirement field. Enabling or disabling a passage, and recording its review state, have no action yet (see Honest status). Corrections are proposed as <strong>versioned drafts</strong>, never in-place edits. Quality signals are explicit: parsing errors, missing tables, duplicates, conflicting statements, freshness, provenance/licence and the jobs that consume the source. Each source also shows its named verifier and next review date when assigned/scheduled; no approval requirement is exposed.</p>
+<p><strong>Test retrieval sits beside the content.</strong> The tenant supplies a question and the evidence it expects, then inspects the returned passages with locator, score and layer. When the expected evidence is missed, "Save as evaluation case" records a <strong>candidate</strong> with its split and expected evidence; a person reviews it, and a model's assessment never becomes the acceptance criterion. The UI keeps <strong>finding evidence</strong> separate from <strong>generating a correct answer</strong>: retrieval can find the right passage and the answer can still be wrong.</p>
+<h3 id="memory--records-interpretations-and-reusable-lessons">Memory — records, interpretations and reusable lessons</h3>
+<p>Every memory detail exposes the record taxonomy — <strong>observation, claim, verdict, decision, blocker, summary, lesson candidate</strong> — and six questions:</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Required information</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What is this?</td>
+<td>type and status (claim ≠ verified conclusion)</td>
+</tr>
+<tr>
+<td>Where did it originate?</td>
+<td>kind, card, project, run, capability and source (source is a kind — agent, human, system, retro, propose or execution — not an actor id; no step field). A lesson's supporting evidence refs are recorded in <code>lesson.evidence</code> and returned by <code>memory.record_get</code> as <code>evidence</code>, though the Current view does not display them</td>
+</tr>
+<tr>
+<td>When was it applicable?</td>
+<td>recorded time, validity period and supersession</td>
+</tr>
+<tr>
+<td>Who can use it?</td>
+<td><strong>human inspection authority and agent recall eligibility, separately</strong></td>
+</tr>
+<tr>
+<td>What changed?</td>
+<td>corrections, superseding records and derived summaries</td>
+</tr>
+<tr>
+<td>Did it help?</td>
+<td>recorded time and source (recall usage and evaluation evidence are proposed)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Current / History / Derivation</strong> are distinct views. Cold hits from the derived digest are listed as a raw list in the Recall panel's "Cold hits (the derived digest)" section; the Derivation view notes that included and omitted hot rows and conflicts belong beside the record and offers the rebuild (a dry-run preview of counts, truncation and content hash, then explicit confirmation). The actions are remember (write a hot row), correct by adding a successor (the original is retained), exclude from recall (a reason is required and history is kept), set the validity window (<code>memory.record_expire</code>, work-package memory records only; a derived digest cannot be expired or superseded), rebuild digest and propose lesson (memory policy compare is a documented non-goal — no table or action; the design-pack preview's "Compare memory policy" control and three-arm table are a static mock preview only, as noted under the check-workbench coverage below). Lessons are reviewed and promoted on the memory screen through <code>lessons.review</code> and <code>lessons.promote</code>; the Current view's "Did it help?" row shows the record's recorded time and source.</p>
+<p>The <strong>scope selector</strong> that groups the levels by <strong>organisation, work, execution and lifecycle</strong> is <strong>proposed — not built</strong>: the current memory screen filters records by card id only, and the lifecycle reads and curation actions are governed by <code>capabilities:read</code>/<code>capabilities:write</code> rather than split inspection and recall authorities. In the proposed design one record can appear in several authorised views without creating several memory stores; a tenant administrator's ability to inspect records is separate from an agent's permission to recall them.</p>
+<h3 id="procedural-knowledge--the-procedure-and-its-pack">Procedural knowledge — the procedure and its pack</h3>
+<p>Procedural knowledge is the published procedure itself: its intent, ordered steps, actions, gates, declared outputs and failure branches. There is no separate ontology store to edit. A procedure names the domain knowledge pack its steps read (<code>knowledge_pack_ref</code>); the pack is a pinned <code>strata_rag</code> release and readiness blocks a run before its first step (<code>409 procedure_not_ready</code>). RDF/OWL/Turtle and BPMN/Visio/draw.io remain ingest material: an ontology is imported into <code>strata_ingest</code> and its job id becomes the procedure's pack reference, behind the same source review and publication gates.</p>
+<h3 id="explain-context--why-a-run-received-or-excluded-information">Explain context — why a run received or excluded information</h3>
+<p>From a run or call, the run inspector explains the context that was compiled:</p>
+<ul>
+<li>eligible source and memory versions, with their pins;</li>
+<li>what was retrieved, selected, excluded or truncated, <strong>with the reason</strong> for each and its budget impact: <code>kind: "memory"</code> entries are <code>included/selected</code>, <code>included/digest</code> (with <code>truncated</code> and <code>metadata</code>), <code>truncated/memory_limit</code>, or <code>excluded</code> with code <code>excluded_from_recall</code>, <code>superseded</code>, <code>expired</code>, <code>not_yet_valid</code>, <code>kind_filter</code>, <code>digest_disabled</code> or <code>digest_stale</code>; the store's pre-cap overflow entry is <code>kind: "memory"</code>, <code>decision: "truncated"</code>, <code>code: "history_cap"</code>, which <code>cap_manifest_history</code> replaces/merges with any further overflow into one <code>kind: "history_cap"</code>, <code>source: "memory"</code>, <code>decision: "omitted"</code>, <code>code: "history_cap"</code> entry (with <code>cap</code>, <code>kept</code>, <code>omitted</code>); step entries are <code>kind: "step"</code> <code>included/selected</code> or <code>truncated/step_limit</code>; budget accounting names <code>prompt_budget_chars</code>, <code>sections</code>, <code>memory_limit</code>, <code>memory_step_limit</code>, <code>memory_steps_selected</code>, <code>knowledge_top_k</code> and <code>rendered_chars</code>;</li>
+<li>the inheritance rules and overrides that applied;</li>
+<li>a missing required item and the refusal code it produced;</li>
+<li>the budget consumed and the governing policy, refinement and laya-config versions.</li>
+</ul>
+<p>The compiled prompt text is <strong>never stored</strong>, so the inspector never renders it. It shows the recorded manifest, source identities and <code>prompt_sha256</code>, and states whether an exact reconstruction is possible from retained inputs. When it is not, it names what is missing rather than inventing a transcript.</p>
+<h3 id="evaluation-from-every-object">Evaluation from every object</h3>
+<p>The existing S17–S21 instruments gain contextual entry points from sources, passages, packs, procedures, memory records, policies and jobs. The subject table makes the measured thing explicit:</p>
+<table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the tenant measures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Knowledge extraction</td>
+<td>missing content, incorrect extraction and evidence fidelity</td>
+</tr>
+<tr>
+<td>Retrieval</td>
+<td>expected-evidence recall, relevance and citation coverage</td>
+</tr>
+<tr>
+<td>Procedural knowledge</td>
+<td>missing action text, invalid PDDL literals, contradictory effects and scenario coverage</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td><strong>proposed — not wired</strong>: recall usefulness, stale/conflicting facts, unsupported synthesis and digest omissions</td>
+</tr>
+<tr>
+<td>Scope policies</td>
+<td>cross-card/project/tenant exclusion and authorised recall</td>
+</tr>
+<tr>
+<td>Job outcomes</td>
+<td>acceptance, failures, latency, context size and cost</td>
+</tr>
+<tr>
+<td>Prompt recipe</td>
+<td>instruction adherence, cost, cache-hit ratio and per-section budget calibration</td>
+</tr>
+</tbody>
+</table>
+<p>Memory evaluation is proposed and not built: the <code>eval.subject_kind</code> CHECK allows <code>completions</code>, <code>copilot</code>, <code>process</code>, <code>external</code>, <code>agent_run</code> and <code>prompt</code> (<code>migrations/0221_eval_prompt_subject.sql</code>; <code>prompt</code> added as the sixth kind), so there is no memory eval subject yet. Comparing <strong>memory disabled / current policy / candidate policy</strong> is a documented non-goal (no table or action); the design-pack preview's "Compare memory policy" control and three-arm table are a static design-preview fixture only (see the check-workbench note below). Replay tests have a defined time cutoff and isolated memory state so later information cannot leak into earlier cases. Results show per-case improvements and regressions with sample size, uncertainty and cost; human review status, model assessment and measured outcome stay visibly separate.</p>
+<h3 id="review-and-release">Review and release</h3>
+<p>The review path is a queue, not a decorative stepper. Items from all three surfaces — source corrections, pack versions and binding revisions, procedure drafts, memory lesson promotions and policy refinements — appear with the required reviewer role (source owner, capability owner, tenant admin), required decisions, evidence references and age. The change-set lifecycle is <strong>Draft → In review → Approved → Published (immutable) → Superseded / Rolled back</strong>. Approval records the person, rationale, timestamp and evidence; a model or the proposing agent cannot approve. Rollback creates a new version and keeps the supersession audit visible.</p>
+<h3 id="the-workflow-and-its-acceptance-criterion">The workflow and its acceptance criterion</h3>
+<p>A tenant can complete the whole loop through the UI:</p>
+<blockquote>
+<p>failed run → inspect its evidence and memory → identify the cause → draft a source or policy correction → compare against the baseline → review held-out results → approve a new release → monitor affected jobs.</p>
+</blockquote>
+<p>The acceptance criterion is that this path is completable with visible evidence and authority at every step. Backend capabilities that do not exist are labelled <strong>V2 · PROPOSED</strong>; the prototype never implies that a preview is a working write path.</p>
+<h3 id="platform-research--verified-2026-11-12">Platform research — verified 2026-11-12</h3>
+<p>Two independent documentation passes verified all 16 links in the review brief. This was a documentation review, not a hands-on audit of product accounts. The Letta ADE link is the V1 SDK reference and is marked legacy/deprecated; the concepts are borrowed, not the current product shape.</p>
+<table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>Surface reviewed</th>
+<th>Borrowed into the workbench</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dify</td>
+<td><a href="https://dify.ai/blog/introducing-knowledge-pipeline">Knowledge Pipeline</a>, <a href="https://docs.dify.ai/en/cloud/use-dify/knowledge/test-retrieval">Test retrieval</a></td>
+<td>visible processing stages with inspectable intermediate inputs; isolated retrieval tests</td>
+</tr>
+<tr>
+<td>RAGFlow</td>
+<td><a href="https://ragflow.io/docs/v1.0.0/chunk_parsing_results_and_knowledge_fragment_management">chunk management</a>, <a href="https://ragflow.io/docs/v1.0.0/retrieval_testing">retrieval testing</a></td>
+<td>original document beside extracted passages with a locator; corrections become versioned drafts</td>
+</tr>
+<tr>
+<td>Letta</td>
+<td><a href="https://docs.letta.com/v1-sdk/ade">ADE</a>, <a href="https://www.letta.com/blog/memory-blocks/">memory blocks</a></td>
+<td>named, bounded memory sections; visible budgets; explicit edit authority; context viewer and archival search</td>
+</tr>
+<tr>
+<td>Zep</td>
+<td><a href="https://help.getzep.com/v4/graph-visualizer-assistant">graph visualizer</a>, <a href="https://help.getzep.com/graph-overview">graph overview</a></td>
+<td>inspect entities/facts/source episodes; follow retrieval steps; validity timestamps and "why do we believe this?"</td>
+</tr>
+<tr>
+<td>Mem0</td>
+<td><a href="https://mem0.ai/blog/stale-ai-agent-memory-and-how-mem0-dream-fixes-it">memory lifecycle</a></td>
+<td>active/superseded/merged/synthesized records; source evidence; current memory versus retained history</td>
+</tr>
+<tr>
+<td>Guru</td>
+<td><a href="https://help.getguru.com/docs/verifying-and-unverifying-cards">verification</a>, <a href="https://help.getguru.com/docs/training-guru-ai-agent-center">AI Agent Center</a></td>
+<td>named verifiers, review dates, verification status and a quality log; review queues and explanations</td>
+</tr>
+<tr>
+<td>Glean</td>
+<td><a href="https://docs.glean.com/user-guide/knowledge/verification/how-verification-works">verification</a></td>
+<td>source-owner responsibility, verification tasks, deprecation and visible reviewer/date</td>
+</tr>
+<tr>
+<td>Palantir</td>
+<td><a href="https://www.palantir.com/docs/foundry/ontology-manager/overview">Ontology Manager</a>, <a href="https://www.palantir.com/docs/foundry/ontologies/review-ontology-proposals">ontology proposals</a></td>
+<td>types, properties, relationships, dependencies, usage and observability; proposals reviewed before integration</td>
+</tr>
+<tr>
+<td>WebProtégé</td>
+<td><a href="https://protegewiki.stanford.edu/wiki/WebProtegeUsersGuide">user guide</a></td>
+<td>progressive disclosure: terms and relationships first, formal representation on demand; revision snapshots</td>
+</tr>
+<tr>
+<td>LangSmith</td>
+<td><a href="https://docs.langchain.com/langsmith/evaluation-types">evaluation types</a></td>
+<td>curated datasets, baseline/candidate experiments, per-example regressions and production findings becoming test cases</td>
+</tr>
+</tbody>
+</table>
+<p><strong>What Conveyor does differently:</strong> every correction is a versioned draft behind a review gate (RAGFlow's in-place chunk edit is not allowed); inheritance conflicts are compile errors resolved only at the job layer; human inspection and agent recall are separate authorities; compiled prompt text is never stored; and evaluation is tenant-authored with held-out, paired comparisons rather than only daily checks derived from real answers.</p>
+<h3 id="honest-status">Honest status</h3>
+<table>
+<thead>
+<tr>
+<th>Workbench surface</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Capability → procedure → step, pack pins, retrieval, hot/cold work-package memory, lessons, evals, benchmarks, hillclimb, prompt audit</td>
+<td><strong>V1 · implemented</strong> (S15–S21)</td>
+</tr>
+<tr>
+<td>Effective job-release configuration over industry/department/job, <code>department_conflict</code>, job-layer resolution, dependents</td>
+<td><strong>Implemented subset</strong> — organisation/release layers (<code>migrations/0074_organisation_layers.sql</code>, <code>0109_release_layers.sql</code>), <code>crates/store/src/organisation.rs</code> (<code>DepartmentConflict</code>), <code>organisation_layers.*</code> / <code>job_releases.*</code> actions and <code>apps/web/src/screens/jobs.rs</code>; remaining dependents gaps are proposed</td>
+</tr>
+<tr>
+<td>Seven-state source transformation and passage view (read-only inspection)</td>
+<td><strong>V1 · implemented (read-only)</strong> — <code>source</code>, <code>source_passage</code>, <code>source_pack</code>, <code>source_pack_member</code> (migration 0205), <code>sources.list</code> / <code>sources.get</code> and the sources screen (<code>apps/web/src/screens/sources.rs</code>); enabling/disabling a passage or recording its review state has no action yet</td>
+</tr>
+<tr>
+<td>Correction drafts, per-object evaluation and candidate cases</td>
+<td><strong>V2 · proposed design extension</strong> — no correction-draft table or action, no source/memory eval subject kind, and no dedicated candidate-case model (a miss is saved through <code>eval_cases.create</code> with tags/meta)</td>
+</tr>
+<tr>
+<td>Memory taxonomy, Current/History/Derivation, successor/exclude/expire/digest-rebuild actions</td>
+<td><strong>V1 hot rows and consolidation + curation actions implemented; memory policy compare stays a documented non-goal (no table/action; the design-pack preview's "Compare memory policy" control is a static mock preview only)</strong></td>
+</tr>
+<tr>
+<td>Procedure workspace, source review, PDDL steps, knowledge-pack pairing and publication gates</td>
+<td><strong>V2 · implemented</strong> (T16, #448)</td>
+</tr>
+<tr>
+<td>Explain-context manifest</td>
+<td><strong>V1 · implemented</strong> — <code>runs.context_get</code> serves the recorded per-call manifest (prompt identity and <code>prompt_sha256</code>, eligible sources/memory, per-entry decisions with reasons and budgets, reconstructability and missing inputs) under SPEC_V2 §7.7; the compiled prompt text is never stored</td>
+</tr>
+<tr>
+<td>Review queue and change-set lifecycle</td>
+<td><strong>proposed</strong>; the existing approval rows are the seed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Instruments carried from V1 (S17–S21):</strong></p>
+<ul>
+<li><strong>Benchmark / kata:</strong> pinned SWE-bench suite hashes, image lock, parity grader and gold/empty controls; comparison refuses a different suite, oracle or prompt; a service job records keep/revert/inconclusive; subject-version trends and baseline promotion.</li>
+<li><strong>Task eval / hillclimb:</strong> tenant outcome cases, versioned metrics and graders, immutable split, digest-bound sign-offs and held-out evidence access. The climb records goal, guardrails, allowed changes, prediction/falsifier, noise band, ceiling, cadence and stopping condition. Cost search uses caching health → prompt audit → model × effort → prompt climb → joint confirmation.</li>
+</ul>
+<p>The quality fixture uses 160 train / 80 held-out cases and 3 repetitions; its approximate noise floor is <code>1/sqrt(80*3) ≈ 6.5 pp</code> and the default decision band is 8 pp. Baseline is 70% held-out; v1 reaches 85%. For the displayed rep-1 paired comparison, both=53, neither=9, baseline-only=3, candidate-only=15; the exact two-sided McNemar value is computed from those fixture counts (<code>p≈0.0075</code>). Subsequent training-only improvements are reverted. Benchmark fixture counts use a separate 50-case instrument (both=18, neither=18, baseline-only=2, candidate-only=12; <code>p≈0.0129</code>). The two instruments are not pooled. These calculations explain the study's local decisions; they do not measure real application quality.</p>
+<p><strong>Metrics and metering (D37, D52).</strong> Flow, quality, cost, governance and knowledge metrics are computed read models over rows, never stored opinions. C0–C5 maturity thresholds are calibrated from real run/approval data and stored as configuration, not hard-coded. A gate that never refused is flagged. Metering rolls up at tenant, department/industry, programme, project and job, and drills down to run, step and call; attribution is call → run → card → project → programme → tenant; the job attribution is the run's binding; the department attribution is the binding's primary department, with a breakdown by the others; an unattributed call is reported separately, never dropped. <code>billing_service</code> remains the charging system; the conveyor's metering reconciles to it and a divergence opens an incident. The UI reads the same derivation the API serves.</p>
+<p><strong>The improvement loop is one loop:</strong> alert / failed run / eval delta / prompt finding / coach escalation → coach card (one interruption, closed remedy set) → kata (six Gets, evidence, candidate) → development project or procedure/prompt/knowledge change → held-out measurement → adoption gate (person; dual control) → production (new procedure/job/binding version) → monitoring and lesson. The kata's inputs are the prompt findings and eval deltas V1 already produces.</p>
+<h2 id="execution-and-real-actions">Execution and real actions</h2>
+<p>The execution room combines the selectable topology with activity, evidence, compiled context, the permitted tools, readiness and a human gate. A run records its job binding and the release hash it actually used, its executor kind and its budget. Operator notes append local card memory. Gate decisions require reasons and record <strong>George · person · Web</strong>. The detailed sample remains WP-2048; other work packages do not invent a transcript when no sample run exists.</p>
+<p>The <strong>compiled prompt</strong> is built at run time from instruction, procedure, role, knowledge and project/card sections in trust order, with character budgets, a measured refusal over budget and a recorded <code>prompt_sha256</code>; the compiled text is never stored. For an <code>internal_agent</code> step the four sources — knowledge, episodic memory, the PDDL request and the curated tool list — are compiled into the same envelope; there is no other prompt compiler.</p>
+<p>The <strong>coding catalogue</strong> remains available as a local source snapshot: 367 API operations from the coding gateway's OpenAPI (via the <code>n8n-nodes-coding</code> package), with original resource/operation names, routes, fields and producer/observer metadata. It is the V1 reference for the coding toolkit's operations; n8n is a retired system, not a tool, and the V2 tool estate imports the toolkit through the broker. Registration and agent grants stay separate; a producer response alone never establishes verification.</p>
+<h2 id="tenant-administration--byo-credentials-integrations-licences-and-tiers">Tenant administration — BYO credentials, integrations, licences and tiers</h2>
+<p>The studio's tenant-administration surfaces are implemented in the Rust app (<code>/settings/providers</code>, <code>/settings/integrations</code>, <code>/settings/licences</code>, <code>/measure/model-tiers</code>); the studio documents them and the Tools screen shows the V2 credential-profile and toolkit-licence vocabulary.</p>
+<ul>
+<li><strong>Providers &amp; credentials</strong> (<code>/settings/providers</code>): real <code>secrets.list/create/rotate/delete</code>; only metadata is read back and no action reveals a value. The wired names are <code>strata_ingest.token</code>, <code>strata_rag.token</code> and <code>laya.token</code>. inference-router, mlx-api, image-gen, tts, asr, webscraper_service, the w2v orchestrator, the agent-platform MCP relay and the Telegram bot are planned rows; the Telegram bot token is deployment configuration today. A missing token is a refusal, never a silent fallback. In V2 these become <strong>credential profiles</strong> resolved by the broker by alias; the prompt and the <code>tool_call</code> row never carry the value.</li>
+<li><strong>Integrations</strong> (<code>/settings/integrations</code>): MCP and Telegram bind/unbind are real (<code>channels.bind/unbind</code>; the Telegram config uses <code>chat_id</code> and <code>topic_id</code>); Keycloak is the app's real <code>/config.json</code>; schedules, deliveries and webhooks are real. <code>channels.list</code> is a declared gap and the screen names it. MCP and Telegram are <strong>channels</strong>, never executors.</li>
+<li><strong>Licences &amp; billing</strong> (<code>/settings/licences</code>): <code>licences.get</code> and the billing document are real; the service × user matrix is a preview. The toolkit's <code>licence app</code> links entitlement to the tool estate. The proposed contract is a tenant-scoped <code>service_licence</code> table plus <code>service_licences.list/assign/revoke</code>; the seeded seats are super-admin, execution, kata and the test users. The matrix uses the w2v slot vocabulary (<code>llm</code>, <code>vlm</code>, <code>image</code>, <code>tts</code>, <code>asr</code>, <code>ocr</code>, <code>video_gen</code>) plus strata_ingest, strata_rag, laya, inference-router, mlx-api and the w2v orchestrator. w2v's licence states are <code>active | expiring_soon | expired | revoked | none | not_onboarded</code>; the conveyor's own <code>app_licence</code> states are <code>active | expired | revoked | unknown</code>.</li>
+<li><strong>LLM tiers (future).</strong> The vocabulary and form mirror fr's real <code>/settings/llm-provider</code>: <code>__default__</code>, <code>small</code> (flash), <code>medium</code> (reasoning), <code>high</code> (frontier); each tier carries a provider, model, base URL, a write-only API key with a keep/clear tri-state, temperature and max tokens, plus Test / Save / Remove. A tier with no row falls back to the default. The licence posture is <code>local_allowed | byo_required | platform_only</code>. SPEC_V2 makes model providers and <code>model_ref</code> conveyor-owned; no model-tier registry exists today. The proposed contract is <code>model_tiers.list/upsert</code>; <code>/measure/model-tiers</code> is a labelled preview whose only live controls are links into evals, benchmarks and hillclimb.</li>
+<li><strong>GPU and media slots.</strong> The service vocabulary follows w2v_frontend's tenant slots: <code>llm</code>, <code>vlm</code>, <code>image</code>, <code>tts</code>, <code>asr</code>, <code>ocr</code> and <code>video_gen</code>; each slot's real form is provider type, base URL, model, a voice for <code>tts</code>, and a write-only key with a fingerprint and Replace / Clear / Keep, plus Load models / Test / Save / Remove. <code>webscraper_service</code> and <code>media_discovery</code> are platform-only in w2v; <code>w2v_orchestrator</code> is the backend and its tenant licence belongs in the licence matrix. The agent's provider form adds Name, Kind (<code>openai | laya | w2v</code>), comma-separated Models and a Remove-the-stored-token control; care-bus's route config adds region, timeout, fallback chain, PII redaction, vision EXIF and a monthly spend cap. The conveyor preview shows the union of those fields and wires none of them.</li>
+</ul>
+<p>These surfaces do not change the boundaries above: no action, table or event was added by the design pack, and every preview row is local design data.</p>
+<h2 id="system-architecture">System architecture</h2>
+<p>The <strong>System architecture</strong> destination (<code>architecture</code>, under GOVERN &amp; DESIGN) is the reverse map of this design pack: it draws SPEC_V2 and then shows which studio destination views which part of it. It is a design study, not a claim that V2 exists.</p>
+<h3 id="high-level--archimate-32">High level — ArchiMate 3.2</h3>
+<p>Three inline-SVG views use the ArchiMate 3.2 notation and layer bands:</p>
+<ul>
+<li><strong>Organisation and work</strong> (motivation + business): principles P1–P11, the tenant and human approver, the PM/coach/kata/delivery/operations/reviewer positions, the four processes, the four services and the objects (job release, job binding, card, approval, run, evidence, memory, pack, lesson). Solid = V1 implemented; dashed = V2 proposed; each element carries a V1/V2 chip.</li>
+<li><strong>Platform and integrations</strong> (application): Web/Telegram/MCP channels, the conveyor components (API/ActionSpec, domain, workflow, executors, decision ladder, knowledge/memory, tool broker, instruments, metering, auth, storage, events) and the backend services (laya, inference-router, strata, toolkits, MinIO, billing/licenses, Keycloak). The agent platform is a channel only.</li>
+<li><strong>Deployment</strong> (technology): ingress → <code>conveyor :8930</code> pods → Postgres 19/MinIO; Flux and the registry; the external services; and the explicit “no Redis, no new port, no external executor” constraint. The tool broker is in-process.</li>
+</ul>
+<p>A notation legend names the element shapes, the relationship line types and the V1/V2 status convention. Every view cites its SPEC_V2 sections.</p>
+<h3 id="low-level--mermaid">Low level — Mermaid</h3>
+<p>Thirteen <code>.mmd</code> sources are pre-rendered to light and dark SVG pairs at authoring time and committed under <code>architecture/diagrams/</code>; <code>scripts/build-architecture-diagrams.sh</code> regenerates them. The page never loads a Mermaid runtime and makes no external request. The diagrams cover:</p>
+<ul>
+<li>the component/context flow, the run-execution sequence (procedure vs internal_agent, binding check, prompt compile, gates), the seven-step tool-broker sequence with its 409/403/422/429 refusals, the run state machine and the L0–L3 decision ladder;</li>
+<li>three ER diagrams (organisation/work, execution/decisions, knowledge/tools), the knowledge pipeline (SOP/RDF/BPMN/chat → PDDL + pack → review → publish → pin → run) and the memory / lesson lifecycle;</li>
+<li>the one improvement loop and the T0–T17 slice DAG.</li>
+</ul>
+<p>The Mermaid source is shown in a collapsible block under each figure; <code>check-architecture.cjs</code> asserts it is byte-equal to the <code>.mmd</code> file, so the picture and the source cannot drift.</p>
+<h3 id="ui-map">UI map</h3>
+<p>A Mermaid overview plus a table for <strong>every sidebar destination</strong>: page id, architecture element(s), SPEC_V2 section(s) and status (<code>R</code> V1 implemented, <code>P</code> V2 proposed, <code>L</code> legacy study). A second table lists the tenant-administration app surfaces (providers, integrations, licences, model tiers) that are not mockup destinations. The map is the explicit answer to “where does this feature live in the design?”.</p>
+<h3 id="honest-status-1">Honest status</h3>
+<p>The ArchiMate views, the Mermaid sources and the UI map are <strong>design-study artefacts</strong>. No V1 element is changed by this page; every V2 element is a proposal. The page is one destination in the same offline pack and obeys the same no-backend, no-network, no-write-path rules.</p>
+<h2 id="destination-map">Destination map</h2>
+<p>Status: <strong>R</strong> = V1-implemented surface, <strong>P</strong> = V2 studio preview page (ribbon, no backend call), <strong>L</strong> = legacy study retained with a banner, <strong>live</strong> = a real <code>apps/web</code> destination (see "Live V2 shell" above). Existing page ids and routes are unchanged; new destinations are additive.</p>
+<table>
+<thead>
+<tr>
+<th>V2 destination</th>
+<th>Studio page id</th>
+<th>Screens</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Today / programme control</td>
+<td><code>overview</code></td>
+<td>Delivery map, integrated plan, gate readiness</td>
+<td>R</td>
+</tr>
+<tr>
+<td><strong>Portfolio</strong></td>
+<td><code>portfolio</code></td>
+<td>Public L1 portfolio dashboard (duration, completion, issues, action items); signed-in console: in-flight, programmes, dependencies, backlog &amp; WSJF, cadence &amp; capacity, metering; live L2 programme delivery view at <code>/portfolio/:programme_id</code> (#3189)</td>
+<td><strong>live</strong> (<code>/portfolio</code>, <code>/portfolio/:programme_id</code>)</td>
+</tr>
+<tr>
+<td><strong>Programme definition</strong></td>
+<td><code>programme</code></td>
+<td>Definition, benefits map &amp; profiles, tranches &amp; reviews, benefits realization</td>
+<td><strong>live</strong> (<code>/programme</code>)</td>
+</tr>
+<tr>
+<td><strong>Architecture capability</strong></td>
+<td><code>adm</code></td>
+<td>Capability, ADM phases, artefact repository, board &amp; compliance</td>
+<td><strong>live</strong> (<code>/design/adm</code>)</td>
+</tr>
+<tr>
+<td><strong>Meetings</strong></td>
+<td>— (app-only)</td>
+<td>Invitations, meeting room, decisions, minutes, messages</td>
+<td><strong>live</strong> (<code>/meetings</code>, <code>/meetings/:id</code>, T19)</td>
+</tr>
+<tr>
+<td><strong>Documents</strong></td>
+<td>— (app-only)</td>
+<td>Outputs register, Markdown detail, revisions, publish window</td>
+<td><strong>live</strong> (<code>/documents</code>)</td>
+</tr>
+<tr>
+<td>Projects</td>
+<td><code>projects</code></td>
+<td>live/snapshot programme workspace: project list, board, plan, linked issues, text outputs, public feedback, publish</td>
+<td>R (V1 fixture retired; #70 live/snapshot)</td>
+</tr>
+<tr>
+<td><strong>Plan</strong></td>
+<td><code>plan</code></td>
+<td>WBS, baseline vs forecast, registers, change control</td>
+<td><strong>live</strong> (<code>/plan</code>)</td>
+</tr>
+<tr>
+<td>Execution room</td>
+<td><code>execution</code></td>
+<td>tenant runs, steps, gates, inputs, executor kind, job binding, release pin, tool-call ledger, explain context (<code>runs.context_get</code> / <code>context.manifest_get</code>)</td>
+<td><strong>live</strong> (<code>/execution</code>)</td>
+</tr>
+<tr>
+<td>Decision inbox</td>
+<td><code>decisions</code></td>
+<td>approvals</td>
+<td>R</td>
+</tr>
+<tr>
+<td>Run history</td>
+<td><code>runs</code></td>
+<td>runs, two executors, binding pin</td>
+<td>R</td>
+</tr>
+<tr>
+<td><strong>Organisation</strong></td>
+<td><code>organisation</code></td>
+<td>authority matrix, approval policies, decision ladder, refinements &amp; laya config, job performance; chart/RACI/seat routes in <code>apps/web/src/screens/org_chart.rs</code> (#3191)</td>
+<td><strong>live</strong> (<code>/organisation</code>, <code>/organisation/chart</code>, <code>/organisation/raci</code>, <code>/organisation/positions/:id</code>)</td>
+</tr>
+<tr>
+<td><strong>Jobs</strong></td>
+<td><code>jobs</code></td>
+<td>catalogue, departments, releases, bindings, anatomy, legacy import</td>
+<td><strong>live</strong> (<code>/jobs</code>)</td>
+</tr>
+<tr>
+<td>Agents / executors</td>
+<td><code>agents</code></td>
+<td>internal agent configuration</td>
+<td>R + P note</td>
+</tr>
+<tr>
+<td><strong>Tools</strong></td>
+<td><code>toolkits</code></td>
+<td>toolkits, bindings &amp; grants, calls, probes, BYO, authoring, storage, credential profiles</td>
+<td><strong>live</strong> (<code>/tools</code>)</td>
+</tr>
+<tr>
+<td>Project types</td>
+<td><code>types</code></td>
+<td>definition, used by, versions</td>
+<td>R + P V2 types</td>
+</tr>
+<tr>
+<td><strong>Procedures</strong></td>
+<td><code>procedures</code></td>
+<td>workspace, SOP intake, RDF/OWL &amp; process docs, PDDL, knowledge-pack pairing, process map, publish</td>
+<td><strong>live</strong> (<code>/procedures</code>)</td>
+</tr>
+<tr>
+<td>Capabilities</td>
+<td><code>capabilities</code></td>
+<td>definition, used by, versions</td>
+<td>R</td>
+</tr>
+<tr>
+<td><strong>Authoring</strong></td>
+<td><code>authoring</code></td>
+<td>intake queue, drafts, review &amp; publish, dependency status</td>
+<td><strong>live</strong> (<code>/authoring</code>)</td>
+</tr>
+<tr>
+<td>Assurance &amp; baselines</td>
+<td><code>assurance</code></td>
+<td>traceability, architecture cycle, registers, baselines</td>
+<td>R</td>
+</tr>
+<tr>
+<td>Flow &amp; constraints</td>
+<td><code>constraints</code></td>
+<td>flow/coach; the TOC study is optional</td>
+<td>L</td>
+</tr>
+<tr>
+<td>Requirements / principles / models</td>
+<td><code>requirements</code>, <code>principles</code>, <code>models</code></td>
+<td>governance and ArchiMate/UML</td>
+<td>R</td>
+</tr>
+<tr>
+<td>Knowledge design / sources / memory</td>
+<td><code>knowledge-design</code>, <code>knowledge</code>, <code>memory</code></td>
+<td>effective configuration, source transformation, record lifecycle, review &amp; release, evaluation</td>
+<td>R + P workbench; live app at <code>/knowledge</code>, <code>/knowledge/sources</code>, <code>/knowledge/memory</code></td>
+</tr>
+<tr>
+<td><strong>Repository connect</strong></td>
+<td>— (app-only)</td>
+<td>repository connect/manage, project link, probe state (<code>apps/web/src/screens/repositories.rs</code>)</td>
+<td><strong>live</strong> (<code>/repositories</code>, T18 #3179)</td>
+</tr>
+<tr>
+<td><strong>Development project</strong></td>
+<td>— (app-only)</td>
+<td>charter, ordered steps, review/merge/deploy gates, close/rollback (<code>apps/web/src/screens/development.rs</code>)</td>
+<td><strong>live</strong> (<code>/development</code>, T18 #3179)</td>
+</tr>
+<tr>
+<td><strong>Issue backlog</strong></td>
+<td>— (app-only)</td>
+<td>live issue registry joined to projects and development units (<code>apps/web/src/screens/issues.rs</code>)</td>
+<td><strong>live</strong> (<code>/issues</code>, T18 #3179)</td>
+</tr>
+<tr>
+<td><strong>Capability scope</strong></td>
+<td><code>scope</code></td>
+<td>the outcome chain, the three interaction surfaces, the product applications, the capability domains with their measured status, the CMMI-5 improvement loop and the non-goals (SPEC_V2 §0, D80–D86)</td>
+<td>design study (public); app tab <code>/programme?tab=scope</code></td>
+</tr>
+<tr>
+<td><strong>Risk</strong></td>
+<td><code>risk</code></td>
+<td>the risk dashboard from the published snapshot: totals, inherent 5×5 heatmap, top risks, mitigation plans and linked work-package progress (SPEC_V2 §5.5; #2965)</td>
+<td>design study (public)</td>
+</tr>
+<tr>
+<td><strong>Governance &amp; compliance</strong></td>
+<td><code>governance</code></td>
+<td>the governance and compliance posture computed from the published snapshot only: boards and board decisions, approvals by gate, policy review dates (when policy rows are published), architecture compliance reviews and waivers, compliance exceptions, obligations and controls with coverage, assessments and control tests, findings, CAPA, the commitments calendar and links to the Claude session records (SPEC_V2 §5.5/§8.1; #2983)</td>
+<td>design study (public)</td>
+</tr>
+<tr>
+<td><strong>System architecture</strong></td>
+<td><code>architecture</code></td>
+<td>ArchiMate high-level views, Mermaid low-level design, UI destination map</td>
+<td>design study; app route <code>/architecture</code></td>
+</tr>
+<tr>
+<td><strong>Improve</strong></td>
+<td><code>improve</code></td>
+<td>kata queue, six Gets, coach, lessons, adoption</td>
+<td><strong>live</strong> (<code>/improve</code>)</td>
+</tr>
+<tr>
+<td>Evaluation / benchmark / hillclimb / audit</td>
+<td><code>evals</code>, <code>benchmarks</code>, <code>hillclimb</code>, <code>usage</code></td>
+<td>S17–S21 instruments</td>
+<td>R</td>
+</tr>
+<tr>
+<td><strong>Metering</strong></td>
+<td><code>metering</code></td>
+<td>roll-ups, attribution, metrics &amp; maturity</td>
+<td><strong>live</strong> (<code>/metering</code>)</td>
+</tr>
+<tr>
+<td><strong>Operations</strong></td>
+<td><code>operations</code></td>
+<td>incidents, on-call, runbooks, read/write, postmortems, andon</td>
+<td><strong>live</strong> (<code>/operations</code>)</td>
+</tr>
+<tr>
+<td><strong>Content studio</strong></td>
+<td>— (app-only)</td>
+<td>speech, transcription, captions, music, recording, design, decks, video, reviews, blueprints</td>
+<td><strong>live</strong> (<code>/studio</code>, <code>/studio/:tool</code>, <code>/studio/edit/:card_id</code>, T15)</td>
+</tr>
+<tr>
+<td><strong>Canvas and chat rail</strong></td>
+<td>— (app-only)</td>
+<td>the shell canvas and subject-bound chat rail</td>
+<td><strong>live</strong> (<code>/copilot</code>, T18)</td>
+</tr>
+<tr>
+<td>Agent job types</td>
+<td><code>jobtypes</code></td>
+<td>historical 92-entry snapshot</td>
+<td>L</td>
+</tr>
+<tr>
+<td>Coding action catalogue</td>
+<td><code>tools</code></td>
+<td>367 coding operations</td>
+<td>L</td>
+</tr>
+</tbody>
+</table>
+<h2 id="existing-implementation-versus-proposed-ui">Existing implementation versus proposed UI</h2>
+<p><strong>Implemented in V1 (the Rust app, live at <code>conveyor.nonagentic.ai</code>):</strong> the one binary with projects, boards, lists, cards, runs, approvals, procedures, capabilities, capability agents, knowledge/memory bindings, the inference ledger, the native SWE-bench harness, evals, the eval hillclimb and the compiled-prompt pipeline; secrets, channels, webhooks, schedules, notifications, <code>licences.get</code>, billing, members, roles, audit and the admin surfaces. At <code>main@ed29d98bfa</code> the measured record is <strong>307 tables</strong> in 13 bounded contexts (<code>docs/design/architecture/data-architecture.md</code>) and <strong>1,199 actions</strong> (<code>docs/design/data/actions.json</code>). <code>docs/evidence/v2-coverage.json</code> measures <strong>83 <code>exists</code></strong> and <strong>1 <code>extend</code></strong> across the §10.3–§10.5 spine, including all eighteen §10.5 destinations in the Live V2 shell table above; the T18 development surfaces, tools, Execution, Architecture capability, Meetings, Documents, Content studio and Canvas are live app routes. The eval screen already exposes cases/runs/report/sign-offs/climb; the benchmark screen permits gold/empty controls and refuses unavailable subject arms.</p>
+<p><strong>V2 tables and actions in the Rust app:</strong> the organisation spine (<code>industry</code>, <code>department</code>, <code>job_catalogue</code>, <code>job_release</code>, <code>job_binding</code>); the plan spine (<code>wbs_node</code>, <code>project_baseline</code>, <code>project_register_item</code>, <code>project_dependency</code>, programme shared config and cadence); the MSP programme layer (<code>programme_tranche</code>, <code>benefit_profile</code>, <code>benefit_link</code>, <code>benefit_transition</code>, <code>stakeholder_profile</code>, and the extended <code>governed_asset</code> kinds); the architecture capability (<code>architecture_artifact</code>, <code>architecture_artifact_entry</code>, <code>architecture_artifact_link</code>, <code>artifact_type</code>, <code>adm_profile</code>, <code>architecture_contract</code>, <code>architecture_compliance_review</code>, <code>architecture_waiver</code>, <code>governance_body</code>, <code>architecture_maturity</code>, <code>architecture_skill_assessment</code>); the decision tables and laya client; PM/coach/kata/development/ operations jobs; lessons; SOP/RDF/BPMN ingestion; tenant asset authoring; the tool estate (<code>tool</code>, <code>toolkit</code>, <code>tool_binding</code>, <code>tool_call</code>, the broker, BYO and authoring); metering roll-ups; the MinIO storage adapter; and the knowledge and memory workbench (the implemented subset of effective job-release configuration, the seven-state source transformation, memory record lifecycle and derivation views, the explain-context manifest) are implemented in the Rust app (migrations 0040–0055 and later; the actions in the served spec). The change-set review/release queue (distinct from the implemented <code>review.inbox</code> queue over <code>review_item</code>, and the four-class cross-project <code>review.artifacts</code> union over <code>document</code>, <code>delivery-manifest</code>, <code>review_item</code>/<code>run</code> and <code>run_annotation</code>) and per-object evaluation remain proposed (Honest status above). The design pack renders these surfaces as labelled previews; the Rust app implements the live destinations that have a route and a screen. The measurement is not a claim that every slice is closed: the seat-scoped conversation surface is open unit #3045, while the wave-2 completion lane merged as PR #3266 (<code>6b56c67aa7</code>) closing T18 (#3141) and T6/T7/T14 (#3136), T13 (#3133), T1/T2 (#3140) and T20 closure evidence (#3142); the 2026-12-23 reconciliation (issue #3479) supersedes the T13/T14/T15/T20 closure reviews and keeps T12's, T6's and T7's measured residuals open. Those claims stay recorded in this pack; nothing here closes them.</p>
+<p>The V1 retention is concrete: capability packs, <code>strata_ingest</code>/<code>strata_rag</code> retrieval, hot work-package rows and cold digests, lesson promotion, the compiled-prompt pipeline and the S17–S21 instruments exist in the Rust app. The design pack itself is a static preview and adds no table or action of its own. The Rust app independently implements the source model and seven-state inspection (<code>source*</code> tables in migration 0205; <code>sources.list</code> / <code>sources.get</code>), the memory-record read model, taxonomy, Current/History/Derivation views and lifecycle actions (<code>memory.records_list</code>, <code>memory.record_get</code>, <code>memory.record_supersede</code>, <code>memory.record_exclude</code>, <code>memory.record_expire</code>, <code>memory.digest_rebuild</code>), memory exclusions (<code>memory_record_exclusion</code>), the run-context manifest (<code>run_context_manifest</code>, <code>run_context_call</code>; <code>runs.context_get</code>), the procedure workspace (T16) and the knowledge, sources and memory screens (<code>apps/web/src/screens/</code>). Organisation inheritance (<code>department_conflict</code> resolution) is implemented in <code>crates/store/src/organisation.rs</code> and the <code>organisation_layers.*</code> / <code>job_releases.*</code> actions; per-object evaluation remains a design preview.</p>
+<h2 id="files-and-boundaries">Files and boundaries</h2>
+<p><code>studio.html</code> is the entry point. <code>studio.js</code> / <code>studio.css</code> retain the S12 editors and workbenches; <code>enterprise.js</code> / <code>enterprise.css</code> supply the programme surfaces and the sources &amp; retrieval workbench; <code>learning.js</code> / <code>learning.css</code> add knowledge design, the effective configuration and review surfaces, scoped memory and measurement; <code>v2.js</code> / <code>v2.css</code> add the SPEC_V2 destinations (portfolio, plan, organisation, jobs, procedures, authoring, improve, operations, tools, metering), the procedure workspace, the explain-context panel and the V2 sidebar and banners; <code>architecture.js</code> / <code>architecture.css</code> add the System architecture page, its ArchiMate model and the UI map; <code>architecture/diagrams/</code> holds the Mermaid <code>.mmd</code> sources and their pre-rendered light/dark SVG pairs; <code>job-catalogue.js</code> and <code>coding-catalogue.js</code> are local source snapshots. Local IBM Plex fonts and code-native SVG are used. The architecture page adds only the committed SVG diagram pairs beyond the existing stylesheets.</p>
+<p><code>data/</code> is the live-data boundary. <code>data/snapshot.js</code> is a placeholder by default (<code>window.CONVEYOR_SNAPSHOT = null</code>, DESIGN mode); <code>conveyor snapshot --out docs/design/data</code> overwrites it with a <code>design-snapshot/v1</code> payload plus the raw <code>manifest.json</code>, <code>programme.json</code>, <code>organisation.json</code>, <code>config.json</code>, <code>work.json</code>, <code>artefacts.json</code>, <code>measure.json</code>, <code>secrets.json</code>, <code>evidence.json</code> and <code>feedback.json</code> files. When the payload is present, the Portfolio, Organisation, Jobs, Plan (Boards tab) and Metering pages replace the fixtures they cover with the platform's own rows and show a <strong>LIVE</strong> ribbon with the payload hash, timestamp and git sha; every destination or tab with no live source keeps the DESIGN ribbon. The Plan <strong>Boards</strong> tab is a join, not a seed: it renders each project's issues from <code>programme.json</code>'s <code>issue_registry</code> (and the project's <code>meta.issues</code>) against the <code>work.json</code> cards and runs. A unit with no real card is shown as <strong>not intaken</strong>; there is no committed plan fallback. <code>data/issues.json</code> is the committed GitHub issue registry (generated by <code>scripts/fetch-issues.sh</code>). The payload never calls GitHub or the app backend at page load.</p>
+<h3 id="two-surfaces--the-snapshot-and-the-console">Two surfaces — the snapshot and the console</h3>
+<p>The pack has two deployments with different contracts:</p>
+<ul>
+<li><strong>The public snapshot</strong> (<code>conveyor.nonagentic.ai/design</code>, served by the app image; <code>nonagentic.ai/design</code> 308-redirects here): read-only. The page load never calls GitHub or the app backend, there are no accounts, and the privacy contract is structural rows only. On a checkout with no snapshot it is the offline <code>DESIGN</code> study. Everything resets on reload except the theme preference.</li>
+<li><strong>The operator console</strong> (the same <code>conveyor.nonagentic.ai/design</code> origin, signed in): the same pack, same origin as the API. <code>console.js</code> loads <code>/config.json</code> from that origin, signs in with auth-code + PKCE S256 against realm <code>conveyor</code> / public client <code>conveyor-web</code> (the access token is held in memory, ADR 0001) and calls the API the server already serves. The Plan <strong>Boards</strong> tab then renders the tenant's own projects, boards and cards from the read routes and offers the real card loop — <code>cards.create</code> (intake an issue), <code>cards.move</code>, <code>cards.comment</code>, <code>cards.claim</code>, <code>cards.release</code> — gated by <code>GET /api/actions</code> and by the session. The <strong>Projects</strong> destination adds the programme workspace: project create/edit/close (<code>projects.update</code> under If-Match), a card's <strong>Start run</strong> (<code>process_runs.start</code>, bound by the card's <code>meta.process_key</code>), text outputs (<code>documents.compose</code> / <code>documents.update</code>, with the <code>publishable</code> flag), feedback intake and <strong>Publish</strong>. Start run and the Execution room (<code>runs.list</code>, <code>runs.get</code>, <code>runs.cancel</code>, <code>approvals.decide</code>) are the same actions the V1 web screens use; the old <code>projects.execute</code> stub is no longer rendered. Publish enqueues <code>publish.design</code>, which builds the pack and opens a pull request that updates <code>docs/design/</code> in the pack repository (the target is repointed in #364); the console never merges it. Every control produces the action request it names; nothing is simulated on this path. Signed out (and on any origin with no config, including <code>file://</code>) there is no API request and no write control.</li>
+</ul>
+<p>The image's web stage copies the generated documents (<code>docs/</code>) and the data directory beside the runtime files, so the console's Documents destination and data links resolve. The console gate is <code>docs/design/scripts/check-console.cjs</code>: the signed-out pack is asserted to make zero API requests, the signed-in pack is asserted to send the intake/move/comment/claim/release requests, and the 401/412 paths are asserted to be rendered rather than retried. <code>check-studio.cjs</code> keeps asserting zero external network dependencies for the offline study.</p>
+<p>Runs, steps, gates and text outputs are wired. The live record is not empty: the 2026-12-15 snapshot (<code>docs/design/data/work.json</code>) carries <strong>417 runs</strong>, <strong>1,021 approvals</strong>, <strong>907 approval decisions</strong>, <strong>562 cards</strong> and <strong>715 comments</strong>, so the Execution room renders the tenant's measured queue; binary artefacts and object storage remain a separate unit. Native dialogs, text-labelled status, keyboard navigation, reduced motion and internal scrolling support the interaction study. Wider WBS tables, models, timelines and graphs keep internal scroll.</p>
+<p>Regenerate the historical snapshot with:</p>
+<pre class="sh"><code>python3 docs/design/scripts/build-job-catalogue.py</code></pre>
+<p>The script reads sibling repositories, writes only <code>job-catalogue.js</code> and records the RM source SHA-256. It is a display extractor, not an executable migration or a parser of live n8n prompts.</p>
+<h2 id="verification">Verification</h2>
+<p>Six headless Chrome passes run against <code>studio.html</code> using <code>playwright-core</code> and local Chrome; set <code>NODE_PATH</code> if Playwright is installed outside this repo, <code>CHROME_BIN</code> for a non-default browser, and <code>CONVEYOR_QA_OUTPUT</code> to change the screenshot directory (defaults to the system temporary directory). Run from any working directory (counts measured 2026-11-16):</p>
+<pre class="sh"><code>node docs/design/scripts/check-studio.cjs       # 233 checks
+node docs/design/scripts/check-learning.cjs     # 139 checks
+node docs/design/scripts/check-v2.cjs           # 180 checks
+node docs/design/scripts/check-workbench.cjs    # 119 checks
+node docs/design/scripts/check-architecture.cjs # 146 checks
+node docs/design/scripts/check-data.cjs         # snapshot gate (DESIGN: no-op)</code></pre>
+<p><code>check-data.cjs</code> is the generated-data gate: when <code>data/snapshot.js</code> carries a payload it verifies the manifest schema, every file's SHA-256 and byte length, the <code>window.CONVEYOR_SNAPSHOT</code> assignment, the secret-metadata-only rule, the absence of emails and credential-shaped strings, and that <code>studio.html</code> loads the snapshot before <code>v2.js</code>. With the placeholder it reports DESIGN mode and exits 0.</p>
+<ul>
+<li><code>check-studio.cjs</code> covers programme switching, project creation, WBS expansion, job authoring and publication, work-package creation, human decisions, immutable execution pins, baseline change, TOC inspection, source ingestion, provenance, cited retrieval, missing-pack refusal, pack publication, hot memory, consolidation, context manifests and original coding-option lookup.</li>
+<li><code>check-learning.cjs</code> covers independent capability/process/agent selection, memory-policy narrowing, all eight memory levels, card recall isolation, lesson curation, sign-off requirements and invalidation, analyzer/reviewer views, noise-band refusal, stall triage, one-round approval, training-only revert, paired exact comparisons, incompatible instrument/oracle refusal, independent instrument/campaign state, case authoring, cost guardrails, adoption drafts and prompt audit decisions.</li>
+<li><code>check-v2.cjs</code> covers the ten V2 destinations and the System architecture map at 1440/1024/390, deep links and breadcrumbs, programme switching and WSJF, dependency-cycle refusal, change control with and without a rationale, dual control and the decision ladder, release/binding/stale-binding refusal, SOP and PDDL refusals, procedure versioning, publish readiness, authoring dependency blocks, kata/lesson/ adoption gates, dry-run and destructive approvals, the andon cord, probe unbinding, effect ceilings, the tool-call ledger, BYO and tool authoring, metering drill-down and the run-inspector binding/tools panel — plus the V1 banners on the legacy surfaces.</li>
+<li><code>check-workbench.cjs</code> covers the knowledge and memory workbench: the effective-configuration inheritance table and conflict resolution, missing-required refusal, Current/Draft/Compare, dependents and the review/release queue (reviewer roles, change-set states, no agent approval, rollback and supersession); the seven source states, passage locator and correction draft, quality signals, retrieval test with expected evidence and the candidate eval case; the memory taxonomy, six questions, Current/History/Derivation, successor/exclude/digest actions and one-reference lesson refusal; the procedure workspace, usage and validation refusal; the explain-context manifest with reasons, budget, hash and reconstruction status; and the object-evaluation subjects and memory three-arm comparison (a static design-preview fixture only; comparing memory disabled / current policy / candidate policy remains a documented non-goal — no table or action) — at 1440/1024/390.</li>
+<li><code>check-architecture.cjs</code> covers the System architecture destination: title/breadcrumb/sidebar and deep link, the five tabs, the three ArchiMate views and their legend, all thirteen embedded Mermaid sources (asserted byte-equal to their <code>.mmd</code> files), the five runtime, five data/knowledge and two improvement diagrams, every sidebar destination in the UI map, the four tenant-administration rows, 1440/1024/390, the dark-theme SVG pair and no runtime errors, failed assets or external requests.</li>
+</ul>
+<p>All five passes record no runtime errors, failed assets or external page requests. Each V2 destination and each workbench surface was checked at <strong>1440, 1024 and 390 pixels</strong>; mobile navigation and Escape dismissal were checked in the studio pass. Screenshots cover the ten V2 destinations, the workbench surfaces, the architecture views, the mobile portfolio and the dark operations view. JavaScript syntax, local asset resolution and <code>git diff --check</code> are part of the final gate.</p>
+<p>These checks verify the offline interaction study, not backend integration, security enforcement, scheduling calculations, semantic model legality or standards conformance.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/design/STUDIO-SPEC.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

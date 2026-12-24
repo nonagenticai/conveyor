@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche 10 — the live execution (#964) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-10/execution-live.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-10--the-live-execution-964">Tranche 10 — the live execution (#964)</h1>
+<p>Recorded live on 2026-11-30. Lane <code>issue/964-tranche-10</code>; all record acts through the product actions against the production primary (tunnel <code>127.0.0.1:55440</code>, tenant <code>nonagentic</code>, <code>pg_is_in_recovery() = f</code>), binary <code>/tmp/conv-deliver/conveyor</code>.</p>
+<h2 id="the-authorisation-this-execution-consumes">The authorisation this execution consumes</h2>
+<p>The tranche-9 review recorded <code>continue</code> at <code>2026-11-30T08:09:58.513344+01</code> (<code>07:09:58Z</code>), closing tranche 9 and authorising tranche 10 by review <code>01a22b4a-01d3-7976-b598-371487f880e3</code>. The live pre-state was: tr10 <code>planned</code>, <code>review_at</code> NULL, zero <code>tranche-10</code> cadence rows, zero <code>unit='tranche-10'</code> documents.</p>
+<h2 id="p1--the-readiness-promotion">P1 — the readiness promotion</h2>
+<p><code>python3 scripts/promote-record.py --apply --journal docs/evidence/record/journal.jsonl --local-bin /tmp/conv-deliver/conveyor --tenant nonagentic --programme-id 01a1d039-0d24-7d16-ae52-4841e96ccfac --output /tmp/tr10/promotion.json</code> → exit 0; all ten tranche-10 acts created. One historical act refused: <code>tranche-authorise:4</code> (409, "the next tranche cannot be authorised") — a non-replayable historical authorisation, recorded here, not hidden; it is not a tranche-10 act.</p>
+<p>The rows the promotion created, read back live — the cadences, PI documents and lesson on a fresh snapshot; the plan approval from the live <code>approval</code> row, which the snapshot does not export:</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Live id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cadence pi</td>
+<td><code>01a22b54-b5d7-7944-804f-799bbdf0a411</code></td>
+</tr>
+<tr>
+<td>cadence refinement</td>
+<td><code>01a22b54-c248-7ca0-8368-95ff2ab83a00</code></td>
+</tr>
+<tr>
+<td>cadence demo</td>
+<td><code>01a22b54-cec0-7c47-811d-cb3bef2c4455</code></td>
+</tr>
+<tr>
+<td>cadence retro</td>
+<td><code>01a22b54-db0f-78f5-b98f-14a0b441dbdd</code></td>
+</tr>
+<tr>
+<td>PI plan (published, P0)</td>
+<td><code>01a22b54-e6b5-7374-a479-b29756365542</code></td>
+</tr>
+<tr>
+<td>PI objectives (published, P0)</td>
+<td><code>01a22b54-f493-7705-ba0d-4af32879d46b</code></td>
+</tr>
+<tr>
+<td>plan approval (approved)</td>
+<td><code>01a22b55-1dc9-7edd-9385-4aec24c714fa</code></td>
+</tr>
+<tr>
+<td>retro lesson</td>
+<td><code>01a22b55-4114-7f05-992e-9863836b9232</code></td>
+</tr>
+</tbody>
+</table>
+<p>The plan approval is a live <code>approval</code> row — gate <code>cadences.approve_plan</code>, status <code>approved</code>, decision <code>approve</code> by <code>01a1cf1e</code> — and its creation is recorded in <code>/tmp/tr10/promotion.json</code>; the snapshot export does not carry approvals, so it is cited from the live row, not the snapshot.</p>
+<p>The PI cadence meta names the live document ids, and the refinement WSJF inputs are exact: S12 <code>{8,7,6,8}</code>, T5 <code>{9,6,9,13}</code>. The lesson is linked to the retro cadence.</p>
+<h2 id="p2--the-factory">P2 — the factory</h2>
+<p>Pre-write snapshot <code>3b18ffbd6</code> (the lane head); both content checks exit 0; the dry run exits 0 with <code>S12 DRY</code> / <code>T5 DRY</code>, blocked 0. The live factory then ran (<code>rework-batch.py --tranche 10 … --publish</code>, exit 0):</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Factory state</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S12</td>
+<td><code>RECEIPT_GREEN</code></td>
+<td>18</td>
+</tr>
+<tr>
+<td>T5</td>
+<td><code>RECEIPT_RED</code></td>
+<td>3 failures: <code>T5-rework</code> (three code packages), <code>gate</code>, <code>closed-on-red</code></td>
+</tr>
+</tbody>
+</table>
+<p>T5's closure gate was decided at step 11 by a distinct approver (<code>01a22b6c-3e33-7a8a-893e-6627c5dc214e</code>), and T5 closed.</p>
+<h3 id="the-t5-resolution-the-factory-measured">The T5 resolution the factory measured</h3>
+<p>The derived register drops a finding only when its ledger entry carries <code>resolved_by</code>. The three T5 code units merged (#962 PR #978 <code>8588c1edf</code>, #975 PR #988 <code>6cd53edc7</code>, #976 PR #1001 <code>85d66116c</code>) but their resolutions were never recorded, so <code>v1-p93-1:T5</code>, <code>v1-w1b-3:T5</code> and <code>v1-p119-1:T5</code> stayed open and reddened the receipt. This execution records each with its measured evidence in <code>docs/evidence/v1-conformance-findings.json</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Commit</th>
+<th>Executable test</th>
+<th>PR checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>v1-p93-1</code></td>
+<td><code>8588c1edf</code></td>
+<td><code>crates/actions/tests/eval_instrument_digest.rs::a_completed_run_pins_the_instrument_it_measured</code></td>
+<td>#978: 19 success / 2 skipped</td>
+</tr>
+<tr>
+<td><code>v1-w1b-3</code></td>
+<td><code>6cd53edc7</code></td>
+<td><code>crates/actions/tests/kata_tenant.rs::a_systemic_kata_opens_in_the_kata_tenant</code> (+ the target-tenant test)</td>
+<td>#988: 20 success / 2 skipped</td>
+</tr>
+<tr>
+<td><code>v1-p119-1</code></td>
+<td><code>85d66116c</code></td>
+<td><code>crates/actions/tests/kata_contract_instrument.rs::a_schema_drift_opens_a_kata_with_a_contract_instrument</code> (+ the typed-signature and threshold tests)</td>
+<td>#1001: 23 success / 3 skipped</td>
+</tr>
+</tbody>
+</table>
+<p>No check is weakened: each resolution names the merged commit, the executable test and the PR's check result; every merge is an ancestor of the execution head.</p>
+<h2 id="p3--the-receipts-and-the-exit">P3 — the receipts and the exit</h2>
+<p>The factory evidence and the three resolutions are commit <code>3323818ee</code>. The post-write snapshot at that commit is <code>/tmp/tr10/post-A</code>; the receipts were re-rendered at it:</p>
+<ul>
+<li><code>docs/evidence/rework/S12.json</code> — green, 18 checks, snapshot <code>3323818ee</code>.</li>
+<li><code>docs/evidence/rework/T5.json</code> — green, 18 checks, snapshot <code>3323818ee</code>.</li>
+</ul>
+<p><code>check-tranche-exit.py --tranche 10 --snapshot /tmp/tr10/post-A/data --json-out docs/evidence/rework/tranche-10/tranche-exit.json</code> → exit 0, <code>ready: true</code>: both members closed, green and fresh at one sha.</p>
+<h2 id="what-the-execution-did-not-do">What the execution did not do</h2>
+<p>No closure was manufactured and no gate skipped: T5's closure gate is the factory's own step 11, decided by the distinct approver. No record state was hand-edited; the promotion and the factory are the only writers. The one historical promotion refusal is recorded above.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-10/execution-live.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

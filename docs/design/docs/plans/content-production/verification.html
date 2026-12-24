@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CONTENT — Content production — Design verification record · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/content-production/verification.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="content--content-production--design-verification-record">CONTENT — Content production — Design verification record</h1>
+<p>Baseline: <code>main@5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, measured 2026-12-16. This record holds the independent verification of the design pack for issue #2914 before its PR opens. The final PR head is recorded in the PR body and the issue's Definition of done.</p>
+<h2 id="independent-verifier">Independent verifier</h2>
+<p>A fresh read-only verifier that authored none of the pack audited the tree twice (first audit found five blocking inconsistencies; after correction the verifier re-ran every command and mutation-tested the checker). Final verdict: <strong>PASS</strong>.</p>
+<ul>
+<li>No blocking or unaddressed findings.</li>
+<li>Traceability reconciled: the Requirements table is authoritative and the artefact traceability table matches it for all 15 rows; issue-map R rows and scenario rows agree in both directions for all 20 requirements and 37 draft scenario ids.</li>
+<li>Checker mutations refused: placeholder brief, removed adopted issue, deleted R row, placeholder absorbed units, shortened body, deleted scenario row, and swapped R↔︎scenario links all exit 1.</li>
+<li>Frozen vocabulary names match the model elements; the remaining accepted note is that the project-level <code>CONTENT.1</code>–<code>CONTENT.13</code> scenarios appear in both the brief and the plan, as in the BLOG-PROGRAMME precedent.</li>
+<li>Private-reference, home-path and credential scans over all new files: no hits.</li>
+</ul>
+<h2 id="command-results-at-the-verified-tree">Command results at the verified tree</h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python3 scripts/ci/check-content-plan.py</code> (no flag, and each of <code>--definition</code>, <code>--continuity</code>, <code>--issue-map</code>, <code>--issues</code>, <code>--traceability</code>)</td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td><code>python3 -I scripts/model-artefacts.py --check --project CONTENT</code></td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td><code>python3 scripts/ci/bpmn-validate.py --source &lt;4 content processes&gt;</code></td>
+<td>exit 0, 0 findings in 4 sources</td>
+</tr>
+<tr>
+<td><code>python3 scripts/ci/bpmn-validate.py --baseline docs/architecture/bpmn-validation-baseline.json</code></td>
+<td>exit 0, baseline held (no new findings)</td>
+</tr>
+<tr>
+<td><code>python3 -I scripts/ci/check-modelling-skills.py --all</code></td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td><code>python3 -I scripts/ci/board.py --contract-body &lt;each of 5 draft bodies&gt;</code></td>
+<td>exit 0 each</td>
+</tr>
+</tbody>
+</table>
+<h2 id="correctly-pending-not-claimed-as-done">Correctly pending (not claimed as done)</h2>
+<ul>
+<li>Registration of the proposed <code>CONTENT</code> project row is deferred to the first build unit (WP1): <code>seed/programme.json</code> still carries 71 projects with no <code>CONTENT</code> entry; the registration checklist is recorded in <code>docs/plans/content-production.md</code> § Ownership and adoption.</li>
+<li>The architecture register manifest omits <code>project_id</code>; live model/artefact/procedure rows, contracts, approvals and operator-path gates wait for the project row and a distinct approver.</li>
+<li>The five draft work-package bodies are not yet GitHub issues; they are created after this design PR merges, with the baseline re-pinned to the merge sha.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/content-production/verification.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

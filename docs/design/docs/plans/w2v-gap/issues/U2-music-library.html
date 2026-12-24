@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>U2-music-library · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/w2v-gap/issues/U2-music-library.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h2 id="goal">Goal</h2>
+<p>After this lands, a tenant can manage a rights-attested music library inside conveyor, attach one track to a run, and have the compiled video duck that bed under narration, so licensed music is a first-class tenant capability instead of a hand-placed file.</p>
+<h2 id="plan--audit-source">Plan / audit source</h2>
+<ul>
+<li><code>docs/plans/08-W2V-GAP-REGISTER.md</code> (to create), row <strong>U2 — tenant music library + audio bed/ducking</strong>.</li>
+<li>Session input <code>/tmp/w2v-gap-input.md</code> (measured 2026-12-07), § "Unowned units this artifact set must specify", U2, and § "Conveyor coverage" gap 4.</li>
+<li><code>docs/plans/05-W2V-ABSORPTION.md</code> — the absorption frame this unit sits in.</li>
+</ul>
+<h2 id="programme">Programme</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tranche</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Brief</td>
+<td>pending #1725</td>
+</tr>
+<tr>
+<td>ADM phase/plateau</td>
+<td>— (no ADM phase change; UI + action additions only)</td>
+</tr>
+<tr>
+<td>Benefits</td>
+<td>enabling — no direct benefit: licensed audio supply unblocks the produce/publish work measured at the T15 review</td>
+</tr>
+</tbody>
+</table>
+<h2 id="references">References</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Reference</th>
+<th>Resolves at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spec</td>
+<td><code>docs/plans/03-DELIVERY.md</code> § "Issue content contract"</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>docs/plans/08-W2V-GAP-REGISTER.md</code> row U2</td>
+<td>to create</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>/tmp/w2v-gap-input.md</code> § U2 (session input, measured 2026-12-07)</td>
+<td>measured</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>apps/media/src/ffmpeg/compile.rs</code> — no music/audio-bed field at this baseline</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>apps/media/contract/video_compiler_service/openapi.lock.json:731</code> request <code>music</code></td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>apps/media/contract/video_compiler_service/openapi.lock.json:1832</code> <code>MusicBed</code> duck knobs</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>apps/media/src/contract.rs</code> media action contract</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>apps/web/src/status.rs</code> action-name list (no <code>media.music</code>)</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>apps/web/src/screens/studio/shell.rs</code> action panes (no music pane)</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Registry</td>
+<td><code>actions.json</code>, <code>served-spec.lock.json</code>, <code>parity_http_mcp</code> and the design-pack index (the action-addition mirrors named by the DoD)</td>
+<td>to edit</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#1725</td>
+<td>open</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#1749</td>
+<td>open</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#1802</td>
+<td>open</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>apps/media/tests/music_library.rs</code></td>
+<td>to create</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>apps/media/src/ffmpeg/music.rs::tests</code></td>
+<td>to create</td>
+</tr>
+</tbody>
+</table>
+<h2 id="baseline">Baseline</h2>
+<ul>
+<li>Code baseline: <code>origin/main@e76813ff05</code>, measured 2026-12-07; the lane-measured files are cited as <code>lane/studio-tools@62dd11e2915572eda48955234b52cdb76341f503</code>.</li>
+<li>Docs: <code>docs/plans/08-W2V-GAP-REGISTER.md</code> is to create; the session input <code>/tmp/w2v-gap-input.md</code> is not a tracked blob and is dated 2026-12-07.</li>
+</ul>
+<h2 id="current-state-measured">Current state (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1 tenant music library CRUD with rights attestation</td>
+<td>ABSENT</td>
+<td>no <code>media.music</code> action in <code>apps/web/src/status.rs</code> and no music pane in <code>apps/web/src/screens/studio/shell.rs</code>; no library table under <code>apps/</code></td>
+</tr>
+<tr>
+<td>P2 attach a track to a run</td>
+<td>ABSENT</td>
+<td>no attach action; <code>apps/media/src/ffmpeg/compile.rs</code> carries no music/audio-bed field at this baseline</td>
+</tr>
+<tr>
+<td>P3 ducking in compile</td>
+<td>ABSENT (conveyor wiring)</td>
+<td>the downstream schema already defines <code>music_bed</code> and duck knobs at <code>apps/media/contract/video_compiler_service/openapi.lock.json:731</code> and <code>:1832</code>; the conveyor action does not forward a bed or its attribution</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a tenant producing a video, I want to register rights-attested music tracks, attach one to a run, and have it ducked under narration at compile, so that I can ship a licensed audio bed without leaving the tenant boundary or hand-editing media.</p>
+<h2 id="parts-and-acceptance-criteria">Parts and acceptance criteria</h2>
+<h3 id="p1--tenant-music-library-with-rights-attestation">P1 — Tenant music library with rights attestation</h3>
+<p><code>08-W2V-GAP-REGISTER.md</code> U2 · input § U2. Requirement: tenant-scoped CRUD for music assets where creation requires a recorded rights attestation, and cross-tenant access is impossible.</p>
+<pre class="gherkin"><code>Feature: Tenant music library
+
+  @verify=P1.1
+  Scenario: A track is registered with a rights attestation
+    Given a tenant operator with a music file and a signed rights attestation
+    When the operator registers the track
+    Then the library row records the asset, the attestation text and the acting user
+    And the track is listed only for that tenant
+
+  @verify=P1.2
+  Scenario: Registration without an attestation is refused
+    Given a tenant operator with a music file and no rights attestation
+    When the operator registers the track
+    Then the action returns a typed refusal naming the missing attestation
+    And no library row is written</code></pre>
+<p>Verify: <code>apps/media/tests/music_library.rs::register_requires_attestation</code> (to create) — P1.1 Verify: <code>apps/media/tests/music_library.rs::cross_tenant_read_is_denied</code> (to create) — P1.2</p>
+<h3 id="p2--attach-a-track-to-a-run">P2 — Attach a track to a run</h3>
+<p><code>08-W2V-GAP-REGISTER.md</code> U2 · input § U2. Requirement: attach exactly one library track to a run, recording provenance so the compile request can carry the tenant's own attested asset.</p>
+<pre class="gherkin"><code>Feature: Attach a music track to a run
+
+  @verify=P2.1
+  Scenario: An attested track is attached to a run
+    Given a run in a tenant that owns an attested music track
+    When the operator attaches that track to the run
+    Then the run records the track id and the attestation that authorised it
+
+  @verify=P2.2
+  Scenario: A track from another tenant cannot be attached
+    Given a track owned by a different tenant
+    When the operator attaches it to this tenant&#39;s run
+    Then the action returns a typed not-found refusal
+    And the run&#39;s music setting is unchanged</code></pre>
+<p>Verify: <code>apps/media/tests/music_library.rs::attach_records_provenance</code> (to create) — P2.1 Verify: <code>apps/media/tests/music_library.rs::attach_cross_tenant_denied</code> (to create) — P2.2</p>
+<h3 id="p3--audio-bed-and-ducking-in-mediacompile_video">P3 — Audio bed and ducking in <code>media.compile_video</code></h3>
+<p><code>08-W2V-GAP-REGISTER.md</code> U2 · <code>apps/media/contract/video_compiler_service/openapi.lock.json:1832</code>. Requirement: forward the attached bed to the compiler and expose the duck result, using the downstream <code>MusicBed</code> schema rather than re-implementing audio DSP.</p>
+<pre class="gherkin"><code>Feature: Ducked music bed in the compiled video
+
+  @verify=P3.1
+  Scenario: The attached bed is ducked under narration
+    Given a run with an attached attested track and narration
+    When media.compile_video compiles the video
+    Then the compile request carries the bed and its duck settings
+    And the measured bed level under narration is below its resting level
+
+  @verify=P3.2
+  Scenario: A run without music compiles unchanged
+    Given a run with no attached track
+    When media.compile_video compiles the video
+    Then the compile request carries no music bed
+    And the output matches the baseline compiler&#39;s output for that run</code></pre>
+<p>Verify: <code>apps/media/src/ffmpeg/music.rs::tests::bed_ducks_under_narration</code> (to create) — P3.1 Verify: <code>apps/media/src/ffmpeg/music.rs::tests::absent_bed_leaves_request_unchanged</code> (to create) — P3.2</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why (source)</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>related</td>
+<td>#1725</td>
+<td>supplies the governing brief (<code>pending #1725</code>) and the produce.* surface; no file overlap</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1749</td>
+<td>the multi-track editor owns timeline editing; this bed spans the whole video and touches no editor file</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1802</td>
+<td>authenticated browser recording is a separate capture unit; no shared file</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1804</td>
+<td>ducking levels are keyed to the narration/VO track that #1804 delivers; no shared file (the bed is applied in compile)</td>
+<td>open</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-ready">Definition of ready</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" /><strong>Independent</strong> — lands in a new music module, a migration, the media action contract and tests; the only cross-unit edges are <code>related</code> (#1725, #1749, #1802), so no file or ordering is shared.</label></li>
+<li><label><input type="checkbox" /><strong>Negotiable</strong> — the outcome (attested library, attach, ducked bed) is fixed; attestation fields, storage location and the duck defaults are settled at delivery.</label></li>
+<li><label><input type="checkbox" /><strong>Valuable</strong> — removes gap U2 in the W2V gap register: there is no tenant music action and the conveyor compile forwards no bed, so licensed music cannot ship.</label></li>
+<li><label><input type="checkbox" /><strong>Estimable</strong> — baseline <code>lane/studio-tools@62dd11e2</code> (2026-12-07); files named: <code>apps/media/src/contract.rs</code>, <code>apps/web/src/status.rs</code>, <code>apps/web/src/screens/studio/shell.rs</code>, plus a music module, migration and tests to create.</label></li>
+<li><label><input type="checkbox" /><strong>Small</strong> — one music capability in three sequenced parts and six scenarios; one new action family (<code>media.music</code>) plus compile-request fields.</label></li>
+<li><label><input type="checkbox" /><strong>Testable</strong> — six scenarios <code>@verify=P1.1</code>–<code>P3.2</code>; each names a test at a <code>to create</code> path, and every part carries a <code>Verify:</code> line.</label></li>
+<li><label><input type="checkbox" />Baseline named and the plan/audit source recorded (gap register to create; input dated).</label></li>
+<li><label><input type="checkbox" />Every spec/plan/code/test reference resolves at its ref; every <code>#N</code> resolves open.</label></li>
+<li><label><input type="checkbox" />Dependencies complete, typed and cited; no <code>Blocker:</code> line because nothing blocks start.</label></li>
+<li><label><input type="checkbox" />One-PR scope; file-disjoint from the editor (#1749), recording (#1802) and produce.* (#1725) units.</label></li>
+<li><label><input type="checkbox" />Scope corrections applied (no old-system shutdown/parity, no 348-flow retirement, no old-ledger import, no 218-item parity).</label></li>
+</ul>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@verify=P1.1</code></td>
+<td>to fill</td>
+<td><code>apps/media/tests/music_library.rs::register_requires_attestation</code></td>
+</tr>
+<tr>
+<td><code>@verify=P1.2</code></td>
+<td>to fill</td>
+<td><code>apps/media/tests/music_library.rs::cross_tenant_read_is_denied</code></td>
+</tr>
+<tr>
+<td><code>@verify=P2.1</code></td>
+<td>to fill</td>
+<td><code>apps/media/tests/music_library.rs::attach_records_provenance</code></td>
+</tr>
+<tr>
+<td><code>@verify=P2.2</code></td>
+<td>to fill</td>
+<td><code>apps/media/tests/music_library.rs::attach_cross_tenant_denied</code></td>
+</tr>
+<tr>
+<td><code>@verify=P3.1</code></td>
+<td>to fill</td>
+<td><code>apps/media/src/ffmpeg/music.rs::tests::bed_ducks_under_narration</code></td>
+</tr>
+<tr>
+<td><code>@verify=P3.2</code></td>
+<td>to fill</td>
+<td><code>apps/media/src/ffmpeg/music.rs::tests::absent_bed_leaves_request_unchanged</code></td>
+</tr>
+</tbody>
+</table>
+<ul class="task-list">
+<li><label><input type="checkbox" />Every scenario passes at the PR head; this table carries one row per scenario.</label></li>
+<li><label><input type="checkbox" />Repo gate green at the exact head (<code>preflight.yml</code> compile/lint; the PR's <code>ci-public</code> final).</label></li>
+<li><label><input type="checkbox" />Tests added per part; none skipped; the migration/ledger and <code>--check-lock</code> are handled.</label></li>
+<li><label><input type="checkbox" />Action addition mirrors updated and run locally: <code>actions.json</code>, <code>served-spec.lock.json</code>, <code>parity_http_mcp</code>, the design-pack index — named in the acceptance before the PR.</label></li>
+<li><label><input type="checkbox" />Live ducked-render recorded after deployment; every CARRIED-BY part re-checked on merged main.</label></li>
+<li><label><input type="checkbox" />One PR <code>Closes #N</code> merged; issue closed; branch deleted.</label></li>
+</ul>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>The multi-track timeline editor (trim/split/ripple/undo) — owned by #1749.</li>
+<li>Authenticated browser recording — owned by #1802.</li>
+<li>Estate internals of produce.* and provider slots — #1725.</li>
+<li>Per-shot music restarts, general audio mixing beyond the bed, and YouTube publish.</li>
+<li>Old-system shutdown/parity, 348-flow retirement, old-ledger import, 218-item parity.</li>
+</ul>
+<h2 id="deployment-prerequisite">Deployment prerequisite</h2>
+<p>Yes for the live ducked-render scenario (P3.1 against the deployed media service); construction and unit tests are not blocked. Deployment evidence is recorded at close.</p>
+<h2 id="open-questions">Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Owner</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>What rights-attestation fields are mandatory (licence text, expiry, territory)?</td>
+<td>product</td>
+<td>attestation text plus acting user; no legal claim inferred</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Where is the audio asset stored: per-tenant MinIO prefix or the document store?</td>
+<td>delivery</td>
+<td>per-tenant MinIO prefix</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Are the downstream duck defaults adopted unchanged?</td>
+<td>delivery</td>
+<td>yes, <code>MusicBed</code> defaults from the compiler schema</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evidence-at-completion">Evidence at completion</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command / test</th>
+<th>Result</th>
+<th>SHA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@verify=P1.1</code></td>
+<td><code>apps/media/tests/music_library.rs::register_requires_attestation</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P1.2</code></td>
+<td><code>apps/media/tests/music_library.rs::cross_tenant_read_is_denied</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P2.1</code></td>
+<td><code>apps/media/tests/music_library.rs::attach_records_provenance</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P2.2</code></td>
+<td><code>apps/media/tests/music_library.rs::attach_cross_tenant_denied</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P3.1</code></td>
+<td><code>apps/media/src/ffmpeg/music.rs::tests::bed_ducks_under_narration</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P3.2</code></td>
+<td><code>apps/media/src/ffmpeg/music.rs::tests::absent_bed_leaves_request_unchanged</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/w2v-gap/issues/U2-music-library.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

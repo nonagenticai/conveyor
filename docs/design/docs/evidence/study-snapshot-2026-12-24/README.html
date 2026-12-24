@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Study snapshot — 2026-12-24 (design-pack-data bundle 4a205e3633) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/study-snapshot-2026-12-24/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="study-snapshot--2026-12-24-design-pack-data-bundle-4a205e3633">Study snapshot — 2026-12-24 (design-pack-data bundle 4a205e3633)</h1>
+<p><code>figures.json</code> is the evidence behind every live figure in <code>docs/design/Program_Architecture_and_Benefits_Realization.md</code> §5 and the §7 realization sentence. It carries the measured values, the exact command, the transport, the bundle's manifest stamp and the sha256 of the four projection files (<code>programme.json</code>, <code>msp.json</code>, <code>architecture.json</code>, <code>artefacts.json</code>), each serialized as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) before hashing.</p>
+<p>The raw snapshot is <strong>not</strong> committed: it is the whole tenant projection, far larger than the evidence it carries. The four hashes bind the installed projections; the figures are read from the installed <code>docs/design/data/snapshot.js</code>, whose four sections equal the projection files apart from each file's top-level <code>schema</code> and <code>generated_at</code> fields.</p>
+<p>This directory is the re-measure on the <strong>2026-12-24</strong> installed design-pack-data bundle <strong>4a205e3633</strong> (<code>generated_at</code> <strong>2026-12-24T09:27:52.722495+00:00</strong>, <code>git_sha</code> <strong>266bb7ac392a68036c5d448cc03b604bf4a7c1c3</strong>; bundle manifest <code>generated_at</code> 2026-12-24T09:27:52.722495+00:00 / <code>git_sha</code> 266bb7ac392a68036c5d448cc03b604bf4a7c1c3, migration <strong>271</strong> <code>tool row timeout backfill rls</code>, tenant <code>nonagentic</code>). No database URL, host name or secret is recorded here, and there were no supplementary live reads (<code>supplementary_live_reads: null</code>).</p>
+<p>The record now carries:</p>
+<ul>
+<li><strong>2,219 documents</strong> (all published: 2,219 of 2,219); <strong>315 governed assets</strong>.</li>
+<li><strong>18 live tranches (numbers 0–17): 16 closed / 2 authorised</strong>, <strong>18 reviews (15 continue, 1 pause, 1 stop, 1 close)</strong>.</li>
+<li><strong>82 projects</strong> (10 closed / 67 active / 2 paused / 2 draft / 1 archived), against <strong>75 projects in the committed seed</strong>.</li>
+<li><strong>319 architecture contracts: 151 live, 167 superseded and 168 delivery contracts</strong>, with <strong>174</strong> compliance reviews (99 live contracts without a compliance review).</li>
+<li><strong>13 benefit profiles</strong> (4 active / 5 realized / 4 draft), 19 benefit-map links, 35 measurements, 13 transitions; realization 5 <code>baselined</code> and 8 <code>realised</code>.</li>
+<li><strong>165 architecture iterations with 1,760 focus cells</strong>, <strong>4 benefit dependencies</strong>, <strong>9 plan bindings</strong>, <strong>8 approved strategy assets</strong>, the six approved plan kinds, and one published document in each of the four guide-paired plan categories.</li>
+<li>P0's definition set: all <strong>36</strong> declared outputs published, plus the <code>evidence</code> and <code>closure-review</code> closure outputs. <strong>5 streams, 90 cells, 18 tranches and 21 unassigned projects</strong>.</li>
+</ul>
+<p>Compared with the prior measure (<code>docs/evidence/study-snapshot-2026-12-23</code>):</p>
+<ul>
+<li><code>artefacts.documents</code>: 2215 → 2219</li>
+<li><code>artefacts.documents_published</code>: 2215 → 2219</li>
+<li><code>artefacts.governed_assets</code>: 313 → 315</li>
+<li><code>contracts.projects_without_live_contract</code>: 28 → 29</li>
+<li><code>contracts.projects_without_live_contract_keys</code>: ['A1', 'ARCH-BIZ', 'ARCH-DATA', 'ARCH-MODEL', 'ARCH-PRELIM', 'ARCH-PRINCIPLES', 'ASSET', 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING', 'BLOG-PROGRAMME', 'C1', 'C2', 'CODING-DRILL', 'CONTENT', 'M0', 'M1', 'M3', 'M4', 'M5A', 'M5B', 'M5C', 'M5T', 'M5V', 'M6', 'M7', 'M8', 'S06a', 'W1', 'WEBSITE-PROSPECTS'] → ['A1', 'ARCH-BIZ', 'ARCH-DATA', 'ARCH-MODEL', 'ARCH-PRELIM', 'ARCH-PRINCIPLES', 'ASSET', 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING', 'BLOG-PROGRAMME', 'C1', 'C2', 'CODING-DRILL', 'CONTENT', 'M0', 'M1', 'M3', 'M4', 'M5A', 'M5B', 'M5C', 'M5T', 'M5V', 'M6', 'M7', 'M8', 'PROCESS-FLOW-PROBE-2026-12-24', 'S06a', 'W1', 'WEBSITE-PROSPECTS']</li>
+<li><code>projects.adm_phase.unset</code>: 4 → 5</li>
+<li><code>projects.programme_stage.unset</code>: 6 → 7</li>
+<li><code>projects.status.active</code>: 66 → 67</li>
+<li><code>projects.total</code>: 81 → 82</li>
+<li><code>streams.unassigned</code>: 20 → 21</li>
+</ul>
+<h2 id="derivation">Derivation</h2>
+<p>The three re-measured sections are read from the snapshot's <code>architecture.iterations</code> (165 iterations / 1,760 focus cells), <code>msp.benefit_dependencies</code> (4) and <code>msp.plan_bindings</code> (9).</p>
+<p>Every figure is a count over the installed snapshot files; no count is typed from memory. <code>scripts/ci/check-study-freshness.py</code> implements exactly this table; its output against this evidence is the freshness verdict.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/study-snapshot-2026-12-24/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

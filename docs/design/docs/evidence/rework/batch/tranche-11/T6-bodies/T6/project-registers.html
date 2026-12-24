@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Registers — Development project · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-11/T6-bodies/T6/project-registers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-registers--development-project">Project Registers — Development project</h1>
+<h2 id="risks">Risks</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 2,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The refusals are enforced in the action layer and the store. A hand merge outside the queue, or a direct database write, bypasses them; the record would then claim a gate that never ran.&quot;,
+      &quot;code&quot;: &quot;T6-R1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:16.198838+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba5-cf31-7b6d-b549-404e6c6c6636&quot;,
+      &quot;impact&quot;: 4,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;crates/actions/tests/development_project.rs&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;low&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;response&quot;: &quot;The merge queue and branch protection are the enforcement; the receipt records the gate, and a bypass is an incident rather than a permitted route.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-19&quot;,
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;A gate could exist in code and still be bypassed by a hand merge&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:50:16.198838+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The 2026-11-27 live rollback exercised a binary embedding migrations through 0080 against a database at 0081. A different boundary \u2014 a destructive or non-additive migration \u2014 has the refusal test but no live exercise.&quot;,
+      &quot;code&quot;: &quot;T6-R2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:19.229427+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba5-daf8-7138-b479-f98a79187be4&quot;,
+      &quot;impact&quot;: 3,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/evidence/2026-11-27-rollback-migration-boundary.md&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the release manager (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;medium&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;response&quot;: &quot;The refusal test covers the non-additive case; a second live exercise is recorded as a candidate for the applier unit the closure review names.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-19&quot;,
+      &quot;severity&quot;: &quot;medium&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The rollback behaviour is proved for one migration boundary only&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:50:19.229427+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="issues">Issues</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The capability&#39;s deploy and rollback columns are proved, but the exercise used the GitOps path rather than conveyor&#39;s own applier. The applier&#39;s implementation remains another unit&#39;s scope.&quot;,
+      &quot;code&quot;: &quot;T6-I1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:22.199394+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba5-e694-7f34-90db-35bcdaf50d21&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/evidence/2026-11-27-rollback-migration-boundary.md&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the release manager (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The deploy applier gap: the live rollback ran through the deployment repository, not conveyor&#39;s applier&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:50:22.199394+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="assumptions">Assumptions</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;Auto-merge off is the default, and the project reads the tenant policy row rather than a repository setting. The assumption is that no tenant-level change silently arms it; the test reads the row on every decision.&quot;,
+      &quot;code&quot;: &quot;T6-A1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:25.293302+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba5-f2b5-73d4-95c4-c69b18fdb3b1&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;crates/actions/tests/development_project.rs&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The tenant auto-merge policy row is authoritative&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:50:25.293302+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="dependencies">Dependencies</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The project row records the edges: T5 supplies the kata loop that reads the record, T13 the governed tool platform the deploy path uses, and P0 the programme definition and its gates. Each delivered in an earlier tranche.&quot;,
+      &quot;code&quot;: &quot;T6-D1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:28.366493+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba5-fec1-7a33-909c-eaeaa676f014&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;seed/programme-definition.json&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;T6 depends on T5, T13 and P0&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:50:28.366493+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="benefits">Benefits</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;Before T6 a change was delivered by an ad-hoc process; after it, a delivery is a governed row with a recorded CI verdict, an independent approver and a tested rollback. B3&#39;s target \u2014 one self-development run reaches live verification on evidence, and a second is repeatable \u2014 is measured by this record.&quot;,
+      &quot;code&quot;: &quot;T6-B1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:50:31.435948+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba6-0aaa-73a8-80fc-018ca39451e1&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;seed/programme-definition.json&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the SRO (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;B3 Self-development: the conveyor changes itself with rollback&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:50:31.435948+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="changes">Changes</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: &quot;01a22ba6-1875-7512-a137-dda6f97d9f25&quot;,
+      &quot;body&quot;: &quot;The retrospective MSP/TOGAF/SAFe rework changed this project&#39;s record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.&quot;,
+      &quot;code&quot;: &quot;CH-T6-6a88e7&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:52:16.344566+00:00&quot;,
+      &quot;id&quot;: &quot;01a22ba7-a56d-7e79-9f96-f9ec6c6a88e7&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;change&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {
+        &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+        &quot;impact&quot;: {
+          &quot;scope&quot;: &quot;the retrospective rework&#39;s record acts&quot;
+        }
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7973-8989-0b83246fc888&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;title&quot;: &quot;The retrospective rework of T6&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:52:24.576792+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-11/T6-bodies/T6/project-registers.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

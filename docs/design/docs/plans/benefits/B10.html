@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>B10 — Content production (text, stills, audio) usable in campaigns · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/benefits/B10.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="b10--content-production-text-stills-audio-usable-in-campaigns">B10 — Content production (text, stills, audio) usable in campaigns</h1>
+<blockquote>
+<p><strong>Status note (2026-12-16): registered live as a draft profile and baselined.</strong> The 2026-12-16 live snapshot carries B10 in <code>benefit_profiles</code> (<code>01a27f47-4899-7328-aeee-80f416ff1699</code>, status <code>draft</code>), a baseline measurement and a transition; the realisation state is <code>baselined</code> with no post reading yet. See <code>docs/plans/benefits/README.md</code>.</p>
+</blockquote>
+<h2 id="identification-and-purpose">Identification and purpose</h2>
+<ul>
+<li><strong>Reference:</strong> B10.</li>
+<li><strong>Description:</strong> Text, still-image and audio content is produced by registered, metered conveyor actions and is usable in campaigns.</li>
+<li><strong>Category:</strong> programme benefit.</li>
+<li><strong>Objectives:</strong> a campaign's assets are produced as governed conveyor work under a per-programme budget, with the production procedures database-resident, not hardcoded in an application.</li>
+<li><strong>Observable outcome:</strong> <code>produce.still</code>, the text/document path and the audio path resolve to registered actions; a campaign's assets land as conveyor documents with their cost recorded (<code>docs/plans/merqi/M0/briefs/M5A-content-creation.md</code>).</li>
+</ul>
+<h2 id="performance">Performance</h2>
+<ul>
+<li><strong>Affected KPIs:</strong> cost per produced asset (BL-04); registered-action coverage for the text, still and audio production phases; the share of paid generation that stays within the programme budget.</li>
+<li><strong>Baseline:</strong> not measured - M1 BL-04 names <code>run_usage.cost_usd</code>, <code>inference_usage.report</code> and <code>billing.rollup</code>, but no production run has been metered yet (<code>docs/plans/merqi/M1/benefit-baselines.md</code>).</li>
+<li><strong>Target:</strong> text, still and audio production each resolve to a registered, metered action, and a campaign's assets land as conveyor documents with their cost recorded against the programme budget.</li>
+<li><strong>Measurement method:</strong> BL-04 cost per produced asset: the sum of <code>run_usage.cost_usd</code> per produced deliverable over one calendar month of production runs, cross-checked from <code>inference_usage.report</code> and <code>billing.rollup</code>; the per-programme budget is the ceiling (<code>docs/plans/merqi/M1/benefit-baselines.md</code>).</li>
+<li><strong>Financial value:</strong> the cost per produced asset is itself the financial measure; the target is fixed after M1 and an unmeasured value is reported <code>unmeasured</code>, never zero.</li>
+</ul>
+<h2 id="cost">Cost</h2>
+<p>The cost of realizing the benefit is the M5A delivery — <code>produce.still</code>, the text/document path, the audio path, the converted production procedures and the per-programme budget — plus the business change of producing through the converted procedures. Delivery cost is unmeasured until M2 estimates it (<code>docs/plans/merqi/M0/projects-dossier.md</code> §3). Video/render is deferred (<code>produce.render</code> to M5V) and is not part of this benefit (D7/D10).</p>
+<h2 id="conditions">Conditions</h2>
+<ul>
+<li><strong>Capabilities required:</strong> the M2 architecture contract that owns the production action families, procedures and the budget field; M5T's per-tenant service endpoint registry and platform exposure and licences (<code>docs/plans/merqi/M0/projects-dossier.md</code> §4).</li>
+<li><strong>Outcomes that must already exist:</strong> the registered production actions and the budget enforcement.</li>
+<li><strong>Changes to operating practice:</strong> campaign producers author through the converted production procedures and stay within the per-programme budget; nothing remains hardcoded in an application.</li>
+</ul>
+<h2 id="uncertainty-and-dependencies">Uncertainty and dependencies</h2>
+<ul>
+<li><strong>Related risks and issues:</strong> the production gap may be underestimated (<code>produce.still</code>, <code>produce.qc</code> and the unresolved phases); video/render may be assumed in scope; autonomous spend may run away without the budget; licensing and metering may be inherited wrongly (<code>docs/plans/merqi/M0/programme-brief.md</code> §4).</li>
+<li><strong>Dependencies outside the programme:</strong> the tenant-registered external provider for video/render (D10); no local video service exists.</li>
+</ul>
+<h2 id="responsibility-and-attribution">Responsibility and attribution</h2>
+<ul>
+<li><strong>Who realizes it:</strong> M5A delivers; the BCM owns the benefit and its transition.</li>
+<li><strong>Benefit owner:</strong> the BCM (<code>benefit_owner_job_key: bcm</code>).</li>
+<li><strong>Operational area:</strong> content production operations for campaigns.</li>
+<li><strong>Acceptance:</strong> the SRO accepts the realization; the BCM prepares the evidence and does not certify it.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/benefits/B10.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
