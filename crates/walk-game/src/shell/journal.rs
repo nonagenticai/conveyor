@@ -75,7 +75,6 @@ struct EventRow {
 
 #[derive(Deserialize)]
 struct Page<T> {
-    #[serde(default)]
     items: Vec<T>,
 }
 
@@ -206,7 +205,7 @@ pub(crate) fn toggle(
 pub(crate) fn sync(
     mut commands: Commands,
     theme: Res<Theme>,
-    mut stack: ResMut<ModalStack>,
+    stack: Res<ModalStack>,
     mut panel: ResMut<JournalPanelState>,
 ) {
     let tokens = &theme.tokens;
@@ -447,6 +446,7 @@ fn render(commands: &mut Commands, tokens: &Tokens, body: Entity, network: &Netw
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn queue_control(
     commands: &mut Commands,
     parent: Entity,

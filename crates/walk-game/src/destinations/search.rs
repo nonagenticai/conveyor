@@ -108,13 +108,15 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
         return;
     };
     match result {
-        Err(problem) => line(
-            commands,
-            parent,
-            tokens,
-            "dest.search.problem",
-            format!("search.query refused · {problem}"),
-        ),
+        Err(problem) => {
+            line(
+                commands,
+                parent,
+                tokens,
+                "dest.search.problem",
+                format!("search.query refused · {problem}"),
+            );
+        }
         Ok(hits) => {
             line(
                 commands,

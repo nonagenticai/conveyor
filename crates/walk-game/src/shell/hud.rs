@@ -69,7 +69,7 @@ pub(crate) fn sync(
         &mut commands,
         &theme.tokens,
         &building.0,
-        layout,
+        (active.level, narrow),
         clock.seconds(),
     );
 }

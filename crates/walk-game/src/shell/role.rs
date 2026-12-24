@@ -208,7 +208,7 @@ pub(crate) fn sync(
     mut commands: Commands,
     theme: Res<Theme>,
     building: Res<crate::world::BuildingData>,
-    mut stack: ResMut<ModalStack>,
+    stack: Res<ModalStack>,
     mut panel: ResMut<RolePanelState>,
 ) {
     let tokens = &theme.tokens;
@@ -338,14 +338,14 @@ fn render(
         );
         return;
     }
-    let department_rows = departments
-        .as_ref()
-        .map(|value| value.clone())
-        .unwrap_or(Value::Null);
-    let position_rows = positions
-        .as_ref()
-        .map(|value| value.clone())
-        .unwrap_or(Value::Null);
+    let department_rows = match departments {
+        Ok(value) => value.clone(),
+        Err(_) => Value::Null,
+    };
+    let position_rows = match positions {
+        Ok(value) => value.clone(),
+        Err(_) => Value::Null,
+    };
     let names = roster(&department_rows, &position_rows);
     if names.is_empty() {
         line(
