@@ -737,7 +737,13 @@ async fn a_laya_refuse_decision_refuses_the_compile_with_prompt_prepare_refused(
     .await;
     support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
         .await;
-    support::seal_tenant_secret(&pg, seeded.tenant, "laya.token", "test-laya-token").await;
+    support::seal_tenant_secret(
+        &pg,
+        seeded.tenant,
+        "decision_model.token",
+        "test-laya-token",
+    )
+    .await;
 
     create_recipe(
         &running,
