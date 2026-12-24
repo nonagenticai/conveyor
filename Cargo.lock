@@ -2785,6 +2785,7 @@ dependencies = [
  "conveyor-store",
  "hyper",
  "hyper-util",
+ "jsonwebtoken",
  "metrics",
  "metrics-exporter-prometheus",
  "regex",

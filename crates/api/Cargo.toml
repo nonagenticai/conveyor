@@ -61,6 +61,9 @@ hyper-util = { version = "0.1.21", features = ["tokio", "server"] }
 # gh #476: `invoke.rs` logs the reqwest transport error at WARN; the test harness needs a
 # subscriber or the error text (the only proof of the cause) is lost.
 tracing-subscriber = { workspace = true }
+# #2441: the signup door tests sign their own short-lived service tokens against a throwaway
+# runtime-generated JWKS, so the JWKS/verification path runs for real (no test bypass).
+jsonwebtoken = { workspace = true }
 
 # One merged integration-test binary per crate (#1893): tests/all.rs declares every
 # direct tests/*.rs file as a module.
