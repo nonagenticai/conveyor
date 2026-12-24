@@ -528,6 +528,7 @@ async fn openai_chat_adapter() {
         &registration,
         Some("tok-small"),
         &json!({"messages": [{"role": "user", "content": "hi"}]}),
+        None,
     )
     .await
     .expect("the adapter call");

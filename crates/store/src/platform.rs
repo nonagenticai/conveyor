@@ -567,3 +567,309 @@ pub async fn first_admin_email(
             .map(|email| (id, email, display_name))
     }))
 }
+
+/// One member of a tenant, as the Platform member routes read it.
+#[derive(Clone, Debug)]
+pub struct MemberSummary {
+    /// The member's `app_user.id`.
+    pub user_id: Uuid,
+    /// The verified email, when the person has one.
+    pub email: Option<String>,
+    /// The display name.
+    pub display_name: String,
+    /// `admin | member | viewer | kata_executor`.
+    pub role: String,
+    /// The `app_user.status` (`active`, ...).
+    pub user_status: String,
+    /// The membership version the role-change guard checks.
+    pub version: i64,
+    /// When the membership was created.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One invite of a tenant, as the Platform invite routes read it.
+#[derive(Clone, Debug)]
+pub struct InviteSummary {
+    /// The invite id.
+    pub id: Uuid,
+    /// The invited address.
+    pub email: String,
+    /// `admin | member | viewer`.
+    pub role: String,
+    /// `pending | accepted | revoked`.
+    pub status: String,
+    /// When the invite was written.
+    pub created_at: DateTime<Utc>,
+    /// When the invite was accepted, if it was.
+    pub accepted_at: Option<DateTime<Utc>>,
+}
+
+/// The audit actor pair for a Platform write: the conveyor user when a session acted, the
+/// service actor with the hashed portal operator reference when the portal door did.
+fn platform_actor(
+    actor: Option<Uuid>,
+    actor_ref: Option<&str>,
+) -> (Option<Uuid>, &'static str, Option<&str>) {
+    match actor {
+        Some(id) => (Some(id), "user", None),
+        None => (None, "service", actor_ref),
+    }
+}
+
+/// The raw column tuple both member reads decode: `(user_id, email, display_name, role,
+/// user_status, version, created_at)`.
+type MemberRecord = (
+    Uuid,
+    Option<String>,
+    String,
+    String,
+    String,
+    i64,
+    DateTime<Utc>,
+);
+
+/// Every member of one tenant, oldest first.
+///
+/// `membership` is FORCE RLS: the read opens the tenant's scoped transaction, so a foreign
+/// user id can never appear.
+pub async fn members(pool: &PgPool, tenant: TenantId) -> Result<Vec<MemberSummary>, PlatformError> {
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let rows: Vec<MemberRecord> = sqlx::query_as(
+        "SELECT m.user_id, u.email, u.display_name, m.role, u.status, m.version,
+                    m.created_at
+               FROM membership m
+               JOIN app_user u ON u.id = m.user_id
+              WHERE m.tenant_id = $1
+              ORDER BY u.created_at, u.id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(rows
+        .into_iter()
+        .map(
+            |(user_id, email, display_name, role, user_status, version, created_at)| {
+                MemberSummary {
+                    user_id,
+                    email,
+                    display_name,
+                    role,
+                    user_status,
+                    version,
+                    created_at,
+                }
+            },
+        )
+        .collect())
+}
+
+/// Set one member's role through the shared last-human-admin guard and record the audit row.
+///
+/// Returns the member as the Platform route answers it.
+#[allow(clippy::too_many_arguments)]
+pub async fn set_member_role(
+    pool: &PgPool,
+    tenant: TenantId,
+    user_id: Uuid,
+    role: &str,
+    expected_version: Option<i64>,
+    actor: Option<Uuid>,
+    actor_ref: Option<&str>,
+    request_id: Option<&str>,
+) -> Result<MemberSummary, crate::rbac::MemberStoreError> {
+    let mut tx = begin_scoped(pool, tenant)
+        .await
+        .map_err(crate::rbac::MemberStoreError::Database)?;
+    let row =
+        crate::rbac::member_set_role_tx(&mut tx, tenant, user_id, role, expected_version).await?;
+    let user_status: String = sqlx::query_scalar("SELECT status FROM app_user WHERE id = $1")
+        .bind(user_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(crate::rbac::MemberStoreError::Database)?;
+    let (actor_id, actor_kind, reference) = platform_actor(actor, actor_ref);
+    let mut details = serde_json::json!({"role": role});
+    if let Some(reference) = reference {
+        details["actor_ref"] = serde_json::Value::String(reference.to_owned());
+    }
+    audit::record(
+        &mut tx,
+        tenant,
+        &AuditEntry {
+            actor_id,
+            actor_kind: actor_kind.into(),
+            action: "platform.member_role_set".into(),
+            status: "ok".into(),
+            resource_type: Some("membership".into()),
+            resource_id: Some(row.user_id),
+            request_id: request_id.map(str::to_owned),
+            details,
+        },
+    )
+    .await
+    .map_err(|error| {
+        crate::rbac::MemberStoreError::Database(sqlx::Error::Protocol(error.to_string()))
+    })?;
+    tx.commit()
+        .await
+        .map_err(crate::rbac::MemberStoreError::Database)?;
+    Ok(MemberSummary {
+        user_id: row.user_id,
+        email: row.email,
+        display_name: row.display_name,
+        role: row.role,
+        user_status,
+        version: row.version,
+        created_at: row.created_at,
+    })
+}
+
+/// Remove one member through the shared last-human-admin guard and record the audit row.
+pub async fn remove_member(
+    pool: &PgPool,
+    tenant: TenantId,
+    user_id: Uuid,
+    actor: Option<Uuid>,
+    actor_ref: Option<&str>,
+    request_id: Option<&str>,
+) -> Result<(), crate::rbac::MemberStoreError> {
+    let mut tx = begin_scoped(pool, tenant)
+        .await
+        .map_err(crate::rbac::MemberStoreError::Database)?;
+    crate::rbac::member_remove_tx(&mut tx, tenant, user_id).await?;
+    let (actor_id, actor_kind, reference) = platform_actor(actor, actor_ref);
+    let mut details = serde_json::json!({});
+    if let Some(reference) = reference {
+        details["actor_ref"] = serde_json::Value::String(reference.to_owned());
+    }
+    audit::record(
+        &mut tx,
+        tenant,
+        &AuditEntry {
+            actor_id,
+            actor_kind: actor_kind.into(),
+            action: "platform.member_removed".into(),
+            status: "ok".into(),
+            resource_type: Some("membership".into()),
+            resource_id: Some(user_id),
+            request_id: request_id.map(str::to_owned),
+            details,
+        },
+    )
+    .await
+    .map_err(|error| {
+        crate::rbac::MemberStoreError::Database(sqlx::Error::Protocol(error.to_string()))
+    })?;
+    tx.commit()
+        .await
+        .map_err(crate::rbac::MemberStoreError::Database)?;
+    Ok(())
+}
+
+/// Every invite of one tenant, pending first.
+pub async fn invites(pool: &PgPool, tenant: TenantId) -> Result<Vec<InviteSummary>, PlatformError> {
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let rows = invite::list_tx(&mut tx).await?;
+    tx.commit().await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| InviteSummary {
+            id: row.id,
+            email: row.email,
+            role: row.role,
+            status: row.status,
+            created_at: row.created_at,
+            accepted_at: row.accepted_at,
+        })
+        .collect())
+}
+
+/// Create (or re-issue) a pending invite for any role and record the audit row.
+///
+/// The audit action name distinguishes the recovery invite (`platform.admin_invited`,
+/// conveyor#3571) from the role-bearing invite (`platform.invite_created`).
+#[allow(clippy::too_many_arguments)]
+pub async fn create_invite(
+    pool: &PgPool,
+    tenant: TenantId,
+    email: &str,
+    role: &str,
+    invited_by: Option<Uuid>,
+    request_id: Option<&str>,
+    actor_ref: Option<&str>,
+    audit_action: &str,
+) -> Result<Uuid, PlatformError> {
+    let exists: Option<(Uuid,)> = sqlx::query_as("SELECT id FROM tenant WHERE id = $1")
+        .bind(tenant.as_uuid())
+        .fetch_optional(pool)
+        .await?;
+    if exists.is_none() {
+        return Err(PlatformError::NotFound);
+    }
+
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let row = invite::create_tx(&mut tx, tenant, email, role, invited_by).await?;
+    let (actor_id, actor_kind, reference) = platform_actor(invited_by, actor_ref);
+    let mut details = serde_json::json!({"role": role});
+    if let Some(reference) = reference {
+        details["actor_ref"] = serde_json::Value::String(reference.to_owned());
+    }
+    audit::record(
+        &mut tx,
+        tenant,
+        &AuditEntry {
+            actor_id,
+            actor_kind: actor_kind.into(),
+            action: audit_action.into(),
+            status: "ok".into(),
+            resource_type: Some("invite".into()),
+            resource_id: Some(row.id),
+            request_id: request_id.map(str::to_owned),
+            details,
+        },
+    )
+    .await
+    .map_err(|error| PlatformError::Database(sqlx::Error::Protocol(error.to_string())))?;
+    tx.commit().await?;
+    Ok(row.id)
+}
+
+/// Revoke a pending invite and record the audit row; `false` when no pending invite has that
+/// id in this tenant.
+pub async fn revoke_invite(
+    pool: &PgPool,
+    tenant: TenantId,
+    invite_id: Uuid,
+    actor: Option<Uuid>,
+    actor_ref: Option<&str>,
+    request_id: Option<&str>,
+) -> Result<bool, PlatformError> {
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let revoked = invite::revoke_tx(&mut tx, tenant, invite_id).await?;
+    if revoked {
+        let (actor_id, actor_kind, reference) = platform_actor(actor, actor_ref);
+        let mut details = serde_json::json!({});
+        if let Some(reference) = reference {
+            details["actor_ref"] = serde_json::Value::String(reference.to_owned());
+        }
+        audit::record(
+            &mut tx,
+            tenant,
+            &AuditEntry {
+                actor_id,
+                actor_kind: actor_kind.into(),
+                action: "platform.invite_revoked".into(),
+                status: "ok".into(),
+                resource_type: Some("invite".into()),
+                resource_id: Some(invite_id),
+                request_id: request_id.map(str::to_owned),
+                details,
+            },
+        )
+        .await
+        .map_err(|error| PlatformError::Database(sqlx::Error::Protocol(error.to_string())))?;
+    }
+    tx.commit().await?;
+    Ok(revoked)
+}

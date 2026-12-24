@@ -61,7 +61,7 @@ struct PlanSpec {
     token_budget_monthly: i32,
 }
 
-const APPS: [AppSpec; 1] = [
+const APPS: [AppSpec; 3] = [
     // conveyor — its own licensed surface, and the key its own session channel mints against.
     // conveyor serves licensed action invocations at `/api/actions/{name}/invocations`
     // (`RequireLicence` in `crates/api/src/extract.rs`), and `APP_KEY` defaults to "conveyor"
@@ -79,6 +79,44 @@ const APPS: [AppSpec; 1] = [
             code: "standard",
             name: "Standard",
             description: "Default per-tenant plan for Conveyor.",
+            rate_limit_rpm: 600,
+            rate_limit_burst: 60,
+            duration_days: None,
+            quota_monthly: 1_000_000,
+            token_budget_monthly: 50_000_000,
+        },
+    },
+    // strata-rag — the retrieval app whose bundle tokens conveyor mints for the strata RAG row.
+    AppSpec {
+        key: "strata-rag",
+        name: "Strata RAG",
+        description: "Strata RAG — per-tenant retrieval and knowledge licensing for the strata-rag \
+                      service.",
+        audience: "platform",
+        issuers: &["agent"],
+        plan: PlanSpec {
+            code: "standard",
+            name: "Standard",
+            description: "Default per-tenant plan for Strata RAG.",
+            rate_limit_rpm: 600,
+            rate_limit_burst: 60,
+            duration_days: None,
+            quota_monthly: 1_000_000,
+            token_budget_monthly: 50_000_000,
+        },
+    },
+    // strata-ingest — the ingest app whose bundle tokens conveyor mints for the strata_ingest row.
+    AppSpec {
+        key: "strata-ingest",
+        name: "Strata Ingest",
+        description: "Strata Ingest — per-tenant document and source ingestion licensing for the \
+                      strata-ingest service.",
+        audience: "platform",
+        issuers: &["agent"],
+        plan: PlanSpec {
+            code: "standard",
+            name: "Standard",
+            description: "Default per-tenant plan for Strata Ingest.",
             rate_limit_rpm: 600,
             rate_limit_burst: 60,
             duration_days: None,
