@@ -357,8 +357,37 @@ pub fn beat_for_check_rule(rule: &str) -> Option<&'static str> {
         "sources.declared_not_cited"
         | "sources.cited_not_declared"
         | "sources.citation_outside_span" => Some("evidence"),
+        // External citation coverage names its section in the message; `classical` is the primary
+        // target fallback when no section is readable.
+        "sources.external_uncited" => Some("classical"),
         _ => None,
     }
+}
+
+/// The structural beat a deterministic `blog.check` finding names, preferring the article
+/// section named in a `sources.external_uncited` finding's message over the rule's fallback beat.
+pub fn beat_for_check_finding(rule: &str, message: &str) -> Option<String> {
+    if rule == crate::contract::rules::SOURCES_EXTERNAL_UNCITED {
+        if let Some(rest) = message.split("section '").nth(1)
+            && let Some(section) = rest.split('\'').next()
+        {
+            let section = section.trim();
+            if matches!(
+                section,
+                "claim"
+                    | "classical"
+                    | "transfer"
+                    | "mechanism"
+                    | "evidence"
+                    | "frontier"
+                    | "action"
+            ) {
+                return Some(section.to_owned());
+            }
+        }
+        return beat_for_check_rule(rule).map(str::to_owned);
+    }
+    beat_for_check_rule(rule).map(str::to_owned)
 }
 
 // ── the bounded re-check ────────────────────────────────────────────────────────────────────

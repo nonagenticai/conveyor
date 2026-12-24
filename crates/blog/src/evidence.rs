@@ -206,6 +206,124 @@ pub fn capture_claim_text(capture_body: &str) -> Option<String> {
     line_fallback.or(any_fallback)
 }
 
+/// The minimum number of distinctive terms a claim must share with a capture sentence before it
+/// counts as a substantive claim drawn from that capture.
+const MIN_SUBSTANTIVE_CAPTURE_TERMS: usize = 3;
+/// The minimum distinctive-term count a capture sentence must carry before it is worth adding
+/// as a deterministic source claim.
+const MIN_EXTRACTED_CAPTURE_SENTENCE_TERMS: usize = 4;
+
+/// Distinctive terms of one capture sentence, de-duplicated in order.
+fn sentence_distinctive_terms(sentence: &str) -> Vec<String> {
+    let mut terms: Vec<String> = Vec::new();
+    for term in distinctive_terms(sentence) {
+        if !terms.contains(&term) {
+            terms.push(term);
+        }
+    }
+    terms
+}
+
+/// Sentence-like content chunks of a captured page body.
+///
+/// Markdown headings, stray uppercase artifacts and short title/fragment lines are skipped.
+/// Punctuation boundaries split a paragraph into sentences; a long unpunctuated line is kept as
+/// one candidate. This is deliberately small and deterministic (the capture is plain Markdown).
+fn capture_content_sentences(capture_body: &str) -> Vec<String> {
+    let mut sentences: Vec<String> = Vec::new();
+    let push_candidate = |text: &str, sentences: &mut Vec<String>| {
+        let trimmed = text.trim();
+        if trimmed.is_empty() {
+            return;
+        }
+        let words = trimmed.split_whitespace().count();
+        let punctuated = trimmed.contains('.') || trimmed.contains('!') || trimmed.contains('?');
+        if words >= 6 || (punctuated && words >= 4) {
+            sentences.push(trimmed.to_owned());
+        }
+    };
+    for line in capture_body.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') || is_stray_capture_line(trimmed) {
+            continue;
+        }
+        let mut current = String::new();
+        let mut chars = trimmed.chars().peekable();
+        while let Some(ch) = chars.next() {
+            current.push(ch);
+            if matches!(ch, '.' | '!' | '?') && chars.peek().is_none_or(|next| next.is_whitespace())
+            {
+                push_candidate(&current, &mut sentences);
+                current.clear();
+            }
+        }
+        push_candidate(&current, &mut sentences);
+    }
+    // A captured page often opens with short title/header lines ("Visual Management - Lean
+    // Enterprise Institute") that share the source name with an attribution-only claim. When the
+    // capture has a longer sentence, drop those leading short candidates so a title line cannot
+    // count as a claim's substantive content.
+    if let Some(first_long) = sentences
+        .iter()
+        .position(|sentence| sentence.split_whitespace().count() >= 8)
+    {
+        sentences = sentences.split_off(first_long);
+    }
+    sentences
+}
+
+/// Whether `claim` draws substantive content from one capture sentence: it shares at least three
+/// distinctive terms and at least half of the sentence's distinctive terms (the same stem/prefix
+/// matching as [`claim_unsupported_terms`]). A bare attribution ("X is a term defined in Y's
+/// lexicon") fails this test and the capture sentence is added verbatim.
+fn claim_covers_capture_sentence(claim: &str, sentence: &str) -> bool {
+    let terms = sentence_distinctive_terms(sentence);
+    if terms.len() < MIN_SUBSTANTIVE_CAPTURE_TERMS {
+        return false;
+    }
+    let claim_terms = distinctive_terms(claim);
+    let matched = terms
+        .iter()
+        .filter(|term| {
+            claim_terms
+                .iter()
+                .any(|have| terms_match(term.as_str(), have.as_str()))
+        })
+        .count();
+    matched >= MIN_SUBSTANTIVE_CAPTURE_TERMS && matched * 2 >= terms.len()
+}
+
+/// The capture's most substantive sentence when the supplied external claims are all thin
+/// attribution-only statements (or `None` when a claim already draws substantive content from the
+/// capture, or the capture carries no substantive sentence).
+///
+/// The live B-023 retry defect: a 44-word lean.org definition capture was summarised into
+/// "Visual Management is a term defined in the Lean Enterprise Institute lexicon." The
+/// unsupported-term guard accepts that claim because it adds no term outside the capture, while
+/// the definition itself is absent from the dossier. Compose and merge append the captured
+/// sentence verbatim so the writer/verifier have a faithful claim to cite. An empty claim list
+/// keeps the existing [`capture_claim_text`] fallback.
+pub fn missing_capture_claim_text(claim_texts: &[String], capture_body: &str) -> Option<String> {
+    if claim_texts.is_empty() {
+        return capture_claim_text(capture_body);
+    }
+    let sentences = capture_content_sentences(capture_body);
+    if sentences.iter().any(|sentence| {
+        claim_texts
+            .iter()
+            .any(|claim| claim_covers_capture_sentence(claim, sentence))
+    }) {
+        return None;
+    }
+    let best = sentences
+        .into_iter()
+        .max_by_key(|sentence| sentence_distinctive_terms(sentence).len())?;
+    if sentence_distinctive_terms(&best).len() < MIN_EXTRACTED_CAPTURE_SENTENCE_TERMS {
+        return None;
+    }
+    Some(best)
+}
+
 /// Lowercase alphanumeric tokens with length >= 3, excluding stopwords.
 fn content_tokens(text: &str) -> impl Iterator<Item = String> + '_ {
     text.split(|ch: char| !ch.is_alphanumeric() && ch != '\'')
