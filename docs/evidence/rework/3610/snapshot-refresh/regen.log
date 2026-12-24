@@ -1,7 +1,7 @@
 == 3610-regen 2026-12-24T15:46:31Z ==
-worktree: /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/spec-v2-wave2
+worktree: <worktree>
 HEAD: e12cf2f9d4 branch issue/3610-wave2-t14-receipts
--- operator transport: CONVEYOR_SSH_KEY=/Users/georgedekker/.ssh/strato-vps CONVEYOR_HOST=admin@100.81.177.99
+-- operator transport configured (key path and host omitted)
 -- probing transport with programme-record.py --check pm.get (T6)
 ok: transport live (pm.get returned a charter)
 == 1. install fresh design-pack-data bundle ==
