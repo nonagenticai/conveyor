@@ -26,6 +26,8 @@
 #                  the same bundle commit, homepage-free; both halves come from one snapshot.
 # @verify=DOCS.2 — the installer installs docs/design/docs/** from the same ref as data/**, and a
 #                  ref that carries no docs half is refused by name, changing nothing.
+# @verify=DPPIN.6 — a full-pack pin tag installs its manifest-listed data and docs pages and
+#                   ignores extra source-derived docs pages; an unlisted data file still refuses.
 # @verify=DOCS.3 — the four live closure reviews contribute no row and no item once the writer's
 #                  pages are on the served pack. Its executable evidence is the recorded live
 #                  record-worker snapshot in #2308 (this harness cannot read the live database):
@@ -302,6 +304,28 @@ push_bundle "$work_docsbad" "$origin_docsbad" refs/heads/design-pack-data-docsba
 refuse_case docsbad "$origin_docsbad" refs/heads/design-pack-data-docsbad output-fresh.html
 
 echo "design_pack_data: a mismatched, unlisted, missing or docs-less bundle is refused by name (SNAPDATA.2, DOCS.2)"
+
+# ── DPPIN.6 — a full-pack pin tag installs its manifest-listed files and ignores extra docs ───
+origin_full="$tmp/origin-full.git"
+git init -q --bare "$origin_full"
+work_full="$tmp/bundle-full"
+make_repo "$work_full"
+bundle_dir "$work_full"
+printf '<html>source-derived spec</html>\n' >"$work_full/docs/design/docs/SPEC.html"
+push_bundle "$work_full" "$origin_full" refs/heads/design-pack-data-full
+sandbox_full="$tmp/sandbox-full"
+carried_sandbox "$sandbox_full" "$origin_full"
+if ! (cd "$sandbox_full" && bash "$root/$installer" refs/heads/design-pack-data-full) >"$tmp/install-full.out" 2>&1; then
+  cat "$tmp/install-full.out" >&2
+  fail "DPPIN.6: the installer refused a full-pack bundle"
+fi
+cmp -s "$work_full/docs/design/data/snapshot.json" "$sandbox_full/docs/design/data/snapshot.json" ||
+  fail "DPPIN.6: snapshot.json was not installed from the full-pack bundle"
+cmp -s "$work_full/docs/design/docs/output-fresh.html" "$sandbox_full/docs/design/docs/output-fresh.html" ||
+  fail "DPPIN.6: the listed docs page was not installed from the full-pack bundle"
+[ ! -e "$sandbox_full/docs/design/docs/SPEC.html" ] ||
+  fail "DPPIN.6: an unlisted source-derived docs page was installed"
+echo "design_pack_data: a full-pack pin tag installs listed files and ignores extra source docs (DPPIN.6)"
 
 # ── SNAPDATA.3 — no input: one build call, the previous half carried; the lease is the baseline's ─
 wire="$tmp/wire"

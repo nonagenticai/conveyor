@@ -172,6 +172,32 @@ if runs T13P1.2; then
     "the gate maps the S3 wire round trip"
   have_text scripts/check-t13-tool-platform-gate.py 'wire_proof_problems' \
     "the gate binds the executed wire proof receipt"
+  have_text scripts/check-t13-tool-platform-gate.py 'RECONCILED_CLAUSES' \
+    "the gate binds the reconciled 2026-12-23 open items"
+  have_test crates/actions/tests/sop_ingestion.rs a_missing_operation_opens_a_tool_request_and_binds_once_published \
+    "the v1-p116-1 tool-request test exists"
+  have_test crates/actions/tests/tool_platform.rs a_call_over_the_tool_timeout_is_pending_and_resumes \
+    "the v1-w4a-5 timeout/pending/resume test exists"
+  have_test crates/actions/tests/tool_platform.rs a_declared_redact_field_is_replaced \
+    "the v1-p111-3 redaction test exists"
+  have_test crates/actions/tests/tool_authoring.rs a_published_tool_carries_its_idempotency_and_output_schema \
+    "the v1-p118-2 output_schema test exists"
+  have_test crates/actions/tests/byo_tools.rs only_the_bound_subset_is_callable_and_each_call_is_audited \
+    "the v1-w4a-6 bound-subset test exists"
+  have_test crates/actions/tests/byo_tools.rs a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped \
+    "the v1-w4a-6 call-time URL refusal test exists"
+  have_test crates/actions/tests/tool_authoring.rs the_publishing_job_cannot_widen_its_own_effect_ceiling \
+    "the v1-w4a-6 effect-ceiling test exists"
+  have_test crates/actions/tests/tool_execution_destructive.rs a_destructive_tool_executes_under_its_gate \
+    "the authorised destructive-execution test exists"
+  have_test crates/actions/tests/toolkit_publish_live.rs coding_and_kagera_toolkits_publish_with_probes \
+    "the kag-era live-probe proof exists"
+  have_test crates/actions/tests/tool_v1_migration.rs a_v1_external_action_migrates_and_runs_live \
+    "the V1 migration live-call proof exists"
+  have_text docs/evidence/t14/live/2026-11-26/01-probe.json '"key": "retrieval"' \
+    "the dated retrieval live-probe receipt exists"
+  have_text docs/evidence/t14/live/2026-11-26/14-call-retrieval.json '"timings_ms"' \
+    "the dated retrieval live-call receipt carries its answer"
   if gate_check "$TMP"; then
     ok "the T13 gate --self-test and --check exit 0 at the head"
   else
@@ -233,6 +259,12 @@ if runs T13P2.2; then
     "coding_jobs::a_granted_agent_reaches_coding_through_the_broker exists"
   have_test crates/actions/tests/tool_platform.rs one_call_is_one_ledger_row \
     "tool_platform::one_call_is_one_ledger_row exists"
+  have_test crates/actions/tests/tool_platform.rs a_registered_binding_writer_creates_the_grant \
+    "tool_platform::a_registered_binding_writer_creates_the_grant exists"
+  have_test crates/actions/tests/tool_bindings.rs the_production_path_writes_a_binding \
+    "tool_bindings::the_production_path_writes_a_binding exists"
+  have_text crates/actions/src/toolkits/bindings.rs 'name = "tool_bindings.create"' \
+    "the registered binding writer action exists"
   have_text crates/actions/tests/coding_jobs.rs 'tools.call' \
     "the coding_jobs tests route through tools.call"
   have_text crates/actions/tests/coding_jobs.rs 'tool_call' \
@@ -302,6 +334,10 @@ if runs T13P3.1; then
     "the absent/unreadable profile 503 test exists"
   have_test crates/actions/tests/tool_store.rs no_endpoint_refuses_instead_of_falling_back_to_memory \
     "tool_store::no_endpoint_refuses_instead_of_falling_back_to_memory exists"
+  check_unignored crates/actions/tests/tool_store.rs no_endpoint_refuses_instead_of_falling_back_to_memory \
+    "tool_store::no_endpoint_refuses_instead_of_falling_back_to_memory is un-ignored"
+  have_test crates/actions/tests/storage_actions.rs a_job_object_round_trips_through_the_actions_and_a_cross_tenant_name_is_refused \
+    "the storage_actions tenant round-trip test exists"
 fi
 
 # ── T13P3.2 — the SSE escape is removed; every sealed write requests AES256 ──────────────

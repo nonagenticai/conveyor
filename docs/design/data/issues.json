@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-24T07:28:14Z"
+    "generated_at": "2026-12-24T08:08:08Z"
   },
   "issues": [
     {
@@ -112,9 +112,9 @@
     {
       "number": 3550,
       "title": "ci: decide the local gate S3 wire requirement from the real selection and refuse incomplete caller S3",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3550",
-      "updatedAt": "2026-12-24T07:00:29Z",
+      "updatedAt": "2026-12-24T07:54:20Z",
       "labels": [
         {
           "name": "bug",
@@ -1115,7 +1115,7 @@
       "title": "fix(tenant-services): conveyor follow-ups \u2014 slot-sync skip/drift, strata_ingest token rule, probe header",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3533",
-      "updatedAt": "2026-12-23T22:53:35Z",
+      "updatedAt": "2026-12-24T07:45:24Z",
       "labels": [
         {
           "name": "unit",
@@ -2219,7 +2219,7 @@
       "title": "walk: the Bevy game closes its remaining reference-gap slices (targeting, narrow screens, notebook, character depth, notices)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3527",
-      "updatedAt": "2026-12-24T07:10:01Z",
+      "updatedAt": "2026-12-24T07:36:45Z",
       "labels": [
         {
           "name": "unit",
@@ -2354,31 +2354,31 @@
         "dod": [
           {
             "scenario": "BGG.1",
-            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.1` passed at 1fe2581819; native job success and wasm type-check + clippy success in bevy run 51454778288 at 650d5c5dae (targeting native tests included in the native half)",
+            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.1` passed at 65dd6af72f; native job success and wasm type-check + clippy success in bevy run 51454778288 at 650d5c5dae (targeting native tests included in the native half)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/bevy_game_gaps.sh BGG.1"
           },
           {
             "scenario": "BGG.2",
-            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.2` passed at 1fe2581819; bevy wasm compile/clippy success at 650d5c5dae; the 390x844 @verify=BGG.2 Chrome test is in ui.spec.ts and runs in the PR bevy e2e run",
+            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.2` passed at 65dd6af72f; bevy wasm compile/clippy success at 650d5c5dae; the 390x844 @verify=BGG.2 Chrome test is in ui.spec.ts and runs in the PR bevy e2e run",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/bevy_game_gaps.sh BGG.2"
           },
           {
             "scenario": "BGG.3",
-            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.3` passed at 1fe2581819; native job success at 650d5c5dae (observations edit/thread/round tests in the native half)",
+            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.3` passed at 65dd6af72f; native job success at 650d5c5dae (observations edit/thread/round tests in the native half)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/bevy_game_gaps.sh BGG.3"
           },
           {
             "scenario": "BGG.4",
-            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.4` passed at 1fe2581819; native job success at 650d5c5dae (tied-hair motion tests in the native half)",
+            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.4` passed at 65dd6af72f; native job success at 650d5c5dae (tied-hair motion tests in the native half)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/bevy_game_gaps.sh BGG.4"
           },
           {
             "scenario": "BGG.5",
-            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.5` passed at 1fe2581819; bevy wasm compile/clippy success at 650d5c5dae; the @verify=BGG.5 Chrome test is in ui.spec.ts and runs in the PR bevy e2e run",
+            "evidence": "`bash scripts/ci/tests/bevy_game_gaps.sh BGG.5` passed at 65dd6af72f; bevy wasm compile/clippy success at 650d5c5dae; the @verify=BGG.5 Chrome test is in ui.spec.ts and runs in the PR bevy e2e run",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/bevy_game_gaps.sh BGG.5"
           }
@@ -3010,9 +3010,9 @@
     {
       "number": 3507,
       "title": "fix: B-023 source-claim fidelity, citation coverage and capture preservation",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3507",
-      "updatedAt": "2026-12-24T01:58:57Z",
+      "updatedAt": "2026-12-24T07:40:07Z",
       "labels": [
         {
           "name": "unit",
@@ -5080,7 +5080,7 @@
       "title": "record: reconcile the wave-2 closure reviews and acceptance records \u2014 discharge closed carriers, keep honest residuals",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3479",
-      "updatedAt": "2026-12-24T07:27:08Z",
+      "updatedAt": "2026-12-24T08:06:58Z",
       "labels": [
         {
           "name": "unit",
@@ -5309,7 +5309,7 @@
           },
           {
             "id": "RECON.3",
-            "route": "script"
+            "route": "harness"
           },
           {
             "id": "RECON.4",
@@ -5325,7 +5325,7 @@
           },
           {
             "id": "RECON.7",
-            "route": "script"
+            "route": "harness"
           },
           {
             "id": "RECON.8",

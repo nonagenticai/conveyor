@@ -10,8 +10,9 @@
 #                   base resolves to.
 # @verify=DPPIN.2 — a base with no tag at the exact commit resolves to the nearest first-parent
 #                   ancestor tag.
-# @verify=DPPIN.3 — with no tag at or below the base the pin installer carries the published
-#                   ref's data half and exits 0; no PR workflow input names the staging branch.
+# @verify=DPPIN.3 — with no tag at or below the base the pin installer installs the staging
+#                   bundle refs/heads/design-pack-data as bootstrap and exits 0; no PR workflow
+#                   input names the staging branch.
 # @verify=DPPIN.4 — the publisher pushes refs/tags/design-pack-data-at/<GITHUB_SHA> only after a
 #                   successful leased push to design-pack-live, with the conformance fence before it.
 # @verify=DPPIN.5 — the --data-only output names the staging ref as publisher input only and the
@@ -155,6 +156,9 @@ git -C "$sand" update-ref "refs/tags/design-pack-data-at/$c4" "$b4"
 
 git -C "$sand" -c core.hooksPath="$tmp/no-hooks" push -q origin HEAD:refs/heads/main
 git -C "$sand" -c core.hooksPath="$tmp/no-hooks" push -q origin --tags
+# The staging bundle ref the bootstrap fallback installs when no pin tag exists (#3463/#3471).
+bstage="$(make_bundle "$sand" staging)"
+git -C "$sand" -c core.hooksPath="$tmp/no-hooks" push -q origin "$bstage:refs/heads/design-pack-data"
 git -C "$tmp/origin.git" symbolic-ref HEAD refs/heads/main
 
 # ── DPPIN.1 / DPPIN.2 — resolver determinism and nearest-ancestor resolution ───────────────────
@@ -204,7 +208,7 @@ grep -q 'branch ref' "$tmp/pin-refuse.out" || fail "DPPIN.1: branch-ref refusal 
 echo "ok: DPPIN.1 the resolver pins the base tag and a later publish never changes what an older base resolves to"
 echo "ok: DPPIN.2 an untagged base resolves to its nearest first-parent ancestor tag"
 
-# ── DPPIN.3 — no tag at or below the base: carry the published half; no staging input in PR CI ─
+# ── DPPIN.3 — no tag at or below the base: install the staging bundle as bootstrap; no staging input in PR CI ─
 rc=0
 got="$(resolve --base "$c0")" >"$tmp/no-tag.out" 2>&1 || rc=$?
 [ "$rc" -eq 3 ] || fail "DPPIN.3: untagged root base exit $rc, want 3"
@@ -214,6 +218,8 @@ git -C "$checkout" checkout -q "$c0"
   { cat "$tmp/fallback.out" >&2; fail "DPPIN.3: fallback pin install exited nonzero"; }
 grep -q 'no design-pack-data-at tag' "$tmp/fallback.out" ||
   fail "DPPIN.3: the fallback was not named on stderr"
+grep -qxF 'bundle staging' "$checkout/docs/design/data/msp.json" ||
+  fail "DPPIN.3: the staging bootstrap bundle was not installed"
 
 wf=.github/workflows/ci-public.yml
 [ "$(grep -v '^[[:space:]]*#' "$wf" | grep -cF 'refs/heads/design-pack-data' || true)" = "0" ] ||
@@ -256,7 +262,7 @@ printf '%s\n' \
 cmp -s "$tmp/wire.expected" "$wire_log" ||
   { cat "$wire_log" >&2; fail "DPPIN.3: PIN mode did not resolve and install the pinned SHA before the no-fetch build"; }
 
-echo "ok: DPPIN.3 no tag falls back to the published data half and PR CI reads no staging ref"
+echo "ok: DPPIN.3 no tag installs the staging bundle refs/heads/design-pack-data as bootstrap and PR CI reads no staging ref"
 
 # ── DPPIN.4 — publisher tag push precedence and the fence ──────────────────────────────────────
 pub_wf=.github/workflows/design-pack-publish.yml

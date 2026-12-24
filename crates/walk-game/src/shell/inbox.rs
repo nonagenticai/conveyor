@@ -332,6 +332,8 @@ pub(crate) fn toggle(
     let tabs = commands
         .spawn(Node {
             column_gap: Val::Px(tokens.space[1]),
+            row_gap: Val::Px(tokens.space[1]),
+            flex_wrap: FlexWrap::Wrap,
             ..default()
         })
         .id();

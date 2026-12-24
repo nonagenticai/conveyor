@@ -132,6 +132,13 @@ class DeclaredGateTests(unittest.TestCase):
         module = load_by_path("check_t12_loop_gate", GATE_SCRIPT)
         self.assertEqual(module.mapping_problems(), [])
         self.assertEqual(module.binding_problems(), [])
+        manifest_now = tomllib.loads(MANIFEST.read_text(encoding="utf-8"))
+        self.assertEqual(manifest_now["project"]["acceptance_open"], list(module.OPEN_ITEMS))
+        self.assertEqual(len(module.OPEN_ITEMS), 2)
+        self.assertTrue(
+            all("#3136" not in item and "#3134" not in item for item in module.OPEN_ITEMS),
+            module.OPEN_ITEMS,
+        )
 
         # Positive verify-project fixture: the gate is discharged when every gate_check passes;
         # negative: losing or failing the capability check reds the gate by name.
@@ -174,18 +181,37 @@ class DeclaredGateTests(unittest.TestCase):
         finally:
             module.CLAUSES = original
 
-        # Negative fixture for the recorded open acceptance: dropping an open item is refused.
+        # Negative fixture for the recorded open acceptance: dropping or rewriting a residual is
+        # refused, and so is a gate that no longer records the measured residual.
         original_manifest = module.MANIFEST
         with tempfile.TemporaryDirectory() as tmp:
-            text = MANIFEST.read_text(encoding="utf-8").replace(
-                "(carried by #3134)", "(carried by nobody)"
-            )
+            manifest_text = MANIFEST.read_text(encoding="utf-8")
             path = Path(tmp) / "T12.toml"
-            path.write_text(text, encoding="utf-8")
+            path.write_text(
+                manifest_text.replace("withdrawn 10.0 h baseline", "corrected baseline"),
+                encoding="utf-8",
+            )
             module.MANIFEST = path
             try:
                 problems = module.mapping_problems()
-                self.assertTrue(any("carried by #3134" in problem for problem in problems), problems)
+                self.assertTrue(any("acceptance_open" in problem for problem in problems), problems)
+                self.assertFalse(
+                    any("#3134" in problem for problem in problems),
+                    "the residual fixture must not depend on a closed carrier",
+                )
+            finally:
+                module.MANIFEST = original_manifest
+            path.write_text(
+                manifest_text.replace(
+                    "the delivered rollback receipt docs/evidence/t6/production-deploy-rollback.json exercises",
+                    "the rollback exercise is discharged; the receipt exercises",
+                ),
+                encoding="utf-8",
+            )
+            module.MANIFEST = path
+            try:
+                problems = module.mapping_problems()
+                self.assertTrue(any("missing from the gate" in problem for problem in problems), problems)
             finally:
                 module.MANIFEST = original_manifest
 
@@ -258,7 +284,9 @@ class OutputProvenanceTests(unittest.TestCase):
         evidence = json.loads(PROVENANCE.read_text(encoding="utf-8"))
         self.assertEqual(evidence.get("schema"), "t12-output-provenance/v1")
         rows = evidence.get("outputs") or []
-        self.assertEqual(len(rows), 35)
+        # The pack grows when a superseding closure review is published; the committed set
+        # carries at least the 35 outputs measured at the 2026-12-20 decision.
+        self.assertGreaterEqual(len(rows), 35)
         manifest_sha = evidence["pack"]["manifest_git_sha"]
         self.assertRegex(manifest_sha, r"^[0-9a-f]{40}$")
         for entry in rows:
@@ -361,9 +389,10 @@ class StatusTruthTests(unittest.TestCase):
             and bool(provenance.get("assertions", {}).get("every_t12_output_page_exists"))
             and bool(provenance.get("assertions", {}).get("no_placeholder_or_todo_marker"))
         )
-        # T12's acceptance remains open on two recorded items after the 2026-12-20 decision
-        # (issue #3132): the project was reopened active, the receipt is honestly red on the
-        # open acceptance, and the closed state is not claimed.
+        # T12's acceptance remains open on two measured residuals after the 2026-12-23 re-measure
+        # (issue #3479) of the closed-carrier evidence (issue #3132 reopened it active): the
+        # project stays active, the receipt is honestly red on the open acceptance, and the
+        # closed state is not claimed.
         self.assertFalse(p1_pass)
         self.assertTrue(p2_pass)
         self.assertTrue(READBACK.is_file(), "the live projects.get read-back is missing")
@@ -374,6 +403,14 @@ class StatusTruthTests(unittest.TestCase):
         self.assertEqual(row.get("status"), "active")
         self.assertFalse(closure_allowed(p1_pass, p2_pass))
         self.assertTrue(STATUS_NOTE.is_file(), "the status reconciliation note is missing")
+        self.assertTrue(
+            (ROOT / "docs/evidence/rework/T12/2026-12-23-acceptance/evidence.md").is_file(),
+            "the 2026-12-23 acceptance re-measure evidence is missing",
+        )
+        self.assertTrue(
+            (ROOT / "docs/evidence/rework/T12/2026-12-23-acceptance/closure-review.md").is_file(),
+            "the superseding closure review is missing",
+        )
 
         # Negative fixture: a red verifier with a closed row must not satisfy the rule.
         self.assertFalse(closure_allowed(False, p2_pass))
