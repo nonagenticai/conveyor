@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-08 — Project lifecycle and PM · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-08--project-lifecycle-and-pm">AS-08 — Project lifecycle and PM</h1>
+<p>Layer: application · Capability: <strong>C-03</strong> Project delivery · Business service: <strong>BS-03</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>projects.create</code>, <code>_charter</code>, <code>_baseline</code>, <code>_activate</code>, <code>_pause</code>, <code>_close_request</code>, <code>_close</code>, <code>_reopen</code>, <code>_archive</code>, <code>_update</code>, <code>_get</code>, <code>_list</code></td>
+<td>the project lifecycle</td>
+</tr>
+<tr>
+<td><code>projects.execute</code></td>
+<td>task-level execution, consumed by AS-43</td>
+</tr>
+<tr>
+<td><code>pm.charter</code>, <code>pm.plan</code>, <code>pm.status</code>, <code>pm.route_gate</code>, <code>pm.close</code>, <code>pm.get</code></td>
+<td>the PM job's verbs</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>project manager</strong>, I want <strong>one project row and a PM job that advances it through charter, plan, baseline, gates and closure</strong>, so that <strong>the lifecycle is a sequence of typed transitions with one record, not a set of documents</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Project lifecycle and PM
+  # source: capability-model.md §5 (AS-08); action family projects.*, pm.*
+
+  @verify=svc-08.1
+  Scenario: a project is chartered once
+    Given an authorised project manager in a tenant scope
+    When pm.charter is invoked with a valid request and sponsor seat
+    Then exactly one project row is written
+    And its charter artefact is linked by pinned id
+
+  @verify=svc-08.2
+  Scenario: the executor cannot approve its own gate
+    Given a PM job that produced the plan for a gate
+    When that same job attempts to approve the gate
+    Then the call is refused with a 403 or 409
+    And no approval row is written
+
+  @verify=svc-08.3
+  Scenario: a baseline change needs a change request
+    Given an approved project baseline
+    When a baseline change is attempted without a change request
+    Then the call is refused with a 409
+    And the baseline row is unchanged
+
+  @verify=svc-08.4
+  Scenario: closure with an open item is refused
+    Given a project whose closure review records an open item
+    When projects.close is invoked
+    Then the call is refused with 409 closure_open_items_present
+    And the project stays open</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-08.1</code></td>
+<td><code>cargo test -p conveyor-actions --test project_types</code></td>
+</tr>
+<tr>
+<td><code>svc-08.2</code></td>
+<td><code>cargo test -p conveyor-actions --test pm_gate_proof</code></td>
+</tr>
+<tr>
+<td><code>svc-08.3</code></td>
+<td><code>cargo test -p conveyor-actions --test pm_gate_unit_proof</code></td>
+</tr>
+<tr>
+<td><code>svc-08.4</code></td>
+<td><code>cargo test -p conveyor-actions --test close_gate</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>project and PM rows are distinct from the WBS and card services; the change lands in the project/PM action modules</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the lifecycle outcome is fixed; the gate routing details settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-03; every delivery project (T6) and the unit protocol depend on it</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td><code>projects.*</code> and <code>pm.*</code> are in <code>actions.json</code>; four matching tests exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family pair, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-08.1</code></td>
+<td>one project row and a linked charter artefact</td>
+<td><code>cargo test -p conveyor-actions --test project_types</code></td>
+</tr>
+<tr>
+<td><code>svc-08.2</code></td>
+<td>403/409, no approval row</td>
+<td><code>cargo test -p conveyor-actions --test pm_gate_proof</code></td>
+</tr>
+<tr>
+<td><code>svc-08.3</code></td>
+<td>409, baseline unchanged</td>
+<td><code>cargo test -p conveyor-actions --test pm_gate_unit_proof</code></td>
+</tr>
+<tr>
+<td><code>svc-08.4</code></td>
+<td>409 closure_open_items_present</td>
+<td><code>cargo test -p conveyor-actions --test close_gate</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-7</strong> (the executor never approves its own work) and <strong>INV-SVC-2</strong>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

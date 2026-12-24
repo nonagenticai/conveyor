@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement Of Intent — Capability, knowledge and memory · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a26900-dc84-775f-861d-3ee6683f1cc6.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-intent--capability-knowledge-and-memory">Statement Of Intent — Capability, knowledge and memory</h1>
+<h2 id="intended-use">Intended use</h2>
+<p>S15 makes a capability an aggregate with a persisted executor spec, a versioned domain-knowledge binding and two memories: hot work-package rows and a cold digest in <code>strata_rag</code>. It builds the spec and its resolution, not a model loop: a card's run resolves its capability and agent, readiness is reported before the run starts, a cited passage is retrieved from a pinned pack, and memory is written, consolidated and recalled.</p>
+<p>This statement is recorded on the live <code>statement_of_intent</code> contract <code>01a23f94-86ab-7db5-9744-417db7c75c0b</code> titled "Statement of Intent — S15" at phase <code>a</code>, version 2, for project <code>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</code>. It was requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> and approved by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> on 2026-12-04T05:43:52.345954+00:00; the record was created at 2026-12-04T05:43:48.007495+00:00 and last updated at 2026-12-04T05:43:52.345954+00:00, with status <code>live</code> and approval id not recorded. The live meta gate for this record is <code>01a26900-ddcb-7cae-ba7d-1cbc6e036bec</code>. Supersession is recorded as <code>supersedes_id</code> null and <code>superseded_by_id</code> null; links are {} and meta is {}. The terminal reason is null. Enacting actions are [] (empty list). The live meta gate for this record is <code>01a26900-ddcb-7cae-ba7d-1cbc6e036bec</code>.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:43:52.345954+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S15 makes a capability an aggregate with a persisted executor spec, a versioned domain-knowledge binding and two memories: hot work-package rows and a cold digest in `strata_rag`. It builds the spec and its resolution, not a model loop: a card&#39;s run resolves its capability and agent, readiness is reported before the run starts, a cited passage is retrieved from a pinned pack, and memory is written, consolidated and recalled.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S15-capability-knowledge-memory.md` \u00a77: a bound capability returns a hit carrying `pack` and `layer`; moving the pack version does not change a pinned capability&#39;s hits; a required unreachable pack fails the run `knowledge_degraded`; both memory writers are visible to `memory.recall` and a later failing step does not roll the action&#39;s write back; consolidation is idempotent and the digest carries the card header; identical note bodies produce two documents; a run resolves `capability_id` and its `allowed_actions` and refuses an action outside them; readiness returns `{ready,blocking[]}` and `procedure_runs.start` refuses `409 capability_not_ready` with zero `run_step` rows. Gate targets: `capability`, `memory`, `memory_consolidate`, `registry`, `parity_http_mcp`, `strata_live`, `capability_readiness`.&quot;,
+        &quot;Ownership&quot;: &quot;S15 is the owning programme project (issues #19) and was built; `capability_agent` is configuration, S13&#39;s `agent.run` owns the loop, and `retrieval.query` (S09) is deliberately distinct from the capability-bound `knowledge.query`. The owner decisions of 2026-11-09 make `procedure.capability_id` nullable with `card_type` as the default path and consolidate memory on run completion only.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:43:48.007495+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f94-86ab-7db5-9744-417db7c75c0b&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-7ca0-9d3d-534ca7d673fb&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S15&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:43:52.345954+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="ownership">Ownership</h2>
+<p>S15 is the owning programme project (issues #19) and was built; <code>capability_agent</code> is configuration, S13's <code>agent.run</code> owns the loop, and <code>retrieval.query</code> (S09) is deliberately distinct from the capability-bound <code>knowledge.query</code>. The owner decisions of 2026-11-09 make <code>procedure.capability_id</code> nullable with <code>card_type</code> as the default path and consolidate memory on run completion only.</p>
+<p>Ownership of this intent is recorded against contract <code>01a23f94-86ab-7db5-9744-417db7c75c0b</code> ("Statement of Intent — S15", status <code>live</code>, phase <code>a</code>, version 2, project <code>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</code>). The requesting principal is <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> and the approving actor is <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> at 2026-12-04T05:43:52.345954+00:00; the record was created at 2026-12-04T05:43:48.007495+00:00 and updated at 2026-12-04T05:43:52.345954+00:00. The live meta gate for this record is <code>01a26900-ddcb-7cae-ba7d-1cbc6e036bec</code>.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:43:52.345954+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S15 makes a capability an aggregate with a persisted executor spec, a versioned domain-knowledge binding and two memories: hot work-package rows and a cold digest in `strata_rag`. It builds the spec and its resolution, not a model loop: a card&#39;s run resolves its capability and agent, readiness is reported before the run starts, a cited passage is retrieved from a pinned pack, and memory is written, consolidated and recalled.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S15-capability-knowledge-memory.md` \u00a77: a bound capability returns a hit carrying `pack` and `layer`; moving the pack version does not change a pinned capability&#39;s hits; a required unreachable pack fails the run `knowledge_degraded`; both memory writers are visible to `memory.recall` and a later failing step does not roll the action&#39;s write back; consolidation is idempotent and the digest carries the card header; identical note bodies produce two documents; a run resolves `capability_id` and its `allowed_actions` and refuses an action outside them; readiness returns `{ready,blocking[]}` and `procedure_runs.start` refuses `409 capability_not_ready` with zero `run_step` rows. Gate targets: `capability`, `memory`, `memory_consolidate`, `registry`, `parity_http_mcp`, `strata_live`, `capability_readiness`.&quot;,
+        &quot;Ownership&quot;: &quot;S15 is the owning programme project (issues #19) and was built; `capability_agent` is configuration, S13&#39;s `agent.run` owns the loop, and `retrieval.query` (S09) is deliberately distinct from the capability-bound `knowledge.query`. The owner decisions of 2026-11-09 make `procedure.capability_id` nullable with `card_type` as the default path and consolidate memory on run completion only.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:43:48.007495+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f94-86ab-7db5-9744-417db7c75c0b&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-7ca0-9d3d-534ca7d673fb&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S15&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:43:52.345954+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="measures-of-effectiveness">Measures of effectiveness</h2>
+<p><code>docs/plans/slices/S15-capability-knowledge-memory.md</code> §7: a bound capability returns a hit carrying <code>pack</code> and <code>layer</code>; moving the pack version does not change a pinned capability's hits; a required unreachable pack fails the run <code>knowledge_degraded</code>; both memory writers are visible to <code>memory.recall</code> and a later failing step does not roll the action's write back; consolidation is idempotent and the digest carries the card header; identical note bodies produce two documents; a run resolves <code>capability_id</code> and its <code>allowed_actions</code> and refuses an action outside them; readiness returns <code>{ready,blocking[]}</code> and <code>procedure_runs.start</code> refuses <code>409 capability_not_ready</code> with zero <code>run_step</code> rows. Gate targets: <code>capability</code>, <code>memory</code>, <code>memory_consolidate</code>, <code>registry</code>, <code>parity_http_mcp</code>, <code>strata_live</code>, <code>capability_readiness</code>.</p>
+<p>These measures are attached to the same contract <code>01a23f94-86ab-7db5-9744-417db7c75c0b</code> in status <code>live</code> at version 2 and phase <code>a</code>. Supersession is recorded as <code>supersedes_id</code> null and <code>superseded_by_id</code> null; links are {} and meta is {}. The terminal reason is null. Enacting actions are [] (empty list). The live meta gate for this record is <code>01a26900-ddcb-7cae-ba7d-1cbc6e036bec</code>.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:43:52.345954+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S15 makes a capability an aggregate with a persisted executor spec, a versioned domain-knowledge binding and two memories: hot work-package rows and a cold digest in `strata_rag`. It builds the spec and its resolution, not a model loop: a card&#39;s run resolves its capability and agent, readiness is reported before the run starts, a cited passage is retrieved from a pinned pack, and memory is written, consolidated and recalled.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S15-capability-knowledge-memory.md` \u00a77: a bound capability returns a hit carrying `pack` and `layer`; moving the pack version does not change a pinned capability&#39;s hits; a required unreachable pack fails the run `knowledge_degraded`; both memory writers are visible to `memory.recall` and a later failing step does not roll the action&#39;s write back; consolidation is idempotent and the digest carries the card header; identical note bodies produce two documents; a run resolves `capability_id` and its `allowed_actions` and refuses an action outside them; readiness returns `{ready,blocking[]}` and `procedure_runs.start` refuses `409 capability_not_ready` with zero `run_step` rows. Gate targets: `capability`, `memory`, `memory_consolidate`, `registry`, `parity_http_mcp`, `strata_live`, `capability_readiness`.&quot;,
+        &quot;Ownership&quot;: &quot;S15 is the owning programme project (issues #19) and was built; `capability_agent` is configuration, S13&#39;s `agent.run` owns the loop, and `retrieval.query` (S09) is deliberately distinct from the capability-bound `knowledge.query`. The owner decisions of 2026-11-09 make `procedure.capability_id` nullable with `card_type` as the default path and consolidate memory on run completion only.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:43:48.007495+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f94-86ab-7db5-9744-417db7c75c0b&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-7ca0-9d3d-534ca7d673fb&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S15&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:43:52.345954+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a26900-dc84-775f-861d-3ee6683f1cc6.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

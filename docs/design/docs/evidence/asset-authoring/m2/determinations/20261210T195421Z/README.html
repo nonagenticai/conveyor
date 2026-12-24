@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M2 — the UML/BPMN determination and the model-backed solution concept · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/m2/determinations/20261210T195421Z/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m2--the-umlbpmn-determination-and-the-model-backed-solution-concept">M2 — the UML/BPMN determination and the model-backed solution concept</h1>
+<p>Unit: conveyor#2104 (lane <code>issue/2104-m2-content-design</code>, worktree <code>.worktrees/issue-2104</code>). Measured 2026-12-10 against the design pack from <code>refs/heads/design-pack-live</code> (<code>docs/design/data/{architecture,programme}.json</code>) and the live record through the operator path.</p>
+<h2 id="1-the-determination-the-authoritative-record">1. The determination (the authoritative record)</h2>
+<p>The determination lives in <code>docs/architecture/m2/manifest.json</code> under <code>notation</code>; that is the block <code>scripts/model-artefacts.py --coverage</code> reads (<code>authored_state</code>). It is not a comment or a prose note.</p>
+<ul>
+<li><strong>UML — not required.</strong> The design names a content workspace and its flows — a <code>project_type</code> selects a process, a run materialises its steps, and client surfaces present the runs and documents — not an actor-goal use-case set. The approved phase-a keys are a solution concept, a stakeholder matrix and two catalogs; no <code>business_use_case</code> or <code>application_use_case</code> is named, and none is owed. Sources: <code>docs/plans/merqi/M2/architecture-design.md</code> § 2 and § 6; <code>docs/plans/merqi/M2/client-surface-map.md</code> § 2.</li>
+<li><strong>BPMN — not required.</strong> The content run lifecycle (<code>project</code> → <code>process_runs.start</code> → the ordered steps → a judged inspection → <code>finish</code>) is the fabric's own application state machine over the run ledger, not a role-executed business process whose decision changes the subject's state. The orchestration is an automated pipeline executed by the one worker path, and no approved <code>process_flow</code> is named or owed. Sources: <code>docs/plans/merqi/M2/orchestration-design.md</code> § 2 and § 3; <code>docs/plans/merqi/M2/architecture-design.md</code> § 5.</li>
+</ul>
+<p>Both blocks carry <code>required: false</code>, <code>keys: []</code>, a cited reason and its sources, so <code>--check --project M2</code> is green.</p>
+<h2 id="2-the-model-backed-artefact">2. The model-backed artefact</h2>
+<ul>
+<li>Handmade predecessor (superseded): <code>01a26171-e22d-7834-bed3-0771084f82e0</code> — approved, carried <code>meta.model_key</code>/<code>meta.viewpoint</code> but no model identity.</li>
+<li>Live head: <strong><code>01a26186-9685-7403-97a9-3204ba512eae</code></strong>, status <strong>approved</strong>, version 3, <code>supersedes_id = 01a26171-e22d-7834-bed3-0771084f82e0</code>.</li>
+<li>Model: <strong><code>01a26185-6a85-7c25-a82d-615ec6c79e4d</code></strong>; view: <code>01a26185-f7f5-74ba-ad69-6310de938cfc</code>.</li>
+<li>Graph hash: <strong><code>1e954435d6489dda1bcaaab8b80901c2a1f8b117ab9bcbd492189a54e77fd32b</code></strong>.</li>
+<li>Render: <code>dc42d355d40716d4892ca44bafbac0abea1b2f6c18f4bb87901567f7e0337ea0</code> (<code>conveyor-render/2</code>), document <code>01a26186-8a18-70c6-913b-a4b1c0a5dd78</code>, published.</li>
+<li>Authoring source hash: <code>58dceaa4ee12a5cba8e02a3cd1c07cdfd4fb3679e46d99f79f7c8377cefd6eeb</code>.</li>
+<li>Content: the 16 live entries E1–E16 (never invented), 28 relationships drawn from each entry's <code>connects_to</code>, 16 placed objects — <code>verify</code> asserts entries == drawn objects.</li>
+</ul>
+<h2 id="3-the-link-re-point">3. The link re-point</h2>
+<p><code>architecture.artifacts_supersede</code> copies an artefact's entries but <strong>not</strong> its link edges. The handmade row carried the derivation edge <code>01a26172-56f6-7899-81c3-7ee3c196a79a</code> from the requirements catalog; after the supersede the new head had no derivation/realization edge, and <code>--verify</code> refuses that (<code>no derivation or realization link touches this artefact</code>). The same edge was re-pointed at the head with <code>architecture.artifacts_link</code>:</p>
+<ul>
+<li><code>01a26171-d450-7f9e-8a48-b726640d38c4</code> (<code>requirements_catalog</code>) -<code>derivation</code>-&gt; <code>01a26186-9685-7403-97a9-3204ba512eae</code> (edge <code>01a26186-f09a-7956-b279-998bdd9a1968</code>).</li>
+</ul>
+<p>The write is evidenced in <code>docs/evidence/asset-authoring/m2/20261210T195421Z/link-derivation-requirements-catalog-to-solution-concept.md</code>.</p>
+<p><strong>Residual (not fixed: outside this unit's allowed paths):</strong> a future source change that supersedes the head again will drop the edge again. The harness could copy links the way it copies entries; that change belongs to <code>scripts/model-artefacts.py</code> and a separate unit.</p>
+<h2 id="4-measured-gates">4. Measured gates</h2>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Before (as reported)</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--coverage --complete</code></td>
+<td><code>M2: no recorded UML/BPMN determination</code>; <code>M2: solution_concept is neither backed nor authored+evidenced</code></td>
+<td><strong>EXIT 0</strong> — <code>148 typed rows satisfied; 0 null-type and 0 project-less; 54 determinations</code></td>
+</tr>
+<tr>
+<td><code>--coverage --check</code></td>
+<td>—</td>
+<td><strong>EXIT 0</strong> — the register matches the record (148 typed, 145 backed)</td>
+</tr>
+<tr>
+<td><code>--check --project M2</code></td>
+<td>—</td>
+<td><strong>EXIT 0</strong> — <code>check M2: ok</code></td>
+</tr>
+<tr>
+<td><code>--verify --project M2</code></td>
+<td>—</td>
+<td><strong>EXIT 0</strong> — <code>OK solution_concept</code> / <code>verify M2: ok</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>completion-after.txt</code> is the <code>--coverage --complete</code> output. The pack snapshot still carries the handmade row (<code>design-pack-live</code> at this measurement); the offline finish line is satisfied by the authored source plus this evidence directory, and the live publish will pick up the new head.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/asset-authoring/m2/determinations/20261210T195421Z/README.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

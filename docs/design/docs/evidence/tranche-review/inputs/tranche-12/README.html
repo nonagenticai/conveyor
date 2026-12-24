@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche-12 review inputs (#1046) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/tranche-12/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-12-review-inputs-1046">Tranche-12 review inputs (#1046)</h1>
+<p>The review that closes tranche 12 and authorises tranche 13. Its evidence must come from the <strong>same snapshot</strong> as the exit it consumes — never from memory, never hand-typed ids. This directory holds the one piece that can be built before the gate opens: <code>evidence.py</code>, the deriver adapted from <code>../tr5/evidence.py</code> (same validated classes and strictness; tranche and members are parameters).</p>
+<h2 id="fixed-values-from-1046-and-the-tranche-review-precedent">Fixed values (from #1046 and the tranche-review precedent)</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tranche 12</td>
+<td><code>01a1e9e1-3c15-7bd6-9249-1327c195635d</code></td>
+</tr>
+<tr>
+<td>Tranche 13</td>
+<td>authorisation target; id read from the snapshot</td>
+</tr>
+<tr>
+<td>Member</td>
+<td><code>T15</code></td>
+</tr>
+<tr>
+<td>P0 project</td>
+<td><code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code></td>
+</tr>
+<tr>
+<td>Delegation</td>
+<td><code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code></td>
+</tr>
+<tr>
+<td>Requester</td>
+<td><code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code></td>
+</tr>
+<tr>
+<td>Approver (distinct)</td>
+<td><code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="run-order">Run order</h2>
+<ol type="1">
+<li><strong>Snapshot</strong> at the deployed head, read-only, <strong>stamped with the receipts' sha</strong> (the exit's <code>snapshot_sha</code> / the tranche-12 receipts' <code>snapshot.git_sha</code>), never this worktree's HEAD: a receipt is fresh only when its <code>snapshot.git_sha</code> equals the snapshot manifest's <code>git_sha</code>, and <code>scripts/snapshot-live.sh</code> stamps <code>git rev-parse HEAD</code> of the tree it runs from — run it from a checkout at that sha or pass an explicit <code>--git-sha</code> to the prod shim's <code>snapshot</code>.</li>
+<li><strong>Exit</strong>: <code>python3 scripts/check-tranche-exit.py --tranche 12 --snapshot &lt;snap&gt;/data --json-out &lt;snap&gt;/exit.json</code> → exit 0.</li>
+<li><strong>Audit</strong>: <code>python3 scripts/audit-programme-conformance.py --snapshot &lt;snap&gt;/data --report --out &lt;work&gt;/audit</code> → <code>&lt;work&gt;/audit/conformance-gap-register.json</code> (<code>--report</code> exits 0 regardless of gaps; <code>--strict</code> is the failing path, and <code>--out</code> must never be <code>docs/evidence</code>).</li>
+<li><strong>Run the act</strong>: <code>BIN=&lt;record shim&gt; SNAP=&lt;snap&gt;/data EXIT=&lt;snap&gt;/exit.json OUT=&lt;snap&gt;/review.json ./run-review.sh</code>. It derives the evidence (<code>evidence.py --tranche 12 --members T15 --exit … --audit …</code>, refusing a stale exit, a wrong tranche, a non-ready exit, an open member package or an empty class), then runs <code>approvals.request</code> → <code>approvals.decide</code> → <code>tranches.review</code> → the <code>tranches.list</code> / <code>tranches.review_list</code> read-back → <code>documents.compose</code> → <code>documents.publish</code> (If-Match) → <code>documents.get</code>. <code>DRY=1</code> prints every payload and invokes nothing; <code>KEEP=1</code> keeps the act inputs/results for <code>docs/evidence/tranche-review/tranche-12/</code>.</li>
+<li><strong>Receipt</strong>: <code>docs/evidence/tranche-review/tranche-12.md</code>, tr9's shape, every id from <code>OUT</code>. Commit, push, one PR <code>Closes #1046</code>.</li>
+</ol>
+<p><code>selftest.py</code> proves the deriver's guards and the runner's dry path on a synthetic fixture; <code>compose_body.py</code> builds the document payload from the evidence and the read-back and refuses a missing standard heading. Nothing here derives from a stale receipt.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/tranche-12/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

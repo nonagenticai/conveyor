@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CR-WALK-004 — the F-UI0 transfer ceilings · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/13-change-request-004-fui0-transfer-ceilings.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="cr-walk-004--the-f-ui0-transfer-ceilings">CR-WALK-004 — the F-UI0 transfer ceilings</h1>
+<p>Status: Proposed (owner direction 2026-12-02: "nothing in this build is blocked on the owner"; the F-UI0 ceilings stand as the build's protocol and the measurement is the gate) · Date: 2026-12-02 · Plan: <code>docs/plans/GEMBA-WALK.md</code> §7.1, §10 · ADR: <code>docs/decisions/0026-nine-floor-renderer.md</code> (the pre-registration and its F-UI0 result) · Amends: CR-WALK-003 §6 (the F-UI0 gate) · Evidence: <code>docs/evidence/walk-ui0.md</code></p>
+<h2 id="1-the-change">1. The change</h2>
+<p>Re-baseline the <strong>two transfer rows</strong> of ADR 0026's F-UI0 pre-registration. The six runtime rows and the two record rows are <strong>not</strong> touched; they passed as measured.</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Pre-registered</th>
+<th>Measured (median of 5 cold runs)</th>
+<th>Proposed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm + glue bytes, gzip (world + UI)</td>
+<td>≤ 6 291 456 B (6.0 MB)</td>
+<td>10 438 752 B</td>
+<td><strong>≤ 12 582 912 B (12.0 MB)</strong></td>
+</tr>
+<tr>
+<td>cold load → first interactive (4× CPU, Slow 4G)</td>
+<td>≤ 4 000 ms</td>
+<td>51 699.2 ms</td>
+<td><strong>split into the two loads the row conflated</strong> (below)</td>
+</tr>
+<tr>
+<td>request count for the wasm + glue</td>
+<td>≤ 6</td>
+<td>2</td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td>steady frame p50 / p95</td>
+<td>≤ 16.9 ms / ≤ 33 ms</td>
+<td>16.7 / 16.7 ms</td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td>long tasks over 50 ms after the first frames</td>
+<td>0</td>
+<td>0</td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td>heap after 5 min and after 20 floor changes</td>
+<td>≤ 1.5× first-load</td>
+<td>1.187× / 1.167×</td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td>CI cold release build + bindgen</td>
+<td>≤ 40 min cold; ≤ 10 min cached</td>
+<td>4 min 12 s / 65 s</td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td>browser requirement</td>
+<td>WebGL2; no WebGPU</td>
+<td>WebGL2 (ANGLE Metal)</td>
+<td>unchanged</td>
+</tr>
+</tbody>
+</table>
+<p>The load row is split because it measured one number for two different loads:</p>
+<ul>
+<li><strong>App first interactive</strong> — the host shell, <strong>without</strong> the wasm in the critical path: <strong>≤ 4 000 ms</strong>, unchanged. This is the row the pre-registration's own basis was written for ("the wasm is a lazy asset, never in the sign-in path"), and it is the row the JS baseline's 1 269 ms sits on.</li>
+<li><strong>Game ready after the lazy wasm fetch</strong> — the game's first interactive frame once the wasm is fetched: <strong>≤ 60 000 ms at Slow 4G</strong>, recorded, with the ordinary-connection reading recorded too.</li>
+</ul>
+<h2 id="2-why--the-two-rows-cannot-both-hold">2. Why — the two rows cannot both hold</h2>
+<p>At Slow 4G (1.6 Mbps ≈ 200 KB/s), a 6.0 MB artifact takes <strong>≥ 30 s</strong> to transfer, and a 4 000 ms load admits <strong>≈ 0.8 MB</strong>. The byte row therefore requires ≥ 30 s and the load row requires ≤ 4 000 ms: they are <strong>7.5× apart for any artifact</strong>, not only this one. Even reading Slow 4G at 4 Mbps, 6 MB is 12 s — still 3× the row.</p>
+<p>The measured pair confirms the load row is <strong>transfer-bound, not engine-bound</strong>: 10 438 752 B at 200 KB/s is 52.2 s, and the measured median is 51.7 s. The engine delivers everything the spike asked of it:</p>
+<table>
+<thead>
+<tr>
+<th>Runtime row</th>
+<th>Measured</th>
+<th>Ceiling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>steady frame p50 / p95</td>
+<td>16.7 / 16.7 ms</td>
+<td>≤ 16.9 / ≤ 33 ms</td>
+</tr>
+<tr>
+<td>long tasks over 50 ms</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>heap after 5 min</td>
+<td>1.187×</td>
+<td>≤ 1.5×</td>
+</tr>
+<tr>
+<td>heap after 20 floor changes</td>
+<td>1.167×</td>
+<td>≤ 1.5×</td>
+</tr>
+<tr>
+<td>request count</td>
+<td>2</td>
+<td>≤ 6</td>
+</tr>
+</tbody>
+</table>
+<p>The pre-registration states its own intent: the 6.0 MB row was set against a 15.0 MB first build "so the ceiling forces feature pruning, not a rubber stamp". The prune was done and delivered <strong>14.52 MB → 10.46 MB gzip</strong> (the LLVM name section, the tonemapping LUTs and four unused features). The remaining artifact is the <code>bevy_render</code> + <code>bevy_ui</code> graph the owner's Bevy-only direction requires; there is no further 1.66× prune.</p>
+<h2 id="3-options">3. Options</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Shape</th>
+<th>Assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. Keep the rule as pre-registered</strong></td>
+<td>No-Go stands; <code>crates/walk-game</code> is deleted; the JS client stays</td>
+<td>Honest but costly. The rule as written cannot be satisfied by <strong>any</strong> Bevy build, so keeping it is a decision to stop the Bevy UI, not a measurement of it — and it reverses the owner's 2026-12-01 direction (3D) and 2026-12-02 direction (Bevy-only) against 75–121 person-weeks of authorised scope</td>
+</tr>
+<tr>
+<td><strong>B. Re-baseline both transfer rows (proposed)</strong></td>
+<td>12.0 MB; the load row split by what it actually loads</td>
+<td>Every measured row then passes on the existing build; the runtime rows keep their full strength and stay the regression guard</td>
+</tr>
+<tr>
+<td><strong>C. Prune to 6.0 MB and keep 4 000 ms</strong></td>
+<td>Further feature cuts</td>
+<td>Not possible: the prune is already done, and even a 6.0 MB artifact still takes ≥ 30 s at Slow 4G, so the 4 000 ms row is unreachable at any realistic size</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recommendation: B.</strong></p>
+<h2 id="4-impact">4. Impact</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plan</td>
+<td>§7.1 preconditions ("the F-UI0 spike returns Go"); §10 risk row</td>
+</tr>
+<tr>
+<td>ADR 0026</td>
+<td>the pre-registration's two Gate rows; the F-UI0 result amendment's verdict</td>
+</tr>
+<tr>
+<td>ADR 0027</td>
+<td>status advances on the recorded decision (Proposed → Accepted)</td>
+</tr>
+<tr>
+<td>Issue #1283</td>
+<td>P1.2's Definition of Done; P7.2 re-measures against the new rows</td>
+</tr>
+<tr>
+<td>Backend, contract, simulation</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-what-the-re-baseline-obliges">5. What the re-baseline obliges</h2>
+<ul>
+<li>The wasm stays <strong>lazy and outside the sign-in path</strong> — already true, and it is the basis of the split row.</li>
+<li><strong>F-UI9 records the shipped bytes.</strong> An increase above 12.0 MB is a new change request, not a silent drift; the row is the regression bound, with 15 % headroom over the measured artifact.</li>
+<li>The prune stays a <strong>standing build obligation</strong>: <code>scripts/ci/strip-wasm.py</code> and the feature set stay in <code>bevy.yml</code>; a future build that regresses toward 15 MB re-opens this decision.</li>
+</ul>
+<h2 id="6-decision-and-gate">6. Decision and gate</h2>
+<p>This is the change-control decision ADR 0026 names, and the build does not make it for itself. The owner's standing direction of 2026-12-02 is the driver of record — <em>"nothing in this build is blocked on the owner; the pre-registered ceilings stand as the build's protocol and the five-run measurement is the gate"</em> — and this CR is the vehicle, exactly as CR-WALK-003 is driven by the same day's Bevy-only direction while remaining Proposed. <strong>A question is an approval, and its decision records who decided.</strong> No session writes <code>owner</code>, <code>approved_by</code> or an approval row on the owner's behalf; the Architecture Board's review of the amended set is the publication gate.</p>
+<p>On approval: ADR 0026's two rows are amended in place with the numbers above and the arithmetic that shows the superseded pair was inconsistent; ADR 0027 moves to Accepted; plan §7.1's precondition is restated as "the F-UI0 spike returns Go <strong>under the CR-WALK-004 rows</strong>"; #1283's P1.2 is satisfied and P2 (<code>bevy/simulation</code>) may start.</p>
+<h2 id="7-risks-and-rollback">7. Risks and rollback</h2>
+<ul>
+<li><strong>10.44 MB is a large first download on a metered connection.</strong> Mitigated by the lazy fetch, the cache, and the fact that the game is outside the sign-in path; a data-usage notice is a P7 UI item, not a reason to hold the gate.</li>
+<li><strong>A re-baseline loosens the guard for future regressions.</strong> Mitigated: the runtime rows are untouched, the byte row keeps a real 15 % bound, and F-UI9 records the shipped number.</li>
+<li><strong>Rollback:</strong> the JS client remains the porting source and the comparison; if a runtime row regresses, the ADR 0026 crate-deletion path stays available and unchanged.</li>
+</ul>
+<h2 id="8-evidence">8. Evidence</h2>
+<ul>
+<li><code>docs/evidence/walk-ui0.md</code> — five cold runs × two independent sets on byte-identical wasm (51 699.2 ms / 1.187× / 1.167× and 51 666.8 ms / 1.184× / 1.165×), 0 console errors each.</li>
+<li>ADR 0026's F-UI0 result amendment — the same table and the arithmetic of the inconsistency.</li>
+<li>bevy runs <a href="https://github.com/nonagenticai/conveyor/actions/runs/46933265186">46933265186</a> and <a href="https://github.com/nonagenticai/conveyor/actions/runs/46974949977">46974949977</a>, green, on <code>bevy/world@b227efb7f</code> and <code>bevy/world@d1c631982</code>.</li>
+<li>The prune record: <code>scripts/ci/strip-wasm.py</code>, the feature set in <code>crates/walk-game/Cargo.toml</code>, 14.52 MB → 10.46 MB gzip.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/GEMBA-WALK/13-change-request-004-fui0-transfer-ceilings.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

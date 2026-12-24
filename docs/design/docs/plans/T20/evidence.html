@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — Org charts, the chain of command and RACI: implementation evidence · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20/evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--org-charts-the-chain-of-command-and-raci-implementation-evidence">T20 — Org charts, the chain of command and RACI: implementation evidence</h1>
+<h2 id="claim">Claim</h2>
+<p>This is the evidence register for T20 (artefact T20-A1 in <code>docs/plans/T20/artifact-register.md</code>). It was completed on 2026-12-21 (issue #3142) from executed runs and live read-backs at the delivery head <code>2aaaf2dd37a1053a04ed87af047cb2b6f2887920</code>; the receipts are under <code>docs/evidence/t20/closure/</code>.</p>
+<p>Three status words are used in this exact sense:</p>
+<ul>
+<li><strong>recorded</strong> — the named commit is an ancestor of <code>origin/main</code>, or the named file, migration ledger row, test function or spec exists in the tree and was read by this session.</li>
+<li><strong>passed / executed</strong> — the named command was executed at the head or the named immutable CI run was verified to have executed it green; the receipt is under <code>docs/evidence/t20/closure/</code>.</li>
+<li><strong>NOT-RUN</strong> — the check did not execute in this unit; the exact reason and its open carrier are stated beside it.</li>
+</ul>
+<p>Measurement provenance: source at delivery head <code>2aaaf2dd37a1053a04ed87af047cb2b6f2887920</code> (slice <code>slice/spec-v2-wave2/3142-t20</code>, lane head <code>214200a300</code>); live database read back through the sanctioned SSH tunnel; live project/documents/reviews read back through the deployed engine; web proof run in <code>apps/web</code> under the machine-wide browser lease; acceptance suites executed at the head against the materialised snapshot <code>origin/design-pack-live@b0644595</code> (manifest <code>git_sha</code> <code>e78c8420f0bb5b77ac24e4b775b0c00302233699</code>). Rust compilation is withheld on m4 (owner direction 2026-11-20): the Rust behavioural groups are verified against the immutable CI runs <code>48882598377@ec45089f26a8976f44f360115423396183dba640</code> and <code>48889346712@d567247f98adae7d9b282a0ebefd52afb3f56445</code>.</p>
+<h2 id="unit-evidence">Unit evidence</h2>
+<p>The plan's §8 build-order text was reconciled to the measured record by #3192 (2026-12-21): the earlier 2026-11-30 measurement (<code>main@831e63929</code>) had U4 "claimed" and U7 "sequenced", while both merged on 2026-12-02. The table below is the measured state and the executed result.</p>
+<table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>Scope (plan §8)</th>
+<th>Issue / PR / merged commit</th>
+<th>Migration</th>
+<th>Scenario evidence in the tree</th>
+<th>Status (executed result at the head)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>U1</strong></td>
+<td><code>position</code>, <code>position_authority</code>, <code>position_delegation</code>; the two chains; <code>chain_of_command</code></td>
+<td>#1130, PR #1133, <code>83651b379</code></td>
+<td><code>0119_organisation_position.sql</code>; ledger <code>(119, "organisation position")</code> at <code>crates/store/src/migrate.rs:537</code></td>
+<td><code>crates/actions/tests/positions.rs</code> (<code>a_vacant_seat_cannot_decide</code> :413, <code>the_scope_and_cycle_refusals_reach_the_wire</code> :495); <code>crates/store/tests/position_graph.rs::the_parentage_cannot_form_a_cycle</code> :247; <code>crates/api/tests/position.rs</code></td>
+<td><strong>PASS</strong> — live read-back: <code>_sqlx_migrations</code> 119 <code>success=t</code> (installed 2026-12-01); <code>position</code>, <code>position_authority</code>, <code>position_delegation</code> exist with FORCE RLS (<code>docs/evidence/t20/closure/live-postgres-readback.md</code>); refusal tests pass in CI runs <code>48882598377@ec45089f26…</code> and <code>48889346712@d567247f98…</code> (7523/7523)</td>
+</tr>
+<tr>
+<td><strong>U2</strong></td>
+<td>the resolver at <code>precheck</code>; <code>positions.escalate_for</code>; <code>implementer_id</code> reframed</td>
+<td>#1136, PR #1164, <code>793e7c9e4</code></td>
+<td>—</td>
+<td><code>crates/actions/tests/positions.rs</code> asserts <code>409 authority_escalation_denied</code> :824–825 and <code>a_vacant_seat_cannot_decide_on_the_escalation_path</code> :842; resolver in <code>crates/actions/src/authority.rs</code></td>
+<td><strong>PASS</strong> — refusal proved through HTTP at the head: <code>POST /api/actions/authority.grant/invocations</code> → HTTP 409 <code>authority_escalation_denied</code> (request <code>01a2972a-efb9-70c2-8fb0-d9ce65578a8c</code>; <code>authority.list</code> empty after the refusal; <code>docs/evidence/t20/closure/u2-http-refusal.json</code>); <code>t20_behavioural.sh escalation</code> verified against the CI runs (<code>acceptance-suites.json</code>)</td>
+</tr>
+<tr>
+<td><strong>U3</strong></td>
+<td><code>raci_assignment</code>, <code>raci.matrix</code></td>
+<td>#1141, merged in integration PR #1150, <code>20262412a</code></td>
+<td><code>0121_organisation_raci.sql</code>; ledger <code>(121, "organisation raci")</code> at <code>crates/store/src/migrate.rs:546</code></td>
+<td><code>crates/actions/tests/raci.rs</code> (<code>a_second_accountable_is_refused</code> :274, <code>a_responsible_without_an_accountable_is_refused</code> :288, <code>one_holder_as_accountable_and_responsible_is_refused</code> :299, <code>the_implementer_cannot_be_the_accountable</code> :429); <code>crates/store/tests/raci_graph.rs</code> :183, :214, :274, :304</td>
+<td><strong>PASS</strong> — three separate refusal scenarios pass in CI runs <code>48882598377@ec45089f26…</code> and <code>48889346712@d567247f98…</code> (7523/7523); behavioural groups <code>one-accountable</code> and <code>sole-holder</code> verified via <code>t20_behavioural.sh</code> (<code>acceptance-suites.json</code>)</td>
+</tr>
+<tr>
+<td><strong>U4</strong></td>
+<td><code>0122</code>: <code>collaboration_request</code>, <code>message_thread</code>, the <code>message</code> seat-addressing columns; the three queues</td>
+<td>#1169, PR #1294, <code>04bb6f531</code> (2026-12-02)</td>
+<td><code>0122_collaboration.sql</code>; ledger <code>(122, "collaboration")</code> at <code>crates/store/src/migrate.rs:548</code></td>
+<td><code>crates/actions/tests/collaboration.rs::a_request_to_a_vacant_seat_is_refused_and_writes_nothing</code> :279; <code>crates/actions/tests/messages.rs</code> (<code>messages_refuse_a_vacant_seat_a_bad_subject_and_a_bad_resolution</code> :321; "No note moved the card: same lane, same assignee, same version" :309); <code>crates/store/tests/collaboration_graph.rs</code> :277, :338</td>
+<td><strong>PASS</strong> — migration 0122 applied live (<code>collaboration_request</code>, <code>message_thread</code>, <code>message</code> columns <code>from_position_id</code>, <code>to_position_id</code>, <code>thread_id</code>, <code>intent</code>; FORCE RLS; <code>live-postgres-readback.md</code>); U4 tests pass in CI merge-group run <code>48889346712@d567247f98…</code> (7523/7523); queue/working-set UI proven by <code>positions.spec.ts</code> in Playwright run <code>t20-web-3142-20261221T055359Z</code></td>
+</tr>
+<tr>
+<td><strong>U5</strong></td>
+<td>the three <code>apps/web</code> destinations and the walk's Organisation routes</td>
+<td>#1182, PR #1323, <code>577580027</code> (2026-12-03)</td>
+<td>—</td>
+<td><code>apps/web/e2e/org-chart.spec.ts</code> (5), <code>organisation.spec.ts</code> (9), <code>positions.spec.ts</code> (4), <code>raci.spec.ts</code> (4) — 22 tests; walk: <code>apps/walk/e2e/portfolio-organisation/org-chart.spec.ts</code> (4 tests), <code>raci.spec.ts</code> (3 tests), <code>seat.spec.ts</code> (2 tests)</td>
+<td><strong>PASS</strong> — the four <code>apps/web</code> specs executed at the head: 22/22 passed, 0 failed, 0 skipped (<code>docs/evidence/t20/closure/playwright-run.json</code>, <code>playwright-junit.xml</code>). The walk proof is recorded in <code>docs/evidence/t20/walk/receipt.json</code> (9/9 passed at <code>f40b53d513</code> for the three walk specs, including the view-preset assertion). #3191 landed the walk proof; the earlier NOT-RUN state is superseded.</td>
+</tr>
+<tr>
+<td><strong>U6</strong></td>
+<td>registration and the acceptance</td>
+<td>#1183, PR #1353, <code>c9f052929</code> (2026-12-03)</td>
+<td>—</td>
+<td><code>apps/server/tests/organisation_loop.rs</code> (new, 231 lines); <code>docs/plans/T12/evidence.md</code> §"T20 re-run — the loop's benefits name their accountable seat" :41; seed row asserted by <code>scripts/ci/tests/t20_model_source.sh</code></td>
+<td><strong>PASS</strong> — recorded in the tranche review via #3242 (issue #3193): tranche-review copy <code>docs/evidence/t20/tranche-review/tranche-review-copy.md</code>, receipt <code>t12-rerun-receipt.json</code> (live <code>tranche-review</code> document <code>01a29783-8ccc-722c-acdf-0780c3a02efe</code>, published 2026-12-21T07:33:40Z; T12 re-run <code>architecture_and_benefits_acceptance</code> + <code>architecture_and_benefits_acceptance_one_human</code> both passed in CI run <code>50740124212</code> at <code>ae6c9ae6f5</code>; live half not exercised — owner ruling 2026-11-24; B7 remains unmeasured); T12 re-run also in <code>docs/plans/T12/evidence.md</code> :41–60; <code>t20_model_source.sh</code> and <code>t20_delivery.sh</code> pass at the head (<code>acceptance-suites.json</code>)</td>
+</tr>
+<tr>
+<td><strong>U7</strong></td>
+<td>the sole-holder seat rule; <code>benefits.accountable_seat</code></td>
+<td>#1194, PR #1309, <code>86adde91bf</code> (2026-12-02)</td>
+<td>—</td>
+<td><code>crates/actions/tests/benefits_accountability.rs</code> (<code>the_raci_accountable_wins</code> :229, <code>the_programmes_accountable_serves_a_project_with_none</code> :267, <code>a_resolved_vacant_accountable_seat_is_refused</code> :440, <code>a_resolved_vacant_chain_seat_is_refused</code> :455); <code>crates/actions/tests/approval_policies.rs::the_sole_holder_waiver_round_trip</code> :971; <code>crates/actions/tests/development_project.rs::the_sole_holder_implementer_decides_its_own_merge_gate</code> :822; <code>crates/api/tests/pm_self_approval.rs::the_sole_holder_decides_its_own_charter_gate</code> :331</td>
+<td><strong>PASS</strong> — <code>benefits_accountability.rs</code>, <code>approval_policies.rs</code>, <code>development_project.rs</code>, <code>pm_self_approval.rs</code> pass in CI runs <code>48882598377@ec45089f26…</code> and <code>48889346712@d567247f98…</code>; behavioural groups <code>sole-holder</code> and <code>benefit-accountable-seat</code> verified via <code>t20_behavioural.sh</code> (<code>acceptance-suites.json</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="migration-evidence">Migration evidence</h2>
+<table>
+<thead>
+<tr>
+<th>Migration</th>
+<th>File</th>
+<th>Ledger row</th>
+<th>Unit</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0119 positions</td>
+<td><code>migrations/0119_organisation_position.sql</code></td>
+<td><code>(119, "organisation position")</code>, <code>crates/store/src/migrate.rs:537</code></td>
+<td>U1 #1130</td>
+<td><strong>PASS</strong> — live read-back: applied forward-only, <code>success=t</code>, installed 2026-12-01; tables <code>position</code>, <code>position_authority</code>, <code>position_delegation</code> with FORCE RLS (<code>docs/evidence/t20/closure/live-postgres-readback.md</code>)</td>
+</tr>
+<tr>
+<td>0121 RACI</td>
+<td><code>migrations/0121_organisation_raci.sql</code></td>
+<td><code>(121, "organisation raci")</code>, <code>crates/store/src/migrate.rs:546</code></td>
+<td>U3 #1141</td>
+<td><strong>PASS</strong> — live read-back: applied forward-only, <code>success=t</code>, installed 2026-12-01; <code>raci_assignment</code> with FORCE RLS (<code>live-postgres-readback.md</code>)</td>
+</tr>
+<tr>
+<td>0122 collaboration</td>
+<td><code>migrations/0122_collaboration.sql</code></td>
+<td><code>(122, "collaboration")</code>, <code>crates/store/src/migrate.rs:548</code></td>
+<td>U4 #1169</td>
+<td><strong>PASS</strong> — live read-back: applied forward-only, <code>success=t</code>, installed 2026-12-02; <code>collaboration_request</code>, <code>message_thread</code> and the four <code>message</code> seat-addressing columns with FORCE RLS (<code>live-postgres-readback.md</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The working note that called 0122 "reserved" no longer holds: the file, the ledger row and U4's merged store module (<code>crates/store/src/collaboration.rs</code>) are all present, and the live read-back above proves all three migrations applied forward-only on the live primary (ledger max version 233, 228 applied; later migrations add columns to <code>position</code> and never recreate the T20 tables).</p>
+<h2 id="model-manifest-evidence-1576">Model-manifest evidence (#1576)</h2>
+<p>Issue #1576 merged via PR #1582, commit <code>ce953505b</code> (2026-12-04), carrying <code>557531dbb</code>, <code>129172e18</code> and <code>068d549be</code>:</p>
+<ul>
+<li><code>557531dbb</code> corrected 27 manifests' citations; <code>scripts/ci/tests/architecture_sources.sh</code> measured 431 path citations resolving, and <code>scripts/model-artefacts.py</code> refuses a <code>.bpmn</code> source in a manifest's <code>processes</code> list with a self-test fixture.</li>
+<li><code>129172e18</code> added <code>scripts/ci/tests/t20_model_source.sh</code> (asserts T20 active in <code>seed/programme.json</code> at tranche 10 with <code>architecture-artifact</code> and <code>architecture-design</code> among its expected outputs, and that the plan carries §12); <code>068d549be</code> wired the citation checks into <code>.github/workflows/ci-public.yml</code>.</li>
+</ul>
+<p>What #1576 recorded was a <strong>determination</strong>; the manifest and the live rows have since landed. The live T20 row <code>01a249bc-6380-7de8-bf09-8367397aa880</code> exists, <code>active</code>, programme stage <code>capability</code>, ADM phase G (created 2026-12-06T05:03:21Z), and <code>docs/architecture/t20/</code> carries the manifest and pack since commit <code>2ac7cc9dfb</code> (#1838, 2026-12-07): <code>manifest.json</code> (<code>model-artefacts/v1</code>, <code>project_key</code> T20, <code>project_id</code> <code>01a249bc-6380-7de8-bf09-8367397aa880</code>), <code>models/a_psa.archimate.json</code>, <code>models/b_hld.archimate.json</code>, <code>artefacts/solution_concept.json</code> and <code>artefacts/business_capability_map.json</code>. The live record carries seven approved T20 <code>architecture_artifact</code> rows, traced in <code>docs/plans/T20/architecture-design.md:85-94</code>, with current approved heads <code>01a25c4c-6bc8-726a-97b5-b61a04d6fee3</code> (T20 — Command structure solution concept) and <code>01a25c4f-b1ca-7c89-9b89-19137b4afb59</code> (T20 — Command structure capability map). The artefact rows and the manifest exist; <code>scripts/ci/tests/t20_model_source.sh</code> asserts the manifest's <code>project_key</code> T20 and <code>project_id</code>, and plan §12 records the live row and the manifest. <code>t20_artefact_pack.sh</code> and <code>t20_design_doc.sh</code> pass at the head against the snapshot (<code>acceptance-suites.json</code>).</p>
+<h2 id="gate-evidence-per-plan-9">Gate evidence per plan §9</h2>
+<table>
+<thead>
+<tr>
+<th>§9 gate</th>
+<th>Unit</th>
+<th>What proves it</th>
+<th>Evidence in the tree</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U1's migration applied forward-only on real Postgres</td>
+<td>U1</td>
+<td>the deployed database carries 0119, applied forward</td>
+<td><code>0119_organisation_position.sql</code>; live query/result in <code>docs/evidence/t20/closure/live-postgres-readback.md</code></td>
+<td><strong>PASS</strong> — <code>_sqlx_migrations</code> 119 <code>success=t</code>; table/column read-back live with FORCE RLS</td>
+</tr>
+<tr>
+<td>U2's refusal proved through HTTP, not a unit call</td>
+<td>U2</td>
+<td><code>409 authority_escalation_denied</code> at the HTTP surface</td>
+<td>executed <code>POST /api/actions/authority.grant/invocations</code> at head; receipt <code>docs/evidence/t20/closure/u2-http-refusal.json</code></td>
+<td><strong>PASS</strong> — HTTP 409 <code>authority_escalation_denied</code>, request <code>01a2972a-efb9-70c2-8fb0-d9ce65578a8c</code>; no authority row written</td>
+</tr>
+<tr>
+<td>U3's three refusals are three separate scenarios</td>
+<td>U3</td>
+<td><code>accountable_exists</code>, <code>responsible_required</code>, <code>dual_control_same_holder</code> each its own scenario</td>
+<td><code>crates/actions/tests/raci.rs</code> (:274, :288, :299) and <code>crates/store/tests/raci_graph.rs</code>; CI runs <code>48889346712@d567247f98…</code> / <code>48882598377@ec45089f26…</code></td>
+<td><strong>PASS</strong> — three distinct scenarios pass in the CI runs; <code>t20_behavioural.sh one-accountable</code> exits 0 (<code>acceptance-suites.json</code>)</td>
+</tr>
+<tr>
+<td>U4 proves a note cannot move a card</td>
+<td>U4</td>
+<td>the card's lane, assignee and version are unchanged after the note</td>
+<td><code>crates/actions/tests/messages.rs:309</code>; CI run <code>48889346712@d567247f98…</code></td>
+<td><strong>PASS</strong> — <code>messages.rs</code> test suite passes in the CI run (7523/7523); 0122 schema read back live</td>
+</tr>
+<tr>
+<td>U5 proves the destinations with Playwright</td>
+<td>U5</td>
+<td>the walk executes <code>/organisation/chart</code>, <code>/organisation/raci</code>, <code>/organisation/positions/:id</code> and the view-preset rule (9 tests; seat empty/error are exact NOT-RUN gaps in the receipt); the four <code>apps/web</code> specs assert empty, error, happy and one refusal</td>
+<td>walk: <code>docs/evidence/t20/walk/receipt.json</code> — <code>apps/walk/e2e/portfolio-organisation/org-chart.spec.ts</code> (4 tests), <code>apps/walk/e2e/portfolio-organisation/raci.spec.ts</code> (3 tests), <code>apps/walk/e2e/portfolio-organisation/seat.spec.ts</code> (2 tests), 9/9 passed at <code>f40b53d513</code> (#3191); web: <code>docs/evidence/t20/closure/playwright-run.json</code>, Playwright run <code>t20-web-3142-20261221T055359Z</code>, 22/22 passed</td>
+<td><strong>PASS</strong> — walk 9/9 recorded; <code>apps/web</code> 22/22 executed</td>
+</tr>
+<tr>
+<td>U6 records T12's re-run in the tranche review</td>
+<td>U6</td>
+<td>the re-run names the accountable seat per benefit</td>
+<td><code>docs/plans/T12/evidence.md</code> §T20 re-run :41, merged in #1353; tranche-review copy <code>docs/evidence/t20/tranche-review/tranche-review-copy.md</code>, receipt <code>t12-rerun-receipt.json</code> (live <code>tranche-review</code> document <code>01a29783-8ccc-722c-acdf-0780c3a02efe</code>, published 2026-12-21T07:33:40Z; T12 re-run <code>architecture_and_benefits_acceptance</code> + <code>architecture_and_benefits_acceptance_one_human</code> both passed in CI run <code>50740124212</code> at <code>ae6c9ae6f5</code>; live half not exercised — owner ruling 2026-11-24; B7 remains unmeasured)</td>
+<td><strong>PASS</strong> — recorded in the tranche review via #3242 (issue #3193): tranche-review copy <code>docs/evidence/t20/tranche-review/tranche-review-copy.md</code>, receipt <code>t12-rerun-receipt.json</code> (live <code>tranche-review</code> document <code>01a29783-8ccc-722c-acdf-0780c3a02efe</code>, published 2026-12-21T07:33:40Z; T12 re-run <code>architecture_and_benefits_acceptance</code> + <code>architecture_and_benefits_acceptance_one_human</code> both passed in CI run <code>50740124212</code> at <code>ae6c9ae6f5</code>; live half not exercised — owner ruling 2026-11-24; B7 remains unmeasured); seed check passed at head</td>
+</tr>
+</tbody>
+</table>
+<p>U7's own acceptance (plan §8) is proved by executed evidence: the sole-holder R/A pair, the unchanged <code>422 dual_control_same_holder</code> for one seat as both letters, the RACI-<code>A</code> / change-chain-<code>approve</code> resolution, and the <code>409 position_vacant</code> / <code>409 no_authority_in_chain</code> refusals are covered by <code>crates/actions/tests/benefits_accountability.rs</code> and the U3 RACI tests, passing in the CI runs above; the <code>sole-holder</code> and <code>benefit-accountable-seat</code> behavioural groups verified green (<code>acceptance-suites.json</code>).</p>
+<p>The executed acceptance record is <code>docs/evidence/rework/T20.json</code> (verdict green, 12 checks, snapshot <code>e78c8420f0bb5b77ac24e4b775b0c00302233699</code>); the 20 executed suite commands are in <code>docs/evidence/t20/closure/acceptance-suites.json</code> and <code>.md</code>.</p>
+<h2 id="what-evidence-is-still-missing-for-closure">What evidence is still missing for closure</h2>
+<p>No executed evidence is missing for the T20 gate, U1–U4, U7 or U5: the live read-backs, executed suites and both Playwright halves are recorded under <code>docs/evidence/t20/closure/</code> and <code>docs/evidence/t20/walk/</code>. The remaining items are not missing proof of delivered units; they are the closure conditions the closure review carries:</p>
+<ol type="1">
+<li><strong>Benefit realisation stays unmeasured by design</strong> — no baseline, target, measurement date or realisation claim is invented here.</li>
+<li><strong>Record reconciliation landed</strong> — the plan §8/§12, seed <code>meta.issues</code>, T20→B7 benefit link and model-manifest wording reconciliation was delivered by #3192 and is recorded above.</li>
+<li><strong>Live project state</strong> — the row stays <code>active</code>; the 2026-12-23 reconciliation (issue #3479) records the 2026-12-21 closure-review open items discharged with closed carriers (#3191 walk proof, #3192 record reconciliation, #3193 tranche-review copy via #3242), and closure is carried by the open tranche rollup #1256 and the owner.</li>
+<li><strong>Executed-evidence status</strong> — no executed evidence is missing for the T20 gate, U1–U4, U7 or the four <code>apps/web</code> U5 specs; those results are recorded in <code>docs/evidence/t20/closure/</code>.</li>
+<li><strong>U5's walk and <code>apps/web</code> Playwright execution.</strong> The walk proof is recorded in <code>docs/evidence/t20/walk/receipt.json</code>: 9/9 passed at <code>f40b53d513</code> for <code>apps/walk/e2e/portfolio-organisation/org-chart.spec.ts</code> (4 tests), <code>apps/walk/e2e/portfolio-organisation/raci.spec.ts</code> (3 tests) and <code>apps/walk/e2e/portfolio-organisation/seat.spec.ts</code> (2 tests), including the view-preset assertion; the four <code>apps/web</code> specs executed at the delivery head and passed 22/22 (<code>docs/evidence/t20/closure/playwright-run.json</code>).</li>
+<li><strong>U6's tranche-review copy</strong> — recorded on <code>origin/main</code> via #3242 (issue #3193) and no longer an open item: tranche-review copy <code>docs/evidence/t20/tranche-review/tranche-review-copy.md</code>, receipt <code>t12-rerun-receipt.json</code> (live <code>tranche-review</code> document <code>01a29783-8ccc-722c-acdf-0780c3a02efe</code>, published 2026-12-21T07:33:40Z; T12 re-run <code>architecture_and_benefits_acceptance</code> + <code>architecture_and_benefits_acceptance_one_human</code> both passed in CI run <code>50740124212</code> at <code>ae6c9ae6f5</code>; live half not exercised — owner ruling 2026-11-24; B7 remains unmeasured).</li>
+</ol>
+<h2 id="verification">Verification</h2>
+<p>Commands executed at the delivery head (2026-12-21; full outputs in <code>docs/evidence/t20/closure/acceptance-suites.json</code> and <code>.md</code>):</p>
+<pre class="bash"><code>python3 -I scripts/check-t20-chain-gate.py --self-test
+bash scripts/ci/tests/t20_delivery.sh
+bash scripts/ci/tests/t20_model_source.sh
+bash scripts/ci/tests/t20_artefact_pack.sh
+REQUIRE_PACK=1 bash scripts/ci/tests/t20_design_doc.sh
+bash scripts/ci/tests/t20_live_evidence.sh
+T20_CI_EVIDENCE=&#39;48882598377@ec45089f26a8976f44f360115423396183dba640 48889346712@d567247f98adae7d9b282a0ebefd52afb3f56445&#39; bash scripts/ci/tests/t20_behavioural.sh chart-projections
+T20_CI_EVIDENCE=&#39;48882598377@ec45089f26a8976f44f360115423396183dba640 48889346712@d567247f98adae7d9b282a0ebefd52afb3f56445&#39; bash scripts/ci/tests/t20_behavioural.sh escalation
+T20_CI_EVIDENCE=&#39;48882598377@ec45089f26a8976f44f360115423396183dba640 48889346712@d567247f98adae7d9b282a0ebefd52afb3f56445&#39; bash scripts/ci/tests/t20_behavioural.sh one-accountable
+T20_CI_EVIDENCE=&#39;48882598377@ec45089f26a8976f44f360115423396183dba640 48889346712@d567247f98adae7d9b282a0ebefd52afb3f56445&#39; bash scripts/ci/tests/t20_behavioural.sh sole-holder
+T20_CI_EVIDENCE=&#39;48882598377@ec45089f26a8976f44f360115423396183dba640 48889346712@d567247f98adae7d9b282a0ebefd52afb3f56445&#39; bash scripts/ci/tests/t20_behavioural.sh benefit-accountable-seat
+bash scripts/ci/tests/t20_acceptance_gate.sh manifest
+bash scripts/ci/tests/t20_acceptance_gate.sh self-test
+bash scripts/ci/tests/t20_acceptance_gate.sh live-bindings
+bash scripts/ci/tests/t20_acceptance_gate.sh record
+bash scripts/ci/tests/t20_acceptance_gate.sh group chart-projections
+bash scripts/ci/tests/t20_acceptance_gate.sh group escalation
+bash scripts/ci/tests/t20_acceptance_gate.sh group one-accountable
+bash scripts/ci/tests/t20_acceptance_gate.sh group sole-holder
+bash scripts/ci/tests/t20_acceptance_gate.sh group benefit-accountable-seat</code></pre>
+<p>All 20 commands exited 0. Additional executed proofs:</p>
+<ul>
+<li><strong>Playwright web proof</strong> (browser lease held): run <code>t20-web-3142-20261221T055359Z</code> at the head — <code>npx playwright test e2e/org-chart.spec.ts e2e/organisation.spec.ts e2e/positions.spec.ts e2e/raci.spec.ts --reporter=list,junit</code> → 22 passed, 0 failed, 0 skipped, exit 0 (<code>docs/evidence/t20/closure/playwright-run.json</code>).</li>
+<li><strong>Live Postgres read-back</strong> (SSH tunnel, tenant GUC set, read-only) → <code>docs/evidence/t20/closure/live-postgres-readback.md</code> / <code>.out</code>.</li>
+<li><strong>U2 HTTP refusal</strong> — <code>POST /api/actions/authority.grant/invocations</code> on the head app → HTTP 409 <code>authority_escalation_denied</code> (<code>docs/evidence/t20/closure/u2-http-refusal.json</code>).</li>
+<li><strong>Rust test suites</strong> — verified through the immutable CI runs <code>48882598377@ec45089f26a8976f44f360115423396183dba640</code> and <code>48889346712@d567247f98adae7d9b282a0ebefd52afb3f56445</code> (merge-group summary 7523/7523 passed); local Rust compilation is withheld on m4, so <code>t20_behavioural.sh</code> was run with <code>T20_CI_EVIDENCE</code> (all five groups exit 0).</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/T20-org-charts-and-chain-of-command.md</code> (§8 build order, §9 acceptance gates, §12 model source determination)</li>
+<li>Artefact register: <code>docs/plans/T20/artifact-register.md</code> (this document is T20-A1)</li>
+<li>Issues: #1130, #1136, #1141, #1169, #1182, #1183, #1194, #1576, #3142, #3191, #3192, #3193, #1256</li>
+<li>Pull requests: #1133, #1164, #1150, #1294, #1323, #1353, #1309, #1582</li>
+<li>Migrations and ledger: <code>migrations/0119_organisation_position.sql</code>, <code>migrations/0121_organisation_raci.sql</code>, <code>migrations/0122_collaboration.sql</code>; <code>crates/store/src/migrate.rs</code></li>
+<li>Unit tests: <code>crates/actions/tests/{positions,raci,collaboration,messages,benefits_accountability,approval_policies,development_project}.rs</code>; <code>crates/store/tests/{position_graph,raci_graph,collaboration_graph}.rs</code>; <code>crates/api/tests/{position,pm_self_approval}.rs</code>; <code>apps/server/tests/organisation_loop.rs</code></li>
+<li>Web specs: <code>apps/web/e2e/{org-chart,organisation,positions,raci}.spec.ts</code></li>
+<li>Model source: <code>docs/architecture/t20/</code>; <code>scripts/ci/tests/t20_model_source.sh</code>, <code>scripts/ci/tests/architecture_sources.sh</code>, <code>scripts/model-artefacts.py</code></li>
+<li>T12 re-run: <code>docs/plans/T12/evidence.md</code> §"T20 re-run — the loop's benefits name their accountable seat"</li>
+<li>Evidence tree: <code>docs/evidence/t20/closure/</code> — Playwright receipt, live Postgres read-back, acceptance suites, U2 HTTP refusal, live record read-backs, closure and compliance review acts</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T20/evidence.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

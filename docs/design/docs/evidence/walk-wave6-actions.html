@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave 6 — the procedural floors author, publish and govern — unit #2394 evidence · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-wave6-actions.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-6--the-procedural-floors-author-publish-and-govern--unit-2394-evidence">Wave 6 — the procedural floors author, publish and govern — unit #2394 evidence</h1>
+<p>Code head of record: <code>issue/2394-wave6-actions@523627133e</code> (the evidence commit follows it). Baseline <code>origin/main@fe5fea6bd5</code>. Scenario ids <code>W6.1</code>–<code>W6.4</code> in the unit issue. Parity: <code>apps/walk/src/destinations/{authoring,process-map,processes,procedures}.js</code> at <code>origin/main</code>.</p>
+<h2 id="the-gap-measured">The gap, measured</h2>
+<p>The authoring, process-map, process and procedure routes carried no action surface: an intake could not be drafted, reviewed or published from its row; a process map could not be created or edited; a process could not be published or retired from its row or edited on its detail page; a procedure could not be ingested, validated, published, retired or edited. The <code>/procedures</code> screen also lacked the <code>approvals.list</code> read its parity client shows.</p>
+<h2 id="the-change">The change</h2>
+<ul>
+<li><strong><code>data/screens.json</code></strong> —
+<ul>
+<li><code>/authoring</code>: action <code>authoring.intake</code>; row actions <code>authoring.draft</code> on <code>authoring.intakes</code> (key <code>intake_id</code>), <code>authoring.review</code> and <code>authoring.publish</code> on <code>authoring.assets</code> (key <code>asset_id</code>).</li>
+<li><code>/build/process-map</code>: action <code>process_maps.create</code>. <code>/build/process-map/:map_id</code>: actions <code>process_maps.update</code> (Edit, <code>if_match_key: "lock_version"</code>) then <code>process_maps.publish</code>, both prefilled with <code>$map_id</code>.</li>
+<li><code>/build/processes</code>: action <code>processes.create</code>; row actions <code>processes.publish</code> and <code>processes.retire</code> (destructive) on <code>processes.list</code> (key <code>process_id</code>), no If-Match. <code>/build/processes/:process_id</code>: actions <code>process_runs.start</code> then <code>processes.update</code> (Edit, <code>if_match_key: "lock_version"</code>), prefilled with <code>$process_id</code>.</li>
+<li><code>/procedures</code>: <code>approvals.list</code> read at index 3 (Gate/kind/status); actions <code>procedures.create</code>, <code>procedures.ingest_sop</code>, <code>procedures.ingest_process</code>, <code>procedures.ingest_rdf</code>; row actions on <code>procedures.list</code> — <code>procedures.update</code> (Edit, <code>if_match_key: "lock_version"</code>), <code>procedures.publish</code>, <code>procedures.retire</code> (destructive); and <code>procedures.validate</code> on the <strong>processes read (index 1)</strong> keyed <code>process_id</code>.</li>
+<li><code>/studio</code> and <code>/studio/:tool</code> stay action-less (their <code>planned</code> entries are copy).</li>
+</ul></li>
+<li><strong><code>tests/wave6_catalog.rs</code></strong> — six tests pinning the surfaces, read indices, labels, row-action keys and the three <code>if_match_key: "lock_version"</code> declarations (W6.1): five focused surface tests and the combined acceptance node <code>the_six_procedural_routes_parse_in_parity_order</code>, the scenario's <code>Verify:</code> target.</li>
+<li><strong><code>e2e/wave6.spec.ts</code></strong> — W6.2–W6.4; <code>playwright.config.ts</code>'s interaction regex includes <code>wave6</code>.</li>
+<li><strong><code>scripts/ci/tests/walk_wave6_e2e.sh</code></strong> — the scenario attestation's harness for W6.2–W6.4: it checks each tagged spec test exists, is not skipped or focused, is selected by the interaction project, and carries its scenario's assertions (lock_version If-Match and no publish If-Match, withheld control, zero <code>/api</code> requests), printing <code>ok: W6.x</code>. The browser execution itself is the interaction dispatch recorded below.</li>
+</ul>
+<h2 id="acceptance-routes-scenario-attestation">Acceptance routes (scenario attestation)</h2>
+<p><code>scripts/ci/scenario_attest.py</code> attests each scenario at the PR head. The issue body's <code>Verify:</code> lines name the executable route per scenario:</p>
+<ul>
+<li><strong>W6.1</strong> — <code>crates/walk-game/tests/wave6_catalog.rs::the_six_procedural_routes_parse_in_parity_order</code>: the nextest node in the <code>checks-shard</code> JUnit corpus (<code>walk-game::wave6_catalog</code>).</li>
+<li><strong>W6.2–W6.4</strong> — <code>bash scripts/ci/tests/walk_wave6_e2e.sh W6.x</code>: the bounded offline harness printing <code>ok: W6.x</code>; the harness is not the player — the browser run is the <code>bevy.yml</code> interaction dispatch below.</li>
+</ul>
+<h2 id="the-server-contract-measured-at-originmain-issue-correction-recorded-2026-12-14">The server contract measured at <code>origin/main</code> (issue correction recorded 2026-12-14)</h2>
+<p>The file's W6.1/W6.2 said <code>processes.publish</code> sends <code>If-Match: 5</code> from the row's <code>version</code>. The handlers say otherwise, and the issue body was corrected to the measured contract:</p>
+<ul>
+<li><code>processes.update</code> (<code>crates/actions/src/process/processes.rs:395</code>), <code>procedures.update</code> (<code>crates/actions/src/procedure/procedures.rs:201</code>) and <code>process_maps.update</code> (<code>crates/actions/src/process_map/maps.rs:215</code>) call <code>require_precondition_with</code> — they require <code>If-Match</code> compared to <strong><code>lock_version</code></strong>; <code>ProcessOut</code>/<code>ProcedureOut</code>/<code>MapOut</code> carry both the family <code>version</code> and the concurrency counter <code>lock_version</code>.</li>
+<li><code>processes.publish</code>/<code>retire</code>, <code>procedures.publish</code>/<code>retire</code>/<code>validate</code>, <code>process_maps.publish</code>, <code>authoring.*</code> are status-guarded transitions and take no precondition.</li>
+<li><code>procedures.validate</code>'s input is <code>ValidateIn { process_id }</code> with <code>deny_unknown_fields</code> (<code>crates/actions/src/procedure/ingest.rs:310-316</code>); parity's procedure-row attachment with <code>procedure_id</code> (<code>procedures.js:113</code>) always 422s. The catalog offers the control on the processes read (index 1, <code>processes.list</code>) keyed <code>process_id</code> — the row the action's contract names and what the web console sends (<code>apps/web/src/screens/procedures.rs:424</code>).</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p>Merge note (2026-12-14): <code>origin/main</code> <code>33878a9c01</code> (wave 5, #2611) merged into the branch — <code>screens.json</code> auto-merged (both waves' blocks); <code>playwright.config.ts</code>'s interaction regex resolved to the union <code>wave5|wave6</code>; re-gated coverage (<code>routes 71 · actions 932 · gaps 0</code>), both harnesses, <code>cargo fmt --all -- --check</code> and <code>git diff --check</code>.</p>
+<p>Measured at <code>523627133e</code>:</p>
+<ul>
+<li><code>preflight.yml</code> <a href="https://github.com/nonagenticai/conveyor/actions/runs/49308074014">49308074014</a> <strong>success</strong> (fmt + clippy <code>--all-targets -D warnings</code>).</li>
+<li>Push run <a href="https://github.com/nonagenticai/conveyor/actions/runs/49308073506">49308073506</a> (<code>bevy.yml</code>): <strong>native success · wasm success · e2e success</strong> (render/boot smoke).</li>
+<li>Interaction dispatch <a href="https://github.com/nonagenticai/conveyor/actions/runs/49309566897">49309566897</a> (<code>bevy.yml</code>, <code>e2e_profile=full</code>, <code>e2e_project=interaction</code>, <code>e2e_grep=@verify=W6</code>): <strong>native success (1.1 m) · wasm success (8.0 m) · e2e success — 3 passed (5.2 m)</strong>.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W6.1</td>
+<td>PASS — <code>wave6_catalog</code> 5 tests in the native job of run 49309566897 (and 49308073506); coverage <code>routes 71 · actions 931 · gaps 0</code></td>
+</tr>
+<tr>
+<td>W6.2</td>
+<td>PASS 3.6 m — <code>processes.update</code> carried <code>If-Match: 5</code> from the record's <code>lock_version</code> and the path's <code>process_id</code>; the publish row action sent no <code>If-Match</code></td>
+</tr>
+<tr>
+<td>W6.3</td>
+<td>PASS 1.2 m — the withheld <code>processes.retire</code> drew no control or cell and issued nothing; exactly the granted screen action drew</td>
+</tr>
+<tr>
+<td>W6.4</td>
+<td>PASS 23.3 s — the signed-out demo drew no procedural control and made zero <code>/api</code> requests</td>
+</tr>
+</tbody>
+</table>
+<h2 id="known-boundaries-recorded-not-hidden">Known boundaries (recorded, not hidden)</h2>
+<ul>
+<li><strong><code>authoring.review</code> cannot be submitted from the walk action sheet.</strong> Its input requires <code>approval_id</code> (<code>crates/actions/src/authoring/mod.rs:218-223</code>), while <code>state::action_submit</code> lifts any <code>approval_id</code> field out of the input and sends it as the invocation envelope's <code>approval_id</code>; the server treats the top-level field as the call's gate only (<code>crates/api/src/actions.rs:161-197</code>). The row action is catalogued per parity and the issue; a submit succeeds only once the shell's approval-id channel learns to keep an input field named <code>approval_id</code>. Follow-up unit.</li>
+<li><strong><code>destructive: true</code> on <code>processes.retire</code> / <code>procedures.retire</code> makes the walk shell demand an approval id</strong> although the server declares <code>confirm = "none"</code> (<code>effect = "write"</code>); the flag follows the drafted catalog and wave 3's "destructive per the draft until the manifest's effect word says otherwise".</li>
+<li><strong>An ingest-derived draft's publish needs an approval the walk cannot carry.</strong> <code>processes.publish</code> and <code>procedures.publish</code> call <code>require_human_gate_tx</code> when the draft has a <code>source_asset_id</code> (<code>crates/actions/src/process/processes.rs:92-100</code>, <code>crates/actions/src/procedure/procedures.rs:281-290</code>), which reads the call's top-level <code>approval_id</code> (<code>crates/actions/src/control/approvals.rs:1632+</code>). The catalog declares both <code>destructive: false</code> (the manifest's effect word — the issue's open question 1 default), so the walk draws no approval field and sends none; publishing an ingest-derived draft from the walk therefore answers <code>403 approval_required</code> until an approval channel exists for these non-destructive-but-gated actions (parity has the same effect-based limit).</li>
+<li><strong>No <code>row_route</code> was added</strong> to the process or process-map lists: neither issue names it, and <code>/build/processes</code> would put a row-click observer beside its row-action buttons.</li>
+</ul>
+<h2 id="independent-verdict">Independent verdict</h2>
+<p><code>validator-deep</code> (fresh agent) returned <strong>YES</strong> on <code>b550d29712</code> across diff scope, the catalog↔︎server contract, W6.1–W6.4 (native + CI logs), evidence/DoD accuracy and scope boundaries. One non-blocking finding — the derived-draft publish gate above — is recorded in this evidence doc; it does not block the unit.</p>
+<h2 id="non-compiling-local-gates">Non-compiling local gates</h2>
+<p><code>cargo fmt --all -- --check</code> 0 · <code>cargo metadata --locked</code> 0 · <code>bash scripts/ci/tests/walk_game_e2e.sh</code> 0 · <code>git diff --check</code> 0 · <code>python3 scripts/build-walk-coverage.py --check --game</code> <code>routes 71 · actions 931 · gaps 0</code> · <code>python3 -I scripts/ci/walk-grounding-check.py --routes --record docs/evidence/walk-census.json</code> 71 routes grounded · <code>cargo test -p walk-game --test wave6_catalog</code> 5 passed (through cargo-guard).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/walk-wave6-actions.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

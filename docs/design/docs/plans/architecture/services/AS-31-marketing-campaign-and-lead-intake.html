@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-31 — Marketing campaign and lead intake · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-31--marketing-campaign-and-lead-intake">AS-31 — Marketing campaign and lead intake</h1>
+<p>Layer: application · Capability: <strong>C-10</strong> Marketing · Business service: <strong>BS-10</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5, §6.</p>
+<blockquote>
+<p><strong>ABSENT — design target.</strong> No <code>campaign.*</code> or <code>lead.*</code> family exists in <code>docs/design/data/actions.json</code>. The BDD below describes the intended observable behaviour; its <code>Verify:</code> lines are <code>to create</code>. Until the family is designed, the interim contract is a typed card: <code>cards.create</code> and <code>custom_fields.set_value</code>, with no outbound message.</p>
+</blockquote>
+<h2 id="action-family">Action family</h2>
+<p><strong><code>ABSENT</code></strong> — target <code>campaign.*</code> and <code>lead.*</code>. Interim rows that exist today: <code>cards.create</code>, <code>cards.update</code>, <code>custom_fields.set_value</code>, <code>cards.list</code>.</p>
+<h2 id="user-story">User story</h2>
+<p>As an <strong>accountable marketing seat (M4/M6)</strong>, I want <strong>a campaign brief to become one campaign record and pull-based lead intake whose leads are typed rows</strong>, so that <strong>marketing work produces governed leads without a parallel CRM or an unconsented outbound message</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Marketing campaign and lead intake
+  # source: capability-model.md §5 (AS-31, ABSENT); target family campaign.*, lead.*
+
+  @verify=svc-31.1
+  Scenario: a brief becomes one campaign and one typed lead
+    Given an authorised marketing seat and a reviewed campaign brief
+    When the target campaign create is invoked with the brief and its accountable seat
+    Then exactly one campaign row is written
+    And the lead is written as one typed card with its custom fields
+
+  @verify=svc-31.2
+  Scenario: a lead without a recorded consent or owner is refused
+    Given a lead with no consent record or no accountable seat
+    When the target lead intake is invoked
+    Then the call is refused with a 422
+    And no campaign or lead row is written
+
+  @verify=svc-31.3
+  Scenario: a campaign with no contract fails closed
+    Given no published campaign contract for the tenant
+    When the target campaign create is invoked
+    Then the call fails before any model call
+    And the error names the missing contract
+
+  @verify=svc-31.4
+  Scenario: intake is pull-based
+    Given a lead that has not consented to contact
+    When any outbound step is requested
+    Then the step is refused
+    And no message is sent</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-31.1</code></td>
+<td>to create at <code>crates/actions/tests/campaign_lead.rs::a_brief_writes_one_campaign_and_one_typed_lead</code></td>
+</tr>
+<tr>
+<td><code>svc-31.2</code></td>
+<td>to create at <code>crates/actions/tests/campaign_lead.rs::a_lead_without_consent_or_owner_is_refused</code></td>
+</tr>
+<tr>
+<td><code>svc-31.3</code></td>
+<td>to create at <code>crates/actions/tests/campaign_lead.rs::a_missing_campaign_contract_fails_closed</code></td>
+</tr>
+<tr>
+<td><code>svc-31.4</code></td>
+<td>to create at <code>crates/actions/tests/campaign_lead.rs::an_unconsented_outbound_step_is_refused</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>the campaign and lead rows are new; the interim card path reuses <code>cards.*</code> without editing AS-10's files</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (one campaign, typed leads) is fixed; the family names and fields are the design decision this unit records</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-10 and removes the named gap: marketing has no governed service today</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the capability and project mapping exist (M0/M1–M4); the family is marked ABSENT, so the design precedes the build</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one service, one issue for the design, one follow-on issue for the build</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios; all four Verify lines are <code>to create</code>, since the family does not exist</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-31.1</code></td>
+<td>one campaign row and one typed lead card</td>
+<td>to create at <code>crates/actions/tests/campaign_lead.rs::a_brief_writes_one_campaign_and_one_typed_lead</code></td>
+</tr>
+<tr>
+<td><code>svc-31.2</code></td>
+<td>422, no rows</td>
+<td>to create at <code>crates/actions/tests/campaign_lead.rs::a_lead_without_consent_or_owner_is_refused</code></td>
+</tr>
+<tr>
+<td><code>svc-31.3</code></td>
+<td>config refusal naming the contract</td>
+<td>to create at <code>crates/actions/tests/campaign_lead.rs::a_missing_campaign_contract_fails_closed</code></td>
+</tr>
+<tr>
+<td><code>svc-31.4</code></td>
+<td>outbound refusal, no message</td>
+<td>to create at <code>crates/actions/tests/campaign_lead.rs::an_unconsented_outbound_step_is_refused</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-4</strong> (fail closed) and <strong>INV-SVC-1</strong> (one record per lead). <strong>Prerequisite:</strong> design the <code>campaign.*</code>/<code>lead.*</code> family (M4/M6) before this BDD can be delivered against real rows; the typed-card substitution is the declared interim.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

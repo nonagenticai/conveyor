@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement Of Intent — Requirements, catalogues, revisions, quality scoring, search · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a26900-ce7f-7342-9d55-d35ef2be2bb5.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-intent--requirements-catalogues-revisions-quality-scoring-search">Statement Of Intent — Requirements, catalogues, revisions, quality scoring, search</h1>
+<h2 id="intended-use">Intended use</h2>
+<p>S07 lands RM's requirement surface on S03's <code>governed_asset</code>/<code>revision</code>/<code>catalogue_entry</code>/<code>trace_link</code>: one lifecycle for requirements, principles and ADRs, one <code>revision</code> per mutation with a working <code>compare</code>, read-only quality scoring, and FTS plus trigram search. It is the requirements editor, revisions and search surface S12 declares.</p>
+<p>This statement is recorded on the live <code>statement_of_intent</code> contract <code>01a23f93-b9bb-7ed5-9416-38264ba86384</code> titled "Statement of Intent — S07" at phase <code>a</code>, version 2, for project <code>01a1d039-0d2c-7322-b2f9-4dd041153894</code>. It was requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> and approved by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> on 2026-12-04T05:42:59.711216+00:00; the record was created at 2026-12-04T05:42:55.546154+00:00 and last updated at 2026-12-04T05:42:59.711216+00:00, with status <code>live</code> and approval id not recorded. The live meta gate for this record is <code>01a26900-cfef-7671-9b74-2d58d1020792</code>. Supersession is recorded as <code>supersedes_id</code> null and <code>superseded_by_id</code> null; links are {} and meta is {}. The terminal reason is null. Enacting actions are [] (empty list). The live meta gate for this record is <code>01a26900-cfef-7671-9b74-2d58d1020792</code>.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:42:59.711216+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S07 lands RM&#39;s requirement surface on S03&#39;s `governed_asset`/`revision`/`catalogue_entry`/`trace_link`: one lifecycle for requirements, principles and ADRs, one `revision` per mutation with a working `compare`, read-only quality scoring, and FTS plus trigram search. It is the requirements editor, revisions and search surface S12 declares.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S07-requirements-search.md` \u00a77: the 40-query eval (`tests/eval/search_queries.json`, \u22656 per intent) must reach B \u22650.75 recall@5 and \u22650.60 MRR and beat or tie baseline C (a loss &gt;0.05 ships arm D); a 3-revision asset has `count(*)=3`, `max(seq)=3` and `compare 1..3` shows the status change; a second seed run is `{0,0,N}`; both GINs are used by name under `enable_seqscan=off`; trace links resolve both ways with cross-tenant 0; quality scoring leaves `version`/`status` untouched and writes no row in the asset transaction. Targets: `search_index`, `s07_assets`, `s07_requests`, `s07_store`, `s07_seed`, `s07_governance`, `search_eval`.&quot;,
+        &quot;Ownership&quot;: &quot;S07 is the owning programme project and a fresh session is its executor. Three resource groups share one handler, `kind` is fixed by the action name and never by input, and `trace_links.*` is the single writer of `trace_link`.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:42:55.546154+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-b9bb-7ed5-9416-38264ba86384&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7322-b2f9-4dd041153894&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S07&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:42:59.711216+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="ownership">Ownership</h2>
+<p>S07 is the owning programme project and a fresh session is its executor. Three resource groups share one handler, <code>kind</code> is fixed by the action name and never by input, and <code>trace_links.*</code> is the single writer of <code>trace_link</code>.</p>
+<p>Ownership of this intent is recorded against contract <code>01a23f93-b9bb-7ed5-9416-38264ba86384</code> ("Statement of Intent — S07", status <code>live</code>, phase <code>a</code>, version 2, project <code>01a1d039-0d2c-7322-b2f9-4dd041153894</code>). The requesting principal is <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> and the approving actor is <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> at 2026-12-04T05:42:59.711216+00:00; the record was created at 2026-12-04T05:42:55.546154+00:00 and updated at 2026-12-04T05:42:59.711216+00:00. The live meta gate for this record is <code>01a26900-cfef-7671-9b74-2d58d1020792</code>.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:42:59.711216+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S07 lands RM&#39;s requirement surface on S03&#39;s `governed_asset`/`revision`/`catalogue_entry`/`trace_link`: one lifecycle for requirements, principles and ADRs, one `revision` per mutation with a working `compare`, read-only quality scoring, and FTS plus trigram search. It is the requirements editor, revisions and search surface S12 declares.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S07-requirements-search.md` \u00a77: the 40-query eval (`tests/eval/search_queries.json`, \u22656 per intent) must reach B \u22650.75 recall@5 and \u22650.60 MRR and beat or tie baseline C (a loss &gt;0.05 ships arm D); a 3-revision asset has `count(*)=3`, `max(seq)=3` and `compare 1..3` shows the status change; a second seed run is `{0,0,N}`; both GINs are used by name under `enable_seqscan=off`; trace links resolve both ways with cross-tenant 0; quality scoring leaves `version`/`status` untouched and writes no row in the asset transaction. Targets: `search_index`, `s07_assets`, `s07_requests`, `s07_store`, `s07_seed`, `s07_governance`, `search_eval`.&quot;,
+        &quot;Ownership&quot;: &quot;S07 is the owning programme project and a fresh session is its executor. Three resource groups share one handler, `kind` is fixed by the action name and never by input, and `trace_links.*` is the single writer of `trace_link`.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:42:55.546154+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-b9bb-7ed5-9416-38264ba86384&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7322-b2f9-4dd041153894&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S07&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:42:59.711216+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="measures-of-effectiveness">Measures of effectiveness</h2>
+<p><code>docs/plans/slices/S07-requirements-search.md</code> §7: the 40-query eval (<code>tests/eval/search_queries.json</code>, ≥6 per intent) must reach B ≥0.75 recall@5 and ≥0.60 MRR and beat or tie baseline C (a loss &gt;0.05 ships arm D); a 3-revision asset has <code>count(*)=3</code>, <code>max(seq)=3</code> and <code>compare 1..3</code> shows the status change; a second seed run is <code>{0,0,N}</code>; both GINs are used by name under <code>enable_seqscan=off</code>; trace links resolve both ways with cross-tenant 0; quality scoring leaves <code>version</code>/<code>status</code> untouched and writes no row in the asset transaction. Targets: <code>search_index</code>, <code>s07_assets</code>, <code>s07_requests</code>, <code>s07_store</code>, <code>s07_seed</code>, <code>s07_governance</code>, <code>search_eval</code>.</p>
+<p>These measures are attached to the same contract <code>01a23f93-b9bb-7ed5-9416-38264ba86384</code> in status <code>live</code> at version 2 and phase <code>a</code>. Supersession is recorded as <code>supersedes_id</code> null and <code>superseded_by_id</code> null; links are {} and meta is {}. The terminal reason is null. Enacting actions are [] (empty list). The live meta gate for this record is <code>01a26900-cfef-7671-9b74-2d58d1020792</code>.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:42:59.711216+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S07 lands RM&#39;s requirement surface on S03&#39;s `governed_asset`/`revision`/`catalogue_entry`/`trace_link`: one lifecycle for requirements, principles and ADRs, one `revision` per mutation with a working `compare`, read-only quality scoring, and FTS plus trigram search. It is the requirements editor, revisions and search surface S12 declares.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S07-requirements-search.md` \u00a77: the 40-query eval (`tests/eval/search_queries.json`, \u22656 per intent) must reach B \u22650.75 recall@5 and \u22650.60 MRR and beat or tie baseline C (a loss &gt;0.05 ships arm D); a 3-revision asset has `count(*)=3`, `max(seq)=3` and `compare 1..3` shows the status change; a second seed run is `{0,0,N}`; both GINs are used by name under `enable_seqscan=off`; trace links resolve both ways with cross-tenant 0; quality scoring leaves `version`/`status` untouched and writes no row in the asset transaction. Targets: `search_index`, `s07_assets`, `s07_requests`, `s07_store`, `s07_seed`, `s07_governance`, `search_eval`.&quot;,
+        &quot;Ownership&quot;: &quot;S07 is the owning programme project and a fresh session is its executor. Three resource groups share one handler, `kind` is fixed by the action name and never by input, and `trace_links.*` is the single writer of `trace_link`.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:42:55.546154+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-b9bb-7ed5-9416-38264ba86384&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7322-b2f9-4dd041153894&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S07&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:42:59.711216+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a26900-ce7f-7342-9d55-d35ef2be2bb5.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Registers · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2268a-982c-7216-a549-5d8dcfa29c08.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-registers">Project Registers</h1>
+<h2 id="risks">Risks</h2>
+<p>The register holds no risk row for P0 today; the programme-level risks are recorded in the programme risk register (<code>programme-risk-register</code>, published under P0). Explicit absence is recorded here rather than a fabricated row. The project-scoped risk section therefore stays empty, and the programme risk register at the named reference is the source for the programme-level risks.</p>
+<h2 id="issues">Issues</h2>
+<p>One row: <code>schema probe — delete me</code> — a leftover probe from the schema work, not a programme issue. It is named here so the record is honest about it; the rework should remove it rather than count it. No other issue row is recorded for P0 in this register.</p>
+<h2 id="assumptions">Assumptions</h2>
+<p>No assumption rows are recorded for P0. The tranche-0 review records the programme's assumptions at programme level. This register therefore records an explicit absence at project level: the assumptions are held by the tranche-0 review at programme level rather than duplicated here.</p>
+<h2 id="dependencies">Dependencies</h2>
+<p><code>meta.depends_on</code> is empty: P0 is the definition root, and later tranches depend on it, not the reverse. P0 therefore has no upstream dependency edge recorded, and the dependency direction runs from later tranches to P0 as the definition root.</p>
+<h2 id="benefits">Benefits</h2>
+<p>The benefit profiles and the benefits map are published under P0 (<code>benefit-profile</code> ×6, <code>benefits-map</code>, <code>benefits-registry</code>, <code>benefits-strategy</code>); the measured baselines and transitions are the U6 unit's (#853) scope, not this document's. The published benefit artefacts are therefore recorded here without claiming their measured baselines or transitions.</p>
+<h2 id="changes">Changes</h2>
+<p>Ten change rows are recorded, each an immutable request on the approved scope baseline: re-baselining tranches 9–13 to management baseline v2; recording the six benefit profile baselines and six field groups; seeding and re-keying the architecture decision register; completing the benefit records; accepting the conformance baseline at output standard v4; re-accepting it after the tranche-3 review; re-basing the evidence ratchet; re-baselining the conformance ledger at the tranche-4 exit; and re-baselining it at B8's benefit closures.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2268a-982c-7216-a549-5d8dcfa29c08.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

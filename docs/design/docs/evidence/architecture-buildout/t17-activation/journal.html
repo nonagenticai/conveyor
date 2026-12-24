@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche 17 activation — live act journal (conveyor#3184) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/t17-activation/journal.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-17-activation--live-act-journal-conveyor3184">Tranche 17 activation — live act journal (conveyor#3184)</h1>
+<p>Recorded live on 2026-12-21 UTC through the deployed pod (<code>scripts/programme-record.py</code>, ssh to the strato control plane, <code>conveyor admin action invoke --tenant nonagentic</code>). The two gate decisions were made by the designated approver <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>) over the human-actor HTTP route (user token minted at run time from <code>conveyor-secrets</code>, never recorded); the requester was the service actor <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> — distinct from the approver. No credential is recorded here.</p>
+<p>Owner decision 2026-12-21: authorise tranche 17 — Architecture buildout through the governed <code>tranches.review</code> continue path on tranche 16, then activate the five ARCH projects.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Target / id</th>
+<th>Result</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>documents.compose</code></td>
+<td>P0 <code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>, category <code>tranche-review</code>, unit <code>tranche-16</code></td>
+<td>draft document <code>01a29a56-7c1e-765f-a5d1-26d1741f3d59</code> (version 1, unpublished)</td>
+<td><code>01-compose-tranche16-review-input.json</code>, <code>02-documents-compose.json</code>, <code>tranche-16-review.md</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>approvals.request</code></td>
+<td>gate <code>documents.publish</code>, target <code>document/01a29a56-7c1e-765f-a5d1-26d1741f3d59</code></td>
+<td>approval <code>01a29a56-a56e-7033-88ea-9ceb77bd9136</code> opened by the service actor</td>
+<td><code>03-approval-request-publish-input.json</code>, <code>04-approval-request-publish.json</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>approvals.decide</code> (HTTP, human-actor route)</td>
+<td>approval <code>01a29a56-a56e-7033-88ea-9ceb77bd9136</code></td>
+<td>approved by <code>conveyor-approver</code>, HTTP 200</td>
+<td><code>05-approval-decide-publish.json</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>documents.publish</code></td>
+<td><code>document/01a29a56-7c1e-765f-a5d1-26d1741f3d59</code>, If-Match 1</td>
+<td>published <code>2026-12-21T20:41:58.858628Z</code>, active, publishable true</td>
+<td><code>06-documents-publish-input.json</code>, <code>07-documents-publish.json</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>approvals.request</code></td>
+<td>gate <code>tranches.review</code>, action <code>tranches.review</code>, target <code>tranche/01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6/review</code></td>
+<td>approval <code>01a29a57-271d-75c8-8639-a1a6319da09e</code> opened by the service actor</td>
+<td><code>08-tranches-review-input.json</code>, <code>09-approval-request-review-input.json</code>, <code>10-approval-request-review.json</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>approvals.decide</code> (HTTP, human-actor route)</td>
+<td>approval <code>01a29a57-271d-75c8-8639-a1a6319da09e</code></td>
+<td>approved by <code>conveyor-approver</code>, HTTP 200, status <code>approved</code></td>
+<td><code>11-approval-decide-review.json</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>tranches.review</code></td>
+<td>tranche 16 <code>01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6</code>, decision <code>continue</code>, document <code>01a29a56-7c1e-765f-a5d1-26d1741f3d59</code>, delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code></td>
+<td>tranche 16 <code>closed</code> v3, <code>review_at 2026-12-21T20:42:25.957917Z</code>; review <code>01a29a57-6339-7860-bf80-284235ea0fd9</code>; tranche 17 <code>authorised</code> v2, <code>authorised_at 2026-12-21T20:42:25.957917Z</code>, <code>authorisation_review_id 01a29a57-6339-7860-bf80-284235ea0fd9</code></td>
+<td><code>12-tranches-review.json</code>, <code>13-tranches-list-after.json</code>, <code>14-tranches-review-list-after.json</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>projects.activate</code> ×5</td>
+<td>ARCH-PRELIM <code>01a29281-ea0a-…</code>, ARCH-PRINCIPLES <code>01a29282-42d1-…</code>, ARCH-DATA <code>01a29282-637c-…</code>, ARCH-MODEL <code>01a29282-86e1-…</code>, ARCH-BIZ <code>01a29282-a9f9-…</code></td>
+<td>all five <code>active</code> v3, <code>start_state: started</code>, no <code>project_not_active</code></td>
+<td><code>15-activate-*-input.json</code>, <code>16-activate-*.json</code>, <code>17-wbs-projects-readback.json</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Read-back (read-only SQL)</td>
+<td>the five projects and their WBS</td>
+<td>5 active projects in tranche 17; 11 milestones, 28 work packages, 0 unparented</td>
+<td><code>17-wbs-projects-readback.json</code></td>
+</tr>
+</tbody>
+</table>
+<p>Verify: <code>bash scripts/ci/tests/tranche17_activation.sh T17ACT.1|T17ACT.2|T17ACT.3</code> (offline over this directory).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/t17-activation/journal.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
