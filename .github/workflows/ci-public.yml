@@ -22,12 +22,15 @@ name: ci
 
 on:
   pull_request:
-    # A body edit must not cancel the in-flight suite; body fixes fire a fresh event (an empty
-    # signed commit, per `.claude/skills/queue-operations/SKILL.md`). Evidence: run 48642582206
-    # flipped all seven contexts to cancelled 1s after a body edit at 20:43:38, and run 48629450942
-    # recorded `queue_wait_s=2985` on `checks` after every shard it aggregates had succeeded.
-    # Adding `types` replaces the default set, so opened/synchronize/reopened are kept.
-    types: [opened, synchronize, reopened]
+    # #3561: a PR body edit starts a lightweight pr-contract evaluation on the live body without
+    # cancelling the in-flight code suite. An `edited` run gets its own per-run concurrency group
+    # (never cancel-in-progress), skips every job except classify, pr-contract and checks, and
+    # the `checks` aggregate reads only the pr-contract result. Evidence for the original
+    # exclusion (run 48642582206 flipped all seven contexts to cancelled 1s after a body edit at
+    # 20:43:38, and run 48629450942 recorded `queue_wait_s=2985` on `checks`): the edited group
+    # is separate, so that cancellation cannot recur. Adding `types` replaces the default set,
+    # so opened/synchronize/reopened are kept.
+    types: [opened, synchronize, reopened, edited]
   # The main ruleset carries the merge_queue rule, and a queued PR is validated on a synthetic
   # merge-group ref: the queue waits for the required checks to appear on THAT ref. Without this
   # trigger those checks never run, and every queued PR sits in AWAITING_CHECKS forever (measured
@@ -46,8 +49,11 @@ on:
 # cancel-in-progress so a newer commit supersedes the older suite. The `image` job carries its own
 # `image-deploy-main` lock so main deploys still serialise without holding the whole run.
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # #3561: an `edited` PR run is never cancelled and never cancels the code suite: it gets its
+  # own per-run group and cancel-in-progress is false for it. Code PR runs keep the shared `pr`
+  # group with cancel-in-progress; merge_group/push/dispatch keep their per-run group (#2964).
+  group: ci-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && (github.event.action == 'edited' && github.run_id || 'pr') || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'edited' }}
 
 permissions:
   contents: read
@@ -110,6 +116,7 @@ jobs:
       - id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
@@ -145,6 +152,12 @@ jobs:
             echo 'shard_matrix={"shard":[1,2,3,4,5,6,7,8]}'
             echo 'shard_plan_matrix={"include":[{"label":"full"}]}'
           } >> "$GITHUB_OUTPUT"
+          # #3561: a PR body edit is not a code event. Only classify, pr-contract and checks run
+          # (every other job skips on `github.event.action == 'edited'`); stop here so the edit
+          # never pays for the diff scan or the toolchain.
+          if [ "${EVENT_NAME}" = "pull_request" ] && [ "${EVENT_ACTION:-}" = "edited" ]; then
+            exit 0
+          fi
           case "$EVENT_NAME" in
             pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
             push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
@@ -310,7 +323,7 @@ jobs:
     # the job here leaves `matrix.label` unexpanded and GitHub reports the literal
     # `shard-plan (${{ matrix.label }})`, which reds merge-verdict on main (#3531, measured on
     # queue runs 51394180346 and 51402719321).
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' }}
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
@@ -364,7 +377,7 @@ jobs:
     # 2026-12-10); these five are advisory, the PR head already ran them, and the merge commit
     # only combines two trees. #2470: and the model runs only when a Lean input changed (or on
     # main) — a pull request touching none of them never pays the ten-minute toolchain.
-    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && (needs.classify.outputs.lean_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && (needs.classify.outputs.lean_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && github.event.action != 'edited' }}
     # The ARC runner image carries no rustup and no rsync: `checks-fast` died with
     # `rustup: command not found` and `evidence-ratchet` with `rsync: command not found`, both
     # exit 127 (2026-12-11). These jobs return to the hosted pool until the image carries those
@@ -410,7 +423,7 @@ jobs:
     needs: classify
     # Same event selection as `checks-fast`: code pull_request, merge_group, workflow_dispatch
     # and an unproven push; docs-only, generated-only, private and a merge-proven push skip it.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -466,7 +479,7 @@ jobs:
     # Generated-only changes take the fast path on a PR and the queue (classify proves the JSON);
     # a push to main always runs the gates, because it builds the image that carries the data —
     # unless the merge queue proved this exact SHA (#2684). The queue now runs this job too.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     # Measured 2026-12-24 (PR #3471): the fixture steps take 23–29 min and the slow apt ffmpeg
     # install alone took 306 s on a busy runner, so the 30 min limit cancelled the job at cargo
@@ -947,7 +960,7 @@ jobs:
   # full-tree scan is the honest one for a repo whose whole point is being public.
   secret-scan:
     needs: classify
-    if: ${{ !github.event.repository.private && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
+    if: ${{ !github.event.repository.private && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -988,7 +1001,7 @@ jobs:
     needs: classify
     # Runs on the queue too: a required context that never reports on `merge_group` stalls every
     # entry until timeout, so the DCO step could not become required until this job ran there.
-    if: ${{ !github.event.repository.private && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
+    if: ${{ !github.event.repository.private && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -1270,7 +1283,7 @@ jobs:
   # Run the same script locally before pushing: `bash scripts/ci/no-private-refs.sh`.
   no-private-refs:
     needs: classify
-    if: ${{ !github.event.repository.private && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
+    if: ${{ !github.event.repository.private && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -1303,7 +1316,7 @@ jobs:
   # remains a required context, and its failure still reds `checks`.
   design-precheck:
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.design_needed == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.design_needed == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -1345,7 +1358,7 @@ jobs:
     # Identical skip/classify gate to design-data: a design input changed, or a push to main
     # (the image bakes the pack), and never on a merge-proven push. surfaces_needed is a subset
     # of design_needed (classify_paths.py), so a skipped build skips every consumer.
-    if: ${{ !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
+    if: ${{ !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -1408,7 +1421,7 @@ jobs:
   # before; `design-precheck` still gates the shards on the fast subset.
   design-data:
     needs: [classify, design-pack-build]
-    if: ${{ !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
+    if: ${{ !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -1483,7 +1496,7 @@ jobs:
     # Path-gated independently to docs/design docs and surface sources (`surfaces_needed`):
     # a data-only/claims/decisions/seed change runs the data groups and skips the browser
     # surfaces. On main it still runs when surfaces are touched; a proven push skips it.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.design_needed == 'true' && needs.classify.outputs.surfaces_needed == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.design_needed == 'true' && needs.classify.outputs.surfaces_needed == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -1587,7 +1600,7 @@ jobs:
     # (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). A red design-pack
     # also reds `checks` through the skipped-shard branch. `always()` lets the aggregate still
     # report a failed sub-job as a red required context instead of skipping.
-    if: ${{ always() && !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
+    if: ${{ always() && !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -1622,7 +1635,7 @@ jobs:
   # shrinks the archive that travels once to every shard.
   checks-build:
     needs: [classify, policy, no-private-refs, design-precheck, checks-early, shard-plan]
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-precheck.result == 'success' || needs.design-precheck.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') && needs.shard-plan.result == 'success' }}
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-precheck.result == 'success' || needs.design-precheck.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') && needs.shard-plan.result == 'success' && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -1803,7 +1816,7 @@ jobs:
   # compiles once to refresh the dependency cache.
   checks-build-cache:
     needs: classify
-    if: ${{ !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.result == 'success' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' }}
+    if: ${{ !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.result == 'success' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -1917,7 +1930,7 @@ jobs:
     # red for those PRs because design-pack is a required check. Since #2657 the gate is the fast
     # `design-precheck` (subset of the data list, ~1 min with snapshot materialisation), not the
     # full `design-pack`: the pack runs in parallel and no longer delays shard start.
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-precheck.result == 'success' || needs.design-precheck.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') && needs.shard-plan.result == 'success' && needs.checks-build.result == 'success' }}
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-precheck.result == 'success' || needs.design-precheck.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') && needs.shard-plan.result == 'success' && needs.checks-build.result == 'success' && github.event.action != 'edited' }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
@@ -2293,7 +2306,7 @@ jobs:
   # on `checks-build`.
   checks-doc:
     needs: [classify, policy, no-private-refs, design-precheck, checks-early, shard-plan]
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-precheck.result == 'success' || needs.design-precheck.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') && needs.shard-plan.result == 'success' }}
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-precheck.result == 'success' || needs.design-precheck.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') && needs.shard-plan.result == 'success' && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -2448,7 +2461,7 @@ jobs:
   # the GEMBA-TOUCH alternative already selects.
   walk-game-touch:
     needs: classify
-    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' && needs.classify.outputs.game_touch == 'true' }}
+    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' && needs.classify.outputs.game_touch == 'true' && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -2539,7 +2552,7 @@ jobs:
     # was skipped, and scenario-attest was skipped, reding `checks` on every PR since #2493.
     # Run only when classify and every shard succeeded on a pull request; docs-only/generated-only
     # and push/merge_group skip it, and `checks` already accepts those skips on those paths.
-    if: ${{ always() && !github.event.repository.private && github.event_name == 'pull_request' && needs.classify.result == 'success' && needs.checks-shard.result == 'success' }}
+    if: ${{ always() && !github.event.repository.private && github.event_name == 'pull_request' && needs.classify.result == 'success' && needs.checks-shard.result == 'success' && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     # Covers the wait for web.yml's concurrent run: its job timeout is 50 minutes, plus the
     # short run-discovery / upload-lag retries and the attestation itself.
@@ -2726,7 +2739,7 @@ jobs:
     # missing/unknown plan marker is named here too. #1893: build and doc are direct needs so
     # their results are named here.
     needs: [classify, policy, checks-build, checks-shard, checks-doc, checks-early, shard-plan]
-    if: ${{ always() && !github.event.repository.private && github.event_name == 'merge_group' }}
+    if: ${{ always() && !github.event.repository.private && github.event_name == 'merge_group' && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -2891,7 +2904,11 @@ jobs:
           # The tree is the PR's checked-out code: every @verify id must bind a test this PR
           # changes, and every DoD row must name the command, a passing result and a SHA this PR
           # carries.
-          python3 scripts/ci/pr_contract.py \
+          # #3561: keep the checker's output and its exit code, print it, and on a failure put
+          # the gap list where the author looks — the job summary and an `::error::` annotation —
+          # without swallowing the non-zero exit.
+          set +e
+          out=$(python3 scripts/ci/pr_contract.py \
             --pr-body "$work/pr.md" \
             --issue-body "$work/issue.md" \
             --issue-number "$issue" \
@@ -2899,7 +2916,23 @@ jobs:
             --tree "$GITHUB_WORKSPACE" \
             --changed-files "$work/changed.txt" \
             --head-sha "${{ github.event.pull_request.head.sha }}" \
-            --commit-shas "$work/commits.txt"
+            --commit-shas "$work/commits.txt" 2>&1)
+          rc=$?
+          set -e
+          printf '%s\n' "$out"
+          if [ "$rc" -ne 0 ]; then
+            {
+              echo "### pr-contract: the PR body does not carry the issue's contract"
+              echo ""
+              echo '```'
+              printf '%s\n' "$out"
+              echo '```'
+            } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+            msg=$(printf '%s' "$out" | tr '\n' ' ' | cut -c1-900)
+            msg=${msg//'%'/%25}
+            echo "::error title=pr-contract::${msg}"
+            exit "$rc"
+          fi
 
   # The REQUIRED context (classic protection on main; ruleset 27178695 adds the queue). It runs
   # no tests of its own: its job is to name the verdict for the fast gate, the archive build,
@@ -2968,8 +3001,21 @@ jobs:
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
           MERGE_PROVEN: ${{ needs.classify.outputs.merge_proven }}
           EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
         run: |
           set -euo pipefail
+          # #3561: a pull_request `edited` run is the lightweight body-contract pass. Every
+          # other job is skipped by its `github.event.action != 'edited'` guard, so the one
+          # verdict this run carries is pr-contract on the live body. A failed pr-contract reds
+          # `checks`; anything but `success` is named rather than silently accepted.
+          if [ "${EVENT_NAME}" = "pull_request" ] && [ "${EVENT_ACTION:-}" = "edited" ]; then
+            if [ "${PR_CONTRACT_RESULT}" = "success" ]; then
+              echo "body-edit PR run: pr-contract passed on the live body; code gates skipped by action"
+              exit 0
+            fi
+            echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on a PR body edit, not 'success'"
+            exit 1
+          fi
           proven_push=false
           if [ "${EVENT_NAME}" = "push" ] && [ "${MERGE_PROVEN}" = "true" ]; then
             proven_push=true
@@ -3295,7 +3341,7 @@ jobs:
   # carries the named verdict. This job is not part of the required `checks` context.
   merge-verdict:
     needs: [classify]
-    if: ${{ always() && !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    if: ${{ always() && !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -3322,7 +3368,7 @@ jobs:
   # already gated by `checks-fast`; the queue and main are unchanged.
   image:
     needs: classify
-    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') }}
+    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') && github.event.action != 'edited' }}
     # #2964: image builds run concurrently per push run (the workflow-level group is per-run for
     # push/merge_group/dispatch), so no push's image job waits behind or cancels an older push's
     # image job. `latest` ordering is enforced at push time: only the current refs/heads/main tip
@@ -3567,7 +3613,7 @@ jobs:
   # service-image so the template is still exercised when no image is published.
   service-image:
     needs: classify
-    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.service_image_needed == 'true') && (github.event_name != 'push' || needs.classify.outputs.generated_only == 'true' || needs.classify.outputs.service_matrix == '{"include":[]}' || needs.classify.outputs.service_matrix == '') }}
+    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.service_image_needed == 'true') && (github.event_name != 'push' || needs.classify.outputs.generated_only == 'true' || needs.classify.outputs.service_matrix == '{"include":[]}' || needs.classify.outputs.service_matrix == '') && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -3630,7 +3676,7 @@ jobs:
     # The service images carry no generated file (they copy one binary), so a generated-only push
     # to main — an automation merge — publishes nothing. The server `image` job above still runs:
     # that is the image the Dockerfile bakes docs/design and the seed into.
-    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.classify.outputs.generated_only != 'true' && needs.classify.outputs.service_matrix != '{"include":[]}' && needs.classify.outputs.service_matrix != '' }}
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.classify.outputs.generated_only != 'true' && needs.classify.outputs.service_matrix != '{"include":[]}' && needs.classify.outputs.service_matrix != '' && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     # #2086: a publish must not be replaced by the next push. The workflow-level group is one per
     # ref, and `cancel-in-progress: false` only protects a RUNNING run — a PENDING one in the same

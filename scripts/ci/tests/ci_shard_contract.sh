@@ -687,6 +687,7 @@ for job, name, private, docs, gen, event, expected, *contract in CASES:
         "needs.classify.outputs.docs_only": docs,
         "needs.classify.outputs.generated_only": gen,
         "github.event_name": event,
+        "github.event.action": "opened",
         "github.ref": "refs/heads/main",
         "needs.classify.outputs.design_needed": "false",
         "needs.classify.outputs.merge_proven": "false",
@@ -716,6 +717,14 @@ for job, name, private, docs, gen, event, expected, *contract in CASES:
         problems += 1
     else:
         print(f"ok: {name}")
+    # #3561: a pull_request `edited` run skips every code gate; only classify/pr-contract/checks
+    # run, so each of these job conditions is false whatever the event.
+    edited = evaluate(conditions[job], dict(case, **{"github.event.action": "edited"}))
+    if edited is not False:
+        print(f"FAIL: {name}: a PR body edit must skip {job}, got {edited}")
+        problems += 1
+    else:
+        print(f"ok: a PR body edit skips {job} ({name})")
 def base_case(event: str = "push", **overrides):
     case = {
         "github.event.repository.private": False,
@@ -723,6 +732,7 @@ def base_case(event: str = "push", **overrides):
         "needs.classify.outputs.docs_only": "false",
         "needs.classify.outputs.generated_only": "false",
         "github.event_name": event,
+        "github.event.action": "opened",
         "github.ref": "refs/heads/main",
         "needs.classify.outputs.design_needed": "false",
         "needs.classify.outputs.lean_needed": "false",

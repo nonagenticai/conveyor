@@ -127,6 +127,14 @@ DOR_GATE_SINCE = dt.date(2026, 12, 14)
 # case-insensitive and unanchored so a body that wraps it still links.
 CLOSES_RE = re.compile(r"\bCloses\s+#(\d+)\b", re.IGNORECASE)
 
+# A line that is only a closing reference (`Closes #N`, optionally with punctuation or several
+# refs). Placed under the story paragraph it is delivery metadata, not story text: measured on
+# PR #3558, where `Closes #3533.` on the line after the story made the story compare unequal to
+# the issue's and failed the whole body contract.
+CLOSING_LINE_RE = re.compile(
+    r"^\s*Closes\s+#\d+(?:[\s,]+#\d+)*\.?\s*$", re.IGNORECASE
+)
+
 # The scenario section may be the PR template's `## Acceptance criteria` or the issue's
 # `## Parts and acceptance criteria`, copied verbatim.
 SCENARIO_SECTIONS = ("Acceptance criteria", "Parts and acceptance criteria")
@@ -210,7 +218,12 @@ def story_gaps(pr_body: str, issue_body: str) -> list[str]:
     section = _story_section(pr_body)
     if section is None:
         return ["`User story` section"]
-    text = " ".join(line.strip() for line in section.splitlines() if line.strip())
+    # A closing-reference line after the story is metadata, not story text (PR #3558). Only a
+    # line that is *only* a closing reference is dropped; the story itself is untouched.
+    story_lines = [
+        line for line in section.splitlines() if not CLOSING_LINE_RE.match(line)
+    ]
+    text = " ".join(line.strip() for line in story_lines if line.strip())
     if not text:
         return ["`User story` section is empty"]
     gaps: list[str] = []
@@ -705,6 +718,10 @@ def verify_consistency_gaps(issue_body: str, pr_body: str) -> list[str]:
     for row in contract._dod_detail(pr_body):
         declared = issued.get(row["scenario"])
         if declared is None:
+            continue
+        if row.get("verify_column") is False:
+            # The table names no Verify column (the old PR-template shape): there is nothing to
+            # compare, and the Result cell is never read as the Verify command (#3561).
             continue
         stated = row.get("verify") or ""
         if not stated:
