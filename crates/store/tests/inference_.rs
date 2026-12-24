@@ -265,6 +265,54 @@ async fn media_units_are_priced_and_an_unmeasured_one_is_unpriced() {
     assert_eq!((day.calls, day.priced_calls, day.unpriced_calls), (4, 3, 1));
 }
 
+/// @verify=JPRICE.2 — one Jeveration image unit prices at $0.040000 in the model usage report.
+#[tokio::test]
+async fn jeveration_calls_are_priced_at_four_cents_per_image() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db, "jeveration-price").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let mut render = call("jeveration", None, None);
+    render.usage_unit = Some("image");
+    render.usage_units = Some(Decimal::ONE);
+    inference::insert_call_tx(&mut tx, tenant, &render)
+        .await
+        .expect("insert one jeveration render");
+    tx.commit().await.expect("commit");
+
+    let now = Utc::now();
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let rows = inference::usage_rows_tx(
+        &mut tx,
+        tenant,
+        UsageGroup::Model,
+        now - Duration::hours(1),
+        now + Duration::hours(1),
+    )
+    .await
+    .expect("model report");
+    let jeveration = rows
+        .iter()
+        .find(|row| row.bucket == "jeveration")
+        .expect("jeveration bucket");
+    assert_eq!(
+        (
+            jeveration.calls,
+            jeveration.priced_calls,
+            jeveration.unpriced_calls
+        ),
+        (1, 1, 0),
+        "migration 0269 prices the jeveration image surface"
+    );
+    assert_eq!(
+        jeveration.cost_usd,
+        Decimal::new(40_000, 6),
+        "one image at $0.04"
+    );
+    assert_eq!(jeveration.unit.as_deref(), Some("image"));
+    assert_eq!(jeveration.units, Some(Decimal::ONE));
+}
+
 #[tokio::test]
 async fn the_cache_check_refuses_a_hit_with_no_read_tokens() {
     let db = support::TestDb::fresh().await;

@@ -60,6 +60,8 @@ mod metrics_refusal;
 mod migrations;
 #[path = "plan_entitlements.rs"]
 mod plan_entitlements;
+#[path = "provision_service_token.rs"]
+mod provision_service_token;
 #[path = "reconcile_route.rs"]
 mod reconcile_route;
 #[path = "retire_fr.rs"]

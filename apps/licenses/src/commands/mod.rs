@@ -6,6 +6,7 @@
 //! than inventing Rust-shaped ones.
 
 pub mod expire_stale;
+pub mod provision_service_token;
 pub mod reap_expired;
 pub mod reconcile_metering;
 pub mod revoke_expired_tokens;

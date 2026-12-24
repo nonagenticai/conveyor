@@ -69,9 +69,15 @@ line per absorbed unit. "One plan = one issue" is the same rule at plan granular
   every `unit` issue created on/after 2026-12-23 carries a `Package` row —
   `Package: #<n>` naming the open unit/work package it joins, or
   `Package: none — <reason>` when none fits. `board.py --contract` refuses a missing declaration
-  and refuses `none` when the new body's referenced repository paths overlap an open unit's scope,
-  naming that unit to join. The measured failure this prevents: 237 units created against 244
-  closed in the seven days to 2026-12-01 — the queue at equilibrium, not draining.
+  and refuses `none` when the new body's declared deliverable scope overlaps an open unit's scope,
+  naming that unit to join. Scope is the Code/Test/Workflow/Script/Hook/Template/Migration/Seed/
+  Config/Harness/Tool rows of the `## References` table, minus markdown documents and the shared
+  automation roots (`.github/`, `.claude/`, `.githooks/`, `.ci/`, `docs/`) and the shared gate
+  runner entry points (`scripts/ci/gate.sh`, `scripts/ci/gate-affected.sh`,
+  `scripts/ci/gate-remote-runner.sh`, `scripts/ci/preflight-affected-tests.sh`) every unit cites —
+  the contract doc and the gate command are references, not scope (conveyor#3564). The measured
+  failure this prevents: 237 units created against 244 closed in the seven days to 2026-12-01 —
+  the queue at equilibrium, not draining.
 - ⭐ **The programme issue carries rollups, not units (owner direction, 2026-12-02).** #784's
   direct sub-issues are a small set of `rollup` issues — the tranche rollups (`T0`–`T13`), the
   GEMBA-WALK rollup, the asset-authoring register rollup and the programme rollup. Every unit is a
@@ -753,18 +759,21 @@ gh pr create --base main --head issue/N-<slug> \
   label, and `queue_heal.py` refuses to push unless exactly one entry is implicated and verified.
   `image` and `service-image` skip at job level on `merge_group` (their required contexts report
   skipped, like `design-pack` on non-design queue diffs).
-- **A docs-only PR or merge-queue entry skips the checks and the build.** When every changed
+- **A docs-only PR or merge-queue entry skips the code checks and the build.** When every changed
   path is documentation (`docs/**` including `docs/evidence/*`, any `*.md`, `.claude/**`), the
-  public CI's `classify` job marks the change as non-code and `checks`, `image` and
-  `service-image` are **created and skipped** — a job-level `if`, never `paths-ignore`, which
-  would leave the required contexts missing. On `merge_group` the same docs predicate runs on the
-  real queued diff (base-branch merge-base..`MQ_HEAD`); a docs-only queue entry skips
-  `checks-early`, `checks-fast`, `checks-shard` and `checks-doc` with the explicit
-  `shard-plan (docs-only)` marker, while `checks-merge` and `checks` report success only when
-  that marker is valid. (The private archetype has its own classifier, gitops-production#5166.)
-  Budget such an issue as one short run, not a full suite. One code path — a `Cargo.toml`, a
-  migration, `.gitignore`, a workflow file — or an unreadable/unowned diff puts the whole suite
-  back.
+  public CI's `classify` job sets `docs_only=true` and the code jobs (`checks-early`,
+  `checks-fast`, `checks-build`, `checks-shard`, `checks-doc`) plus `image` and `service-image`
+  are **created and skipped** — a job-level `if`, never `paths-ignore`, which would leave the
+  required contexts missing. `checks` is not skipped: it runs as the required aggregate and
+  short-circuits to success on its docs-only branch (`docs-only PR: the code gates were skipped
+  by classify`), while `policy` still runs on every non-private event (lint, DCO, evidence
+  ratchet, data architecture). On `merge_group` the same docs predicate runs on the real queued
+  diff (base-branch merge-base..`MQ_HEAD`); a docs-only queue entry skips `checks-early`,
+  `checks-fast`, `checks-shard` and `checks-doc` with the explicit `shard-plan (docs-only)`
+  marker, while `checks-merge` and `checks` report success only when that marker is valid. (The
+  private archetype has its own classifier, gitops-production#5166.) Budget such an issue as one
+  short run, not a full suite. One code path — a `Cargo.toml`, a migration, `.gitignore`, a
+  workflow file — or an unreadable/unowned diff puts the whole suite back.
 - **The service-image PR path gate (#2803, U3, live).** On a `pull_request`, `classify` computes
   `service_image_needed` with the fail-closed `scripts/ci/classify_paths.py service-image`
   predicate over the `docker/Dockerfile.service` inputs (`docker/Dockerfile.service`,
