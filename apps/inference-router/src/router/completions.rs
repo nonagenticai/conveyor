@@ -504,7 +504,15 @@ fn attributed(
         parent_execution_id: attribution(headers, "x-aa-parent-exec"),
         // Only a policy-routed request carries these; a global-routed one leaves them null.
         policy_version: decision.map(|decision| decision.version),
-        llm_setup: decision.map(|decision| decision.llm_setup),
+        // A served BYO/tenant hop is BYO setup even when the policy's `setup` is `local` (a
+        // mixed policy failing over from a platform hop to a BYO credential).
+        llm_setup: decision.map(|decision| {
+            if served_hop.is_some_and(|hop| hop.key_owner == "tenant") {
+                3
+            } else {
+                decision.llm_setup
+            }
+        }),
         hop_index: served_hop.map(|hop| hop.index),
         hop_reason: served_hop.map(|hop| hop.reason.to_owned()),
         key_owner: served_hop.map(|hop| hop.key_owner.to_owned()),
@@ -802,10 +810,16 @@ fn render_usage_extra(
         } else {
             "platform".to_owned()
         };
-        map.insert(
-            "setup".to_owned(),
-            serde_json::json!(context.llm_setup.unwrap_or(1)),
-        );
+        // A BYO/tenant attempt always records setup 3; a non-BYO attempt inside a policy served
+        // by a BYO hop (a mixed setup=local policy) belongs to the local setup, not 3.
+        let setup = if key_owner == "tenant" {
+            3
+        } else if context.llm_setup == Some(3) {
+            1
+        } else {
+            context.llm_setup.unwrap_or(1)
+        };
+        map.insert("setup".to_owned(), serde_json::json!(setup));
         map.insert("key_owner".to_owned(), serde_json::json!(key_owner));
         map.insert(
             "byo".to_owned(),

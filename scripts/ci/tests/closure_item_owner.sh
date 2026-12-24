@@ -27,6 +27,12 @@ set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$root"
+# #3332: exempt the automated issue-registry refresh PR (head ref automation/issue-registry-*).
+# Its refreshed registry snapshot is not closure evidence; closure checks run everywhere else.
+if bash "$root/scripts/ci/registry-pr-exempt.sh"; then
+  echo "closure_item_owner: exempt automation/issue-registry-* registry refresh PR (#3332)"
+  exit 0
+fi
 
 ledger="docs/evidence/closure-open-items.json"
 registry="docs/design/data/issues.json"

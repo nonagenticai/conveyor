@@ -12,7 +12,7 @@ Scenario ids: `GATE.1`–`GATE.7` in the unit issue.
 |---|---|
 | Pre-sign-in | `status: signed-out`, `manifestCount: 0` |
 | Post-sign-in | `status: signed-in`, tenant `nonagentic` (admin, 1 membership), `/api/me` 200, `/api/actions` 200 with **870** entries |
-| `/jobs` (`#/floor/2/dest/jobs`) | `job_catalogue.list` ready 26 rows · `job_releases.list` ready 1 · `job_bindings.list` ready 0 |
+| `/jobs` (`#/floor/2/dest/jobs`) — **2026-12-11 measurement (historical)** | `job_catalogue.list` ready 26 rows · `job_releases.list` ready 1 · `job_bindings.list` ready 0 |
 
 So the **single-membership happy path was already green**: the wall the owner saw is the states
 the panel did not gate. Three code paths produced it at `a1c2463f22`:
@@ -25,6 +25,20 @@ the panel did not gate. Three code paths produced it at `a1c2463f22`:
    manifest.
 3. `platform/runtime.rs:refresh_me_with` mapped every 401 to `SignedOut`, so a rejected credential
    looked identical to never having signed in.
+
+## Current tenant counts — measured 2026-12-22
+
+The `26 / 1 / 0` row above is the dated **2026-12-11** historical measurement and is no longer
+the current tenant state. Live read-only SQL counts on the `nonagentic` tenant, measured
+**2026-12-22** (matching the 2026-12-21 survey comment in #3181):
+
+| Table | Count | Note |
+|---|---|---|
+| `job_catalogue` | 36 | |
+| `job_release` | 14 | |
+| `job_binding` | 7 | 3 active: `pm`, `kanban_coach`, `sre` |
+
+Source: read-only SQL counts against the `nonagentic` tenant on 2026-12-22; no writes.
 
 ## The change
 

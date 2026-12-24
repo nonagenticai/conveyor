@@ -60,6 +60,7 @@ async fn python_shaped(database: &common::TestDb) {
         .expect("record the Python head");
 }
 
+/// @verify=TSVCCD.2 — the licenses schema lock and migration count include 0007.
 #[tokio::test]
 async fn migrate_creates_the_python_schema() {
     let database = common::fresh().await;
@@ -80,8 +81,148 @@ async fn migrate_creates_the_python_schema() {
         );
     }
     // 0001 baseline + 0002 data-only backfill + 0003 fr-test unlimited plans + 0004 FR retirement
-    // + 0005 plan entitlements and large-model plan + 0006 byo_mode retirement defaults.
-    assert_eq!(applied(&database.pool).await, 6);
+    // + 0005 plan entitlements and large-model plan + 0006 byo_mode retirement defaults
+    // + 0007 byo_mode contract drop.
+    assert_eq!(applied(&database.pool).await, 7);
+
+    // The schema lock matches the migrated schema's post-0007 shape: no byo_mode column or
+    // constraint anywhere, while tenant_app_byo_mode survives with its offering_code.
+    let lock = include_str!("../contract/schema.lock.sql");
+    assert!(
+        !lock.contains("byo_mode character varying")
+            && !lock.contains("ck_offering_byo_mode")
+            && !lock.contains("ck_tenant_app_byo_mode")
+            && !lock.contains("ck_tenants_byo_mode"),
+        "the licenses schema lock still carries legacy byo_mode schema"
+    );
+    assert!(
+        lock.contains("CREATE TABLE public.tenant_app_byo_mode")
+            && lock.contains("offering_code character varying(64)"),
+        "the licenses schema lock must keep the tenant_app_byo_mode table and offering_code"
+    );
+    let legacy_columns: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM information_schema.columns
+          WHERE table_schema = 'public' AND column_name = 'byo_mode'",
+    )
+    .fetch_one(&database.pool)
+    .await
+    .expect("read the migrated columns");
+    assert_eq!(
+        legacy_columns, 0,
+        "the migrated licenses schema must have no byo_mode column"
+    );
+}
+
+/// @verify=TSVCCD.1 — 0007 drops every legacy byo_mode column and ck_*_byo_mode constraint from
+/// offering, tenant_app_byo_mode and tenants while their remaining rows survive.
+#[tokio::test]
+async fn byo_mode_columns_are_dropped() {
+    const TENANT: Uuid = Uuid::from_u128(0x0000_0000_0000_3334_8000_0000_0000_0001);
+    const APP: Uuid = Uuid::from_u128(0x0000_0000_0000_3334_8000_0000_0000_0002);
+    const OFFERING: Uuid = Uuid::from_u128(0x0000_0000_0000_3334_8000_0000_0000_0003);
+
+    let database = common::fresh().await;
+    db::MIGRATOR
+        .run_to(6, &database.pool)
+        .await
+        .expect("migrate through 0006");
+
+    sqlx::query("INSERT INTO tenant_owner (key, display_name) VALUES ('owner-a', 'Owner A')")
+        .execute(&database.pool)
+        .await
+        .expect("tenant_owner");
+    sqlx::query("INSERT INTO app (id, key, name, created_at) VALUES ($1, 'alpha', 'Alpha', now())")
+        .bind(APP)
+        .execute(&database.pool)
+        .await
+        .expect("app");
+    sqlx::query(
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, 'tenant-a', now(), 'owner-a')",
+    )
+    .bind(TENANT)
+    .execute(&database.pool)
+    .await
+    .expect("tenants row");
+    sqlx::query(
+        "INSERT INTO offering (id, app_id, code, name, created_at, updated_at)
+         VALUES ($1, $2, 'free', 'Free', now(), now())",
+    )
+    .bind(OFFERING)
+    .bind(APP)
+    .execute(&database.pool)
+    .await
+    .expect("offering row");
+    sqlx::query(
+        "INSERT INTO tenant_app_byo_mode
+             (tenant_id, app_id, created_at, updated_at, offering_code)
+         VALUES ($1, $2, now(), now(), 'free')",
+    )
+    .bind(TENANT)
+    .bind(APP)
+    .execute(&database.pool)
+    .await
+    .expect("tenant_app_byo_mode row");
+
+    db::migrate(&database.pool)
+        .await
+        .expect("apply the 0007 contract-drop migration");
+    assert_eq!(applied(&database.pool).await, 7);
+
+    for table in ["offering", "tenant_app_byo_mode", "tenants"] {
+        let columns: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM information_schema.columns
+              WHERE table_schema = 'public' AND table_name = $1 AND column_name = 'byo_mode'",
+        )
+        .bind(table)
+        .fetch_one(&database.pool)
+        .await
+        .expect("read the table's columns");
+        assert_eq!(columns, 0, "{table}.byo_mode must be dropped");
+
+        let constraints: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM pg_constraint
+              WHERE contype = 'c' AND conrelid = $1::regclass
+                AND conname LIKE '%byo_mode%'",
+        )
+        .bind(format!("public.{table}"))
+        .fetch_one(&database.pool)
+        .await
+        .expect("read the table's check constraints");
+        assert_eq!(
+            constraints, 0,
+            "{table} must have no ck_*_byo_mode constraint"
+        );
+    }
+
+    // The rows survive the column drop, including the posture row's offering_code.
+    let tenant_name: String = sqlx::query_scalar("SELECT name FROM tenants WHERE id = $1")
+        .bind(TENANT)
+        .fetch_one(&database.pool)
+        .await
+        .expect("read the surviving tenant row");
+    assert_eq!(tenant_name, "tenant-a");
+
+    let offering_rows: i64 = sqlx::query_scalar("SELECT count(*) FROM offering WHERE id = $1")
+        .bind(OFFERING)
+        .fetch_one(&database.pool)
+        .await
+        .expect("read the surviving offering row");
+    assert_eq!(offering_rows, 1);
+
+    let posture: Option<String> = sqlx::query_scalar(
+        "SELECT offering_code FROM tenant_app_byo_mode WHERE tenant_id = $1 AND app_id = $2",
+    )
+    .bind(TENANT)
+    .bind(APP)
+    .fetch_optional(&database.pool)
+    .await
+    .expect("read the surviving posture row");
+    assert_eq!(
+        posture.as_deref(),
+        Some("free"),
+        "the tenant_app_byo_mode row and its offering_code survive"
+    );
 }
 
 #[tokio::test]
@@ -89,7 +230,7 @@ async fn migrate_is_idempotent() {
     let database = common::fresh().await;
     db::migrate(&database.pool).await.expect("first migrate");
     db::migrate(&database.pool).await.expect("second migrate");
-    assert_eq!(applied(&database.pool).await, 6);
+    assert_eq!(applied(&database.pool).await, 7);
 }
 
 /// @verify=BASELINEADOPT.1 — `baseline` adopts the Python schema by stamping only the baseline
@@ -273,8 +414,8 @@ async fn migrate_after_baseline_applies_the_backfill() {
         .expect("migrate after baseline");
     assert_eq!(
         applied(&database.pool).await,
-        6,
-        "0002, 0003, 0004, 0005 and 0006 are now applied"
+        7,
+        "0002, 0003, 0004, 0005, 0006 and 0007 are now applied"
     );
 
     let licences = holder_conveyor_licences(&database.pool).await;
@@ -294,7 +435,7 @@ async fn migrate_after_baseline_applies_the_backfill() {
 
     // A second migrate changes nothing.
     db::migrate(&database.pool).await.expect("second migrate");
-    assert_eq!(applied(&database.pool).await, 6);
+    assert_eq!(applied(&database.pool).await, 7);
     assert_eq!(
         holder_conveyor_licences(&database.pool).await.len(),
         1,

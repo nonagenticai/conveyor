@@ -734,9 +734,10 @@ fn media_production_toolkit_and_grants_cover_production_actions() {
 /// @verify=DFGRANT-1.1
 ///
 /// The `media_producer` grant declares no `pending_live`, its expected tool set is the published
-/// 91-tool `media_production` manifest, and the committed live wiring evidence
+/// 92-tool `media_production` manifest (91 at the live v3 deploy plus `media_render_mermaid`
+/// added by #3435), and the committed live wiring evidence
 /// (`docs/evidence/agent-wiring/role-text.json`) records an enabled agent-targeted binding pinned
-/// to the published toolkit version resolving all 91 expected tools (#3436).
+/// to the published v3 toolkit version resolving the deployed 91-tool set (#3436).
 #[test]
 fn media_producer_live_binding_evidence_matches_the_grant() {
     let declaration = seed_json("agent-grants.json");
@@ -768,8 +769,13 @@ fn media_producer_live_binding_evidence_matches_the_grant() {
         .collect();
     assert_eq!(
         expected.len(),
-        91,
-        "the declaration names the published 91-tool set"
+        92,
+        "the declaration names the published 92-tool set"
+    );
+    let added_in_3435: BTreeSet<String> = ["media_render_mermaid".to_owned()].into_iter().collect();
+    assert!(
+        added_in_3435.is_subset(&expected),
+        "the declaration names media_render_mermaid added by #3435: {expected:?}"
     );
 
     let manifest = seed_json("toolkits/media_production.json");
@@ -787,7 +793,7 @@ fn media_producer_live_binding_evidence_matches_the_grant() {
         .collect();
     assert_eq!(
         manifest_tools, expected,
-        "the grant expects exactly the published manifest's 91 tools"
+        "the grant expects exactly the published manifest's 92 tools"
     );
 
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -852,9 +858,10 @@ fn media_producer_live_binding_evidence_matches_the_grant() {
                 .to_owned()
         })
         .collect();
+    let live_v3: BTreeSet<String> = expected.difference(&added_in_3435).cloned().collect();
     assert_eq!(
-        resolved, expected,
-        "the enabled live binding resolves all 91 expected tools"
+        resolved, live_v3,
+        "the enabled live binding resolves the deployed v3 91-tool set"
     );
     let declared_expected: BTreeSet<String> = evidence_grant["expected_tools"]
         .as_array()

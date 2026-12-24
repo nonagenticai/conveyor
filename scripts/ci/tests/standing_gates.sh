@@ -7,6 +7,12 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
+# #3332: on the automated issue-registry refresh PR (head ref automation/issue-registry-*)
+# the t17_gate.sh member's carrier-ledger check exempts itself against the refreshed registry
+# snapshot; exempt its execution here too while keeping every other standing gate running.
+registry_exempt=0
+if bash scripts/ci/registry-pr-exempt.sh; then registry_exempt=1; fi
+
 fail=0
 commands=(
   "bash scripts/ci/tests/no_second_vector_store.sh"
@@ -22,6 +28,10 @@ for command in "${commands[@]}"; do
   if ! grep -Fq "\"$command\"" scripts/ci/design-pack.sh; then
     echo "FAIL: '$command' is not named in scripts/ci/design-pack.sh" >&2
     fail=1
+  fi
+  if [ "$registry_exempt" = "1" ] && [ "$command" = "bash scripts/ci/tests/t17_gate.sh" ]; then
+    echo "standing_gates: exempt t17_gate.sh for the automation/issue-registry-* refresh PR (#3332)"
+    continue
   fi
   if ! bash -c "$command" >/dev/null 2>&1; then
     echo "FAIL: '$command' failed when run" >&2

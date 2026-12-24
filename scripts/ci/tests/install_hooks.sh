@@ -52,24 +52,35 @@ has() {
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/install-hooks-test.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
+# Write the throwaway identity config directly instead of spending three git processes on it.
+configure_repo() {
+  printf '[user]\n\temail = test@example.invalid\n\tname = test\n[commit]\n\tgpgsign = false\n' \
+    >>"$1/.git/config"
+}
+
 # Build a fixture repo with the real hooks committed to git so HEAD:<path> resolves.
 # Pass "no-commit" as $2 to leave the repository without a HEAD.
 build_repo() {
   local dir="$1" commit="${2:-yes}"
   mkdir -p "$dir/.githooks" "$dir/scripts"
   git -C "$dir" init -q
-  git -C "$dir" config user.email test@example.invalid
-  git -C "$dir" config user.name "test"
-  git -C "$dir" config commit.gpgsign false
-  cp "$REPO/.githooks/commit-msg" "$dir/.githooks/commit-msg"
-  cp "$REPO/.githooks/pre-commit" "$dir/.githooks/pre-commit"
-  cp "$REPO/.githooks/pre-push" "$dir/.githooks/pre-push"
+  configure_repo "$dir"
+  cp "$REPO/.githooks/commit-msg" "$REPO/.githooks/pre-commit" "$REPO/.githooks/pre-push" \
+    "$dir/.githooks/"
   cp "$REPO/scripts/install-hooks.sh" "$dir/scripts/install-hooks.sh"
   chmod +x "$dir/.githooks/"* "$dir/scripts/install-hooks.sh"
   if [ "$commit" = "yes" ]; then
     git -C "$dir" add -A
     git -C "$dir" commit -q -s -m "base: checked-in hooks"
   fi
+}
+
+# Every committed fixture starts from the same base state; build it once and copy the directory
+# so each case gets an independent repository without repeating init/cp/config/add/commit.
+base_repo="$tmp/base-template"
+build_repo "$base_repo"
+copy_repo() {
+  cp -a "$base_repo" "$1"
 }
 
 # Overwrite a hook with foreign content, as a machine-wide hook installer would.
@@ -88,7 +99,7 @@ hooks_path_of() { git -C "$1" config --local --get core.hooksPath 2>/dev/null ||
 
 # ---- HOOKS.1: clean fixture reports all three hooks as installed ---------------------------
 clean_repo="$tmp/clean"
-build_repo "$clean_repo"
+copy_repo "$clean_repo"
 clean_rc=0
 clean_out="$(cd "$clean_repo" && bash scripts/install-hooks.sh 2>&1)" || clean_rc=$?
 if [ "$clean_rc" -eq 0 ] \
@@ -106,12 +117,12 @@ fi
 # ---- HOOKS.2: a hook differing from the tracked blob is refused, not activated -------------
 # The control is only real if the foreign hook does not run: commit and look for its marker.
 drift_repo="$tmp/drift"
-build_repo "$drift_repo"
+copy_repo "$drift_repo"
 plant_foreign "$drift_repo"
-foreign_before="$(git -C "$drift_repo" hash-object "$drift_repo/.githooks/pre-commit")"
+foreign_before="$(<"$drift_repo/.githooks/pre-commit")"
 drift_rc=0
 drift_out="$(cd "$drift_repo" && bash scripts/install-hooks.sh 2>&1)" || drift_rc=$?
-foreign_after="$(git -C "$drift_repo" hash-object "$drift_repo/.githooks/pre-commit")"
+foreign_after="$(<"$drift_repo/.githooks/pre-commit")"
 commit_rc=0
 commit_out="$(cd "$drift_repo" && echo hi >f.txt && git add f.txt && git commit -s -m "t" 2>&1)" || commit_rc=$?
 if [ "$drift_rc" -ne 0 ] \
@@ -150,12 +161,12 @@ fi
 # This is ordinary work in progress, not a replacement. The installer must not accuse it, must
 # not activate it, must not touch it, and must offer a remedy that preserves it.
 edit_repo="$tmp/local-edit"
-build_repo "$edit_repo"
+copy_repo "$edit_repo"
 printf '\n# TODO: tighten the secret scan later\n' >>"$edit_repo/.githooks/pre-commit"
-edit_before="$(git -C "$edit_repo" hash-object "$edit_repo/.githooks/pre-commit")"
+edit_before="$(<"$edit_repo/.githooks/pre-commit")"
 edit_rc=0
 edit_out="$(cd "$edit_repo" && bash scripts/install-hooks.sh 2>&1)" || edit_rc=$?
-edit_after="$(git -C "$edit_repo" hash-object "$edit_repo/.githooks/pre-commit")"
+edit_after="$(<"$edit_repo/.githooks/pre-commit")"
 if [ "$edit_rc" -ne 0 ] \
    && has "$edit_out" "REFUSED" \
    && [ "$edit_before" = "$edit_after" ] \
@@ -174,19 +185,9 @@ fi
 # Committing two of the three hooks and adding the third leaves it untracked while HEAD exists.
 # Comparing only against HEAD would skip it silently and bless whatever content is on disk.
 untracked_repo="$tmp/untracked-hook"
-mkdir -p "$untracked_repo/.githooks" "$untracked_repo/scripts"
-git -C "$untracked_repo" init -q
-git -C "$untracked_repo" config user.email test@example.invalid
-git -C "$untracked_repo" config user.name "test"
-git -C "$untracked_repo" config commit.gpgsign false
-cp "$REPO/.githooks/commit-msg" "$untracked_repo/.githooks/commit-msg"
-cp "$REPO/.githooks/pre-commit" "$untracked_repo/.githooks/pre-commit"
-cp "$REPO/scripts/install-hooks.sh" "$untracked_repo/scripts/install-hooks.sh"
-chmod +x "$untracked_repo/.githooks/"* "$untracked_repo/scripts/install-hooks.sh"
-git -C "$untracked_repo" add -A
+copy_repo "$untracked_repo"
+git -C "$untracked_repo" rm -q --cached .githooks/pre-push
 git -C "$untracked_repo" commit -q -s -m "base: two of three hooks"
-cp "$REPO/.githooks/pre-push" "$untracked_repo/.githooks/pre-push"
-chmod +x "$untracked_repo/.githooks/pre-push"
 untracked_rc=0
 untracked_out="$(cd "$untracked_repo" && bash scripts/install-hooks.sh 2>&1)" || untracked_rc=$?
 if [ "$untracked_rc" -ne 0 ] \
@@ -205,13 +206,13 @@ fi
 # Refusing to set it again changes nothing, so the installer must say the file is already live
 # instead of implying the refusal resolved it.
 live_repo="$tmp/already-live"
-build_repo "$live_repo"
+copy_repo "$live_repo"
 git -C "$live_repo" config --local core.hooksPath .githooks
 plant_foreign "$live_repo"
-live_before="$(git -C "$live_repo" hash-object "$live_repo/.githooks/pre-commit")"
+live_before="$(<"$live_repo/.githooks/pre-commit")"
 live_rc=0
 live_out="$(cd "$live_repo" && bash scripts/install-hooks.sh 2>&1)" || live_rc=$?
-live_after="$(git -C "$live_repo" hash-object "$live_repo/.githooks/pre-commit")"
+live_after="$(<"$live_repo/.githooks/pre-commit")"
 if [ "$live_rc" -ne 0 ] \
    && has "$live_out" "REFUSED" \
    && has "$live_out" "already in effect" \
@@ -231,17 +232,17 @@ fi
 # core.hooksPath is set, and the marker below prints. This case fails without the directory
 # enumeration - it is the regression test for that fix, not a description of shipped behaviour.
 extra_repo="$tmp/extra-hook-name"
-build_repo "$extra_repo"
+copy_repo "$extra_repo"
 cat >"$extra_repo/.githooks/post-commit" <<'SH'
 #!/usr/bin/env bash
 echo "UNTRACKED POST-COMMIT HOOK RAN"
 exit 0
 SH
 chmod +x "$extra_repo/.githooks/post-commit"
-extra_before="$(git -C "$extra_repo" hash-object "$extra_repo/.githooks/post-commit")"
+extra_before="$(<"$extra_repo/.githooks/post-commit")"
 extra_rc=0
 extra_out="$(cd "$extra_repo" && bash scripts/install-hooks.sh 2>&1)" || extra_rc=$?
-extra_after="$(git -C "$extra_repo" hash-object "$extra_repo/.githooks/post-commit")"
+extra_after="$(<"$extra_repo/.githooks/post-commit")"
 extra_commit_rc=0
 extra_commit_out="$(cd "$extra_repo" && echo hi >f.txt && git add f.txt && git commit -s -m "t" 2>&1)" || extra_commit_rc=$?
 if [ "$extra_rc" -ne 0 ] \
@@ -265,7 +266,7 @@ fi
 # output of the first and the script would stop being idempotent. NOTE: this case guards the
 # enumeration added above; it passes on the pre-fix script too, so it is not itself a defect proof.
 libs_repo="$tmp/shared-libs"
-build_repo "$libs_repo"
+copy_repo "$libs_repo"
 mkdir -p "$libs_repo/.git/hooks"
 cat >"$libs_repo/.git/hooks/lib-secret-scan.sh" <<'SH'
 #!/usr/bin/env bash

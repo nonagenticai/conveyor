@@ -4830,6 +4830,7 @@
         "media_produce_video",
         "media_record_browser",
         "media_render_html",
+        "media_render_mermaid",
         "media_render_segment",
         "media_render_static_insert",
         "media_render_timeline",
