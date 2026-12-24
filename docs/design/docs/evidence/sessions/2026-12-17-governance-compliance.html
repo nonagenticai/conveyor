@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Governance & compliance — Claude session record (2026-12-17) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/sessions/2026-12-17-governance-compliance.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="governance--compliance--claude-session-record-2026-12-17">Governance &amp; compliance — Claude session record (2026-12-17)</h1>
+<p>Issue #2983 · lane <code>issue/2983-governance-compliance</code> (stacked on <code>issue/2965-risk-management</code>) · slice B4 (studio page, adm live wiring, session record)</p>
+<h2 id="owner-request">Owner request</h2>
+<p>On 2026-12-17 the owner asked for governance and compliance management implementation across claude-fleet and conveyor: governance operating model skills and compliance skills/agents in claude-fleet; in conveyor the compliance domain (obligations, controls, assessments, findings and CAPA, exceptions), completed governance lifecycles (waivers, bodies, policy review dates), served governance/compliance dashboards, a <code>/governance</code> web screen, a published studio Governance page, walk parity and the Claude session record.</p>
+<h2 id="fresh-agents--slices-used">Fresh agents / slices used</h2>
+<p>Two lanes were worked by independent fresh slices:</p>
+<table>
+<thead>
+<tr>
+<th>Lane</th>
+<th>Slice / surface</th>
+<th>Files changed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>claude-fleet <code>lane/governance-compliance</code></td>
+<td>A1 skills</td>
+<td>seven skills: <code>skills/governance-management</code> (+ <code>references/method.md</code>), <code>skills/governance-policies</code>, <code>skills/compliance-obligations-controls</code>, <code>skills/compliance-assessment</code>, <code>skills/compliance-findings-capa</code>, <code>skills/compliance-exceptions-waivers</code>, <code>skills/compliance-dashboard</code> (+ <code>references/dashboard-metrics.md</code>)</td>
+</tr>
+<tr>
+<td>claude-fleet <code>lane/governance-compliance</code></td>
+<td>A2 agents + test</td>
+<td><code>agents/governance-manager.md</code>, <code>agents/compliance-officer.md</code>, <code>tests/test-governance-skills.sh</code></td>
+</tr>
+<tr>
+<td>conveyor <code>issue/2983-governance-compliance</code></td>
+<td>B1 compliance domain + validator fixes</td>
+<td><code>migrations/0215_governance_compliance.sql</code>, <code>crates/store/src/compliance.rs</code>, <code>crates/store/src/raci.rs</code>, <code>crates/store/src/lib.rs</code>, <code>crates/store/src/migrate.rs</code>, <code>crates/store/src/architecture.rs</code>, <code>crates/actions/src/compliance.rs</code>, <code>crates/actions/src/architecture.rs</code>, <code>crates/actions/src/control/policies.rs</code>, <code>crates/actions/src/lib.rs</code>, <code>crates/actions/tests/compliance_*.rs</code>, <code>crates/actions/tests/governance_*.rs</code>, <code>crates/actions/tests/parity_http_mcp.rs</code>, <code>crates/actions/tests/registry.rs</code>, <code>crates/api/src/lib.rs</code>, <code>docs/design/data/actions.json</code></td>
+</tr>
+<tr>
+<td>conveyor <code>issue/2983-governance-compliance</code></td>
+<td>B2 dashboards + snapshot</td>
+<td><code>crates/store/src/snapshot.rs</code>, <code>crates/pack/src/snapshot.rs</code>, <code>crates/store/tests/snapshot_compliance.rs</code>, <code>apps/server/src/publish.rs</code>, <code>docs/design/scripts/check-data.cjs</code></td>
+</tr>
+<tr>
+<td>conveyor <code>issue/2983-governance-compliance</code></td>
+<td>B3 web <code>/governance</code></td>
+<td><code>apps/web/src/screens/governance.rs</code> (and <code>screens/mod.rs</code>), <code>apps/web/src/app.rs</code>, <code>apps/web/src/status.rs</code>, <code>apps/web/e2e/governance.spec.ts</code></td>
+</tr>
+<tr>
+<td>conveyor <code>issue/2983-governance-compliance</code></td>
+<td>B4 studio page, adm wiring, session record (this slice)</td>
+<td><code>docs/design/v2.js</code>, <code>docs/design/studio.js</code>, <code>scripts/build-coverage.py</code>, <code>docs/design/scripts/check-v2.cjs</code>, <code>docs/design/scripts/check-v2-portfolio.cjs</code>, <code>docs/design/scripts/check-v2-delivery.cjs</code>, <code>docs/design/scripts/check-v2-revisions.cjs</code>, <code>docs/design/scripts/check-studio.cjs</code>, <code>docs/design/scripts/check-console.cjs</code>, <code>docs/design/STUDIO-SPEC.md</code>, <code>docs/design/README.md</code>, <code>docs/evidence/sessions/2026-12-17-governance-compliance.md</code></td>
+</tr>
+<tr>
+<td>conveyor <code>issue/2983-governance-compliance</code></td>
+<td>B5 walk parity + integration</td>
+<td><code>apps/walk</code> route/destination/feature (<code>@route=/governance</code>), <code>apps/walk/e2e</code>, <code>scripts/build-walk-coverage.py</code>, <code>docs/evidence/walk-census.json</code>, <code>docs/evidence/walk-exemptions.json</code>, <code>crates/walk-game/data/{destinations,screens}.json</code></td>
+</tr>
+</tbody>
+</table>
+<p>Fresh validators (<code>validator-deep</code> / <code>validator-fast</code>) were dispatched against the completed slices before push; their findings and the final lane gate are recorded in the lane handoff and the consolidated wave-2 PR (this lane opens no separate PR; the coordinator <code>batch-prs-merge-train</code> consolidates it).</p>
+<h2 id="design">Design</h2>
+<ul>
+<li><strong>One public <code>governance</code> page, published snapshot only.</strong> <code>docs/design/v2.js</code> registers <code>governance</code> in <code>PUBLIC_PAGES</code>, both sidebars, <code>pages</code>, and <code>titles</code> (<code>Governance &amp; compliance</code>). The page reads only <code>window.CONVEYOR_SNAPSHOT</code> and computes the governance/compliance posture on the client, mirroring <code>governance.dashboard</code> and <code>compliance.dashboard</code>:
+<ul>
+<li>governance: boards (<code>architecture.board</code>) with incomplete rows, board decisions (<code>architecture.board_decisions</code>, derived from board-gated <code>work.approvals</code> when an older snapshot omits it), approvals by gate and pending approvals from <code>work.approvals</code>, policy review dates when policy rows are published (<code>compliance.policies</code> or <code>architecture.policies</code>), architecture compliance reviews and waivers with status computed from the reassessment date, compliance exceptions with status computed from the approval and expiry date, and the commitments calendar;</li>
+<li>compliance: obligations and coverage against mapped active controls, controls and coverage (owner, test frequency, evidence, mapped obligation), assessments in progress/overdue/without tests, control tests by the exact six-value vocabulary (<code>pass</code>, <code>fail</code>, <code>partial</code>, <code>not_tested</code>, <code>not_applicable</code>, <code>unmeasured</code>), findings by severity/status/age and overdue, CAPA actions live/overdue/unlinked;</li>
+<li>calendar: obligation reviews, risk reviews (<code>msp.register_items</code> kind <code>risk</code>), waiver reassessments, exception expiry, finding due dates, CAPA due dates and tranche reviews, each labelled overdue / due soon (today..+30 days inclusive) / upcoming.</li>
+</ul></li>
+<li><strong>Honesty.</strong> A missing snapshot section is reported as not published and named under "Unmeasured in this snapshot"; a zero denominator renders <code>unmeasured</code>, never 100% or 0; an empty/absent snapshot renders the single honest empty state "No governance or compliance rows are published in this snapshot." Session-record links come from the document index entries under <code>docs/evidence/sessions/</code>. No fixture renders on the public path.</li>
+<li><strong><code>adm</code> live/snapshot wiring, no second fixture.</strong> The Architecture capability <code>Board &amp; compliance</code> tab now renders <code>architecture.compliance_reviews</code> and <code>architecture.waivers</code> on the snapshot path and <code>architecture.reviews_list</code> / <code>architecture.waivers_list</code> on the live path (both read in the existing <code>consoleLoadAdm</code> batch, errors reported per panel). The study fixture stays behind <code>?design=1</code>; no second fixture was added.</li>
+<li><strong>Coverage.</strong> <code>scripts/build-coverage.py</code> <code>SCREEN_OVERRIDES["governance"]</code> declares the screen live from <code>docs/design/v2.js</code>; the measure is honest (<code>screen:governance</code> has no live probe yet, so the generated coverage record marks it <code>unproven</code> with the gap "not proven live: no probe recorded"). <code>studio.js</code> <code>CONSOLE_PAGES</code> includes <code>governance</code>.</li>
+<li><strong>Framework-neutral.</strong> No certification verdict is asserted: obligations cite framework, clause and source reference, and the dashboard reports measured posture only.</li>
+</ul>
+<h2 id="validator-driven-fixes-b1b2">Validator-driven fixes (B1/B2)</h2>
+<p>After the first validator read, the B1/B2 backend was corrected as follows:</p>
+<ul>
+<li><strong>Board commissioning gate (<code>governance.bodies_update</code>):</strong> <code>update_body_tx</code> refuses <code>draft → active</code> (<code>body_activation_requires_board_decision</code>) and refuses charter/members/ decision-limits edits on an active body (<code>active_body_edit_refused</code>); only the body's own approved board decision (<code>architecture.board_decide</code>) convenes it.</li>
+<li><strong>Waiver lifecycle:</strong> <code>architecture.waivers_close</code> and <code>reviews_waive</code> no longer treat the contract requester as incompatible with the accepted waiver owner; the closer/renewer must be the accepted owner (<code>waiver_owner_required</code>), and the close distinctness rule is against the review's reviewer (<code>waiver_closer_not_distinct</code>), enforced in the store transaction too.</li>
+<li><strong>Exception status and renewal:</strong> a rejected or voided approval computes to the terminal <code>rejected</code> status (never <code>open</code>, not on the commitments calendar); low/medium renewal opens a fresh policy-driven <code>compliance_exception</code> approval and stays <code>open</code> until decided (requester self-approval refused; renewal limited to accepting owner/requester, <code>exception_renewal_not_authorized</code>); high/critical request and renewal require an approved board/gate decision (<code>architecture_board | design_board | board</code>, and a fresh one on renewal).</li>
+<li><strong><code>compliance_exception</code> policy gate:</strong> <code>approval_policies.set/get</code> now accept the <code>compliance_exception</code> gate name so its quorum and approver kind are tenant policy; policy quorum drives the opened approval.</li>
+<li><strong>CAPA verification:</strong> transitioning to <code>verified</code> requires evidence and a verifier distinct from both the CAPA owner and the finding owner (<code>capa_verification_evidence_required</code>, <code>capa_verifier_not_distinct</code>).</li>
+<li><strong>Project-scoped dashboards and approvals:</strong> governance bodies and policies (no scope column) are omitted from scoped views and reported under <code>unmeasured</code>; RACI assignments, board decisions, approval counts/pending gates and RACI scope to the requested project/programme; exception approvals carry the exception's <code>project_id</code> so project views never include another project's or tenant-wide rows.</li>
+<li><strong>Migration collision:</strong> the migration is <code>0215_governance_compliance.sql</code> (renumbered from 0203 over the 2026-12-17 wave-2 merge), with the ledger in <code>crates/store/src/migrate.rs</code> updated.</li>
+</ul>
+<h2 id="verification-commands-and-results">Verification commands and results</h2>
+<h3 id="run-locally-in-this-slice-2026-12-17">Run locally in this slice (2026-12-17)</h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>node --check docs/design/v2.js</code> (and <code>studio.js</code>, modified check scripts)</td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td><code>python3 -m py_compile scripts/build-coverage.py</code></td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td><code>python3 scripts/build-coverage.py</code> / <code>--check</code></td>
+<td>exit 0 — 73 projects, 33 screens (includes <code>governance</code>: <code>unproven</code>, gap "not proven live: no probe recorded"), 66 invoked actions resolve; generated files current</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-coverage.cjs</code> / <code>--self-test</code></td>
+<td>exit 0 — 73 projects, 33 screens, 66 invoked actions resolve; 8/8 refusals</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-vocabulary.cjs</code></td>
+<td>exit 0 — no unit or project render maps a closed state to Closed</td>
+</tr>
+<tr>
+<td><code>python3 scripts/check-registry-invariants.py --root . --check</code></td>
+<td>exit 0 — 1068 actions consistent</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/fetch-design-pack.sh</code></td>
+<td>exit 0 — materialised pack data from local <code>design-pack-live</code> <code>6477f38eb391</code> for the browser checks (no generated data committed)</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-v2.cjs</code></td>
+<td>exit 0 — 196 checks, including GOV.3 (rows rendered, project filter, session-record link, honest empty state) and the public empty state without a snapshot</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-v2-portfolio.cjs</code></td>
+<td>exit 0 — 216 checks, including <code>governance</code> at 1440/1024/390 and the live-snapshot feedback panel</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-v2-delivery.cjs</code></td>
+<td>exit 0 — 297 checks, including the honest empty state and no-fiction checks on <code>governance</code></td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-v2-revisions.cjs</code></td>
+<td>exit 0 — 318 checks, including <code>governance</code> as a live-wired destination with no fixture boundary</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-studio.cjs</code></td>
+<td>exit 0 — 283 checks, including <code>governance</code> at 1440/1024/390</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-console.cjs</code></td>
+<td>exit 0 — 4 servers, 412 and 401 paths rendered, 0 unhandled page errors; includes the <code>adm</code> Board &amp; compliance tab rendering snapshot/live compliance reviews and waivers and <code>governance</code> as a live-wired destination</td>
+</tr>
+<tr>
+<td><code>python3 docs/design/scripts/build-docs.py --check</code></td>
+<td>exit 0 after rebuilding the documents index and rendering the session-record page; verified with this session record added to the git index</td>
+</tr>
+<tr>
+<td><code>python3 scripts/check-migration-ledger.py --check</code></td>
+<td>exit 0 — 199 migrations match the ledger; the five blog evidence tables are named in the runtime grants</td>
+</tr>
+<tr>
+<td><code>python3 scripts/build-walk-coverage.py --check --game</code> (GOV.5)</td>
+<td>exit 0 — routes 77 (absent 0, registered 77, verified 0); actions 1068 (absent 0, reachable 0, schema-rendered 1068); gaps 0</td>
+</tr>
+<tr>
+<td><code>python3 scripts/check-registry-invariants.py --root . --check</code> (after B1/B2 validator fixes)</td>
+<td>exit 0 — 1068 actions consistent across EXPECTED, the api count, the parity samples and the actions dump</td>
+</tr>
+<tr>
+<td><code>python3 scripts/build-web-coverage.py --check</code></td>
+<td>exit 0 — 1068 actions (287 control, 169 gate, 611 palette, 1 machine-only); 77 routes (0 without a spec, 0 missing NAV); 59 kinds</td>
+</tr>
+<tr>
+<td><code>python3 scripts/build-coverage.py --check</code></td>
+<td>exit 0 — <code>docs/design/data/coverage.json</code> and <code>coverage.js</code> are current</td>
+</tr>
+<tr>
+<td><code>cargo fmt --all -- --check</code> and <code>rustfmt --edition 2024 --check</code> on the edited Rust files</td>
+<td>exit 0 (formatting is non-compiling)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pending-ci--not-runnable-locally">Pending CI / not runnable locally</h3>
+<table>
+<thead>
+<tr>
+<th>Command / gate</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cargo test -p conveyor-actions --test compliance_register</code> (COMP.1), <code>compliance_assessment</code> (COMP.2), <code>compliance_findings</code> (COMP.3), <code>compliance_exceptions</code> (COMP.4), <code>compliance_dashboard</code> (COMP.5), <code>governance_waiver</code> (GOV.1), <code>governance_dashboard</code> (GOV.2)</td>
+<td>pending — consolidated wave-2 PR CI Rust test shard (local compile is banned); B1/B2 tests updated for the validator fixes but not compiled/run locally</td>
+</tr>
+<tr>
+<td>full <code>python3 docs/design/scripts/build-docs.py</code> render of all sources</td>
+<td>not completed locally (the 158 MB <code>docs/evidence/reauthor</code> Markdown makes the pandoc render long); the materialised pack was fetched for the browser checks, the new session-record page and the full documents index were rebuilt locally, and <code>build-docs.py --check</code> passed. The consolidated wave-2 PR design-pack shard runs the full build.</td>
+</tr>
+<tr>
+<td><code>npx playwright test apps/web/e2e/governance.spec.ts</code> (GOV.4)</td>
+<td>pending — consolidated wave-2 PR CI web shard (not run locally in this fix pass)</td>
+</tr>
+<tr>
+<td>apps/walk Playwright e2e <code>apps/walk/e2e/procedures-governance/governance.spec.ts</code> (GOV.5)</td>
+<td>pending — consolidated wave-2 PR CI walk shard (not run locally in this fix pass)</td>
+</tr>
+<tr>
+<td>claude-fleet <code>bash tests/test-governance-skills.sh</code> / <code>bash tests/run-all.sh -v</code> / <code>./install.sh --dry-run</code></td>
+<td>pending — recorded by the claude-fleet lane</td>
+</tr>
+<tr>
+<td>design-pack publish workflow (<code>design-pack-publish.yml</code>)</td>
+<td>pending — runs after the consolidated wave-2 PR merge</td>
+</tr>
+</tbody>
+</table>
+<h2 id="follow-ups">Follow-ups</h2>
+<ul>
+<li><strong>claude-fleet:</strong> after the fleet lane merges, run <code>./install.sh</code> on fast-forwarded <code>main</code> and verify the governance/compliance skills appear and <code>register.py --check</code> is clean.</li>
+<li><strong>Studio publication:</strong> only after the consolidated wave-2 PR merges, <code>design-pack-publish.yml</code> (path trigger <code>docs/design/**</code>, <code>docs/evidence/**</code>) publishes the updated pack and this session record to <code>studio.html</code> / design-pack-live.</li>
+<li><strong>Claim probe:</strong> record the <code>screen:governance</code> observation from the signed-in screen probe so the generated coverage row moves from <code>unproven</code> (no probe recorded) to a proven live claim.</li>
+<li><strong>Policy rows in snapshot:</strong> the current snapshot exports no <code>approval_policy</code> / <code>decision_policy</code> / <code>meeting_type</code> rows; the Governance page surfaces policy review posture when <code>compliance.policies</code> (or <code>architecture.policies</code>) is published and otherwise reports it as unmeasured. A later snapshot extension can populate that section without changing the page.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/sessions/2026-12-17-governance-compliance.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

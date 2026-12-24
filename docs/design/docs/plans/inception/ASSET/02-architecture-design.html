@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ASSET — Architecture design · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/ASSET/02-architecture-design.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="asset--architecture-design">ASSET — Architecture design</h1>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1.0</li>
+<li><strong>Author / date:</strong> conveyor programme session (solution-architect role) / 2026-12-13</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15 (the Board approves the contract; this record is delivery-level design)</li>
+<li><strong>Related project:</strong> ASSET — the asset-authoring register · programme row · plan <code>docs/plans/asset-authoring-synthesis.md</code></li>
+<li><strong>Rationale:</strong> define the to-be architecture of the asset-authoring project: one standard for the architecture register and the tenant asset life cycle, the aggregates, tables and actions it reuses, the decisions, the acceptance and the artefact position.</li>
+<li><strong>Published document:</strong> not yet published — the live document id is recorded at publication.</li>
+<li><strong>Contract:</strong> pending — the programme row depends on T17 and is active at tranche 15 with measured status <code>proposed</code>; no delivery contract is claimed.</li>
+<li><strong>ADM phase / plateau:</strong> G / PSA for the artefact; the register carries each project's PSA, HLD and SD sources.</li>
+<li><strong>Entries:</strong> context and boundary; aggregates, tables and actions; decisions; acceptance; architecture artefacts; migration and rollout; links.</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from the register and its synthesis; realised by the register's per-project units and by T17's authoring capability; depends on T17.</li>
+<li><strong>Links:</strong> <code>00-project-brief.md</code>; <code>01-inception-analysis.md</code>; <code>docs/plans/asset-authoring.md</code>; <code>docs/plans/asset-authoring-synthesis.md</code>.</li>
+</ul>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>ASSET owns the standard and the register, not the architecture subject matter of each project. It turns every approved architecture row into a governed artefact under one per-unit standard, and it applies the same discipline — draft, review, approve, publish — to tenant assets. The register is the programme-wide matrix; the tenant asset life cycle is the tenant-facing counterpart; both forbid publication without a human gate.</p>
+<p>The project consumes the model, artefact, document, procedure and authoring primitives. It does not own them: T9 owns the ADM and artefact capability, T13 the tool platform, T17 the tenant asset authoring capability. The published pack is a separate lane; the register's <code>backed</code> column follows the committed pack, never a prose claim about the live record.</p>
+<p>Outside the boundary: each project's own design work and its diagram subject; a second model, render or document store; a BPMN-to-image renderer; an ASSET-specific model source; the estate's websites.</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<p><strong>Tables reused (existing).</strong> <code>migrations/0009_s08_models.sql:model</code>, <code>model_element</code>, <code>model_relationship</code>, <code>model_view</code>, <code>view_object</code>, <code>view_connection</code>, <code>model_validation_run</code>; <code>migrations/0054_architecture.sql:artifact_type</code>, <code>adm_profile</code>, <code>architecture_artifact</code>, <code>architecture_artifact_entry</code>, <code>architecture_artifact_link</code>, <code>architecture_compliance_review</code>, <code>architecture_waiver</code>; <code>migrations/0013_documents.sql:document</code>, <code>repository</code>, <code>secret</code>; <code>migrations/0015_s11_procedure.sql:procedure</code>, <code>procedure_step</code>, <code>run_step</code>; <code>migrations/0064_authoring.sql:authoring_intake</code>, <code>authoring_asset</code>; <code>migrations/0002_domain.sql:approval</code>, <code>approval_decision</code>.</p>
+<p><strong>No new table is claimed by this design.</strong> The exceptions the register records are rows in a named JSON file, not a table. A unit that needs a migration owns it, expand-only, with <code>--check-lock</code> handled at that unit.</p>
+<p><strong>Invariants.</strong></p>
+<p>I1 one approved architecture row is one model-backed artefact with entries and links, never prose with empty metadata. I2 the hash chain is one value: the validation content hash, the publish content hash and the render graph hash agree, and <code>render.content_sha256</code> equals <code>meta.render_sha256</code>. I3 a render is byte-backed and published through <code>documents.create</code> → <code>documents.request_publish</code> → <code>documents.publish</code>; the design pack serves its bytes. I4 an approved row is never edited; <code>architecture.artifacts_supersede</code> writes the next draft, and a distinct approver signs it. I5 a BPMN unit's procedure publishes only through <code>procedures.publish</code> after <code>procedures.review_source</code>; no standing waiver exists for a process artefact. I6 the register is generated; <code>--coverage --check</code> refuses a hand edit. I7 a tenant asset moves draft → reviewed or rejected → published; <code>authoring.publish</code> accepts only a reviewed asset, and the review is a human <code>approval_decision</code>. I8 an authoring job cannot publish its own asset and a non-human decision cannot complete the gate. I9 out-of-profile types are recorded in <code>docs/plans/asset-authoring-exceptions.json</code>, never silently accepted.</p>
+<p><strong>Actions reused (existing).</strong> <code>models.create|get|list|update|validate|publish|render|delete|export_bpmn|export_xmi|import_xmi|compare|completeness|gaps|impact|traceability</code>; <code>model_elements.*</code>, <code>model_relationships.*</code>, <code>model_views.*</code>; <code>architecture.profile_get</code>, <code>architecture.artifacts_create|get|list|update|entries|link|links|approve|supersede|retire|delete</code>, <code>architecture.types_create</code>, <code>architecture.repository_search</code>; <code>documents.create|compose|update|get|list|download|revision_list|revision_get|revision_restore|request_publish|publish</code>; <code>procedures.create|list|get|update|validate|ingest_process|ingest_sop|ingest_batch|ingest_rdf|convert_source|review_source|publish|retire</code>; <code>authoring.intake|intakes|draft|review|publish|assets</code>; <code>approvals.request|decide</code>.</p>
+<p><strong>Actions proposed (plan).</strong> None is named here. A unit that needs a new action fixes its exact name and schema at the unit; this record does not invent one.</p>
+<h2 id="decisions">Decisions</h2>
+<p>D1 <strong>The register is generated, not maintained by hand.</strong> Alternative: a hand-curated matrix. Consequence: <code>scripts/model-artefacts.py --coverage --report</code> writes the table and <code>--coverage --check</code> refuses a hand edit.</p>
+<p>D2 <strong>One per-unit standard serves every project.</strong> Alternative: a bespoke acceptance per project. Consequence: the offline check, the idempotent second apply, the hash chain, the entries/links, the supersede and the process gate are the same six checks for every unit.</p>
+<p>D3 <strong>A render is a published document.</strong> Alternative: a file on a host or a link in a comment. Consequence: <code>documents.create</code> stores the bytes and <code>documents.publish</code> makes the render a public output; the artefact row carries its metadata and entries beside it.</p>
+<p>D4 <strong>An approved row is superseded, never edited.</strong> Alternative: in-place update. Consequence: the next draft is written, re-rendered, re-linked and approved by a distinct approver.</p>
+<p>D5 <strong>BPMN has no image renderer.</strong> Alternative: claim an image. Consequence: the process-flow artefact carries a step table and <code>meta.renderer = "none"</code>; the procedure itself is reviewed and published through the human gate.</p>
+<p>D6 <strong>Tenant asset publication is a human gate.</strong> Alternative: a job or a chat proposal completes the review. Consequence: <code>authoring.publish</code> requires a reviewed asset, and the review approval carries a human decision for that exact row.</p>
+<p>D7 <strong>Out-of-profile types are named.</strong> Alternative: silently ignore or re-model them. Consequence: <code>docs/plans/asset-authoring-exceptions.json</code> records them and the non-diagram check refuses a new one that is not recorded.</p>
+<p>D8 <strong>The pack is downstream.</strong> Alternative: edit the <code>backed</code> column to match the live record. Consequence: <code>--verify --project &lt;KEY&gt;</code> reads the live rows; the pack lane refreshes the committed pack; neither is a substitute for the other.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>The acceptance is the programme row's gate and the register's standard.</p>
+<pre class="gherkin"><code>Feature: every register row resolves to a governed output and no asset publishes itself
+
+  @verify=ASSET.1
+  Scenario: the register is complete and agrees with the record
+    Given the committed register and the record pack
+    When the coverage gate runs
+    Then every row is satisfied and every determination is recorded
+    And the command exits zero
+
+  @verify=ASSET.2
+  Scenario: a unit is offline-checked and its second apply is a no-op
+    Given a project&#39;s canonical source
+    When the offline check passes and the unit is applied twice
+    Then the first apply writes the artefacts
+    And the second apply reports no writes
+
+  @verify=ASSET.3
+  Scenario: the model, publish and render hashes agree and the render is public
+    Given a validated model and its artefact row
+    When the row is read back
+    Then the validation, publish and render hashes are one value
+    And the render is byte-backed, published and served
+
+  @verify=ASSET.4
+  Scenario: an approved row is superseded, never edited
+    Given an approved artefact row that needs a change
+    When the change is made
+    Then a supersede writes the next draft
+    And a distinct approver approves it, never the author
+
+  @verify=ASSET.5
+  Scenario: a process unit publishes its procedure behind the human gate
+    Given a project with a process flow
+    When the process is ingested, validated and its source reviewed
+    Then the procedure publishes only through the human gate
+    And the process-flow row carries its step table
+
+  @verify=ASSET.6
+  Scenario: a tenant asset publishes only after a human review decision
+    Given an intake brief and a drafted asset
+    When the asset is published without an authoring review approval
+    Then publication is refused
+    And an authoring job cannot publish its own asset, nor a non-human decision complete the gate</code></pre>
+<p>Verify: <code>python3 -I scripts/model-artefacts.py --coverage --complete</code> — ASSET.1.</p>
+<p>Verify: <code>python3 -I scripts/model-artefacts.py --check --project &lt;KEY&gt;</code> and the idempotent second apply recorded in <code>docs/evidence/asset-authoring/&lt;project&gt;/&lt;UTC&gt;/README.md</code> — ASSET.2.</p>
+<p>Verify: <code>python3 -I scripts/model-artefacts.py --verify --project &lt;KEY&gt;</code> (hash chain and published render) — ASSET.3.</p>
+<p>Verify: <code>crates/actions/tests/architecture_supersede_entries.rs::the_action_supersede_keeps_the_catalogue_complete</code> and <code>--verify --project &lt;KEY&gt;</code> — ASSET.4.</p>
+<p>Verify: <code>crates/actions/tests/procedure_versioning.rs::the_published_procedure_keeps_its_source_and_pack</code> and <code>--verify --project &lt;KEY&gt;</code> — ASSET.5.</p>
+<p>Verify: <code>crates/actions/tests/asset_review.rs::the_authoring_job_cannot_publish_its_own_asset</code> and <code>crates/actions/tests/asset_review.rs::a_non_human_decision_cannot_complete_an_asset_gate</code> — ASSET.6.</p>
+<p>Unit mapping: ASSET.1 is the programme gate over the register's rows; ASSET.2–ASSET.5 are the register's per-unit acceptance, so each open unit inherits them; ASSET.6 is the tenant asset gate T17 delivers and this row depends on.</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p><strong>The register is the project's architecture record.</strong> <code>docs/plans/asset-authoring.md</code> is its matrix; <code>docs/plans/asset-authoring-synthesis.md</code> records the options, the measured findings and the dependency map; <code>docs/plans/asset-authoring-exceptions.json</code> names the out-of-profile types. The per-project sources under <code>docs/architecture/&lt;project&gt;/</code> are the artefacts the register's units produce and verify (T17's and the blog programme's registers exist today).</p>
+<p><strong>Standard applied.</strong> Each unit proves the register standard: the offline check, the hash chain, the byte-backed published render, entries and links, the supersede path, and — where a process exists — the reviewed and published procedure. The live rows are read with <code>--verify --project &lt;KEY&gt;</code> and the programme finish line with <code>--coverage --complete</code>.</p>
+<p><strong>ASSET-specific artefacts planned (not created here).</strong> This record creates no ASSET-only model source. If the Board requires a project-specific PSA/HLD set for ASSET, the first unit reads <code>architecture.profile_get</code> and authors it against the adopted profile; no new artefact type or model kind is invented by this record.</p>
+<h2 id="migration-and-rollout">Migration and rollout</h2>
+<p><strong>No migration is proposed by this record.</strong> The model, artefact, document, procedure and authoring tables already exist. A unit that needs a migration owns it, expand-only, with <code>--check-lock</code> handled at that unit.</p>
+<p>Order (plan): read <code>architecture.profile_get</code> → author the unit's source under <code>docs/architecture/&lt;project&gt;/</code> → pass <code>--check --project &lt;KEY&gt;</code> → apply, with the deployment's rollout state read first → <code>--verify --project &lt;KEY&gt;</code> → publish the render → re-run <code>--coverage --complete</code> and <code>--coverage --non-diagram --check</code> → record the evidence README. The pack refresh follows the separate pack lane.</p>
+<p>Rollback is the unit's own supersede or migration policy; there is no ASSET schema to roll back.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Project brief: <code>00-project-brief.md</code>.</li>
+<li>Inception analysis: <code>01-inception-analysis.md</code>.</li>
+<li>Register: <code>docs/plans/asset-authoring.md</code>.</li>
+<li>Synthesis: <code>docs/plans/asset-authoring-synthesis.md</code>.</li>
+<li>Named exceptions: <code>docs/plans/asset-authoring-exceptions.json</code>.</li>
+<li>Instrument: <code>scripts/model-artefacts.py</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/ASSET/02-architecture-design.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

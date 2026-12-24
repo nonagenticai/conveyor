@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-43 — MCP task surface · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-43-mcp-task-surface.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-43--mcp-task-surface">AS-43 — MCP task surface</h1>
+<p>Layer: application · Capability: <strong>C-17</strong> Agent integration · Business service: <strong>BS-17</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5, §6.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>projects.execute</code></td>
+<td>one task-level execution request from an MCP consumer, carried by the same run path</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As the <strong>agent integration owner (A1)</strong>, I want <strong>an MCP client to submit a task-level <code>projects.execute</code> and receive progress and approvals as task input requests</strong>, so that <strong>the agent platform consumes the conveyor without becoming a fourth surface or sharing its runtime</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: MCP task surface
+  # source: capability-model.md §5 (AS-43); action family projects.execute
+
+  @verify=svc-43.1
+  Scenario: a task request runs on the shared run path
+    Given an MCP caller holding the task scope in a tenant
+    When projects.execute is invoked with a valid task request
+    Then one task/run is created on the same run path as a card-run
+    And its progress is reported as task updates
+
+  @verify=svc-43.2
+  Scenario: a gate surfaces as a task input request
+    Given a task request whose next step needs a human approval
+    When the run reaches that gate
+    Then the gate is returned as a task input request
+    And the decision is recorded as one approval row
+
+  @verify=svc-43.3
+  Scenario: a caller without the task scope is refused
+    Given an MCP caller with no task scope
+    When projects.execute is invoked
+    Then the call is refused
+    And no run is created
+
+  @verify=svc-43.4
+  Scenario: an unauthenticated caller fails closed
+    Given a request with no valid session or expired token
+    When projects.execute is invoked
+    Then the call fails before any task is created
+    And the error names the identity failure</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-43.1</code></td>
+<td><code>cargo test -p conveyor-actions --test mcp_tasks_contract</code></td>
+</tr>
+<tr>
+<td><code>svc-43.2</code></td>
+<td><code>cargo test -p conveyor-actions --test agent_run_resolved</code></td>
+</tr>
+<tr>
+<td><code>svc-43.3</code></td>
+<td><code>cargo test -p conveyor-actions --test mcp_meta</code></td>
+</tr>
+<tr>
+<td><code>svc-43.4</code></td>
+<td><code>cargo test -p conveyor-actions --test parity_http_mcp</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>the MCP adapter calls the existing run path; the change does not fork the run or the approval service</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the task contract is fixed; the task-update encoding settles at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-17; the agent platform has a task contract but no action-level BDD</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td><code>projects.execute</code> is in <code>actions.json</code>; <code>mcp_tasks_contract.rs</code> and <code>parity_http_mcp.rs</code> exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios, each with an existing command</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-43.1</code></td>
+<td>one run on the shared path, updates streamed</td>
+<td><code>cargo test -p conveyor-actions --test mcp_tasks_contract</code></td>
+</tr>
+<tr>
+<td><code>svc-43.2</code></td>
+<td>task input request and one approval row</td>
+<td><code>cargo test -p conveyor-actions --test agent_run_resolved</code></td>
+</tr>
+<tr>
+<td><code>svc-43.3</code></td>
+<td>refusal, no run</td>
+<td><code>cargo test -p conveyor-actions --test mcp_meta</code></td>
+</tr>
+<tr>
+<td><code>svc-43.4</code></td>
+<td>identity refusal, no task</td>
+<td><code>cargo test -p conveyor-actions --test parity_http_mcp</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-5</strong> (no second run engine) and <strong>INV-SVC-7</strong> (an approval, never an MCP-side decision). No fourth surface: the contract is the same registry action.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-43-mcp-task-surface.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

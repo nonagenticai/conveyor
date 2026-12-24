@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>B12 — One governed integration boundary for the agent platform and its product application · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/benefits/B12.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="b12--one-governed-integration-boundary-for-the-agent-platform-and-its-product-application">B12 — One governed integration boundary for the agent platform and its product application</h1>
+<blockquote>
+<p><strong>Status note (2026-12-16): registered live as a draft profile and baselined.</strong> The 2026-12-16 live snapshot carries B12 in <code>benefit_profiles</code> (<code>01a27f47-48ff-7731-8531-75c4fb1eac5c</code>, status <code>draft</code>), a baseline measurement and a transition; the realisation state is <code>baselined</code> with no post reading yet. See <code>docs/plans/benefits/README.md</code>.</p>
+</blockquote>
+<h2 id="identification-and-purpose">Identification and purpose</h2>
+<ul>
+<li><strong>Reference:</strong> B12.</li>
+<li><strong>Description:</strong> The agent platform and its product application reach conveyor through one governed integration boundary — the <code>/mcp</code> surface and the action registry — not through a second runtime or a bespoke interface.</li>
+<li><strong>Category:</strong> programme benefit.</li>
+<li><strong>Objectives:</strong> name the single boundary the agent platform integrates through, and keep the agent platform a separate MCP consumer rather than an absorbed runtime (D81/D59).</li>
+<li><strong>Observable outcome:</strong> a live wiring check names each bound role and refuses an unserved model or zero authority rows; the agent platform consumes conveyor only through <code>/mcp</code> (<code>docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md</code> §13; <code>docs/SPEC_V2.md</code> §0.3).</li>
+</ul>
+<h2 id="performance">Performance</h2>
+<ul>
+<li><strong>Affected KPIs:</strong> the number of integration seams from the agent platform to conveyor (target one <code>/mcp</code> boundary); bound roles named by the wiring check; refusals of an unserved model or zero authority rows.</li>
+<li><strong>Baseline:</strong> not measured - no instrument counts integration boundaries; A1's wiring gate records the first tool grant and the live drill, but no baseline of seams is recorded.</li>
+<li><strong>Target:</strong> the agent platform and its product application reach conveyor only through the <code>/mcp</code> surface and the action registry; a live wiring check names each bound role and refuses an unserved model or zero authority rows.</li>
+<li><strong>Measurement method:</strong> A1's wiring report and gate — one repo-level check plus a live drill that names each bound role and refuses an unserved model or zero authority rows — reconciled against the surfaces SPEC_V2 §0.3 declares (<code>docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md</code> §13; <code>docs/SPEC_V2.md</code> §0.3).</li>
+<li><strong>Financial value:</strong> not expressible; the measure is the single governed boundary, not a currency.</li>
+</ul>
+<h2 id="cost">Cost</h2>
+<p>The cost of realizing the benefit is the A1 capability record plus its ongoing binding maintenance. A1 delivered the role prompts, the first tool grant (<code>sre</code> to the <code>ops</code> toolkit read tools), the wiring report and gate, and the per-role product view; unit #1921 closed 2026-12-09 (<code>docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md</code> §13). The business change is that the agent platform integrates only as an MCP consumer; no second runtime is introduced.</p>
+<h2 id="conditions">Conditions</h2>
+<ul>
+<li><strong>Capabilities required:</strong> T13's tool platform, which the A1 grant rides on (<code>docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md</code> §13).</li>
+<li><strong>Outcomes that must already exist:</strong> the first tool grant, the wiring gate, and the <code>/mcp</code> surface.</li>
+<li><strong>Changes to operating practice:</strong> the agent platform integrates only through the action registry and <code>/mcp</code>; a second integration path is not opened.</li>
+</ul>
+<h2 id="uncertainty-and-dependencies">Uncertainty and dependencies</h2>
+<ul>
+<li><strong>Related risks and issues:</strong> coverage shows <code>unproven</code> until a live probe lands, so the boundary is proven only when the live wiring check passes (<code>docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md</code> §13).</li>
+<li><strong>Dependencies outside the programme:</strong> the agent platform is a separate product and an MCP consumer; there is no shared runtime and no shared decision store (D81/D59; <code>docs/SPEC_V2.md</code> §0.6).</li>
+</ul>
+<h2 id="responsibility-and-attribution">Responsibility and attribution</h2>
+<ul>
+<li><strong>Who realizes it:</strong> A1 delivered the boundary record; the BCM owns the benefit and its transition.</li>
+<li><strong>Benefit owner:</strong> the BCM (<code>benefit_owner_job_key: bcm</code>).</li>
+<li><strong>Operational area:</strong> agent-platform integration.</li>
+<li><strong>Acceptance:</strong> the SRO accepts the realization; the BCM prepares the evidence and does not certify it.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/benefits/B12.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

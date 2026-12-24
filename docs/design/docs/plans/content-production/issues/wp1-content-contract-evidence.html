@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>wp1-content-contract-evidence · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/content-production/issues/wp1-content-contract-evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><blockquote>
+<p>Live issue: #2941 — the live GitHub issue body is authoritative; this file preserves the design baseline.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>Register the CONTENT project row and land the channel-neutral content contract — the <code>/2</code> spec with legacy <code>/1</code>, the content brief, the evidence ledger with superseding corrections, and benchmark/leaderboard records — so the rest of the queue builds on one validated contract.</p>
+<h2 id="plan--audit-source">Plan / audit source</h2>
+<ul>
+<li>Plan: <code>docs/plans/content-production.md</code> § Requirements R1–R6, R19; § Target design § Shared content core; § Milestones M1.</li>
+<li>Inception: <code>docs/plans/inception/CONTENT/00-project-brief.md</code>, <code>01-inception-analysis.md</code>, <code>02-architecture-design.md</code> § Requirements, § Aggregates, tables and actions (I1–I5), § Decisions AD1, AD2, AD8, AD10, AD12.</li>
+<li>Queue: <code>docs/plans/content-production/issue-map.md</code> (design lane) — WP1 absorbs U1, U2, U8, U9 and REG1.</li>
+<li>Design issue: #2914 (closed by merged design PR #2927); live issue: #2941. This file preserves the design baseline; the live issue body is authoritative.</li>
+</ul>
+<h2 id="programme">Programme</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tranche</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Brief</td>
+<td><code>docs/plans/inception/CONTENT/00-project-brief.md</code> and <code>docs/plans/content-production.md</code></td>
+</tr>
+<tr>
+<td>ADM phase/plateau</td>
+<td>A · PSA/HLD — registers the CONTENT row and defines the spec, evidence and benchmark contracts (AD1, AD2, AD10)</td>
+</tr>
+<tr>
+<td>Benefits</td>
+<td>enabling — closes the gap that no channel-neutral content spec, evidence ledger or benchmark contract exists; enables CONTENT.1–CONTENT.3 and CONTENT.12</td>
+</tr>
+</tbody>
+</table>
+<h2 id="claim">Claim</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Branch</td>
+<td>—</td>
+</tr>
+<tr>
+<td>HEAD</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Session</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Updated</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Adopted-from</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="references">References</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Reference</th>
+<th>Resolves at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plan</td>
+<td><code>docs/plans/content-production.md</code> § Requirements</td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Architecture</td>
+<td><code>docs/plans/inception/CONTENT/02-architecture-design.md</code> § Aggregates, tables and actions</td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Register</td>
+<td><code>docs/architecture/content/manifest.json</code></td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Issue map</td>
+<td><code>docs/plans/content-production/issue-map.md</code></td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/actions/src/site/page_spec.rs:PAGE_SPEC_SCHEMA</code>, <code>prepare_page_spec_tx</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/actions/src/documents/actions.rs</code> (documents compose/update hook)</td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Action</td>
+<td><code>documents.create</code>, <code>documents.compose</code>, <code>documents.update</code>, <code>documents.publish</code>, <code>documents.revision_get</code>, <code>documents.revision_list</code>, <code>documents.revision_restore</code></td>
+<td>main@ea4b8d2f7b (<code>docs/design/data/actions.json</code>)</td>
+</tr>
+<tr>
+<td>Action</td>
+<td><code>research.repo_read</code>, <code>research.repo_snapshot</code>, <code>research.web_capture</code></td>
+<td>main@ea4b8d2f7b (<code>docs/design/data/actions.json</code>)</td>
+</tr>
+<tr>
+<td>Module</td>
+<td><code>crates/actions/src/integrations/github.rs</code> (pinned reads)</td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Module</td>
+<td><code>crates/domain/src/benchmark/mcnemar.rs</code>, <code>crates/domain/src/eval/climb.rs</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Data</td>
+<td><code>seed/programme.json</code> (71 projects), <code>seed/programme-definition.json</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/store/tests/seed_programme.rs::seed_programme_is_idempotent</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Script</td>
+<td><code>scripts/build-coverage.py</code>, <code>docs/design/scripts/check-coverage.cjs</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1</code>, <code>content_evidence.rs::ledger_trace_and_supersedes</code>, <code>content_benchmarks.rs::leaderboard_snapshot_official_rank_false</code></td>
+<td>to create (this WP)</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#2914</td>
+<td>closed (PR #2927)</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#2941</td>
+<td>live (this issue)</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#1290</td>
+<td>open</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#2484, #2439</td>
+<td>open</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#2652, #2779</td>
+<td>closed</td>
+</tr>
+</tbody>
+</table>
+<h2 id="baseline">Baseline</h2>
+<ul>
+<li>Code: <code>main@ea4b8d2f7b13cbe41121376be05b175c78f43eb6</code>, measured 2026-12-16.</li>
+<li>Design docs resolve at main@ea4b8d2f7b (design PR #2927 merged); re-pin this baseline and the doc blob shas to the design merge sha when this issue is created after #2914 merges.</li>
+<li>Register at baseline: <code>seed/programme.json</code> carries 71 projects and no <code>CONTENT</code> row; counts are pinned in <code>crates/actions/tests/programme_refresh.rs</code>, <code>crates/store/src/seed_programme.rs</code>, <code>crates/store/tests/seed_programme.rs</code> and <code>crates/store/tests/seed_runnability.rs</code>.</li>
+</ul>
+<h2 id="current-state-measured">Current state (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1 CONTENT row registration</td>
+<td>ABSENT</td>
+<td><code>seed/programme.json</code> has 71 projects and no <code>CONTENT</code>; coverage data carries no CONTENT entry</td>
+</tr>
+<tr>
+<td>P2 content spec <code>/2</code> and brief</td>
+<td>PARTIAL</td>
+<td><code>site.page_spec/1</code> hook exists (<code>crates/actions/src/site/page_spec.rs:PAGE_SPEC_SCHEMA</code>); <code>site.page_spec/2</code> and <code>content.content_brief/1</code> are absent from <code>docs/design/data/actions.json</code></td>
+</tr>
+<tr>
+<td>P3 evidence ledger, ingest and corrections</td>
+<td>ABSENT</td>
+<td>no <code>content.evidence_ingest</code>, <code>content.evidence_revise</code> or <code>content.evidence_ledger/1</code> in <code>docs/design/data/actions.json</code></td>
+</tr>
+<tr>
+<td>P4 benchmark and leaderboard records</td>
+<td>PARTIAL</td>
+<td>paired statistics exist in <code>crates/domain/src/benchmark/mcnemar.rs</code> and <code>crates/domain/src/eval/climb.rs</code>; <code>content.benchmark_record</code> and <code>content.leaderboard_snapshot</code> are absent</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a tenant content owner, I want one validated content contract that pins every claim to evidence and normalises benchmarks without official-rank overclaim, so that every channel can build on checked, provable content instead of parallel specs and unverified numbers.</p>
+<h2 id="parts-and-acceptance-criteria">Parts and acceptance criteria</h2>
+<h3 id="p1--register-the-proposed-content-row-and-records">P1 — Register the proposed CONTENT row and records</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Ownership and adoption; unit REG1; requirement R19. Requirement: register the proposed CONTENT row in the programme seed with pinned counts, coverage entry, plan index, inception README entry and an open first unit, keeping channel specifics on the existing rows and creating no umbrella merqi row.</p>
+<pre class="gherkin"><code>Feature: the proposed CONTENT project is registered with pinned counts and an open unit
+
+  @verify=contentwp1.1
+  Scenario: the CONTENT row lands with pinned counts and an open unit
+    Given the live register at baseline with 71 projects and no CONTENT row
+    When the first build unit adds the CONTENT row and updates the pinned counts, coverage entry and plan index
+    Then seed/programme.json carries CONTENT and the four pinned count tests expect 72 projects
+    And scripts/build-coverage.py carries the planned CONTENT entry and coverage reports an open unit for the non-built project
+    And no umbrella merqi row exists and channel specifics remain on W1, BLOG-PROGRAMME, M5A, M5T, M5V, M4 and M8</code></pre>
+<p>Verify: <code>crates/store/tests/seed_programme.rs::content_project_registered</code> — contentwp1.1 (to create in this WP)</p>
+<h3 id="p2--content-spec-2-content-brief-and-legacy-1">P2 — Content spec <code>/2</code>, content brief and legacy <code>/1</code></h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § Content spec and brief; unit U1; requirements R1–R2. Requirement: extend the W1 page spec to proposed schema <code>site.page_spec/2</code> with closed typed blocks, channel and target refs, server-owned tenant and review status and typed 422 refusals, keeping <code>/1</code> readable and updatable and adding the <code>content.content_brief/1</code> document format.</p>
+<pre class="gherkin"><code>Feature: the channel-neutral content spec at /2 with legacy /1 and the content brief
+
+  @verify=contentwp1.2
+  Scenario: a /2 content spec stores typed blocks and /1 stays legacy
+    Given a W1 page spec document at schema site.page_spec/1
+    When a content spec draft is composed at site.page_spec/2 with a channel, target and closed typed blocks
+    Then it stores schema /2 in documents.meta.page_spec with server-owned tenant and review_status
+    And every referenced brief, evidence, figure and asset document is active in the same tenant
+    And /1 documents remain readable and updatable through prepare_page_spec_tx
+    And an unknown block kind, raw HTML, duplicate block id, unsafe URL or missing asset reference is refused with a typed 422
+
+  @verify=contentwp1.3
+  Scenario: a content brief names channel, audience and claims
+    Given a tenant document composed as content.content_brief/1
+    When the brief names channel, audience, goals, claims, caveats, i18n policy and target binding
+    Then the brief is stored as an active tenant document and referenced from the spec by brief.document_id
+    And a brief missing channel, audience, claims or the i18n policy is refused with a typed validation error</code></pre>
+<p>Verify: <code>crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1</code> — contentwp1.2 (to create in this WP) Verify: <code>crates/actions/tests/content_spec.rs::content_brief_document</code> — contentwp1.3 (to create in this WP)</p>
+<h3 id="p3--evidence-ledger-ingest-grounding-audit-and-corrections">P3 — Evidence ledger, ingest, grounding audit and corrections</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § Evidence, claims and corrections; units U2, U8; requirements R3–R4. Requirement: add the <code>content.evidence_ledger/1</code> document, <code>content.evidence_ingest</code> for pinned committed sources, <code>content.architecture_audit/1</code> and <code>content.evidence_revise</code> applying corrections through <code>supersedes</code>, refusing unknown claims or evidence-free corrections and refusing uncommitted worktree data.</p>
+<pre class="gherkin"><code>Feature: claims cite pinned committed evidence and corrections supersede earlier claims
+
+  @verify=contentwp1.4
+  Scenario: evidence ingest records pinned committed sources and typed absences
+    Given a content brief and a request to ingest a pinned repository path at a full commit
+    When content.evidence_ingest reads the pinned committed source through the GitHub transport
+    Then content.evidence_ledger/1 records the source with repository, ref, full commit, path, sha256 and retrieved_at
+    And ingesting the same content hash again is idempotent and returns the existing ledger entry
+    And uncommitted worktree data is refused and a missing path becomes a typed absence open question, never invented data
+
+  @verify=contentwp1.5
+  Scenario: a grounding audit correction supersedes an old claim with cited evidence
+    Given a content.evidence_ledger/1 with a verified claim and a content.architecture_audit/1 correction citing evidence
+    When content.evidence_revise applies the correction to the ledger
+    Then a new ledger revision marks the old claim superseded and the corrected claim cites the correction evidence
+    And a correction naming an unknown claim or citing no evidence is refused and leaves the ledger unchanged
+    And content citing a superseded or retracted claim is refused by the evidence precedence rule</code></pre>
+<p>Verify: <code>crates/actions/tests/content_evidence.rs::ledger_ingest_pinned_and_absent</code> — contentwp1.4 (to create in this WP) Verify: <code>crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes</code> — contentwp1.5 (to create in this WP)</p>
+<h3 id="p4--benchmark-records-and-leaderboard-snapshots">P4 — Benchmark records and leaderboard snapshots</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § Benchmarks and leaderboards; units U2, U9; requirements R5–R6. Requirement: add <code>content.benchmark_record</code> to normalise committed benchmark records with paired statistics through existing domain code and comparability caveats, and <code>content.leaderboard_snapshot</code> to pin source, revision, CSV hash, hidden-row policy, visible median and <code>official_rank: false</code>.</p>
+<pre class="gherkin"><code>Feature: benchmarks and leaderboards carry caveats and never an official rank
+
+  @verify=contentwp1.6
+  Scenario: benchmark records normalise paired counts and comparability
+    Given committed benchmark record files with provenance, score, paired counts and results
+    When content.benchmark_record parses and normalises them into ledger entries
+    Then paired counts use the existing crates/domain/src/benchmark/mcnemar.rs and crates/domain/src/eval/climb.rs code
+    And a misordered W/L/T array is refused and mixing committed and branch-rerun labels in one group is refused
+    And comparability is recorded false for self-graded, gold-scope or branch-rerun records with a comparability_reason and caveats
+
+  @verify=contentwp1.7
+  Scenario: a pinned leaderboard snapshot records source facts and official_rank false
+    Given a pinned leaderboard URL, revision and CSV document on the source allowlist
+    When content.leaderboard_snapshot ingests the CSV
+    Then the ledger leaderboards entry records revision, CSV sha256, hidden-row policy, total and visible counts and the visible median
+    And official_rank is false and a comparison with the leaderboard requires reference-only caveats and refuses any official-rank claim
+    And a source outside the allowlist or a redirect to a disallowed target is refused and no submission automation exists</code></pre>
+<p>Verify: <code>crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability</code> — contentwp1.6 (to create in this WP) Verify: <code>crates/actions/tests/content_benchmarks.rs::leaderboard_snapshot_official_rank_false</code> — contentwp1.7 (to create in this WP)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why (source)</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>related</td>
+<td>#2914</td>
+<td>design issue defining CONTENT and the issue map; closed by merged design PR #2927</td>
+<td>closed</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1290</td>
+<td>programme backlog rollup (at its 100-sub-issue limit); the live CONTENT rollup is the parent</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#2484</td>
+<td>analyse VLM/OCR actions are referenced by content analysis; not duplicated (plan Dependencies)</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#2439</td>
+<td>projects clone, draft and child ordering is a related platform surface; not duplicated (plan Dependencies)</td>
+<td>open</td>
+</tr>
+</tbody>
+</table>
+<p>Live issue #2941 is the first build unit and depends on no other WP. Closed #2652 (W1) is extended, not reimplemented; closed #2779 is the new-row precedent (AD1).</p>
+<h2 id="definition-of-ready">Definition of ready</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" /><strong>Independent</strong> — no <code>blocked-by</code>; it lands the CONTENT registration files (<code>seed/programme.json</code>, <code>seed/programme-definition.json</code>, the four pinned count tests, <code>scripts/build-coverage.py</code>, <code>docs/plans/00-INDEX.md</code>, <code>docs/plans/inception/README.md</code>), new <code>crates/actions/src/content/</code> modules and <code>crates/actions/tests/content_{spec,evidence,benchmarks}.rs</code> without WP2–WP5 files.</label></li>
+<li><label><input type="checkbox" /><strong>Negotiable</strong> — the outcome fixed is registration, spec <code>/2</code> with legacy <code>/1</code>, the brief, ledger/corrections and benchmark/leaderboard records; internal module layout, parser shapes and helper names are settled at delivery.</label></li>
+<li><label><input type="checkbox" /><strong>Valuable</strong> — closes the named gaps that no channel-neutral content spec, brief, evidence ledger or benchmark/leaderboard contract exists and that CONTENT is not registered (R1–R6, R19; CONTENT.1–CONTENT.3, CONTENT.12).</label></li>
+<li><label><input type="checkbox" /><strong>Estimable</strong> — baseline <code>main@ea4b8d2f7b</code> measured 2026-12-16; files named: <code>crates/actions/src/site/page_spec.rs</code>, new <code>crates/actions/src/content/</code>, <code>seed/programme.json</code>, <code>seed/programme-definition.json</code>, four pinned count tests, <code>scripts/build-coverage.py</code>, <code>docs/design/scripts/check-coverage.cjs</code>.</label></li>
+<li><label><input type="checkbox" /><strong>Small</strong> — one issue, one branch, one PR for WP1's five absorbed units (U1, U2, U8, U9, REG1), sequenced first in the queue.</label></li>
+<li><label><input type="checkbox" /><strong>Testable</strong> — seven scenarios <code>contentwp1.1</code>–<code>contentwp1.7</code>, each with a <code>Verify:</code> route: <code>crates/store/tests/seed_programme.rs::content_project_registered</code>, <code>crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1</code>, <code>content_spec.rs::content_brief_document</code>, <code>content_evidence.rs::ledger_ingest_pinned_and_absent</code>, <code>content_evidence.rs::ledger_trace_and_supersedes</code>, <code>content_benchmarks.rs::benchmark_record_paired_and_comparability</code> and <code>content_benchmarks.rs::leaderboard_snapshot_official_rank_false</code> (all to create in this WP).</label></li>
+</ul>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contentwp1.1</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp1.2</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp1.3</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp1.4</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp1.5</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp1.6</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp1.7</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Any channel rendering, figures, deterministic checks, browser QA, build/verify, delivery lane, newsletter, video-input pack, workflow, workbench UI or architecture-register edit (WP2–WP5).</li>
+<li>A separate top-level spec schema <code>content.content_spec/1</code> (settled AD2: <code>site.page_spec/2</code> under <code>documents.meta.page_spec</code> with <code>/1</code> legacy); dual-write shims.</li>
+<li>A content table per document format; only the optional <code>content_delivery</code> ledger in WP4 if measured (AD10).</li>
+<li>Official leaderboard rank, leaderboard submission automation, fabricated numbers for unknown record shapes, and uncommitted or worktree evidence.</li>
+<li>An umbrella <code>MERQI-V2</code> row or re-scoping W1, BLOG-PROGRAMME, M5A, M5T, M5V, M4 or M8.</li>
+<li>Old-system shutdown/parity, 348-flow retirement, old-ledger import, 218-item parity and local compiling Cargo.</li>
+</ul>
+<h2 id="deployment-prerequisite">Deployment prerequisite</h2>
+<p>No — the unit lands behind the repo gate (<code>preflight.yml</code> compile/lint verdict and the PR's <code>ci-public</code> suite); no deployment or live channel action is required.</p>
+<h2 id="open-questions">Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Owner</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Benchmark record formats differ per repository: one rigid parser or typed failures?</td>
+<td>solution-architect</td>
+<td>Start with the committed record shape plus a generic JSON mapping; every parser failure is typed with an open question and never fabricated numbers (AD8)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Ownership confirmation of the proposed CONTENT row and its tranche</td>
+<td>SRO / owner</td>
+<td>Proposed new row CONTENT registered by WP1 at tranche 15; channel specifics stay on existing rows; no umbrella merqi row (AD1)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evidence-at-completion">Evidence at completion</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command / test</th>
+<th>Result</th>
+<th>SHA</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/content-production/issues/wp1-content-contract-evidence.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

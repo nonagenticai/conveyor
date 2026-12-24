@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>PLATFORM — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/PLATFORM/2026-12-16-status-reopen.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="platform--status-reconciled-to-the-measured-acceptance-2026-12-16">PLATFORM — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2861, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Fresh live snapshot bundle installed from <code>refs/heads/design-pack-data</code> (<code>e399b0e908221b11c44ce4db6040e431d34720c8</code>; snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z, 19 data files and 2,168 rendered pages verified against the manifest).</li>
+<li>The live row was <code>closed</code> at version 21, with <code>meta.viability = "rework"</code> and <code>meta.close_reason = "PLATFORM closes with its published closure review (2026-12-08)"</code> — while the manifest's declared gate reads "The standing platform row carries an approved charter and a baseline; it does not close."</li>
+<li>P1: the manifest's governance checks are green on the fresh snapshot, and this unit adds the executable capability check <code>PLATFORM-standing-gate</code> (<code>python3 -I scripts/check-platform-standing-gate.py --self-test</code>): it executes four offline CI platform contract checks (all exit 0), binds the approved charter asset <code>PLATFORM-CHARTER</code> and three approved frozen project baselines, binds seven sha256-pinned non-ignored charter/baseline/reopen tests, and checks the registered gate text against the published PLATFORM closure review and DoD pages.</li>
+<li>P2 does not pass: all 67 published PLATFORM outputs carry a recorded gate and owner <code>georgiedekker</code>, no page renders <code>Gate unrecorded</code>, a thin placeholder or a TODO body, but every <code>provenance.commit</code> is <code>null</code> — see <code>p2-provenance-gap.json</code>, pending the shared output-provenance mechanism (#2918 / batch branch).</li>
+</ul>
+<h2 id="governed-action">Governed action</h2>
+<p><code>projects.reopen</code> via <code>scripts/programme-record.py</code> over the real transport (<code>CONVEYOR_SSH_KEY</code>, <code>CONVEYOR_HOST</code>), with the reason, decision reference (<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, the published re-authored standing delegation extension "Standing delegation extension — the U5 programme rework (2026-11-21)"), cost and scope recorded on the row's <code>meta</code>.</p>
+<h2 id="result--reopened-read-back-verified">Result — reopened (read-back verified)</h2>
+<p><code>projects.reopen</code> exited 0 and <code>programme-record.py</code> read the row back with <code>projects.get</code> (<code>--check --action projects.get</code> exited 0 as well). The row now reads:</p>
+<ul>
+<li><code>status</code>: <code>active</code> (version 22, previously <code>closed</code> at version 21)</li>
+<li><code>meta.reopen_reason</code>: the measured P2 provenance gap (all 67 outputs carry <code>provenance.commit=null</code> pending the shared output-provenance mechanism #2918 / batch branch) and the standing gate's "it does not close"; P1 passes with the <code>PLATFORM-standing-gate</code> capability check</li>
+<li><code>meta.reopen_decision_ref</code>: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></li>
+<li><code>meta.reopen_cost</code>: <code>one acceptance repair unit (#2861); no scope or delivery change</code></li>
+<li><code>meta.reopen_scope</code>: the standing <code>PLATFORM-standing-gate</code> check and measured snapshot facts stand; output commit provenance (P2) remains open</li>
+<li><code>meta.reopened_at</code>: <code>2026-12-16T17:54:24.635152+00:00</code></li>
+</ul>
+<p>The read-back is stored at <code>docs/evidence/rework/PLATFORM/2026-12-16-projects-get.json</code>.</p>
+<h2 id="remaining-gaps-recorded-on-the-reopened-row">Remaining gaps recorded on the reopened row</h2>
+<ul>
+<li>P2 (OPEN) — all 67 published PLATFORM outputs carry a recorded gate (67/67) and owner <code>georgiedekker</code>, and no page renders <code>Gate unrecorded</code>, a thin placeholder or a TODO body, but <code>provenance.commit</code> is <code>null</code> on 67/67; the strict output-provenance requirement is owned by the shared lane #2918 (<code>issue/2918-output-provenance</code>, PR #2923). Recorded in <code>p2-provenance-gap.json</code>; not closed by this lane.</li>
+<li>P1 (DELIVERED locally) — the manifest carries the executable capability check <code>PLATFORM-standing-gate</code>; <code>python3 -I scripts/check-platform-standing-gate.py --self-test</code> exits 0 and <code>python3 scripts/verify-project.py --project PLATFORM --snapshot docs/design/data --evidence-dir docs/evidence/rework</code> is green (11 checks, 0 failures) against the fresh snapshot.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/PLATFORM/2026-12-16-status-reopen.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

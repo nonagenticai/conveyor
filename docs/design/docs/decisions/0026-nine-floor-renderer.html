@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>0026 — The nine-floor renderer: 3D, selected by measurement · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0026-nine-floor-renderer.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="0026--the-nine-floor-renderer-3d-selected-by-measurement">0026 — The nine-floor renderer: 3D, selected by measurement</h1>
+<p>Status: Proposed · Date: 2026-12-01 · Owner direction: 2026-12-01 (the game will be 3D like the mock) · <strong>Amended 2026-12-02 by ADR 0027</strong> (owner direction: the game UI is Bevy-only; the normal web UI is Leptos; the Bevy-render wasm is the target, WebGL2 the renderer fallback) · Spec: <code>docs/design/GEMBA-WALK-SPEC.md</code> §6.3, §9, §12 · Plan: <code>docs/plans/GEMBA-WALK.md</code> §7, §7.1 Supersedes in part: ADR 0023 (canvas-2D as the selected renderer)</p>
+<h2 id="context">Context</h2>
+<p>ADR 0023 selected canvas-2D pseudo-3D after the P0 spike measured it against WebGL2 on a <strong>six-room, 12-figure flat scene</strong>. The delivered world is that canvas adapter behind <code>WorldView</code>: it projects and depth-sorts by hand, and it reads as a first draft.</p>
+<p>The 2026-12-01 direction changes the target: a game UI that is <strong>3D like the mock</strong> — a nine-level building the player walks or rides through, first/third person, with floors, stairs, lift shafts, and occlusion across levels. The mock itself renders with WebGL (<code>setupGL</code>), not a 2D projection.</p>
+<p>A painter's-algorithm projection has no depth buffer. Floors, shafts and verticality are exactly where it fails, and every new level adds hand-tuned sort hacks. The reference scene that justified ADR 0023 no longer represents the product.</p>
+<p>The simulation is not in question. <code>bevy_ecs 0.20.1</code> in <code>crates/walk-world</code> is deterministic, headless and tested; the port was designed so the renderer can change without touching it.</p>
+<h2 id="decision">Decision</h2>
+<ol type="1">
+<li><strong>The renderer must produce a real 3D view.</strong> A depth-tested 3D scene is required for the nine-floor building; the canvas-2D painter's projection is retired as the <strong>target</strong> renderer.</li>
+<li><strong>The simulation stays.</strong> <code>bevy_ecs 0.20.1</code> remains the headless simulation behind the port (ADR 0022); no renderer change admits new simulation behaviour or authority.</li>
+<li><strong>The canvas-2D adapter is retained</strong> as the fallback and the comparison vector; it is never deleted, and it ships until the selection lands.</li>
+<li><strong>The adapter is selected by a nine-floor spike</strong>, not by preference. The protocol in SPEC §12 runs the same reference scene (nine levels, stairs, lifts, every room, figures, labels, one lift transit) on three vectors:
+<ul>
+<li>the canvas-2D baseline;</li>
+<li>a <strong>WebGL2 adapter</strong> behind the port (hand-written flat-shaded, or three.js) — <strong>the recommendation</strong>, because a depth buffer solves occlusion, flat shading matches the mock's art direction, and the bundle stays small;</li>
+<li>a <strong>Bevy-render wasm</strong> (<code>bevy_render</code>/<code>bevy_winit</code>/<code>bevy_asset</code>) — the measured alternative, admitted only if the spike justifies a multi-megabyte wasm, longer CI builds and a GPU requirement it would impose for one canvas.</li>
+</ul></li>
+<li><strong>Budgets are re-baselined from the spike.</strong> The simulation's <code>≤ 600 KB gzip</code> budget stands; the renderer's bytes, cold interactive time, frame p50/p95 and heap are recorded in this ADR when it moves to Accepted.</li>
+<li><strong>No renderer dependency is admitted ahead of the decision.</strong> <code>bevy_render</code>, <code>bevy_winit</code> and <code>bevy_asset</code> stay out of the workspace until this ADR selects them.</li>
+</ol>
+<h2 id="why">Why</h2>
+<ul>
+<li>The product is now a nine-floor 3D building; a 2D projection is the wrong foundation for it, and the owner has judged the delivered result a draft.</li>
+<li>A WebGL2 adapter keeps the deterministic Rust simulation and the DOM work surface, adds the smallest new surface (one JS module behind an existing port), and can adopt the mock's own flat-shaded look without an engine.</li>
+<li>The Bevy-render path is attractive by name but expensive by measurement: it renders one canvas while the DOM already owns the sheets, forms and tables, and its wasm would dominate the game's load even though it is lazy.</li>
+</ul>
+<h2 id="alternatives-considered">Alternatives considered</h2>
+<ul>
+<li><strong>Keep canvas-2D and refine it.</strong> Rejected as the target: no depth buffer, occlusion across floors and lift shafts is hand-crafted, and the owner has already rejected the result as a draft. It stays as the baseline and fallback.</li>
+<li><strong>Adopt Bevy-render immediately.</strong> Rejected without measurement: a multi-megabyte wasm and long CI builds for features (PBR, shadows, glTF) the flat-shaded direction does not need. It remains a measured candidate.</li>
+<li><strong>Move the whole game into a Bevy application.</strong> Rejected: it would take the DOM work surface (sheets, forms, tables, a11y) with it, contrary to SPEC §2.</li>
+<li><strong>A GPU renderer outside the port.</strong> Rejected: the port exists so the renderer is replaceable and the simulation stays testable; a renderer that owns input or state would break determinism.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>A new adapter module (<code>src/world/adapter3d/</code>) and a building module (<code>src/world/building/</code>) are P7 work; the simulation, the port and the tests are untouched.</li>
+<li>The renderer budget is unknown until the spike; the spec's world budget is provisional until this ADR is Accepted.</li>
+<li>The canvas baseline keeps the game shippable during the transition and remains the comparison.</li>
+<li>A Bevy-render selection would add a wasm build to CI and revise ADR 0022's dependency contract; the decision is deferred to the measurement rather than assumed.</li>
+</ul>
+<h2 id="revisit-triggers">Revisit triggers</h2>
+<ul>
+<li>The spike shows the WebGL2 adapter cannot meet the frame or memory budget on the nine-floor scene, and Bevy-render can.</li>
+<li>The art direction moves to PBR, shadows or asset-heavy scenes that justify an engine.</li>
+<li>The canvas baseline meets the frame budget at the nine-floor scene after all, changing the cost argument.</li>
+</ul>
+<h2 id="amendment--2026-12-02-adr-0027">Amendment — 2026-12-02 (ADR 0027)</h2>
+<p>The owner has directed that the <strong>game UI is Bevy-only</strong> — the Sims-like full web game, with the world and the work surfaces in the engine — and that the <strong>normal web UI is Leptos</strong> (<code>apps/web</code>), not a DOM game client. This ADR's measurement protocol stands; the <strong>Bevy-render wasm is the target</strong>, the WebGL2 adapter is the renderer fallback/comparison, and canvas-2D is the baseline. The JS walk client is the porting source and the comparison; it is retired at parity, not kept as a DOM fallback inside the game.</p>
+<p>ADR 0027 records the scope, the human effort (<strong>75–121 person-weeks</strong>, <strong>90–145 with contingency</strong>) and the agent execution model: one unit, one game branch, one branch per distinct Bevy part and one final PR, with 5–8 concurrent Claude Code sessions and a <strong>10–14 calendar-day target</strong> with a 3–4 week contingency. The nine-floor spike still decides: if the Bevy UI misses the budgets, the game stays on the JS client and the Bevy build stops. Nothing in this ADR's simulation, fallback or no-renderer-dependency-ahead-of-decision rules is weakened; the dependency admission is now the sibling crate <code>crates/walk-game</code> in the ECS §2 contract.</p>
+<h2 id="amendment--the-f-ui0-spike-exception-2026-12-02">Amendment — the F-UI0 spike exception (2026-12-02)</h2>
+<p>Decision 6 said no renderer dependency is admitted ahead of the decision. F-UI0 cannot be measured without the game crate building — the wasm <strong>is</strong> the subject of the measurement — so the exception is recorded here, narrowly and with its end condition:</p>
+<ul>
+<li><code>crates/walk-game</code> admits <code>bevy_render</code>, <code>bevy_winit</code>, <code>bevy_asset</code> and the UI framework <strong>for the F-UI0 spike only</strong>, as a wasm-target-gated dependency (<code>[target.'cfg(target_arch = "wasm32")'.dependencies]</code>). The native simulation build is unchanged and still links no renderer.</li>
+<li>The admission ends with F-UI0: a No-Go deletes the crate (the spike is throwaway) and the JS client stays; a Go keeps it and this ADR moves the selection to Accepted with the measured numbers.</li>
+<li>The feature set is read from the resolved 0.20.1 sources, never guessed. The first browser smoke (2026-12-02) mounted the wasm on the reference M4 Pro: canvas 1280×720, WebGL2 via ANGLE Metal, and found the one defect then fixed — default <code>Camera3d</code> tonemapping needs <code>tonemapping_luts</code>.</li>
+</ul>
+<h3 id="f-ui0-pre-registration-proposed-the-owner-signs-before-the-run">F-UI0 pre-registration (proposed; the owner signs before the run)</h3>
+<p>The protocol is SPEC §12: the same nine-floor reference scene, five cold runs, median with min–max, 4× CPU throttling and Slow 4G for load metrics, headed on the reference M4 Pro under the browser lease. A software adapter's frames (SwiftShader) are not product evidence.</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Severity</th>
+<th>Proposed ceiling</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm bytes, gzip (world + UI)</td>
+<td>Gate</td>
+<td>≤ 6.0 MB — <strong>superseded by CR-WALK-004 (§9)</strong>: ≤ 12.0 MB</td>
+<td>lazy asset, never in the sign-in path; the simulation's 600 KB stands, the renderer+UI gets a bounded multiple. The first full-graph build (with the LUTs and their zstd backend) is <strong>15.0 MB gzip</strong> (101 MB raw), so the ceiling forces feature pruning, not a rubber stamp</td>
+</tr>
+<tr>
+<td>request count for the wasm + glue</td>
+<td>Gate</td>
+<td>≤ 6</td>
+<td>the JS baseline is 9 requests for 24 KB; the artifact adds wasm + JS</td>
+</tr>
+<tr>
+<td>cold load → first interactive (4× CPU, Slow 4G)</td>
+<td>Gate</td>
+<td>≤ 4 000 ms — <strong>superseded by CR-WALK-004 (§9)</strong>: split into app first interactive ≤ 4 000 ms and game ready after the lazy fetch ≤ 60 000 ms</td>
+<td>the JS baseline median is 1 269 ms; ~3× covers instantiating a multi-MB wasm on a throttled CPU</td>
+</tr>
+<tr>
+<td>steady frame p50 / p95 at the reference scene</td>
+<td>Gate</td>
+<td>≤ 16.9 ms / ≤ 33 ms</td>
+<td>the baseline is vsync-capped 16.7/16.8; p95 at two frames allows two dropped frames, never a stutter loop</td>
+</tr>
+<tr>
+<td>long tasks after the first two frames</td>
+<td>Gate</td>
+<td>0 over 50 ms</td>
+<td>the baseline has 0</td>
+</tr>
+<tr>
+<td>heap after 5 min and after 20 floor changes</td>
+<td>Gate</td>
+<td>≤ 1.5× first-load heap</td>
+<td>SPEC §9</td>
+</tr>
+<tr>
+<td>CI cold release build + bindgen</td>
+<td>Record</td>
+<td>≤ 40 min cold; ≤ 10 min cached</td>
+<td>plan §7.1's 20–40 min estimate</td>
+</tr>
+<tr>
+<td>browser requirement</td>
+<td>Record</td>
+<td>WebGL2; no WebGPU requirement</td>
+<td>the mock already requires WebGL2</td>
+</tr>
+</tbody>
+</table>
+<p>A miss on any Gate row is a <strong>No-Go</strong>: the JS client stays and the Bevy build stops. The first smoke above is a first number, not the protocol; the five-run protocol is the gate.</p>
+<h2 id="amendment--the-f-ui0-protocol-result-2026-12-02">Amendment — the F-UI0 protocol result (2026-12-02)</h2>
+<p>Owner direction 2026-12-02: nothing in this build is blocked on the owner; the pre-registered ceilings stand as the build's protocol and the five-run measurement is the gate. The protocol was run by the build on the reference M4 Pro (headed Chrome, ANGLE Metal/WebGL2, the machine-wide browser lease); the record is <code>docs/evidence/walk-ui0.md</code>.</p>
+<p>Before the five runs the artifact was pruned in the direction this ADR intended: the LLVM name section (50,523,518 B of a 100,465,953 B wasm) is stripped by <code>scripts/ci/strip-wasm.py</code>; <code>Tonemapping::None</code> keeps the LUT assets and their ktx2/zstd backends out; <code>bevy_state</code>, <code>bevy_scene</code>, <code>bevy_camera_controller</code> and <code>png</code> are removed as unused. The artifact went <strong>14.52 MB → 10.46 MB gzip</strong> (49.9 MB raw).</p>
+<p>Five cold runs, median (min–max), measured against this ADR's pre-registration:</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Measured</th>
+<th>Ceiling</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm + glue bytes, gzip</td>
+<td>10 438 752 B</td>
+<td>≤ 6 291 456 B</td>
+<td><strong>MISS</strong> (1.66×)</td>
+</tr>
+<tr>
+<td>request count</td>
+<td>2</td>
+<td>≤ 6</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>cold load → first interactive (4× CPU, Slow 4G)</td>
+<td>51 699.2 ms (51 611.9–51 820.9)</td>
+<td>≤ 4 000 ms</td>
+<td><strong>MISS</strong> (12.9×)</td>
+</tr>
+<tr>
+<td>steady frame p50 / p95</td>
+<td>16.7 / 16.7 ms</td>
+<td>≤ 16.9 / ≤ 33 ms</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>long tasks over 50 ms after the first frames</td>
+<td>0</td>
+<td>0</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>heap after 5 minutes</td>
+<td>1.187× first-load (1.181–1.190)</td>
+<td>≤ 1.5×</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>heap after 20 floor changes</td>
+<td>1.167× first-load (1.161–1.170)</td>
+<td>≤ 1.5×</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>browser requirement</td>
+<td>WebGL2; no WebGPU</td>
+<td>record</td>
+<td>recorded</td>
+</tr>
+<tr>
+<td>CI release build + bindgen</td>
+<td>cold 4 min 12 s; warm 65 s</td>
+<td>≤ 40 min cold; ≤ 10 min cached</td>
+<td>PASS</td>
+</tr>
+</tbody>
+</table>
+<p>A second five-run set on the same bytes (before the docs-only commits) measured within noise (load 51 666.8 ms, soak 1.184×, changes 1.165×); the two sets agree. The full per-run record is <code>docs/evidence/walk-ui0.md</code>.</p>
+<p><strong>The verdict under this ADR's rule is No-Go</strong>: two Gate rows miss, and the rule says a miss on any Gate row stops the Bevy build and keeps the JS client.</p>
+<p>The measurement also shows the two transfer ceilings cannot both hold: at Slow 4G (1.6 Mbps) the 6.0 MB byte ceiling alone implies a <strong>≥ 30 s</strong> cold load against a 4 000 ms row (even at a 4 Mbps reading, 6 MB is 12 s — still 3×), and a build meeting 4 000 ms would have to be ≈ 0.8 MB — below any Bevy 3D + UI wasm. The runtime rows show the engine is not the constraint: vsync-capped frames, zero long tasks, heap ≤ 1.19×/1.23× after five minutes and 20 floor changes, two requests.</p>
+<p>So this No-Go is a statement about the pre-registered transfer gates, not about the engine. Keeping the rule (the JS client stays) and changing the two transfer ceilings (e.g. bytes ≤ 12 MB, cold load ≤ 60 s on Slow 4G, the wasm lazy and outside the sign-in path) are both change-control decisions; the build does not re-baseline its own gates. Both outcomes and the numbers above are recorded in <code>docs/evidence/walk-ui0.md</code>.</p>
+<h2 id="amendment--cr-walk-004-the-two-transfer-rows-re-baselined-2026-12-02">Amendment — CR-WALK-004: the two transfer rows re-baselined (2026-12-02)</h2>
+<p>The F-UI0 result above is a No-Go <strong>under the rows as first written</strong>. Those two rows cannot both hold for any artifact: at Slow 4G (1.6 Mbps ≈ 200 KB/s) the 6.0 MB byte row alone implies a <strong>≥ 30 s</strong> cold load against a <strong>4 000 ms</strong> row, and a build meeting 4 000 ms would have to be ≈ 0.8 MB. The table is therefore amended, not the engine — every runtime row passed as measured.</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Pre-registered</th>
+<th><strong>Amended</strong></th>
+<th>Measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm + glue bytes, gzip</td>
+<td>≤ 6 291 456 B</td>
+<td><strong>≤ 12 582 912 B (12.0 MB)</strong></td>
+<td>10 438 752 B — PASS</td>
+</tr>
+<tr>
+<td>app first interactive (host shell, wasm not in the critical path)</td>
+<td>≤ 4 000 ms</td>
+<td><strong>unchanged</strong></td>
+<td>the JS baseline's row; the shell is unchanged by this build</td>
+</tr>
+<tr>
+<td>game ready after the lazy wasm fetch (4× CPU, Slow 4G)</td>
+<td>— (the row above was also read as this)</td>
+<td><strong>≤ 60 000 ms</strong>, recorded</td>
+<td>51 699.2 ms — PASS</td>
+</tr>
+</tbody>
+</table>
+<p>The load row was split because it measured one number for two different loads: the pre-registration's own basis puts the wasm <strong>lazy and outside the sign-in path</strong>, but the protocol loaded the game page cold with the wasm in the critical path. 10 438 752 B at 200 KB/s is 52.2 s against a measured 51.7 s — the row is transfer-bound, and the new rows measure each load where it actually sits.</p>
+<p>Under the amended rows <strong>the F-UI0 verdict is Go</strong>: every gate row passes on the existing artifact (2 requests, 16.7/16.7 ms frames, 0 long tasks, heap 1.187×/1.167×, 10.44 MB, 51.7 s). The change-control record is CR-WALK-004; the decision is recorded there, and this ADR does not make it for itself. The 12.0 MB row is the regression bound (15 % headroom); F-UI9 records the shipped bytes and an increase above it is a new change request. The prune stays a standing build obligation (<code>scripts/ci/strip-wasm.py</code>; 14.52 MB → 10.46 MB gzip).</p>
+<h2 id="links">Links</h2>
+<p>ADR 0022 (the bevy_ecs simulation) · ADR 0023 (the canvas-2D selection; superseded in part) · ADR 0025 (two permanent clients) · ADR 0027 (the real Bevy game UI; scope and effort) · <code>docs/design/GEMBA-WALK-SPEC.md</code> §6.3, §12 · <code>docs/design/GEMBA-WALK-ECS.md</code> §13 · <code>docs/plans/GEMBA-WALK.md</code> §7, §7.1 · <code>docs/design/game.html</code> (the nine-floor mock, the visual reference)</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/decisions/0026-nine-floor-renderer.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement Of Intent — Control plane — claims, runs, approvals, andon, comms and notifications · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-coverage-2356/bodies/S06/statement-of-intent.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-intent--control-plane--claims-runs-approvals-andon-comms-and-notifications">Statement Of Intent — Control plane — claims, runs, approvals, andon, comms and notifications</h1>
+<h2 id="intended-use">Intended use</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:42:24.657279+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S06 turns claims, runs, approvals, andon and notifications into one durable control plane: one conditional `UPDATE` per claim, one `job` row per period, one `message` plus N `delivery` rows per notification, and Telegram as the first channel.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S06-control-plane.md` \u00a77: `golden_path` proves card\u2192claim\u2192run\u2192gate\u2192decide\u2192done with one run, one approval and one `audit_event`/`action_invocation`/`event` each; `approval_dual` proves required_decisions=2 with a refused same-approver repeat; `run_retry` proves `kill -9` \u2192 reaped `crashed` \u2192 attempt 2 with never two live; `andon` proves 409 and a 60 s park; `delivery_retry` proves `attempts=5`, `state=&#39;failed&#39;`; `rg &#39;setInterval&#39; crates apps` is empty; `decided_by_kind` distinguishes human and agent. Gate targets include `claim_race`, `notifications`, `sse_control`, `channel_inbound`, `approval_expire`.&quot;,
+        &quot;Ownership&quot;: &quot;S06 is the owning programme project (issues #14). The claim stays on the card row with `claim_fence` as the ABA witness; the andon state is a row and only a person releases it; every cadence is a `schedule` row rather than a timer.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:42:20.263121+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-2fea-7f71-ad44-9d9bba6fe912&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7007-bcd8-29bb24f36b54&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S06&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:42:24.657279+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="ownership">Ownership</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:42:24.657279+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S06 turns claims, runs, approvals, andon and notifications into one durable control plane: one conditional `UPDATE` per claim, one `job` row per period, one `message` plus N `delivery` rows per notification, and Telegram as the first channel.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S06-control-plane.md` \u00a77: `golden_path` proves card\u2192claim\u2192run\u2192gate\u2192decide\u2192done with one run, one approval and one `audit_event`/`action_invocation`/`event` each; `approval_dual` proves required_decisions=2 with a refused same-approver repeat; `run_retry` proves `kill -9` \u2192 reaped `crashed` \u2192 attempt 2 with never two live; `andon` proves 409 and a 60 s park; `delivery_retry` proves `attempts=5`, `state=&#39;failed&#39;`; `rg &#39;setInterval&#39; crates apps` is empty; `decided_by_kind` distinguishes human and agent. Gate targets include `claim_race`, `notifications`, `sse_control`, `channel_inbound`, `approval_expire`.&quot;,
+        &quot;Ownership&quot;: &quot;S06 is the owning programme project (issues #14). The claim stays on the card row with `claim_fence` as the ABA witness; the andon state is a row and only a person releases it; every cadence is a `schedule` row rather than a timer.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:42:20.263121+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-2fea-7f71-ad44-9d9bba6fe912&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7007-bcd8-29bb24f36b54&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S06&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:42:24.657279+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="measures-of-effectiveness">Measures of effectiveness</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:42:24.657279+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S06 turns claims, runs, approvals, andon and notifications into one durable control plane: one conditional `UPDATE` per claim, one `job` row per period, one `message` plus N `delivery` rows per notification, and Telegram as the first channel.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S06-control-plane.md` \u00a77: `golden_path` proves card\u2192claim\u2192run\u2192gate\u2192decide\u2192done with one run, one approval and one `audit_event`/`action_invocation`/`event` each; `approval_dual` proves required_decisions=2 with a refused same-approver repeat; `run_retry` proves `kill -9` \u2192 reaped `crashed` \u2192 attempt 2 with never two live; `andon` proves 409 and a 60 s park; `delivery_retry` proves `attempts=5`, `state=&#39;failed&#39;`; `rg &#39;setInterval&#39; crates apps` is empty; `decided_by_kind` distinguishes human and agent. Gate targets include `claim_race`, `notifications`, `sse_control`, `channel_inbound`, `approval_expire`.&quot;,
+        &quot;Ownership&quot;: &quot;S06 is the owning programme project (issues #14). The claim stays on the card row with `claim_fence` as the ABA witness; the andon state is a row and only a person releases it; every cadence is a `schedule` row rather than a timer.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:42:20.263121+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-2fea-7f71-ad44-9d9bba6fe912&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7007-bcd8-29bb24f36b54&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S06&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:42:24.657279+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-coverage-2356/bodies/S06/statement-of-intent.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

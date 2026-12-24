@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-33 — Sales lead-to-order · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-33-sales-lead-to-order.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-33--sales-lead-to-order">AS-33 — Sales lead-to-order</h1>
+<p>Layer: application · Capability: <strong>C-11</strong> Sales · Business service: <strong>BS-11</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5, §6.</p>
+<blockquote>
+<p><strong>ABSENT — design target.</strong> No <code>sales.*</code> family exists in <code>docs/design/data/actions.json</code>. A lead is a typed card today (<code>cards.*</code> with <code>card_types.*</code>/<code>custom_fields.*</code>). The BDD describes the intended observable behaviour; its <code>Verify:</code> lines are <code>to create</code>. The typed-card substitution must be decided before the family is designed.</p>
+</blockquote>
+<h2 id="action-family">Action family</h2>
+<p><strong><code>ABSENT</code></strong> — target <code>sales.*</code>. Interim rows: <code>cards.create</code>, <code>cards.move</code>, <code>cards.update</code>, <code>custom_fields.set_value</code>, <code>cards.spec_put</code>.</p>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>qualified lead owner (M3/M6)</strong>, I want <strong>a qualified lead to become a governed sales card that advances through a published sales procedure</strong>, so that <strong>a sale is a typed transition with an accountable seat and evidence, not an untracked conversation</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Sales lead-to-order
+  # source: capability-model.md §5 (AS-33, ABSENT); target family sales.*
+
+  @verify=svc-33.1
+  Scenario: a qualified lead advances to an order
+    Given a qualified lead card with its accountable seat
+    And a published sales procedure for the tenant
+    When the target sales advance is invoked for the next procedure step
+    Then the lead card moves to that step&#39;s state
+    And the transition records the procedure step and its evidence
+
+  @verify=svc-33.2
+  Scenario: an unqualified lead cannot become an order
+    Given a lead card that fails the qualification fields
+    When the target sales advance is invoked to the order step
+    Then the call is refused
+    And the lead card keeps its state
+
+  @verify=svc-33.3
+  Scenario: the executor cannot approve its own sale
+    Given a sales card carried by a bound job
+    When that same job requests the approval that closes the sale
+    Then the call is refused
+    And no approval row is written
+
+  @verify=svc-33.4
+  Scenario: a missing sales procedure fails closed
+    Given no published sales procedure for the tenant
+    When the target sales advance is invoked
+    Then the call fails before any transition
+    And the error names the missing procedure</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-33.1</code></td>
+<td>to create at <code>crates/actions/tests/sales_lead_order.rs::a_qualified_lead_advances_to_an_order</code></td>
+</tr>
+<tr>
+<td><code>svc-33.2</code></td>
+<td>to create at <code>crates/actions/tests/sales_lead_order.rs::an_unqualified_lead_cannot_reach_the_order_step</code></td>
+</tr>
+<tr>
+<td><code>svc-33.3</code></td>
+<td>to create at <code>crates/actions/tests/sales_lead_order.rs::a_job_cannot_approve_its_own_sale</code></td>
+</tr>
+<tr>
+<td><code>svc-33.4</code></td>
+<td>to create at <code>crates/actions/tests/sales_lead_order.rs::a_missing_sales_procedure_fails_closed</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>the sales rows are new; the interim typed card reuses AS-10's contract unchanged</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a governed lead-to-order transition) is fixed; the family names and card type are the design decision</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-11 and removes the named gap: sales has no typed service today</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the project mapping exists (M3/M6); the family is ABSENT, so the substitution decision precedes the build</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one service, one decision issue, one build issue</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios; all Verify lines are <code>to create</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-33.1</code></td>
+<td>lead card advanced and evidence recorded</td>
+<td>to create at <code>crates/actions/tests/sales_lead_order.rs::a_qualified_lead_advances_to_an_order</code></td>
+</tr>
+<tr>
+<td><code>svc-33.2</code></td>
+<td>refusal, state unchanged</td>
+<td>to create at <code>crates/actions/tests/sales_lead_order.rs::an_unqualified_lead_cannot_reach_the_order_step</code></td>
+</tr>
+<tr>
+<td><code>svc-33.3</code></td>
+<td>refusal, no approval row</td>
+<td>to create at <code>crates/actions/tests/sales_lead_order.rs::a_job_cannot_approve_its_own_sale</code></td>
+</tr>
+<tr>
+<td><code>svc-33.4</code></td>
+<td>config refusal naming the procedure</td>
+<td>to create at <code>crates/actions/tests/sales_lead_order.rs::a_missing_sales_procedure_fails_closed</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-7</strong> (dual control) and <strong>INV-SVC-4</strong>. <strong>Prerequisite:</strong> decide the typed-card substitution (a card type plus custom fields) or the <code>sales.*</code> family, then design the published sales procedure (M3/M6).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-33-sales-lead-to-order.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

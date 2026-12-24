@@ -1,0 +1,12 @@
+{
+  "assessments": [],
+  "capa_actions": [],
+  "control_obligations": [],
+  "control_tests": [],
+  "controls": [],
+  "exceptions": [],
+  "findings": [],
+  "generated_at": "2026-12-23T14:18:40.584036+00:00",
+  "obligations": [],
+  "schema": "design-snapshot/v1"
+}

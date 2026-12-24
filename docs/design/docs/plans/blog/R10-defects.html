@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>R10 — The two disclosed defects · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/R10-defects.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="r10--the-two-disclosed-defects">R10 — The two disclosed defects</h1>
+<p>Unit: #1979. Programme rollup: #1940. Baseline: <code>main@78f0eb1ff11d13edd3cb672ec0c59980b05c2e47</code>, measured 2026-12-09. Depends on R01, B07.</p>
+<h2 id="context">Context</h2>
+<p>R10 owns the two phase-1 defects the programme disclosed and closes them: the OG card's fourth-line branch, deleted with no test that fails if it returns, and <code>blog.publish</code> accepting a file plan outside the allowed artefact set because the plan is never passed through <code>check_plan</code> before transport. Spec coverage: §10 (sharing and the OG card), §8 and §13 (publish discipline). R10 adds a re-introduction guard and a pre-transport validation; it does not redesign the card or the transport.</p>
+<h2 id="current-state">Current state</h2>
+<ul>
+<li><strong>OG fourth line.</strong> <code>blog.og_render</code> composes a 1200×630 card with a title of at most 60 characters over at most three lines (<code>crates/actions/src/blog/og.rs:37-40</code>; B07 § Target design). The branch that could emit a fourth line was deleted and no test fails if it is reintroduced (issue #1979 P7).</li>
+<li><strong>Publish plan.</strong> The publish submodules are registered in <code>crates/actions/src/blog/mod.rs:43-47</code> (<code>og</code>, <code>pr_status</code>, <code>publish</code>, <code>render</code>, <code>verify</code>). <code>check_plan</code> exists at <code>crates/actions/src/blog/publish.rs:135-196</code> and requires each published file to carry a <code>document_id</code> (R01 § Current state), but the plan is not passed through it before transport (issue #1979 P7).</li>
+<li><strong>Allowed artefacts.</strong> A publish plan always carries the four artefacts plus the figure set: <code>blog/&lt;slug&gt;.html</code>, <code>docs/blog/research/&lt;slug&gt;.toml</code>, <code>assets/og/blog-&lt;slug&gt;.png</code>, the <code>docs/blog/BACKLOG.md</code> row edit, and the figure files R02 splices (B07 § Target design; R02).</li>
+<li><strong>Transport is bounded and never merges.</strong> <code>crates/actions/src/integrations/github.rs</code> exposes <code>branch_head</code>, <code>commit_tree</code>, <code>tree</code>, <code>create_blob</code>, <code>create_tree</code>, <code>create_commit</code>, <code>create_ref</code> and <code>open_pull</code>, and the module header says "Never merges." (B07 § Current state).</li>
+</ul>
+<h2 id="target-design">Target design</h2>
+<ul>
+<li><strong>Re-introduction guard.</strong> A guard test beside the OG render (<code>crates/actions/tests/blog_og_render.rs</code>) calls the real wrap function across titles at the 60-character cap and the wrap rule's boundary, and asserts the rendered card never carries a fourth line. The test fails if the branch is reintroduced, so the deletion is pinned by a test rather than a comment.</li>
+<li><strong>Plan validation before transport.</strong> <code>blog.publish</code> calls <code>check_plan</code> on the ordered plan before any transport call. A plan naming a path outside the four artefacts plus the figure set is refused with a stable code; a compliant plan of four artefacts and two figures passes every path and the transport proceeds.</li>
+<li><strong>Refusal precedes transport.</strong> Validation runs before <code>branch_head</code>/<code>commit_tree</code>/<code>open_pull</code>, so a refused plan leaves no branch ref, commit or pull request. The test asserts the absence, not merely an error return.</li>
+</ul>
+<h2 id="critical-assessment">Critical assessment</h2>
+<ul>
+<li><strong>A snapshot proves nothing about the boundary.</strong> One title at 60 characters passes today whether or not the fourth-line branch exists; the guard must sweep titles at 55–60 characters and the wrap boundary so the test is sensitive to the branch it is guarding.</li>
+<li><strong>The defect is a missing call, not a missing function.</strong> <code>check_plan</code> exists and is correct; R10 wires it ahead of transport rather than adding a second validator, which would fork the rule.</li>
+<li><strong>Refusal is proven by absence.</strong> A test that asserts an error after transport has already opened a PR is the defect replayed; the assertion must be that no branch ref, commit or PR exists.</li>
+<li><strong>The allowed set includes R02's figures.</strong> A validator that hard-codes only the four artefacts will wrongly refuse a compliant plan with two figure files; the plan and its test name the figure set explicitly.</li>
+<li><strong>Rejected:</strong> a prefix match that accepts any path starting with <code>docs/blog/</code> (a path outside the artefacts must be refused), and validating after the transport sequence has begun.</li>
+</ul>
+<h2 id="tools-and-engine-changes">Tools and engine changes</h2>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Kind</th>
+<th>Input → output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>blog.publish</code> <code>check_plan</code> call</td>
+<td>edit (<code>crates/actions/src/blog/publish.rs</code>)</td>
+<td>plan + allowed set → accept or a stable refusal before transport</td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/blog_og_render.rs</code></td>
+<td>test (extend)</td>
+<td>titles at the cap → no fourth line</td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/blog_publish.rs</code></td>
+<td>test (extend)</td>
+<td>out-of-set plan refused, compliant plan accepted, no transport on refusal</td>
+</tr>
+<tr>
+<td><code>crates/actions/src/integrations/github.rs</code></td>
+<td>unchanged</td>
+<td>the existing transport, called only after validation</td>
+</tr>
+</tbody>
+</table>
+<p>No new action, no transport change, no card redesign.</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: The two disclosed defects are closed
+
+  @verify=R10.1
+  Scenario: A re-introduced OG fourth line is caught
+    Given the OG wrapper&#39;s wrap rule and the 60-character title cap
+    When the guard test runs across titles at the cap
+    Then it asserts no fourth line can be emitted and fails if the branch is reintroduced
+    Verify: crates/actions/tests/blog_og_render.rs::fourth_line_reintroduction_is_caught — sweeps titles at the cap and the wrap boundary and asserts no fourth line.
+
+  @verify=R10.2
+  Scenario: Publish validates its plan before transport
+    Given a plan naming a path outside the four artefacts plus the figure set
+    When blog.publish runs
+    Then it refuses before any transport call and no branch or PR exists
+    Verify: crates/actions/tests/blog_publish.rs::plan_outside_artefacts_refused — asserts the stable refusal and no transport call.
+
+  @verify=R10.3
+  Scenario: A compliant plan still publishes
+    Given a plan with the four artefacts and two figure files
+    When check_plan runs
+    Then it accepts every path and the transport proceeds
+    Verify: crates/actions/tests/blog_publish.rs::compliant_plan_accepted — asserts every allowed path is accepted and the transport is reached.
+
+  @verify=R10.4
+  Scenario: Refusal precedes the transport
+    Given a refused plan
+    When blog.publish runs
+    Then no branch ref, commit or pull request is created
+    Verify: crates/actions/tests/blog_publish.rs::refusal_precedes_transport — asserts no branch ref, no commit and no PR exist after the refusal.</code></pre>
+<p>Verify R10.1: <code>crates/actions/tests/blog_og_render.rs::fourth_line_reintroduction_is_caught</code> (to create) Verify R10.2: <code>crates/actions/tests/blog_publish.rs::plan_outside_artefacts_refused</code> (to create) Verify R10.3: <code>crates/actions/tests/blog_publish.rs::compliant_plan_accepted</code> (to create) Verify R10.4: <code>crates/actions/tests/blog_publish.rs::refusal_precedes_transport</code> (to create)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Edge</th>
+<th>Type</th>
+<th>What R10 needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R01</td>
+<td>hard</td>
+<td>the rendered article is a document carrying a <code>document_id</code>, which <code>check_plan</code> requires per file</td>
+</tr>
+<tr>
+<td>B07</td>
+<td>hard</td>
+<td>the four artefacts, the transport sequence and the "never merges" boundary</td>
+</tr>
+<tr>
+<td>R02</td>
+<td>soft</td>
+<td>the figure set is part of the allowed paths; a compliant plan names two figures</td>
+</tr>
+<tr>
+<td>#1979</td>
+<td>unit</td>
+<td>this plan is a slice of the phase-3 delivery unit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Redesigning the OG card or changing the wrap rule's contract (B07).</li>
+<li>Changing <code>render_markdown</code> or the render step (R01).</li>
+<li>The retrieval verification and PR status (B07).</li>
+<li>Rendering figures (R02); R10 only validates that their paths are allowed.</li>
+<li>A general path allow-list for other services; the set is the blog publish plan.</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li><strong>The refusal code.</strong> Which stable code does a plan-outside-artefacts refusal carry — an existing <code>check_plan</code> code reused, or a new one? Reusing the existing code keeps one refusal surface.</li>
+<li><strong>Figure-set size.</strong> The scenario names two figure files; is the count fixed per article or does R02 emit a variable set? The validator must accept the set R02 produces.</li>
+<li><strong>Guard placement.</strong> Does the guard run only in the OG test, or also as a <code>blog.contract_check</code> rule over a committed card? The scenario asks for the test; the contract rule is a possible second surface.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/R10-defects.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
