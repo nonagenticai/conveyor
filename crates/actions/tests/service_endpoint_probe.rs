@@ -561,7 +561,7 @@ async fn the_probe_uses_the_format_path_and_token_header() {
 /// `anthropic-version: 2023-06-01` header, with or without a token.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn anthropic_probe_sends_version_header() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "probe-anthropic-version", "alice", "Alice").await;
     support::set_env(ALLOW_LOOPBACK, "1");
