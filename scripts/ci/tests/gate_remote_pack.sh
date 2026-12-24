@@ -3,10 +3,14 @@
 # The wrapper must push the CURRENT origin tip of design-pack-live as
 # refs/heads/design-pack-live, never a stale local branch; it falls back to a local-only branch
 # when origin has none, and pushes no pack ref when neither exists.
+# gatefix.3 (#3570): both wrappers also push the immutable design-pack-data-at/* pin tags so
+# resolve-design-pack-data.sh can resolve PACK_BASE_SHA on a gate host with no origin.
 #
 # Offline: a fake ssh and a local bare "remote" repo stand in; no network, no cargo, no
 # Postgres. The fixture repo has no origin remote configured, so the wrapper's best-effort
-# `git fetch origin` fails harmlessly without touching the network. Runs under bash 3.2 too.
+# `git fetch origin` fails harmlessly without touching the network (gatefix.3 adds a throwaway
+# local bare origin temporarily to prove the origin-only pin-tag fetch before the clone). Runs
+# under bash 3.2 too.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 TOP="$PWD"
@@ -220,6 +224,130 @@ out="$(run_full_wrapper 2>&1)" && rc=0 || rc=$?
 got="$(full_data_ref)"
 [ -z "$got" ] && ok "gatefix.2 full no design-pack-data ref created when none resolves" \
   || bad "gatefix.2 full unexpected design-pack-data=$got"
+
+# 2e. @verify=gatefix.3 (#3570) — both wrappers push the immutable design-pack-data-at/*
+#     pin tags to the gate host (which has no origin), and only those tags.
+git -C "$REPO" checkout -q -b pin-bundle-tmp main
+printf 'bundle one\n' > "$REPO/bundle-one.txt"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m bundle-one
+PIN_BUNDLE_ONE="$(git -C "$REPO" rev-parse HEAD)"
+printf 'bundle two\n' > "$REPO/bundle-two.txt"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m bundle-two
+PIN_BUNDLE_TWO="$(git -C "$REPO" rev-parse HEAD)"
+git -C "$REPO" checkout -q main
+git -C "$REPO" branch -q -D pin-bundle-tmp
+git -C "$REPO" tag -a "design-pack-data-at/$BASE_SHA" "$PIN_BUNDLE_ONE" -m "pin base snapshot"
+git -C "$REPO" tag -a "design-pack-data-at/$HEAD_SHA" "$PIN_BUNDLE_TWO" -m "pin head snapshot"
+git -C "$REPO" tag unrelated "$BASE_SHA"
+# Keep a design-pack-data staging ref resolvable so the wrapper still pushes it alongside the pins.
+git -C "$REPO" update-ref refs/heads/design-pack-data "$DATA_NEW_SHA"
+out="$(run_wrapper 2>&1)" && rc=0 || rc=$?
+[ "$rc" -eq 0 ] && ok "gatefix.3 wrapper exits 0 with pin tags present" || bad "gatefix.3 wrapper exit $rc: $out"
+out="$(run_full_wrapper 2>&1)" && rc=0 || rc=$?
+[ "$rc" -eq 0 ] && ok "gatefix.3 full wrapper exits 0 with pin tags present" || bad "gatefix.3 full wrapper exit $rc: $out"
+for _r in "$REMOTE" "$FULL_REMOTE"; do
+  _label="wrapper"
+  [ "$_r" = "$FULL_REMOTE" ] && _label="full wrapper"
+  got_base="$(git --git-dir="$_r" rev-parse --verify "refs/tags/design-pack-data-at/$BASE_SHA^{commit}" 2>/dev/null || true)"
+  [ "$got_base" = "$PIN_BUNDLE_ONE" ] \
+    && ok "gatefix.3 $_label pushed design-pack-data-at/$BASE_SHA -> bundle one" \
+    || bad "gatefix.3 $_label design-pack-data-at/$BASE_SHA=$got_base (want $PIN_BUNDLE_ONE)"
+  got_head="$(git --git-dir="$_r" rev-parse --verify "refs/tags/design-pack-data-at/$HEAD_SHA^{commit}" 2>/dev/null || true)"
+  [ "$got_head" = "$PIN_BUNDLE_TWO" ] \
+    && ok "gatefix.3 $_label pushed design-pack-data-at/$HEAD_SHA -> bundle two" \
+    || bad "gatefix.3 $_label design-pack-data-at/$HEAD_SHA=$got_head (want $PIN_BUNDLE_TWO)"
+  [ "$(git --git-dir="$_r" cat-file -t "refs/tags/design-pack-data-at/$BASE_SHA" 2>/dev/null || true)" = "tag" ] \
+    && ok "gatefix.3 $_label kept the annotated pin tag object a tag" \
+    || bad "gatefix.3 $_label pin tag is not an annotated tag object"
+  [ -z "$(git --git-dir="$_r" rev-parse --verify --quiet refs/tags/unrelated 2>/dev/null || true)" ] \
+    && ok "gatefix.3 $_label did not push the unrelated tag" \
+    || bad "gatefix.3 $_label pushed unrelated tag"
+  [ "$(git --git-dir="$_r" rev-parse --verify refs/gate/head 2>/dev/null || true)" = "$HEAD_SHA" ] \
+    && ok "gatefix.3 $_label still pushed exact HEAD" \
+    || bad "gatefix.3 $_label refs/gate/head mismatch"
+  [ "$(git --git-dir="$_r" rev-parse --verify refs/heads/design-pack-data 2>/dev/null || true)" = "$DATA_NEW_SHA" ] \
+    && ok "gatefix.3 $_label still pushed design-pack-data" \
+    || bad "gatefix.3 $_label refs/heads/design-pack-data mismatch"
+done
+
+# Resolution proof: a host repo with no origin resolves PACK_BASE_SHA to the base tag's bundle
+# commit by first-parent ancestry, even though HEAD_SHA carries a later tag.
+RESOLVE_DIR="$SB/resolve-proof"
+git init -q "$RESOLVE_DIR"
+git -C "$RESOLVE_DIR" fetch -q "$REMOTE" \
+  "+refs/tags/design-pack-data-at/*:refs/tags/design-pack-data-at/*" \
+  "+refs/gate/base:refs/gate/base" "+refs/gate/head:refs/gate/head"
+mkdir -p "$RESOLVE_DIR/scripts/ci"
+cp "$TOP/scripts/ci/resolve-design-pack-data.sh" "$RESOLVE_DIR/scripts/ci/"
+resolve_out="$( cd "$RESOLVE_DIR" && PACK_BASE_SHA="$BASE_SHA" bash scripts/ci/resolve-design-pack-data.sh --offline 2>&1 )" && rc=0 || rc=$?
+[ "$rc" -eq 0 ] && ok "gatefix.3 resolve-design-pack-data.sh exits 0 offline" || bad "gatefix.3 resolve exit $rc: $resolve_out"
+[ "$resolve_out" = "$PIN_BUNDLE_ONE" ] \
+  && ok "gatefix.3 resolve-design-pack-data.sh resolves the base tag's bundle commit" \
+  || bad "gatefix.3 resolve returned $resolve_out (want $PIN_BUNDLE_ONE)"
+
+# Origin-only pin tags (the scenario's Given): the tags exist only on origin and the shared
+# checkout carries none. The wrapper must fetch them BEFORE the transfer clone, so the first
+# run pushes them; a fetch after the clone leaves the clone without the tag refs and exits 69.
+PIN_ORIGIN="$SB/pin-origin.git"
+git init -q --bare "$PIN_ORIGIN"
+git -C "$REPO" push -q "$PIN_ORIGIN" \
+  "refs/tags/design-pack-data-at/$BASE_SHA" "refs/tags/design-pack-data-at/$HEAD_SHA" refs/tags/unrelated
+git -C "$REPO" update-ref -d "refs/tags/design-pack-data-at/$BASE_SHA"
+git -C "$REPO" update-ref -d "refs/tags/design-pack-data-at/$HEAD_SHA"
+git -C "$REPO" remote add origin "$PIN_ORIGIN"
+for _r in "$REMOTE" "$FULL_REMOTE"; do
+  for _ref in $(git --git-dir="$_r" for-each-ref --format='%(refname)' 'refs/tags/design-pack-data-at/*'); do
+    git --git-dir="$_r" update-ref -d "$_ref"
+  done
+done
+out="$(run_wrapper 2>&1)" && rc=0 || rc=$?
+[ "$rc" -eq 0 ] && ok "gatefix.3 wrapper exits 0 with origin-only pin tags" || bad "gatefix.3 origin-only wrapper exit $rc: $out"
+git -C "$REPO" update-ref -d "refs/tags/design-pack-data-at/$BASE_SHA"
+git -C "$REPO" update-ref -d "refs/tags/design-pack-data-at/$HEAD_SHA"
+for _ref in $(git --git-dir="$FULL_REMOTE" for-each-ref --format='%(refname)' 'refs/tags/design-pack-data-at/*'); do
+  git --git-dir="$FULL_REMOTE" update-ref -d "$_ref"
+done
+out="$(run_full_wrapper 2>&1)" && rc=0 || rc=$?
+[ "$rc" -eq 0 ] && ok "gatefix.3 full wrapper exits 0 with origin-only pin tags" || bad "gatefix.3 origin-only full wrapper exit $rc: $out"
+for _r in "$REMOTE" "$FULL_REMOTE"; do
+  _label="wrapper"
+  [ "$_r" = "$FULL_REMOTE" ] && _label="full wrapper"
+  [ "$(git --git-dir="$_r" rev-parse --verify "refs/tags/design-pack-data-at/$BASE_SHA^{commit}" 2>/dev/null || true)" = "$PIN_BUNDLE_ONE" ] \
+    && ok "gatefix.3 origin-only $_label pushed design-pack-data-at/$BASE_SHA -> bundle one" \
+    || bad "gatefix.3 origin-only $_label missing design-pack-data-at/$BASE_SHA"
+  [ "$(git --git-dir="$_r" rev-parse --verify "refs/tags/design-pack-data-at/$HEAD_SHA^{commit}" 2>/dev/null || true)" = "$PIN_BUNDLE_TWO" ] \
+    && ok "gatefix.3 origin-only $_label pushed design-pack-data-at/$HEAD_SHA -> bundle two" \
+    || bad "gatefix.3 origin-only $_label missing design-pack-data-at/$HEAD_SHA"
+  [ -z "$(git --git-dir="$_r" rev-parse --verify --quiet refs/tags/unrelated 2>/dev/null || true)" ] \
+    && ok "gatefix.3 origin-only $_label did not push the unrelated tag" \
+    || bad "gatefix.3 origin-only $_label pushed unrelated tag"
+done
+# Restore the no-origin fixture for the absent-tag case (removing the remote also drops its
+# remote-tracking refs, so restore origin/main as the fixture sets it up at the top).
+git -C "$REPO" remote remove origin
+git -C "$REPO" update-ref refs/remotes/origin/main "$BASE_SHA"
+
+# Absent-tag case: no pin tags locally or on the remotes; both wrappers still exit 0 and push none.
+git -C "$REPO" update-ref -d "refs/tags/design-pack-data-at/$BASE_SHA"
+git -C "$REPO" update-ref -d "refs/tags/design-pack-data-at/$HEAD_SHA"
+for _r in "$REMOTE" "$FULL_REMOTE"; do
+  for _ref in $(git --git-dir="$_r" for-each-ref --format='%(refname)' 'refs/tags/design-pack-data-at/*'); do
+    git --git-dir="$_r" update-ref -d "$_ref"
+  done
+done
+out="$(run_wrapper 2>&1)" && rc=0 || rc=$?
+[ "$rc" -eq 0 ] && ok "gatefix.3 wrapper exits 0 with no pin tags" || bad "gatefix.3 absent wrapper exit $rc: $out"
+out="$(run_full_wrapper 2>&1)" && rc=0 || rc=$?
+[ "$rc" -eq 0 ] && ok "gatefix.3 full wrapper exits 0 with no pin tags" || bad "gatefix.3 absent full wrapper exit $rc: $out"
+for _r in "$REMOTE" "$FULL_REMOTE"; do
+  _label="wrapper"
+  [ "$_r" = "$FULL_REMOTE" ] && _label="full wrapper"
+  [ -z "$(git --git-dir="$_r" for-each-ref --format='%(refname)' 'refs/tags/design-pack-data-at/*')" ] \
+    && ok "gatefix.3 $_label pushed no pin tags when none exist" \
+    || bad "gatefix.3 $_label unexpectedly has design-pack-data-at refs"
+done
 
 # 3. @verify=gatefix.1 — the pack fixture is registered in the design-pack gate list.
 if grep -Fq 'bash scripts/ci/tests/gate_remote_pack.sh' "$TOP/scripts/ci/design-pack.sh"; then
