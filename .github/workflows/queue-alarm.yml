@@ -27,6 +27,7 @@
 #  * `workflow_dispatch` (run_id, dry_run): replays a past failed run for verification without
 #    posting anything; this is the DoD command on #1275.
 #  * `workflow_run` (ci/web/walk requested/in_progress/completed, merge_group): the `sweep` job
+#    (only while repository variable QUEUE_SWEEP_ENABLED is 'true'; unset skips it without a runner)
 #    runs `scripts/ci/queue_sweep.py --apply` on the trusted arc-small pool to cancel older
 #    cumulative `merge_group` generations only when GitHub compare proves the older head is an
 #    ancestor of the newest head, the newest generation is active or successful, and the live
@@ -240,12 +241,18 @@ jobs:
   # self-hosted pool, with actions: write scoped to this job alone; it never touches a push run.
   # `queue_sweep.py` also gates on the live ruleset proving the HEADGREEN/build 1 target tuple
   # (ALLGREEN/build 3 rollback refuses; unreadable fails closed), so the sweep is inert until the
-  # deferred #2917 P3 ruleset change. One global `queue-sweep` concurrency group serializes
-  # concurrent ci/web/walk trigger sweeps; cancel-in-progress: false queues rather than cancels,
-  # and an already-completed/cancelling cancel response is non-fatal.
+  # deferred #2917 P3 ruleset change. Because that gate is evaluated only inside the script, the
+  # job is ALSO gated at `if:` on the repository variable QUEUE_SWEEP_ENABLED == 'true' so an inert
+  # sweep does not take an arc-small runner slot on every merge_group transition (measured
+  # 2026-12-24: 73 in-progress sweeps cancelled by the next transition and 29 gated no-op
+  # successes in 62 min). Set the variable to 'true' with the #2917 P3 ruleset change. One global
+  # `queue-sweep` concurrency group serializes concurrent ci/web/walk trigger sweeps;
+  # cancel-in-progress: false queues rather than cancels, and an already-completed/cancelling
+  # cancel response is non-fatal.
   sweep:
     if: >-
-      github.event_name == 'workflow_run'
+      vars.QUEUE_SWEEP_ENABLED == 'true'
+      && github.event_name == 'workflow_run'
       && github.event.workflow_run.event == 'merge_group'
       && (github.event.workflow_run.name == 'ci'
         || github.event.workflow_run.name == 'web'

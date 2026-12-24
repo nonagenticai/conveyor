@@ -105257,26 +105257,26 @@
       "claimed_status": "built",
       "evidence": {
         "detail": {
-          "checks": 20,
+          "checks": 17,
           "schema": "project-acceptance/v1",
           "snapshot_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6"
         },
         "file": "docs/evidence/rework/T7.json",
         "probe_id": "projects",
-        "recorded_at": null,
-        "sha256": "6acb34e979759598a249177804a5079c8ad831e97398f9bd612a3a966c441e33"
+        "recorded_at": "2026-12-24T09:41:26.750784+00:00",
+        "sha256": "be413cbda0bfa0d7cf06971985b53b86364211d250771f400572fe2674460e2a"
       },
       "id": "project:T7",
       "kind": "project",
       "manifest": "acceptance/programme/T7.toml",
       "plan": "docs/SPEC_V2.md#12",
-      "probe": "acceptance/programme/T7.toml gate_checks: T7-project, T7-baseline, T7-charter, T7-contract, T7-review, T7-waivers, T7-pi-cadence, T7-pi-plan, T7-pi-objectives, T7-wsjf, T7-demo-credits, T7-lessons, T7-product, T7-artefact-standard, T7-rework, T7-closure-outputs, T7-closure-gate, T7-ops-gate",
-      "reason": "the acceptance receipt is red: manifest-status (P0): the manifest declares an active project but gates on T7-closure-outputs, T7-closure-gate; an active project records no closure — declare status = \"closed\" or drop the closure checks",
-      "remediation_issue": "#2997",
+      "probe": "acceptance/programme/T7.toml gate_checks: T7-project, T7-baseline, T7-charter, T7-contract, T7-review, T7-waivers, T7-pi-cadence, T7-pi-plan, T7-pi-objectives, T7-wsjf, T7-demo-credits, T7-lessons, T7-product, T7-artefact-standard, T7-rework, T7-ops-gate",
+      "reason": "acceptance receipt green: 17 checks passed; probed 2026-12-24T09:41:26.750784+00:00",
+      "remediation_issue": null,
       "source": "seed/programme.json",
       "subject": "T7",
       "title": "Operations",
-      "verdict": "UNPROVEN",
+      "verdict": "PROVEN",
       "verified_by": "verify-project.py (acceptance manifest)"
     },
     {

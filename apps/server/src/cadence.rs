@@ -179,13 +179,19 @@ async fn demo(
         .ok_or(PlanStoreError::NotFound {
             what: "cadence row",
         })?;
+    // `w.evidence` is open-shape JSONB: a structured acceptance may be an object or a string,
+    // not an array. `jsonb_array_length` raises `cannot get array length of a non-array` on any
+    // such row, and WHERE expressions are not guaranteed to evaluate in written order, so the
+    // CASE gates the length call and treats non-array evidence as empty.
     let deliverables: Vec<Uuid> = sqlx::query_scalar(
         "SELECT w.id
            FROM wbs_node w
            JOIN project p ON p.tenant_id = w.tenant_id AND p.id = w.project_id
           WHERE w.tenant_id = $1 AND p.programme_id = $2
             AND w.kind = 'deliverable' AND w.status = 'accepted'
-            AND jsonb_array_length(w.evidence) > 0
+            AND CASE WHEN jsonb_typeof(w.evidence) = 'array'
+                     THEN jsonb_array_length(w.evidence) > 0
+                     ELSE false END
           ORDER BY w.id",
     )
     .bind(tenant.as_uuid())

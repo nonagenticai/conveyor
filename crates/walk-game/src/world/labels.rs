@@ -144,7 +144,10 @@ pub(super) fn nameplates(
     {
         wanted.push((
             entity,
-            "YOU".to_owned(),
+            match crate::shell::role::assumed_title() {
+                Some(title) => format!("YOU · {title}"),
+                None => "YOU".to_owned(),
+            },
             "world.label.you".to_owned(),
             true,
             transform.transform_point(HEAD),

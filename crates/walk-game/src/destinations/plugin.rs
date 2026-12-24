@@ -28,6 +28,7 @@ mod meetings {
 
 use crate::destinations::screen;
 use crate::destinations::screens;
+use crate::destinations::search;
 use crate::destinations::state;
 use crate::platform::route::Route;
 use crate::platform::runtime;
@@ -63,6 +64,8 @@ impl Plugin for DestinationsPlugin {
                 (
                     route_sync,
                     meetings::sync,
+                    search::track,
+                    search::poll,
                     screen::sync,
                     submit,
                     stream_frames,
