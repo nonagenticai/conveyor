@@ -1,0 +1,424 @@
+# code_duplication_analysis — deep duplication analysis (dispatch, provenance and evidence only).
+#
+# Content sources: seed/catalogue.json (outputs + acceptance), the owner plan
+# investigate-what-is-needed-steady-goose.md section 3 (conveyor — dispatch / provenance /
+# evidence only; never detect) and the frozen interface dup-v6-interface.md (engine
+# coding-duplication 6.0.0, contract coding.duplication/6; `/5` bounded behavior remains the
+# default). The card reports duplication clusters and creates no cards; refactors are planned from
+# the report later.
+#
+# DOING dispatches the Rust coding service (coding_jobs.create with kind analyze, timeout_seconds
+# 3600 and the single card.meta.source object — the coding Source shape: git url/ref, workspace
+# id/revision or upload id — sending the reviewed input.analyze duplication profile with
+# `mode: exhaustive` and scope from card.meta.scope), waits durably for the terminal
+# result with the `wait` step polling coding_jobs.get, then dispatches the deterministic
+# `redundancy` job (coding.redundancy/1 structural candidates: its input carries the same source
+# and the card scope mapped into input.intelligence path_prefix/include/exclude/languages, with
+# timeout_seconds 3600 and its own deterministic idempotency key) and waits for that terminal
+# result too. The report-only writer agent writes the evidence report from both terminal
+# summaries (the full cluster list never enters its context and the agent holds no coding tools).
+# The process then calls the process-level `documents.store_artifact` action: it fetches the
+# complete report artifact bytes, recomputes sha256 over the exact fetched bytes and compares it
+# with the terminal result's artifact manifest (fail closed on mismatch or >10 MiB, never
+# truncating), stores the unchanged JSON as an application/json evidence document attached to
+# the card outside agent context, and returns the document id/sha/bytes plus normalised
+# provenance, truncation and discovery completeness metadata. The process then composes the
+# prose evidence document with that verified metadata and the redundancy job id/status/schema/
+# digest/counts/truncated under meta.redundancy_* fields. Conveyor stores evidence; it adds no
+# scanning or detection logic.
+#
+# Optional redundancy job limitation: the template language has no conditionals (crates/domain/
+# src/template.rs) and the publish plan projection refuses a later reference to an
+# on_result=continue producer (MaybeAbsentInput), while the `wait` step fails the step on a
+# failed/cancelled/timed_out/unsupported job status (crates/actions/src/process/wait.rs). There is
+# no optional-wait pattern in the seeded processes, so the redundancy create/wait steps use
+# on_result: fail: a failed or unsupported redundancy job stops the run before the writer instead
+# of composing a duplication-only report. The writer SOP still requires a failed or unsupported
+# redundancy job to be recorded as a gap when the report is produced. The writer receives the
+# redundancy candidates array whole because the template supports only whole-value references
+# (no slicing/counting); the coding service bounds it to limits.max_candidates (300) and discloses
+# truncation via truncated/limits, matching how by_kind and discovery summaries are passed.
+#
+# The scope contract is explicit in seed/catalogue.json's definition.inputs: source and scope (a
+# CodingAnalyzeScope object: path_prefix, include, exclude, languages). The
+# template language has no conditionals or defaults, so a required key is a whole-value reference
+# and a missing key fails the step closed. The near threshold is left at the engine default
+# (min_similarity_bp 6500; never lowered) and no gate threshold_bp is fixed: when the repo's
+# .jscpd.json carries a threshold the engine reports a gate object and the meta records it whole
+# under threshold_summary, never under a key named `gate` (documents.compose strips that key).
+card_type: code_duplication_analysis
+capability: analysis
+outputs:
+  - draft_artifact_id
+  - report_artifact_id
+  - published_artifact_id
+
+agent:
+  key: code_duplication_analysis
+  role: process_agent
+  prompt: agent
+  model: local-llm
+  max_iterations: 12
+  timeout_secs: 300
+  # Report-only writer: it receives only the terminal summary (never the cluster list) and must
+  # answer with the report text. The process steps 6/7 fetch/store/compose the verified artifact
+  # and evidence document, so the writer holds no actions and no broker tool surface.
+  allowed_actions: []
+
+sops:
+  - key: code_duplication_analysis.ready
+    title: Code duplication analysis — definition of ready
+    definition_of_ready: {checks: [scope_paths_exist]}
+    definition_of_done: {checks: [draft_artifact_id]}
+    acceptance_criteria:
+      - {name: scope_paths_exist, text: "Every file or directory the card's title, description and scope meta (path_prefix and include globs) name exists in the workspace, and the card meta carries source and scope."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: [draft_artifact_id]
+
+  - key: code_duplication_analysis.doing
+    title: Code duplication analysis — definition of doing
+    definition_of_ready: {checks: [scope_paths_exist]}
+    definition_of_done: {checks: [cluster_shaped_findings, every_location_exists, self_overlap_excluded, coverage_and_truncation_disclosed, discovery_and_budget_disclosed, gate_comparability_stated, engine_identity_recorded, coding_job_recorded, artifact_sha_recorded]}
+    acceptance_criteria:
+      - {name: cluster_shaped_findings, text: "Every duplication finding is a cluster-shaped finding: one cluster id with its kind (exact, normalized or near) and granularity (symbol or block), and all locations with each location's file, function (null at module level) and line span. A single-location finding or a cluster that lists only some of its member locations fails."}
+      - {name: every_location_exists, text: "Every finding's location exists at the pinned commit the terminal result resolved, with its file, function (null at module level) and line span; a location that is absent or moved at that commit fails."}
+      - {name: self_overlap_excluded, text: "Self-overlap and same-file clusters are excluded from actionable totals: the report may disclose them separately, but the actionable count and headline ratio never include same-file clusters or clusters whose overlap_lines is greater than zero."}
+      - {name: coverage_and_truncation_disclosed, text: "The report states the coverage partition (files_walked, files_eligible, files_outside_scope, files_analyzed and files_skipped), whether coverage.complete is true, the sampling object with exhaustive and the seeds totals, and the truncation disclosure: truncated, complete, every truncation_reasons entry and every typed truncation_details entry (scope discovery or delivery). A report that hides a coverage gap, sampling or a truncation fails."}
+      - {name: discovery_and_budget_disclosed, text: "The report states the duplication discovery object: discovery.complete, discovery.budget_exhausted and discovery.cursor (plus the delivery retention block when present). A budget-exhausted or incomplete discovery is reported as incomplete with its resume cursor, never as complete or exhaustive."}
+      - {name: gate_comparability_stated, text: "When the terminal result carries a gate verdict, the report reads it on its stated metric and kinds (the exact+normalized primary metric, with near advisory) and states comparable_to_jscpd: false and enforced: false; it never calls the verdict the repository's jscpd gate."}
+      - {name: engine_identity_recorded, text: "The report names the engine identity the terminal result reports (current: coding-duplication 6.0.0, contract coding.duplication/6; a future contract/version reported by the job is accepted and recorded)."}
+      - {name: coding_job_recorded, text: "The report names the coding job id and the terminal job status, the redundancy job id and status (a failed or unsupported redundancy job is recorded as a gap, not ignored), the resolved source commit from the result's provenance (only a full commit SHA; otherwise null with commit_provenance client_head) and the complete report artifact's sha256; it states that redundancy candidates from the structural redundancy job (coding.redundancy/1) are structural evidence requiring adjudication, never semantic equivalence; it never records a branch or tag ref as a resolved commit."}
+      - {name: artifact_sha_recorded, text: "The report names the complete report artifact's sha256, clusters and locations from the terminal result's artifact manifest and states that the complete report JSON was stored as a verified application/json evidence document outside the agent context."}
+    # The writer has no cluster list by design, so a semantic judge cannot verify location-level
+    # criteria here; the stored artifact and live proof verify them. Require a non-empty report.
+    inspection: {kind: checker, rule: non_empty}
+    outputs: [report_artifact_id]
+
+  - key: code_duplication_analysis.qa
+    title: Code duplication analysis — definition of QA
+    definition_of_ready: {checks: [every_location_exists]}
+    definition_of_done: {checks: [every_confirmed_location_exists, capability_acceptance_met, evidence_fields_present, cluster_shaped_findings, self_overlap_excluded, coverage_and_truncation_disclosed, discovery_and_budget_disclosed, gate_comparability_stated, engine_identity_recorded]}
+    acceptance_criteria:
+      - {name: every_confirmed_location_exists, text: "Every location of every confirmed cluster still exists at the pinned commit the terminal result resolved when QA runs."}
+      - {name: capability_acceptance_met, text: "Every acceptance statement the code_duplication_analysis card type carries is true of the report."}
+      - {name: evidence_fields_present, text: "The report names the coding job id, the resolved source commit (only a full commit SHA or client_head/null), the engine name/version/contract reported by the terminal result (current: coding-duplication 6.0.0, coding.duplication/6; a future contract/version reported by the job is accepted and recorded), the terminal status, the artifact sha256 and the stored artifact document id from the coding job result and verified store action."}
+      - {name: cluster_shaped_findings, text: "Every confirmed finding is a cluster-shaped finding with its kind (exact, normalized or near), its granularity (symbol or block), and all locations with file, function (null at module level) and line span."}
+      - {name: self_overlap_excluded, text: "No confirmed actionable finding is a self-overlap or same-file cluster; same-file clusters are disclosed separately and excluded from the actionable totals."}
+      - {name: coverage_and_truncation_disclosed, text: "The confirmed report discloses the coverage partition, coverage.complete, the sampling object, every truncation reason and every truncation_details entry; it never calls a truncated or budget-exhausted report complete or exhaustive."}
+      - {name: discovery_and_budget_disclosed, text: "The confirmed report discloses discovery.complete, discovery.budget_exhausted and discovery.cursor; a budget-exhausted partial is never published as complete or exhaustive and its cursor is recorded."}
+      - {name: gate_comparability_stated, text: "Any gate verdict is read on its stated metric and kinds with comparable_to_jscpd: false and enforced: false and is never described as the repository's jscpd gate."}
+      - {name: engine_identity_recorded, text: "The confirmed report carries the engine identity the terminal result reports (current: coding-duplication 6.0.0, contract coding.duplication/6; a future contract/version reported by the job is accepted and recorded)."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: []
+
+  - key: code_duplication_analysis.done
+    title: Code duplication analysis — definition of done
+    definition_of_ready: {checks: [capability_acceptance_met]}
+    definition_of_done: {checks: [artifact_is_qa_version]}
+    acceptance_criteria:
+      - {name: artifact_is_qa_version, text: "The published report is the version QA confirmed; no finding, location, metric, coverage statement or disclosure was edited after QA."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: [published_artifact_id]
+
+  - key: code_duplication_analysis.system
+    title: Code duplication analysis — a computed move, fetch or wait has no quality question
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: []}
+    acceptance_criteria: []
+    inspection: {kind: checker, rule: always}
+    outputs: []
+
+processes:
+  - key: code_duplication_analysis.READY
+    list: ready
+    title: Code duplication analysis — ready
+    outputs: [draft_artifact_id]
+    steps:
+      - position: 1
+        kind: agent
+        actor: process_agent
+        action: agent.run
+        process_agent: code_duplication_analysis
+        sop: code_duplication_analysis.ready
+        on_result: fail
+        max_attempts: 1
+        input_template: {stage: ready, phase: readying}
+      - position: 2
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: code_duplication_analysis.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.active}}"
+          _version: "{{card.version}}"
+
+  - key: code_duplication_analysis.DOING
+    list: doing
+    title: Code duplication analysis — doing
+    description: >
+      Submit the card's source to coding_jobs.create as kind analyze with the reviewed
+      duplication profile (families ["duplication"], scope from card.meta.scope, duplication
+      config repo, mode exhaustive, granularity both, report artifact, kinds
+      exact/normalized/near; near threshold left at the engine default). Wait for the terminal
+      coding job document through coding_jobs.get. Then submit the deterministic kind redundancy
+      job (coding.redundancy/1 structural candidates) with the same source and the scope mapped
+      into input.intelligence, and wait for its terminal document too. Have the report-only agent
+      write the evidence report from both terminal summaries (the full duplication cluster list is
+      never in its context and the agent holds no coding tools); redundancy candidates are
+      structural evidence requiring adjudication, never semantic equivalence, and a failed or
+      unsupported redundancy job is recorded as a gap. Then call documents.store_artifact to
+      fetch the complete duplication report bytes, verify sha256 against the terminal result
+      manifest, and store the unchanged JSON as an application/json evidence document attached to
+      the card outside agent context. Compose the evidence document from the agent's answer with
+      the verified provenance, discovery, quality and redundancy meta. The process composes the
+      report artifact from your answer; do not poll the jobs yourself.
+    outputs: [report_artifact_id]
+    steps:
+      - position: 1
+        kind: computed
+        actor: system
+        action: coding_jobs.create
+        sop: code_duplication_analysis.system
+        on_result: fail
+        max_attempts: 1
+        outputs: [id, status]
+        input_template:
+          timeout_seconds: 3600
+          kind: analyze
+          input:
+            source: "{{card.meta.source}}"
+            analyze:
+              families: [duplication]
+              scope: "{{card.meta.scope}}"
+              duplication:
+                config: repo
+                mode: exhaustive
+                granularity: both
+                report: artifact
+                kinds: [exact, normalized, near]
+          idempotency_key: "conveyor-code-duplication-{{run.id}}"
+      - position: 2
+        kind: wait
+        actor: system
+        action: coding_jobs.get
+        sop: code_duplication_analysis.system
+        on_result: fail
+        max_attempts: 1
+        outputs: [id, status, result]
+        input_template:
+          id: "{{steps.1.output.id}}"
+      # Optional-job limitation: see the file header. With no template conditionals and no
+      # optional-wait pattern, a failed/unsupported redundancy job fails this run.
+      - position: 3
+        kind: computed
+        actor: system
+        action: coding_jobs.create
+        sop: code_duplication_analysis.system
+        on_result: fail
+        max_attempts: 1
+        outputs: [id, status]
+        input_template:
+          timeout_seconds: 3600
+          kind: redundancy
+          input:
+            source: "{{card.meta.source}}"
+            intelligence:
+              path_prefix: "{{card.meta.scope.path_prefix}}"
+              include: "{{card.meta.scope.include}}"
+              exclude: "{{card.meta.scope.exclude}}"
+              languages: "{{card.meta.scope.languages}}"
+          idempotency_key: "conveyor-code-redundancy-{{run.id}}"
+      - position: 4
+        kind: wait
+        actor: system
+        action: coding_jobs.get
+        sop: code_duplication_analysis.system
+        on_result: fail
+        max_attempts: 1
+        outputs: [id, status, result]
+        input_template:
+          id: "{{steps.3.output.id}}"
+      - position: 5
+        kind: agent
+        actor: process_agent
+        action: agent.run
+        process_agent: code_duplication_analysis
+        sop: code_duplication_analysis.doing
+        on_result: fail
+        max_attempts: 1
+        outputs: [output]
+        input_template:
+          stage: doing
+          phase: writing_report
+          source: "{{card.meta.source}}"
+          scope: "{{card.meta.scope}}"
+          job_id: "{{steps.2.output.id}}"
+          job_status: "{{steps.2.output.status}}"
+          artifact_summary:
+            sha256: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.sha256}}"
+            clusters: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.clusters}}"
+            locations: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.locations}}"
+            complete: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.complete}}"
+          mode: "{{steps.2.output.result.analysis.0.families.0.duplication.mode}}"
+          engine: "{{steps.2.output.result.analysis.0.families.0.duplication.engine}}"
+          coverage: "{{steps.2.output.result.analysis.0.families.0.duplication.coverage}}"
+          by_kind: "{{steps.2.output.result.analysis.0.families.0.duplication.by_kind}}"
+          by_kind_detail: "{{steps.2.output.result.analysis.0.families.0.duplication.by_kind_detail}}"
+          delivery: "{{steps.2.output.result.analysis.0.families.0.duplication.delivery}}"
+          discovery: "{{steps.2.output.result.analysis.0.families.0.duplication.discovery}}"
+          sampling: "{{steps.2.output.result.analysis.0.families.0.duplication.sampling}}"
+          duplicated_lines: "{{steps.2.output.result.analysis.0.families.0.duplication.duplicated_lines}}"
+          exact_normalized_duplicated_lines: "{{steps.2.output.result.analysis.0.families.0.duplication.exact_normalized_duplicated_lines}}"
+          ratio_bp: "{{steps.2.output.result.analysis.0.families.0.duplication.ratio_bp}}"
+          exact_normalized_ratio_bp: "{{steps.2.output.result.analysis.0.families.0.duplication.exact_normalized_ratio_bp}}"
+          removable_lines: "{{steps.2.output.result.analysis.0.families.0.duplication.removable_lines}}"
+          truncated: "{{steps.2.output.result.analysis.0.families.0.duplication.truncated}}"
+          complete: "{{steps.2.output.result.analysis.0.families.0.duplication.complete}}"
+          truncation_reasons: "{{steps.2.output.result.analysis.0.families.0.duplication.truncation_reasons}}"
+          truncation_details: "{{steps.2.output.result.analysis.0.families.0.duplication.truncation_details}}"
+          resolved_commit: "{{steps.2.output.result.provenance.resolved_commit}}"
+          commit_provenance: "{{steps.2.output.result.provenance.commit_provenance}}"
+          artifact_format: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.format}}"
+          redundancy:
+            job_id: "{{steps.4.output.id}}"
+            job_status: "{{steps.4.output.status}}"
+            schema: "{{steps.4.output.result.schema}}"
+            digest: "{{steps.4.output.result.digest}}"
+            symbols_considered: "{{steps.4.output.result.symbols_considered}}"
+            candidates: "{{steps.4.output.result.candidates}}"
+            truncated: "{{steps.4.output.result.truncated}}"
+            limits: "{{steps.4.output.result.limits}}"
+      - position: 6
+        kind: computed
+        actor: system
+        action: documents.store_artifact
+        sop: code_duplication_analysis.system
+        on_result: fail
+        max_attempts: 1
+        outputs: [id, document_id, sha256, bytes, content_type, format, engine, mode, complete, artifact_complete, exhaustive, truncated, truncation_reasons, truncation_details, sampling, discovery, discovery_complete, discovery_budget_exhausted, discovery_cursor, delivery, coverage, options, by_kind, by_kind_detail, gate, clusters, locations, compressed_bytes, uncompressed_bytes, resolved_commit, commit_provenance]
+        input_template:
+          job_id: "{{steps.2.output.id}}"
+          kind: duplication_report
+          title: "{{card.name}} — code duplication report artifact"
+          category: evidence
+          project_id: "{{run.project_id}}"
+          card_id: "{{card.id}}"
+      - position: 7
+        kind: computed
+        actor: system
+        action: documents.compose
+        sop: code_duplication_analysis.system
+        on_result: fail
+        max_attempts: 1
+        outputs: [id]
+        input_template:
+          title: "{{card.name}} — code duplication analysis report"
+          body: "{{steps.5.output.output}}"
+          project_id: "{{run.project_id}}"
+          card_id: "{{card.id}}"
+          category: evidence
+          publishable: false
+          meta:
+            coding_job_id: "{{steps.2.output.id}}"
+            job_kind: analyze
+            job_status: "{{steps.2.output.status}}"
+            resolved_commit: "{{steps.6.output.resolved_commit}}"
+            commit_provenance: "{{steps.6.output.commit_provenance}}"
+            source: "{{card.meta.source}}"
+            source_scope: "{{card.meta.scope}}"
+            engine: "{{steps.6.output.engine}}"
+            artifact_format: "{{steps.6.output.format}}"
+            mode: "{{steps.6.output.mode}}"
+            options: "{{steps.6.output.options}}"
+            by_kind: "{{steps.6.output.by_kind}}"
+            by_kind_detail: "{{steps.6.output.by_kind_detail}}"
+            coverage: "{{steps.6.output.coverage}}"
+            truncated: "{{steps.6.output.truncated}}"
+            truncation_reasons: "{{steps.6.output.truncation_reasons}}"
+            truncation_details: "{{steps.6.output.truncation_details}}"
+            sampling: "{{steps.6.output.sampling}}"
+            discovery: "{{steps.6.output.discovery}}"
+            discovery_complete: "{{steps.6.output.discovery_complete}}"
+            discovery_budget_exhausted: "{{steps.6.output.discovery_budget_exhausted}}"
+            discovery_cursor: "{{steps.6.output.discovery_cursor}}"
+            complete: "{{steps.6.output.complete}}"
+            exhaustive: "{{steps.6.output.exhaustive}}"
+            threshold_summary: "{{steps.6.output.gate}}"
+            artifact_sha256: "{{steps.6.output.sha256}}"
+            artifact_bytes: "{{steps.6.output.bytes}}"
+            artifact_document_id: "{{steps.6.output.document_id}}"
+            artifact_compressed_bytes: "{{steps.6.output.compressed_bytes}}"
+            artifact_uncompressed_bytes: "{{steps.6.output.uncompressed_bytes}}"
+            artifact_clusters: "{{steps.6.output.clusters}}"
+            artifact_locations: "{{steps.6.output.locations}}"
+            artifact_complete: "{{steps.6.output.artifact_complete}}"
+            redundancy_job_id: "{{steps.4.output.id}}"
+            redundancy_job_status: "{{steps.4.output.status}}"
+            redundancy_schema: "{{steps.4.output.result.schema}}"
+            redundancy_digest: "{{steps.4.output.result.digest}}"
+            redundancy_symbols_considered: "{{steps.4.output.result.symbols_considered}}"
+            redundancy_candidates: "{{steps.4.output.result.candidates}}"
+            redundancy_truncated: "{{steps.4.output.result.truncated}}"
+            redundancy_limits: "{{steps.4.output.result.limits}}"
+            artifact_locator:
+              document_id: "{{steps.6.output.document_id}}"
+              step_position: 6
+              action: documents.store_artifact
+              job_id: "{{steps.2.output.id}}"
+              kind: duplication_report
+      - position: 8
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: code_duplication_analysis.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.waiting}}"
+          _version: "{{card.version}}"
+
+  - key: code_duplication_analysis.QA
+    list: qa
+    title: Code duplication analysis — QA
+    outputs: []
+    steps:
+      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: code_duplication_analysis, sop: code_duplication_analysis.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: readying}}
+      - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: code_duplication_analysis, sop: code_duplication_analysis.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: doing}}
+      - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: code_duplication_analysis, sop: code_duplication_analysis.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: inspecting}}
+      - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: code_duplication_analysis, sop: code_duplication_analysis.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: releasing}}
+      - position: 5
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: code_duplication_analysis.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.done}}"
+          _version: "{{card.version}}"
+
+  - key: code_duplication_analysis.DONE
+    list: done
+    title: Code duplication analysis — done
+    outputs: [published_artifact_id]
+    steps:
+      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: code_duplication_analysis, sop: code_duplication_analysis.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: readying}}
+      - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: code_duplication_analysis, sop: code_duplication_analysis.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: doing}}
+      - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: code_duplication_analysis, sop: code_duplication_analysis.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: inspecting}}
+      - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: code_duplication_analysis, sop: code_duplication_analysis.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: releasing}}
+      - position: 5
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: code_duplication_analysis.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.archive}}"
+          _version: "{{card.version}}"

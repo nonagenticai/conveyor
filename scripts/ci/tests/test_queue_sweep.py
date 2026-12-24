@@ -70,6 +70,20 @@ def proves_ahead(older, newer, *, merge_base=None, status="ahead"):
     }
 
 
+def ruleset_payload(strategy="HEADGREEN", build=1, *, drop_merge_queue=False):
+    rules = []
+    if not drop_merge_queue:
+        rules.append({
+            "type": "merge_queue",
+            "parameters": {
+                "grouping_strategy": strategy,
+                "max_entries_to_build": build,
+                "merge_method": "SQUASH",
+            },
+        })
+    return {"id": 27178695, "name": "main", "rules": rules}
+
+
 class SelectSuperseded(unittest.TestCase):
     def test_only_older_proven_ancestor_is_selected(self):
         """one older proven generation selected; all guards hold."""
@@ -221,6 +235,84 @@ class SelectSuperseded(unittest.TestCase):
         self.assertEqual([r["id"] for r in first], [10, 20, 30])
         self.assertEqual([r["id"] for r in first], [r["id"] for r in second])
 
+    def test_newest_generation_failed_cancelled_or_terminal_blocks_supersede(self):
+        """a failed/cancelled/terminal newest generation never supersedes an older active one."""
+        def compare_fn(old, new):
+            return proves_ahead(old, new)
+
+        older = run(101, A, status="in_progress", created="2026-12-16T01:00:00Z")
+        for kwargs in (
+            {"status": "completed", "conclusion": "failure"},
+            {"status": "completed", "conclusion": "cancelled"},
+            {"status": "completed", "conclusion": "timed_out"},
+            {"status": "completed", "conclusion": None},
+            {"status": "unknown", "conclusion": None},
+        ):
+            newest = run(200, B, created="2026-12-16T02:00:00Z", **kwargs)
+            self.assertEqual(
+                qs.select_superseded([older, newest], None, compare_fn), [], kwargs
+            )
+        # a failed sibling workflow run at the newest head blocks even when ci is active
+        mixed = [
+            older,
+            run(200, B, name="ci", status="in_progress",
+                created="2026-12-16T02:00:00Z"),
+            run(201, B, name="web", status="completed", conclusion="failure",
+                created="2026-12-16T02:01:00Z"),
+        ]
+        self.assertEqual(qs.select_superseded(mixed, None, compare_fn), [])
+        # active or successful newest generations still supersede the older active one
+        for status, conclusion in (
+            ("queued", None),
+            ("in_progress", None),
+            ("completed", "success"),
+        ):
+            newest = run(200, B, status=status, conclusion=conclusion,
+                         created="2026-12-16T02:00:00Z")
+            selected = qs.select_superseded([older, newest], None, compare_fn)
+            self.assertEqual([r["id"] for r in selected], [101], (status, conclusion))
+
+    def test_ruleset_gate_requires_headgreen_build_1_and_fails_closed(self):
+        """only the HEADGREEN/build 1 target tuple opens the sweep gate."""
+        allowed, detail = qs.ruleset_sweep_gate(ruleset_payload())
+        self.assertTrue(allowed, detail)
+        self.assertIn("HEADGREEN", detail)
+        for payload in (
+            ruleset_payload("ALLGREEN", 3),
+            ruleset_payload("ALLGREEN", 1),
+            ruleset_payload("HEADGREEN", 3),
+            ruleset_payload("HEADGREEN", True),
+            ruleset_payload(drop_merge_queue=True),
+            {"rules": [{"type": "merge_queue", "parameters": None}]},
+            {"rules": "not-a-list"},
+            {},
+            None,
+            [],
+            "x",
+        ):
+            allowed, why = qs.ruleset_sweep_gate(payload)
+            self.assertFalse(allowed, payload)
+            self.assertTrue(why)
+        allowed, why = qs.ruleset_sweep_gate(ruleset_payload("ALLGREEN", 3))
+        self.assertIn("ALLGREEN", why)
+        self.assertIn("max_entries_to_build=3", why)
+
+    def test_cancel_error_nonfatal_classification(self):
+        for detail in (
+            "gh: Cannot cancel a workflow run that is completed. (HTTP 409)",
+            "gh: Cannot cancel a workflow run that is already being cancelled.",
+            "run is already cancelling",
+            "HTTP 409 Conflict",
+        ):
+            self.assertTrue(qs.cancel_error_is_nonfatal(detail), detail)
+        for detail in (
+            "simulated cancel failure for 101",
+            "gh: HTTP 403 Forbidden",
+            "gh exited 1",
+            "",
+        ):
+            self.assertFalse(qs.cancel_error_is_nonfatal(detail), detail)
+
 
 FAKE_GH = r'''#!/usr/bin/env python3
 import os, sys
@@ -234,6 +326,13 @@ if args and args[0] == "api":
     if endpoint.startswith("repos/test/repo/actions/runs?"):
         sys.stdout.write((state / "runs.json").read_text())
         sys.exit(0)
+    if endpoint.startswith("repos/test/repo/rulesets/"):
+        fixture = state / "ruleset.json"
+        if fixture.is_file():
+            sys.stdout.write(fixture.read_text())
+            sys.exit(0)
+        sys.stderr.write("fake gh: no ruleset fixture\n")
+        sys.exit(1)
     if endpoint.startswith("repos/test/repo/compare/"):
         pair = endpoint.split("/compare/", 1)[1].replace("...", "_")
         fixture = state / ("compare_" + pair + ".json")
@@ -245,6 +344,12 @@ if args and args[0] == "api":
     if "-X" in args and "POST" in args:
         endpoint = [a for a in args if "/actions/runs/" in a][0]
         rid = endpoint.split("/actions/runs/", 1)[1].split("/", 1)[0]
+        nonfatal_file = state / "nonfatal_ids"
+        nonfatals = nonfatal_file.read_text().split() if nonfatal_file.is_file() else []
+        if rid in nonfatals:
+            sys.stderr.write(
+                "gh: Cannot cancel a workflow run that is already being cancelled. (HTTP 409)\n")
+            sys.exit(1)
         fail_file = state / "fail_ids"
         fails = fail_file.read_text().split() if fail_file.is_file() else []
         if rid in fails:
@@ -269,9 +374,13 @@ class CLI(unittest.TestCase):
         gh = self.bin / "gh"
         gh.write_text(FAKE_GH)
         gh.chmod(gh.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        self.write_ruleset(ruleset_payload())
 
     def write_runs(self, runs):
         (self.state / "runs.json").write_text(json.dumps({"workflow_runs": runs}))
+
+    def write_ruleset(self, payload):
+        (self.state / "ruleset.json").write_text(json.dumps(payload))
 
     def write_compare(self, older, newer, payload):
         (self.state / f"compare_{older}_{newer}.json").write_text(json.dumps(payload))
@@ -288,6 +397,7 @@ class CLI(unittest.TestCase):
         env["FAKE_STATE"] = str(self.state)
         env.pop("GITHUB_RUN_ID", None)
         env.pop("GITHUB_REPOSITORY", None)
+        env.pop("QUEUE_SWEEP_RULESET_ID", None)
         out, err = io.StringIO(), io.StringIO()
         with mock.patch.dict(os.environ, env, clear=True):
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
@@ -364,6 +474,62 @@ class CLI(unittest.TestCase):
         rc, out, err = self.invoke("--apply")
         self.assertEqual(rc, 0, err)
         self.assertEqual([c for c in self.calls() if "/cancel" in c], [])
+
+    def test_ruleset_gate_refuses_allgreen_and_unreadable_ruleset(self):
+        """no cancel under ALLGREEN/build 3; unreadable ruleset fails closed; HEADGREEN/1 runs."""
+        self.write_runs([
+            run(101, A, created="2026-12-16T01:00:00Z"),
+            run(200, B, status="queued", created="2026-12-16T02:00:00Z"),
+        ])
+        self.write_compare(A, B, proves_ahead(A, B))
+        self.write_ruleset(ruleset_payload("ALLGREEN", 3))
+
+        rc, out, err = self.invoke("--apply")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("gated", out)
+        self.assertIn("ALLGREEN", out)
+        self.assertIn("no cancel", out)
+        self.assertFalse(any("/cancel" in c for c in self.calls()))
+
+        (self.state / "calls.log").unlink()
+        rc, out, err = self.invoke()
+        self.assertEqual(rc, 0, err)
+        self.assertIn("gated", out)
+        self.assertNotIn("dry-run: would cancel", out)
+        self.assertFalse(any("/cancel" in c for c in self.calls()))
+
+        # Unreadable live ruleset fails closed: exit 2, no cancel request.
+        (self.state / "ruleset.json").unlink()
+        rc, out, err = self.invoke("--apply")
+        self.assertEqual(rc, 2)
+        self.assertIn("cannot read live ruleset", err)
+        self.assertFalse(any("/cancel" in c for c in self.calls()))
+
+        # The target tuple opens the gate and cancels the proven older generation.
+        self.write_ruleset(ruleset_payload("HEADGREEN", 1))
+        rc, out, err = self.invoke("--apply")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("cancelled run 101", out)
+        cancels = [c for c in self.calls() if "/cancel" in c]
+        self.assertEqual(len(cancels), 1, cancels)
+        self.assertIn("/actions/runs/101/cancel", cancels[0])
+
+    def test_already_completed_or_cancelling_cancel_is_nonfatal(self):
+        """a concurrent sweep's already-cancelling 409 does not redden the job."""
+        self.write_runs([
+            run(101, A, created="2026-12-16T01:00:00Z"),
+            run(102, C, status="queued", created="2026-12-16T01:01:00Z"),
+            run(200, B, status="queued", created="2026-12-16T02:00:00Z"),
+        ])
+        self.write_compare(A, B, proves_ahead(A, B))
+        self.write_compare(C, B, proves_ahead(C, B))
+        (self.state / "nonfatal_ids").write_text("101\n")
+        rc, out, err = self.invoke("--apply")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("run 101 already completed or cancelling; non-fatal", out)
+        self.assertIn("cancelled run 102", out)
+        cancels = [c for c in self.calls() if "/cancel" in c]
+        self.assertEqual(len(cancels), 2, cancels)
 
 
 if __name__ == "__main__":

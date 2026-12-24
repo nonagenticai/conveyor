@@ -162,17 +162,22 @@ pub async fn upsert_tx(
     WorkPackageSpecRecord::try_from(row)
 }
 
-/// Whether an evidence object's named run or step belongs to `card_id`, **carries the scenario
-/// key it is cited for**, is a completed attempt, and is pinned to the card's current spec
-/// version.
+/// Whether an evidence object's named run, step or Lean proof belongs to `card_id`, **carries
+/// the scenario key it is cited for**, is a completed attempt or verified certificate, and is
+/// pinned to the card's current spec version/digest.
+///
+/// A `proof_id` is exclusive: naming it alongside a run or step answers `false`. Without a
+/// `proof_id`, a cited `step_id` is authoritative (even when the object also names its run) and
+/// a run-only citation resolves against the run's plan (`run.scenario_keys`); naming neither
+/// answers `false`.
 ///
 /// This is the ownership half of the work-package Definition of Done: `domain::dod` only asks
-/// that an object *names* a scenario key and carries a `run_id`/`step_id`, so without this check
-/// a gate could cite another card's run — or a step that never verified the scenario — and the
-/// scenario would read as verified. A cited `step_id` is authoritative: that step's own
-/// `scenario_keys` must contain the scenario, whether or not the object also names its run. A
-/// run-only citation resolves against the run's plan (`run.scenario_keys`). Neither pair, or a
-/// key the row does not carry, answers `false`.
+/// that an object *names* a scenario key and carries a `run_id`/`step_id`/`proof_id`, so without
+/// this check a gate could cite another card's run — or a step that never verified the scenario —
+/// and the scenario would read as verified. A cited `step_id` must record the scenario in its
+/// own `scenario_keys`. A `proof_id` must name a proven `scenario_contract` certificate whose
+/// subject is this card, whose `spec_sha256` is the stored spec's pinned digest, whose
+/// certificate and facts digests are intact, and whose link grade is the producer's `assumed`.
 ///
 /// Two further §5.8 rules use the existing columns, never a new table:
 ///
@@ -181,7 +186,7 @@ pub async fn upsert_tx(
 /// * **the pinned spec.** A run records `work_package_spec_version` at creation. Evidence counts
 ///   only while that pin equals the card's current `work_package_spec.version`; a later spec edit
 ///   bumps the version in place, so the old run's evidence is stale rather than silently judged
-///   against the edited DoD.
+///   against the edited DoD. A Lean proof pins the full spec digest instead.
 pub async fn evidence_on_card_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -189,11 +194,20 @@ pub async fn evidence_on_card_tx(
     scenario: &str,
     run_id: Option<Uuid>,
     step_id: Option<Uuid>,
+    proof_id: Option<Uuid>,
 ) -> Result<bool, sqlx::Error> {
+    if proof_id.is_some() && (run_id.is_some() || step_id.is_some()) {
+        return Ok(false);
+    }
+    if let Some(proof_id) = proof_id {
+        return proof_verifies_scenario_tx(conn, tenant, card_id, scenario, proof_id).await;
+    }
+    if run_id.is_none() && step_id.is_none() {
+        return Ok(false);
+    }
     // A cited STEP is authoritative: when the evidence names a step, that step's own keys must
-    // carry the scenario, even if the object also names the run. A step that verifies nothing is
-    // not evidence for the scenario it is cited for (SPEC_V2 §5.8). Only a run-only citation
-    // resolves against the run's plan.
+    // carry the scenario. A step that verifies nothing is not evidence for the scenario it is
+    // cited for (SPEC_V2 §5.8). Only a run-only citation resolves against the run's plan.
     if let Some(step_id) = step_id {
         return sqlx::query_scalar(
             "SELECT EXISTS (
@@ -237,6 +251,67 @@ pub async fn evidence_on_card_tx(
     .bind(scenario)
     .fetch_one(&mut *conn)
     .await
+}
+
+/// Whether `proof_id` is a proven scenario-contract certificate for this card and scenario.
+async fn proof_verifies_scenario_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    scenario: &str,
+    proof_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let proof = match crate::proof::get_tx(&mut *conn, tenant, proof_id).await {
+        Ok(Some(proof)) => proof,
+        Ok(None) => return Ok(false),
+        Err(crate::proof::ProofStoreError::Database(error)) => return Err(error),
+        Err(crate::proof::ProofStoreError::NotFound(_)) => return Ok(false),
+    };
+    if proof.subject_type != "card" || proof.subject_id != card_id {
+        return Ok(false);
+    }
+    if !proof.is_proven() || !proof.digest_matches() || !proof.facts_match() {
+        return Ok(false);
+    }
+    if crate::proof::LinkGrade::parse(&proof.link_grade) != Some(crate::proof::LinkGrade::Assumed) {
+        return Ok(false);
+    }
+    let Ok(facts) = serde_json::from_str::<Value>(&proof.facts_canonical) else {
+        return Ok(false);
+    };
+    if facts.get("kind").and_then(Value::as_str) != Some("scenario_contract") {
+        return Ok(false);
+    }
+    let covered = facts
+        .get("scenarios")
+        .and_then(Value::as_array)
+        .is_some_and(|rows| {
+            rows.iter()
+                .any(|row| row.get("key").and_then(Value::as_str) == Some(scenario))
+        });
+    if !covered {
+        return Ok(false);
+    }
+    let spec = match get_tx(&mut *conn, tenant, card_id).await {
+        Ok(Some(spec)) => spec,
+        Ok(None) => return Ok(false),
+        Err(WorkPackageSpecStoreError::Database(error)) => return Err(error),
+        Err(other) => return Err(sqlx::Error::Protocol(format!("work_package_spec: {other}"))),
+    };
+    let pinned = conveyor_domain::work_package_spec::spec_sha256(
+        &spec.story_persona,
+        &spec.story_action,
+        &spec.story_benefit,
+        &spec.feature,
+        &spec.dor,
+    );
+    if proof.spec_sha256 != pinned {
+        return Ok(false);
+    }
+    if facts.get("spec_sha256").and_then(Value::as_str) != Some(pinned.as_str()) {
+        return Ok(false);
+    }
+    Ok(true)
 }
 
 /// One succeeded step of a card's current-spec runs, with what it declared and recorded.
@@ -324,10 +399,10 @@ pub async fn is_work_package_card_tx(
 /// `cards.spec_put`, the `done` move and the delivery progress all read it, so what an author
 /// sees is exactly what the gate judges. An evidence object verifies a scenario only when it
 /// names the scenario — by its key in `scenario`/`scenario_id`, or by the `@verify` id the
-/// scenario is tagged with — **and** carries a `run_id` or `step_id` that is a string UUID
-/// belonging to `card_id` in this tenant ([`evidence_on_card_tx`]); the domain's `dod` accepts
-/// any id and assumes the caller checked ownership, so this is that caller. Rows are one per
-/// scenario, in scenario order.
+/// scenario is tagged with — **and** carries exactly one of a `run_id`, `step_id` or `proof_id`
+/// that is a string UUID belonging to `card_id` in this tenant ([`evidence_on_card_tx`]); the
+/// domain's `dod` accepts any id and assumes the caller checked ownership, so this is that
+/// caller. Rows are one per scenario, in scenario order.
 pub async fn verified_dod_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -347,12 +422,20 @@ pub async fn verified_dod_tx(
             if cited != scenario.key && cited != scenario.verify {
                 continue;
             }
-            let (run_id, step_id) = evidence_verification(item);
-            if run_id.is_none() && step_id.is_none() {
+            let (run_id, step_id, proof_id) = evidence_verification(item);
+            if run_id.is_none() && step_id.is_none() && proof_id.is_none() {
                 continue;
             }
-            if evidence_on_card_tx(&mut *conn, tenant, card_id, &scenario.key, run_id, step_id)
-                .await?
+            if evidence_on_card_tx(
+                &mut *conn,
+                tenant,
+                card_id,
+                &scenario.key,
+                run_id,
+                step_id,
+                proof_id,
+            )
+            .await?
             {
                 matched.push(item.clone());
             }
@@ -375,9 +458,9 @@ fn evidence_scenario(item: &Value) -> Option<&str> {
         .find_map(|field| object.get(*field).and_then(Value::as_str))
 }
 
-/// The `run_id` and `step_id` an evidence object carries, parsed as row ids. A numeric or
-/// malformed id cannot own anything and so is never evidence.
-fn evidence_verification(item: &Value) -> (Option<Uuid>, Option<Uuid>) {
+/// The `run_id`, `step_id` and `proof_id` an evidence object carries, parsed as row ids. A
+/// numeric or malformed id cannot own anything and so is never evidence.
+fn evidence_verification(item: &Value) -> (Option<Uuid>, Option<Uuid>, Option<Uuid>) {
     let object = item.as_object();
     let id = |field: &str| {
         object
@@ -385,5 +468,5 @@ fn evidence_verification(item: &Value) -> (Option<Uuid>, Option<Uuid>) {
             .and_then(Value::as_str)
             .and_then(|text| Uuid::parse_str(text).ok())
     };
-    (id("run_id"), id("step_id"))
+    (id("run_id"), id("step_id"), id("proof_id"))
 }

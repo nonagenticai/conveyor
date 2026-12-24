@@ -8,6 +8,9 @@
 use std::fmt;
 use std::str::FromStr;
 
+/// The approval decision-separation leaf (`approvals.decide`, AS-08 `svc-08.2`, #2912).
+pub mod approval;
+
 /// The board move decision leaf (`cards.move`, AS-10 `svc-10.2`, #2665).
 pub mod board;
 
@@ -135,24 +138,28 @@ pub enum RunStatus {
     Failed,
     /// Withdrawn before finishing; terminal.
     Cancelled,
+    /// Abandoned by explicit owner decision; terminal, refuses later transitions.
+    Abandoned,
 }
 
 impl RunStatus {
     /// Every status.
-    pub const ALL: [RunStatus; 6] = [
+    pub const ALL: [RunStatus; 7] = [
         RunStatus::Queued,
         RunStatus::Running,
         RunStatus::WaitingApproval,
         RunStatus::Succeeded,
         RunStatus::Failed,
         RunStatus::Cancelled,
+        RunStatus::Abandoned,
     ];
 
     /// The terminal statuses. A run that holds one accepts no transition.
-    pub const TERMINAL: [RunStatus; 3] = [
+    pub const TERMINAL: [RunStatus; 4] = [
         RunStatus::Succeeded,
         RunStatus::Failed,
         RunStatus::Cancelled,
+        RunStatus::Abandoned,
     ];
 
     /// The stored `run.status`.
@@ -164,6 +171,7 @@ impl RunStatus {
             RunStatus::Succeeded => "succeeded",
             RunStatus::Failed => "failed",
             RunStatus::Cancelled => "cancelled",
+            RunStatus::Abandoned => "abandoned",
         }
     }
 
@@ -173,7 +181,10 @@ impl RunStatus {
     /// case split, while a generic slice membership would not be modelled.
     pub fn is_terminal(self) -> bool {
         match self {
-            RunStatus::Succeeded | RunStatus::Failed | RunStatus::Cancelled => true,
+            RunStatus::Succeeded
+            | RunStatus::Failed
+            | RunStatus::Cancelled
+            | RunStatus::Abandoned => true,
             RunStatus::Queued | RunStatus::Running | RunStatus::WaitingApproval => false,
         }
     }
@@ -194,7 +205,10 @@ impl RunStatus {
             | (RunStatus::Running, RunStatus::Failed)
             | (RunStatus::Running, RunStatus::Cancelled)
             | (RunStatus::WaitingApproval, RunStatus::Running)
-            | (RunStatus::WaitingApproval, RunStatus::Cancelled) => true,
+            | (RunStatus::WaitingApproval, RunStatus::Cancelled)
+            | (RunStatus::Queued, RunStatus::Abandoned)
+            | (RunStatus::Running, RunStatus::Abandoned)
+            | (RunStatus::WaitingApproval, RunStatus::Abandoned) => true,
             _ => false,
         }
     }
@@ -610,6 +624,8 @@ pub enum Scope {
     NotificationsRead,
     NotificationsWrite,
     ChannelsWrite,
+    /// Read a conversation and subscribe to its live event stream (S1 1.4, D94).
+    ConversationsRead,
     // S07 — the requirements lifecycle (`governance:*`), the read-only catalogue vocabulary
     // (`catalogues:*`), the CP→conveyor intake bridge (`requests:*`) and ranked search.
     /// Read requirements, principles, decisions and their revisions.
@@ -768,6 +784,9 @@ pub enum Scope {
     StudioWrite,
     /// Propose a typed timeline patch with its rationale — never apply one.
     StudioPropose,
+    /// Write the governance ERP register (parties, contracts, commitments, invoices, payments,
+    /// deliveries) — #3355.
+    ErpWrite,
 }
 
 impl Scope {
@@ -780,7 +799,7 @@ impl Scope {
     }
 
     /// Every scope this build knows.
-    pub const ALL: [Scope; 83] = [
+    pub const ALL: [Scope; 85] = [
         Scope::ActionsRead,
         Scope::ActionsWrite,
         Scope::MeRead,
@@ -815,6 +834,7 @@ impl Scope {
         Scope::NotificationsRead,
         Scope::NotificationsWrite,
         Scope::ChannelsWrite,
+        Scope::ConversationsRead,
         Scope::GovernanceRead,
         Scope::GovernanceWrite,
         Scope::CataloguesRead,
@@ -864,6 +884,7 @@ impl Scope {
         Scope::StudioRead,
         Scope::StudioWrite,
         Scope::StudioPropose,
+        Scope::ErpWrite,
     ];
 
     /// The wire spelling (`<resource>:<verb>`).
@@ -903,6 +924,7 @@ impl Scope {
             Self::NotificationsRead => "notifications:read",
             Self::NotificationsWrite => "notifications:write",
             Self::ChannelsWrite => "channels:write",
+            Self::ConversationsRead => "conversations:read",
             Self::GovernanceRead => "governance:read",
             Self::GovernanceWrite => "governance:write",
             Self::CataloguesRead => "catalogues:read",
@@ -952,6 +974,7 @@ impl Scope {
             Self::StudioRead => "studio:read",
             Self::StudioWrite => "studio:write",
             Self::StudioPropose => "studio:propose",
+            Self::ErpWrite => "erp:write",
         }
     }
 
@@ -999,6 +1022,7 @@ impl Scope {
             | Self::RunsRead
             | Self::ApprovalsRead
             | Self::AndonRead
+            | Self::ConversationsRead
             | Self::NotificationsRead
             | Self::GovernanceRead
             | Self::CataloguesRead
@@ -1044,7 +1068,8 @@ impl Scope {
             | Self::WorkflowsWrite
             | Self::CapabilitiesWrite
             | Self::KataWrite
-            | Self::LessonsWrite => member,
+            | Self::LessonsWrite
+            | Self::ErpWrite => member,
             Self::ChannelsWrite
             | Self::CataloguesWrite
             | Self::ActionsWrite
@@ -1144,6 +1169,8 @@ pub enum CodingAction {
     JobsList,
     /// `coding_jobs.files` — page a job's artifact files.
     JobsFiles,
+    /// `coding_jobs.artifacts` — fetch one stored report artifact.
+    JobsArtifacts,
     /// `coding_workspaces.create` — create a workspace.
     WorkspacesCreate,
     /// `coding_workspaces.status` — read workspace metadata and roots.
@@ -1192,13 +1219,14 @@ pub enum CodingAction {
 
 impl CodingAction {
     /// Every coding action, in registry order.
-    pub const ALL: [CodingAction; 28] = [
+    pub const ALL: [CodingAction; 29] = [
         CodingAction::JobsCreate,
         CodingAction::JobsGet,
         CodingAction::JobsCancel,
         CodingAction::JobsEvents,
         CodingAction::JobsList,
         CodingAction::JobsFiles,
+        CodingAction::JobsArtifacts,
         CodingAction::WorkspacesCreate,
         CodingAction::WorkspacesStatus,
         CodingAction::WorkspacesTree,
@@ -1232,6 +1260,7 @@ impl CodingAction {
             Self::JobsEvents => "coding_jobs.events",
             Self::JobsList => "coding_jobs.list",
             Self::JobsFiles => "coding_jobs.files",
+            Self::JobsArtifacts => "coding_jobs.artifacts",
             Self::WorkspacesCreate => "coding_workspaces.create",
             Self::WorkspacesStatus => "coding_workspaces.status",
             Self::WorkspacesTree => "coding_workspaces.tree",
@@ -1268,6 +1297,7 @@ impl CodingAction {
             | Self::JobsEvents
             | Self::JobsList
             | Self::JobsFiles
+            | Self::JobsArtifacts
             | Self::WorkspacesCreate
             | Self::WorkspacesStatus
             | Self::WorkspacesTree
@@ -1301,6 +1331,7 @@ impl CodingAction {
             Self::JobsEvents => "/api/jobs/events",
             Self::JobsList => "/api/jobs/list",
             Self::JobsFiles => "/api/jobs/files",
+            Self::JobsArtifacts => "/api/jobs/artifacts",
             Self::WorkspacesCreate => "/api/workspaces",
             Self::WorkspacesStatus => "/api/workspaces/status",
             Self::WorkspacesTree => "/api/workspaces/tree",
@@ -1342,6 +1373,7 @@ impl CodingAction {
             | Self::JobsEvents
             | Self::JobsList
             | Self::JobsFiles
+            | Self::JobsArtifacts
             | Self::WorkspacesStatus
             | Self::WorkspacesTree
             | Self::WorkspacesRead

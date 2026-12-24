@@ -95,8 +95,13 @@ CONTEXTS = {
 # Ordered; the first match wins. Every current table must match one rule or the writer refuses.
 CONTEXT_RULES: list[tuple[str, str]] = [
     (r"^architecture_|^artifact_type$|^adm_profile$|^model$|^model_|^principle_conflict$|"
-     r"^quality_evaluation$|^governance_body$|^governed_asset$|^revision$|^trace_link$|^view_",
+     r"^quality_evaluation$|^governance_body$|^governed_asset$|^revision$|^trace_link$|^view_|"
+     r"^compliance_",
      "architecture"),
+    # T6 (conveyor#3177): the GitHub channel's issue, branch, pull request, check-run, merge and
+    # history fact rows describe one registered delivery repository — the same bounded context
+    # as `repository` and `development_`.
+    (r"^github_", "delivery"),
     (r"^benefit_", "benefits"),
     (r"^kata", "kata"),
     (r"^benchmark_", "benchmark"),
@@ -106,7 +111,8 @@ CONTEXT_RULES: list[tuple[str, str]] = [
      r"^tenant_inference_endpoint$|^capability|^work_package_memory$", "inference"),
     (r"^card|^board|^list$|^label$|^comment$|^custom_field|^run$|^run_step$|^run_annotation$|"
      r"^run_nudge$|^process|^workflow$|^task|^conversation|^interaction_dispatch$", "work"),
-    (r"^portfolio$|^programme|^project$|^project_|^development_|^wbs_node$|^work_package_spec$|"
+    (r"^portfolio$|^programme|^project$|^project_|^dev_gate_set$|^development_|^wbs_node$|"
+     r"^work_package_spec$|"
      r"^stakeholder_profile$|^lesson$|^proof$|^proof_policy$|^repository$|^record_|"
      r"^value_stream$|^team$|^tranche_team$|^business_capability$|^epic$|^feature$|"
      r"^pi_objective$|^pi_risk$|^pi_confidence_vote$|^strategic_theme$|^value_stream_budget$|"
@@ -132,14 +138,14 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     # the lead-capture ledger and the site publish ledger are work records; the M365 sender,
     # suppression list and send ledger are delivery facts alongside `message`/`delivery`.
     (r"^book_", "work"),
-    (r"^lead_capture$", "work"),
+    (r"^lead_(capture|qualification|handover)$", "work"),
     (r"^site_publish$", "knowledge"),
     (r"^email_", "spine"),
     # The M8 strategy + brand capability's sets, claims, brand facts and brand identity are
     # authored content, the same bounded context as the governed documents they write
     # (conveyor#2779 P3).
     (r"^strategy_", "knowledge"),
-    (r"^document$|^authoring_|^knowledge_retrieval$|^procedure$", "knowledge"),
+    (r"^document$|^authoring_|^knowledge_retrieval$|^procedure$|^source$|^source_", "knowledge"),
     (r"^tenant$|^tenant_|^app_user$|^platform_admin$|^invite$|^membership$|^secret$|"
      r"^host_registry$|^audit_event$|^event$|^message$|^delivery$|^idempotency_key$|"
      r"^webhook_subscription$|^action_|^async_invocation$|^approval|^decision|^gate_refusal$|"
@@ -148,6 +154,17 @@ CONTEXT_RULES: list[tuple[str, str]] = [
 
 # A name whose owning context the prefix rules cannot see (the rule list stays declarative).
 CONTEXT_OVERRIDES = {
+    # #3355: the governance ERP register (parties, contracts, commitments, invoices, payments,
+    # deliveries) holds programme/project procurement records — the delivery bounded context.
+    "erp_party": "delivery",
+    "erp_contract": "delivery",
+    "erp_commitment": "delivery",
+    "erp_invoice": "delivery",
+    "erp_payment": "delivery",
+    "erp_delivery": "delivery",
+    # #3354: read-only recommendations over programmes, projects and catalogue assets — a
+    # delivery-portfolio record, not a `portfolio_*` child the prefix rules see.
+    "portfolio_recommendation": "delivery",
     # #2359 P4: the per-step gate verdict is a run's work record; the work prefix rule names
     # `run`, `run_step` and `run_annotation` exactly, so this sibling needs the override.
     "run_step_gate": "work",
@@ -172,6 +189,42 @@ CONTEXT_OVERRIDES = {
     # #2607: the worker's liveness heartbeat is a platform/process fact (like host_registry),
     # not a work item; no prefix rule names it.
     "worker_heartbeat": "spine",
+    # #3138 (T17): the design's two aggregate owners released by `authoring.publish` are
+    # authored content like the authoring tables beside them (`tool_request` starts with `tool`
+    # so the inference prefix rule would otherwise claim it).
+    "asset_template": "knowledge",
+    "tool_request": "knowledge",
+    # #2987 (from #2441 P3): signup intake/approval rows are platform-scoped like `invite`
+    # and `approval`, outside tenant RLS; no prefix rule names the table.
+    "signup_approvals": "spine",
+    # conveyor#2671: the run's compiled context manifest and its per-call entries are run-scoped
+    # work records; the work prefix rule names only the older run_ tables exactly.
+    "run_context_manifest": "work",
+    "run_context_call": "work",
+    # conveyor#2671: the recall exclusion is a sibling of work_package_memory (the inference
+    # context rule names that table explicitly).
+    "memory_record_exclusion": "inference",
+    # conveyor#2784: the master-data register, matrix and crosswalk are control-plane metadata.
+    "master_entity": "spine",
+    "source_of_truth_matrix": "spine",
+    "identity_crosswalk": "spine",
+    # conveyor#2782 (C2 H1-D2): data quality rules, their versioned thresholds and data
+    # incidents are operational governance records beside metric_threshold; no prefix rule
+    # names the `data_*` family yet.
+    "data_quality_rule": "operations",
+    "data_quality_threshold": "operations",
+    "data_incident": "operations",
+    # conveyor#2782 (C2 H1-D1): the data governance rows and their closed vocabularies live in
+    # the architecture context beside the catalogue, governance bodies and ADM artefacts.
+    "data_asset_ownership": "architecture",
+    "data_classification": "architecture",
+    "data_classification_class": "architecture",
+    "data_retention_class": "architecture",
+    "data_retention_policy": "architecture",
+    # conveyor#3209 P2: the provider-slot sync outbox and last-pushed state are inference-plane
+    # records keyed by tenant; no prefix rule names the `slot_sync_` family.
+    "slot_sync_outbox": "inference",
+    "slot_sync_state": "inference",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`
@@ -185,6 +238,10 @@ TENANCY_REASONS = {
     "commercial_price": "global commercial price list; shared by every tenant",
     "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
     "worker_heartbeat": "global worker liveness heartbeat; a process fact, never tenant data",
+    "master_entity": "global master entity register; platform master-data metadata, never tenant data",
+    "source_of_truth_matrix": "global source-of-truth matrix; platform ownership metadata, never tenant data",
+    "data_classification_class": "global closed classification vocabulary; shared by every tenant, like gate_kind",
+    "data_retention_class": "global closed retention-class vocabulary; shared by every tenant, like gate_kind",
 }
 
 

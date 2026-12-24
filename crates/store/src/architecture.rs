@@ -18,7 +18,7 @@
 //! - a maturity assessment covers all nine dimensions, a skills assessment all seven
 //!   categories, each exactly once.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::architecture as vocab;
 use serde_json::{Value, json};
@@ -138,6 +138,50 @@ pub enum ArchitectureRule {
     /// An artefact cannot be approved without its standard type.
     #[error("an artefact is approved only when it names its standard type")]
     ArtifactTypeRequired,
+    /// A model-backed artefact names a model with no published revision in this tenant.
+    #[error("the artefact's model {model} has no published revision in this tenant")]
+    ArtifactModelUnpublished {
+        /// The model id the artefact named.
+        model: String,
+    },
+    /// A model-backed artefact names a graph hash that is not its model's published revision.
+    #[error(
+        "the artefact's meta.graph_hash {graph_hash:?} is not the model's published content_hash \
+         {published_hash:?}"
+    )]
+    ArtifactModelStale {
+        /// The hash the artefact named.
+        graph_hash: String,
+        /// The model's currently published `content_hash`.
+        published_hash: String,
+    },
+    /// A model-backed artefact names a view that is not a view of its model in this tenant's
+    /// published revision.
+    #[error(
+        "the artefact's view {view} is not a view of model {model} in this tenant's published \
+         revision"
+    )]
+    ArtifactViewMismatch {
+        /// The view id the artefact named.
+        view: String,
+        /// The model id the artefact named.
+        model: String,
+    },
+    /// A mandatory approved artefact is bound to a model revision that is no longer published.
+    #[error(
+        "the approved artefact {artifact_id} is bound to model {model_id} at graph hash \
+         {graph_hash:?}, which is no longer the published revision{current}"
+    )]
+    ArtifactModelSuperseded {
+        /// The artefact that blocks the phase.
+        artifact_id: Uuid,
+        /// The model it binds.
+        model_id: String,
+        /// The graph hash recorded on the artefact.
+        graph_hash: String,
+        /// What the model's published revision is now, when it has one.
+        current: String,
+    },
     /// A contract cannot be approved without a declared enacting action.
     #[error(
         "a contract is approved only when it declares at least one architecture.* enacting action"
@@ -164,6 +208,9 @@ pub enum ArchitectureRule {
     /// An iteration ordinal below 1.
     #[error("an architecture iteration ordinal starts at 1")]
     IterationOrdinalInvalid,
+    /// A contract request lacks required metadata (purpose, scope or review_date): refused 422.
+    #[error("the contract request is missing {0}; purpose, scope and review_date are required")]
+    ContractMetadataMissing(&'static str),
     /// A focus outside `core | light | informal` (0138).
     #[error("unknown architecture iteration focus {focus:?}")]
     FocusUnknown {
@@ -176,6 +223,32 @@ pub enum ArchitectureRule {
         /// The artefact type's stable key.
         artifact_type: String,
     },
+    /// A closed waiver cannot be renewed or closed again.
+    #[error("the waiver is already closed")]
+    WaiverClosed,
+    /// A waiver reassessment date must be in the future.
+    #[error("a waiver reassessment date must be in the future")]
+    WaiverReassessmentNotFuture,
+    /// A waiver close needs closure evidence.
+    #[error("a closed waiver needs closure evidence")]
+    WaiverClosureEvidenceRequired,
+    /// Only the waiver's accepting owner may close or renew it.
+    #[error("only the waiver's accepting owner may close or renew it")]
+    WaiverOwnerRequired,
+    /// The closer must be distinct from the review's reviewer who granted the waiver.
+    #[error("the waiver close must be by an actor distinct from the review's reviewer")]
+    WaiverCloserNotDistinct,
+    /// A draft governance body is activated only by its own approved board decision.
+    #[error(
+        "a draft governance body is convened only by its own approved board decision; use architecture.board_decide"
+    )]
+    BodyActivationRequiresBoardDecision,
+    /// A commissioned body's charter, members and decision limits are changed through the
+    /// board's commissioning path, not a direct patch.
+    #[error(
+        "an active governance body's charter, members or decision limits are not editable through governance.bodies_update"
+    )]
+    ActiveBodyEditRefused,
 }
 
 /// An artefact row.
@@ -355,6 +428,12 @@ pub struct ContractRecord {
     pub title: String,
     /// The contract body.
     pub body: Value,
+    /// Why the contract exists; required on a new request.
+    pub purpose: Option<String>,
+    /// What the contract covers; required on a new request.
+    pub scope: Option<String>,
+    /// When the contract is reviewed; required on a new request.
+    pub review_date: Option<NaiveDate>,
     /// The `architecture.*` actions the contract declares it enacts.
     pub enacting_actions: Vec<String>,
     /// Why a superseded contract has no successor, when it is terminal.
@@ -421,6 +500,12 @@ pub struct WaiverRecord {
     pub reassessment_at: DateTime<Utc>,
     /// active | expired | closed.
     pub status: String,
+    /// The evidence recorded when the waiver was closed.
+    pub closure_evidence: Option<Value>,
+    /// Who closed the waiver.
+    pub closed_by: Option<Uuid>,
+    /// When the waiver was closed.
+    pub closed_at: Option<DateTime<Utc>>,
     /// The If-Match version.
     pub version: i64,
 }
@@ -491,13 +576,13 @@ const PROFILE_COLUMNS: &str = "id, key, name, phase_set, artifact_requirements, 
     status, adopted_at, board_decision_id, version";
 const BODY_COLUMNS: &str = "id, kind, key, name, charter, commissioning_authority, \
     decision_limits, members, meeting_type_key, status, version";
-const CONTRACT_COLUMNS: &str = "id, project_id, kind, phase_code, title, body, enacting_actions, \
-    terminal_reason, status, approval_id, approved_by, approved_at, requested_by, supersedes_id, \
-    superseded_by_id, version";
+const CONTRACT_COLUMNS: &str = "id, project_id, kind, phase_code, title, body, purpose, scope, \
+    review_date, enacting_actions, terminal_reason, status, approval_id, approved_by, \
+    approved_at, requested_by, supersedes_id, superseded_by_id, version";
 const REVIEW_COLUMNS: &str = "id, project_id, contract_id, level, findings, evidence, outcome, \
     reviewed_by, reviewed_at, version";
 const WAIVER_COLUMNS: &str = "id, review_id, owner_user_id, reason, cost_impact, risk_impact, \
-    reassessment_at, status, version";
+    reassessment_at, status, closure_evidence, closed_by, closed_at, version";
 const MATURITY_COLUMNS: &str = "id, assessment_id, stage, dimension, score, assessed_at, evidence";
 const SKILL_COLUMNS: &str = "id, assessment_id, role, job_key, category, proficiency, \
     assessed_at, evidence";
@@ -1272,6 +1357,220 @@ async fn insert_entries_tx(
     Ok(())
 }
 
+/// The model's currently published revision: `(revision_id, content_hash)` in this tenant.
+///
+/// A model with no published revision (never published, or only a draft import) resolves to
+/// `None`, exactly as a missing model does.
+async fn published_model_revision_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    model_id: Uuid,
+) -> Result<Option<(Uuid, String)>, ArchitectureStoreError> {
+    let row: Option<(Uuid, String)> = sqlx::query_as(
+        "SELECT r.id, r.content_hash
+           FROM model m
+           JOIN revision r ON r.tenant_id = m.tenant_id AND r.id = m.published_revision_id
+          WHERE m.tenant_id = $1 AND m.id = $2
+            AND r.entity_type = 'model' AND r.entity_id = m.id
+            AND r.status = 'published'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(model_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row)
+}
+
+/// Validate an artefact's `meta.model_id` / `meta.view_id` / `meta.graph_hash` binding.
+///
+/// An artefact that names no model is a legacy unbacked row and stays valid (C-U3.4). A bound
+/// artefact must name a model with a published revision of this tenant (`artifact_model_unpublished`),
+/// a view of that model in the published revision (`artifact_view_mismatch`) and that revision's
+/// `graph_hash` (`artifact_model_stale`).
+pub async fn validate_artifact_model_binding_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    meta: &Value,
+) -> Result<(), ArchitectureStoreError> {
+    let Some(object) = meta.as_object() else {
+        return Ok(());
+    };
+    let model_raw = match object.get("model_id") {
+        None | Some(Value::Null) => return Ok(()),
+        Some(Value::String(raw)) => raw.trim(),
+        Some(other) => {
+            return Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::ArtifactModelUnpublished {
+                    model: other.to_string(),
+                },
+            ));
+        }
+    };
+    if model_raw.is_empty() {
+        return Ok(());
+    }
+    let model_id = Uuid::parse_str(model_raw).map_err(|_| {
+        ArchitectureStoreError::Illegal(ArchitectureRule::ArtifactModelUnpublished {
+            model: model_raw.to_owned(),
+        })
+    })?;
+    let Some((_, published_hash)) =
+        published_model_revision_tx(&mut *conn, tenant, model_id).await?
+    else {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::ArtifactModelUnpublished {
+                model: model_raw.to_owned(),
+            },
+        ));
+    };
+    let view_raw = object
+        .get("view_id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
+    let view_ok: bool = match Uuid::parse_str(view_raw) {
+        Ok(view_id) => {
+            sqlx::query_scalar(
+                "SELECT EXISTS (
+                    SELECT 1
+                      FROM model_view v
+                      JOIN model m ON m.tenant_id = v.tenant_id AND m.id = v.model_id
+                      JOIN revision r ON r.tenant_id = m.tenant_id AND r.id = m.published_revision_id
+                     WHERE v.tenant_id = $1 AND v.id = $2 AND v.model_id = $3
+                       AND r.entity_type = 'model' AND r.entity_id = m.id
+                       AND r.status = 'published'
+                       AND EXISTS (
+                           SELECT 1
+                             FROM jsonb_array_elements(
+                                      COALESCE(r.content->'views', '[]'::jsonb)
+                                  ) AS vw(elem)
+                            WHERE vw.elem->>'id' = $4
+                       )
+                )",
+            )
+            .bind(tenant.as_uuid())
+            .bind(view_id)
+            .bind(model_id)
+            .bind(view_id.to_string())
+            .fetch_one(&mut *conn)
+            .await?
+        }
+        Err(_) => false,
+    };
+    if !view_ok {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::ArtifactViewMismatch {
+                view: view_raw.to_owned(),
+                model: model_raw.to_owned(),
+            },
+        ));
+    }
+    let graph_hash = object
+        .get("graph_hash")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
+    if graph_hash != published_hash {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::ArtifactModelStale {
+                graph_hash: graph_hash.to_owned(),
+                published_hash,
+            },
+        ));
+    }
+    Ok(())
+}
+
+/// The model binding `architecture.artifacts_get` reports for one artefact's `meta`.
+///
+/// An artefact that names no `meta.model_id` is reported as the literal `"unbacked"`, never
+/// guessed from another field. A bound artefact reports its stored `model_id`, `view_id` and
+/// `graph_hash` plus the current publication state (`published`, `stale` or `unpublished`) and
+/// the published revision that state resolves to.
+pub async fn artifact_model_binding_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    meta: &Value,
+) -> Result<Value, ArchitectureStoreError> {
+    let Some(model_raw) = meta
+        .get("model_id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|model| !model.is_empty())
+    else {
+        return Ok(Value::String("unbacked".to_owned()));
+    };
+    let mut binding = json!({
+        "model_id": model_raw,
+        "view_id": meta.get("view_id").cloned().unwrap_or(Value::Null),
+        "graph_hash": meta.get("graph_hash").cloned().unwrap_or(Value::Null),
+        "state": "unpublished",
+        "revision_id": Value::Null,
+        "content_hash": Value::Null,
+    });
+    if let Ok(model_id) = Uuid::parse_str(model_raw)
+        && let Some((revision_id, content_hash)) =
+            published_model_revision_tx(&mut *conn, tenant, model_id).await?
+    {
+        let state = if meta.get("graph_hash").and_then(Value::as_str) == Some(content_hash.as_str())
+        {
+            "published"
+        } else {
+            "stale"
+        };
+        binding["state"] = Value::String(state.to_owned());
+        binding["revision_id"] = Value::String(revision_id.to_string());
+        binding["content_hash"] = Value::String(content_hash);
+    }
+    Ok(binding)
+}
+
+/// Refuse a phase whose mandatory approved artefact binds a model no longer at its graph hash.
+async fn assert_bound_models_current_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    artifacts: &[(Uuid, Value)],
+) -> Result<(), ArchitectureStoreError> {
+    for (artifact_id, meta) in artifacts {
+        let Some(model_raw) = meta
+            .get("model_id")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|model| !model.is_empty())
+        else {
+            continue;
+        };
+        let graph_hash = meta
+            .get("graph_hash")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or("");
+        let published = match Uuid::parse_str(model_raw) {
+            Ok(model_id) => published_model_revision_tx(&mut *conn, tenant, model_id).await?,
+            Err(_) => None,
+        };
+        let current_ok = published
+            .as_ref()
+            .is_some_and(|(_, hash)| !graph_hash.is_empty() && hash == graph_hash);
+        if current_ok {
+            continue;
+        }
+        let current = match published {
+            Some((_, hash)) => format!(" (the published content_hash is now {hash})"),
+            None => " (the model has no published revision)".to_owned(),
+        };
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::ArtifactModelSuperseded {
+                artifact_id: *artifact_id,
+                model_id: model_raw.to_owned(),
+                graph_hash: graph_hash.to_owned(),
+                current,
+            },
+        ));
+    }
+    Ok(())
+}
+
 /// Create an artefact and its entries.
 pub async fn create_artifact_tx(
     conn: &mut PgConnection,
@@ -1297,6 +1596,9 @@ pub async fn create_artifact_tx(
             new.artifact_kind
         )))
     })?;
+    if let Some(meta) = &new.meta {
+        validate_artifact_model_binding_tx(&mut *conn, tenant, meta).await?;
+    }
     let sql = format!(
         "INSERT INTO architecture_artifact
             (tenant_id, project_id, artifact_type_id, phase_code, plateau, artifact_kind,
@@ -1422,6 +1724,9 @@ pub async fn update_artifact_tx(
         return Err(ArchitectureStoreError::Illegal(
             ArchitectureRule::ApprovedImmutable,
         ));
+    }
+    if let Some(meta) = &patch.meta {
+        validate_artifact_model_binding_tx(&mut *conn, tenant, meta).await?;
     }
     let sql = format!(
         "UPDATE architecture_artifact SET
@@ -2129,6 +2434,98 @@ pub struct NewBody {
     pub meeting_type_key: Option<String>,
 }
 
+/// The fields a governance body update may change.
+#[derive(Clone, Debug, Default)]
+pub struct BodyPatch {
+    /// Display name.
+    pub name: Option<String>,
+    /// The charter.
+    pub charter: Option<String>,
+    /// The commissioning authority.
+    pub commissioning_authority: Option<String>,
+    /// Decision limits.
+    pub decision_limits: Option<Value>,
+    /// Members.
+    pub members: Option<Value>,
+    /// The forum type the body's sittings use.
+    pub meeting_type_key: Option<String>,
+    /// draft | active | retired.
+    pub status: Option<String>,
+}
+
+/// Update a governance body under `If-Match`.
+pub async fn update_body_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected: i64,
+    patch: &BodyPatch,
+) -> Result<GovernanceBodyRecord, ArchitectureStoreError> {
+    let name = patch.name.as_deref().map(str::trim);
+    if name.is_some_and(str::is_empty) {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "governance body",
+            why: "the name cannot be blank",
+        });
+    }
+    let current = get_body_tx(&mut *conn, tenant, id)
+        .await?
+        .ok_or(ArchitectureStoreError::NotFound("governance body"))?;
+    if current.version != expected {
+        return Err(ArchitectureStoreError::Stale("governance body"));
+    }
+    // Board commissioning is a recorded decision, not a field patch: a draft body becomes
+    // active only through `decide_board_tx` (its own approved board decision, subject_kind
+    // `board`), which is the one writer of `governance_body.status = 'active'`.
+    if patch.status.as_deref() == Some("active") && current.status != "active" {
+        return Err(ArchitectureRule::BodyActivationRequiresBoardDecision.into());
+    }
+    // Once commissioned, the membership, charter and decision limits are the authority the
+    // board was convened under; changing them behind the board's back is refused.
+    if current.status == "active"
+        && (patch.charter.is_some() || patch.members.is_some() || patch.decision_limits.is_some())
+    {
+        return Err(ArchitectureRule::ActiveBodyEditRefused.into());
+    }
+    let sql = format!(
+        "UPDATE governance_body SET
+            name = COALESCE($4, name),
+            charter = COALESCE($5, charter),
+            commissioning_authority = COALESCE($6, commissioning_authority),
+            decision_limits = COALESCE($7, decision_limits),
+            members = COALESCE($8, members),
+            meeting_type_key = COALESCE($9, meeting_type_key),
+            status = COALESCE($10, status),
+            version = version + 1,
+            updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $3
+          RETURNING {BODY_COLUMNS}"
+    );
+    let row: Option<GovernanceBodyRecord> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(expected)
+        .bind(name)
+        .bind(patch.charter.as_deref())
+        .bind(patch.commissioning_authority.as_deref())
+        .bind(&patch.decision_limits)
+        .bind(&patch.members)
+        .bind(patch.meeting_type_key.as_deref())
+        .bind(patch.status.as_deref())
+        .fetch_optional(&mut *conn)
+        .await?;
+    match row {
+        Some(record) => Ok(record),
+        None => {
+            if get_body_tx(&mut *conn, tenant, id).await?.is_some() {
+                Err(ArchitectureStoreError::Stale("governance body"))
+            } else {
+                Err(ArchitectureStoreError::NotFound("governance body"))
+            }
+        }
+    }
+}
+
 /// Create a governance body.
 pub async fn create_body_tx(
     conn: &mut PgConnection,
@@ -2263,6 +2660,8 @@ fn board_subject_table(kind: &str) -> Option<&'static str> {
         // A high-risk waiver is decided before the waiver exists, so its board decision names
         // the compliance review the waiver would attach to (conveyor#1213).
         "compliance_review" => Some("architecture_compliance_review"),
+        // A published model revision is decided by its content hash (C-U3.6, R-06).
+        "model" => Some("model"),
         _ => None,
     }
 }
@@ -2294,7 +2693,7 @@ pub async fn open_board_sitting_tx(
     }
     let table = board_subject_table(subject_kind).ok_or(ArchitectureStoreError::Conflict {
         what: "board decision",
-        why: "the subject kind must be contract, artifact, adm_profile, compliance_review or waiver",
+        why: "the subject kind must be contract, artifact, adm_profile, compliance_review, waiver or model",
     })?;
     let exists: bool = sqlx::query_scalar(AssertSqlSafe(format!(
         "SELECT EXISTS (SELECT 1 FROM {table} WHERE tenant_id = $1 AND id = $2)"
@@ -2465,7 +2864,7 @@ pub struct BoardDecider<'a> {
 /// What a board decision is about.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct BoardSubject<'a> {
-    /// `board | contract | artifact | adm_profile | waiver`.
+    /// `board | contract | artifact | adm_profile | waiver | compliance_review | model`.
     pub kind: Option<&'a str>,
     /// The subject's id; absent for a decision about the board itself.
     pub id: Option<Uuid>,
@@ -2477,7 +2876,7 @@ pub async fn decide_board_tx(
     tenant: TenantId,
     body_id: Uuid,
     decision: &str,
-    evidence: Value,
+    mut evidence: Value,
     subject: BoardSubject<'_>,
     decider: BoardDecider<'_>,
 ) -> Result<Uuid, ArchitectureStoreError> {
@@ -2495,7 +2894,13 @@ pub async fn decide_board_tx(
         Some(kind)
             if matches!(
                 kind,
-                "board" | "contract" | "artifact" | "adm_profile" | "waiver" | "compliance_review"
+                "board"
+                    | "contract"
+                    | "artifact"
+                    | "adm_profile"
+                    | "waiver"
+                    | "compliance_review"
+                    | "model"
             ) =>
         {
             Some(kind)
@@ -2503,7 +2908,7 @@ pub async fn decide_board_tx(
         Some(_other) => {
             return Err(ArchitectureStoreError::Conflict {
                 what: "board decision",
-                why: "the subject kind must be board, contract, artifact, adm_profile, compliance_review or waiver",
+                why: "the subject kind must be board, contract, artifact, adm_profile, compliance_review, waiver or model",
             });
         }
         None => None,
@@ -2567,6 +2972,32 @@ pub async fn decide_board_tx(
         .await?;
         if !exists {
             return Err(ArchitectureStoreError::NotFound("board decision subject"));
+        }
+    }
+    // A model is decided at its published revision, and the decision evidence names that
+    // revision's content_hash (C-U3.6, R-06). A model with only draft revisions is refused: the
+    // Board cannot decide a graph that was never published.
+    if subject_kind == Some("model")
+        && let Some(model_id) = subject_id
+    {
+        let Some((revision_id, content_hash)) =
+            published_model_revision_tx(&mut *conn, tenant, model_id).await?
+        else {
+            return Err(ArchitectureStoreError::Conflict {
+                what: "board decision",
+                why: "a model decision needs a published model revision",
+            });
+        };
+        if !evidence.is_object() {
+            evidence = json!({});
+        }
+        if let Some(object) = evidence.as_object_mut() {
+            object.insert("model_id".to_owned(), Value::String(model_id.to_string()));
+            object.insert(
+                "revision_id".to_owned(),
+                Value::String(revision_id.to_string()),
+            );
+            object.insert("content_hash".to_owned(), Value::String(content_hash));
         }
     }
     let id: Uuid = sqlx::query_scalar(
@@ -2642,6 +3073,12 @@ pub struct NewContract {
     pub title: String,
     /// The body.
     pub body: Value,
+    /// Why the contract exists (AS-06.3 metadata; required).
+    pub purpose: String,
+    /// What the contract covers (AS-06.3 metadata; required).
+    pub scope: String,
+    /// When the contract is reviewed (AS-06.3 metadata; required).
+    pub review_date: NaiveDate,
     /// The actor that requested it; the approver must be a different actor.
     pub requested_by: Uuid,
     /// The contract it replaces, if any.
@@ -2666,6 +3103,20 @@ pub async fn request_contract_tx(
             new.phase_code
         )))
     })?;
+    // AS-06.3: purpose, scope and review_date are required metadata; an incomplete request is
+    // refused 422 (the caller maps ContractMetadataMissing) before any row is written.
+    let purpose = new.purpose.trim();
+    if purpose.is_empty() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::ContractMetadataMissing("purpose"),
+        ));
+    }
+    let scope = new.scope.trim();
+    if scope.is_empty() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::ContractMetadataMissing("scope"),
+        ));
+    }
     if let Some(old) = new.supersedes_id {
         // A supersede is a revision OF THE SAME PROJECT's instrument. Refused before the
         // retirement runs, so a cross-project citation writes neither the retirement nor the
@@ -2713,9 +3164,9 @@ pub async fn request_contract_tx(
         .unwrap_or_default();
     let sql = format!(
         "INSERT INTO architecture_contract
-            (tenant_id, project_id, kind, phase_code, title, body, supersedes_id, requested_by,
-             enacting_actions)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            (tenant_id, project_id, kind, phase_code, title, body, purpose, scope, review_date,
+             supersedes_id, requested_by, enacting_actions)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          RETURNING {CONTRACT_COLUMNS}"
     );
     let record: ContractRecord = sqlx::query_as(AssertSqlSafe(sql))
@@ -2725,6 +3176,9 @@ pub async fn request_contract_tx(
         .bind(&new.phase_code)
         .bind(new.title.trim())
         .bind(&new.body)
+        .bind(purpose)
+        .bind(scope)
+        .bind(new.review_date)
         .bind(new.supersedes_id)
         .bind(new.requested_by)
         .bind(&enacting_actions)
@@ -3197,16 +3651,18 @@ pub async fn advance_phase_tx(
         }
     };
     let mut artifact_ids: Vec<Uuid> = Vec::new();
+    let mut resolved_artifacts: Vec<(Uuid, Value)> = Vec::new();
     // `mandatory_sets_tx` refuses an empty or malformed set, so there is no vacuous satisfaction
     // left to seed: the gate starts unsatisfied and only an approved set flips it.
     let mut satisfied = false;
     let mut first_missing: Option<String> = None;
     for set in &sets {
         let mut ids = Vec::with_capacity(set.len());
+        let mut bound = Vec::with_capacity(set.len());
         let mut missing = None;
         for key in set {
-            let id: Option<Uuid> = sqlx::query_scalar(
-                "SELECT a.id FROM architecture_artifact a
+            let found: Option<(Uuid, Value)> = sqlx::query_as(
+                "SELECT a.id, a.meta FROM architecture_artifact a
                    JOIN artifact_type t ON t.id = a.artifact_type_id AND t.tenant_id = a.tenant_id
                   WHERE a.tenant_id = $1 AND a.project_id = $2 AND a.phase_code = $3
                     AND a.status = 'approved' AND t.key = $4
@@ -3218,8 +3674,11 @@ pub async fn advance_phase_tx(
             .bind(key)
             .fetch_optional(&mut *conn)
             .await?;
-            match id {
-                Some(id) => ids.push(id),
+            match found {
+                Some((id, meta)) => {
+                    ids.push(id);
+                    bound.push((id, meta));
+                }
                 None => {
                     missing = Some(key.clone());
                     break;
@@ -3229,6 +3688,7 @@ pub async fn advance_phase_tx(
         match missing {
             None => {
                 artifact_ids = ids;
+                resolved_artifacts = bound;
                 satisfied = true;
                 break;
             }
@@ -3242,6 +3702,10 @@ pub async fn advance_phase_tx(
             ArchitectureRule::MissingMandatory(first_missing.unwrap_or_default()),
         ));
     }
+    // A mandatory approved artefact bound to a model whose published revision has moved past the
+    // graph hash it names is stale: the phase does not advance until the artefact is re-bound
+    // (C-U3.5). An unbacked legacy artefact carries no model_id and is not refused.
+    assert_bound_models_current_tx(&mut *conn, tenant, &resolved_artifacts).await?;
     // The phase's contract, when the profile names one. An adopted profile's malformed map is
     // refused by `upsert_profile_tx`; here a key the profile does not name simply carries none.
     let required_kind = profile
@@ -3657,6 +4121,12 @@ pub struct WaiverListRecord {
     pub reassessment_at: DateTime<Utc>,
     /// active | expiring | expired | closed, computed at read.
     pub status: String,
+    /// The evidence recorded when the waiver was closed.
+    pub closure_evidence: Option<Value>,
+    /// Who closed the waiver.
+    pub closed_by: Option<Uuid>,
+    /// When the waiver was closed.
+    pub closed_at: Option<DateTime<Utc>>,
     /// The If-Match version.
     pub version: i64,
 }
@@ -3678,7 +4148,7 @@ pub async fn list_waivers_tx(
                         WHEN w.reassessment_at <= now() + interval '30 days' THEN 'expiring' \
                         ELSE 'active' \
                       END AS status, \
-                      w.version \
+                      w.closure_evidence, w.closed_by, w.closed_at, w.version \
                  FROM architecture_waiver w \
                  JOIN architecture_compliance_review r \
                    ON r.tenant_id = w.tenant_id AND r.id = w.review_id \
@@ -3692,6 +4162,120 @@ pub async fn list_waivers_tx(
         .bind(review_id)
         .fetch_all(&mut *conn)
         .await?)
+}
+
+/// Read one waiver by id.
+pub async fn get_waiver_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<WaiverRecord>, ArchitectureStoreError> {
+    let sql = format!(
+        "SELECT {WAIVER_COLUMNS} FROM architecture_waiver WHERE tenant_id = $1 AND id = $2"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?)
+}
+
+/// Renew a waiver with a new future reassessment date under `If-Match`.
+pub async fn renew_waiver_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected: i64,
+    reassessment_at: DateTime<Utc>,
+    actor_id: Uuid,
+) -> Result<WaiverRecord, ArchitectureStoreError> {
+    let current = get_waiver_tx(&mut *conn, tenant, id)
+        .await?
+        .ok_or(ArchitectureStoreError::NotFound("architecture waiver"))?;
+    if current.status == "closed" {
+        return Err(ArchitectureRule::WaiverClosed.into());
+    }
+    if current.version != expected {
+        return Err(ArchitectureStoreError::Stale("architecture waiver"));
+    }
+    if actor_id != current.owner_user_id {
+        return Err(ArchitectureRule::WaiverOwnerRequired.into());
+    }
+    if reassessment_at <= Utc::now() {
+        return Err(ArchitectureRule::WaiverReassessmentNotFuture.into());
+    }
+    let sql = format!(
+        "UPDATE architecture_waiver
+            SET reassessment_at = $4, status = 'active', version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $3
+          RETURNING {WAIVER_COLUMNS}"
+    );
+    let row: Option<WaiverRecord> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(expected)
+        .bind(reassessment_at)
+        .fetch_optional(&mut *conn)
+        .await?;
+    row.ok_or(ArchitectureStoreError::Stale("architecture waiver"))
+}
+
+/// Close a waiver with evidence under `If-Match`.
+pub async fn close_waiver_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected: i64,
+    evidence: &Value,
+    closed_by: Uuid,
+) -> Result<WaiverRecord, ArchitectureStoreError> {
+    let current = get_waiver_tx(&mut *conn, tenant, id)
+        .await?
+        .ok_or(ArchitectureStoreError::NotFound("architecture waiver"))?;
+    if current.status == "closed" {
+        return Err(ArchitectureRule::WaiverClosed.into());
+    }
+    if current.version != expected {
+        return Err(ArchitectureStoreError::Stale("architecture waiver"));
+    }
+    if closed_by != current.owner_user_id {
+        return Err(ArchitectureRule::WaiverOwnerRequired.into());
+    }
+    // The accepted waiver owner may also be the contract's requester; the distinctness rule is
+    // against the reviewer who granted the waiver, not the contract requester.
+    if let Some(review) = get_review_tx(&mut *conn, tenant, current.review_id).await?
+        && review.reviewed_by == closed_by
+    {
+        return Err(ArchitectureRule::WaiverCloserNotDistinct.into());
+    }
+    let present = match evidence {
+        Value::Null => false,
+        Value::Bool(flag) => *flag,
+        Value::String(text) => !text.trim().is_empty(),
+        Value::Array(items) => !items.is_empty(),
+        Value::Object(map) => !map.is_empty(),
+        Value::Number(_) => true,
+    };
+    if !present {
+        return Err(ArchitectureRule::WaiverClosureEvidenceRequired.into());
+    }
+    let sql = format!(
+        "UPDATE architecture_waiver
+            SET status = 'closed', closure_evidence = $4, closed_by = $5, closed_at = now(),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $3
+          RETURNING {WAIVER_COLUMNS}"
+    );
+    let row: Option<WaiverRecord> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(expected)
+        .bind(evidence)
+        .bind(closed_by)
+        .fetch_optional(&mut *conn)
+        .await?;
+    row.ok_or(ArchitectureStoreError::Stale("architecture waiver"))
 }
 
 /// The project's live delivery contract, if it has one.

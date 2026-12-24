@@ -10,7 +10,7 @@
 //! carries `data-webdesign="refine"`, and only then does the stub answer with a page — and, for the
 //! title-default check, without a title.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -21,8 +21,6 @@ use serde_json::{Value, json};
 
 /// One test at a time: the destination base URLs are process-global.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
-const INFERENCE_URL: &str = "CONVEYOR_EXTERNAL_INFERENCE_URL";
 
 /// What the stub answers. The default (`0`) is a usable page; the rest are the refusal cases.
 const VALID: usize = 0;
@@ -169,7 +167,8 @@ impl Fixture {
         let pg = support::Pg::fresh().await;
         let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
         let stub = Stub::start().await;
-        support::set_env(INFERENCE_URL, &stub.base);
+        support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &stub.base, None)
+            .await;
         let running = support::Running::start(&pg).await;
         Fixture {
             _pg: pg,
@@ -219,6 +218,10 @@ fn downloaded(body: &Value) -> String {
 /// @verify=WD.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn redesign_stores_html() {
+    redesign_stores_html_case().await;
+}
+
+async fn redesign_stores_html_case() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
 
@@ -272,6 +275,10 @@ async fn redesign_stores_html() {
 /// @verify=WD.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn redesign_refuses_unusable() {
+    redesign_refuses_unusable_case().await;
+}
+
+async fn redesign_refuses_unusable_case() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
 
@@ -306,6 +313,10 @@ async fn redesign_refuses_unusable() {
 /// @verify=WD.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn refine_new_document() {
+    refine_new_document_case().await;
+}
+
+async fn refine_new_document_case() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
 
@@ -389,6 +400,10 @@ async fn rejects_unknown_members() {
 /// 2026-12-12: `502 inference answered 422`); an absent member is the router's own default.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_absent_model_is_omitted_from_the_router_request() {
+    an_absent_model_is_omitted_from_the_router_request_case().await;
+}
+
+async fn an_absent_model_is_omitted_from_the_router_request_case() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
 
@@ -418,6 +433,10 @@ async fn an_absent_model_is_omitted_from_the_router_request() {
 /// @verify=WDN.2 — a caller that names a model has it forwarded unchanged.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_named_model_is_forwarded_to_the_router() {
+    a_named_model_is_forwarded_to_the_router_case().await;
+}
+
+async fn a_named_model_is_forwarded_to_the_router_case() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
 
@@ -443,4 +462,20 @@ async fn a_named_model_is_forwarded_to_the_router() {
         Some("local-llm"),
         "the named model is forwarded unchanged: {request}"
     );
+}
+
+// @verify=RUP-MEDIA.5 — the chunk's binding: the design family completes to a stored document.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn web_design_family_end_to_end() {
+    redesign_stores_html_case().await;
+    redesign_refuses_unusable_case().await;
+    refine_new_document_case().await;
+}
+
+// @verify=RUP-MEDIA.6 — the chunk's binding: redesign variants/model routing reach their phases.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn redesign_variations_reach_declared_phases() {
+    redesign_stores_html_case().await;
+    an_absent_model_is_omitted_from_the_router_request_case().await;
+    a_named_model_is_forwarded_to_the_router_case().await;
 }

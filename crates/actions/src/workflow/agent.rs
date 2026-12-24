@@ -28,8 +28,9 @@ use conveyor_domain::inference::CallerKind;
 use conveyor_domain::organisation::ReleaseAnatomy;
 use conveyor_store as store;
 use conveyor_workflow::agent::{
-    Agent, AgentConfig, AgentError, MAX_TURNS, Message, ModelReply, Plan, Reply, ToolCall,
-    ToolReply,
+    Agent, AgentConfig, AgentError, ContextBudget, DEFAULT_MAX_PROMPT_CHARS,
+    DEFAULT_MAX_TOOL_RESULT_CHARS, MAX_TURNS, Message, ModelReply, Plan, Reply, ToolCall,
+    ToolReply, prompt_chars,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -101,6 +102,9 @@ pub struct AgentRunIn {
     /// Wall clock; absent takes the contract default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_ms: Option<i64>,
+    /// Prompt and tool-result budget; absent takes the contract default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_budget: Option<ContextBudget>,
     /// The `capability_agent` this was resolved from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capability_agent_id: Option<Uuid>,
@@ -153,6 +157,7 @@ impl AgentRunIn {
             max_turns: self.max_turns,
             max_tool_calls: self.max_tool_calls,
             timeout_ms: self.timeout_ms,
+            context_budget: self.context_budget,
             capability_agent_id: self.capability_agent_id,
             prompt_ref: self.prompt_ref,
             // The direct input path has no compiled prompt; `resolve` fills these from the
@@ -210,6 +215,12 @@ pub struct AgentRunOut {
     /// actually asked for, never a re-resolution of it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model_ref: Option<String>,
+    /// Old exchanges dropped to keep every model-call prompt within the context budget.
+    #[serde(default)]
+    pub context_trimmed: u32,
+    /// Tool results truncated to the per-result context cap.
+    #[serde(default)]
+    pub tool_results_truncated: u32,
 }
 
 impl From<conveyor_workflow::agent::AgentOutput> for AgentRunOut {
@@ -233,6 +244,8 @@ impl From<conveyor_workflow::agent::AgentOutput> for AgentRunOut {
             prompt_version: None,
             prompt_sha256: None,
             model_ref: None,
+            context_trimmed: output.context_trimmed,
+            tool_results_truncated: output.tool_results_truncated,
         }
     }
 }
@@ -250,6 +263,8 @@ pub(crate) struct RunTrace<'a> {
     pub idempotency_prefix: Option<&'a str>,
     /// `APP_KEY` — entitlement reads the invocation may perform.
     pub app_key: &'a str,
+    /// The recorded context-call row for this step's compiled prompt, when a manifest was written.
+    pub context_call_id: Option<Uuid>,
 }
 
 /// The declared action. Its handler refuses (see the module docs); the loop runs in the executor.
@@ -306,7 +321,7 @@ pub(crate) async fn resolve(
     capability_agent_id: Option<Uuid>,
     node_input: &Value,
     release: Option<&ReleaseAnatomy>,
-) -> Result<AgentConfig, ActionError> {
+) -> Result<(AgentConfig, Option<Uuid>), ActionError> {
     if let Some(agent_id) = capability_agent_id {
         return resolve_bound(
             pool,
@@ -345,20 +360,76 @@ pub(crate) async fn resolve(
              (CONTRACT §17: the run is the one source)",
         ));
     }
+    // The explicit path compiles no recipe, but a caller that still names a `prompt_ref` must
+    // name a real pin. Current code holds itself to the ledger's pin shape (`0237`); the CHECK
+    // keeps a transitional allowance for the prior release's unvalidated explicit-path writes
+    // under `call_role = 'subject'` until that release's rollback window closes. A malformed ref
+    // here is a typed 422, never a lost ledger row.
+    if let Some(reference) = input.prompt_ref.as_deref()
+        && !valid_prompt_ref(reference)
+    {
+        return Err(config_invalid(format!(
+            "prompt_ref must be `<key>@<version>` matching `^[a-z][a-z0-9_]*@[1-9][0-9]*$`, \
+             got {reference:?}"
+        )));
+    }
     let mut config = input.into_config();
     config.capability_agent_id = None;
     config.run_id = Some(run_id);
     config.run_step_id = run_step_id;
-    Ok(config)
+    Ok((config, None))
 }
+
+/// How deep a synthesized schema example expands nested objects before it falls back to a scalar
+/// placeholder, so a recursive or malformed schema cannot overflow the stack.
+const EXAMPLE_DEPTH_CAP: usize = 8;
+/// Maximum object nodes one synthesized example may expand; prevents branching recursive schemas
+/// from exploding the example size.
+const EXAMPLE_NODE_CAP: usize = 512;
+/// Maximum consecutive `$ref`/union hops one example path may follow.
+const EXAMPLE_HOP_CAP: usize = 64;
 
 /// A one-line example of a call document, built from the schema the model is judged by.
 ///
-/// The schema is the contract; an example that shows its **root** members is what tells a small
-/// model the arguments are the action's input document itself, not a wrapper and not a string.
+/// The schema is the contract. A schema that names its own example is quoted verbatim; otherwise
+/// the example shows the root members (and each nested object's required members), so a small
+/// model sees the action's real input shape and that the arguments are the input document itself,
+/// not a wrapper and not a string.
 fn call_example(schema: &Value) -> String {
-    let properties = schema.get("properties").and_then(Value::as_object);
-    let required: Vec<&str> = schema
+    if let Some(example) = schema_example(schema) {
+        return serde_json::to_string(example).unwrap_or_else(|_| "{}".to_owned());
+    }
+    let mut nodes = EXAMPLE_NODE_CAP;
+    let mut seen: Vec<&str> = Vec::new();
+    serde_json::to_string(&object_example(schema, schema, 0, 0, &mut nodes, &mut seen))
+        .unwrap_or_else(|_| "{}".to_owned())
+}
+
+/// A schema's own explicit object example, when it names one.
+fn schema_example(schema: &Value) -> Option<&Value> {
+    schema
+        .get("examples")
+        .and_then(Value::as_array)
+        .and_then(|examples| examples.iter().find(|value| value.is_object()))
+}
+
+/// The object example for `object_schema`: its required members, or its first member when it
+/// declares none. `root` is the document `$ref` pointers resolve against; `depth` counts object
+/// nesting, `nodes` bounds total expansion, and `seen` breaks a recursive reference path.
+fn object_example<'a>(
+    root: &'a Value,
+    object_schema: &'a Value,
+    depth: usize,
+    hops: usize,
+    nodes: &mut usize,
+    seen: &mut Vec<&'a str>,
+) -> Value {
+    if depth >= EXAMPLE_DEPTH_CAP || *nodes == 0 {
+        return Value::Object(serde_json::Map::new());
+    }
+    *nodes = nodes.saturating_sub(1);
+    let properties = object_schema.get("properties").and_then(Value::as_object);
+    let required: Vec<&str> = object_schema
         .get("required")
         .and_then(Value::as_array)
         .map(|keys| keys.iter().filter_map(Value::as_str).collect())
@@ -373,38 +444,406 @@ fn call_example(schema: &Value) -> String {
             members = properties.iter().take(1).collect();
         }
         for (key, member) in members {
-            object.insert(key.clone(), example_member(schema, member));
+            if *nodes == 0 {
+                break;
+            }
+            object.insert(
+                key.clone(),
+                example_member(root, member, depth + 1, hops, nodes, seen),
+            );
         }
     }
-    serde_json::to_string(&Value::Object(object)).unwrap_or_else(|_| "{}".to_owned())
+    Value::Object(object)
 }
 
-/// The placeholder one schema member's example uses: a const when the schema names one (a kind),
-/// an empty object for a referenced document, otherwise a value of the declared type.
-fn example_member(schema: &Value, member: &Value) -> Value {
-    if let Some(reference) = member.get("$ref").and_then(Value::as_str) {
-        return schema
-            .pointer(reference.trim_start_matches('#'))
-            .and_then(|resolved| {
-                resolved
-                    .get("oneOf")
-                    .and_then(Value::as_array)
-                    .and_then(|options| options.first())
-                    .and_then(|option| option.get("const"))
-            })
-            .cloned()
-            .unwrap_or_else(|| serde_json::json!({}));
+/// The placeholder one schema member's example uses: a member's own example, const or enum when
+/// the schema names one, a resolved `$ref` or `anyOf`/`oneOf` option, an object built from its
+/// required members, otherwise a value of the declared type. `$ref`/union hops do not consume the
+/// object-depth cap; recursive reference paths and the node cap bound expansion.
+fn example_member<'a>(
+    root: &'a Value,
+    member: &'a Value,
+    depth: usize,
+    hops: usize,
+    nodes: &mut usize,
+    seen: &mut Vec<&'a str>,
+) -> Value {
+    if let Some(example) = schema_example(member) {
+        return example.clone();
     }
     if let Some(value) = member.get("const") {
         return value.clone();
     }
-    match member.get("type").and_then(Value::as_str) {
+    if let Some(value) = member
+        .get("enum")
+        .and_then(Value::as_array)
+        .and_then(|values| values.first())
+    {
+        return value.clone();
+    }
+    if *nodes == 0 {
+        return scalar_placeholder(member);
+    }
+    *nodes = nodes.saturating_sub(1);
+    if let Some(reference) = member.get("$ref").and_then(Value::as_str)
+        && let Some(resolved) = root.pointer(reference.trim_start_matches('#'))
+    {
+        if seen.contains(&reference) || hops >= EXAMPLE_HOP_CAP {
+            return scalar_placeholder(resolved);
+        }
+        seen.push(reference);
+        let value = example_member(root, resolved, depth, hops + 1, nodes, seen);
+        seen.pop();
+        return value;
+    }
+    if let Some(options) = member
+        .get("anyOf")
+        .or_else(|| member.get("oneOf"))
+        .and_then(Value::as_array)
+    {
+        let option = options
+            .iter()
+            .find(|option| !is_null_only(option))
+            .or_else(|| options.first());
+        if let Some(option) = option {
+            if hops >= EXAMPLE_HOP_CAP {
+                return scalar_placeholder(option);
+            }
+            return example_member(root, option, depth, hops + 1, nodes, seen);
+        }
+    }
+    match declared_type(member) {
+        Some("object") => object_example(root, member, depth, hops, nodes, seen),
+        _ => scalar_placeholder(member),
+    }
+}
+
+/// The non-null type a schema member declares, including a nullable `["t", "null"]` type list.
+fn declared_type(member: &Value) -> Option<&str> {
+    match member.get("type") {
+        Some(Value::String(kind)) => Some(kind.as_str()),
+        Some(Value::Array(kinds)) => kinds
+            .iter()
+            .filter_map(Value::as_str)
+            .find(|kind| *kind != "null"),
+        _ => None,
+    }
+}
+
+/// Whether a schema option only admits `null` (so an `anyOf`/`oneOf` prefers another option).
+fn is_null_only(option: &Value) -> bool {
+    match option.get("type") {
+        Some(Value::String(kind)) => kind == "null",
+        Some(Value::Array(kinds)) => {
+            !kinds.is_empty() && kinds.iter().all(|kind| kind.as_str() == Some("null"))
+        }
+        _ => false,
+    }
+}
+
+/// The value placeholder a scalar member's example uses when the schema carries no example,
+/// const or enum of its own.
+fn scalar_placeholder(member: &Value) -> Value {
+    match declared_type(member) {
         Some("string") => serde_json::json!("<string>"),
         Some("integer" | "number") => serde_json::json!(0),
         Some("boolean") => serde_json::json!(false),
         Some("array") => serde_json::json!([]),
         Some("object") => serde_json::json!({}),
         _ => serde_json::json!("<value>"),
+    }
+}
+
+/// How deep the model-facing schema expands object members before a recursive schema falls back
+/// to its declared shape. `$ref` and union hops do not consume this depth; a visited-reference
+/// path and the node cap bound cycles and branching.
+const MODEL_SCHEMA_DEPTH_CAP: usize = 8;
+/// Maximum schema nodes one projected tool may expand; prevents a branching recursive schema
+/// from growing the model-facing schema without bound.
+const MODEL_SCHEMA_NODE_CAP: usize = 1_000;
+/// Maximum consecutive `$ref`/union hops one schema path may follow.
+const MODEL_SCHEMA_HOP_CAP: usize = 64;
+/// Longest schema description copied into the model-facing schema.
+const MODEL_SCHEMA_DESCRIPTION_CHARS: usize = 600;
+
+/// The longest example quoted into a tool description; an oversized explicit example is omitted
+/// rather than cut into invalid JSON.
+const MODEL_TOOL_EXAMPLE_CHARS: usize = 4_000;
+
+/// One model-facing function tool: the wire name, a truthful description with the argument
+/// contract and nested example, and a normalized schema that resolves `$ref`/`$defs` for the
+/// model. `canonical_schema` stays the validation source in the executor.
+fn projected_tool(wire: &str, canonical: &str, canonical_schema: &Value) -> Value {
+    let parameters = model_facing_schema(canonical_schema);
+    let example = call_example(canonical_schema);
+    let example = if example.chars().count() > MODEL_TOOL_EXAMPLE_CHARS {
+        String::new()
+    } else {
+        example
+    };
+    let mut description = format!(
+        "{canonical}. The arguments ARE this action's input document: pass one JSON object that \
+         matches `parameters` at the top level (do not wrap the whole document in another object \
+         and do not send it as a JSON string). Preserve every nested object exactly as declared: \
+         do not flatten, hoist, or remove nested objects."
+    );
+    if !example.is_empty() {
+        description.push_str(&format!(" Example: {example}"));
+    }
+    json!({
+        "type": "function",
+        "function": {
+            "name": wire,
+            "description": description,
+            "parameters": parameters,
+        }
+    })
+}
+
+/// The model-facing form of a schema: `$ref` is resolved from the document root, a nullable
+/// `anyOf`/`oneOf` wrapper is unwrapped, nullable `type` arrays drop the null, and
+/// `$defs`/metadata keys the model does not need are dropped. Alternatives with several real
+/// options stay alternatives; depth, visited references and node count keep recursion finite.
+fn model_facing_schema(schema: &Value) -> Value {
+    let mut seen: Vec<&str> = Vec::new();
+    let mut nodes = MODEL_SCHEMA_NODE_CAP;
+    normalize_schema(schema, schema, 0, 0, &mut seen, &mut nodes)
+}
+
+fn normalize_schema<'a>(
+    root: &'a Value,
+    schema: &'a Value,
+    depth: usize,
+    hops: usize,
+    seen: &mut Vec<&'a str>,
+    nodes: &mut usize,
+) -> Value {
+    if *nodes == 0 {
+        return fallback_schema(schema);
+    }
+    *nodes = nodes.saturating_sub(1);
+    if let Some(reference) = schema.get("$ref").and_then(Value::as_str) {
+        let Some(resolved) = root.pointer(reference.trim_start_matches('#')) else {
+            return fallback_schema(schema);
+        };
+        if seen.contains(&reference) || hops >= MODEL_SCHEMA_HOP_CAP {
+            return fallback_schema(resolved);
+        }
+        seen.push(reference);
+        let mut value = normalize_schema(root, resolved, depth, hops + 1, seen, nodes);
+        seen.pop();
+        copy_schema_siblings(schema, &mut value);
+        return value;
+    }
+    if let Some(options) = schema
+        .get("anyOf")
+        .or_else(|| schema.get("oneOf"))
+        .and_then(Value::as_array)
+    {
+        if hops >= MODEL_SCHEMA_HOP_CAP {
+            return fallback_schema(schema);
+        }
+        let non_null: Vec<&Value> = options
+            .iter()
+            .filter(|option| !is_null_only(option))
+            .collect();
+        if non_null.len() == 1 && non_null.len() < options.len() {
+            let mut value = normalize_schema(root, non_null[0], depth, hops + 1, seen, nodes);
+            copy_schema_siblings(schema, &mut value);
+            return value;
+        }
+        let key = if schema.get("anyOf").is_some() {
+            "anyOf"
+        } else {
+            "oneOf"
+        };
+        let mut object = serde_json::Map::new();
+        object.insert(
+            key.to_owned(),
+            Value::Array(
+                options
+                    .iter()
+                    .map(|option| normalize_schema(root, option, depth, hops + 1, seen, nodes))
+                    .collect(),
+            ),
+        );
+        if let Some(description) = schema.get("description").and_then(Value::as_str) {
+            object.insert(
+                "description".to_owned(),
+                json!(clip_text(description, MODEL_SCHEMA_DESCRIPTION_CHARS)),
+            );
+        }
+        return Value::Object(object);
+    }
+    if depth >= MODEL_SCHEMA_DEPTH_CAP {
+        return fallback_schema(schema);
+    }
+    let mut object = serde_json::Map::new();
+    for (key, value) in schema.as_object().into_iter().flatten() {
+        match key.as_str() {
+            "$schema"
+            | "$id"
+            | "$defs"
+            | "definitions"
+            | "properties"
+            | "items"
+            | "additionalProperties"
+            | "allOf"
+            | "$ref"
+            | "anyOf"
+            | "oneOf" => {}
+            "description" => {
+                if let Some(text) = value.as_str() {
+                    object.insert(
+                        key.clone(),
+                        json!(clip_text(text, MODEL_SCHEMA_DESCRIPTION_CHARS)),
+                    );
+                } else {
+                    object.insert(key.clone(), value.clone());
+                }
+            }
+            "type" => {
+                if let Value::Array(kinds) = value {
+                    let non_null: Vec<Value> = kinds
+                        .iter()
+                        .filter(|kind| kind.as_str() != Some("null"))
+                        .cloned()
+                        .collect();
+                    if non_null.len() == 1 && non_null.len() < kinds.len() {
+                        object.insert(key.clone(), non_null[0].clone());
+                    } else {
+                        object.insert(key.clone(), value.clone());
+                    }
+                } else {
+                    object.insert(key.clone(), value.clone());
+                }
+            }
+            _ => {
+                object.insert(key.clone(), value.clone());
+            }
+        }
+    }
+    if let Some(properties) = schema.get("properties").and_then(Value::as_object) {
+        let mut out = serde_json::Map::new();
+        for (name, property) in properties {
+            if *nodes == 0 {
+                break;
+            }
+            out.insert(
+                name.clone(),
+                normalize_schema(root, property, depth + 1, hops, seen, nodes),
+            );
+        }
+        object.insert("properties".to_owned(), Value::Object(out));
+    }
+    if let Some(items) = schema.get("items") {
+        object.insert(
+            "items".to_owned(),
+            normalize_schema(root, items, depth + 1, hops, seen, nodes),
+        );
+    }
+    if let Some(additional) = schema.get("additionalProperties") {
+        let normalized = match additional {
+            Value::Object(_) => normalize_schema(root, additional, depth + 1, hops, seen, nodes),
+            _ => additional.clone(),
+        };
+        object.insert("additionalProperties".to_owned(), normalized);
+    }
+    if let Some(options) = schema.get("allOf").and_then(Value::as_array) {
+        let mut normalized = Vec::new();
+        for option in options {
+            if *nodes == 0 {
+                break;
+            }
+            normalized.push(normalize_schema(root, option, depth + 1, hops, seen, nodes));
+        }
+        object.insert("allOf".to_owned(), Value::Array(normalized));
+    }
+    Value::Object(object)
+}
+
+/// Keep the sibling metadata of a `$ref` or nullable-union wrapper when the resolved target does
+/// not carry its own.
+fn copy_schema_siblings(source: &Value, target: &mut Value) {
+    let Some(object) = target.as_object_mut() else {
+        return;
+    };
+    for key in ["description", "default", "examples", "title"] {
+        if !object.contains_key(key)
+            && let Some(value) = source.get(key)
+        {
+            let value = if key == "description" {
+                value
+                    .as_str()
+                    .map(|text| json!(clip_text(text, MODEL_SCHEMA_DESCRIPTION_CHARS)))
+                    .unwrap_or_else(|| value.clone())
+            } else {
+                value.clone()
+            };
+            object.insert(key.to_owned(), value);
+        }
+    }
+}
+
+fn clip_text(text: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        return text.to_owned();
+    }
+    let mut out: String = text.chars().take(max.saturating_sub(1)).collect();
+    out.push('…');
+    out
+}
+
+/// The bounded fallback for a schema expanded past [`MODEL_SCHEMA_DEPTH_CAP`]: its declared
+/// type/const/enum and description, never a recursive expansion.
+fn fallback_schema(schema: &Value) -> Value {
+    let mut object = serde_json::Map::new();
+    if let Some(options) = schema
+        .get("anyOf")
+        .or_else(|| schema.get("oneOf"))
+        .and_then(Value::as_array)
+    {
+        let key = if schema.get("anyOf").is_some() {
+            "anyOf"
+        } else {
+            "oneOf"
+        };
+        let variants: Vec<Value> = options
+            .iter()
+            .filter(|option| !is_null_only(option))
+            .map(fallback_schema)
+            .collect();
+        if !variants.is_empty() {
+            object.insert(key.to_owned(), Value::Array(variants));
+        }
+    }
+    let kind = declared_type(schema).or_else(|| {
+        if schema.get("properties").is_some() {
+            Some("object")
+        } else {
+            None
+        }
+    });
+    if let Some(kind) = kind {
+        object.insert("type".to_owned(), json!(kind));
+    }
+    for key in ["const", "enum", "description"] {
+        if let Some(value) = schema.get(key) {
+            let value = if key == "description" {
+                value
+                    .as_str()
+                    .map(|text| json!(clip_text(text, MODEL_SCHEMA_DESCRIPTION_CHARS)))
+                    .unwrap_or_else(|| value.clone())
+            } else {
+                value.clone()
+            };
+            object.insert(key.to_owned(), value);
+        }
+    }
+    if object.is_empty() {
+        json!({"type": "object"})
+    } else {
+        Value::Object(object)
     }
 }
 
@@ -509,7 +948,7 @@ async fn resolve_bound(
     agent_id: Uuid,
     node_input: &Value,
     release: Option<&ReleaseAnatomy>,
-) -> Result<AgentConfig, ActionError> {
+) -> Result<(AgentConfig, Option<Uuid>), ActionError> {
     if let Some(claimed) = node_input
         .get("capability_agent_id")
         .and_then(Value::as_str)
@@ -676,13 +1115,13 @@ async fn resolve_bound(
                 format!("{name} is not a registered action"),
             ));
         };
-        let parameters = serde_json::to_value(spec.input_schema())
-            .unwrap_or_else(|_| json!({"type": "object", "additionalProperties": true}));
+        let canonical_schema = spec.input_schema();
         projected.insert(spec.name.to_string());
-        tools.push(json!({
-            "type": "function",
-            "function": {"name": spec.name, "parameters": parameters}
-        }));
+        tools.push(projected_tool(
+            spec.name.as_ref(),
+            spec.name.as_ref(),
+            &canonical_schema,
+        ));
     }
 
     // SPEC_V2 §4.5: the agent's Tools source is "the curated list of tools bound to this job,
@@ -763,22 +1202,9 @@ async fn resolve_bound(
                     format!("the projected tool {wire:?} collides with an allowed action"),
                 ));
             }
-            let parameters = tool.input_schema.clone();
-            broker_schemas.insert(wire.clone(), parameters.clone());
-            let description = format!(
-                "{canonical}. The arguments ARE this action's input document: pass one JSON \
-                 object that matches `parameters`, with no wrapper and no string encoding. \
-                 Example: {}",
-                call_example(&parameters)
-            );
-            tools.push(json!({
-                "type": "function",
-                "function": {
-                    "name": wire,
-                    "description": description,
-                    "parameters": parameters,
-                }
-            }));
+            let canonical_schema = tool.input_schema.clone();
+            broker_schemas.insert(wire.clone(), canonical_schema.clone());
+            tools.push(projected_tool(&wire, &canonical, &canonical_schema));
             broker_tools.insert(wire, canonical);
         }
 
@@ -816,10 +1242,96 @@ async fn resolve_bound(
         })?
         .unwrap_or_default();
 
+    let context_budget = match node_input.get("context_budget") {
+        None | Some(Value::Null) => None,
+        Some(value) => {
+            let asked: ContextBudget = serde_json::from_value(value.clone())
+                .map_err(|error| config_invalid(format!("context_budget is invalid: {error}")))?;
+            if asked.max_prompt_chars > DEFAULT_MAX_PROMPT_CHARS {
+                return Err(cap_exceeds_bound(
+                    "context_budget.max_prompt_chars",
+                    asked.max_prompt_chars as u64,
+                    DEFAULT_MAX_PROMPT_CHARS as u64,
+                ));
+            }
+            if asked.max_tool_result_chars > DEFAULT_MAX_TOOL_RESULT_CHARS {
+                return Err(cap_exceeds_bound(
+                    "context_budget.max_tool_result_chars",
+                    asked.max_tool_result_chars as u64,
+                    DEFAULT_MAX_TOOL_RESULT_CHARS as u64,
+                ));
+            }
+            Some(asked)
+        }
+    };
+    let effective_budget = context_budget.unwrap_or_default();
+
+    // Validate the full effective caps BEFORE compiling the prompt or writing the context
+    // manifest. `Agent::start` refuses the same values, but it runs in `drive` after the manifest
+    // transaction has committed, so an invalid cap would leave an orphan
+    // run_context_manifest/run_context_call row for a step that never invokes a model. Reuse the
+    // loop's own `caps()` validation so the error code and message match the driver exactly.
+    let caps_check = AgentConfig {
+        model: effective_model.clone(),
+        messages: Vec::new(),
+        tools: Vec::new(),
+        broker_tools: BTreeMap::new(),
+        broker_schemas: BTreeMap::new(),
+        max_turns: Some(max_turns),
+        max_tool_calls,
+        timeout_ms: Some(timeout_ms),
+        capability_agent_id: Some(agent_id),
+        prompt_ref: effective_prompt.clone(),
+        prompt_version: None,
+        prompt_sha256: None,
+        run_id: Some(run_id),
+        run_step_id,
+        benchmark_case_id: None,
+        depth: Some(0),
+        context_budget,
+    };
+    if let Err(error) = caps_check.caps() {
+        return Err(typed(error));
+    }
+    // Validate the producer's trusted case id before compiling or recording the manifest, so a
+    // malformed value cannot leave an orphan manifest call for a prompt that never ran.
+    let benchmark_case_id = match node_input.get("benchmark_case_id") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(raw)) => Some(Uuid::parse_str(raw).map_err(|error| {
+            config_invalid(format!("benchmark_case_id is not a uuid: {error}"))
+        })?),
+        Some(_) => {
+            return Err(config_invalid("benchmark_case_id must be a uuid string"));
+        }
+    };
+    // A well-formed uuid is not enough: the case must exist in this tenant before the manifest
+    // is written, so an unknown id is a typed config refusal and leaves no orphan manifest call.
+    if let Some(case_id) = benchmark_case_id {
+        let mut case_tx = store::begin_scoped_read_only(pool, tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, %case_id, "agent.run: begin the benchmark case read");
+                ActionError::internal()
+            })?;
+        match store::benchmark::session_case_tx(&mut case_tx, tenant, case_id).await {
+            Ok(_) => {}
+            Err(store::benchmark::BenchmarkStoreError::NotFound { .. }) => {
+                return Err(config_invalid(format!(
+                    "benchmark_case_id {case_id} is not a known benchmark case"
+                )));
+            }
+            Err(error) => {
+                tracing::error!(%error, %case_id, "agent.run: read the benchmark case");
+                return Err(ActionError::internal());
+            }
+        }
+    }
+
     // The resolved path has exactly one source for the system message: the catalogue (SPEC D27).
     // A caller-supplied one here would make the compiled prompt and the input two truths, so it
     // is refused rather than silently preferred either way.
     let mut compiled_identity: Option<(String, String)> = None;
+    let mut context_call_id: Option<Uuid> = None;
     if let Some(reference) = effective_prompt.as_deref() {
         if messages.iter().any(|message| message.role == "system") {
             return Err(ActionError::new(
@@ -831,7 +1343,10 @@ async fn resolve_bound(
                 ),
             ));
         }
-        let compiled = crate::prompt::compile_for_run_with_pins(
+        let crate::prompt::CompiledWithManifest {
+            prompt,
+            mut manifest,
+        } = crate::prompt::compile_for_run_with_manifest(
             pool,
             tenant,
             run_id,
@@ -841,17 +1356,104 @@ async fn resolve_bound(
         )
         .await
         .map_err(|error| error.into_action_error("agent.run"))?;
-        compiled_identity = Some((compiled.version.clone(), compiled.sha256.clone()));
+        if let Some(policy) = manifest.policy.as_object_mut() {
+            policy.insert("capability_id".to_owned(), json!(record.capability_id));
+            policy.insert("capability_agent_id".to_owned(), json!(agent_id));
+            policy.insert("model_ref".to_owned(), json!(&effective_model));
+            if let Some(hash) = node_input.get("release_hash").and_then(Value::as_str) {
+                policy.insert("release_hash".to_owned(), json!(hash));
+            }
+            if let Some(gate) = node_input.get("gate").filter(|value| !value.is_null()) {
+                policy.insert("gate_policy".to_owned(), gate.clone());
+            }
+        }
+        let prompt_version = prompt.version.clone();
+        let prompt_sha256 = prompt.sha256.clone();
+        compiled_identity = Some((prompt_version.clone(), prompt_sha256.clone()));
         messages.insert(
             0,
             AgentMessage {
                 role: "system".to_owned(),
-                content: Some(compiled.text),
+                content: Some(prompt.text),
                 tool_calls: Vec::new(),
                 tool_call_id: None,
                 name: None,
             },
         );
+        // Reconcile the effective ContextBudget against the compiled prompt plus the tool and
+        // message overhead BEFORE writing the manifest, so a refusal leaves no orphan manifest.
+        // The refusal names both numbers.
+        let wire_messages: Vec<Message> = messages
+            .iter()
+            .map(|message| Message {
+                role: message.role.clone(),
+                content: message.content.clone(),
+                tool_calls: message
+                    .tool_calls
+                    .iter()
+                    .map(|call| ToolCall {
+                        id: call.id.clone(),
+                        name: call.name.clone(),
+                        arguments: call.arguments.clone(),
+                    })
+                    .collect(),
+                tool_call_id: message.tool_call_id.clone(),
+                name: message.name.clone(),
+            })
+            .collect();
+        let needed_chars = prompt_chars(&wire_messages, &tools);
+        if needed_chars > effective_budget.max_prompt_chars {
+            return Err(ActionError::new(
+                422,
+                "agent.context_budget_exceeded",
+                format!(
+                    "the compiled prompt plus tool and message overhead renders {needed_chars} \
+                     chars, over the effective context_budget.max_prompt_chars of {} chars",
+                    effective_budget.max_prompt_chars
+                ),
+            ));
+        }
+        if let Some(budget) = manifest.budget.as_object_mut() {
+            budget.insert(
+                "context_budget_chars".to_owned(),
+                json!(effective_budget.max_prompt_chars),
+            );
+            budget.insert("compiled_prompt_chars".to_owned(), json!(needed_chars));
+        }
+        let mut manifest_tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
+            tracing::error!(%error, "agent.run: begin the context manifest write");
+            ActionError::internal()
+        })?;
+        let call = store::context_manifest::NewContextCall {
+            run_step_id,
+            action: "agent.run",
+            prompt_ref: reference,
+            prompt_version: &prompt_version,
+            prompt_sha256: &prompt_sha256,
+            model_ref: Some(&effective_model),
+            eligible_sources: manifest.eligible_sources,
+            eligible_memory: manifest.eligible_memory,
+            entries: manifest.entries,
+            policy: manifest.policy,
+            budget: manifest.budget,
+            reconstructable: manifest.reconstructable,
+            missing: manifest.missing,
+            eval_case_id: None,
+            eval_rep: None,
+            eval_attempt: None,
+        };
+        context_call_id = Some(
+            store::context_manifest::record_call_tx(&mut manifest_tx, tenant, run_id, &call)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "agent.run: record the context manifest");
+                    ActionError::internal()
+                })?,
+        );
+        manifest_tx.commit().await.map_err(|error| {
+            tracing::error!(%error, "agent.run: commit the context manifest");
+            ActionError::internal()
+        })?;
     }
 
     let input = AgentRunIn {
@@ -861,20 +1463,13 @@ async fn resolve_bound(
         max_turns: Some(max_turns),
         max_tool_calls,
         timeout_ms: Some(timeout_ms),
+        context_budget,
         capability_agent_id: Some(agent_id),
         prompt_ref: effective_prompt,
         run_id: Some(run_id),
         run_step_id,
         // The producer's trusted case id rides the step input; a bound agent does not own it.
-        benchmark_case_id: match node_input.get("benchmark_case_id") {
-            None | Some(Value::Null) => None,
-            Some(Value::String(raw)) => Some(Uuid::parse_str(raw).map_err(|error| {
-                config_invalid(format!("benchmark_case_id is not a uuid: {error}"))
-            })?),
-            Some(_) => {
-                return Err(config_invalid("benchmark_case_id must be a uuid string"));
-            }
-        },
+        benchmark_case_id,
         depth: Some(0),
     };
     let mut config = input.into_config();
@@ -884,7 +1479,7 @@ async fn resolve_bound(
         config.prompt_version = Some(version);
         config.prompt_sha256 = Some(sha256);
     }
-    Ok(config)
+    Ok((config, context_call_id))
 }
 
 /// The step input is malformed for the field it names.
@@ -895,6 +1490,23 @@ fn config_invalid(detail: impl Into<String>) -> ActionError {
 /// The step input tries to substitute a field the run's `capability_agent` owns.
 fn config_conflict(detail: impl Into<String>) -> ActionError {
     ActionError::new(422, "agent.config_conflict", detail)
+}
+
+/// The ledger's `prompt_ref` pin shape (migration 0237): `<key>@<version>` with a lower-case
+/// ASCII key starting with a letter and a positive version with no leading zero.
+fn valid_prompt_ref(reference: &str) -> bool {
+    let Some((key, version)) = reference.split_once('@') else {
+        return false;
+    };
+    matches!(key.as_bytes().first(), Some(first) if first.is_ascii_lowercase())
+        && key
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+        && version
+            .as_bytes()
+            .first()
+            .is_some_and(|first| first.is_ascii_digit() && *first != b'0')
+        && version.bytes().all(|byte| byte.is_ascii_digit())
 }
 
 /// The step input raises a cap above the bound agent's (CONTRACT §17: lower, never raise).
@@ -1092,6 +1704,62 @@ fn gate_unavailable(detail: impl Into<String>) -> ActionError {
     ActionError::new(503, "gate_unavailable", detail)
 }
 
+/// Append steering turns into whatever budget room remains, clipping or omitting a nudge rather
+/// than dropping the conversation's tool exchange. The history was already fitted by the loop.
+fn append_steering_within_budget(
+    mut messages: Vec<Message>,
+    tools: &[Value],
+    budget: usize,
+    steering: &[Message],
+) -> Vec<Message> {
+    for nudge in steering {
+        let text = nudge.content.clone().unwrap_or_default();
+        let chars = text.chars().count();
+        let build = |take: usize| -> Message {
+            let content = if take >= chars {
+                text.clone()
+            } else {
+                let mut clipped: String = text.chars().take(take).collect();
+                clipped.push('…');
+                clipped
+            };
+            Message {
+                content: Some(content),
+                ..nudge.clone()
+            }
+        };
+        let fits = |candidate: &Message| -> bool {
+            let mut trial = messages.clone();
+            trial.push(candidate.clone());
+            prompt_chars(&trial, tools) <= budget
+        };
+        let full = build(chars);
+        if fits(&full) {
+            messages.push(full);
+            continue;
+        }
+        let mut best: Option<Message> = None;
+        let mut low = 0usize;
+        let mut high = chars;
+        while low <= high {
+            let mid = low + (high - low) / 2;
+            let candidate = build(mid);
+            if fits(&candidate) {
+                best = Some(candidate);
+                low = mid + 1;
+            } else if mid == 0 {
+                break;
+            } else {
+                high = mid - 1;
+            }
+        }
+        if let Some(candidate) = best {
+            messages.push(candidate);
+        }
+    }
+    messages
+}
+
 /// Drive one loop to its end. Every effect goes through [`invoke`], so each model call and tool
 /// call is an `action_invocation` on the run's trace id with the engine's idempotency and audit.
 pub(crate) async fn drive(
@@ -1177,6 +1845,12 @@ pub(crate) async fn drive(
     let prompt_ref = agent.prompt_ref().map(str::to_owned);
     let prompt_version = agent.prompt_version().map(str::to_owned);
     let prompt_sha256 = agent.prompt_sha256().map(str::to_owned);
+    // The recorded context-call row names the compiled prompt this step ran; when a manifest was
+    // written it is the correlation id every invocation of this step carries.
+    let correlation_id = Some(match run.context_call_id {
+        Some(id) => format!("run:{}:context_call:{}", run.run_id, id),
+        None => format!("run:{}", run.run_id),
+    });
     // The steering turns `runs.nudge` accepted while this run was live. A nudge is executor
     // input, not a delivered conversation (D78 §4), so it is kept beside the loop and appended
     // to every model call after it lands — it never enters the loop's canonical history.
@@ -1235,7 +1909,16 @@ pub(crate) async fn drive(
             } => {
                 // The steering turns follow the loop's own history, so the model reads them as
                 // the latest user instruction at the boundary and keeps them as the loop resumes.
-                messages.extend(steering.iter().cloned());
+                // They must never evict the just-executed tool exchange, so fit them into the
+                // budget's remaining room (truncating or omitting a nudge when there is none).
+                if !steering.is_empty() {
+                    messages = append_steering_within_budget(
+                        messages,
+                        &tools,
+                        agent.caps().prompt_budget_chars,
+                        &steering,
+                    );
+                }
                 let turn = u32::from(agent.turns()) + 1;
                 // An agent with NO tool surface sends no `tools` field at all, never
                 // `"tools": []`. `CompletionIn` already omits an empty array
@@ -1287,7 +1970,8 @@ pub(crate) async fn drive(
                                     .map(|(_, version)| version.to_owned())
                             }),
                             prompt_sha256: prompt_sha256.clone(),
-                            correlation_id: Some(format!("run:{}", run.run_id)),
+                            call_role: Some("subject".to_owned()),
+                            correlation_id: correlation_id.clone(),
                             benchmark_case_id,
                         }),
                     },
@@ -1362,7 +2046,8 @@ pub(crate) async fn drive(
                                 prompt_ref: None,
                                 prompt_version: None,
                                 prompt_sha256: None,
-                                correlation_id: Some(format!("run:{}", run.run_id)),
+                                call_role: None,
+                                correlation_id: correlation_id.clone(),
                                 benchmark_case_id,
                             }),
                         },
@@ -1458,7 +2143,7 @@ pub async fn run_step(
     depth: u32,
     input: &Value,
 ) -> Result<AgentRunOut, ActionError> {
-    let config = resolve(
+    let (config, context_call_id) = resolve(
         pool,
         tenant,
         run_id,
@@ -1474,6 +2159,7 @@ pub async fn run_step(
         depth,
         idempotency_prefix,
         app_key,
+        context_call_id,
     };
     drive(pool, tenant, &trace, config).await
 }
@@ -1496,7 +2182,7 @@ pub async fn run_release_step(
     release: &ReleaseAnatomy,
     input: &Value,
 ) -> Result<AgentRunOut, ActionError> {
-    let config = resolve(
+    let (config, context_call_id) = resolve(
         pool,
         tenant,
         run_id,
@@ -1512,6 +2198,7 @@ pub async fn run_release_step(
         depth,
         idempotency_prefix,
         app_key,
+        context_call_id,
     };
     drive(pool, tenant, &trace, config).await
 }
@@ -1685,6 +2372,375 @@ mod tests {
     }
 
     #[test]
+    fn a_recursive_schema_example_terminates() {
+        let schema = json!({
+            "$defs": {"loop": {"anyOf": [{"$ref": "#/$defs/loop"}]}},
+            "type": "object",
+            "required": ["value"],
+            "properties": {"value": {"$ref": "#/$defs/loop"}}
+        });
+        let example = call_example(&schema);
+        assert_eq!(example, "{\"value\":\"<value>\"}");
+    }
+
+    #[test]
+    fn a_referenced_object_example_keeps_its_nested_shape() {
+        let schema = json!({
+            "$defs": {
+                "Source": {
+                    "type": "object",
+                    "required": ["kind", "url"],
+                    "properties": {
+                        "kind": {"const": "git"},
+                        "url": {"type": "string"}
+                    }
+                }
+            },
+            "type": "object",
+            "required": ["source"],
+            "properties": {"source": {"$ref": "#/$defs/Source"}}
+        });
+        let example: Value =
+            serde_json::from_str(&call_example(&schema)).expect("the example is valid JSON");
+        assert_eq!(
+            example,
+            json!({"source": {"kind": "git", "url": "<string>"}}),
+            "a $ref to an object expands its required members instead of emitting {{}}"
+        );
+    }
+
+    #[test]
+    fn an_any_of_object_example_uses_the_non_null_option() {
+        let schema = json!({
+            "type": "object",
+            "required": ["input"],
+            "properties": {
+                "input": {
+                    "anyOf": [
+                        {"type": "null"},
+                        {"type": "object", "required": ["source"],
+                         "properties": {"source": {"type": "string"}}}
+                    ]
+                }
+            }
+        });
+        let example: Value =
+            serde_json::from_str(&call_example(&schema)).expect("the example is valid JSON");
+        assert_eq!(
+            example,
+            json!({"input": {"source": "<string>"}}),
+            "the nullable anyOf keeps the object option's shape"
+        );
+    }
+
+    #[test]
+    fn an_enum_member_example_uses_a_declared_value() {
+        let schema = json!({
+            "type": "object",
+            "required": ["kind"],
+            "properties": {"kind": {"type": "string", "enum": ["check", "test"]}}
+        });
+        let example: Value =
+            serde_json::from_str(&call_example(&schema)).expect("the example is valid JSON");
+        assert_eq!(example, json!({"kind": "check"}));
+    }
+
+    #[test]
+    fn a_member_example_is_used_verbatim() {
+        let schema = json!({
+            "type": "object",
+            "required": ["payload"],
+            "properties": {
+                "payload": {"type": "object", "examples": [{"nested": {"flag": true}}]}
+            }
+        });
+        let example: Value =
+            serde_json::from_str(&call_example(&schema)).expect("the example is valid JSON");
+        assert_eq!(example, json!({"payload": {"nested": {"flag": true}}}));
+    }
+
+    #[test]
+    fn model_facing_schema_resolves_refs_and_drops_definitions() {
+        let schema = json!({
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$defs": {
+                "Source": {
+                    "type": "object",
+                    "description": "Where the code comes from.",
+                    "required": ["url"],
+                    "properties": {"url": {"type": "string"}}
+                }
+            },
+            "type": "object",
+            "required": ["source"],
+            "properties": {
+                "source": {"$ref": "#/$defs/Source"},
+                "note": {"description": "Kept verbatim.", "type": "string"}
+            }
+        });
+        let normalized = model_facing_schema(&schema);
+        assert!(normalized.get("$defs").is_none(), "{normalized}");
+        assert!(normalized.get("$schema").is_none(), "{normalized}");
+        assert!(
+            normalized.pointer("/properties/source/$ref").is_none(),
+            "the $ref is resolved: {normalized}"
+        );
+        assert_eq!(
+            normalized.pointer("/properties/source/description"),
+            Some(&json!("Where the code comes from."))
+        );
+        assert_eq!(
+            normalized.pointer("/properties/source/properties/url/type"),
+            Some(&json!("string"))
+        );
+        assert_eq!(
+            normalized.pointer("/properties/note/description"),
+            Some(&json!("Kept verbatim."))
+        );
+    }
+
+    #[test]
+    fn model_facing_schema_unwraps_a_nullable_union() {
+        let schema = json!({
+            "type": "object",
+            "properties": {
+                "ref": {"anyOf": [{"type": "string"}, {"type": "null"}]}
+            }
+        });
+        let normalized = model_facing_schema(&schema);
+        assert_eq!(
+            normalized.pointer("/properties/ref"),
+            Some(&json!({"type": "string"}))
+        );
+    }
+
+    #[test]
+    fn model_facing_schema_keeps_a_real_union() {
+        let schema = json!({
+            "type": "object",
+            "properties": {
+                "kind": {"oneOf": [{"const": "check"}, {"const": "test"}]}
+            }
+        });
+        let normalized = model_facing_schema(&schema);
+        assert_eq!(
+            normalized.pointer("/properties/kind/oneOf"),
+            Some(&json!([{"const": "check"}, {"const": "test"}])),
+            "both real alternatives survive: {normalized}"
+        );
+    }
+
+    #[test]
+    fn model_facing_schema_terminates_on_a_recursive_schema() {
+        let schema = json!({
+            "$defs": {"loop": {"type": "object", "properties": {"next": {"$ref": "#/$defs/loop"}}}},
+            "type": "object",
+            "properties": {"root": {"$ref": "#/$defs/loop"}}
+        });
+        let normalized = model_facing_schema(&schema);
+        assert!(
+            normalized.is_object(),
+            "the recursive schema remains finite"
+        );
+    }
+
+    #[test]
+    fn model_facing_schema_keeps_a_deep_referenced_shape_and_unwraps_nullable_type() {
+        let schema = json!({
+            "$defs": {
+                "A": {"$ref": "#/$defs/B"},
+                "B": {"$ref": "#/$defs/C"},
+                "C": {"$ref": "#/$defs/D"},
+                "D": {"$ref": "#/$defs/E"},
+                "E": {
+                    "type": "object",
+                    "required": ["leaf"],
+                    "properties": {"leaf": {"type": ["string", "null"]}}
+                }
+            },
+            "type": "object",
+            "required": ["a"],
+            "properties": {"a": {"$ref": "#/$defs/A"}}
+        });
+        let normalized = model_facing_schema(&schema);
+        assert_eq!(
+            normalized.pointer("/properties/a/properties/leaf/type"),
+            Some(&json!("string")),
+            "a deep $ref chain resolves and a nullable type array drops null: {normalized}"
+        );
+    }
+
+    #[test]
+    fn model_facing_schema_bounds_a_branching_recursive_schema() {
+        let mut properties = serde_json::Map::new();
+        for index in 0..40 {
+            properties.insert(format!("p{index}"), json!({"$ref": "#/$defs/N"}));
+        }
+        let schema = json!({
+            "$defs": {"N": {"type": "object", "properties": properties}},
+            "type": "object",
+            "required": ["root"],
+            "properties": {"root": {"$ref": "#/$defs/N"}}
+        });
+        let normalized = model_facing_schema(&schema);
+        let size = serde_json::to_string(&normalized)
+            .expect("the normalized schema serializes")
+            .len();
+        assert!(
+            size < 200_000,
+            "a branching recursive schema stays bounded ({size} chars)"
+        );
+    }
+
+    #[test]
+    fn model_facing_schema_keeps_the_real_coding_job_nested_sources() {
+        let spec = registry()
+            .get("coding_jobs.create")
+            .expect("the coding_jobs.create spec is registered");
+        let normalized = model_facing_schema(&spec.input_schema());
+        assert!(normalized.get("$defs").is_none(), "the $defs are inlined");
+        assert!(
+            !normalized.to_string().contains("\"$ref\""),
+            "every $ref resolves: {normalized}"
+        );
+        let source_variants = normalized
+            .pointer("/properties/input/properties/source/oneOf")
+            .and_then(Value::as_array)
+            .unwrap_or_else(|| panic!("input.source keeps its oneOf variants: {normalized}"));
+        assert_eq!(
+            source_variants.len(),
+            4,
+            "all four CodingSource kinds survive"
+        );
+        assert!(
+            source_variants.iter().any(|variant| variant
+                .pointer("/properties/files/items/properties/path")
+                .is_some()),
+            "the inline kind keeps CodingInlineFile.path: {source_variants:?}"
+        );
+        let named_variants = normalized
+            .pointer("/properties/input/properties/sources/items/properties/source/oneOf")
+            .and_then(Value::as_array)
+            .unwrap_or_else(|| panic!("sources[].source keeps its oneOf variants: {normalized}"));
+        assert_eq!(
+            named_variants.len(),
+            4,
+            "the deep sources[].source reference also survives"
+        );
+    }
+
+    #[test]
+    fn model_facing_schema_and_example_bound_long_reference_chains() {
+        let mut defs = serde_json::Map::new();
+        for index in 0..300 {
+            defs.insert(
+                format!("D{index}"),
+                json!({"$ref": format!("#/$defs/D{}", index + 1)}),
+            );
+        }
+        defs.insert("D300".to_owned(), json!({"type": "string"}));
+        let schema = json!({
+            "$defs": defs,
+            "type": "object",
+            "required": ["a"],
+            "properties": {"a": {"$ref": "#/$defs/D0"}}
+        });
+        let normalized = model_facing_schema(&schema);
+        let normalized_size = serde_json::to_string(&normalized)
+            .expect("the normalized schema serializes")
+            .len();
+        assert!(
+            normalized_size < 10_000,
+            "a long reference chain stays bounded ({normalized_size} chars)"
+        );
+        let example_size = call_example(&schema).len();
+        assert!(
+            example_size < 10_000,
+            "a long reference chain example stays bounded ({example_size} chars)"
+        );
+    }
+
+    #[test]
+    fn a_deep_reference_example_resolves_before_the_depth_cap() {
+        let schema = json!({
+            "$defs": {
+                "A": {"$ref": "#/$defs/B"},
+                "B": {"$ref": "#/$defs/C"},
+                "C": {"$ref": "#/$defs/D"},
+                "D": {"$ref": "#/$defs/E"},
+                "E": {
+                    "type": "object",
+                    "required": ["leaf"],
+                    "properties": {"leaf": {"type": "string"}}
+                }
+            },
+            "type": "object",
+            "required": ["a"],
+            "properties": {"a": {"$ref": "#/$defs/A"}}
+        });
+        let example: Value =
+            serde_json::from_str(&call_example(&schema)).expect("the example is valid JSON");
+        assert_eq!(
+            example,
+            json!({"a": {"leaf": "<string>"}}),
+            "reference hops do not consume the object-depth cap"
+        );
+    }
+
+    #[test]
+    fn a_projected_tool_states_the_contract_and_carries_a_nested_example() {
+        let schema = json!({
+            "type": "object",
+            "examples": [{
+                "input": {"source": {"kind": "git", "url": "https://github.com/owner/repo"}}
+            }],
+            "required": ["input"],
+            "properties": {
+                "input": {
+                    "type": "object",
+                    "required": ["source"],
+                    "properties": {
+                        "source": {
+                            "type": "object",
+                            "required": ["kind", "url"],
+                            "properties": {
+                                "kind": {"const": "git"},
+                                "url": {"type": "string"}
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        let tool = projected_tool("coding_jobs_create", "coding.jobs.create", &schema);
+        let function = &tool["function"];
+        assert_eq!(function["name"], json!("coding_jobs_create"));
+        let description = function["description"]
+            .as_str()
+            .expect("a tool description");
+        assert!(
+            description.starts_with("coding.jobs.create."),
+            "{description}"
+        );
+        assert!(
+            description.contains("Preserve every nested object"),
+            "{description}"
+        );
+        assert!(
+            description.contains("do not send it as a JSON string"),
+            "{description}"
+        );
+        assert!(
+            description.contains("{\"input\":{\"source\":{\"kind\":\"git\""),
+            "the explicit example is rendered with its nesting: {description}"
+        );
+        assert!(
+            function["parameters"].get("examples").is_some(),
+            "the model schema keeps the explicit example"
+        );
+    }
+
+    #[test]
     fn a_truncated_router_answer_is_refused_not_executed() {
         let body = json!({
             "output": {"choices": [{
@@ -1806,5 +2862,18 @@ mod tests {
         assert_eq!(config.model, "m");
         assert_eq!(config.max_turns, Some(2));
         assert_eq!(config.caps().expect("valid").turns, 2);
+    }
+
+    #[test]
+    fn the_explicit_agent_prompt_ref_must_be_a_pin() {
+        assert!(valid_prompt_ref("agent@1"));
+        assert!(valid_prompt_ref("copilot_system@12"));
+        assert!(!valid_prompt_ref("agent"));
+        assert!(!valid_prompt_ref("agent@0"));
+        assert!(!valid_prompt_ref("agent@01"));
+        assert!(!valid_prompt_ref("Agent@1"));
+        assert!(!valid_prompt_ref("agent@1@2"));
+        assert!(!valid_prompt_ref("_agent@1"));
+        assert!(!valid_prompt_ref("process:review"));
     }
 }

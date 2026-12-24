@@ -16,7 +16,7 @@
 //!    one `run.failed` event and the card's coach started exactly once), and no further attempt
 //!    is appended;
 //! 4. **outage** — a judge that cannot decide (a `laya.judge` call answering `503` because the
-//!    tenant has no sealed `laya.token`) is NEVER a rejection: the row stays `running` with
+//!    tenant has no sealed `decision_model.token`) is NEVER a rejection: the row stays `running` with
 //!    `judge.decision = 'unavailable'` and a `process.step` job is re-enqueued for the SAME
 //!    `(position, attempt)` under the park's own dedupe slot;
 //! 5. **an answer that is not a verdict** — a laya answer naming `error`/`abstain`/`unknown`, or
@@ -31,7 +31,7 @@
 //! actions, so the SOP pin, publish validation and `run_step` materialisation are the
 //! production paths.
 
-mod support;
+use crate::support;
 
 use support::LayaStub;
 
@@ -42,9 +42,6 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 const TOKEN: &str = "dev:alice";
-
-/// The base URL the external invoker reads for the `laya` service (`invoke::service_url`).
-const LAYA_URL_ENV: &str = "CONVEYOR_EXTERNAL_LAYA_URL";
 
 /// `CONVEYOR_EXTERNAL_LAYA_URL` is process-wide and the laya tests need different stubs, so
 /// they take this lock for their whole body rather than racing each other's environment.
@@ -423,7 +420,7 @@ async fn coach_jobs(pg: &support::Pg, seeded: &support::Seeded, run: &str) -> i6
     .expect("the coach job")
 }
 
-/// Seal the tenant's `laya.token`, so `laya.judge` reaches its service instead of failing
+/// Seal the tenant's `decision_model.token`, so `laya.judge` reaches its service instead of failing
 /// closed with the `503 action-service-unconfigured` the outage test relies on.
 async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
@@ -432,7 +429,7 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "laya.token",
+        "decision_model.token",
         b"test-laya-token",
         "tenant",
     )
@@ -753,7 +750,7 @@ async fn a_budget_does_not_delay_a_computed_steps_verdict() {
 
 // ── 4. a judge outage waits ─────────────────────────────────────────────────────────────
 
-/// A `laya.judge` call that answers `503` (the tenant has no sealed `laya.token`) is an outage,
+/// A `laya.judge` call that answers `503` (the tenant has no sealed `decision_model.token`) is an outage,
 /// never a rejection: the output is stored, the row stays `running` with
 /// `judge.decision = 'unavailable'`, and a `process.step` job comes back to the SAME attempt.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -761,11 +758,12 @@ async fn a_laya_outage_parks_the_attempt_without_rejecting_it() {
     // The laya tests share one process-wide base URL; hold the lock for this test's lifetime.
     let _env = LAYA_ENV.lock().await;
     let (pg, running, seeded) = fixture().await;
-    // The service is configured (the stub's base URL) and the tenant has no `laya.token`, so
+    // The service is configured (the stub's base URL) and the tenant has no `decision_model.token`, so
     // the external invoker fails closed with `503 action-service-unconfigured` — the outage
     // contract, not a decision.
     let stub = support::Stub::start().await;
-    support::set_env(LAYA_URL_ENV, &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
+        .await;
     let (board, lane) = board_and_lane(&pg, &seeded).await;
     let card = create_card(&running, &board, &lane).await;
     let sop = publish_sop(
@@ -801,7 +799,7 @@ async fn a_laya_outage_parks_the_attempt_without_rejecting_it() {
     assert!(
         judge["detail"]
             .as_str()
-            .is_some_and(|detail| detail.contains("action-service-unconfigured")),
+            .is_some_and(|detail| detail.contains("unconfigured")),
         "the park names the 503, got {judge}"
     );
     assert_eq!(judge["parks"], 1);
@@ -876,7 +874,8 @@ async fn a_judge_that_never_decides_fails_closed_at_the_bound() {
     let _env = LAYA_ENV.lock().await;
     let (pg, running, seeded) = fixture().await;
     let stub = support::Stub::start().await;
-    support::set_env(LAYA_URL_ENV, &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
+        .await;
     let (board, lane) = board_and_lane(&pg, &seeded).await;
     let card = create_card(&running, &board, &lane).await;
     let sop = publish_sop(
@@ -948,7 +947,8 @@ async fn a_laya_answer_that_is_not_a_verdict_parks_without_spending_the_budget()
         }}
     }))
     .await;
-    support::set_env(LAYA_URL_ENV, &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
+        .await;
     // Without this the call fails closed with `503 action-service-unconfigured` before it
     // reaches the stub, and the test would be proving the outage path a second time.
     seal_laya_token(&pg, &seeded).await;
@@ -1053,7 +1053,8 @@ async fn a_readable_laya_score_accepts_the_step_output() {
         "answers": {"accept": {"score": 0.9, "reason": "meets the criteria"}}
     }))
     .await;
-    support::set_env(LAYA_URL_ENV, &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
+        .await;
     seal_laya_token(&pg, &seeded).await;
 
     let (board, lane) = board_and_lane(&pg, &seeded).await;
@@ -1278,7 +1279,8 @@ async fn a_stalled_laya_judge_is_abandoned_within_three_seconds_and_parked_unava
     // The service resolves and the tenant holds a token, so the call reaches the socket and
     // stalls there instead of failing closed before the budget applies.
     let stalled = stalled_laya().await;
-    support::set_env(LAYA_URL_ENV, &stalled.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stalled.base, None)
+        .await;
     seal_laya_token(&pg, &seeded).await;
 
     let (board, lane) = board_and_lane(&pg, &seeded).await;

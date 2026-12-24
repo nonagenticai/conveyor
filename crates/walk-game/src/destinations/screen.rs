@@ -793,17 +793,7 @@ fn spawn_actions(
     // The resolved prefill seeds the fields, not only the submit: a required id the player never
     // types (the row's own id) is filled in, so the widget's validation does not refuse the
     // record the click came from. What the player typed wins over it.
-    let mut initial: std::collections::BTreeMap<String, String> = open
-        .input
-        .as_object()
-        .map(|map| {
-            map.iter()
-                .filter_map(|(field, value)| {
-                    value.as_str().map(|text| (field.clone(), text.to_string()))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut initial = prefill_initial(&open.input);
     initial.extend(preserved.drafts_for(key));
     form::spawn_form(
         commands,
@@ -2340,6 +2330,25 @@ fn storyboard_audition(text: String) {
 fn parse_number(raw: &str) -> Option<f64> {
     raw.trim().parse::<f64>().ok()
 }
+/// The form's initial field values from a resolved action input: a string seeds as-is, a
+/// number/bool/object/array seeds as its JSON text (the `/settings/admin` settings document is an
+/// object, and the JSON editor needs its text — the board sheet's row prefill stringifies the
+/// same way), and null seeds nothing.
+fn prefill_initial(input: &Value) -> std::collections::BTreeMap<String, String> {
+    input
+        .as_object()
+        .map(|map| {
+            map.iter()
+                .filter_map(|(field, value)| match value {
+                    Value::String(text) => Some((field.clone(), text.clone())),
+                    Value::Null => None,
+                    other => Some((field.clone(), other.to_string())),
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2434,5 +2443,26 @@ mod tests {
         assert!(!preserved.keeps(None), "closing the screen keeps nothing");
         assert_eq!(preserved.drafts_for("dest.a.write")["title"], "half a word");
         assert!(preserved.drafts_for("dest.b.write").is_empty());
+    }
+
+    #[test]
+    fn a_resolved_object_prefill_seeds_the_json_field() {
+        let initial = prefill_initial(&json!({
+            "settings": {"theme": "warm", "limits": {"max": 3}},
+            "id": "abc",
+            "count": 2,
+            "nothing": null,
+        }));
+        let settings: Value =
+            serde_json::from_str(initial.get("settings").expect("the object prefill seeds"))
+                .unwrap();
+        assert_eq!(
+            settings,
+            json!({"theme": "warm", "limits": {"max": 3}}),
+            "the settings document seeds as JSON text"
+        );
+        assert_eq!(initial.get("id").map(String::as_str), Some("abc"));
+        assert_eq!(initial.get("count").map(String::as_str), Some("2"));
+        assert!(!initial.contains_key("nothing"), "null seeds nothing");
     }
 }

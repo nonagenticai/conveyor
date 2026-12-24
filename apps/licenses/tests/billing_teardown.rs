@@ -6,7 +6,7 @@
 //! neither the status nor the body; and the budget list is filtered to active `license_sync`
 //! rows for exactly this licence.
 
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -236,8 +236,8 @@ async fn seeded() -> common::TestDb {
         .await
         .expect("tenant_owner");
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-         VALUES ($1, 'tenant-a', now(), 'owner-a', 'local_allowed')",
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, 'tenant-a', now(), 'owner-a')",
     )
     .bind(TENANT)
     .execute(&db.pool)

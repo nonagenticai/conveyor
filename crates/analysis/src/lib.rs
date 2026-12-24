@@ -38,6 +38,7 @@ pub mod brand;
 pub mod content;
 pub mod design_tokens;
 pub mod environment;
+pub mod icp;
 pub mod industry;
 pub mod model;
 pub mod providers;

@@ -1,0 +1,50 @@
+== write: approvals.request ==
+{
+  "approvals": 0,
+  "card_id": null,
+  "created_at": "2026-12-16T18:41:26.875902Z",
+  "decisions": [],
+  "description": "Publish the T7 SAFe epic output 01a28028-a66d-736c-9d88-f0fa73ed1181 composed from the live record for issue #2907 (std-safe-epic-t7:T7).",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a28028-cc85-706f-9dc7-85ff1aaded2c",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+  "proposed_input": {
+    "id": "01a28028-a66d-736c-9d88-f0fa73ed1181",
+    "publish": true
+  },
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requested_by_label": "FR Test",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "pending",
+  "target": "document/01a28028-a66d-736c-9d88-f0fa73ed1181",
+  "version": 1
+}
+== read-back: approvals.list ==
+{
+  "approvals": 0,
+  "card_id": null,
+  "created_at": "2026-12-16T18:41:26.875902Z",
+  "decisions": [],
+  "description": "Publish the T7 SAFe epic output 01a28028-a66d-736c-9d88-f0fa73ed1181 composed from the live record for issue #2907 (std-safe-epic-t7:T7).",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a28028-cc85-706f-9dc7-85ff1aaded2c",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+  "proposed_input": {
+    "id": "01a28028-a66d-736c-9d88-f0fa73ed1181",
+    "publish": true
+  },
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requested_by_label": "FR Test",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "pending",
+  "target": "document/01a28028-a66d-736c-9d88-f0fa73ed1181",
+  "version": 1
+}

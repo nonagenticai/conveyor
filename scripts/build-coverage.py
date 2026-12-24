@@ -44,6 +44,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import os
 import pathlib
 import re
 import sys
@@ -132,7 +133,7 @@ SLICE_EVIDENCE = {
     "M3": {
         "status": "planned",
         "evidence": ["docs/plans/merqi/M0/briefs/M3-sales-capability.md"],
-        "gap": "registered; the first unit is being opened with this lane",
+        "gap": "deferred (ruling 26: sales is deferred); closure deferred to tranche 15; first unit #2453 is closed",
     },
     "M4": {
         "status": "planned",
@@ -150,12 +151,98 @@ SLICE_EVIDENCE = {
         "gap": "tranche 16; not started",
     },
     "M8": {
-        "status": "planned",
+        "status": "partial",
+        "tables": [
+            "strategy_set",
+            "strategy_claim",
+            "strategy_brand_fact",
+            "strategy_brand_identity",
+        ],
+        "actions": [
+            "strategy.set_create",
+            "strategy.set_get",
+            "strategy.claim_add",
+            "strategy.claim_use",
+            "strategy.brand_identity_set",
+        ],
         "evidence": [
             "docs/plans/merqi/M8/strategy-capability.md",
-            "docs/plans/merqi/V2-ROADMAP.md",
+            "migrations/0200_strategy_capability.sql",
+            "crates/actions/src/strategy.rs",
         ],
-        "gap": "the strategy capability is not built yet; M8's first delivery is the strategy and brand set (positioning, ICP, personas, evidence-backed claims, messaging and brand identity)",
+        "gap": "strategy capability shipped on #2779/PR #2849; the acceptance receipt is not green yet",
+    },
+    # M5T and M5V delivered their declared tool/studio actions (#1725/#1749 closed); the
+    # acceptance receipts are red until the deployed snapshot carries the project rows, so the
+    # proof rule downgrades the measured row to `unproven` rather than leaving it `planned`.
+    "M5T": {
+        "status": "partial",
+        "tables": ["tenant_service_endpoint", "tool_credential_health"],
+        "actions": [
+            "produce.script",
+            "produce.speech",
+            "media.generate_video",
+            "media.generate_image",
+            "analyse.inspect",
+            "analyse.vision",
+            "analyse.ocr",
+            "produce.qc",
+            "produce.deliver",
+            "webscraper.scrape_bulk",
+            "media_discovery.search",
+            "service_endpoint.get",
+            "service_endpoint.set",
+            "service_endpoint.list",
+            "service_endpoint.delete",
+        ],
+        "evidence": [
+            "docs/plans/merqi/M5T/tool-estate-spec.md",
+            "migrations/0157_tenant_service_endpoint.sql",
+            "migrations/0177_tool_credential_health.sql",
+        ],
+        "gap": "the tool estate is delivered (#1725 closed); #2441 remains open and the acceptance receipt is red until the snapshot carries M5T",
+    },
+    "M5V": {
+        "status": "partial",
+        "actions": [
+            "studio.project_create",
+            "studio.project_get",
+            "studio.timeline_create",
+            "studio.timeline_get",
+            "studio.timeline_apply",
+            "studio.timeline_revert",
+            "studio.timeline_revisions",
+            "studio.timeline_restore",
+            "studio.media_import",
+            "studio.media_list",
+            "studio.media_generate",
+            "studio.preview_render",
+            "studio.render_start",
+            "studio.render_status",
+            "studio.render_finalize",
+            "studio.caption_transcribe",
+            "studio.caption_update",
+            "studio.propose",
+            "studio.proposal_decide",
+            "studio.presence_report",
+            "studio.presence_list",
+        ],
+        "modules": ["crates/actions/src/studio"],
+        "evidence": [
+            "docs/plans/merqi/M5V/video-editor-design.md",
+            "crates/actions/src/studio",
+        ],
+        "gap": "the video editing studio is delivered (#1749/#2418 closed); the acceptance receipt is red until the snapshot carries M5V",
+    },
+    "CONTENT": {
+        "status": "planned",
+        "evidence": [
+            "docs/plans/content-production.md",
+            "docs/plans/inception/CONTENT/00-project-brief.md",
+            "docs/plans/inception/CONTENT/01-inception-analysis.md",
+            "docs/plans/inception/CONTENT/02-architecture-design.md",
+        ],
+        "gap": "registered; the channel-neutral content core is not built yet; WP1 (#2941) is the open first unit",
     },
     "M5A": {
         "status": "partial",
@@ -184,6 +271,11 @@ SLICE_EVIDENCE = {
         "status": "planned",
         "evidence": ["docs/plans/maturity/C1-measurement-and-improvement.md"],
         "gap": "registered; the first unit is being opened with this lane",
+    },
+    "C2": {
+        "status": "planned",
+        "evidence": ["docs/plans/maturity/C2-data-governance-and-management.md"],
+        "gap": "registered; the four data units (#2781-#2784) and the application-surface unit (#2796) are open",
     },
     "BLOG-PROGRAMME": {
         "status": "partial",
@@ -295,6 +387,28 @@ SCREEN_OVERRIDES = {
         "evidence": ["docs/design/v2.js"],
         "gap": None,
     },
+    # The Risk destination (#2965) computes the risk dashboard on the client from the published
+    # snapshot's `msp.register_items` (kind risk) and `msp.wbs_nodes`, mirroring the app's
+    # `risks.dashboard`: totals, 5×5 inherent heatmap, top risks, mitigation plans and linked
+    # work-package progress. No fixture renders on the public path; the status is explicit
+    # because the page function is `riskPage`, which the generic body scan resolves the same way
+    # but the override names the source.
+    "risk": {
+        "status": "live",
+        "evidence": ["docs/design/v2.js"],
+        "gap": None,
+    },
+    # The Governance & compliance destination (#2983) computes the governance and compliance
+    # posture on the client from the published snapshot only — architecture boards/decisions,
+    # approvals, policies (when published), compliance reviews/waivers, the compliance register
+    # (obligations, controls, assessments, tests, findings, CAPA, exceptions) and the commitments
+    # calendar — mirroring `governance.dashboard` / `compliance.dashboard`. No fixture renders on
+    # the public path; the override names the source because the page function is camelCase.
+    "governance": {
+        "status": "live",
+        "evidence": ["docs/design/v2.js"],
+        "gap": None,
+    },
     # The MSP destination is live: signed in its five tabs read/write the programme store, and
     # signed out it renders the published `msp` snapshot read-only (issue #305). The status is
     # explicit because the page function is camelCase, which the generic body scan does not
@@ -367,6 +481,78 @@ PAGE_KEY = re.compile(r"^    ([a-z][a-z0-9_]*)\s*[:,]")
 
 def read(path: pathlib.Path) -> str:
     return path.read_text(encoding="utf-8")
+
+
+def load_record_freshness():
+    """The seed/live comparison module (`scripts/ci/record-freshness.py`).
+
+    The live-status rule has one implementation (FRESH.5): the seed and live snapshot statuses
+    are compared there and reused here rather than copied into a second heuristic.
+    """
+    import importlib.util
+
+    path = pathlib.Path(__file__).resolve().parent / "ci" / "record-freshness.py"
+    spec = importlib.util.spec_from_file_location("record_freshness", path)
+    if spec is None or spec.loader is None:
+        raise SystemExit(f"coverage: cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def programme_projects(root: pathlib.Path) -> tuple[list[dict], dict[str, str], bool]:
+    """The project rows coverage measures, with live snapshot status winning over the seed.
+
+    The seed is frozen; the live snapshot (`docs/design/data/programme.json`) carries the
+    current status, any `meta.reopen_reason` and projects that never entered the seed. When the
+    snapshot is present its rows are merged over the seed rows (its meta wins key by key),
+    live-only projects are included, and the comparison rule is `record-freshness.py`'s
+    `seed_live_statuses`. Without a snapshot the frozen seed is used unchanged.
+    """
+    seed_document = json.loads(read(root / "seed" / "programme.json"))
+    seed_rows = [
+        row for row in seed_document.get("projects") or []
+        if isinstance(row, dict) and row.get("key")
+    ]
+    seed_by = {str(row["key"]): row for row in seed_rows}
+    live_path = root / "docs" / "design" / "data" / "programme.json"
+    if not live_path.exists():
+        return seed_rows, {}, False
+    live_document = json.loads(read(live_path))
+    live_rows = [
+        row for row in live_document.get("projects") or []
+        if isinstance(row, dict) and row.get("key")
+    ]
+    live_by = {str(row["key"]): row for row in live_rows}
+    merged_status, _errors, _warnings = load_record_freshness().seed_live_statuses(
+        seed_document, live_document
+    )
+    projects: list[dict] = []
+    for key in sorted(merged_status):
+        base = dict(seed_by.get(key) or {})
+        live = live_by.get(key)
+        if live is not None:
+            merged = {**base}
+            for field, value in live.items():
+                if field == "meta":
+                    continue
+                if value is not None or field not in base:
+                    merged[field] = value
+            merged["meta"] = {
+                **(base.get("meta") or {}),
+                **(live.get("meta") or {}),
+            }
+            merged["status"] = merged_status[key]
+            merged["_live_only"] = key not in seed_by
+            merged["_seed_status"] = (seed_by.get(key) or {}).get("status")
+            projects.append(merged)
+        else:
+            merged = dict(base)
+            merged["status"] = merged_status[key]
+            merged["_live_only"] = False
+            merged["_seed_status"] = base.get("status")
+            projects.append(merged)
+    return projects, seed_by, True
 
 
 def parse_frontmatter(text: str) -> dict[str, object]:
@@ -766,6 +952,7 @@ def units(project: dict, registry: dict[int, dict]) -> dict:
             numbers.add(number)
     numbers = sorted(numbers)
     counts = {"open": 0, "claimed": 0, "blocked": 0, "ready": 0, "unknown": 0}
+    open_numbers = []
     for number in numbers:
         issue = registry.get(number)
         if issue is None:
@@ -773,8 +960,14 @@ def units(project: dict, registry: dict[int, dict]) -> dict:
             continue
         if issue.get("state") != "OPEN":
             continue
-        counts["open"] += 1
         labels = {label["name"] for label in issue.get("labels", [])}
+        # #3040: a `rollup` label marks a container, never a unit of work. The historical union
+        # `numbers` keeps it for provenance; the open-unit set and every count derive from the
+        # filtered list, so a closed seed issue or a container never reads as open work.
+        if "rollup" in labels:
+            continue
+        open_numbers.append(number)
+        counts["open"] += 1
         for label, key in (
             ("status:claimed", "claimed"),
             ("status:blocked", "blocked"),
@@ -783,6 +976,7 @@ def units(project: dict, registry: dict[int, dict]) -> dict:
             if label in labels:
                 counts[key] += 1
     counts["numbers"] = numbers
+    counts["open_numbers"] = open_numbers
     return counts
 
 
@@ -1233,7 +1427,7 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
         )
     actions = set(json.loads(read(actions_path))["actions"])
     tables = table_index(root)
-    projects = seed["projects"]
+    projects, seed_by_key, has_live_snapshot = programme_projects(root)
     v2 = v2_artefacts(root)
     refuse_cross_track_credits(v2, projects, root)
     levels, cycles = tranches(projects)
@@ -1276,21 +1470,63 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
             }
         elif key in SLICE_EVIDENCE:
             # A cross-cutting project whose deliverable is a named artefact and whose plan
-            # declares no tables/actions/modules (P0 today).
+            # declares no tables/actions/modules (P0 today). A shipped capability may declare
+            # its own tables/actions/modules; presence is measured against the tree so a
+            # delivered capability is never left reading `planned` on a document's assertion.
             override = SLICE_EVIDENCE[key]
-            measured = {
-                "status": override["status"],
-                "measured": {"tables": [0, 0], "actions": [0, 0], "modules": [0, 0]},
-                "evidence": list(override["evidence"]),
-                "gap": override["gap"],
-            }
+            declared_tables = list(override.get("tables", []))
+            declared_actions = list(override.get("actions", []))
+            declared_modules = list(override.get("modules", []))
+            if declared_tables or declared_actions or declared_modules:
+                result = measure_declared(
+                    root,
+                    tables,
+                    actions,
+                    declared_tables,
+                    declared_actions,
+                    declared_modules,
+                    empty_status=override["status"],
+                )
+                measured = {
+                    "status": result["status"],
+                    "measured": result["measured"],
+                    "evidence": list(
+                        dict.fromkeys(list(override["evidence"]) + result["evidence"])
+                    ),
+                    "gap": (
+                        ", ".join(result["missing"][:6])
+                        if result["missing"]
+                        else override.get("gap")
+                    ),
+                }
+            else:
+                measured = {
+                    "status": override["status"],
+                    "measured": {"tables": [0, 0], "actions": [0, 0], "modules": [0, 0]},
+                    "evidence": list(override["evidence"]),
+                    "gap": override["gap"],
+                }
         else:
+            fallback_evidence = (
+                [meta.get("plan", "")]
+                if meta.get("plan")
+                else (["docs/design/data/programme.json"] if project.get("_live_only") else [])
+            )
             measured = {
                 "status": "planned",
                 "measured": {"tables": [0, 0], "actions": [0, 0], "modules": [0, 0]},
-                "evidence": [meta.get("plan", "")] if meta.get("plan") else [],
+                "evidence": fallback_evidence,
                 "gap": "unknown project shape; add an evidence row",
             }
+        deferred = bool(
+            meta.get("deferred")
+            or meta.get("closure_deferred_to_tranche")
+            or meta.get("deferred_to_tranche")
+            or "deferred" in str(meta.get("plan_status", "")).lower()
+            or "deferred" in str(meta.get("measured_status", "")).lower()
+            or "deferred" in str(meta.get("status", "")).lower()
+        )
+        deferred_to = meta.get("closure_deferred_to_tranche") or meta.get("deferred_to_tranche")
         row = {
             "key": key,
             "name": project.get("name", key),
@@ -1301,8 +1537,22 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
             "evidence": [item for item in measured["evidence"] if item],
             "gap": measured["gap"],
             "tranche": levels.get(key, 0),
+            "deferred": deferred,
             "units": units(project, registry),
+            # The live programme status from the snapshot wins over the frozen seed's status;
+            # the seed status is kept beside it so a reopened project is visible as a change.
+            "project_status": str(project.get("status") or ""),
         }
+        if project.get("_seed_status") is not None:
+            row["seed_status"] = str(project.get("_seed_status") or "")
+        if project.get("_live_only"):
+            row["live_only"] = True
+        if meta.get("reopen_reason"):
+            row["reopen_reason"] = str(meta["reopen_reason"])
+        if deferred_to:
+            row["deferred_to_tranche"] = deferred_to
+        if meta.get("roadmap"):
+            row["roadmap"] = meta["roadmap"]
         rows.append(row)
 
     by_key = {row["key"]: row for row in rows}
@@ -1347,19 +1597,23 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
             continue
         if row["status"] in ("archived", "standing"):
             continue
-        open_units = [
-            number
-            for number in row["units"]["numbers"]
-            if (registry.get(number) or {}).get("state") == "OPEN"
-        ]
+        open_units = list(row["units"]["open_numbers"])
         row["status"], row["gap"] = zero_measured_disposition(
             proofs.get(f"project:{row['key']}"), open_units
         )
 
     page_rows, invoked = screens(root, proofs, window, apply_proofs)
     action_names = {item["name"] for item in invoked}
+    project_status_counts: dict[str, int] = {}
+    for row in rows:
+        status = row.get("project_status") or ""
+        if status:
+            project_status_counts[status] = project_status_counts.get(status, 0) + 1
     summary_projects = {
         "total": len(rows),
+        "live_snapshot": has_live_snapshot,
+        "seed_total": len(seed_by_key),
+        "by_project_status": dict(sorted(project_status_counts.items())),
         "by_status": {
             status: sum(1 for row in rows if row["status"] == status)
             for status in STATUSES
@@ -1419,14 +1673,22 @@ def self_test() -> None:
         3: {"state": "OPEN", "labels": [{"name": "other"}]},
         4: {"state": "CLOSED", "labels": [{"name": "T99"}]},
     }
+    registry[5] = {
+        "state": "OPEN",
+        "labels": [{"name": "T99"}, {"name": "rollup"}],
+    }
     covered = units(project, registry)
-    assert covered["numbers"] == [1, 2], covered["numbers"]
+    assert covered["numbers"] == [1, 2, 5], covered["numbers"]
+    assert covered["open_numbers"] == [2], covered["open_numbers"]
     assert covered["open"] == 1 and covered["claimed"] == 1, covered
     assert 3 not in covered["numbers"], "an open issue without the key label must not attach"
     assert 4 not in covered["numbers"], "a closed labelled issue must not attach"
+    assert 5 not in covered["open_numbers"], "a rollup container is never an open unit"
+    assert 1 in covered["numbers"], "the historical union keeps a closed seed issue"
 
     orphan = units({"key": "T98", "meta": {"issues": [1]}}, registry)
     assert orphan["numbers"] == [1] and orphan["open"] == 0, orphan
+    assert orphan["open_numbers"] == [], orphan["open_numbers"]
 
     claim = {"verdict": "HONEST-EMPTY", "reason": 'empty; output: "The output"; gate: signed off'}
     status, gap = zero_measured_disposition(claim, [])
@@ -1562,8 +1824,12 @@ def main() -> None:
             )
         sys.exit(1 if failures else 0)
     data_dir.mkdir(parents=True, exist_ok=True)
-    json_path.write_text(pretty, encoding="utf-8")
-    js_path.write_text(wrapper, encoding="utf-8")
+    # Atomic per-file replace: concurrent test processes in one shard derive this build output
+    # from the same tracked sources and must never observe a truncated file mid-write.
+    for target, content in ((json_path, pretty), (js_path, wrapper)):
+        temp = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+        temp.write_text(content, encoding="utf-8")
+        os.replace(temp, target)
     summary = document["summary"]
     print(
         f"coverage: {summary['projects']['total']} projects "

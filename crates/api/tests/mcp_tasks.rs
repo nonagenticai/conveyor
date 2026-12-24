@@ -12,8 +12,7 @@
 //! refused by rmcp itself (`-32021`), and a server restart mid-wait is a durability property
 //! of Postgres, not of an in-memory manager — there is none here.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;
@@ -669,6 +668,42 @@ async fn only_the_start_card_run_is_a_project_task() {
         view["_meta"]["ai.nonagentic/conveyor"]["run_id"], task_id,
         "the start-card run is the task: {view}"
     );
+
+    // A card-scoped gate on the task's card is surfaced through the same task: the lookup is
+    // not limited to project-scoped approvals.
+    let start_card: Uuid =
+        sqlx::query_scalar("SELECT card_id FROM run WHERE id = $1::uuid AND card_id IS NOT NULL")
+            .bind(&task_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the task run's card");
+    let (status, card_gate) = running
+        .invoke(
+            "approvals.request",
+            "dev:alice",
+            json!({
+                "card_id": start_card.to_string(),
+                "gate": "human_approval",
+                "kind": "human_approval",
+                "description": "Close this card?",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{card_gate}");
+    let card_gate_id = card_gate["output"]["id"]
+        .as_str()
+        .expect("the card gate id")
+        .to_owned();
+    let view = task_get(&mut mcp, &task_id).await;
+    assert_eq!(view["status"], "input_required", "{view}");
+    assert!(
+        view["inputRequests"].get(&card_gate_id).is_some(),
+        "the card-scoped gate is surfaced by tasks/get: {view}"
+    );
+
     assert_eq!(
         rpc_error(&mut mcp, "tasks/get", json!({"taskId": card_run_id})).await,
         -32602,

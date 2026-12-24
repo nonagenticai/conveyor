@@ -6,12 +6,13 @@
 //! carries absolute comma-separated timestamps; the VTT export starts with the `WEBVTT` header
 //! and carries dot-separated timestamps.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use axum::body::Bytes;
+use axum::response::IntoResponse;
 use conveyor_actions::integrations::objects::Objects;
 use conveyor_actions::{InvokeRequest, UsageContext, invoke, registry};
 use conveyor_auth::Role;
@@ -173,6 +174,32 @@ async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
     tx.commit().await.expect("commit the licence token");
 }
 
+/// Register the tenant's canonical v2 `asr` destination row (the loopback stub requires the
+/// https-only shape check to be dropped for the disposable test database).
+async fn register_asr(pg: &support::Pg, seeded: &support::Seeded, destination: &str) {
+    sqlx::query(
+        "ALTER TABLE tenant_service_endpoint
+         DROP CONSTRAINT IF EXISTS tenant_service_endpoint_url_shape",
+    )
+    .execute(&pg.super_pool)
+    .await
+    .expect("drop the https-only shape for the loopback stub row");
+    sqlx::query(
+        "INSERT INTO tenant_service_endpoint
+            (tenant_id, service, destination_url, api_format, model)
+         VALUES ($1, 'asr', $2, '/v1/audio/transcriptions', 'whisper-test')
+         ON CONFLICT (tenant_id, service) DO UPDATE
+            SET destination_url = excluded.destination_url,
+                api_format = excluded.api_format,
+                model = excluded.model",
+    )
+    .bind(seeded.tenant_id)
+    .bind(destination)
+    .execute(&pg.super_pool)
+    .await
+    .expect("register the tenant asr destination");
+}
+
 fn base64(bytes: &[u8]) -> String {
     use base64::Engine as _;
     base64::engine::general_purpose::STANDARD.encode(bytes)
@@ -243,11 +270,12 @@ fn request(action: &str, user_id: Uuid, input: Value) -> InvokeRequest {
             run_step_id: None,
             conversation_turn_id: None,
             eval_run_id: None,
-            prompt_ref: Some("agent:captions".to_owned()),
-            prompt_version: None,
+            prompt_ref: Some("agent@1".to_owned()),
+            prompt_version: Some("1".to_owned()),
             prompt_sha256: None,
             correlation_id: Some("corr-captions".to_owned()),
             benchmark_case_id: None,
+            call_role: Some("subject".to_owned()),
         }),
     }
 }
@@ -263,7 +291,7 @@ async fn segments_become_shot_local_cues() {
     let running = support::Running::start(&pg).await;
     let audio = audio_document(&running).await;
     let (base, hits, uploaded, headers_seen) = stub_asr_host(two_segments()).await;
-    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
+    register_asr(&pg, &seeded, &base).await;
 
     let outcome = invoke(
         &pg.runtime,
@@ -339,7 +367,7 @@ async fn no_segments_is_a_typed_refusal() {
     let running = support::Running::start(&pg).await;
     let audio = audio_document(&running).await;
     let (base, hits, _, _) = stub_asr_host(json!([])).await;
-    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
+    register_asr(&pg, &seeded, &base).await;
 
     let before: i64 = sqlx::query_scalar("SELECT count(*) FROM document")
         .fetch_one(&pg.super_pool)
@@ -389,7 +417,7 @@ async fn srt_export_matches_cues() {
     let running = support::Running::start(&pg).await;
     let audio = audio_document(&running).await;
     let (base, _, _, _) = stub_asr_host(two_segments()).await;
-    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
+    register_asr(&pg, &seeded, &base).await;
 
     let outcome = invoke(
         &pg.runtime,
@@ -437,7 +465,7 @@ async fn vtt_export_header_and_timestamps() {
     let running = support::Running::start(&pg).await;
     let audio = audio_document(&running).await;
     let (base, _, _, _) = stub_asr_host(two_segments()).await;
-    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
+    register_asr(&pg, &seeded, &base).await;
 
     let outcome = invoke(
         &pg.runtime,
@@ -485,7 +513,7 @@ async fn a_segment_outside_the_shots_is_a_typed_refusal() {
         {"start": 6.0, "end": 7.0, "text": "beyond"}
     ]))
     .await;
-    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
+    register_asr(&pg, &seeded, &base).await;
 
     let error = invoke(
         &pg.runtime,
@@ -514,7 +542,7 @@ async fn an_unsealed_licence_refuses_before_the_call() {
     let running = support::Running::start(&pg).await;
     let audio = audio_document(&running).await;
     let (base, hits, _, _) = stub_asr_host(two_segments()).await;
-    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
+    register_asr(&pg, &seeded, &base).await;
 
     let error = invoke(
         &pg.runtime,
@@ -543,7 +571,7 @@ async fn a_gate_refusal_is_a_typed_licence_refusal() {
     let audio = audio_document(&running).await;
     let (base, hits) =
         stub_asr_refusing(401, json!({"detail": "INVALID_TOKEN token_not_found"})).await;
-    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
+    register_asr(&pg, &seeded, &base).await;
 
     let error = invoke(
         &pg.runtime,
@@ -581,7 +609,7 @@ async fn an_unconfigured_asr_endpoint_refuses_before_the_call() {
     seal_licence_token(&pg, &seeded).await;
     let running = support::Running::start(&pg).await;
     let audio = audio_document(&running).await;
-    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", "");
+    support::unset_env("CONVEYOR_EXTERNAL_ASR_URL");
 
     let error = invoke(
         &pg.runtime,
@@ -603,7 +631,7 @@ async fn an_unconfigured_asr_endpoint_refuses_before_the_call() {
         error.detail
     );
     assert_eq!(
-        error.code, "action-service-unconfigured",
+        error.code, "unconfigured",
         "the refusal is typed: {}",
         error.detail
     );
@@ -620,8 +648,7 @@ async fn the_tenant_destination_wins_over_the_deployment_default() {
     seal_licence_token(&pg, &seeded).await;
     let running = support::Running::start(&pg).await;
     let audio = audio_document(&running).await;
-    let (base, hits, _, _) = stub_asr_host(two_segments()).await;
-    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
+    let (_base, hits, _, _) = stub_asr_host(two_segments()).await;
 
     let registered = invoke(
         &pg.runtime,
@@ -630,7 +657,12 @@ async fn the_tenant_destination_wins_over_the_deployment_default() {
         request(
             "service_endpoint.set",
             seeded.user_id,
-            json!({"service": "asr", "destination_url": "https://tenant.invalid/"}),
+            json!({
+                "service": "asr",
+                "destination_url": "https://tenant.invalid/",
+                "model": "whisper-test",
+                "token": "tenant-asr-token",
+            }),
         ),
     )
     .await
@@ -659,6 +691,98 @@ async fn the_tenant_destination_wins_over_the_deployment_default() {
     );
 }
 
+/// The direct caption transport uses the shared destination guard: a metadata destination is
+/// refused before any socket and a 3xx answer is a policy refusal that is never followed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_asr_destination_that_redirects_or_is_metadata_is_a_policy_refusal() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seal_licence_token(&pg, &seeded).await;
+    let running = support::Running::start(&pg).await;
+    let audio = audio_document(&running).await;
+
+    register_asr(&pg, &seeded, "https://169.254.169.254/").await;
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "media.captions",
+            seeded.user_id,
+            json!({"document": audio, "shots": shots(), "format": "srt"}),
+        ),
+    )
+    .await
+    .expect_err("a metadata destination must be refused");
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert_eq!(error.code, "destination_not_allowed");
+    assert!(error.detail.contains("link_local"), "{}", error.detail);
+
+    let target_hits = Arc::new(AtomicUsize::new(0));
+    let target_counter = target_hits.clone();
+    let target_app = axum::Router::new().fallback(move || {
+        let target_counter = target_counter.clone();
+        async move {
+            target_counter.fetch_add(1, Ordering::SeqCst);
+            axum::Json(json!({"segments": []}))
+        }
+    });
+    let target_listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind redirect target");
+    let target_base = format!(
+        "http://{}/v1/audio/transcriptions",
+        target_listener.local_addr().expect("target addr")
+    );
+    tokio::spawn(async move {
+        let _ = axum::serve(target_listener, target_app).await;
+    });
+
+    let redirect_app = axum::Router::new().fallback(move || {
+        let target_base = target_base.clone();
+        async move {
+            (
+                axum::http::StatusCode::FOUND,
+                [(axum::http::header::LOCATION, target_base)],
+            )
+                .into_response()
+        }
+    });
+    let redirect_listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind redirect stub");
+    let redirect_base = format!("http://{}", redirect_listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(redirect_listener, redirect_app).await;
+    });
+    register_asr(&pg, &seeded, &redirect_base).await;
+
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "media.captions",
+            seeded.user_id,
+            json!({"document": audio, "shots": shots(), "format": "srt"}),
+        ),
+    )
+    .await
+    .expect_err("a redirect must be a policy refusal");
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert_eq!(error.code, "destination_not_allowed");
+    assert!(
+        error.detail.contains("redirect_not_allowed"),
+        "{}",
+        error.detail
+    );
+    assert_eq!(
+        target_hits.load(Ordering::SeqCst),
+        0,
+        "the redirect target must never be requested"
+    );
+}
+
 /// DF-U8.2 — a licence refusal for the speech host names the app key the operator must mint
 /// the tenant's `licence.token` for (`speech`), so the error body says which token to provision.
 // @verify=DF-U8.2
@@ -675,7 +799,7 @@ async fn licence_refusal_names_the_app_key() {
         }),
     )
     .await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &base, None).await;
 
     let error = invoke(
         &pg.runtime,

@@ -27,10 +27,14 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::capability::PromptRef;
 use crate::eval::split::means_within_noise;
 
 /// The metric name that turns a climb into a `cost-hillclimb`.
 pub const COST_TARGET: &str = "cost_usd";
+
+/// The cost-walk lever whose round must bind a prompt recipe version.
+pub const PROMPT_CLIMB_LEVER: &str = "prompt_climb";
 
 /// The cost walk's lever order, from `cost-hillclimb.md`.
 ///
@@ -74,6 +78,9 @@ pub enum ClimbError {
     /// `delta` is not a positive finite number.
     #[error("delta must be a positive finite number")]
     Delta,
+    /// A `prompt_climb` round's `target` is absent or is not a `<key>@<version>` recipe pin.
+    #[error("prompt target: {0}")]
+    PromptTarget(String),
 }
 
 /// Which way a goal improves.
@@ -325,6 +332,69 @@ impl Goal {
             self.lever += 1;
         }
     }
+}
+
+/// The recipe version a `prompt_climb` round is bound to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PromptTarget {
+    /// The recipe key.
+    pub key: String,
+    /// The recipe version.
+    pub version: i32,
+    /// The canonical `<key>@<version>` pin.
+    pub pin: String,
+}
+
+/// The binding rule for a `prompt_climb` round.
+///
+/// At the `prompt_climb` lever a round changes a prompt recipe, so `target` is not free prose: it
+/// must be `Some("<key>@<version>")`, parsed by the catalogue's [`PromptRef`] grammar and in the
+/// pin shape the `eval` table's CHECK carries (`^[a-z][a-z0-9_]*@[1-9][0-9]*$`), with the version
+/// inside the stored `int` range. Every other lever leaves `target` as recorded prose and returns
+/// `Ok(None)`.
+pub fn prompt_climb_target(
+    lever: Option<&str>,
+    target: Option<&str>,
+) -> Result<Option<PromptTarget>, ClimbError> {
+    if lever != Some(PROMPT_CLIMB_LEVER) {
+        return Ok(None);
+    }
+    let raw = target
+        .map(str::trim)
+        .filter(|target| !target.is_empty())
+        .ok_or_else(|| {
+            ClimbError::PromptTarget(
+                "a `prompt_climb` round must name its recipe version in `target` as \
+                 `<key>@<version>`"
+                    .to_owned(),
+            )
+        })?;
+    let parsed = PromptRef::parse(raw).map_err(|_| {
+        ClimbError::PromptTarget(format!(
+            "`target` {raw:?} is not `<key>@<version>`; a prompt_climb round is bound to one \
+             recipe version"
+        ))
+    })?;
+    if !parsed
+        .name
+        .as_bytes()
+        .first()
+        .is_some_and(|byte| byte.is_ascii_lowercase())
+    {
+        return Err(ClimbError::PromptTarget(format!(
+            "`target` {raw:?} must match `^[a-z][a-z0-9_]*@[1-9][0-9]*$`"
+        )));
+    }
+    let version = i32::try_from(parsed.version).map_err(|_| {
+        ClimbError::PromptTarget(format!(
+            "`target` {raw:?} has a version outside the stored range"
+        ))
+    })?;
+    Ok(Some(PromptTarget {
+        key: parsed.name.clone(),
+        version,
+        pin: parsed.as_string(),
+    }))
 }
 
 /// A round's pre-registered prediction. Registering it before the run is what makes the round a

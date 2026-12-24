@@ -6,7 +6,7 @@
 //! deterministic for a fixed request, and they are the one part of the row that a plausible-looking
 //! implementation gets wrong silently.
 
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
@@ -301,6 +301,8 @@ async fn a_served_request_writes_its_row_and_one_cost_event() {
     assert_eq!(row["status"], "ok");
     assert_eq!(row["traffic_source"], "live");
     assert_eq!(row["streamed"], false);
+    assert_eq!(row["prompt_tokens"], 7);
+    assert_eq!(row["tool_count"], 0);
     assert_eq!(row["response_json_valid"], false);
     // No policy routed this request.
     assert!(row["policy_version"].is_null());
@@ -360,6 +362,60 @@ async fn a_served_request_writes_its_row_and_one_cost_event() {
             "cost_source"
         ]
     );
+}
+
+/// @verify=RIR.7
+#[tokio::test]
+async fn a_served_row_records_tool_count_max_tokens_and_prompt_tokens() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    let address = stub_provider().await;
+    let catalog = Catalog::from_yaml(&format!(
+        "providers:\n  - name: stub-openai\n    enabled: true\n    customer_eligible: true\n    protocol: openai\n    endpoint: http://{address}/v1\n    model: stub-model\n    model_aliases:\n      stub-model: stub-model\ndefault_chain: [stub-openai]\n"
+    ))
+    .expect("catalog");
+    let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
+    let state = AppState::with_deps(
+        Config::from_lookup(|_| None).expect("defaults"),
+        router,
+        AppDeps {
+            ledger: Some(db.pool.clone()),
+            budget: Arc::new(AllowAllGate),
+            cost: Arc::new(Recorder::default()),
+            ..AppDeps::default()
+        },
+    );
+
+    let response = conveyor_inference_router::router::router(state)
+        .oneshot(
+            Request::post("/api/chat/completions")
+                .header("content-type", "application/json")
+                .header("x-tenant-id", "00000000-0000-4000-8000-0000000000a1")
+                .body(Body::from(
+                    json!({
+                        "model": "stub-model",
+                        "messages": [{"role": "user", "content": "two tools"}],
+                        "max_tokens": 64,
+                        "tools": [
+                            {"type": "function", "function": {"name": "one", "parameters": {}}},
+                            {"type": "function", "function": {"name": "two", "parameters": {}}}
+                        ]
+                    })
+                    .to_string(),
+                ))
+                .expect("request"),
+        )
+        .await
+        .expect("router answers");
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+
+    let row = one_row(&db.pool).await;
+    assert_eq!(row["prompt_tokens"], 7);
+    assert_eq!(row["tool_count"], 2);
+    assert_eq!(row["max_tokens"], 64);
+    assert_eq!(row["streamed"], false);
 }
 
 #[tokio::test]
@@ -679,6 +735,10 @@ async fn a_policy_routed_request_records_the_hop_it_took() {
     assert_eq!(row["hop_index"], 0);
     assert_eq!(row["hop_reason"], "first");
     assert_eq!(row["key_owner"], "platform");
+    assert!(
+        row["credential_id"].is_null(),
+        "platform hops carry no credential_id"
+    );
 }
 
 /// @verify=P2.2
@@ -1348,6 +1408,7 @@ async fn wait_for_events(recorder: &Recorder, want: usize) {
     panic!("the streamed cost event was not emitted");
 }
 
+/// @verify=RIR.8
 #[tokio::test]
 async fn a_stream_writes_one_completed_row_and_one_cost_event() {
     let db = common::fresh().await;
@@ -1385,6 +1446,9 @@ async fn a_stream_writes_one_completed_row_and_one_cost_event() {
     assert_eq!(row["served_provider"], "stub-openai");
     assert_eq!(row["served_model"], "stub-model");
     assert_eq!(row["finish_reason"], "stop");
+    assert_eq!(row["prompt_tokens"], 7);
+    assert_eq!(row["tool_count"], 0);
+    assert_eq!(row["max_tokens"], 8);
     // A streamed row never stores text.
     assert_eq!(row["request_text_sha256"], Value::Null);
     // The same generation hashes identically streamed and non-streamed.
@@ -1399,6 +1463,62 @@ async fn a_stream_writes_one_completed_row_and_one_cost_event() {
     assert_eq!(events[0].input_tokens, 7);
     assert_eq!(events[0].output_tokens, 3);
     assert_eq!(events[0].served_model.as_deref(), Some("stub-model"));
+}
+
+/// @verify=IRD.5
+#[tokio::test]
+async fn stream_finalisation_is_awaited_before_shutdown_returns() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("the service's own migrations");
+    let address = stream_stub_provider().await;
+    let recorder = Arc::new(Recorder::default());
+    let state = streaming_state(db.pool.clone(), address, recorder.clone()).await;
+    let tasks = state.stream_tasks();
+
+    // Hold an exclusive lock so the finalising INSERT cannot complete while the drain is checked.
+    let mut lock = db.pool.begin().await.expect("begin lock transaction");
+    sqlx::query("LOCK TABLE inference_call IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *lock)
+        .await
+        .expect("lock inference_call");
+
+    let response = conveyor_inference_router::router::router(state)
+        .oneshot(
+            Request::post("/api/chat/completions")
+                .header("content-type", "application/json")
+                .header("x-tenant-id", "7d9c2b6e-0f3a-4a57-9c1e-2b6a1f0e4d55")
+                .body(stream_request())
+                .expect("request"),
+        )
+        .await
+        .expect("router answers");
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body");
+    let text = String::from_utf8(bytes.to_vec()).expect("utf8");
+    assert!(text.ends_with("data: [DONE]\n\n"));
+
+    assert!(
+        tasks.pending() > 0,
+        "a completed stream registers its finaliser task"
+    );
+    assert!(
+        !tasks.wait_idle(Duration::from_millis(50)).await,
+        "the drain must not report idle while the ledger insert is blocked"
+    );
+
+    lock.commit().await.expect("release the ledger lock");
+    assert!(
+        tasks.wait_idle(Duration::from_secs(5)).await,
+        "the drain must wait for the streamed ledger row to be committed"
+    );
+    let row = one_row(&db.pool).await;
+    assert_eq!(row["streamed"], true);
+    assert_eq!(row["stream_status"], "completed");
+    assert_eq!(row["status"], "ok");
 }
 
 #[tokio::test]
@@ -1942,12 +2062,12 @@ async fn commercial_caller_records_small_hint_without_rerouting() {
     assert_eq!(response.status(), axum::http::StatusCode::OK);
     let row = one_row(&db.pool).await;
     assert_eq!(row["served_provider"], "stub-openai");
-    assert_eq!(row["requested_model"], "gemma");
+    assert_eq!(row["requested_model"], "local-llm");
     assert_eq!(row["route_hint"], "tier-small");
 }
 
-const ENFORCE_SMALL_DOC: &str = r#"{"schema":1,"setup":"local","byo_mode":"local_allowed","tiers":{"small":[{"target":{"kind":"platform","provider":"stub-low"},"model":"stub-model"}],"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
-const ENFORCE_MEDIUM_ONLY_DOC: &str = r#"{"schema":1,"setup":"local","byo_mode":"local_allowed","tiers":{"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
+const ENFORCE_SMALL_DOC: &str = r#"{"schema":1,"setup":"local","tiers":{"small":[{"target":{"kind":"platform","provider":"stub-low"},"model":"stub-model"}],"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
+const ENFORCE_MEDIUM_ONLY_DOC: &str = r#"{"schema":1,"setup":"local","tiers":{"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
 
 async fn enforce_policy_state(pool: sqlx::PgPool, address: std::net::SocketAddr) -> AppState {
     let policy_store = Arc::new(conveyor_inference_router::policy::PolicyStore::new(
@@ -2078,7 +2198,7 @@ async fn a_listed_but_unproven_caller_keeps_todays_provider() {
     assert_eq!(row["served_provider"], "stub-openai");
 }
 
-const ENFORCE_UNBUILT_SMALL_DOC: &str = r#"{"schema":1,"setup":"local","byo_mode":"local_allowed","tiers":{"small":[{"target":{"kind":"platform","provider":"disabled-low"},"model":"stub-model"}],"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
+const ENFORCE_UNBUILT_SMALL_DOC: &str = r#"{"schema":1,"setup":"local","tiers":{"small":[{"target":{"kind":"platform","provider":"disabled-low"},"model":"stub-model"}],"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
 
 /// AR-3: a hinted hop that cannot take the request falls back to today's chain instead of an
 /// empty chain — the unbuilt half here, the saturated half in
@@ -2150,7 +2270,7 @@ async fn short_prompt_records_small_hint_without_rerouting() {
     assert_eq!(response.status(), axum::http::StatusCode::OK);
     let row = one_row(&db.pool).await;
     assert_eq!(row["served_provider"], "stub-openai");
-    assert_eq!(row["requested_model"], "gemma");
+    assert_eq!(row["requested_model"], "local-llm");
     assert_eq!(row["route_hint"], "tier-small");
     assert_eq!(row["route_hint_reason"], "short_prompt");
 }

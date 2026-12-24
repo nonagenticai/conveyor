@@ -230,12 +230,18 @@ fn parse_if_match(headers: &HeaderMap) -> Result<Option<Precondition>, ActionErr
 
 fn problem(error: &ActionError, instance: &str, request_id: &str) -> Response {
     let body = error.problem(Some(instance), Some(request_id));
-    (
+    let mut response = (
         StatusCode::from_u16(error.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
         [(header::CONTENT_TYPE, "application/problem+json")],
         Json(body),
     )
-        .into_response()
+        .into_response();
+    if let Some(seconds) = error.retry_after_secs
+        && let Ok(value) = HeaderValue::from_str(&seconds.to_string())
+    {
+        response.headers_mut().insert(header::RETRY_AFTER, value);
+    }
+    response
 }
 
 /// `POST /api/actions/<name>/invocations`.
@@ -306,6 +312,7 @@ pub async fn invoke_http(
             prompt_sha256: None,
             correlation_id: Some(request_id.clone()),
             benchmark_case_id: None,
+            call_role: None,
         }),
     };
     // ── async submit (#579) ──────────────────────────────────────────────────────────────────

@@ -26,6 +26,10 @@ pub struct PendingApproval {
     pub kind: String,
     /// The eval id, when this is a human-only sign-off gate.
     pub eval_id: Option<Uuid>,
+    /// The card the gate belongs to, when card-scoped.
+    pub card_id: Option<Uuid>,
+    /// Who posed the gate (`approval.requested_by`), when it was a person's request.
+    pub requested_by: Option<Uuid>,
     /// The question text, from `meta.description` or `meta.ask`.
     pub description: Option<String>,
     /// What the requester proposed, when recorded.
@@ -62,7 +66,7 @@ pub async fn pending_approvals_tx(
     limit: i64,
 ) -> Result<Vec<PendingApproval>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT id, gate, kind, eval_id,
+        "SELECT id, gate, kind, eval_id, card_id, requested_by,
                 coalesce(meta->>'description', meta->>'ask') AS description,
                 meta->>'proposed_answer' AS proposed_answer,
                 coalesce(meta->>'requires_answer' = 'true', false) AS requires_answer
@@ -306,6 +310,8 @@ mod tests {
             gate: "hr.start_date".to_owned(),
             kind: "gate".to_owned(),
             eval_id: None,
+            card_id: None,
+            requested_by: None,
             description: Some("Which start date did you agree?".to_owned()),
             proposed_answer: None,
             requires_answer,

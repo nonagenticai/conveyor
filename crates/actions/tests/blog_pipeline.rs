@@ -8,11 +8,10 @@
 //! [`beat_slices_skips_an_empty_optional_beat`],
 //! [`beat_slices_accepts_the_agent_json_string`] and [`beat_slices_refuses_an_unreadable_outline`].
 
-mod blog_support;
-mod support;
+use crate::blog_support;
+use crate::support;
 
-#[path = "support/blog_claim.rs"]
-mod blog_claim;
+use crate::blog_claim;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -102,6 +101,33 @@ async fn beat_slices(
 /// The object form of the outline agent's return.
 fn outline_result(beat_claims: &BTreeMap<String, Vec<String>>) -> Value {
     json!({ "outline": OUTLINE, "beat_claims": beat_claims })
+}
+
+/// Invoke `blog.beat_slices` with the pinned vocabulary supplied to the outline boundary.
+async fn beat_slices_with_vocabulary(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    dossier: &str,
+    outline_result: Value,
+    vocabulary: Value,
+) -> Result<Value, ActionError> {
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.beat_slices",
+            seeded.user_id,
+            json!({
+                "dossier": { "document_id": dossier },
+                "outline_result": outline_result,
+                "vocabulary": vocabulary,
+            }),
+        ),
+    )
+    .await?;
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    Ok(outcome.body)
 }
 
 /// Read a stored slice document's body and parse it back into a dossier.
@@ -317,6 +343,54 @@ async fn beat_slices_accepts_the_agent_json_string() {
     );
 }
 
+/// `@verify=BLR.3` — the action model-output parsers use the shared strict extractor: fenced
+/// `json`/unlabelled outline blocks and prose around an object with an incidental citation parse
+/// exactly as the object does; malformed and non-object text still refuses `outline_unreadable`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn model_output_parsers_accept_fenced_and_prose_json() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-beat-model-output", "alice", "Alice").await;
+    let merged = merge(&pg, &seeded, DOSSIER).await;
+    let beat_claims = partition(&merged.claim_ids);
+    let object = beat_slices(
+        &pg,
+        &seeded,
+        &merged.document_id,
+        outline_result(&beat_claims),
+    )
+    .await
+    .expect("the object form slices");
+    let text = serde_json::to_string(&outline_result(&beat_claims)).expect("outline JSON");
+
+    for wrapped in [
+        format!("```json\n{text}\n```"),
+        format!("Here is the outline:\n```\n{text}\n```\nDone."),
+        format!("As shown in [1], the outline is {text}."),
+    ] {
+        let parsed = beat_slices(&pg, &seeded, &merged.document_id, json!(wrapped))
+            .await
+            .unwrap_or_else(|error| panic!("wrapped outline refused: {error:?}"));
+        assert_eq!(
+            parsed["output"], object["output"],
+            "wrapped form produces the same hand-off: {wrapped}"
+        );
+    }
+
+    for bad in [
+        json!("the outline agent returned prose, not JSON"),
+        json!("```json\n[\"not\", \"an\", \"object\"]\n```"),
+        json!("42"),
+    ] {
+        let refused = beat_slices(&pg, &seeded, &merged.document_id, bad.clone())
+            .await
+            .expect_err("invalid or non-object outline text refuses");
+        assert_eq!(
+            refused.code, "outline_unreadable",
+            "bad outline {bad}: {refused:?}"
+        );
+    }
+}
+
 /// `@verify=P4.2` — a value that is neither the outline object nor JSON text for it is refused
 /// `outline_unreadable` with the parse error in the detail.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -347,7 +421,8 @@ async fn beat_slices_refuses_an_unreadable_outline() {
 }
 
 /// `@verify=P4.2` — a core beat that is absent, or present with no claim ids, is refused
-/// `missing_core_beat` and no slice is written.
+/// `missing_core_beat` and no slice is written when the outline prose is blank (nothing usable
+/// to derive from).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn beat_slices_refuses_a_missing_core_beat() {
     let pg = support::Pg::fresh().await;
@@ -357,9 +432,10 @@ async fn beat_slices_refuses_a_missing_core_beat() {
 
     let mut absent = partition(&merged.claim_ids);
     absent.remove("frontier");
-    let refused = beat_slices(&pg, &seeded, &merged.document_id, outline_result(&absent))
+    let blank_absent = json!({ "outline": "  ", "beat_claims": absent });
+    let refused = beat_slices(&pg, &seeded, &merged.document_id, blank_absent)
         .await
-        .expect_err("an absent core beat is refused");
+        .expect_err("an absent core beat with a blank outline is refused");
     assert_eq!(
         refused.code, "missing_core_beat",
         "the refusal is typed: {} — {}",
@@ -373,9 +449,10 @@ async fn beat_slices_refuses_a_missing_core_beat() {
 
     let mut empty = partition(&merged.claim_ids);
     empty.insert("mechanism".to_owned(), Vec::new());
-    let refused = beat_slices(&pg, &seeded, &merged.document_id, outline_result(&empty))
+    let blank_empty = json!({ "outline": "", "beat_claims": empty });
+    let refused = beat_slices(&pg, &seeded, &merged.document_id, blank_empty)
         .await
-        .expect_err("an empty core beat is refused");
+        .expect_err("an empty core beat with a blank outline is refused");
     assert_eq!(
         refused.code, "missing_core_beat",
         "the refusal is typed: {} — {}",
@@ -385,6 +462,240 @@ async fn beat_slices_refuses_a_missing_core_beat() {
         dossier_documents(&pg, seeded.tenant_id).await,
         before,
         "an empty core beat writes no slice document"
+    );
+}
+
+/// `@verify=BRO.1` — a complete model beat map slices unchanged: no core beat is invented or
+/// altered when the four core beats already carry claim ids.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_preserves_complete_beat_map() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-bro-complete", "alice", "Alice").await;
+    let merged = merge(&pg, &seeded, DOSSIER).await;
+    let beat_claims = partition(&merged.claim_ids);
+
+    let outcome = beat_slices(
+        &pg,
+        &seeded,
+        &merged.document_id,
+        outline_result(&beat_claims),
+    )
+    .await
+    .expect("a complete beat map slices");
+    let carried = outcome["output"]["claim_ids"]
+        .as_object()
+        .expect("the hand-off carries claim ids");
+    let carried: BTreeMap<String, Vec<String>> = carried
+        .iter()
+        .map(|(beat, ids)| {
+            (
+                beat.clone(),
+                serde_json::from_value(ids.clone()).expect("claim id list"),
+            )
+        })
+        .collect();
+    assert_eq!(
+        carried, beat_claims,
+        "the complete beat map is preserved with no invented core entries"
+    );
+}
+
+/// `@verify=BRO.2` — the live failure shape (beat_claims only classical, mechanism and frontier)
+/// derives `claim` and `transfer` from unused dossier claim ids and stores every core slice.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_derives_missing_core_beats() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-bro-derive", "alice", "Alice").await;
+    let merged = merge(&pg, &seeded, DOSSIER).await;
+    let ids = &merged.claim_ids;
+    assert_eq!(ids.len(), 5, "the fixture carries five claims");
+
+    let mut beat_claims = BTreeMap::new();
+    beat_claims.insert("classical".to_owned(), vec![ids[1].clone()]);
+    beat_claims.insert("mechanism".to_owned(), vec![ids[3].clone()]);
+    beat_claims.insert("frontier".to_owned(), vec![ids[4].clone()]);
+    let outcome = beat_slices(
+        &pg,
+        &seeded,
+        &merged.document_id,
+        outline_result(&beat_claims),
+    )
+    .await
+    .expect("a usable outline with missing core beats is repaired");
+    let slices = outcome["output"]["beat_slices"]
+        .as_object()
+        .expect("the output carries beat slices");
+    for beat in conveyor_workflow::blog::CORE_BEATS {
+        assert!(
+            slices.contains_key(beat),
+            "the derived core beat {beat} has a stored slice"
+        );
+    }
+    let carried = outcome["output"]["claim_ids"]
+        .as_object()
+        .expect("the output carries claim ids");
+    assert_eq!(
+        carried["claim"],
+        json!([ids[0].clone()]),
+        "claim derives the first unused dossier claim id"
+    );
+    assert_eq!(
+        carried["transfer"],
+        json!([ids[2].clone()]),
+        "transfer derives the next unused dossier claim id"
+    );
+    assert_eq!(
+        carried["classical"],
+        json!([ids[1].clone()]),
+        "the model's classical beat is preserved"
+    );
+    assert_eq!(
+        carried["mechanism"],
+        json!([ids[3].clone()]),
+        "the model's mechanism beat is preserved"
+    );
+    assert_eq!(
+        carried["frontier"],
+        json!([ids[4].clone()]),
+        "the model's frontier beat is preserved"
+    );
+}
+
+/// `@verify=BRO.3` — a genuinely unusable outline (blank prose with missing/empty core beats)
+/// still refuses `missing_core_beat` and writes no slice document.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_refuses_unusable_outline() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-bro-unusable", "alice", "Alice").await;
+    let merged = merge(&pg, &seeded, DOSSIER).await;
+    let before = dossier_documents(&pg, seeded.tenant_id).await;
+
+    let first_claim = merged.claim_ids[0].clone();
+    for bad in [
+        json!({ "outline": "   ", "beat_claims": { "classical": [first_claim.clone()] } }),
+        json!({ "outline": "", "beat_claims": {} }),
+    ] {
+        let refused = beat_slices(&pg, &seeded, &merged.document_id, bad.clone())
+            .await
+            .expect_err("an unusable outline is refused");
+        assert_eq!(
+            refused.code, "missing_core_beat",
+            "bad outline {bad}: {} — {}",
+            refused.code, refused.detail
+        );
+    }
+    assert_eq!(
+        dossier_documents(&pg, seeded.tenant_id).await,
+        before,
+        "a refused unusable outline writes no slice document"
+    );
+}
+
+/// `@verify=BRO.9` — `blog.beat_slices` normalizes the live model manifest ids against the
+/// pinned vocabulary (`visual-management, ai-orchestration, lean-principles` -> allowed topics,
+/// invalid evidence -> `hypothesis`, invalid roles dropped/relevances repaired), the compose
+/// action renders the exact allowed-id guidance, and `blog.contract_build` accepts the normalized
+/// manifest.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_normalizes_model_manifest_to_vocabulary() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("dev-bro-vocab").await;
+    let vocabulary = contract_vocabulary(&fixture).await;
+    let merged = merge(&fixture.pg, &fixture.seeded, DOSSIER).await;
+    let beat_claims = partition(&merged.claim_ids);
+    let mut result = outline_result(&beat_claims);
+    result["manifest"] = json!({
+        "title": "A bounded queue sets the pace",
+        "description": LIVE_NORMALIZED_DESCRIPTION,
+        "roles": "invented-role:primary, principal-admin:primary, principal-member:unknown",
+        "topics": "visual-management, ai-orchestration, lean-principles",
+        "evidence": "strong",
+        "share_text": "A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput"
+    });
+    let outcome = beat_slices_with_vocabulary(
+        &fixture.pg,
+        &fixture.seeded,
+        &merged.document_id,
+        result,
+        vocabulary.clone(),
+    )
+    .await
+    .expect("the model manifest is normalized against the vocabulary");
+    let manifest = outcome["output"]["manifest"].clone();
+    assert_eq!(
+        manifest["topics"],
+        json!("visual-management, ai-inference"),
+        "the live invented topics are mapped/filled to allowed ids: {manifest}"
+    );
+    assert_eq!(
+        manifest["evidence"],
+        json!("hypothesis"),
+        "an unresolvable evidence guess falls back conservatively: {manifest}"
+    );
+    assert_eq!(
+        manifest["roles"],
+        json!("principal-admin:primary, principal-member:context"),
+        "invalid roles are dropped and an unknown relevance is repaired to context: {manifest}"
+    );
+
+    let composed = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.research_compose",
+            fixture.seeded.user_id,
+            json!({"items": [], "vocabulary": vocabulary.clone()}),
+        ),
+    )
+    .await
+    .expect("compose renders the outline vocabulary guidance");
+    assert_eq!(composed.status, 200, "{}", composed.body);
+    let guidance = composed.body["output"]["outline_vocabulary"]
+        .as_str()
+        .expect("compose returns scalar guidance");
+    assert!(
+        guidance.contains("Allowed taxonomy topics (choose 2-5 exact ids):")
+            && guidance.contains("throughput")
+            && guidance.contains("principal-admin")
+            && guidance.contains("Allowed audience ids:"),
+        "compose renders the exact allowed ids: {guidance}"
+    );
+
+    let build_input = json!({
+        "vocabulary": vocabulary,
+        "manifest": manifest,
+        "slug": "bounded-queue",
+        "claim": PIPELINE_CLAIM,
+        "series": "research",
+        "audience": "leader",
+        "rqs": ["RQ-1:supports"],
+        "sources": ["goldratt-goal"],
+        "published": PIPELINE_PUBLISHED,
+        "updated": PIPELINE_PUBLISHED,
+    });
+    let built = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, build_input),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "the normalized manifest must build a contract: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(built.status, 200, "{}", built.body);
+    assert_eq!(
+        built.body["output"]["topics"],
+        json!("visual-management, ai-inference")
+    );
+    assert_eq!(built.body["output"]["evidence"], json!("hypothesis"));
+    assert_eq!(
+        built.body["output"]["roles"],
+        json!("principal-admin:primary, principal-member:context")
     );
 }
 
@@ -578,6 +889,84 @@ async fn beat_slices_refuses_a_whole_dossier_slice() {
     );
 }
 
+/// @verify=VCP.8 — the research hand-off exposes the dossier's capture documents with their
+/// url, fetched_at, title and text_sha256 so publish carries them in the same PR.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_handoff_exposes_captures() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-beat-captures", "alice", "Alice").await;
+    let capture_body = "# Captured page\n\nStatic text.";
+    let capture_url = "https://example.test/captured-page";
+    let capture_hash = conveyor_blog::sha256_hex(capture_body.as_bytes());
+    let capture_id = Uuid::now_v7();
+    {
+        let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+            .await
+            .expect("scope the capture insert");
+        conveyor_store::document::create_document_tx(
+            &mut tx,
+            seeded.tenant,
+            &conveyor_store::document::NewDocument {
+                id: capture_id,
+                project_id: None,
+                card_id: None,
+                parent_document_id: None,
+                kind: "document".to_owned(),
+                title: "Captured page".to_owned(),
+                status: "active".to_owned(),
+                object_key: None,
+                content_hash: Some(capture_hash.clone()),
+                body: Some(capture_body.to_owned()),
+                external_ref: Some(capture_url.to_owned()),
+                meta: json!({
+                    "url": capture_url,
+                    "fetched_at": "2026-12-17T08:58:40Z",
+                    "text_sha256": capture_hash,
+                    "links": []
+                }),
+                publishable: false,
+                category: Some("evidence".to_owned()),
+                unit: None,
+                created_by: Some(seeded.user_id),
+                updated_by: Some(seeded.user_id),
+            },
+        )
+        .await
+        .expect("create the capture document");
+        tx.commit().await.expect("commit the capture document");
+    }
+    let dossier = DOSSIER.replace(
+        "[[source]]\nid = \"msp-5\"\n",
+        &format!(
+            "[[source]]\nid = \"msp-5\"\nkind = \"secondary\"\nurl = \"{capture_url}\"\ndocument_id = \"{capture_id}\"\n"
+        ),
+    );
+    assert!(dossier.contains(&capture_id.to_string()), "{dossier}");
+    let merged = merge(&pg, &seeded, &dossier).await;
+    let beat_claims = partition(&merged.claim_ids);
+    let first = beat_slices(
+        &pg,
+        &seeded,
+        &merged.document_id,
+        outline_result(&beat_claims),
+    )
+    .await
+    .expect("the partition slices");
+    let captures = first["output"]["captures"]
+        .as_array()
+        .expect("the hand-off carries a captures array");
+    assert_eq!(captures.len(), 1, "{captures:?}");
+    let capture = &captures[0];
+    assert_eq!(capture["document_id"], json!(capture_id.to_string()));
+    assert_eq!(capture["url"], json!(capture_url));
+    assert_eq!(capture["fetched_at"], json!("2026-12-17T08:58:40Z"));
+    assert_eq!(capture["title"], json!("Captured page"));
+    assert_eq!(
+        capture["text_sha256"],
+        json!(conveyor_blog::sha256_hex(capture_body.as_bytes()))
+    );
+}
+
 // ── Phase 4 (#2574): the article pipeline through the real process/workflow engine ──────────
 
 /// One serial lock for the S3b tests that drive the process/workflow engines: the fake GitHub
@@ -588,6 +977,11 @@ static PIPELINE_SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new((
 const PIPELINE_CLAIM: &str = "The bounded queue sets the pace of the whole line.";
 const PIPELINE_SOURCE_REF: &str = "0123456789abcdef0123456789abcdef01234567";
 const PIPELINE_PUBLISHED: &str = "2026-12-09";
+
+/// The 169-character description the live B-023 outline planner returned on 2026-12-19.
+const LIVE_MODEL_DESCRIPTION: &str = "Conveyor projects live AI run state onto boards with no separate presence table, but no measurement yet proves that visibility shortens feedback loops or reduces rework.";
+/// The deterministic 151-character contract value the boundary produces from that description.
+const LIVE_NORMALIZED_DESCRIPTION: &str = "Conveyor projects live AI run state onto boards with no separate presence table, but no measurement yet proves that visibility shortens feedback loops.";
 
 const HOMEPAGE_TAXONOMY: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -831,9 +1225,13 @@ fn research_reference(user: &str) -> String {
         .first()
         .cloned()
         .unwrap_or_else(|| "goldratt-goal".to_owned());
+    // The locator forms the homepage ledger accepts for a captured secondary: the cited
+    // goldratt-goal claim carries chapter + pages (`ch. 4, pp. 1-2`), the cited msp-5 claim a
+    // section heading (`§ Local efficiencies`), and the remaining claims use chapter-only
+    // (`ch. N`) locators recorded in `sections` — every one a typed secondary with its url.
     let claims: Vec<(&str, &str)> = if source_id.contains("goldratt") {
         vec![
-            (PIPELINE_CLAIM, "ch. 4"),
+            (PIPELINE_CLAIM, "ch. 4, pp. 1-2"),
             ("A bounded queue bounds the work in flight.", "ch. 5"),
             (
                 "Local speed does not raise the throughput of the line.",
@@ -844,7 +1242,7 @@ fn research_reference(user: &str) -> String {
         vec![
             (
                 "The doctrine of local efficiencies hides the constraint.",
-                "ch. 2",
+                "§ Local efficiencies",
             ),
             ("A named boundary keeps the analogy honest.", "ch. 3"),
             ("One observation would falsify the claim.", "ch. 4"),
@@ -853,7 +1251,10 @@ fn research_reference(user: &str) -> String {
     let mut reference = json!({
         "source_id": source_id,
         "kind": "secondary",
-        "capture": {"url": format!("https://example.test/{source_id}")},
+        "capture": {
+            "document_id": pipeline_capture_id(&source_id).to_string(),
+            "url": pipeline_capture_url(&source_id)
+        },
         "claims": claims
             .iter()
             .map(|(text, locator)| json!({"text": text, "locator": locator}))
@@ -1006,7 +1407,7 @@ fn article_draft() -> String {
             {"id": "classical", "text": padded_beat("The classical account treats throughput as the sum of local speeds.", 22)},
             {"id": "transfer", "text": padded_beat("The analogy does not transfer past local speed.", 22)},
             {"id": "mechanism", "text": padded_beat("A bounded queue bounds the work in flight.", 22)},
-            {"id": "evidence", "text": format!("It cites {{{{cite:goldratt-goal, ch. 4, pp. 1-2}}}} and {{{{cite:msp-5, ch. 2}}}}. {}", padded_beat("The measurement holds for the bounded queue.", 22))},
+            {"id": "evidence", "text": format!("It cites {{{{cite:goldratt-goal, ch. 4, pp. 1-2}}}} and {{{{cite:msp-5, § Local efficiencies}}}}. {}", padded_beat("The measurement holds for the bounded queue.", 22))},
             {"id": "frontier", "text": padded_beat("A shallower queue that still saturates would prove this wrong.", 22)},
             {"id": "action", "text": padded_beat("Measure the queue, not the station.", 22)},
         ],
@@ -1028,6 +1429,62 @@ struct PipelineFixture {
     inference: FakeInference,
 }
 
+/// The deterministic capture document id the fake researcher names for one source.
+fn pipeline_capture_id(source_id: &str) -> Uuid {
+    Uuid::new_v5(
+        &Uuid::NAMESPACE_URL,
+        format!("pipeline-capture:{source_id}").as_bytes(),
+    )
+}
+
+/// The capture URL the fake researcher reports for one source.
+fn pipeline_capture_url(source_id: &str) -> String {
+    format!("https://example.test/{source_id}")
+}
+
+/// Seed one stored web-capture document per source the pipeline briefs use.
+async fn seed_pipeline_captures(fixture: &PipelineFixture) {
+    let mut tx = conveyor_store::begin_scoped(&fixture.pg.owner, fixture.seeded.tenant)
+        .await
+        .expect("scoped capture tx");
+    for source_id in ["goldratt-goal", "msp-5"] {
+        let body = format!("# Capture for {source_id}\n\nEvidence text for {source_id}.\n");
+        let hash = conveyor_blog::sha256_hex(body.as_bytes());
+        let url = pipeline_capture_url(source_id);
+        conveyor_store::document::create_document_tx(
+            &mut tx,
+            fixture.seeded.tenant,
+            &conveyor_store::document::NewDocument {
+                id: pipeline_capture_id(source_id),
+                project_id: None,
+                card_id: None,
+                parent_document_id: None,
+                kind: "document".to_owned(),
+                title: format!("Capture {source_id}"),
+                status: "active".to_owned(),
+                object_key: None,
+                content_hash: Some(hash.clone()),
+                body: Some(body),
+                external_ref: Some(url.clone()),
+                meta: json!({
+                    "url": url,
+                    "fetched_at": "2026-12-09T00:00:00Z",
+                    "text_sha256": hash,
+                    "links": []
+                }),
+                publishable: false,
+                category: Some("evidence".to_owned()),
+                unit: None,
+                created_by: Some(fixture.seeded.user_id),
+                updated_by: Some(fixture.seeded.user_id),
+            },
+        )
+        .await
+        .expect("create the pipeline capture document");
+    }
+    tx.commit().await.expect("commit the pipeline captures");
+}
+
 async fn pipeline_fixture(tag: &str) -> PipelineFixture {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
@@ -1046,15 +1503,61 @@ async fn pipeline_fixture(tag: &str) -> PipelineFixture {
     let inference = FakeInference::start().await;
     support::set_env("CONVEYOR_GITHUB_API_BASE", &github.base);
     support::set_env("GITHUB_READ_TOKEN", "test-read-token");
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &inference.base, None)
+        .await;
     let _ = tag;
-    PipelineFixture {
+    let fixture = PipelineFixture {
         pg,
         seeded,
         stub,
         github,
         inference,
-    }
+    };
+    seed_pipeline_captures(&fixture).await;
+    fixture
+}
+
+/// Fetch the pinned vocabulary through the fixture stub for a `blog.contract_build` test.
+async fn contract_vocabulary(fixture: &PipelineFixture) -> Value {
+    invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.vocabulary_fetch",
+            fixture.seeded.user_id,
+            json!({"repo": "nonagenticai/nonagentic_homepage", "reference": PIPELINE_SOURCE_REF}),
+        ),
+        Default::default(),
+        fixture.stub.sources(),
+    )
+    .await
+    .expect("vocabulary fetch")
+    .body["output"]
+        .clone()
+}
+
+/// A valid `blog.contract_build` input with the fixture brief and the given model description.
+fn contract_input(vocabulary: Value, description: &str) -> Value {
+    json!({
+        "vocabulary": vocabulary,
+        "manifest": {
+            "title": "A bounded queue sets the pace",
+            "description": description,
+            "roles": "principal-admin:primary",
+            "topics": "throughput, determinism",
+            "evidence": "measured",
+            "share_text": "A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput"
+        },
+        "slug": "bounded-queue",
+        "claim": PIPELINE_CLAIM,
+        "series": "research",
+        "audience": "leader",
+        "rqs": ["RQ-1:supports"],
+        "sources": ["goldratt-goal"],
+        "published": "2026-12-09",
+        "updated": "2026-12-09",
+    })
 }
 
 fn brief(claim: &str, rqs: &[&str], sources: &[&str], artefacts: &[&str]) -> Value {
@@ -1545,6 +2048,445 @@ async fn contract_build_validates_and_emits_the_render_contract() {
     );
 }
 
+/// `@verify=BLOGDATE.2` — a stale planned publication date copied from an earlier run advances to
+/// the research hand-off's latest evidence date, deterministically, while an explicit later date
+/// is preserved and malformed/ordered dates still refuse.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn contract_build_advances_stale_published_date() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("contract-evidence-date").await;
+    let vocabulary = contract_vocabulary(&fixture).await;
+    let mut stale = contract_input(vocabulary.clone(), LIVE_NORMALIZED_DESCRIPTION);
+    stale["published"] = json!("2026-12-18");
+    stale["updated"] = json!("2026-12-18");
+    stale["latest_evidence_date"] = json!("2026-12-22");
+
+    let first = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, stale.clone()),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("contract_build refused: {} — {}", error.code, error.detail));
+    assert_eq!(first.status, 200, "{}", first.body);
+    assert_eq!(first.body["output"]["published"], json!("2026-12-22"));
+    assert_eq!(first.body["output"]["updated"], json!("2026-12-22"));
+    let second = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, stale),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("contract_build refused: {} — {}", error.code, error.detail));
+    assert_eq!(
+        first.body["output"], second.body["output"],
+        "the same explicit inputs produce the same contract bytes"
+    );
+
+    // An explicit publication date later than the evidence is preserved.
+    let mut later = contract_input(vocabulary.clone(), LIVE_NORMALIZED_DESCRIPTION);
+    later["published"] = json!("2026-12-25");
+    later["updated"] = json!("2026-12-25");
+    later["latest_evidence_date"] = json!("2026-12-22");
+    let kept = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, later),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("contract_build refused: {} — {}", error.code, error.detail));
+    assert_eq!(kept.status, 200, "{}", kept.body);
+    assert_eq!(kept.body["output"]["published"], json!("2026-12-25"));
+    assert_eq!(kept.body["output"]["updated"], json!("2026-12-25"));
+
+    // An unparseable evidence date refuses date_format naming the field.
+    let mut bad_evidence = contract_input(vocabulary.clone(), LIVE_NORMALIZED_DESCRIPTION);
+    bad_evidence["published"] = json!("2026-12-18");
+    bad_evidence["updated"] = json!("2026-12-18");
+    bad_evidence["latest_evidence_date"] = json!("2026-12-99");
+    let refused = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, bad_evidence),
+    )
+    .await
+    .expect_err("an invalid latest_evidence_date refuses");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.field == "latest_evidence_date" && error.code == "date_format"),
+        "{refused:?}"
+    );
+
+    // A caller-supplied updated earlier than published still refuses date_order.
+    let mut bad_order = contract_input(vocabulary, LIVE_NORMALIZED_DESCRIPTION);
+    bad_order["published"] = json!("2026-12-18");
+    bad_order["updated"] = json!("2026-12-17");
+    bad_order["latest_evidence_date"] = json!("2026-12-22");
+    let refused_order = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, bad_order),
+    )
+    .await
+    .expect_err("updated earlier than published still refuses");
+    assert_eq!(refused_order.status, 422, "{refused_order:?}");
+    assert!(
+        refused_order
+            .errors
+            .iter()
+            .any(|error| error.field == "updated" && error.code == "date_order"),
+        "{refused_order:?}"
+    );
+}
+
+/// `@verify=BLOGDATE.3` — the seeded process reproduces the live B-023 stale copied input:
+/// `published: 2026-12-18` in the run inputs with a capture fetched 2026-12-22 produces a
+/// research hand-off and contract dated 2026-12-22.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stale_copied_published_date_advances_to_capture_date() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("stale-published-date").await;
+    let capture_ids: Vec<Uuid> = ["goldratt-goal", "msp-5"]
+        .into_iter()
+        .map(pipeline_capture_id)
+        .collect();
+    sqlx::query(
+        "UPDATE document
+            SET meta = jsonb_set(meta, '{fetched_at}', to_jsonb($3::text))
+          WHERE tenant_id = $1 AND id = ANY($2)",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(&capture_ids)
+    .bind("2026-12-22T08:00:00Z")
+    .execute(&fixture.pg.super_pool)
+    .await
+    .expect("set the pipeline capture fetch timestamps");
+
+    let slug = "stale-copied-published";
+    let (run, _card, _) = commission(
+        &fixture,
+        slug,
+        brief(
+            PIPELINE_CLAIM,
+            &["RQ-1:supports", "RQ-2:context"],
+            &["goldratt-goal", "msp-5"],
+            &[],
+        ),
+    )
+    .await;
+    sqlx::query(
+        "UPDATE run
+            SET inputs = jsonb_set(inputs, '{published}', to_jsonb($3::text))
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(run)
+    .bind("2026-12-18")
+    .execute(&fixture.pg.super_pool)
+    .await
+    .expect("replace the run's published input with the stale copied date");
+
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 1).await;
+    let (status, _input, _vocabulary, error) = step_row(&fixture.pg, &fixture.seeded, run, 1).await;
+    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
+    let (status, error, Some(research), child_status) =
+        drive_call_step(&fixture.pg, &fixture.seeded, run, 2).await
+    else {
+        panic!("the research call step did not start a child");
+    };
+    assert_eq!(status, "succeeded", "{error:?}");
+    assert_eq!(child_status.as_deref(), Some("succeeded"), "{error:?}");
+    let research_output = last_workflow_output(&fixture.pg, &fixture.seeded, research).await;
+    assert_eq!(
+        research_output["latest_evidence_date"],
+        json!("2026-12-22"),
+        "the research hand-off reports the 2026-12-22 capture: {research_output}"
+    );
+
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 3).await;
+    let (status, _input, contract, error) = step_row(&fixture.pg, &fixture.seeded, run, 3).await;
+    assert_eq!(status, "succeeded", "contract build: {error:?}");
+    assert_eq!(contract["published"], json!("2026-12-22"));
+    assert_eq!(contract["updated"], json!("2026-12-22"));
+}
+
+/// `@verify=BMD.1` — the live 169-character model description is normalized deterministically at
+/// the contract boundary into the 110–160-character range and the contract is emitted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn contract_build_normalizes_model_manifest_prose() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("contract-description").await;
+    let vocabulary = contract_vocabulary(&fixture).await;
+    let outcome = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.contract_build",
+            fixture.seeded.user_id,
+            contract_input(vocabulary, LIVE_MODEL_DESCRIPTION),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("contract_build refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let description = outcome.body["output"]["description"]
+        .as_str()
+        .expect("the contract carries a description");
+    assert_eq!(
+        description, LIVE_NORMALIZED_DESCRIPTION,
+        "the over-cap model description is trimmed at a word boundary"
+    );
+    assert!(
+        (110..=160).contains(&description.chars().count()),
+        "description is {} chars: {description}",
+        description.chars().count()
+    );
+}
+
+/// `@verify=BMD.2` — 110- and 160-character descriptions pass unchanged, over-cap model title
+/// and share text are trimmed within their caps, and too-short/quoted descriptions plus invalid
+/// brief fields still refuse with their typed codes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn contract_build_keeps_bounds_and_refuses_unrepairable_input() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("contract-bounds").await;
+    let vocabulary = contract_vocabulary(&fixture).await;
+    for (label, description) in [("110", "a".repeat(110)), ("160", "b".repeat(160))] {
+        let outcome = invoke(
+            &fixture.pg.runtime,
+            registry(),
+            fixture.seeded.tenant,
+            blog_support::request(
+                "blog.contract_build",
+                fixture.seeded.user_id,
+                contract_input(vocabulary.clone(), &description),
+            ),
+        )
+        .await
+        .unwrap_or_else(|error| {
+            panic!(
+                "{label}-char description refused: {} — {}",
+                error.code, error.detail
+            )
+        });
+        assert_eq!(outcome.status, 200, "{}", outcome.body);
+        assert_eq!(
+            outcome.body["output"]["description"],
+            json!(description),
+            "{label}-character description stays byte-identical"
+        );
+    }
+
+    let long_title = format!("{} {}", "T".repeat(55), "u".repeat(9));
+    let long_share = format!("#tag {}", "share ".repeat(40).trim());
+    let mut over_cap = contract_input(vocabulary.clone(), &"c".repeat(160));
+    over_cap["manifest"]["title"] = json!(long_title);
+    over_cap["manifest"]["share_text"] = json!(long_share);
+    let outcome = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, over_cap),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "over-cap model prose refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let title = outcome.body["output"]["title"]
+        .as_str()
+        .expect("the contract carries a title");
+    assert_eq!(
+        title,
+        "T".repeat(55),
+        "over-cap model title trims at a word boundary"
+    );
+    assert!((10..=60).contains(&title.chars().count()), "{title:?}");
+    let share = outcome.body["output"]["share_text"]
+        .as_str()
+        .expect("the contract carries share text");
+    assert!(
+        share.chars().count() <= 200 && share.contains("#tag") && !share.ends_with(' '),
+        "over-cap model share text trims within 200 chars: {} chars {share:?}",
+        share.chars().count()
+    );
+
+    for (label, description) in [
+        (
+            "punctuation tail",
+            format!("{} — {}", "a".repeat(108), "b".repeat(100)),
+        ),
+        (
+            "separator at the floor",
+            format!("{}, {}", "a".repeat(109), "b".repeat(100)),
+        ),
+        (
+            "dangling word at the floor",
+            format!("{}, the {}", "a".repeat(109), "b".repeat(100)),
+        ),
+        (
+            "dangling word",
+            format!("{} reliability, the {}", "w".repeat(140), "plus more"),
+        ),
+    ] {
+        let outcome = invoke(
+            &fixture.pg.runtime,
+            registry(),
+            fixture.seeded.tenant,
+            blog_support::request(
+                "blog.contract_build",
+                fixture.seeded.user_id,
+                contract_input(vocabulary.clone(), &description),
+            ),
+        )
+        .await
+        .unwrap_or_else(|error| {
+            panic!(
+                "over-cap {label} description refused: {} — {}",
+                error.code, error.detail
+            )
+        });
+        assert_eq!(outcome.status, 200, "{}", outcome.body);
+        let normalized = outcome.body["output"]["description"]
+            .as_str()
+            .expect("the contract carries a description");
+        assert!(
+            (110..=160).contains(&normalized.chars().count()),
+            "{label}: description is {} chars after normalization: {normalized:?}",
+            normalized.chars().count()
+        );
+        let chars: Vec<char> = normalized.chars().collect();
+        assert!(
+            !matches!(chars.last(), Some(',' | ';' | ':' | '-' | '—' | '–' | ' ')),
+            "{label}: description ends on whitespace or a separator: {normalized:?}"
+        );
+        if chars.last() == Some(&'.') && chars.len() >= 2 {
+            assert!(
+                !matches!(
+                    chars[chars.len() - 2],
+                    ',' | ';' | ':' | '-' | '—' | '–' | ' '
+                ),
+                "{label}: dangling separator before the period: {normalized:?}"
+            );
+        }
+    }
+
+    for (description, code) in [
+        ("a".repeat(109), "description_out_of_range"),
+        (
+            format!("{} \"quoted\" {}", "x".repeat(55), "y".repeat(55)),
+            "description_invalid",
+        ),
+    ] {
+        expect_refusal(
+            &fixture.pg,
+            &fixture.seeded,
+            "blog.contract_build",
+            contract_input(vocabulary.clone(), &description),
+            code,
+        )
+        .await;
+    }
+
+    let mut bad_claim = contract_input(vocabulary.clone(), &"c".repeat(120));
+    bad_claim["claim"] = json!(format!("{} end.", "word ".repeat(40)));
+    expect_refusal(
+        &fixture.pg,
+        &fixture.seeded,
+        "blog.contract_build",
+        bad_claim,
+        "claim_too_long",
+    )
+    .await;
+    let mut bad_slug = contract_input(vocabulary, &"c".repeat(120));
+    bad_slug["slug"] = json!("bounded--queue");
+    expect_refusal(
+        &fixture.pg,
+        &fixture.seeded,
+        "blog.contract_build",
+        bad_slug,
+        "slug_kebab",
+    )
+    .await;
+}
+
+/// `@verify=BMD.3` — `blog.beat_slices` decodes the outline model manifest and returns its
+/// description normalized to 110–160 characters.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_normalizes_model_manifest_handoff() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-beat-manifest", "alice", "Alice").await;
+    let merged = merge(&pg, &seeded, DOSSIER).await;
+    let beat_claims = partition(&merged.claim_ids);
+    let mut result = outline_result(&beat_claims);
+    result["manifest"] = json!({
+        "title": "A bounded queue sets the pace",
+        "description": LIVE_MODEL_DESCRIPTION,
+        "roles": "principal-admin:primary",
+        "topics": "throughput, determinism",
+        "evidence": "measured",
+        "share_text": "A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput"
+    });
+    let outcome = beat_slices(&pg, &seeded, &merged.document_id, result)
+        .await
+        .expect("the model manifest slices");
+    let description = outcome["output"]["manifest"]["description"]
+        .as_str()
+        .expect("the hand-off carries the normalized manifest description");
+    assert_eq!(description, LIVE_NORMALIZED_DESCRIPTION);
+    assert!(
+        (110..=160).contains(&description.chars().count()),
+        "description is {} chars: {description}",
+        description.chars().count()
+    );
+}
+
+/// `@verify=BMD.5` — the registered `blog.contract_build` schema documents that model-produced
+/// manifest descriptions are normalized to 110–160 characters.
+#[test]
+fn contract_build_schema_documents_manifest_normalization() {
+    fn find_description(value: &Value) -> Option<&str> {
+        match value {
+            Value::Object(map) => {
+                if let Some(text) = map.get("description").and_then(Value::as_str)
+                    && text.contains("normalized from model prose to 110–160 characters")
+                {
+                    return Some(text);
+                }
+                map.values().find_map(find_description)
+            }
+            Value::Array(items) => items.iter().find_map(find_description),
+            _ => None,
+        }
+    }
+    let spec = registry()
+        .get("blog.contract_build")
+        .expect("blog.contract_build is registered");
+    let schema = spec.input_schema();
+    let text = find_description(&schema).unwrap_or_else(|| {
+        panic!(
+            "the manifest description schema text is missing: {}",
+            serde_json::to_string(&schema).unwrap_or_default()
+        )
+    });
+    assert!(
+        text.contains("normalized from model prose to 110–160 characters"),
+        "{text}"
+    );
+}
+
 /// `blog.contract_build` refuses each invalid brief/manifest field with its own typed code:
 /// claim length/sentences, slug kebab/length (including consecutive hyphens), description
 /// quoting and an origins article with no source.
@@ -1811,6 +2753,45 @@ async fn rendered_contract_passes_the_real_checkers() {
         "the rendered manifest carries the full desc meta tag"
     );
 
+    // The rendered manifest names its dossier; merge it so both checkers' row-backed dossier
+    // read can serve the canonical bytes that `dossier_present: true` now requires.
+    let dossier_src = r#"
+[meta]
+slug = "bounded-queue-pace"
+title = "A bounded queue sets the pace"
+rqs = ["RQ-1:supports"]
+
+[[source]]
+id = "goldratt-goal"
+
+[[source.claim]]
+text = "A bounded queue sets the pace of the whole line."
+chapters = "ch. 4"
+pages = "pp. 1-2"
+"#;
+    let merged = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.dossier_merge",
+            fixture.seeded.user_id,
+            json!({ "documents": [{ "toml": dossier_src }] }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.dossier_merge refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let dossier_toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the canonical merged dossier TOML")
+        .to_owned();
+
     let check_input = |source: &str| {
         json!({
             "vocabulary": vocabulary.clone(),
@@ -1818,7 +2799,8 @@ async fn rendered_contract_passes_the_real_checkers() {
                 "slug": slug,
                 "source": source,
                 "og_cards": [format!("blog-{slug}")],
-                "dossier_present": true
+                "dossier_present": true,
+                "dossier_toml": dossier_toml.clone()
             }
         })
     };
@@ -1862,7 +2844,9 @@ async fn rendered_contract_passes_the_real_checkers() {
                 "articles": [{
                     "slug": slug,
                     "source": html.clone(),
-                    "og_card_png_base64": base64::engine::general_purpose::STANDARD.encode(&png)
+                    "og_card_png_base64": base64::engine::general_purpose::STANDARD.encode(&png),
+                    "dossier_toml": dossier_toml.clone(),
+                    "dossier_present": true
                 }]
             }),
         ),
@@ -1885,7 +2869,7 @@ async fn rendered_contract_passes_the_real_checkers() {
     // Warning/error alignment: `require_clean` blocks on errors only. A warning-only article
     // (a short share-text) still passes the gate and returns its warn finding.
     let warning_html = html.replace(
-        "share-text: A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput",
+        "share-text: The bounded queue sets the pace of the whole line. #throughput",
         "share-text: Short copy. #throughput",
     );
     assert_ne!(
@@ -1905,7 +2889,9 @@ async fn rendered_contract_passes_the_real_checkers() {
                 "articles": [{
                     "slug": slug,
                     "source": warning_html,
-                    "og_card_png_base64": base64::engine::general_purpose::STANDARD.encode(&png)
+                    "og_card_png_base64": base64::engine::general_purpose::STANDARD.encode(&png),
+                    "dossier_toml": dossier_toml.clone(),
+                    "dossier_present": true
                 }]
             }),
         ),
@@ -2071,7 +3057,16 @@ async fn brief_feeds_the_research_child() {
     .await;
 
     execute_process_step(&fixture.pg, &fixture.seeded, run, 1).await;
-    let (status, _input, output, error) = step_row(&fixture.pg, &fixture.seeded, run, 1).await;
+    let (status, _input, vocabulary, error) = step_row(&fixture.pg, &fixture.seeded, run, 1).await;
+    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
+    assert!(
+        vocabulary["taxonomy"]["topics"]
+            .as_array()
+            .is_some_and(|topics| topics.contains(&json!("throughput"))),
+        "step 1 fetches the pinned taxonomy before research: {vocabulary}"
+    );
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 2).await;
+    let (status, _input, output, error) = step_row(&fixture.pg, &fixture.seeded, run, 2).await;
     assert_eq!(status, "running", "{error:?}");
     let child_id = output["child_run_id"]
         .as_str()
@@ -2083,6 +3078,10 @@ async fn brief_feeds_the_research_child() {
     let (kid, key, inputs, _status) = &kids[0];
     assert_eq!(kid.to_string(), child_id);
     assert_eq!(key.as_deref(), Some("blog.research"));
+    assert_eq!(
+        inputs["vocabulary"], vocabulary,
+        "the research child receives the fetched vocabulary: {inputs}"
+    );
     assert_eq!(inputs["claim"], json!(PIPELINE_CLAIM), "{inputs}");
     assert_eq!(
         inputs["rqs"],
@@ -2130,8 +3129,11 @@ async fn research_produces_one_slice_per_beat() {
     )
     .await;
 
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 1).await;
+    let (status, _input, _vocabulary, error) = step_row(&fixture.pg, &fixture.seeded, run, 1).await;
+    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
     let (status, error, Some(research), child_status) =
-        drive_call_step(&fixture.pg, &fixture.seeded, run, 1).await
+        drive_call_step(&fixture.pg, &fixture.seeded, run, 2).await
     else {
         panic!("the research call step did not start a child");
     };
@@ -2195,11 +3197,8 @@ async fn research_produces_one_slice_per_beat() {
         mapped_beats.len(),
         "one stored slice per mapped beat: {slice_ids:?}"
     );
-    // Step 2 fetches the vocabulary, step 3 builds the validated contract, step 4 starts the
+    // Step 1 fetched the vocabulary, step 3 builds the validated contract, step 4 starts the
     // authoring child with the research slices.
-    execute_process_step(&fixture.pg, &fixture.seeded, run, 2).await;
-    let (status, _input, _out, error) = step_row(&fixture.pg, &fixture.seeded, run, 2).await;
-    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
     execute_process_step(&fixture.pg, &fixture.seeded, run, 3).await;
     let (status, _input, contract, error) = step_row(&fixture.pg, &fixture.seeded, run, 3).await;
     assert_eq!(status, "succeeded", "contract build: {error:?}");
@@ -2254,8 +3253,11 @@ async fn refused_stage_stops_the_chain() {
     )
     .await;
 
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 1).await;
+    let (status, _input, _vocabulary, error) = step_row(&fixture.pg, &fixture.seeded, run, 1).await;
+    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
     let (status, error, Some(research), child_status) =
-        drive_call_step(&fixture.pg, &fixture.seeded, run, 1).await
+        drive_call_step(&fixture.pg, &fixture.seeded, run, 2).await
     else {
         panic!("the research call step did not start a child");
     };
@@ -2288,9 +3290,9 @@ async fn refused_stage_stops_the_chain() {
     let kids = children(&fixture.pg, &fixture.seeded, run).await;
     assert_eq!(kids.len(), 1, "only the research child started: {kids:?}");
     assert_eq!(kids[0].1.as_deref(), Some("blog.research"));
-    // No later process step executed.
+    // No later process step executed (step 1 was the vocabulary fetch; research is step 2).
     let later: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM run_step WHERE tenant_id = $1 AND run_id = $2 AND position > 1
+        "SELECT count(*) FROM run_step WHERE tenant_id = $1 AND run_id = $2 AND position > 2
           AND status = 'succeeded'",
     )
     .bind(fixture.seeded.tenant_id)
@@ -2320,8 +3322,11 @@ async fn review_sees_the_authored_draft() {
     )
     .await;
 
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 1).await;
+    let (status, _input, vocabulary, error) = step_row(&fixture.pg, &fixture.seeded, run, 1).await;
+    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
     let (status, error, Some(research), child_status) =
-        drive_call_step(&fixture.pg, &fixture.seeded, run, 1).await
+        drive_call_step(&fixture.pg, &fixture.seeded, run, 2).await
     else {
         panic!("research child did not start");
     };
@@ -2333,9 +3338,6 @@ async fn review_sees_the_authored_draft() {
         .expect("the research hand-off dossier TOML")
         .to_owned();
 
-    execute_process_step(&fixture.pg, &fixture.seeded, run, 2).await;
-    let (status, _input, vocabulary, error) = step_row(&fixture.pg, &fixture.seeded, run, 2).await;
-    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
     execute_process_step(&fixture.pg, &fixture.seeded, run, 3).await;
     let (status, _input, contract, error) = step_row(&fixture.pg, &fixture.seeded, run, 3).await;
     assert_eq!(status, "succeeded", "contract build: {error:?}");
@@ -2385,6 +3387,11 @@ async fn review_sees_the_authored_draft() {
         json!(true),
         "the review check input says the named dossier exists: {inputs}"
     );
+    assert_eq!(
+        inputs["article"]["dossier_toml"],
+        json!(dossier_toml),
+        "the review check input carries the dossier bytes the ledger checks: {inputs}"
+    );
     assert_eq!(inputs["body"], json!(rendered_body));
     assert_eq!(inputs["dossier_toml"], json!(dossier_toml));
     assert_eq!(
@@ -2422,8 +3429,8 @@ async fn review_sees_the_authored_draft() {
     let (_class, message) = run_error(&fixture.pg, &fixture.seeded, run).await;
     let message = message.unwrap_or_default();
     assert!(
-        message.contains("convergence_failed"),
-        "the parent run carries the child's typed code: {message}"
+        message.contains("review_terminal_fail"),
+        "the parent run carries the child's terminal review refusal: {message}"
     );
     assert!(
         message.contains("The classical account treats throughput as the sum of local speeds."),
@@ -2442,8 +3449,8 @@ async fn review_sees_the_authored_draft() {
     assert_eq!(later, 0, "no later stage ran after the review failure");
 }
 
-/// `@verify=P4.5` — the full process reaches the validated publish plan and stops at publish
-/// (transport faked, no outward PR, no merge).
+/// `@verify=P4.5` `@verify=VCP.13` — the full process reaches the validated publish plan and
+/// stops at publish (transport faked, no outward PR, no merge), carrying the research captures.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn full_run_reaches_the_validated_publish_plan() {
     let _guard = PIPELINE_SERIAL.lock().await;
@@ -2519,8 +3526,8 @@ async fn full_run_reaches_the_validated_publish_plan() {
         .expect("the register entry");
     assert_eq!(
         register["register_edit"]["rqs"],
-        json!(["RQ-1:supports", "RQ-2:context"]),
-        "the plan carries one register edit per manifest RQ"
+        json!(["RQ-1:context, RQ-2:context"]),
+        "the plan carries the effective contract RQs; RegisterEditIn splits the contract's comma-separated string inside its array schema"
     );
     assert_eq!(register["register_edit"]["article_slug"], json!(slug));
 
@@ -2544,12 +3551,14 @@ async fn full_run_reaches_the_validated_publish_plan() {
         fixture.github.merge_calls()
     );
 
-    // The register edit was applied deterministically to the base bytes: one entry per manifest
-    // RQ with that RQ's own stance.
+    // The register edit was applied deterministically to the base bytes: one entry per effective
+    // manifest RQ with that RQ's own stance. The fake dossier carries only a repo_path artefact,
+    // so the contract caps evidence to hypothesis and downgrades RQ-1 supports to context; the
+    // register status therefore stays open (#3275 moves status only on demonstrated/measured).
     let expected_register = register_base
         .replacen(
             "articles: —\n",
-            &format!("articles: `{slug}` (supports)\n"),
+            &format!("articles: `{slug}` (context)\n"),
             1,
         )
         .replacen(
@@ -2573,6 +3582,54 @@ async fn full_run_reaches_the_validated_publish_plan() {
     assert!(
         dossier.contains(&format!("slug = \"{slug}\"")),
         "the site dossier carries its meta slug: {dossier}"
+    );
+
+    // The research child's captures travelled in the same publish PR: each .md holds the
+    // capture document bytes, its sidecar and web/index.json hash to the published bytes.
+    let web_dir = format!("docs/blog/research/{slug}/web/");
+    let index_bytes = fixture
+        .github
+        .created_file_bytes(&format!("{web_dir}index.json"))
+        .expect("web/index.json reaches the created tree");
+    let index: Value = serde_json::from_slice(&index_bytes).expect("index.json parses");
+    let index_rows = index.as_array().expect("index is an array");
+    assert_eq!(index_rows.len(), 2, "{index}");
+    for source_id in ["goldratt-goal", "msp-5"] {
+        let url = pipeline_capture_url(source_id);
+        let stem = conveyor_actions::blog::publish::capture_stem(&url);
+        let md_path = format!("{web_dir}{stem}.md");
+        let sidecar_path = format!("{web_dir}{stem}.json");
+        let md = fixture
+            .github
+            .created_file_bytes(&md_path)
+            .unwrap_or_else(|| panic!("capture markdown reaches the tree: {md_path}"));
+        assert!(
+            String::from_utf8(md.clone())
+                .expect("capture markdown is UTF-8")
+                .contains(source_id),
+            "the .md holds the source capture bytes"
+        );
+        assert!(
+            fixture.github.created_file_bytes(&sidecar_path).is_some(),
+            "the capture sidecar reaches the tree: {sidecar_path}"
+        );
+        let row = index_rows
+            .iter()
+            .find(|row| row["url"] == json!(url))
+            .unwrap_or_else(|| panic!("index row for {url}: {index}"));
+        assert_eq!(row["text_path"], json!(md_path));
+        assert_eq!(
+            row["text_sha256"],
+            json!(conveyor_blog::sha256_hex(&md)),
+            "index hash matches the published markdown"
+        );
+    }
+    assert!(
+        !input["captures"].is_null()
+            && input["captures"]
+                .as_array()
+                .is_some_and(|rows| rows.len() == 2),
+        "step 9 resolved the research child's captures: {input}"
     );
 
     // The process stops at publish: no later step ran.
@@ -2821,7 +3878,8 @@ async fn review_recheck_refusals_and_legacy_attempt_path() {
     let l2_fail = call(json!({
         "state": {},
         "check": clean_check,
-        "verdict": "{\"row\":\"evidence\",\"verdict\":\"fail\",\"quote\":\"a quoted sentence\",\"reason\":\"row 6 is unmet\"}"
+        "verdict": "{\"row\":\"evidence\",\"verdict\":\"fail\",\"quote\":\"a quoted sentence\",\"reason\":\"row 6 is unmet\"}",
+        "convergence": {"ok": true, "failing": [], "resolved": 1}
     }))
     .await
     .expect("the check reports StillFailing");
@@ -2834,11 +3892,26 @@ async fn review_recheck_refusals_and_legacy_attempt_path() {
     );
     assert_eq!(l2_fail.body["output"]["state"]["last"], json!("fail"));
 
-    // A clean check AND a clearing editor verdict is Passed.
-    let both_pass = call(json!({
+    // A check+verdict without the re-run convergence is refused: the fact gate cannot be
+    // bypassed on the check path.
+    let missing_convergence = call(json!({
         "state": {},
         "check": clean_check,
         "verdict": "{\"row\":\"evidence\",\"verdict\":\"pass\",\"quote\":\"a quoted sentence\",\"reason\":\"row 6 is met\"}"
+    }))
+    .await
+    .expect_err("a check result without convergence is refused");
+    assert_eq!(
+        missing_convergence.code, "convergence_required",
+        "{missing_convergence:?}"
+    );
+
+    // A clean check, a clearing editor verdict and an ok convergence are Passed.
+    let both_pass = call(json!({
+        "state": {},
+        "check": clean_check,
+        "verdict": "{\"row\":\"evidence\",\"verdict\":\"pass\",\"quote\":\"a quoted sentence\",\"reason\":\"row 6 is met\"}",
+        "convergence": {"ok": true, "failing": [], "resolved": 1}
     }))
     .await
     .expect("the check reports Passed");
@@ -3095,4 +4168,216 @@ async fn the_whole_chain_replays_identically() {
             report.deltas
         );
     }
+}
+
+/// `blog.contract_check` carries the dossier through the same ledger as `blog.check`: an
+/// unrecorded PR reference and a disagreeing rq stance surface under the shared rule ids, a
+/// manifest without `research:` is `research.required` even when bytes were supplied, and
+/// `require_clean` refuses a dirty dossier article with `contract_failed`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn contract_check_enforces_the_dossier_and_require_clean_refuses() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("contract-dossier").await;
+    let vocabulary = invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.vocabulary_fetch",
+            fixture.seeded.user_id,
+            json!({
+                "repo": "nonagenticai/nonagentic_homepage",
+                "reference": PIPELINE_SOURCE_REF,
+            }),
+        ),
+        Default::default(),
+        fixture.stub.sources(),
+    )
+    .await
+    .expect("vocabulary fetch")
+    .body["output"]
+        .clone();
+
+    let dossier_src = r#"
+[meta]
+slug = "fields-clean"
+title = "Fields clean"
+rqs = ["RQ-1:supports"]
+
+[[source]]
+id = "msp-5"
+
+[[source.claim]]
+text = "A claim about the throughput result."
+chapters = "ch. 4"
+pages = "pp. 61–74"
+
+[[artefact]]
+claim = "A claim about the throughput result."
+kind = "pull_request"
+ref = "nonagenticai/other#999"
+date = "2026-12-01"
+"#;
+    let merged = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.dossier_merge",
+            fixture.seeded.user_id,
+            json!({ "documents": [{ "toml": dossier_src }] }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.dossier_merge refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let dossier_toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the canonical merged dossier TOML")
+        .to_owned();
+
+    let clean = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/blog/fixtures/contract/fields-clean.html"
+    ));
+    let og_card = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/blog/fixtures/contract/og-1200x630.png"
+    ));
+    let og_card = base64::engine::general_purpose::STANDARD.encode(og_card);
+    let with_research = clean.replacen(
+        "sources: msp-5\n",
+        "sources: msp-5\nresearch: research/fields-clean.toml\n",
+        1,
+    );
+    let cited = with_research.replace("</main>", "<!-- PR #123 -->\n</main>");
+
+    let outcome = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.contract_check",
+            fixture.seeded.user_id,
+            json!({
+                "vocabulary": vocabulary.clone(),
+                "articles": [
+                    {
+                        "slug": "fields-clean",
+                        "source": cited.clone(),
+                        "og_card_png_base64": og_card.clone(),
+                        "dossier_toml": dossier_toml.clone(),
+                        "dossier_present": true,
+                    },
+                    {
+                        "slug": "fields-clean",
+                        "source": clean,
+                        "og_card_png_base64": og_card.clone(),
+                        "dossier_toml": dossier_toml.clone(),
+                        "dossier_present": true,
+                    },
+                ],
+            }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.contract_check refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let findings = outcome.body["output"]["articles"][0]["findings"]
+        .as_array()
+        .expect("the first article's findings");
+    let artefacts = findings
+        .iter()
+        .find(|finding| finding["rule"] == "research.artefacts")
+        .unwrap_or_else(|| panic!("research.artefacts expected: {findings:?}"));
+    assert_eq!(
+        artefacts["message"],
+        json!("cites PR #123 but no dossier artefact names it (§13 row 5)")
+    );
+    let stance = findings
+        .iter()
+        .find(|finding| finding["rule"] == "research.rq_stance")
+        .unwrap_or_else(|| panic!("research.rq_stance expected: {findings:?}"));
+    assert_eq!(
+        stance["message"],
+        json!("rqs: ['RQ-2'] but the dossier records ['RQ-1']")
+    );
+
+    let missing_research = outcome.body["output"]["articles"][1]["findings"]
+        .as_array()
+        .expect("the second article's findings");
+    assert!(
+        missing_research
+            .iter()
+            .any(|finding| finding["rule"] == "research.required"),
+        "a manifest with no research: dossier is research.required: {missing_research:?}"
+    );
+    assert!(
+        missing_research
+            .iter()
+            .all(|finding| finding["rule"] != "research.rq_stance"
+                && finding["rule"] != "research.artefacts"),
+        "supplied dossier bytes do not run the ledger without a valid research: path: {missing_research:?}"
+    );
+
+    // The raw (unmerged) bytes have no evidence rows; the action refuses before checking, the
+    // same canonicalisation gate `blog.check` applies.
+    let unmerged = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.contract_check",
+            fixture.seeded.user_id,
+            json!({
+                "vocabulary": vocabulary.clone(),
+                "articles": [{
+                    "slug": "fields-clean",
+                    "source": cited.clone(),
+                    "og_card_png_base64": og_card.clone(),
+                    "dossier_toml": dossier_src,
+                    "dossier_present": true,
+                }],
+            }),
+        ),
+    )
+    .await
+    .expect_err("an unmerged dossier is refused");
+    assert_eq!(unmerged.status, 422, "{unmerged:?}");
+    assert_eq!(unmerged.code, "dossier_not_merged", "{unmerged:?}");
+
+    let refused = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.contract_check",
+            fixture.seeded.user_id,
+            json!({
+                "vocabulary": vocabulary,
+                "require_clean": true,
+                "articles": [{
+                    "slug": "fields-clean",
+                    "source": cited,
+                    "og_card_png_base64": og_card,
+                    "dossier_toml": dossier_toml,
+                    "dossier_present": true,
+                }],
+            }),
+        ),
+    )
+    .await
+    .expect_err("a dirty dossier article refuses require_clean");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "contract_failed", "{refused:?}");
 }

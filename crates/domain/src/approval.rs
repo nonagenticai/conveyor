@@ -24,6 +24,10 @@ pub use conveyor_proof_core::{ApprovalStatus, ApprovalStatusError};
 // `DecisionKind` lives in the dependency-free leaf with the decision function.
 pub use conveyor_proof_core::DecisionKind;
 
+// `Separation` and `decide_separation` live in the dependency-free leaf so the extractor can
+// translate the decision function; `conveyor-domain` keeps the same public path.
+pub use conveyor_proof_core::approval::{Separation, decide_separation};
+
 /// Who (or what) decided. Carried from fr 211/219 (SPEC D18).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

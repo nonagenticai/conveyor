@@ -14,7 +14,7 @@
 //! carry the tenant's `licence.token`, which this fixture does not seal, and #688 removed the auth
 //! objection that once kept them out of the registry altogether.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

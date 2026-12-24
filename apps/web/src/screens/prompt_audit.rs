@@ -1,9 +1,11 @@
-//! Prompt & process audit — the audit reports and never edits.
+//! Prompt & process audit — the audit reports; a person decides and applies.
 //!
 //! Three rules the screen keeps visible rather than hiding:
 //!
 //! - **A finding is an input, not a report.** Accepting one records a decision on the finding;
-//!   applying a rewrite stays an ordinary process edit a person makes elsewhere.
+//!   a process rewrite stays an ordinary process edit a person makes elsewhere, while an
+//!   accepted recipe finding is applied explicitly with `prompt_findings.apply`, which creates
+//!   the recipe's next `draft` version and never activates it.
 //! - **A high-confidence finding blocks publish until acknowledged.** The footer derives the
 //!   same predicate `processes.publish` applies (`pending` + `high`), so the two never disagree.
 //! - **The `actions` surface is declared, not auditable.** `ActionSpec` carries no authored
@@ -24,14 +26,16 @@ use crate::models::{
     ProcessSummary, PromptAudit, PromptAuditDetail, PromptCheck, PromptFinding, TenantView,
     UsageReport,
 };
+use crate::screens::v2_data::read_all_rows;
 use crate::screens::walk_reads::WalkReads;
 use crate::state::AppCtx;
 
-/// The three surfaces, with the spelling the action accepts.
-const SURFACES: [(&str, &str); 3] = [
+/// The four surfaces, with the spelling the action accepts.
+const SURFACES: [(&str, &str); 4] = [
     ("processes", "Process steps"),
     ("actions", "Action descriptions"),
     ("copilot", "Copilot system prompt"),
+    ("recipe", "Recipe templates"),
 ];
 
 #[derive(Clone, Debug)]
@@ -106,18 +110,11 @@ fn load(
             None
         };
         let processes = if ctx.has_action("processes.list") {
-            let page: Page<ProcessSummary> = parse(
-                client
-                    .invoke(
-                        "processes.list",
-                        json!({"limit": 50}),
-                        InvokeOptions::default(),
-                    )
-                    .await?
-                    .output,
-                "processes",
-            )?;
-            page.items
+            read_all_rows(&client, "processes.list", json!({"limit": 200}))
+                .await?
+                .into_iter()
+                .map(|row| parse::<ProcessSummary>(row, "process"))
+                .collect::<Result<Vec<_>, _>>()?
         } else {
             Vec::new()
         };
@@ -159,6 +156,9 @@ pub fn PromptAuditScreen() -> impl IntoView {
     let selected = RwSignal::new(Option::<String>::None);
     let data = load(ctx, selected);
     let retry = Callback::new(move |_| data.refetch());
+    // The notice lives above the resource: a mutation sets it and then refetches, and a refetch
+    // rebuilds the body, so a notice owned by the body would vanish before the operator reads it.
+    let notice = RwSignal::new(Option::<String>::None);
 
     view! {
         <section class="screen measure">
@@ -182,13 +182,16 @@ pub fn PromptAuditScreen() -> impl IntoView {
                             <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
                         </div>
                     </header>
+                    {move || notice.get().map(|message| view! {
+                        <div class="callout warn" role="status"><p>{message}</p></div>
+                    })}
                     {move || match data.get() {
                         None => view! { <p class="muted">"Reading the audits…"</p> }.into_any(),
                         Some(Err(error)) => view! {
                             <ErrorPanel error=error on_retry=retry/>
                         }.into_any(),
                         Some(Ok(body)) => view! {
-                            <AuditBody data=body selected=selected refresh=retry/>
+                            <AuditBody data=body selected=selected refresh=retry notice=notice/>
                         }.into_any(),
                     }}
                 }
@@ -233,10 +236,11 @@ fn AuditBody(
     data: AuditData,
     selected: RwSignal<Option<String>>,
     refresh: Callback<()>,
+    notice: RwSignal<Option<String>>,
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
-    let notice = RwSignal::new(Option::<String>::None);
     let run_open = RwSignal::new(false);
+    let can_apply = ctx.has_action("prompt_findings.apply");
 
     let shown_id = data.detail.as_ref().map(|detail| detail.audit.id.clone());
     let findings = data
@@ -266,9 +270,6 @@ fn AuditBody(
     let check_processes = processes.clone();
 
     view! {
-        {move || notice.get().map(|message| view! {
-            <div class="callout warn" role="status"><p>{message}</p></div>
-        })}
         <div class="split">
             <div>
                 {if findings.is_empty() {
@@ -291,6 +292,14 @@ fn AuditBody(
                             let id = finding.id.clone();
                             let accept_id = id.clone();
                             let reject_id = id.clone();
+                            let apply_id = id.clone();
+                            let can_apply_here = can_apply
+                                && finding.status == "accepted"
+                                && finding.prompt_key.is_some()
+                                && matches!(
+                                    finding.action.as_str(),
+                                    "rewrite" | "add" | "remove"
+                                );
                             view! {
                                 <div class=tone>
                                     <div class="fh">
@@ -333,6 +342,20 @@ fn AuditBody(
                                                 <span class="pill muted">{finding.status.clone()}</span>
                                                 {finding.decided_at.map(|at| view! {
                                                     <span class="muted">{format!("decided {}", age(Some(at)))}</span>
+                                                })}
+                                                {finding.applied_at.map(|at| view! {
+                                                    <span class="muted">{format!("applied {}", age(Some(at)))}</span>
+                                                })}
+                                                {finding.applied_prompt_id.clone().map(|prompt_id| view! {
+                                                    <span class="muted mono" style="font-size:10.5px">
+                                                        {format!("draft {prompt_id}")}
+                                                    </span>
+                                                })}
+                                                {can_apply_here.then(move || view! {
+                                                    <button
+                                                        class="btn pri small"
+                                                        on:click=move |_| apply_finding(ctx, refresh, notice, apply_id.clone())
+                                                    >"Apply to recipe"</button>
                                                 })}
                                             }.into_any()
                                         }}
@@ -445,7 +468,7 @@ fn AuditBody(
                 })}
 
                 <p class="hint adv blk" style="margin-top:12px">
-                    "prompt_audits.start · prompt_audits.get · prompt_audits.check · prompt_findings.decide · tenants.update_settings (If-Match)"
+                    "prompt_audits.list · prompt_audits.get · prompt_audits.start · prompt_audits.check · prompt_findings.decide · prompt_findings.apply · tenants.get · processes.list · inference_usage.report · tenants.update_settings (If-Match)"
                 </p>
             </div>
         </div>
@@ -472,6 +495,69 @@ fn decide(
             Err(error) => notice.set(Some(error.to_string())),
         }
     });
+}
+
+fn apply_finding(
+    ctx: AppCtx,
+    refresh: Callback<()>,
+    notice: RwSignal<Option<String>>,
+    finding_id: String,
+) {
+    leptos::task::spawn_local(async move {
+        let outcome = ctx
+            .invoke(
+                "prompt_findings.apply",
+                json!({"finding_id": finding_id.clone()}),
+                InvokeOptions::default(),
+            )
+            .await;
+        match outcome {
+            Ok(invocation) => {
+                announce_applied(notice, invocation.output);
+                refresh.run(());
+            }
+            Err(ApiError::Conflict(detail)) if detail.contains("prompt_finding.stale") => {
+                let confirmed = web_sys::window()
+                    .and_then(|window| {
+                        window
+                            .confirm_with_message(&format!(
+                                "{detail}\n\nApply the rewrite to the section at its recorded position anyway?"
+                            ))
+                            .ok()
+                    })
+                    .unwrap_or(false);
+                if !confirmed {
+                    notice.set(Some(format!("Apply cancelled: {detail}")));
+                    return;
+                }
+                match ctx
+                    .invoke(
+                        "prompt_findings.apply",
+                        json!({"finding_id": finding_id, "allow_stale": true}),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                {
+                    Ok(invocation) => {
+                        announce_applied(notice, invocation.output);
+                        refresh.run(());
+                    }
+                    Err(error) => notice.set(Some(error.to_string())),
+                }
+            }
+            Err(error) => notice.set(Some(error.to_string())),
+        }
+    });
+}
+
+fn announce_applied(notice: RwSignal<Option<String>>, output: Value) {
+    let prompt_id = serde_json::from_value::<PromptFinding>(output)
+        .ok()
+        .and_then(|finding| finding.applied_prompt_id);
+    notice.set(Some(match prompt_id {
+        Some(id) => format!("finding applied to draft {id}."),
+        None => "finding applied.".to_owned(),
+    }));
 }
 
 fn sorted_findings(findings: &[PromptFinding]) -> Vec<PromptFinding> {
@@ -512,6 +598,7 @@ fn RunForm(
     let ctx = expect_context::<AppCtx>();
     let surface_processes = RwSignal::new(true);
     let surface_copilot = RwSignal::new(true);
+    let surface_recipe = RwSignal::new(false);
     let process = RwSignal::new(String::new());
     let default_model = models.first().cloned().unwrap_or_default();
     let model = RwSignal::new(default_model);
@@ -526,6 +613,9 @@ fn RunForm(
         }
         if surface_copilot.get_untracked() {
             surfaces.push("copilot");
+        }
+        if surface_recipe.get_untracked() {
+            surfaces.push("recipe");
         }
         if surfaces.is_empty() {
             notice.set(Some("Choose at least one surface to audit.".into()));
@@ -556,7 +646,11 @@ fn RunForm(
                 .invoke(
                     "prompt_audits.start",
                     json!({
-                        "scope": {"surfaces": surfaces, "process_ids": process_ids},
+                        "scope": {
+                            "surfaces": surfaces,
+                            "process_ids": process_ids,
+                            "prompt_refs": [],
+                        },
                         "target_model": target,
                     }),
                     InvokeOptions::default(),
@@ -601,6 +695,16 @@ fn RunForm(
                         }
                     />
                     <span>"Copilot system prompt"</span>
+                </label>
+                <label class="filter">
+                    <input
+                        type="checkbox"
+                        prop:checked=move || surface_recipe.get()
+                        on:change=move |event| {
+                            surface_recipe.set(checked(event));
+                        }
+                    />
+                    <span>"Recipe templates"</span>
                 </label>
             </div>
             <label class="filter" style="margin-top:8px">

@@ -397,17 +397,105 @@ impl ReadinessBlocker {
     }
 }
 
+/// The overall outcome of a readiness computation.
+///
+/// * `ready` — at least one required check applied and every required check passed;
+/// * `blocked` — at least one required check failed (see [`Readiness::blocking`]);
+/// * `not_applicable` — zero required checks apply to the capability, so there is nothing that
+///   could fail or be pending: the capability is not an unstarted/failing check.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReadinessStatus {
+    /// Every required check passed.
+    #[default]
+    Ready,
+    /// At least one required check failed.
+    Blocked,
+    /// No required checks apply; nothing is failing or todo.
+    NotApplicable,
+}
+
+impl ReadinessStatus {
+    /// The wire spelling (`ready | blocked | not_applicable`).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Ready => "ready",
+            Self::Blocked => "blocked",
+            Self::NotApplicable => "not_applicable",
+        }
+    }
+}
+
+/// How many required checks the readiness computation evaluated.
+///
+/// `required = passed + blocking` for an applicable check set; `todo` is always `0` because
+/// conveyor computes readiness synchronously and never defers a check. A `not_applicable`
+/// capability carries all four counts at zero.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReadinessCounts {
+    /// Required checks that applied to this capability.
+    pub required: u32,
+    /// Required checks that passed.
+    pub passed: u32,
+    /// Required checks that failed (one per blocking reason).
+    pub blocking: u32,
+    /// Required checks not yet run; always `0` (readiness is synchronous).
+    pub todo: u32,
+}
+
 /// The pre-run readiness projection (`capabilities.get` returns it; the start guard refuses on it).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Readiness {
-    /// The blocking reasons; empty means ready.
+    /// The blocking reasons; empty means nothing blocks a start.
     pub blocking: Vec<ReadinessBlocker>,
+    /// The overall outcome (`ready | blocked | not_applicable`).
+    #[serde(default)]
+    pub status: ReadinessStatus,
+    /// The required-check counts.
+    #[serde(default)]
+    pub counts: ReadinessCounts,
+    /// A concrete sentence naming what the status means.
+    #[serde(default)]
+    pub detail: String,
 }
 
 impl Readiness {
-    /// Whether the capability may start a run.
+    /// Whether the capability may start a run. A `not_applicable` capability has nothing required
+    /// and therefore nothing blocking, so it may start; only a `blocked` answer refuses.
     pub fn is_ready(&self) -> bool {
         self.blocking.is_empty()
+    }
+
+    /// Build a readiness answer from the evaluated blockers and check counts, deriving `status`
+    /// and `detail` in one place so the two surfaces cannot disagree.
+    pub fn from_checks(blocking: Vec<ReadinessBlocker>, counts: ReadinessCounts) -> Self {
+        let (status, detail) = if !blocking.is_empty() {
+            (
+                ReadinessStatus::Blocked,
+                format!(
+                    "{} of {} required checks failed",
+                    counts.blocking, counts.required
+                ),
+            )
+        } else if counts.required == 0 {
+            (
+                ReadinessStatus::NotApplicable,
+                "nothing is required: this capability declares no executor requirement and has \
+                 no required knowledge bindings"
+                    .to_owned(),
+            )
+        } else {
+            (
+                ReadinessStatus::Ready,
+                format!("all {} required checks passed", counts.required),
+            )
+        };
+        Self {
+            blocking,
+            status,
+            counts,
+            detail,
+        }
     }
 }
 
@@ -631,6 +719,46 @@ mod tests {
             });
         assert!(!readiness.is_ready());
         assert_eq!(readiness.blocking[0].code(), "action_not_registered");
+    }
+
+    #[test]
+    fn readiness_with_no_required_checks_is_not_applicable_with_zero_counts() {
+        let readiness = Readiness::from_checks(Vec::new(), ReadinessCounts::default());
+        assert_eq!(readiness.status, ReadinessStatus::NotApplicable);
+        assert_eq!(readiness.status.as_str(), "not_applicable");
+        assert_eq!(readiness.counts, ReadinessCounts::default());
+        assert_eq!(readiness.counts.todo, 0);
+        assert!(readiness.detail.contains("nothing is required"));
+        assert!(readiness.blocking.is_empty());
+        assert!(
+            readiness.is_ready(),
+            "nothing required does not block a start"
+        );
+
+        let ready = Readiness::from_checks(
+            Vec::new(),
+            ReadinessCounts {
+                required: 2,
+                passed: 2,
+                blocking: 0,
+                todo: 0,
+            },
+        );
+        assert_eq!(ready.status, ReadinessStatus::Ready);
+        assert_eq!(ready.detail, "all 2 required checks passed");
+
+        let blocked = Readiness::from_checks(
+            vec![ReadinessBlocker::AgentMissing],
+            ReadinessCounts {
+                required: 1,
+                passed: 0,
+                blocking: 1,
+                todo: 0,
+            },
+        );
+        assert_eq!(blocked.status, ReadinessStatus::Blocked);
+        assert_eq!(blocked.detail, "1 of 1 required checks failed");
+        assert!(!blocked.is_ready());
     }
 
     #[test]

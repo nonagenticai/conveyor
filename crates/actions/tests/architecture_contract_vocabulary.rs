@@ -5,10 +5,9 @@
 //!
 //! `cargo test -p conveyor-actions --test architecture_contract_vocabulary`.
 
-mod support;
+use crate::support;
 
-#[path = "../../api/tests/architecture_support/mod.rs"]
-mod arch;
+use crate::arch;
 
 use serde_json::{Value, json};
 
@@ -21,6 +20,9 @@ async fn contract_with_body(f: &arch::Fixture, project: &str, body: Value) -> St
             "kind": "delivery_contract",
             "phase_code": "f",
             "title": "Delivery contract",
+            "purpose": "govern the delivery",
+            "scope": "delivery contract vocabulary",
+            "review_date": "2027-01-15",
             "body": body,
         }),
         None,

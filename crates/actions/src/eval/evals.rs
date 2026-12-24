@@ -19,6 +19,8 @@
 
 use std::str::FromStr;
 
+use conveyor_domain::TenantId;
+use conveyor_domain::capability::PromptRef;
 use conveyor_domain::eval::{EvalStatus, SplitCase, SubjectKind, draw_split};
 use conveyor_store as store;
 use conveyor_store::eval::{NewEval, UpdateEval};
@@ -46,7 +48,7 @@ pub struct EvalCreateIn {
     /// What the eval is for; `""` is legal.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub purpose: Option<String>,
-    /// `completions | copilot | process | external | agent_run`.
+    /// `completions | copilot | process | external | agent_run | prompt`.
     pub subject_kind: String,
     /// The registered action name a run enters through.
     pub entry_action: String,
@@ -153,7 +155,7 @@ async fn evals_create(
         invalid(
             "subject_kind",
             "invalid_value",
-            "must be completions, copilot, process, external or agent_run",
+            "must be completions, copilot, process, external, agent_run or prompt",
         )
     })?;
 
@@ -192,6 +194,31 @@ async fn evals_create(
             format!("no action {entry_action:?} is registered"),
         ));
     }
+    // A prompt subject always executes through `completions.create`: the runner compiles the
+    // pinned recipe and calls that action regardless of what the row names.
+    if subject_kind == SubjectKind::Prompt && entry_action != "completions.create" {
+        return Err(invalid(
+            "entry_action",
+            "invalid_value",
+            "a prompt subject's entry_action must be completions.create",
+        ));
+    }
+
+    // A prompt subject is bound to one recipe version: parse and resolve the pin in the caller's
+    // tenant before any row is written, so a malformed or foreign pin is a 422 on `prompt_ref`,
+    // not a database CHECK failure or a run that fails after it was created.
+    let prompt_ref = match subject_kind {
+        SubjectKind::Prompt => Some(
+            validate_prompt_ref(
+                &mut *tx,
+                ctx.tenant,
+                ctx.action,
+                input.prompt_ref.as_deref(),
+            )
+            .await?,
+        ),
+        _ => blank_to_none(input.prompt_ref.as_deref()).map(str::to_owned),
+    };
 
     let empty_schema = serde_json::json!({});
     let new = NewEval {
@@ -200,7 +227,7 @@ async fn evals_create(
         subject_kind: subject_kind.as_str(),
         entry_action,
         model_ref: blank_to_none(input.model_ref.as_deref()),
-        prompt_ref: blank_to_none(input.prompt_ref.as_deref()),
+        prompt_ref: prompt_ref.as_deref(),
         inputs_schema: input.inputs_schema.as_ref().unwrap_or(&empty_schema),
         trace_source,
         created_by: Some(ctx.actor_id),
@@ -335,6 +362,19 @@ async fn evals_update(
     let prompt_ref = match input.prompt_ref.as_deref() {
         Some(raw) => blank_to_none(Some(raw)).map(str::to_owned),
         None => current.prompt_ref.clone(),
+    };
+    // Re-validate only a pin the patch itself supplies: an unrelated update (e.g. `name`) must
+    // still work after the stored recipe version has since been retired.
+    let prompt_ref = if current.subject_kind == SubjectKind::Prompt {
+        match input.prompt_ref.as_deref() {
+            Some(_) => Some(
+                validate_prompt_ref(&mut *tx, ctx.tenant, ctx.action, prompt_ref.as_deref())
+                    .await?,
+            ),
+            None => prompt_ref,
+        }
+    } else {
+        prompt_ref
     };
     let inputs_schema = input
         .inputs_schema
@@ -567,6 +607,78 @@ async fn evals_draw_split(
 /// `None` for an absent or blank reference, so `""` clears a nullable text field.
 pub(crate) fn blank_to_none(value: Option<&str>) -> Option<&str> {
     value.filter(|raw| !raw.trim().is_empty())
+}
+
+/// Parse and resolve a prompt subject's `<key>@<version>` pin in the caller's tenant.
+///
+/// Returns the canonical pin so the stored `eval.prompt_ref` always satisfies the migration's
+/// shape CHECK. An absent, malformed or unresolved pin is a 422 on `prompt_ref`, never a 500.
+async fn validate_prompt_ref(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    action: &str,
+    reference: Option<&str>,
+) -> Result<String, ActionError> {
+    let reference = reference
+        .map(str::trim)
+        .filter(|reference| !reference.is_empty())
+        .ok_or_else(|| {
+            invalid(
+                "prompt_ref",
+                "required",
+                "a prompt subject must name its recipe as prompt_ref `<key>@<version>`",
+            )
+        })?;
+    let parsed = PromptRef::parse(reference).map_err(|error| {
+        invalid(
+            "prompt_ref",
+            "invalid_value",
+            format!("prompt_ref must be `<key>@<version>`: {error}"),
+        )
+    })?;
+    if !parsed
+        .name
+        .as_bytes()
+        .first()
+        .is_some_and(|byte| byte.is_ascii_lowercase())
+    {
+        return Err(invalid(
+            "prompt_ref",
+            "invalid_value",
+            format!("prompt_ref {reference:?} must match `^[a-z][a-z0-9_]*@[1-9][0-9]*$`"),
+        ));
+    }
+    let version = i32::try_from(parsed.version).map_err(|_| {
+        invalid(
+            "prompt_ref",
+            "invalid_value",
+            format!("prompt_ref {reference:?} has a version outside the stored range"),
+        )
+    })?;
+    let record = store::prompt::get_prompt_tx(&mut *tx, tenant, &parsed.name, version)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, reference, "resolve the eval's prompt_ref");
+            ActionError::internal()
+        })?;
+    let Some(record) = record else {
+        return Err(invalid(
+            "prompt_ref",
+            "prompt_unresolved",
+            format!("prompt {reference:?} is not in this tenant's catalogue"),
+        ));
+    };
+    if record.status != "active" {
+        return Err(invalid(
+            "prompt_ref",
+            "prompt_not_active",
+            format!(
+                "prompt {reference:?} is {}; only an active recipe version may be pinned",
+                record.status
+            ),
+        ));
+    }
+    Ok(parsed.as_string())
 }
 
 /// Decode the shared `(created_at, id)` page cursor, `422` when it was not issued here.

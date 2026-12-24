@@ -1,0 +1,63 @@
+== write: approvals.decide ==
+{
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-20T12:31:38.466169Z",
+  "decisions": [],
+  "description": "Publish the T12 closure-review output 01a2936f-6c0c-75c1-938f-500d92eed3ac recording the 2026-12-20 acceptance decision (reopen) for issue #3132.",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a2936f-ab00-7a2b-ab2e-0dab4553f5bd",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
+  "proposed_input": {
+    "id": "01a2936f-6c0c-75c1-938f-500d92eed3ac",
+    "publish": true
+  },
+  "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "requested_by_label": "georgiedekker",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "target": "document/01a2936f-6c0c-75c1-938f-500d92eed3ac",
+  "version": 2
+}
+== read-back: approvals.list ==
+{
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-20T12:31:38.466169Z",
+  "decisions": [
+    {
+      "approver": "conveyor-approver",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "decided_at": "2026-12-20T12:31:46.760058Z",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: publish the T12 closure review recording the 2026-12-20 acceptance decision (reopen on the two remaining open items carried by #3136 and #3134), issue #3132.",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+      }
+    }
+  ],
+  "description": "Publish the T12 closure-review output 01a2936f-6c0c-75c1-938f-500d92eed3ac recording the 2026-12-20 acceptance decision (reopen) for issue #3132.",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a2936f-ab00-7a2b-ab2e-0dab4553f5bd",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
+  "proposed_input": {
+    "id": "01a2936f-6c0c-75c1-938f-500d92eed3ac",
+    "publish": true
+  },
+  "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "requested_by_label": "georgiedekker",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "target": "document/01a2936f-6c0c-75c1-938f-500d92eed3ac",
+  "version": 2
+}

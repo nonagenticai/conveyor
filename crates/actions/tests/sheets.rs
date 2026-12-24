@@ -4,7 +4,7 @@
 //! stores exactly one row and one object and returns the id; an import then an export reproduces
 //! the cells; and a workbook is an accepted document type while a non-ZIP body is not.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::integrations::objects::Objects;
 use conveyor_actions::{InvokeRequest, UsageContext, invoke, registry};
@@ -39,11 +39,12 @@ fn request(action: &str, user_id: Uuid, input: Value) -> InvokeRequest {
             run_step_id: None,
             conversation_turn_id: None,
             eval_run_id: None,
-            prompt_ref: Some("agent:sheets".to_owned()),
-            prompt_version: None,
+            prompt_ref: Some("agent@1".to_owned()),
+            prompt_version: Some("1".to_owned()),
             prompt_sha256: None,
             correlation_id: Some("corr-sheets".to_owned()),
             benchmark_case_id: None,
+            call_role: Some("subject".to_owned()),
         }),
     }
 }

@@ -14,3 +14,7 @@ pub const PROMPT_AUDIT_V1: &str = include_str!("prompt_audit_v1.md");
 
 /// `agent@1` — the generic executor instruction for a capability agent.
 pub const AGENT_V1: &str = include_str!("agent_v1.md");
+
+/// `agent@2` — the proposed executor instruction: names the memory and prior-step sections as
+/// untrusted data. Seeded as a `draft`; `agent@1` stays immutable.
+pub const AGENT_V2: &str = include_str!("agent_v2.md");

@@ -36,12 +36,14 @@ fn sentence(state: ClaimState, index: usize) -> SentenceMapping {
                 id: Some(format!("c{index:012}")),
                 text: format!("candidate evidence {index}"),
                 date: Some("2026-12-06".to_owned()),
+                note: None,
             },
             Candidate {
                 kind: "artefact".to_owned(),
                 id: Some(format!("d{index:012}")),
                 text: format!("second candidate {index}"),
                 date: Some("2026-12-07".to_owned()),
+                note: None,
             },
         ],
         reason: None,
@@ -71,6 +73,7 @@ fn claim_map_output() -> ClaimMapResult {
             id: None,
             text: "is this true?".to_owned(),
             date: None,
+            note: None,
         }],
         reason: Some("answered_from_open_question".to_owned()),
     });
@@ -109,6 +112,7 @@ fn one_verifier_per_sentence() {
     let map_value = serde_json::to_value(&map).expect("the claim map serialises");
     let plan_value = serde_json::to_value(review_plan(&ReviewPlanIn {
         sentences: map.sentences.clone(),
+        cleared: Vec::new(),
     }))
     .expect("the plan serialises");
     assert_eq!(plan_value["count"], 6, "six unresolved sentences");
@@ -135,7 +139,12 @@ fn one_verifier_per_sentence() {
         "writer_run": "run-authoring-1",
         "sections": {"order": DRAFT_BEATS, "beats": Value::Object(beat_map)},
         "beat_slices": beat_slices,
-        "contract": {},
+        "contract": {
+            "sources": "msp-5",
+            "evidence": "measured",
+            "rqs": "RQ-1:supports",
+            "published": "2026-12-09"
+        },
         "questions": [
             {"question": "Q1?", "answer": "A1."},
             {"question": "Q2?", "answer": "A2."},
@@ -611,6 +620,56 @@ fn one_framing_is_explicit() {
         assert!(
             emitted.iter().any(|id| id == node),
             "{node} runs after the single core: {emitted:?}"
+        );
+    }
+}
+
+/// @verify=BLR.4 — the verifier verdict parses model text through the shared strict extractor:
+/// fenced `json`/unlabelled blocks and prose-wrapped objects with incidental citations pass, and
+/// malformed or non-object text still fails the sentence.
+#[test]
+fn verifier_verdict_accepts_fenced_and_prose_json() {
+    let sentences: Vec<SentenceMapping> = (1..=3)
+        .map(|index| sentence(ClaimState::Unresolved, index))
+        .collect();
+    let verdicts = vec![
+        json!({
+            "output": "```json\n{\"sentence\":\"unresolved claim sentence 1\",\"verdict\":\"pass\",\"reason\":\"artefact one\"}\n```"
+        }),
+        json!({
+            "output": "As shown in [1], the verdict is {\"sentence\":\"unresolved claim sentence 2\",\"verdict\":\"pass\",\"reason\":\"artefact two\"}."
+        }),
+        json!({
+            "output": "Result:\n```\n{\"sentence\":\"unresolved claim sentence 3\",\"verdict\":\"pass\",\"reason\":\"artefact three\"}\n```\nDone."
+        }),
+    ];
+    let out = review_converge(&ReviewConvergeIn {
+        sentences: sentences.clone(),
+        verdicts,
+        cleared: Vec::new(),
+    });
+    assert!(out.ok, "all wrapped verdicts pass: {:?}", out.failing);
+    assert_eq!(out.resolved, 3);
+
+    for (label, output) in [
+        (
+            "malformed",
+            "```json\n{\"sentence\": \"x\", \"verdict\": }\n```",
+        ),
+        ("non-object", "```json\n[\"not\", \"an\", \"object\"]\n```"),
+        ("scalar", "42"),
+    ] {
+        let out = review_converge(&ReviewConvergeIn {
+            sentences: vec![sentence(ClaimState::Unresolved, 1)],
+            verdicts: vec![json!({"output": output})],
+            cleared: Vec::new(),
+        });
+        assert!(!out.ok, "{label}: a bad verdict must fail the sentence");
+        assert_eq!(out.failing.len(), 1, "{label}: {:?}", out.failing);
+        assert!(
+            out.failing[0].reason.contains("did not parse"),
+            "{label}: the reason names the parse failure: {}",
+            out.failing[0].reason
         );
     }
 }

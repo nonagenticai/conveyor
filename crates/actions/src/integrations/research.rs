@@ -280,16 +280,33 @@ pub(crate) async fn webscraper_base(conn: &mut PgConnection, tenant: TenantId) -
     registered.or_else(|| crate::invoke::service_url(SERVICE))
 }
 
+/// One page the webscraper read: its HTML and the URL the response finally came from.
+pub(crate) struct ScrapedPage {
+    /// The page's HTML.
+    pub html: String,
+    /// The final URL after redirects; the requested URL when the response names none.
+    pub final_url: String,
+}
+
 /// Fetch one page through the webscraper (`POST /api/scrape/url`) and return its HTML.
-///
-/// The request is the scraper's own `ScrapeRequest` document. Neither the request (which may
-/// carry an auth header or cookie) nor the upstream response body is echoed in any error, so a
-/// credential can never leak through a refusal. The transport owns its timeout and error mapping.
 pub(crate) async fn scrape_html(
     base: &str,
     request: &Value,
     action: &str,
 ) -> Result<String, ActionError> {
+    Ok(scrape_page(base, request, action).await?.html)
+}
+
+/// Fetch one page through the webscraper (`POST /api/scrape/url`) and return its HTML and final URL.
+///
+/// The request is the scraper's own `ScrapeRequest` document. Neither the request (which may
+/// carry an auth header or cookie) nor the upstream response body is echoed in any error, so a
+/// credential can never leak through a refusal. The transport owns its timeout and error mapping.
+pub(crate) async fn scrape_page(
+    base: &str,
+    request: &Value,
+    action: &str,
+) -> Result<ScrapedPage, ActionError> {
     let endpoint = format!("{}/api/scrape/url", base.trim_end_matches('/'));
     let http = crate::integrations::research_evidence::research_http(Duration::from_secs(60));
     let response = http
@@ -333,11 +350,24 @@ pub(crate) async fn scrape_html(
             format!("{action}: the webscraper reported a failed page read"),
         ));
     }
-    Ok(body
+    let html = body
         .get("html_content")
         .and_then(Value::as_str)
         .unwrap_or_default()
-        .to_owned())
+        .to_owned();
+    let final_url = body
+        .get("final_url")
+        .and_then(Value::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .or_else(|| {
+            body.get("url")
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty())
+        })
+        .or_else(|| request.get("url").and_then(Value::as_str))
+        .unwrap_or_default()
+        .to_owned();
+    Ok(ScrapedPage { html, final_url })
 }
 
 /// One `name=value` pair from a `Set-Cookie` header value or a `Cookie` header element.

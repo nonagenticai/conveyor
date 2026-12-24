@@ -5,7 +5,7 @@
 //! unknown layout are typed refusals that store nothing; and the presentation content type is an
 //! accepted document type whose magic bytes are checked.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::integrations::objects::Objects;
 use conveyor_actions::{InvokeRequest, UsageContext, invoke, registry};
@@ -40,11 +40,12 @@ fn request(action: &str, user_id: Uuid, input: Value) -> InvokeRequest {
             run_step_id: None,
             conversation_turn_id: None,
             eval_run_id: None,
-            prompt_ref: Some("agent:deck".to_owned()),
-            prompt_version: None,
+            prompt_ref: Some("agent@1".to_owned()),
+            prompt_version: Some("1".to_owned()),
             prompt_sha256: None,
             correlation_id: Some("corr-deck".to_owned()),
             benchmark_case_id: None,
+            call_role: Some("subject".to_owned()),
         }),
     }
 }
@@ -278,9 +279,9 @@ async fn an_unknown_layout_is_a_typed_refusal() {
     assert_eq!(rows, 0, "a refused deck stores nothing");
 }
 
-/// P2 — a theme the writer cannot apply and notes on a layout that cannot carry them are typed
-/// refusals before anything is written (`media.generate_deck` emits one fixed `conveyor` theme;
-/// speaker notes exist only on the `notes` layout).
+/// P2 — a theme the writer cannot apply and a subtitle on a layout that cannot carry one are
+/// typed refusals before anything is written (`media.generate_deck` emits one fixed `conveyor`
+/// theme; a subtitle exists only on the `title` layout).
 // @verify=M5A-DK-2.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unsupported_theme_or_misplaced_notes_is_a_typed_refusal() {
@@ -315,20 +316,20 @@ async fn an_unsupported_theme_or_misplaced_notes_is_a_typed_refusal() {
             "media.generate_deck",
             seeded.user_id,
             json!({
-                "title": "Notes",
+                "title": "Subtitle",
                 "slides": [{
                     "layout": "bullets",
                     "title": "One",
-                    "bullets": ["a bullet"],
-                    "notes": "the bullets layout carries no speaker notes"
+                    "subtitle": "the bullets layout carries no subtitle",
+                    "bullets": ["a bullet"]
                 }]
             }),
         ),
     )
     .await
-    .expect_err("notes on a layout that cannot carry them are refused");
+    .expect_err("a subtitle on a layout that cannot carry one is refused");
     assert_eq!(error.status, 422, "{}", error.detail);
-    assert_eq!(error.errors[0].field, "slides[0].notes");
+    assert_eq!(error.errors[0].field, "slides[0].subtitle");
     assert_eq!(error.errors[0].code, "invalid_value");
 
     let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM document")
@@ -396,6 +397,126 @@ async fn pptx_is_an_allowed_document_type_and_the_magic_is_checked() {
     .expect_err("a non-ZIP body is not a presentation");
     assert_eq!(refused.status, 415, "{}", refused.detail);
     assert_eq!(refused.code, "unsupported_media_type");
+}
+
+/// DV2-2.1 — a title slide carries its subtitle and every layout carries speaker notes through
+/// the sidecar notes part; the returned slide count and document ids are recorded.
+/// @verify=DV2-2.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn title_subtitle_and_notes_render_on_every_layout() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let uploaded = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "documents.create",
+            seeded.user_id,
+            json!({
+                "title": "Captured screen",
+                "content_type": "image/png",
+                "content_base64": PNG_1X1,
+            }),
+        ),
+    )
+    .await
+    .expect("the screenshot upload");
+    assert_eq!(uploaded.status, 201, "{}", uploaded.body);
+    let screenshot_id = uploaded.body["output"]["id"]
+        .as_str()
+        .expect("the screenshot document id")
+        .to_owned();
+
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "media.generate_deck",
+            seeded.user_id,
+            json!({
+                "title": "Subtitle and notes deck",
+                "formats": ["pptx", "pdf"],
+                "slides": [
+                    {
+                        "layout": "title",
+                        "title": "Opening",
+                        "subtitle": "Demo voor Belastingdienst · Toeslagen",
+                        "notes": "Title note"
+                    },
+                    {
+                        "layout": "bullets",
+                        "title": "Agenda",
+                        "bullets": ["One", "Two"],
+                        "notes": "Bullets note"
+                    },
+                    {
+                        "layout": "image",
+                        "title": "Screen",
+                        "image_document": screenshot_id,
+                        "caption": "Main screen",
+                        "notes": "Image note"
+                    }
+                ]
+            }),
+        ),
+    )
+    .await
+    .expect("the deck is generated");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    assert_eq!(output["slide_count"], 3, "every input slide is one slide");
+    assert!(output["pptx_document_id"].as_str().is_some());
+    assert!(output["pdf_document_id"].as_str().is_some());
+    assert!(output["pptx_size_bytes"].as_u64().is_some());
+    assert!(
+        output["pdf_size_bytes"]
+            .as_u64()
+            .is_some_and(|bytes| bytes > 0)
+    );
+
+    let pptx_id: Uuid = output["pptx_document_id"]
+        .as_str()
+        .expect("a pptx document id")
+        .parse()
+        .expect("a uuid");
+    let pptx_row = all_documents(&pg)
+        .await
+        .into_iter()
+        .find(|row| row.id == pptx_id)
+        .expect("the pptx row");
+    let objects = Objects::from_env().expect("the test object backend");
+    let pptx = objects
+        .get(pptx_row.object_key.as_deref().expect("pptx bytes"))
+        .await
+        .expect("the stored pptx");
+    let parts = entries(&pptx);
+
+    let first = part(&parts, "ppt/slides/slide1.xml");
+    assert!(first.contains("Opening"), "{first}");
+    assert!(
+        first.contains("Demo voor Belastingdienst · Toeslagen"),
+        "the title subtitle is on the title slide: {first}"
+    );
+    let notes: Vec<&String> = parts
+        .iter()
+        .filter(|(name, _)| {
+            name.starts_with("ppt/notesSlides/notesSlide") && name.ends_with(".xml")
+        })
+        .map(|(name, _)| name)
+        .collect();
+    assert_eq!(notes.len(), 3, "one notes part per slide: {notes:?}");
+    for (index, text) in [(1, "Title note"), (2, "Bullets note"), (3, "Image note")] {
+        let rels = part(&parts, &format!("ppt/slides/_rels/slide{index}.xml.rels"));
+        assert!(
+            rels.contains("../notesSlides/notesSlide"),
+            "slide {index} has a notes relationship: {rels}"
+        );
+        let note = part(&parts, &format!("ppt/notesSlides/notesSlide{index}.xml"));
+        assert!(note.contains(text), "slide {index} note {text:?}: {note}");
+    }
 }
 
 /// P3 — recorded PNG screenshot documents become image slides with titles, captions and speaker

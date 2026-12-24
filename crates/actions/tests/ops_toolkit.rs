@@ -7,7 +7,7 @@
 //!
 //! Scenario names are the issue's `Verify:` targets.
 
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 

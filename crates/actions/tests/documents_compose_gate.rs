@@ -5,7 +5,7 @@
 //! prove the creation path cannot do it in one call, that a model draft without the caller's
 //! meta flag is still recognised and marked, and that a person's authored output still attaches.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{Authority, InvokeRequest, UsageContext, invoke, registry};
 use conveyor_auth::Role;
@@ -107,11 +107,12 @@ fn model_usage() -> UsageContext {
         run_step_id: None,
         conversation_turn_id: Some(Uuid::now_v7()),
         eval_run_id: None,
-        prompt_ref: Some("copilot:draft".to_owned()),
-        prompt_version: Some("3".to_owned()),
+        prompt_ref: Some("copilot_system@1".to_owned()),
+        prompt_version: Some("1".to_owned()),
         prompt_sha256: Some("a".repeat(64)),
         correlation_id: Some("corr-documents-compose-gate".to_owned()),
         benchmark_case_id: None,
+        call_role: Some("subject".to_owned()),
     }
 }
 
@@ -210,7 +211,7 @@ async fn a_model_draft_without_the_flag_is_recognised() {
     );
     assert_eq!(
         meta["generated_by"]["prompt_ref"],
-        json!("copilot:draft"),
+        json!("copilot_system@1"),
         "{meta}"
     );
 }

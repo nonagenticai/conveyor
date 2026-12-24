@@ -316,3 +316,82 @@
   font-size: 10px;
   color: var(--muted);
 }
+
+/* #2966 — the public portfolio dashboard: duration, completion, issues, action items. */
+.pf-provenance {
+  margin: 10px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--sunk);
+}
+.pf-provenance-line {
+  margin: 0 0 8px;
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.pf-provenance-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 11px;
+}
+.pf-panel {
+  margin-bottom: 16px;
+}
+.pf-panel .e-panel-head {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pf-completion-headline {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin: 2px 0 4px;
+}
+.pf-completion-subline {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.pf-group {
+  margin-top: 16px;
+}
+.pf-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.pf-group-head h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.pf-list {
+  margin: 6px 0 10px;
+  padding-left: 18px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.pf-list li {
+  overflow-wrap: anywhere;
+  margin-bottom: 4px;
+}
+.pf-panel .e-table-scroll {
+  overflow-x: auto;
+}
+@media (max-width: 560px) {
+  .pf-completion-headline {
+    font-size: 21px;
+  }
+  .pf-provenance {
+    padding: 10px;
+  }
+}
+.pf-provenance-tools .std-stamp {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}

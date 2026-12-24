@@ -1,0 +1,68 @@
+== write: architecture.contracts_request ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance_at": "2026-11-27",
+    "approval": "The Architecture Board approves the Phase A\u2013D set and this contract under the standing delegation; the programme architect prepares the evidence and the recommendation, and the Board's approval is recorded as the contract's gate rather than asserted by the builder. The closure gate is a separate decision by an approver distinct from its requester.",
+    "commitments": "The delivery commits to the 17-check acceptance manifest, the seven Phase A\u2013D artefacts, the executed 31-test operations suite, the \u00a76.5 gate (approval + dry run + dual control) and the \u00a79.2 postmortem/kata loop. Each commitment is executable: the manifest names the check and the suite maps each spec clause to a named test.",
+    "compliance": "Compliance is assessed at the retrospective Phase-G review: the delivery landed through PR #438 and the /operations console through #434; the executed suite is recorded in T7-acceptance.md; the two P1 findings v1-w1b-4 and v1-w3a-5 are fixed at ca155fada with named tests; the live cluster proof is carried as a deploy-bound open item, not as a run. The level is compliant for the record set this contract governs.",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "manifest": "acceptance/programme/T7.toml",
+    "retrospective": "This contract is retrospective. It binds the rework's record set and the acceptance manifest, not a contemporaneous commitment. Its evidence is the fresh snapshot receipt, the executed suite and the two fixes; where the record and the plan differ, the receipt wins and the difference is recorded.",
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b, which superseded 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23ac3-af34-78d0-8231-aa4c1307f33c"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a27ff6-51d2-739e-a567-cbc31aab3464",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23ac3-af34-78d0-8231-aa4c1307f33c",
+  "title": "Delivery contract \u2014 T7 Operations (reissued under the published standing delegation, 2026-12-16)",
+  "version": 1
+}
+== read-back: architecture.contracts_get ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance_at": "2026-11-27",
+    "approval": "The Architecture Board approves the Phase A\u2013D set and this contract under the standing delegation; the programme architect prepares the evidence and the recommendation, and the Board's approval is recorded as the contract's gate rather than asserted by the builder. The closure gate is a separate decision by an approver distinct from its requester.",
+    "commitments": "The delivery commits to the 17-check acceptance manifest, the seven Phase A\u2013D artefacts, the executed 31-test operations suite, the \u00a76.5 gate (approval + dry run + dual control) and the \u00a79.2 postmortem/kata loop. Each commitment is executable: the manifest names the check and the suite maps each spec clause to a named test.",
+    "compliance": "Compliance is assessed at the retrospective Phase-G review: the delivery landed through PR #438 and the /operations console through #434; the executed suite is recorded in T7-acceptance.md; the two P1 findings v1-w1b-4 and v1-w3a-5 are fixed at ca155fada with named tests; the live cluster proof is carried as a deploy-bound open item, not as a run. The level is compliant for the record set this contract governs.",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "manifest": "acceptance/programme/T7.toml",
+    "retrospective": "This contract is retrospective. It binds the rework's record set and the acceptance manifest, not a contemporaneous commitment. Its evidence is the fresh snapshot receipt, the executed suite and the two fixes; where the record and the plan differ, the receipt wins and the difference is recorded.",
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b, which superseded 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23ac3-af34-78d0-8231-aa4c1307f33c"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a27ff6-51d2-739e-a567-cbc31aab3464",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23ac3-af34-78d0-8231-aa4c1307f33c",
+  "title": "Delivery contract \u2014 T7 Operations (reissued under the published standing delegation, 2026-12-16)",
+  "version": 1
+}

@@ -562,12 +562,19 @@ async fn invoke_call(
                 ActionError::internal()
             })?;
         if !waived {
-            crate::control::approvals::require_approval_tx(
+            let approval_id = crate::control::approvals::require_approval_tx(
                 &mut tx,
                 &ctx,
                 "tools.call",
                 &call.tool,
                 ctx.approval_id,
+            )
+            .await?;
+            crate::control::approvals::refuse_approver_execution_tx(
+                &mut tx,
+                &ctx,
+                "tools.call",
+                approval_id,
             )
             .await?;
         }
@@ -599,13 +606,22 @@ async fn invoke_call(
     })?;
     // A destination is a declared external action (the estate toolkits), the one registered-
     // destination dispatch (T15's authored/BYO tools), or — #958 — one of the `ops` toolkit's
-    // cluster actions, which the broker dispatches in-process as an internal destination.
+    // cluster actions, which the broker dispatches in-process as an internal destination, or —
+    // #2935 — one of the `media_production` toolkit's compiled in-process production actions.
     // Anything else would be a second call path.
     let registered = matches!(target.handler, crate::spec::HandlerRef::ToolDestination);
     let internal_cluster = target.kind == ActionKind::Internal
         && tool.toolkit_key == crate::ops::SERVICE
         && crate::ops::is_cluster_destination(&tool.handler_action);
-    if target.kind != ActionKind::External && !registered && !internal_cluster {
+    let internal_production = target.kind == ActionKind::Internal
+        && tool.toolkit_key != crate::ops::SERVICE
+        && crate::toolkits::manifest::is_internal_toolkit(&tool.toolkit_key)
+        && matches!(
+            target.handler,
+            crate::spec::HandlerRef::Internal(_) | crate::spec::HandlerRef::Detached(_)
+        );
+    let internal_destination = internal_cluster || internal_production;
+    if target.kind != ActionKind::External && !registered && !internal_destination {
         tracing::error!(
             tool = %call.tool,
             action = %tool.handler_action,
@@ -664,6 +680,7 @@ async fn invoke_call(
             prompt_sha256: None,
             correlation_id: None,
             benchmark_case_id: None,
+            call_role: None,
         });
         target_usage.run_id = Some(run.run_id);
         target_usage.run_step_id = run.run_step_id;
@@ -1083,7 +1100,7 @@ async fn write_ledger(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut tx, tenant, &event)
+    store::outbox::append_occurrence(&mut tx, tenant, &event)
         .await
         .map_err(|error| error.to_string())?;
     tx.commit().await.map_err(|error| error.to_string())?;
@@ -1131,7 +1148,7 @@ async fn write_credential_refused(
         correlation_id: None,
         causation_id: None,
     };
-    if let Err(error) = store::outbox::append(&mut tx, tenant, &event).await {
+    if let Err(error) = store::outbox::append_occurrence(&mut tx, tenant, &event).await {
         tracing::error!(%error, "broker: append the credential_refused event");
         return;
     }
@@ -1312,11 +1329,11 @@ mod tests {
     #[test]
     fn a_destructive_grant_admits_a_destructive_tool() {
         let anatomy = anatomy(
-            vec![grant("ops.scale", SideEffect::Destructive, true)],
+            vec![grant("ops.k8s_scale", SideEffect::Destructive, true)],
             true,
         );
         assert!(
-            enforce_release_grant(&anatomy, "ops.scale", Effect::Destructive).is_ok(),
+            enforce_release_grant(&anatomy, "ops.k8s_scale", Effect::Destructive).is_ok(),
             "a destructive ceiling must admit a destructive tool"
         );
     }

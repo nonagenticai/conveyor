@@ -11,7 +11,7 @@
 //! Invocations go through `conveyor_actions::invoke` with `Authority::Internal`, the detached
 //! arm's only door.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -147,12 +147,39 @@ fn png_bytes() -> Vec<u8> {
         .expect("the 1x1 PNG fixture decodes")
 }
 
-/// A 16-byte ISO-BMFF header: the `ftyp` box is what `video/mp4` is verified by.
+/// A real, ffprobe-readable H.264 MP4: 16x16, 1 fps, 11 seconds, a single solid colour. The
+/// composer probes every clip chapter's decoded duration, so the fixture must be a decodable
+/// container rather than a bare `ftyp` header; 11 s clears the 10 s mark-trim fixture.
+const TINY_MP4_BASE64: &str = concat!(
+    "AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAANObW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAKvgAAQAAAQAA",
+    "AAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAA",
+    "Anh0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAKvgAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAA",
+    "AAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAACr4AAAAAAABAAAAAAHwbWRpYQAAACBtZGhk",
+    "AAAAAAAAAAAAAAAAAABAAAACwABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABm21p",
+    "bmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAVtzdGJsAAAAt3N0c2QA",
+    "AAAAAAAAAQAAAKdhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2My4yNC4xMDAgbGli",
+    "eDI2NAAAAAAAAAAAAAAAGP//AAAALWF2Y0MBQsAK/+EAFWdCwAraewEQAAADABAAAAMAIPEiagEABWjOAZcgAAAAEHBhc3AAAAAB",
+    "AAAAAQAAABRidHJ0AAAAAAAAAgoAAAAAAAAAGHN0dHMAAAAAAAAAAQAAAAsAAEAAAAAAFHN0c3MAAAAAAAAAAQAAAAEAAAAcc3Rz",
+    "YwAAAAAAAAABAAAAAQAAAAsAAAABAAAAQHN0c3oAAAAAAAAAAAAAAAsAAAJoAAAAEwAAAAsAAAAJAAAACQAAAAkAAAAJAAAAJAAA",
+    "AAkAAAAJAAAACQAAABRzdGNvAAAAAAAAAAEAAAN+AAAAYnVkdGEAAABabWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwA",
+    "AAAAAAAAAAAAAAAtaWxzdAAAACWpdG9vAAAAHWRhdGEAAAABAAAAAExhdmY2My4xNi4xMDAAAAAIZnJlZQAAAtZtZGF0AAACUwYF",
+    "//9P3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NSByMzIyMiBiMzU2MDVhIC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAt",
+    "IENvcHlsZWZ0IDIwMDMtMjAyNSAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTAg",
+    "cmVmPTEgZGVibG9jaz0wOjA6MCBhbmFseXNlPTA6MCBtZT1kaWEgc3VibWU9MCBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVk",
+    "X3JlZj0wIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MCA4eDhkY3Q9MCBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0",
+    "X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0wIHRocmVhZHM9MSBsb29rYWhlYWRfdGhyZWFkcz0xIHNsaWNlZF90aHJlYWRzPTAg",
+    "bnI9MCBkZWNpbWF0ZT0xIGludGVybGFjZWQ9MCBibHVyYXlfY29tcGF0PTAgY29uc3RyYWluZWRfaW50cmE9MCBiZnJhbWVzPTAg",
+    "d2VpZ2h0cD0wIGtleWludD0yNTAga2V5aW50X21pbj0xIHNjZW5lY3V0PTAgaW50cmFfcmVmcmVzaD0wIHJjPWNyZiBtYnRyZWU9",
+    "MCBjcmY9NTEuMCBxY29tcD0wLjYwIHFwbWluPTAgcXBtYXg9NjkgcXBzdGVwPTQgaXBfcmF0aW89MS40MCBhcT0wAIAAAAANZYiE",
+    "OhGKAAxwAD0dwAAAAA9BmiAUrwpd3d3d3d3d3d8AAAAHQZpAFa9XwAAAAAVBmmAVpQAAAAVBmoAVpQAAAAVBmqAVpQAAAAVBmsAV",
+    "pQAAAAVBmuAWpQAAAAVBmwAWpQAAAAVBmyAWpQAAAAVBm0AWpQ=="
+);
+
 fn tiny_mp4() -> Vec<u8> {
-    let mut bytes = vec![0x00, 0x00, 0x00, 0x18];
-    bytes.extend_from_slice(b"ftypisom");
-    bytes.extend_from_slice(&[0x00, 0x00, 0x02, 0x00]);
-    bytes
+    use base64::Engine as _;
+    base64::engine::general_purpose::STANDARD
+        .decode(TINY_MP4_BASE64)
+        .expect("the tiny MP4 fixture decodes")
 }
 
 /// A complete RIFF/WAVE file declaring exactly `seconds` at 8 kHz 8-bit mono. The action's WAV
@@ -489,7 +516,7 @@ async fn narration_subtitles_and_marks_align() {
     let running = support::Running::start(&pg).await;
     seal_licence_token(&pg, &seeded).await;
     let (speech, speech_hits) = stub_speech_host(3.0).await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &speech);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &speech, None).await;
 
     let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
     let audio_id = create_document(
@@ -740,6 +767,142 @@ async fn narration_subtitles_and_marks_align() {
     assert_eq!(film_status, "active");
     assert_eq!(film_meta["content_type"], json!("video/mp4"));
     assert_eq!(film_meta["step"], json!("mux"));
+}
+
+/// Hard-fail when a required media fixture tool is missing. Owner decision 2026-12-17 (D8):
+/// a silent `return` made a missing prerequisite look like a passing test (#3437).
+fn require_ffmpeg_tools() {
+    let mut missing = Vec::new();
+    for tool in ["ffmpeg", "ffprobe"] {
+        if !conveyor_media::common::process::available(tool) {
+            missing.push(tool);
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "precondition failed: missing required tool(s): {}",
+        missing.join(", ")
+    );
+}
+
+/// Non-WAV narration formats accepted by the document store (MP3, OGG, FLAC) are measured with
+/// ffprobe, named with their own extension in the plan, and stretch their chapter to the
+/// narration duration exactly as WAV does.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn non_wav_narration_formats_are_measured_and_stretched() {
+    use conveyor_media::common::process;
+    require_ffmpeg_tools();
+    let _serial = SERIAL.lock().await;
+    let dir = std::env::temp_dir().join(format!("conveyor-demo-film-nonwav-{}", Uuid::now_v7()));
+    std::fs::create_dir_all(&dir).expect("create the audio fixture dir");
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let formats = [
+        ("mp3", "audio/mpeg"),
+        ("ogg", "audio/ogg"),
+        ("flac", "audio/flac"),
+    ];
+    let mut audio_ids = Vec::new();
+    for (extension, content_type) in formats {
+        let path = dir.join(format!("voice.{extension}"));
+        let args: Vec<String> = [
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=2.5:sample_rate=48000",
+            "-ac",
+            "2",
+            &path.display().to_string(),
+        ]
+        .iter()
+        .map(|value| (*value).to_owned())
+        .collect();
+        let finished = process::run("ffmpeg", &args).await.expect("ffmpeg runs");
+        assert!(finished.ok(), "generate {extension}: {}", finished.tail());
+        let bytes = std::fs::read(&path).expect("read the generated narration");
+        let id = create_document(&running, extension, content_type, &bytes).await;
+        audio_ids.push((extension, id));
+    }
+    let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
+    let chapters: Vec<Value> = audio_ids
+        .iter()
+        .map(|(extension, id)| {
+            json!({
+                "kind": "clip",
+                "source": clip_id.clone(),
+                "seconds": 1.0,
+                "narration": {"audio_document": id},
+                "captions": format!("Chapter {extension}"),
+            })
+        })
+        .collect();
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(&seeded, json!({"chapters": chapters})),
+    )
+    .await
+    .expect("the non-WAV narration composer succeeds");
+    worker.abort();
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    let chapters_out = output["chapters"].as_array().expect("chapters");
+    assert_eq!(chapters_out.len(), 3);
+    let mut total = 0.0;
+    for chapter in chapters_out {
+        let duration = chapter["duration_s"].as_f64().unwrap();
+        assert!(
+            (duration - 2.5).abs() < 0.3,
+            "the 1 s chapter stretches to the ~2.5 s narration, got {duration}: {}",
+            outcome.body
+        );
+        assert_eq!(chapter["stretched"], json!(true));
+        total += duration;
+    }
+    assert!(
+        total > 7.0,
+        "three stretched chapters last ~7.5 s, got {total}: {}",
+        outcome.body
+    );
+    let film_duration = output["duration_s"].as_f64().expect("duration_s");
+    assert!(
+        (film_duration - total).abs() < 0.01,
+        "the film duration {film_duration} is the sum of the chapter durations {total}"
+    );
+
+    let plan = plan_document(&pg, &seeded).await;
+    let segments = plan["segments"].as_array().expect("plan segments");
+    assert_eq!(segments.len(), 3, "{plan}");
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let render_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == RENDER_KIND)
+        .expect("the timeline render job");
+    for (index, (extension, id)) in audio_ids.iter().enumerate() {
+        let name = format!("narration-{:04}.{extension}", index + 1);
+        let expected_input = format!("inputs/{name}");
+        let audio_track = segments[index]["edl"]["tracks"][1]
+            .as_object()
+            .unwrap_or_else(|| panic!("chapter {index} audio track: {plan}"));
+        assert_eq!(audio_track["kind"], json!("audio"));
+        assert_eq!(audio_track["clips"][0]["source"], json!(expected_input));
+        let input = render_job.2["inputs"]
+            .as_array()
+            .expect("render inputs")
+            .iter()
+            .find(|input| input["name"] == json!(name))
+            .unwrap_or_else(|| panic!("render input {name}: {}", render_job.2));
+        assert_eq!(input["document_id"], json!(id));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// DF-U2.3 — the standalone deck is emitted as `.pptx` and `.pdf` documents beside the film, the
@@ -1280,6 +1443,544 @@ async fn timeline_document_chapters_compose() {
     assert!(first.detail.contains("B1"), "{first:?}");
 }
 
+/// DI-2.2 — `produce.demo_film` consumes a stored timeline document produced from a voice-over
+/// pack and maps each chapter's resolved narration document, marks and captions onto the matching
+/// film chapter; the narration audio, caption cues and aligned marks arrive on the right chapters.
+// @verify=DI-2.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn timeline_narration_marks_and_captions_arrive_on_chapters() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
+    let png_id = create_document(&running, "still image", "image/png", &png_bytes()).await;
+    let wav_s01 = create_document(&running, "narration S01", "audio/wav", &wav_seconds(1.5)).await;
+    let wav_b1 = create_document(&running, "narration B1", "audio/wav", &wav_seconds(2.0)).await;
+    let wav_b6 = create_document(&running, "narration B6", "audio/wav", &wav_seconds(1.0)).await;
+
+    let storyboard = json!({
+        "schema": "film.storyboard/1",
+        "brief": "timeline narration film",
+        "target_duration_ms": 6500,
+        "total_duration_ms": 6500,
+        "scenes": [
+            {"id": "S01", "index": 0, "seconds": 2.0, "kind": "slide", "visual": "v", "on_screen_text": "", "narration": "one"},
+            {"id": "B1", "index": 1, "seconds": 3.0, "kind": "clip", "visual": "v", "on_screen_text": "", "narration": "two"},
+            {"id": "B6", "index": 2, "seconds": 1.5, "kind": "still", "visual": "v", "on_screen_text": "", "narration": "three"}
+        ]
+    });
+    let storyboard_id = create_document(
+        &running,
+        "Film storyboard",
+        "application/json",
+        storyboard.to_string().as_bytes(),
+    )
+    .await;
+    let timing = json!({
+        "schema": "conveyor.vo_timing/1",
+        "film": "timeline narration film",
+        "scenes": [
+            {"key": "S01", "seconds": 2.0, "duration_seconds": 1.5, "text": "one", "words": 1, "words_per_second": 0.67, "wav_document_id": wav_s01},
+            {"key": "B1", "seconds": 3.0, "duration_seconds": 2.0, "text": "two", "words": 1, "words_per_second": 0.5, "wav_document_id": wav_b1},
+            {"key": "B6", "seconds": 1.5, "duration_seconds": 1.0, "text": "three", "words": 1, "words_per_second": 1.0, "wav_document_id": wav_b6}
+        ],
+        "totals": {
+            "scene_count": 3,
+            "seconds": 6.5,
+            "duration_seconds": 4.5,
+            "words": 3,
+            "words_per_second": 0.67,
+            "max_scene_words_per_second": 1.0
+        }
+    });
+    let timing_id = create_document(
+        &running,
+        "Voice-over timing",
+        "application/json",
+        timing.to_string().as_bytes(),
+    )
+    .await;
+    let marks = json!({
+        "marks": [
+            {"key": "B1", "at_seconds": 0.0},
+            {"key": "B2", "at_seconds": 3.0}
+        ],
+        "end_seconds": 3.0
+    });
+    let marks_id = create_document(
+        &running,
+        "part-a marks",
+        "application/json",
+        marks.to_string().as_bytes(),
+    )
+    .await;
+
+    // First produce the stored timeline through the real `produce.film_timeline` action with the
+    // voice-over timing manifest and per-chapter marks and captions.
+    let (status, timeline_body) = running
+        .invoke(
+            "produce.film_timeline",
+            "dev:alice",
+            json!({
+                "storyboard_document": storyboard_id,
+                "voice_over_document": timing_id,
+                "slides": ["0"],
+                "takes": [{"name": "part-a", "marks_document": marks_id, "document": clip_id}],
+                "stills": [{"key": "B6", "document": png_id}],
+                "chapters": [
+                    {
+                        "key": "S01",
+                        "kind": "slide",
+                        "slide": "0",
+                        "narration_key": "S01",
+                        "seconds": 2.0,
+                        "marks": [{"key": "intro", "at_seconds": 1.0}],
+                        "captions": "Opening caption"
+                    },
+                    {
+                        "key": "B1",
+                        "kind": "clip",
+                        "source": "part-a",
+                        "start": "mark:B1",
+                        "end": "mark:B2",
+                        "narration_key": "B1",
+                        "marks": [{"key": "screen", "at_seconds": 0.5}],
+                        "captions": "Clip caption"
+                    },
+                    {
+                        "key": "B6",
+                        "kind": "still",
+                        "image": "B6",
+                        "narration_key": "B6",
+                        "seconds": 1.5,
+                        "marks": [{"key": "end", "at_seconds": 0.2}],
+                        "captions": "Closing caption"
+                    }
+                ]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "produce.film_timeline: {timeline_body}");
+    let timeline_id = timeline_body["output"]["document_id"]
+        .as_str()
+        .expect("the stored timeline document id")
+        .to_owned();
+    let stored_timeline: Value = serde_json::from_slice(
+        &document_bytes(
+            &pg,
+            seeded.tenant,
+            Uuid::parse_str(&timeline_id).expect("timeline uuid"),
+        )
+        .await,
+    )
+    .expect("the timeline document is JSON");
+    let stored_chapters = stored_timeline["chapters"].as_array().expect("chapters");
+    assert_eq!(stored_chapters[0]["narration_document"], json!(wav_s01));
+    assert_eq!(stored_chapters[1]["narration_document"], json!(wav_b1));
+    assert_eq!(stored_chapters[2]["narration_document"], json!(wav_b6));
+    assert_eq!(stored_chapters[0]["marks"][0]["key"], "intro");
+    assert_eq!(stored_chapters[1]["marks"][0]["key"], "screen");
+    assert_eq!(stored_chapters[2]["marks"][0]["key"], "end");
+    assert_eq!(stored_chapters[0]["captions"], "Opening caption");
+    assert_eq!(stored_chapters[1]["captions"], "Clip caption");
+    assert_eq!(stored_chapters[2]["captions"], "Closing caption");
+
+    // Consume the stored timeline with `produce.demo_film`.
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "timeline_document": timeline_id,
+                "deck": {
+                    "title": "Timeline deck",
+                    "slides": [{"layout": "title", "title": "Opening"}],
+                },
+                "output": {"width": 1280, "height": 720, "fps": 24},
+            }),
+        ),
+    )
+    .await
+    .expect("the composer consumes the timeline document");
+    worker.abort();
+
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    let chapters = output["chapters"].as_array().expect("chapters");
+    assert_eq!(chapters.len(), 3);
+    assert_eq!(chapters[0]["narration_document"], json!(wav_s01));
+    assert_eq!(chapters[1]["narration_document"], json!(wav_b1));
+    assert_eq!(chapters[2]["narration_document"], json!(wav_b6));
+    assert_close(chapters[0]["duration_s"].as_f64().unwrap(), 2.0, "slide");
+    assert_close(chapters[1]["duration_s"].as_f64().unwrap(), 3.0, "clip");
+    assert_close(chapters[2]["duration_s"].as_f64().unwrap(), 1.5, "still");
+
+    // Marks align to the final timeline: chapter 0 starts at 0s, chapter 1 at 2s and chapter 2
+    // at 5s.
+    let expected_marks = [
+        (0_u64, "intro", 1.0_f64),
+        (1, "screen", 2.5),
+        (2, "end", 5.2),
+    ];
+    let marks = output["marks"].as_array().expect("output marks");
+    assert_eq!(marks.len(), 3, "{marks:?}");
+    for (index, (chapter, key, at)) in expected_marks.iter().enumerate() {
+        assert_eq!(marks[index]["chapter"], json!(chapter));
+        assert_eq!(marks[index]["key"], json!(*key));
+        assert_close(marks[index]["at_seconds"].as_f64().unwrap(), *at, key);
+    }
+    let marks_document_id = output["marks_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the marks document id");
+    let stored_marks: Value =
+        serde_json::from_slice(&document_bytes(&pg, seeded.tenant, marks_document_id).await)
+            .expect("the stored marks JSON");
+    assert_eq!(stored_marks, output["marks"]);
+
+    // Each chapter's narration document reaches the segment's audio track and the render inputs.
+    let plan = plan_document(&pg, &seeded).await;
+    let segments = plan["segments"].as_array().expect("segments");
+    assert_eq!(segments.len(), 3, "{plan}");
+    for (index, expected_source) in [
+        "inputs/narration-0001.wav",
+        "inputs/narration-0002.wav",
+        "inputs/narration-0003.wav",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let tracks = segments[index]["edl"]["tracks"].as_array().expect("tracks");
+        assert_eq!(tracks.len(), 2, "picture + narration: {tracks:?}");
+        assert_eq!(tracks[1]["kind"], json!("audio"));
+        assert_eq!(tracks[1]["clips"][0]["source"], json!(expected_source));
+    }
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let render_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == RENDER_KIND)
+        .expect("the timeline render job");
+    let render_inputs = render_job.2["inputs"].as_array().expect("render inputs");
+    for (name, expected_document) in [
+        ("narration-0001.wav", &wav_s01),
+        ("narration-0002.wav", &wav_b1),
+        ("narration-0003.wav", &wav_b6),
+    ] {
+        let input = render_inputs
+            .iter()
+            .find(|input| input["name"] == json!(name))
+            .unwrap_or_else(|| panic!("no {name} input in {render_job:?}"));
+        assert_eq!(
+            input["document_id"],
+            json!(expected_document.as_str()),
+            "the {name} input is the resolved narration WAV"
+        );
+    }
+
+    // The caption cues arrive on the right chapters with their stretched chapter windows.
+    let caption_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == CAPTIONS_KIND)
+        .expect("the caption export job");
+    let cues = caption_job.2["params"]["cues"]
+        .as_array()
+        .expect("caption cues");
+    assert_eq!(cues.len(), 3, "{cues:?}");
+    let expected_cues = [
+        (0_u64, 180_000_u64, "Opening caption"),
+        (180_000, 450_000, "Clip caption"),
+        (450_000, 585_000, "Closing caption"),
+    ];
+    for (index, (start, end, text)) in expected_cues.iter().enumerate() {
+        assert_eq!(cues[index]["start_ticks"], json!(start));
+        assert_eq!(cues[index]["end_ticks"], json!(end));
+        assert_eq!(cues[index]["text"], json!(text));
+    }
+}
+
+/// DI-5.4 — `produce.demo_film` supports soft and burn-in caption modes and a loudness target:
+/// soft captions mux as a `mov_text` subtitle stream, burn-in captions ride in the segment EDL so
+/// the timeline render burns them into the picture, and the render/mux settings carry the loudness
+/// target the timeline audio master normalises to.
+// @verify=DI-5.4
+// @verify=DF-CUE.1 — the burn-in caption cue carries the plan Cue's serialised empty words list so the segment key matches.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn caption_mode_and_loudness_contract() {
+    let _serial = SERIAL.lock().await;
+
+    // The action schema and capabilities advertise the caption-mode and loudness contract.
+    let schema = conveyor_actions::registry()
+        .get(ACTION)
+        .expect("produce.demo_film is registered")
+        .input_schema();
+    let schema_text = schema.to_string();
+    for member in ["caption_mode", "loudness_lufs", "true_peak_db", "burn_in"] {
+        assert!(
+            schema_text.contains(member),
+            "produce.demo_film's input schema must name {member}: {schema_text}"
+        );
+    }
+    let capabilities = conveyor_actions::media::capabilities();
+    let view = capabilities
+        .kinds
+        .iter()
+        .find(|view| view.kind == ACTION)
+        .expect("media.capabilities advertises produce.demo_film");
+    for field in ["caption_mode", "loudness_lufs", "true_peak_db"] {
+        assert!(
+            view.inputs.iter().any(|input| input.as_str() == field),
+            "media.capabilities must advertise {field} on produce.demo_film: {:?}",
+            view.inputs
+        );
+    }
+
+    // ── soft mode: captions mux as a mov_text subtitle stream ───────────────────────────────
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
+    let audio_id = create_document(&running, "narration", "audio/wav", &wav_seconds(1.0)).await;
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [{
+                    "kind": "clip",
+                    "source": clip_id,
+                    "seconds": 1.0,
+                    "narration": {"audio_document": audio_id},
+                    "captions": "Soft caption",
+                }],
+                "output": {
+                    "width": 1280,
+                    "height": 720,
+                    "fps": 30,
+                    "subtitle_language": "nld",
+                    "caption_mode": "soft",
+                    "loudness_lufs": -16.0,
+                    "true_peak_db": -2.0,
+                },
+            }),
+        ),
+    )
+    .await
+    .expect("the soft-caption composer succeeds");
+    worker.abort();
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    assert!(output["captions_srt_document_id"].as_str().is_some());
+    assert!(output["captions_vtt_document_id"].as_str().is_some());
+    let film_id = output["film_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the film document id");
+    let (_, film_status, film_meta) = document_row(&pg, seeded.tenant_id, film_id).await;
+    assert_eq!(film_status, "active");
+    assert_eq!(
+        film_meta["step"],
+        json!("mux"),
+        "soft captions deliver the muxed film: {film_meta}"
+    );
+
+    let plan = plan_document(&pg, &seeded).await;
+    assert_eq!(plan["settings"]["master_lufs"], json!(-16.0), "{plan}");
+    assert_eq!(plan["settings"]["true_peak_db"], json!(-2.0), "{plan}");
+    let segments = plan["segments"].as_array().expect("segments");
+    assert_eq!(segments.len(), 1, "{plan}");
+    assert_eq!(
+        segments[0]["edl"]["captions"],
+        json!([]),
+        "soft captions stay out of the rendered picture: {plan}"
+    );
+
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let render_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == RENDER_KIND)
+        .expect("the timeline render job");
+    assert_eq!(
+        render_job.2["params"]["settings"]["master_lufs"],
+        json!(-16.0),
+        "the render request carries the loudness target: {}",
+        render_job.2
+    );
+    assert_eq!(
+        render_job.2["params"]["settings"]["true_peak_db"],
+        json!(-2.0),
+        "the render request carries the true-peak ceiling: {}",
+        render_job.2
+    );
+    let mux_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == MUX_KIND)
+        .expect("the soft-caption mux job");
+    assert_eq!(
+        mux_job.2["params"]["subtitle_url"],
+        json!("inputs/subtitles.srt"),
+        "soft captions mux as a mov_text subtitle stream: {}",
+        mux_job.2
+    );
+    assert_eq!(
+        mux_job.2["params"]["subtitle_language"],
+        json!("nld"),
+        "{}",
+        mux_job.2
+    );
+    assert_eq!(
+        mux_job.2["params"]["loudness_lufs"],
+        json!(-16.0),
+        "the mux leg carries the loudness contract: {}",
+        mux_job.2
+    );
+    assert_eq!(
+        mux_job.2["params"]["true_peak_db"],
+        json!(-2.0),
+        "{}",
+        mux_job.2
+    );
+
+    // The loudness and true-peak bounds match the ffmpeg loudnorm/alimiter ranges the executors
+    // emit: values outside them are refused at the action, never enqueued to fail in ffmpeg.
+    for (overrides, field) in [
+        (json!({"loudness_lufs": -3.0}), "output.loudness_lufs"),
+        (json!({"true_peak_db": -10.0}), "output.true_peak_db"),
+    ] {
+        let mut output = json!({"width": 1280, "height": 720, "fps": 30});
+        for (key, value) in overrides.as_object().expect("output overrides") {
+            output[key] = value.clone();
+        }
+        let error = conveyor_actions::invoke(
+            &pg.runtime,
+            conveyor_actions::registry(),
+            seeded.tenant,
+            request(
+                &seeded,
+                json!({
+                    "chapters": [{
+                        "kind": "clip",
+                        "source": clip_id,
+                        "seconds": 1.0,
+                        "narration": {"audio_document": audio_id},
+                        "captions": "Soft caption",
+                    }],
+                    "output": output,
+                }),
+            ),
+        )
+        .await
+        .expect_err("an executor-unsupported loudness range is refused at the action");
+        assert_eq!(error.status, 422, "{overrides}: {error:?}");
+        assert_eq!(error.errors[0].field, field, "{overrides}: {error:?}");
+        assert_eq!(
+            error.errors[0].code, "out_of_range",
+            "{overrides}: {error:?}"
+        );
+    }
+
+    // ── burn-in mode: captions ride on the segment EDL and render into the picture ──────────
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
+    let audio_id = create_document(&running, "narration", "audio/wav", &wav_seconds(1.0)).await;
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [{
+                    "kind": "clip",
+                    "source": clip_id,
+                    "seconds": 1.0,
+                    "narration": {"audio_document": audio_id},
+                    "captions": "Burned caption",
+                }],
+                "output": {
+                    "width": 1280,
+                    "height": 720,
+                    "fps": 30,
+                    "caption_mode": "burn_in",
+                    "loudness_lufs": -15.0,
+                    "true_peak_db": -1.5,
+                },
+            }),
+        ),
+    )
+    .await
+    .expect("the burn-in composer succeeds");
+    worker.abort();
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    assert!(output["captions_srt_document_id"].as_str().is_some());
+    assert!(output["captions_vtt_document_id"].as_str().is_some());
+    let film_id = output["film_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the film document id");
+    let (_, film_status, film_meta) = document_row(&pg, seeded.tenant_id, film_id).await;
+    assert_eq!(film_status, "active");
+    assert_eq!(
+        film_meta["step"],
+        json!("render"),
+        "burn-in captions are rendered into the film, not muxed: {film_meta}"
+    );
+
+    let plan = plan_document(&pg, &seeded).await;
+    assert_eq!(plan["settings"]["master_lufs"], json!(-15.0), "{plan}");
+    assert_eq!(plan["settings"]["true_peak_db"], json!(-1.5), "{plan}");
+    let segments = plan["segments"].as_array().expect("segments");
+    assert_eq!(segments.len(), 1, "{plan}");
+    let burned = segments[0]["edl"]["captions"]
+        .as_array()
+        .expect("the segment's burn-in cues");
+    assert_eq!(burned.len(), 1, "{plan}");
+    assert_eq!(burned[0]["text"], json!("Burned caption"));
+    assert_eq!(burned[0]["start_ticks"], json!(0_u64));
+    assert_eq!(burned[0]["end_ticks"], json!(90_000_u64));
+    assert_eq!(
+        burned[0]["words"],
+        json!([]),
+        "the cue carries the plan Cue's serialised empty words so the segment key matches: {plan}"
+    );
+
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    assert!(
+        !kinds_contains(&jobs, MUX_KIND),
+        "burn-in captions are rendered into the video, not muxed as mov_text: {jobs:?}"
+    );
+    let render_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == RENDER_KIND)
+        .expect("the timeline render job");
+    assert_eq!(
+        render_job.2["params"]["settings"]["master_lufs"],
+        json!(-15.0),
+        "{}",
+        render_job.2
+    );
+    assert_eq!(
+        render_job.2["params"]["settings"]["true_peak_db"],
+        json!(-1.5),
+        "{}",
+        render_job.2
+    );
+}
+
 /// The deck theme accepts an inline profile or a stored design-theme document: the profile is
 /// validated, passed to `media.generate_deck`, and its four colour slots map to the animated
 /// slide brand. Unknown names and malformed themes are refused by field.
@@ -1342,10 +2043,20 @@ async fn deck_theme_accepts_documents_and_inline_profiles() {
         .find(|job| job.0.as_str() == PRODUCE_VIDEO_KIND)
         .expect("the animated slide's video job");
     let payload = slide_job.2.to_string();
-    assert!(
-        payload.contains("#101418") && payload.contains("#01689B"),
-        "the theme's background/accent reach motion.brand: {payload}"
-    );
+    for needle in [
+        "#101418",
+        "#01689B",
+        "#1A2026",
+        "#2D3640",
+        "#E5F0F6",
+        "IBM Plex Sans",
+        "border-radius:8px",
+    ] {
+        assert!(
+            payload.contains(needle),
+            "the full theme profile reaches the animated page ({needle}): {payload}"
+        );
+    }
 
     // A stored design-theme document: accepted through validation and media.generate_deck.
     let theme_id = create_document(
@@ -1428,4 +2139,612 @@ async fn deck_theme_accepts_documents_and_inline_profiles() {
         );
         assert_eq!(error.errors[0].code.as_str(), code, "{theme}: {error:?}");
     }
+}
+
+/// Chapter animation and transition metadata reach the animated slide page, and the standalone
+/// deck carries the same metadata re-keyed onto the chapter's slide. A conflict between
+/// deck-level and chapter animation for the same slide is refused by field before any job.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn chapter_animation_and_transition_reach_the_motion_page_and_standalone_deck() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [
+                    {"kind": "slide", "source": "0", "seconds": 2.0},
+                    {
+                        "kind": "slide",
+                        "source": "1",
+                        "seconds": 2.0,
+                        "transition": "fade",
+                        "animation": {
+                            "animations": {
+                                "slide_1": [{
+                                    "shape": "body",
+                                    "type": "wipe",
+                                    "trigger": "on_click",
+                                    "duration_ms": 350,
+                                    "delay_ms": 40,
+                                    "order": 1,
+                                    "direction": "right"
+                                }]
+                            }
+                        }
+                    }
+                ],
+                "deck": {
+                    "title": "Animated deck",
+                    "slides": [
+                        {"layout": "title", "title": "Opening"},
+                        {"layout": "bullets", "title": "Agenda", "bullets": ["one", "two"]}
+                    ]
+                },
+                "output": {"width": 1280, "height": 720, "fps": 24}
+            }),
+        ),
+    )
+    .await
+    .expect("the animated film composes");
+    worker.abort();
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let pages: Vec<String> = jobs
+        .iter()
+        .filter(|job| job.0.as_str() == PRODUCE_VIDEO_KIND)
+        .filter_map(|job| job.2["params"]["html"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(pages.len(), 2, "{jobs:?}");
+    let second = &pages[1];
+    assert!(
+        second.contains("data-role=\"bullet\" data-mark=\"40\""),
+        "{second}"
+    );
+    assert!(second.contains("data-dur=\"350\""), "{second}");
+    assert!(second.contains("data-effect=\"wipe\""), "{second}");
+    assert!(second.contains("data-direction=\"right\""), "{second}");
+    assert!(
+        second.contains("\"transition\": {\"kind\":\"fade\",\"duration_ms\":500}"),
+        "{second}"
+    );
+
+    let pptx_id = outcome.body["output"]["deck_pptx_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the deck pptx document id");
+    let pptx = document_bytes(&pg, seeded.tenant, pptx_id).await;
+    assert!(
+        pptx.windows(b"<p:timing".len())
+            .any(|window| window == b"<p:timing".as_slice()),
+        "the standalone deck carries the chapter's timing on its slide"
+    );
+    assert!(
+        pptx.windows(b"<p:transition".len())
+            .any(|window| window == b"<p:transition".as_slice()),
+        "the standalone deck carries the chapter's transition on its slide"
+    );
+
+    let conflict = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [
+                    {"kind": "slide", "source": "0", "seconds": 2.0},
+                    {
+                        "kind": "slide",
+                        "source": "1",
+                        "seconds": 2.0,
+                        "animation": {
+                            "animations": {
+                                "slide_1": [{
+                                    "shape": "body",
+                                    "type": "fade",
+                                    "trigger": "on_click",
+                                    "duration_ms": 200,
+                                    "order": 1
+                                }]
+                            }
+                        }
+                    }
+                ],
+                "deck": {
+                    "title": "Conflict deck",
+                    "animation": {
+                        "animations": {
+                            "slide_2": [{
+                                "shape": "body",
+                                "type": "fade",
+                                "trigger": "on_click",
+                                "duration_ms": 200,
+                                "order": 1
+                            }]
+                        }
+                    },
+                    "slides": [
+                        {"layout": "title", "title": "Opening"},
+                        {"layout": "bullets", "title": "Agenda", "bullets": ["one"]}
+                    ]
+                }
+            }),
+        ),
+    )
+    .await
+    .expect_err("a chapter animation conflicting with deck.animation is refused");
+    assert_eq!(conflict.status, 422, "{conflict:?}");
+    assert_eq!(
+        conflict.errors[0].field, "chapters.1.animation",
+        "{conflict:?}"
+    );
+    assert_eq!(
+        conflict.errors[0].code, "animation_conflict",
+        "{conflict:?}"
+    );
+}
+
+/// DV2-2.2 — a deck title subtitle and speaker notes reach the animated single-slide model and
+/// the emitted standalone deck; the animation targeting the subtitle shape validates.
+/// @verify=DV2-2.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn deck_slide_subtitles_and_notes_reach_emitted_deck_and_animation() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [
+                    {
+                        "kind": "slide",
+                        "source": "0",
+                        "seconds": 2.0,
+                        "animation": {
+                            "animations": {
+                                "slide_1": [{
+                                    "shape": "subtitle",
+                                    "type": "fade",
+                                    "trigger": "on_click",
+                                    "duration_ms": 400,
+                                    "order": 1
+                                }]
+                            }
+                        }
+                    },
+                    {"kind": "slide", "source": "1", "seconds": 2.0}
+                ],
+                "deck": {
+                    "title": "Animated deck",
+                    "slides": [
+                        {
+                            "layout": "title",
+                            "title": "Opening",
+                            "subtitle": "Demo voor Belastingdienst",
+                            "notes": "Title note"
+                        },
+                        {
+                            "layout": "bullets",
+                            "title": "Agenda",
+                            "bullets": ["one"],
+                            "notes": "Bullets note"
+                        }
+                    ]
+                },
+                "output": {"width": 1280, "height": 720, "fps": 24}
+            }),
+        ),
+    )
+    .await
+    .expect("the film with a titled deck composes");
+    worker.abort();
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let pages: Vec<String> = jobs
+        .iter()
+        .filter(|job| job.0.as_str() == PRODUCE_VIDEO_KIND)
+        .filter_map(|job| job.2["params"]["html"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(pages.len(), 2, "{jobs:?}");
+    let first = &pages[0];
+    assert!(
+        first.contains("data-role=\"subtitle\""),
+        "the title subtitle is a motion layer: {first}"
+    );
+    assert!(
+        first.contains("Demo voor Belastingdienst"),
+        "the subtitle text reaches the motion page: {first}"
+    );
+    assert!(first.contains("data-dur=\"400\""), "{first}");
+
+    let pptx_id = outcome.body["output"]["deck_pptx_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the deck pptx document id");
+    let pptx = document_bytes(&pg, seeded.tenant, pptx_id).await;
+    let contains = |needle: &str| {
+        pptx.windows(needle.len())
+            .any(|window| window == needle.as_bytes())
+    };
+    assert!(
+        contains("Demo voor Belastingdienst"),
+        "subtitle in the deck"
+    );
+    assert!(contains("Title note"), "title speaker notes in the deck");
+    assert!(
+        contains("Bullets note"),
+        "bullets speaker notes in the deck"
+    );
+}
+
+/// FILM-X.1 — cross-segment transitions overlap consecutive chapters in the stored render plan:
+/// fade and wipe emit `transition_in` with 45 000 ticks (500 ms), cut starts at the previous end,
+/// the film duration shrinks by the overlaps, marks follow the shifted chapter starts and a
+/// caption cue ends where the next transition begins.
+// @verify=FILM-X.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn transitions_emit_segment_overlaps_in_the_plan() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [
+                    {
+                        "kind": "clip",
+                        "source": clip_id.clone(),
+                        "seconds": 2.0,
+                        "captions": "First chapter",
+                        "marks": [{"key": "first", "at_seconds": 1.0}],
+                    },
+                    {
+                        "kind": "clip",
+                        "source": clip_id.clone(),
+                        "seconds": 2.0,
+                        "transition": "fade",
+                        "captions": "Second chapter",
+                        "marks": [{"key": "second", "at_seconds": 0.5}],
+                    },
+                    {
+                        "kind": "clip",
+                        "source": clip_id.clone(),
+                        "seconds": 2.0,
+                        "transition": "wipe",
+                        "captions": "Third chapter",
+                        "marks": [{"key": "third", "at_seconds": 1.0}],
+                    },
+                    {
+                        "kind": "clip",
+                        "source": clip_id.clone(),
+                        "seconds": 2.0,
+                        "transition": "dissolve",
+                        "captions": "Fourth chapter",
+                        "marks": [{"key": "fourth", "at_seconds": 1.0}],
+                    },
+                    {
+                        "kind": "clip",
+                        "source": clip_id,
+                        "seconds": 2.0,
+                        "transition": "cut",
+                        "captions": "Fifth chapter",
+                        "marks": [{"key": "fifth", "at_seconds": 0.5}],
+                    },
+                ],
+                "output": {"width": 1280, "height": 720, "fps": 30},
+            }),
+        ),
+    )
+    .await
+    .expect("the transitioned composer succeeds");
+    worker.abort();
+
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    // Five 2.0 s chapters with three 0.5 s overlaps: 10.0 - 1.5 = 8.5 s.
+    assert_close(
+        output["duration_s"].as_f64().expect("duration_s"),
+        8.5,
+        "total duration",
+    );
+
+    let plan = plan_document(&pg, &seeded).await;
+    let segments = plan["segments"].as_array().expect("segments");
+    assert_eq!(segments.len(), 5, "{plan}");
+    let expected_bounds = [
+        (0_u64, 180_000_u64),
+        (135_000, 315_000),
+        (270_000, 450_000),
+        (405_000, 585_000),
+        (585_000, 765_000),
+    ];
+    for (index, (start, end)) in expected_bounds.iter().enumerate() {
+        assert_eq!(segments[index]["start_ticks"], json!(start), "{plan}");
+        assert_eq!(segments[index]["end_ticks"], json!(end), "{plan}");
+    }
+    assert!(segments[0].get("transition_in").is_none(), "{plan}");
+    assert_eq!(
+        segments[1]["transition_in"],
+        json!({"kind": "fade", "duration_ticks": 45_000}),
+        "{plan}"
+    );
+    assert_eq!(
+        segments[2]["transition_in"],
+        json!({"kind": "wipeleft", "duration_ticks": 45_000}),
+        "{plan}"
+    );
+    assert_eq!(
+        segments[3]["transition_in"],
+        json!({"kind": "dissolve", "duration_ticks": 45_000}),
+        "{plan}"
+    );
+    assert!(
+        segments[4].get("transition_in").is_none(),
+        "a cut is not emitted as a transition_in: {plan}"
+    );
+
+    let chapters = output["chapters"].as_array().expect("chapters");
+    let expected_starts = [0.0_f64, 1.5, 3.0, 4.5, 6.5];
+    for (index, expected_start) in expected_starts.iter().enumerate() {
+        assert_close(
+            chapters[index]["start_s"].as_f64().unwrap(),
+            *expected_start,
+            "chapter start",
+        );
+        assert_close(
+            chapters[index]["duration_s"].as_f64().unwrap(),
+            2.0,
+            "chapter own duration",
+        );
+    }
+
+    // Marks follow their chapter's overlapped start: chapter 1 starts at 1.5 s, so its +0.5 s
+    // mark lands at 2.0 s instead of 2.5 s.
+    let marks = output["marks"].as_array().expect("marks");
+    let expected_marks = [
+        (0_u64, "first", 1.0_f64),
+        (1, "second", 2.0),
+        (2, "third", 4.0),
+        (3, "fourth", 5.5),
+        (4, "fifth", 7.0),
+    ];
+    assert_eq!(marks.len(), expected_marks.len(), "{marks:?}");
+    for (index, (chapter, key, at)) in expected_marks.iter().enumerate() {
+        assert_eq!(marks[index]["chapter"], json!(chapter));
+        assert_eq!(marks[index]["key"], json!(*key));
+        assert_close(marks[index]["at_seconds"].as_f64().unwrap(), *at, key);
+    }
+
+    // Caption cue 1 ends where chapter 1's fade transition begins (135 000 ticks = 1.5 s).
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let caption_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == CAPTIONS_KIND)
+        .expect("the caption export job");
+    let cues = caption_job.2["params"]["cues"]
+        .as_array()
+        .expect("caption cues");
+    let expected_cues = [
+        (0_u64, 135_000_u64, "First chapter"),
+        (135_000, 270_000, "Second chapter"),
+        (270_000, 405_000, "Third chapter"),
+        (405_000, 585_000, "Fourth chapter"),
+        (585_000, 765_000, "Fifth chapter"),
+    ];
+    assert_eq!(cues.len(), expected_cues.len(), "{cues:?}");
+    for (index, (start, end, text)) in expected_cues.iter().enumerate() {
+        assert_eq!(cues[index]["start_ticks"], json!(start));
+        assert_eq!(cues[index]["end_ticks"], json!(end));
+        assert_eq!(cues[index]["text"], json!(text));
+    }
+}
+
+/// FILM-X.2 — unsupported transition vocabulary, a transition on chapter 0 and adjacent chapters
+/// shorter than 1.0 s are field-scoped 422 refusals with no side effects; dissolve is accepted
+/// and emitted as `transition_in.kind = "dissolve"`.
+// @verify=FILM-X.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unsupported_transitions_are_field_scoped_refusals() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let some_uuid = Uuid::now_v7();
+
+    let clip_pair = |transition: &str| {
+        json!({
+            "chapters": [
+                {"kind": "clip", "source": some_uuid, "seconds": 2.0},
+                {
+                    "kind": "clip",
+                    "source": some_uuid,
+                    "seconds": 2.0,
+                    "transition": transition,
+                },
+            ],
+        })
+    };
+    let unsupported =
+        "not supported as a cross-segment video transition; supported: cut, fade, wipe, dissolve";
+    let cases: Vec<(Value, &str, &str)> = vec![
+        (clip_pair("push"), "chapters.1.transition", unsupported),
+        (clip_pair("cover"), "chapters.1.transition", unsupported),
+        (clip_pair("uncover"), "chapters.1.transition", unsupported),
+        (
+            clip_pair("zoom"),
+            "chapters.1.transition",
+            "must be one of cut, fade, wipe, push, cover, uncover, dissolve",
+        ),
+        (
+            json!({
+                "chapters": [
+                    {
+                        "kind": "clip",
+                        "source": some_uuid,
+                        "seconds": 2.0,
+                        "transition": "fade",
+                    },
+                    {"kind": "clip", "source": some_uuid, "seconds": 2.0},
+                ],
+            }),
+            "chapters.0.transition",
+            "no previous chapter",
+        ),
+        (
+            json!({
+                "chapters": [
+                    {"kind": "slide", "source": "0", "seconds": 0.4},
+                    {
+                        "kind": "slide",
+                        "source": "1",
+                        "seconds": 2.0,
+                        "transition": "fade",
+                    },
+                ],
+                "deck": {
+                    "title": "Short chapters",
+                    "slides": [
+                        {"layout": "title", "title": "A"},
+                        {"layout": "title", "title": "B"},
+                    ],
+                },
+            }),
+            "chapters.1.transition",
+            "1.0 s",
+        ),
+        (
+            json!({
+                "chapters": [
+                    {
+                        "kind": "slide",
+                        "source": "0",
+                        "seconds": 0.4,
+                        "narration": {"text": "hi"},
+                    },
+                    {
+                        "kind": "slide",
+                        "source": "1",
+                        "seconds": 2.0,
+                        "transition": "fade",
+                        "narration": {"text": "hi"},
+                    },
+                ],
+                "deck": {
+                    "title": "Short narrated chapters",
+                    "slides": [
+                        {"layout": "title", "title": "A"},
+                        {"layout": "title", "title": "B"},
+                    ],
+                },
+            }),
+            "chapters.1.transition",
+            "1.0 s",
+        ),
+    ];
+    for (input, field, detail_fragment) in cases {
+        let error = conveyor_actions::invoke(
+            &pg.runtime,
+            conveyor_actions::registry(),
+            seeded.tenant,
+            request(&seeded, input.clone()),
+        )
+        .await
+        .expect_err("the transition input is refused");
+        assert_eq!(error.status, 422, "{input}: {error:?}");
+        let first = error
+            .errors
+            .first()
+            .unwrap_or_else(|| panic!("the refusal is field-scoped: {input}: {error:?}"));
+        assert_eq!(first.field.as_str(), field, "{input}: {error:?}");
+        assert_eq!(first.code.as_str(), "invalid_value", "{input}: {error:?}");
+        assert!(
+            first.detail.contains(detail_fragment),
+            "{input}: expected {detail_fragment:?} in {error:?}"
+        );
+    }
+    let jobs: i64 = sqlx::query_scalar("SELECT count(*) FROM job WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the jobs");
+    assert_eq!(jobs, 0, "a refused input enqueues no job");
+    let documents: i64 = sqlx::query_scalar("SELECT count(*) FROM document WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the documents");
+    assert_eq!(documents, 0, "a refused input stores no document");
+
+    // Dissolve is accepted and overlaps the two slide chapters by 500 ms.
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [
+                    {"kind": "slide", "source": "0", "seconds": 2.0},
+                    {
+                        "kind": "slide",
+                        "source": "1",
+                        "seconds": 2.0,
+                        "transition": "dissolve",
+                    },
+                ],
+                "deck": {
+                    "title": "Dissolve deck",
+                    "slides": [
+                        {"layout": "title", "title": "Opening"},
+                        {"layout": "title", "title": "Closing"},
+                    ],
+                },
+                "output": {"width": 1280, "height": 720, "fps": 24},
+            }),
+        ),
+    )
+    .await
+    .expect("the dissolve composer succeeds");
+    worker.abort();
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_close(
+        outcome.body["output"]["duration_s"]
+            .as_f64()
+            .expect("duration_s"),
+        3.5,
+        "dissolve shortens the film by the overlap",
+    );
+    let plan = plan_document(&pg, &seeded).await;
+    let segments = plan["segments"].as_array().expect("segments");
+    assert_eq!(segments.len(), 2, "{plan}");
+    assert_eq!(
+        segments[1]["transition_in"],
+        json!({"kind": "dissolve", "duration_ticks": 45_000}),
+        "{plan}"
+    );
+    assert_eq!(segments[1]["start_ticks"], json!(135_000_u64), "{plan}");
+    assert_eq!(segments[1]["end_ticks"], json!(315_000_u64), "{plan}");
 }

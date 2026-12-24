@@ -6,10 +6,9 @@
 //! `approval.meta.checklist_row`, where B10's `rework_by_checklist_row_tx` reads it. There is one
 //! ledger: the rejection is the same `review.reject` approval row every other gate writes.
 
-mod support;
+use crate::support;
 
-#[path = "support/blog_claim.rs"]
-mod blog_claim;
+use crate::blog_claim;
 
 use chrono::{Duration, Utc};
 use conveyor_actions::{ActionError, InvokeOutcome, InvokeRequest, invoke_with_build, registry};
@@ -20,6 +19,26 @@ use uuid::Uuid;
 
 const ROW: &str = "B-042";
 const SLUG: &str = "rework-is-the-only-measure-that-matters";
+const TAXONOMY: &str = r#"{
+  "beats": {
+    "order": ["claim", "classical", "transfer", "mechanism", "evidence", "frontier", "action"],
+    "labels": {
+      "claim": "The claim",
+      "classical": "What the classical account says",
+      "transfer": "What transfers, and what does not",
+      "mechanism": "What conveyor actually does",
+      "evidence": "The evidence",
+      "frontier": "What is still unproven",
+      "action": "What you can do next"
+    }
+  },
+  "series": {"research": {"words": [1000, 1800]}},
+  "audience": {"leader": {}, "consultant": {}, "technical": {}},
+  "evidence": {"hypothesis": {}, "demonstrated": {}, "measured": {}},
+  "stance": {"supports": {}, "complicates": {}, "refutes": {}, "context": {}},
+  "relevance": {"primary": {}, "secondary": {}, "context": {}},
+  "topics": {"throughput": {}}
+}"#;
 
 /// The dossier bytes a certified pass records: the review row derives its content-addressed id
 /// and sha256 from these exact bytes (R09.7).
@@ -45,6 +64,7 @@ async fn fixture() -> Fixture {
         .await
         .expect("the blog_article processes publish");
     let stub = blog_claim::BlogStub::start().await;
+    stub.set_taxonomy(TAXONOMY);
     Fixture { pg, seeded, stub }
 }
 
@@ -120,8 +140,10 @@ async fn service_call(
 /// counted rework rejection, not a second ledger, and a FAIL from the workflow's nil service
 /// actor resolves its decider to the article project's owner. B06.3's own scenario (the fixer's
 /// scope) binds in `crates/blog/tests/acceptance.rs::b06_3`; B06.8's binding is
-/// `crates/workflow/tests/blog_review.rs`. This test carries no `@verify` tag, so every scenario
-/// id resolves to exactly one file.
+/// `crates/workflow/tests/blog_review.rs`. This test carries no `@verify=B06` tag, so every B06
+/// scenario id resolves to exactly one file.
+/// @verify=contentwp2.8 — blog review convergence and certification stay unchanged beside the
+/// content core.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn b06_3_failed_review_is_counted_as_rework() {
     // The editor's three judgement rows map to their BLOG-SPEC §13 checklist ids.
@@ -145,7 +167,20 @@ async fn b06_3_failed_review_is_counted_as_rework() {
     let started = call(
         &fixture,
         "blog.start",
-        json!({"backlog_row": ROW, "slug": SLUG, "series": "research", "claim_batches": 1}),
+        json!({
+            "backlog_row": ROW,
+            "slug": SLUG,
+            "series": "research",
+            "brief": {
+                "claim": "Rework on a card predicts its lead time better than utilisation.",
+                "rqs": ["RQ-1:supports"],
+                "sources": ["goldratt-goal"],
+                "artefacts": ["conveyor/pull/1"],
+                "audience": "leader",
+                "word_target": 1500
+            },
+            "claim_batches": 1
+        }),
     )
     .await
     .expect("the row starts");
@@ -460,7 +495,8 @@ async fn review_target_derives_the_failing_beat_and_minimal_slice() {
     assert_eq!(target.body["output"]["source"], json!("editor_row"));
     assert_eq!(target.body["output"]["dossier_slice"], json!(evidence_body));
 
-    // (2) Row 12 (the first 40 words) derives the claim beat, not transfer.
+    // (2) Row 12 (the first 40 words) resolves to the frozen claim beat, which a fixer may never
+    // rewrite: review fails fast with frozen_claim_immutable instead of targeting `claim`.
     let target_claim = call(
         &fixture,
         "blog.review_target",
@@ -479,8 +515,17 @@ async fn review_target_derives_the_failing_beat_and_minimal_slice() {
         }),
     )
     .await
-    .expect("row 12 derives the claim beat");
-    assert_eq!(target_claim.body["output"]["beat"], json!("claim"));
+    .expect_err("row 12 may not target the frozen claim beat");
+    assert_eq!(target_claim.status, 422, "{target_claim:?}");
+    assert_eq!(
+        target_claim.code, "frozen_claim_immutable",
+        "{target_claim:?}"
+    );
+    assert!(
+        target_claim.detail.contains("The claim sentence."),
+        "the refusal names the frozen claim: {}",
+        target_claim.detail
+    );
 
     // (3) A failed convergence sentence locates the beat that carries it (frontier here).
     let target_convergence = call(
@@ -518,6 +563,21 @@ async fn review_target_derives_the_failing_beat_and_minimal_slice() {
         target_convergence.body["output"]["dossier_slice"],
         json!(frontier_body)
     );
+    assert_eq!(
+        target_convergence.body["output"]["evidence"],
+        json!("A shallower queue that still saturates would prove this wrong.")
+    );
+    assert_eq!(
+        target_convergence.body["output"]["reason"],
+        json!("no dated artefact"),
+        "the target carries the verifier's reason to the fixer"
+    );
+    assert_eq!(
+        target_convergence.body["output"]["beat_text"],
+        json!("A shallower queue that still saturates would prove this wrong."),
+        "the target carries the current failing beat text"
+    );
+    assert_eq!(target.body["output"]["reason"], json!("row 6 is unmet"));
 
     // (4) Unverifiable fails closed.
     let unverifiable = call(
@@ -573,25 +633,25 @@ async fn review_target_derives_the_failing_beat_and_minimal_slice() {
         "{underivable:?}"
     );
 
-    // (6) A missing beat slice fails closed rather than handing over the whole dossier.
-    let mut missing = beat_slices.clone();
-    missing.remove("evidence");
+    // (6) A missing core beat slice fails closed rather than handing over the whole dossier.
+    // The fixture supplies no `transfer` slice; an editor row 3 failure on the transfer beat is
+    // a mandatory-beat target, so it must refuse.
     let slice_missing = call(
         &fixture,
         "blog.review_target",
         json!({
             "verdict": {
-                "row": "evidence",
+                "row": "transfer",
                 "verdict": "fail",
-                "quote": "The measurement sentence.",
-                "reason": "row 6 is unmet"
+                "quote": "The transfer sentence.",
+                "reason": "row 3 is unmet"
             },
             "sections": sections.clone(),
-            "beat_slices": missing.clone()
+            "beat_slices": beat_slices.clone()
         }),
     )
     .await
-    .expect_err("a missing slice refuses");
+    .expect_err("a missing core slice refuses");
     assert_eq!(
         slice_missing.code, "review_slice_missing",
         "{slice_missing:?}"
@@ -616,4 +676,1119 @@ async fn review_target_derives_the_failing_beat_and_minimal_slice() {
     .await
     .expect_err("a whole-dossier slice refuses");
     assert_eq!(whole.code, "review_slice_whole_dossier", "{whole:?}");
+}
+
+/// `@verify=BRC.2` — a clean check and passing editor never pass the re-check while the re-run
+/// fact-verification convergence still fails a sentence; the loop names the sentence and reason
+/// and reaches its terminal decision after three attempts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn recheck_fails_on_non_ok_convergence() {
+    let fixture = fixture().await;
+    let check = json!({
+        "slug": "target",
+        "ok": true,
+        "findings": [],
+        "evidence": {
+            "words": 10,
+            "sections": [],
+            "first_40_words": "The mechanism is visible.",
+            "beats_present": [],
+            "claim": "a claim",
+            "generated": false
+        }
+    });
+    let editor_pass = json!({
+        "row": "transfer",
+        "verdict": "pass",
+        "quote": "The analogy does not transfer past local speed.",
+        "reason": "the boundary is named"
+    });
+    let failed_sentence = "The mechanism operates in two layers.";
+    let failed_reason = "no candidate artefact supports a two-layer mechanism";
+    let convergence_fail = json!({
+        "ok": false,
+        "failing": [{"sentence": failed_sentence, "reason": failed_reason}],
+        "resolved": 26
+    });
+
+    let first = call(
+        &fixture,
+        "blog.review_recheck",
+        json!({
+            "state": {},
+            "check": check,
+            "verdict": editor_pass,
+            "convergence": convergence_fail
+        }),
+    )
+    .await
+    .expect("a failed convergence is a recorded attempt, not an action error");
+    assert_eq!(first.status, 200, "{}", first.body);
+    let first_output = &first.body["output"];
+    assert_eq!(first_output["decision"], json!("Recheck"), "{first_output}");
+    assert_eq!(first_output["state"]["attempts"], json!(1));
+    assert_eq!(
+        first_output["state"]["last"],
+        json!("fail"),
+        "a failed fact gate is recorded as a failing verdict: {first_output}"
+    );
+    let finding = first_output["state"]["last_finding"]
+        .as_str()
+        .expect("the state carries the last failure detail");
+    assert!(
+        finding.contains(failed_sentence) && finding.contains(failed_reason),
+        "the failing sentence and reason are named: {finding}"
+    );
+
+    let second = call(
+        &fixture,
+        "blog.review_recheck",
+        json!({
+            "state": first_output["state"].clone(),
+            "check": check,
+            "verdict": editor_pass,
+            "convergence": convergence_fail
+        }),
+    )
+    .await
+    .expect("the second attempt records");
+    assert_eq!(second.body["output"]["decision"], json!("Recheck"));
+    assert_eq!(second.body["output"]["state"]["attempts"], json!(2));
+
+    let third = call(
+        &fixture,
+        "blog.review_recheck",
+        json!({
+            "state": second.body["output"]["state"].clone(),
+            "check": check,
+            "verdict": editor_pass,
+            "convergence": convergence_fail
+        }),
+    )
+    .await
+    .expect("the third attempt records");
+    let terminal = &third.body["output"]["decision"]["Terminal"];
+    assert_eq!(terminal["attempts"], json!(3), "{terminal}");
+    assert_eq!(terminal["last_verdict"], json!("fail"), "{terminal}");
+    let terminal_finding = terminal["finding"].as_str().expect("terminal finding");
+    assert!(
+        terminal_finding.contains(failed_sentence) && terminal_finding.contains(failed_reason),
+        "the terminal finding names the failed sentence and reason: {terminal_finding}"
+    );
+
+    // A check+verdict without the re-run convergence is refused rather than passing.
+    let missing_convergence = call(
+        &fixture,
+        "blog.review_recheck",
+        json!({
+            "state": {},
+            "check": check,
+            "verdict": editor_pass
+        }),
+    )
+    .await
+    .expect_err("a re-check cannot bypass the fact gate by omitting convergence");
+    assert_eq!(missing_convergence.status, 422, "{missing_convergence:?}");
+    assert_eq!(
+        missing_convergence.code, "convergence_required",
+        "{missing_convergence:?}"
+    );
+
+    // A passing convergence with a clean check and passing editor still passes.
+    let passed = call(
+        &fixture,
+        "blog.review_recheck",
+        json!({
+            "state": {},
+            "check": check,
+            "verdict": editor_pass,
+            "convergence": {"ok": true, "failing": [], "resolved": 27}
+        }),
+    )
+    .await
+    .expect("a passing convergence passes the attempt");
+    assert_eq!(passed.body["output"]["decision"], json!("Passed"));
+    assert_eq!(passed.body["output"]["state"]["passed"], json!(true));
+}
+
+/// `@verify=BRC.5` — a sparse research hand-off omitting optional `evidence`/`action` slices does
+/// not make `blog.review_target` refuse an optional beat; the optional beat gets a typed empty
+/// slice, a present optional slice is still loaded normally, and a missing core beat still
+/// refuses so factual review of mandatory beats is preserved.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_target_handles_sparse_optional_slices() {
+    let fixture = fixture().await;
+
+    async fn slice_doc(fixture: &Fixture, beat: &str, body: &str) -> String {
+        let created = call(
+            fixture,
+            "documents.compose",
+            json!({
+                "title": format!("slice {beat}"),
+                "body": body,
+            }),
+        )
+        .await
+        .expect("the slice document is stored");
+        assert_eq!(created.status, 201, "{}", created.body);
+        created.body["output"]["id"]
+            .as_str()
+            .expect("document id")
+            .to_owned()
+    }
+
+    let classical_body =
+        "[meta]\nslug = \"sparse\"\ntitle = \"slice classical\"\n\n[[source]]\nid = \"s\"\n";
+    let claim_body =
+        "[meta]\nslug = \"sparse\"\ntitle = \"slice claim\"\n\n[[source]]\nid = \"s\"\n";
+    let classical_id = slice_doc(&fixture, "classical", classical_body).await;
+    let claim_id = slice_doc(&fixture, "claim", claim_body).await;
+
+    let mut beats = std::collections::BTreeMap::new();
+    beats.insert("claim".to_owned(), "The claim sentence.".to_owned());
+    beats.insert(
+        "classical".to_owned(),
+        "The classical account treats throughput as local speed.".to_owned(),
+    );
+    beats.insert(
+        "transfer".to_owned(),
+        "The analogy does not transfer past local speed.".to_owned(),
+    );
+    beats.insert(
+        "mechanism".to_owned(),
+        "The queue bounds the work in flight.".to_owned(),
+    );
+    beats.insert(
+        "evidence".to_owned(),
+        "The measurement holds for the queue.".to_owned(),
+    );
+    beats.insert(
+        "frontier".to_owned(),
+        "A shallower queue would falsify the claim.".to_owned(),
+    );
+    beats.insert(
+        "action".to_owned(),
+        "Measure the queue, not the station.".to_owned(),
+    );
+    let sections = conveyor_blog::ArticleSections {
+        order: vec![
+            "claim".to_owned(),
+            "classical".to_owned(),
+            "transfer".to_owned(),
+            "mechanism".to_owned(),
+            "evidence".to_owned(),
+            "frontier".to_owned(),
+            "action".to_owned(),
+        ],
+        beats,
+    };
+    // The live sparse hand-off shape: core beats + classical, omitting optional evidence and
+    // action slices.
+    let mut sparse = std::collections::BTreeMap::new();
+    for (beat, id) in [
+        ("claim", claim_id),
+        ("classical", classical_id),
+        ("transfer", "slice-transfer".to_owned()),
+        ("mechanism", "slice-mechanism".to_owned()),
+        ("frontier", "slice-frontier".to_owned()),
+    ] {
+        sparse.insert(beat.to_owned(), id);
+    }
+    let check = json!({
+        "slug": "sparse",
+        "ok": true,
+        "findings": [],
+        "evidence": {"words": 10, "sections": [], "first_40_words": "The claim sentence.", "beats_present": [], "claim": "a claim", "generated": false}
+    });
+
+    // Row 6 (evidence) fails on the sparse hand-off: the absent optional slice is a typed empty
+    // slice, not review_slice_missing.
+    let evidence_target = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "fail",
+                "quote": "The measurement holds for the queue.",
+                "reason": "row 6 is unmet"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": check,
+            "sections": sections.clone(),
+            "beat_slices": sparse.clone()
+        }),
+    )
+    .await
+    .expect("an absent optional evidence slice is not a refusal");
+    assert_eq!(evidence_target.status, 200, "{}", evidence_target.body);
+    let output = &evidence_target.body["output"];
+    assert_eq!(output["beat"], json!("evidence"));
+    assert_eq!(output["dossier_slice"], json!(""));
+    assert_eq!(output["slice_document_id"], json!(""));
+    assert_eq!(
+        output["beat_text"],
+        json!("The measurement holds for the queue.")
+    );
+
+    // A convergence failure in the optional action beat also gets the typed empty slice.
+    let action_target = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "transfer",
+                "verdict": "pass",
+                "quote": "The analogy does not transfer past local speed.",
+                "reason": "pass"
+            },
+            "convergence": {
+                "ok": false,
+                "failing": [{
+                    "sentence": "Measure the queue, not the station.",
+                    "reason": "no dated artefact"
+                }],
+                "resolved": 2
+            },
+            "check": check,
+            "sections": sections.clone(),
+            "beat_slices": sparse.clone()
+        }),
+    )
+    .await
+    .expect("an absent optional action slice is not a refusal");
+    assert_eq!(action_target.status, 200, "{}", action_target.body);
+    assert_eq!(action_target.body["output"]["beat"], json!("action"));
+    assert_eq!(action_target.body["output"]["dossier_slice"], json!(""));
+    assert_eq!(action_target.body["output"]["slice_document_id"], json!(""));
+    assert_eq!(
+        action_target.body["output"]["beat_text"],
+        json!("Measure the queue, not the station.")
+    );
+    assert_eq!(
+        action_target.body["output"]["evidence"],
+        json!("Measure the queue, not the station.")
+    );
+
+    // A present optional slice (classical) is still loaded and whole-dossier-checked.
+    let classical_target = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "transfer",
+                "verdict": "pass",
+                "quote": "The analogy does not transfer past local speed.",
+                "reason": "pass"
+            },
+            "convergence": {
+                "ok": false,
+                "failing": [{
+                    "sentence": "The classical account treats throughput as local speed.",
+                    "reason": "no dated artefact"
+                }],
+                "resolved": 2
+            },
+            "check": check,
+            "sections": sections.clone(),
+            "beat_slices": sparse.clone()
+        }),
+    )
+    .await
+    .expect("a present optional slice is loaded normally");
+    assert_eq!(classical_target.status, 200, "{}", classical_target.body);
+    assert_eq!(
+        classical_target.body["output"]["dossier_slice"],
+        json!(classical_body)
+    );
+    assert!(
+        !classical_target.body["output"]["slice_document_id"]
+            .as_str()
+            .expect("slice id")
+            .is_empty()
+    );
+
+    // A missing core beat slice still refuses: factual review of mandatory beats is preserved.
+    let mut no_core = sparse.clone();
+    no_core.remove("frontier");
+    let missing_core = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "transfer",
+                "verdict": "pass",
+                "quote": "The analogy does not transfer past local speed.",
+                "reason": "pass"
+            },
+            "convergence": {
+                "ok": false,
+                "failing": [{
+                    "sentence": "A shallower queue would falsify the claim.",
+                    "reason": "no dated artefact"
+                }],
+                "resolved": 2
+            },
+            "check": check,
+            "sections": sections.clone(),
+            "beat_slices": no_core
+        }),
+    )
+    .await
+    .expect_err("a missing core beat slice refuses");
+    assert_eq!(missing_core.status, 422, "{missing_core:?}");
+    assert_eq!(
+        missing_core.code, "review_slice_missing",
+        "{missing_core:?}"
+    );
+}
+
+/// The editor's status/date and process-leak rows carry their checklist ids, and
+/// `blog.review_target` locates the quoted leak sentence in the beat that actually carries it
+/// (supporting evidence for B023INT.5; the contract-binding test is in conveyor-workflow).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_rows_include_status_and_process_leak() {
+    assert_eq!(conveyor_blog::Row::StatusFidelity.checklist_row(), "C5");
+    assert_eq!(conveyor_blog::Row::ProcessLeak.checklist_row(), "C32");
+
+    let fixture = fixture().await;
+    let mechanism_slice_body =
+        "[meta]\nslug = \"integrity\"\ntitle = \"slice mechanism\"\n\n[[source]]\nid = \"s\"\n";
+    let created = call(
+        &fixture,
+        "documents.compose",
+        json!({"title": "slice mechanism", "body": mechanism_slice_body}),
+    )
+    .await
+    .expect("the slice document is stored");
+    let mechanism_slice = created.body["output"]["id"]
+        .as_str()
+        .expect("document id")
+        .to_owned();
+
+    let mut beats = std::collections::BTreeMap::new();
+    beats.insert(
+        "claim".to_owned(),
+        "Conveyor makes work visible.".to_owned(),
+    );
+    beats.insert(
+        "mechanism".to_owned(),
+        "The mechanism works as designed. The open question remains unverified due to document truncation."
+            .to_owned(),
+    );
+    beats.insert(
+        "evidence".to_owned(),
+        "The evidence is architectural.".to_owned(),
+    );
+    let sections = conveyor_blog::ArticleSections {
+        order: vec![
+            "claim".to_owned(),
+            "mechanism".to_owned(),
+            "evidence".to_owned(),
+        ],
+        beats,
+    };
+    let mut beat_slices = std::collections::BTreeMap::new();
+    beat_slices.insert("mechanism".to_owned(), mechanism_slice);
+
+    let target = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "process_leak",
+                "verdict": "fail",
+                "quote": "The open question remains unverified due to document truncation.",
+                "reason": "process commentary in the prose"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {"slug": "integrity", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections,
+            "beat_slices": beat_slices,
+            "dossier_toml": null
+        }),
+    )
+    .await
+    .expect("the process-leak target derives");
+    assert_eq!(target.status, 200, "{}", target.body);
+    assert_eq!(target.body["output"]["beat"], json!("mechanism"));
+    assert_eq!(target.body["output"]["source"], json!("editor_row"));
+    assert_eq!(
+        target.body["output"]["evidence"],
+        json!("The open question remains unverified due to document truncation.")
+    );
+}
+
+/// B023INT.1 action path — `blog.dossier_merge` extracts the capture body's own status/date
+/// metadata and attaches it to the merged artefact note deterministically.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dossier_merge_attaches_capture_status_and_date() {
+    let fixture = fixture().await;
+    let document_id = Uuid::now_v7();
+    let capture_body = "# Presence — the design record\n\nStatus: design, 2026-12-02. Owner requirement: x\n\nIt records nothing as built; the parts land on the unit's own branch.\n";
+    let mut tx = store::begin_scoped(&fixture.pg.owner, fixture.seeded.tenant)
+        .await
+        .expect("begin a tenant-scoped write");
+    store::document::create_document_tx(
+        &mut tx,
+        fixture.seeded.tenant,
+        &store::document::NewDocument {
+            id: document_id,
+            project_id: None,
+            card_id: None,
+            parent_document_id: None,
+            kind: "document".to_owned(),
+            title: "captured design record".to_owned(),
+            status: "active".to_owned(),
+            object_key: None,
+            content_hash: Some(conveyor_blog::sha256_hex(capture_body.as_bytes())),
+            body: Some(capture_body.to_owned()),
+            external_ref: Some("https://example.test/presence".to_owned()),
+            meta: json!({"url": "https://example.test/presence"}),
+            publishable: false,
+            category: Some("evidence".to_owned()),
+            unit: None,
+            created_by: Some(fixture.seeded.user_id),
+            updated_by: Some(fixture.seeded.user_id),
+        },
+    )
+    .await
+    .expect("store the capture document");
+    tx.commit().await.expect("commit the capture document");
+
+    let text = "Presence reports working:true only for a running run with an unexpired lease.";
+    let locator = "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence";
+    let capture_claim = "It records nothing as built; the parts land on the unit's own branch.";
+    let merged = call(
+        &fixture,
+        "blog.dossier_merge",
+        json!({
+            "documents": [],
+            "research": [{
+                "source_id": "msp-5",
+                "kind": "secondary",
+                "capture": {"document_id": document_id.to_string(), "url": "https://example.test/presence"},
+                "claims": [
+                    {"text": text, "locator": locator},
+                    {"text": capture_claim, "locator": "§ Presence"}
+                ],
+                "artefacts": [
+                    {
+                        "claim": text,
+                        "kind": "repo_path",
+                        "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+                        "date": "2026-12-19"
+                    },
+                    {
+                        "claim": capture_claim,
+                        "kind": "repo_path",
+                        "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+                        "date": "2026-12-19"
+                    }
+                ]
+            }]
+        }),
+    )
+    .await
+    .expect("the research reference merges");
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("merged dossier toml");
+    let dossier = conveyor_blog::model::Dossier::parse_toml(toml).expect("merged dossier parses");
+    let note = dossier
+        .artefact
+        .iter()
+        .filter_map(|artefact| artefact.note.as_deref())
+        .find(|note| note.contains("capture_status=design"))
+        .expect("the merged artefact carries the capture metadata note");
+    assert!(note.contains("capture_status=design"), "{note}");
+    assert!(note.contains("capture_date=2026-12-02"), "{note}");
+}
+
+/// The live B-023 legacy dossier: `imai-gemba-kaizen` carries repository-path claim sections
+/// plus the captured external lean.org URL, and one leaking open question.
+const LIVE_REVIEW_DOSSIER: &str = r#"
+[meta]
+slug = "visual-management-visible-without-asking"
+title = "Visual management visible without asking"
+rqs = ["RQ-8:supports"]
+
+[[source]]
+id = "imai-gemba-kaizen"
+kind = "secondary"
+url = "https://www.lean.org/lexicon-terms/visual-management/"
+
+[[source.claim]]
+text = "The conveyor's presence system is a computed read derived from run and lease state."
+kind = "secondary"
+sections = "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence"
+url = "https://www.lean.org/lexicon-terms/visual-management/"
+stable_id = "c11d8be919a96"
+
+[[source.claim]]
+text = "Presence is published on a tenant-wide SSE topic on every run transition."
+kind = "secondary"
+sections = "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream"
+url = "https://www.lean.org/lexicon-terms/visual-management/"
+stable_id = "c084f1164bd56"
+
+[[artefact]]
+claim = "c11d8be919a96"
+kind = "repo_path"
+ref = "docs/design/GEMBA-WALK-PRESENCE.md"
+date = "2026-12-19"
+
+[[open_question]]
+text = "The SPEC_V2.md §4.7 computed queues section was truncated in the document read and could not be fully verified for its specific content about visual management alignment with Gemba Kaizen principles."
+"#;
+
+fn live_review_sections() -> conveyor_blog::ArticleSections {
+    let mut beats = std::collections::BTreeMap::new();
+    beats.insert(
+        "claim".to_owned(),
+        "Conveyor makes AI work visible on its boards without asking.".to_owned(),
+    );
+    beats.insert(
+        "mechanism".to_owned(),
+        "The stream publishes presence events on every run transition.".to_owned(),
+    );
+    beats.insert(
+        "evidence".to_owned(),
+        "The evidence available today is a design record.".to_owned(),
+    );
+    conveyor_blog::ArticleSections {
+        order: vec![
+            "claim".to_owned(),
+            "mechanism".to_owned(),
+            "evidence".to_owned(),
+        ],
+        beats,
+    }
+}
+
+/// `@verify=B023REV.1`, `@verify=B023REV.2` — a repository-path claim with a captured external
+/// URL gives the fixer the URL locator (never a `§` derived from the repository path), the URL
+/// citation satisfies the ledger, and a legacy source with only repository-path claims fails fast
+/// with `dossier_source_misattributed` instead of looping the fixer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn repo_path_claim_citation_guidance_and_fail_fast() {
+    let fixture = fixture().await;
+    let sections = live_review_sections();
+    let check = json!({
+        "slug": "visual-management-visible-without-asking",
+        "ok": false,
+        "findings": [{
+            "rule": "sources.declared_not_cited",
+            "level": "error",
+            "slug": "visual-management-visible-without-asking",
+            "message": "lists 'imai-gemba-kaizen' in sources: but never cites it (a book list is not a citation)"
+        }],
+        "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}
+    });
+    let target = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {"row": "transfer", "verdict": "pass", "quote": "The stream publishes presence events.", "reason": "pass"},
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": check,
+            "sections": sections.clone(),
+            "beat_slices": {},
+            "dossier_toml": LIVE_REVIEW_DOSSIER
+        }),
+    )
+    .await
+    .expect("the repository-path citation advice derives");
+    assert_eq!(target.status, 200, "{}", target.body);
+    assert_eq!(target.body["output"]["beat"], json!("evidence"));
+    let reason = target.body["output"]["reason"]
+        .as_str()
+        .expect("target reason");
+    assert!(
+        reason.contains("repository-path") && reason.contains("never write a § heading citation"),
+        "the target forbids a section citation derived from the repository path: {reason}"
+    );
+    assert!(
+        reason.contains(
+            "{{cite:imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/}}"
+        ),
+        "the target names the captured external URL locator: {reason}"
+    );
+
+    // The capture URL citation is accepted by the ledger while the old § citation stays refused.
+    let declared: std::collections::BTreeSet<String> =
+        ["imai-gemba-kaizen".to_owned()].into_iter().collect();
+    let sources_toml = "[imai-gemba-kaizen]\nkind = \"secondary\"\nform = \"book\"\n";
+    let vocabulary_sources = std::collections::BTreeSet::new();
+    let vocabulary_metadata = std::collections::BTreeMap::new();
+    let cited = "<main><p>The stream publishes presences <span class=\"cite\">(imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/)</span>.</p></main>";
+    let accepted = conveyor_blog::ledger::check_dossier(&conveyor_blog::ledger::LedgerInput {
+        slug: "visual-management-visible-without-asking",
+        research_path: "research/visual-management-visible-without-asking.toml",
+        article_source: cited,
+        dossier_toml: LIVE_REVIEW_DOSSIER,
+        declared_sources: &declared,
+        sources_toml: Some(sources_toml),
+        vocabulary_sources: &vocabulary_sources,
+        vocabulary_metadata: &vocabulary_metadata,
+    });
+    assert!(
+        accepted.is_empty(),
+        "the captured external URL citation is accepted: {accepted:?}"
+    );
+    let section_cited = "<main><p>The stream publishes presences <span class=\"cite\">(imai-gemba-kaizen, §1 Presence)</span>.</p></main>";
+    let refused = conveyor_blog::ledger::check_dossier(&conveyor_blog::ledger::LedgerInput {
+        slug: "visual-management-visible-without-asking",
+        research_path: "research/visual-management-visible-without-asking.toml",
+        article_source: section_cited,
+        dossier_toml: LIVE_REVIEW_DOSSIER,
+        declared_sources: &declared,
+        sources_toml: Some(sources_toml),
+        vocabulary_sources: &vocabulary_sources,
+        vocabulary_metadata: &vocabulary_metadata,
+    });
+    assert!(
+        refused
+            .iter()
+            .any(|finding| finding.rule == "sources.cited_not_declared"),
+        "a § citation derived from a repository-path section is still refused: {refused:?}"
+    );
+
+    // A legacy source with only repository-path claims and no captured external locator fails
+    // fast instead of sending the fixer an impossible citation repair.
+    let repo_only = r#"
+[meta]
+slug = "visual-management-visible-without-asking"
+title = "Visual management visible without asking"
+
+[[source]]
+id = "imai-gemba-kaizen"
+kind = "secondary"
+
+[[source.claim]]
+text = "The conveyor's presence system is a computed read derived from run and lease state."
+kind = "secondary"
+sections = "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence"
+stable_id = "c11d8be919a96"
+"#;
+    let fail_fast = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {"row": "transfer", "verdict": "pass", "quote": "The stream publishes presence events.", "reason": "pass"},
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {
+                "slug": "visual-management-visible-without-asking",
+                "ok": false,
+                "findings": [{
+                    "rule": "sources.declared_not_cited",
+                    "level": "error",
+                    "slug": "visual-management-visible-without-asking",
+                    "message": "lists 'imai-gemba-kaizen' in sources: but never cites it (a book list is not a citation)"
+                }],
+                "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}
+            },
+            "sections": sections,
+            "beat_slices": {},
+            "dossier_toml": repo_only
+        }),
+    )
+    .await
+    .expect_err("a repository-path-only source fails fast");
+    assert_eq!(fail_fast.status, 422, "{fail_fast:?}");
+    assert_eq!(
+        fail_fast.code, "dossier_source_misattributed",
+        "{fail_fast:?}"
+    );
+    assert!(
+        fail_fast.detail.contains("imai-gemba-kaizen")
+            && fail_fast
+                .detail
+                .contains("docs/design/GEMBA-WALK-PRESENCE.md"),
+        "the refusal names the source and repository path: {}",
+        fail_fast.detail
+    );
+}
+
+/// `@verify=B023REV.4` — a frozen-manifest evidence/RQ failure fails fast with
+/// `contract_evidence_incoherence`, while a generic evidence-row failure and a citation-row
+/// failure still derive the evidence beat for the fixer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn manifest_frozen_evidence_failure_fails_fast() {
+    let fixture = fixture().await;
+    let sections = live_review_sections();
+    let incoherent = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "fail",
+                "quote": "The evidence available today is a design record, not a measurement.",
+                "reason": "manifest evidence demonstrated and RQ-8 supports are incoherent with the design-only article"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections.clone(),
+            "beat_slices": {}
+        }),
+    )
+    .await
+    .expect_err("frozen manifest incoherence fails fast");
+    assert_eq!(incoherent.status, 422, "{incoherent:?}");
+    assert_eq!(
+        incoherent.code, "contract_evidence_incoherence",
+        "{incoherent:?}"
+    );
+    assert!(
+        incoherent.detail.contains("demonstrated")
+            && incoherent.detail.contains("RQ-8")
+            && incoherent
+                .detail
+                .contains("design record, not a measurement"),
+        "the contract error names the frozen manifest fields and the editor quote: {}",
+        incoherent.detail
+    );
+
+    // The existing generic row-6 failure with no manifest wording still derives the beat.
+    let generic = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "fail",
+                "quote": "The evidence available today is a design record, not a measurement.",
+                "reason": "row 6 is unmet"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections.clone(),
+            "beat_slices": {}
+        }),
+    )
+    .await
+    .expect("a generic row-6 failure still derives a beat");
+    assert_eq!(generic.body["output"]["beat"], json!("evidence"));
+
+    // A citation row-evidence failure still derives the evidence beat for the fixer.
+    let citation = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "fail",
+                "quote": "The evidence available today is a design record.",
+                "reason": "missing citation for imai-gemba-kaizen"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections,
+            "beat_slices": {}
+        }),
+    )
+    .await
+    .expect("a row-evidence citation failure still derives the evidence beat");
+    assert_eq!(citation.body["output"]["beat"], json!("evidence"));
+}
+
+/// `@verify=B023REV.5` — a leaking dossier open question fails fast with
+/// `dossier_process_leak`; a process-leak article sentence with a clean dossier still targets
+/// its containing beat and names `process_leak`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dossier_process_leak_fails_fast_and_clean_dossier_targets_beat() {
+    let fixture = fixture().await;
+    let sections = live_review_sections();
+    let leaking = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "process_leak",
+                "verdict": "fail",
+                "quote": "The open question remains unverified due to document truncation.",
+                "reason": "process commentary in the prose"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections.clone(),
+            "beat_slices": {},
+            "dossier_toml": LIVE_REVIEW_DOSSIER
+        }),
+    )
+    .await
+    .expect_err("a leaking dossier open question fails fast");
+    assert_eq!(leaking.status, 422, "{leaking:?}");
+    assert_eq!(leaking.code, "dossier_process_leak", "{leaking:?}");
+    assert!(
+        leaking.detail.contains("SPEC_V2.md") && leaking.detail.contains("truncat"),
+        "the refusal names the leaking dossier text and label: {}",
+        leaking.detail
+    );
+
+    // A clean dossier: the article prose leak still targets its containing mechanism beat.
+    let clean_dossier = r#"
+[meta]
+slug = "visual-management-visible-without-asking"
+title = "Visual management visible without asking"
+
+[[source]]
+id = "imai-gemba-kaizen"
+
+[[source.claim]]
+text = "Presence is a computed read."
+chapters = "ch. 1"
+pages = "pp. 1-2"
+"#;
+    let mechanism_slice =
+        "[meta]\nslug = \"target\"\ntitle = \"slice mechanism\"\n\n[[source]]\nid = \"s\"\n";
+    let created = call(
+        &fixture,
+        "documents.compose",
+        json!({"title": "slice mechanism", "body": mechanism_slice}),
+    )
+    .await
+    .expect("the mechanism slice is stored");
+    let slice_id = created.body["output"]["id"]
+        .as_str()
+        .expect("slice id")
+        .to_owned();
+    let mut beat_slices = std::collections::BTreeMap::new();
+    beat_slices.insert("mechanism".to_owned(), slice_id);
+    let clean = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {"row": "transfer", "verdict": "pass", "quote": "The stream publishes presence events.", "reason": "pass"},
+            "convergence": {
+                "ok": false,
+                "failing": [{
+                    "sentence": "The stream publishes presence events on every run transition.",
+                    "reason": "process_leak: document truncation"
+                }],
+                "resolved": 1
+            },
+            "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections,
+            "beat_slices": beat_slices,
+            "dossier_toml": clean_dossier
+        }),
+    )
+    .await
+    .expect("a clean dossier keeps the article-prose target");
+    assert_eq!(clean.body["output"]["beat"], json!("mechanism"));
+    assert_eq!(clean.body["output"]["source"], json!("convergence"));
+    assert!(
+        clean.body["output"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("process_leak")),
+        "the target reason names process_leak: {}",
+        clean.body
+    );
+}
+
+/// The exact B-023 run-2 design dossier: the presence claim's artefact carries the captured
+/// design status/date, so a present-tense mandatory claim cannot pass `unbuilt_as_built`.
+const RUN2_DESIGN_DOSSIER: &str = r#"
+[meta]
+slug = "visual-management-visible-without-asking"
+title = "Visual management visible without asking"
+rqs = ["RQ-8:context"]
+
+[[source]]
+id = "imai-gemba-kaizen"
+kind = "secondary"
+
+[[conveyor_claim]]
+text = "Presence is a computed read projected from live run and lease state, never a stored heartbeat."
+stable_id = "c222222222222"
+
+[[artefact]]
+claim = "c222222222222"
+kind = "repo_path"
+ref = "docs/design/GEMBA-WALK-PRESENCE.md"
+date = "2026-12-19"
+note = "capture_status=design; capture_date=2026-12-02"
+"#;
+
+fn run2_sections() -> conveyor_blog::ArticleSections {
+    let mut beats = std::collections::BTreeMap::new();
+    beats.insert(
+        "claim".to_owned(),
+        "Conveyor makes the state of AI work visible on its boards without asking anyone, but no measurement yet shows that visibility shortens feedback or reduces rework.".to_owned(),
+    );
+    beats.insert(
+        "mechanism".to_owned(),
+        "The conveyor's presence system is designed as a computed read projected from live run and lease state.".to_owned(),
+    );
+    conveyor_blog::ArticleSections {
+        order: vec!["claim".to_owned(), "mechanism".to_owned()],
+        beats,
+    }
+}
+
+/// `@verify=B023RUN2.1` — the exact run-2 case: design-only artefacts + the frozen present-tense
+/// claim sentence flagged `unbuilt_as_built` fails fast with `contract_claim_incoherence` naming
+/// the frozen claim and capture_status=design, never returning a fixer target beat.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_target_fails_fast_on_frozen_design_only_claim() {
+    let fixture = fixture().await;
+    let sections = run2_sections();
+    let claim = sections.beats["claim"].clone();
+    let refused = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "pass",
+                "quote": claim,
+                "reason": "pass"
+            },
+            "convergence": {
+                "ok": false,
+                "failing": [{
+                    "sentence": claim,
+                    "reason": "unbuilt_as_built: the supporting source has capture_status=design; describe it as design/proposed and attribute it, never as built or working"
+                }],
+                "resolved": 1
+            },
+            "check": {
+                "slug": "visual-management-visible-without-asking",
+                "ok": true,
+                "findings": [],
+                "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}
+            },
+            "sections": sections,
+            "beat_slices": {},
+            "dossier_toml": RUN2_DESIGN_DOSSIER
+        }),
+    )
+    .await
+    .expect_err("a present-tense frozen claim against design-only artefacts fails fast");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "contract_claim_incoherence", "{refused:?}");
+    assert!(
+        refused
+            .detail
+            .contains("Conveyor makes the state of AI work visible")
+            && refused.detail.contains("capture_status=design"),
+        "the contract error names the frozen claim and the design capture status: {}",
+        refused.detail
+    );
+    assert!(
+        refused.detail.contains("frozen manifest claim")
+            && refused
+                .detail
+                .contains("cannot rewrite the frozen claim beat"),
+        "the error explains the frozen claim is immutable: {}",
+        refused.detail
+    );
+}
+
+/// `@verify=B023RUN2.2` — an editor row-12 failure on the claim beat also fails fast
+/// `frozen_claim_immutable`; `blog.review_target` never returns beat `claim`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_target_refuses_frozen_claim_beat() {
+    let fixture = fixture().await;
+    let sections = run2_sections();
+    let claim = sections.beats["claim"].clone();
+    let refused = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "first_forty_words",
+                "verdict": "fail",
+                "quote": claim,
+                "reason": "the first 40 words do not answer the title"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {
+                "slug": "visual-management-visible-without-asking",
+                "ok": true,
+                "findings": [],
+                "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}
+            },
+            "sections": sections,
+            "beat_slices": {},
+            "dossier_toml": RUN2_DESIGN_DOSSIER
+        }),
+    )
+    .await
+    .expect_err("the frozen claim beat is never a fixer target");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "frozen_claim_immutable", "{refused:?}");
+    assert!(
+        refused
+            .detail
+            .contains("Conveyor makes the state of AI work visible")
+            && refused.detail.contains("frozen manifest claim"),
+        "the refusal names the frozen claim: {}",
+        refused.detail
+    );
+}
+
+/// `@verify=B023RUN2.3` — `blog.review_fix` refuses a patch whose `failing_beat` is `claim`
+/// (`frozen_claim_immutable`) while a patch to the mechanism beat still applies.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_fix_refuses_frozen_claim_beat() {
+    let fixture = fixture().await;
+    let sections = run2_sections();
+    let refused = call(
+        &fixture,
+        "blog.review_fix",
+        json!({
+            "sections": sections.clone(),
+            "request": {
+                "failing_beat": "claim",
+                "replacement": "Conveyor makes design proposals visible.",
+                "slice_claim_ids": []
+            }
+        }),
+    )
+    .await
+    .expect_err("the fixer may not rewrite the frozen claim beat");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert!(
+        refused.errors.iter().any(|error| {
+            error.field == "request.failing_beat" && error.code == "frozen_claim_immutable"
+        }),
+        "the refusal names frozen_claim_immutable: {:?}",
+        refused.errors
+    );
+    let detail = refused
+        .errors
+        .iter()
+        .find(|error| error.code == "frozen_claim_immutable")
+        .map(|error| error.detail.as_str())
+        .unwrap_or("");
+    assert!(
+        detail.contains("frozen manifest claim"),
+        "the refusal explains the frozen claim: {detail}"
+    );
+
+    let fixed = call(
+        &fixture,
+        "blog.review_fix",
+        json!({
+            "sections": sections.clone(),
+            "request": {
+                "failing_beat": "mechanism",
+                "replacement": "A design document dated 2026-12-02 proposes a computed read.",
+                "slice_claim_ids": []
+            }
+        }),
+    )
+    .await
+    .expect("a non-claim beat still applies");
+    assert_eq!(fixed.status, 200, "{}", fixed.body);
+    assert_eq!(
+        fixed.body["output"]["changed_beats"],
+        json!(["mechanism"]),
+        "{}",
+        fixed.body
+    );
 }

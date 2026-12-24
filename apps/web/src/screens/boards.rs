@@ -18,7 +18,9 @@ use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, Client, InvokeOptions, Page};
+use crate::approvals::run_destructive;
 use crate::components::{Empty, ErrorPanel, age};
+use crate::evidence::{EvidenceDialog, GateEvidence};
 use crate::models::{BoardView, CardOut, CardView, LabelOut, ListOut, ProjectView};
 use crate::sse;
 use crate::state::AppCtx;
@@ -77,6 +79,12 @@ struct BoardShared {
     /// refetch cannot recreate the form and lose what a person has typed.
     new_card_name: RwSignal<std::collections::HashMap<String, String>>,
     new_card_type: RwSignal<std::collections::HashMap<String, String>>,
+    /// Custom-field row drafts, keyed by card id. The resource-driven render recreates each
+    /// `FieldRow` on an SSE replay/refetch, so the chosen field, typed value and armed clear
+    /// live here and a remount restores them instead of wiping the in-progress interaction.
+    field_pick: RwSignal<std::collections::HashMap<String, String>>,
+    field_values: RwSignal<std::collections::HashMap<String, String>>,
+    field_pending_clear: RwSignal<std::collections::HashMap<String, String>>,
     /// The new-lane draft lives above the resource-driven render, like the card drafts: a
     /// refetch recreates `NewLaneForm` and must not lose the typed name.
     new_lane_name: RwSignal<String>,
@@ -85,6 +93,12 @@ struct BoardShared {
     /// board refetch, and its typed name/colour must survive it.
     new_label_name: RwSignal<String>,
     new_label_color: RwSignal<String>,
+    /// Whether a card's evidence dialog is open; an SSE-driven refetch must not rebuild the
+    /// card nodes and unmount the dialog (measured in the organisation self-approval e2e).
+    archive_open: RwSignal<bool>,
+    /// An SSE event was dropped while an evidence dialog was open; the dialog's close handler
+    /// catches up with a refetch instead of leaving the board stale until the next event.
+    pending_refetch: RwSignal<bool>,
 }
 
 /// `BoardShared` plus the board snapshot the body rendered. Each component receives one prop,
@@ -103,14 +117,33 @@ struct BoardCtx {
     archived: RwSignal<Vec<CardOut>>,
     new_card_name: RwSignal<std::collections::HashMap<String, String>>,
     new_card_type: RwSignal<std::collections::HashMap<String, String>>,
+    field_pick: RwSignal<std::collections::HashMap<String, String>>,
+    field_values: RwSignal<std::collections::HashMap<String, String>>,
+    field_pending_clear: RwSignal<std::collections::HashMap<String, String>>,
     new_lane_name: RwSignal<String>,
     new_lane_kind: RwSignal<String>,
     new_label_name: RwSignal<String>,
     new_label_color: RwSignal<String>,
+    archive_open: RwSignal<bool>,
+    pending_refetch: RwSignal<bool>,
     labels: Vec<LabelOut>,
     fields: Vec<FieldBrief>,
     lanes: Vec<ListOut>,
     lane_ids: Vec<String>,
+}
+
+/// Catch up a board refetch deferred while an evidence dialog was open, so a dropped SSE event
+/// is not lost when the dialog is cancelled. While a drag gesture is in flight its own end
+/// refetches, so the flag stays set for `drag_end` to consume.
+fn flush_pending_refetch(
+    resource: LocalResource<Result<BoardData, ApiError>>,
+    drag: RwSignal<Option<(String, i64)>>,
+    pending_refetch: RwSignal<bool>,
+) {
+    if pending_refetch.get_untracked() && drag.get_untracked().is_none() {
+        pending_refetch.set(false);
+        resource.refetch();
+    }
 }
 
 async fn load_projects(client: Client, cursor: Option<String>) -> Result<ProjectPage, ApiError> {
@@ -494,6 +527,8 @@ pub fn BoardScreen() -> impl IntoView {
     });
 
     let drag: RwSignal<Option<(String, i64)>> = RwSignal::new(None);
+    let archive_open: RwSignal<bool> = RwSignal::new(false);
+    let pending_refetch: RwSignal<bool> = RwSignal::new(false);
     let subscription = RwSignal::new(None::<sse::Subscription>);
     Effect::new(move |_| {
         let Some(id) = board_id() else { return };
@@ -516,9 +551,14 @@ pub fn BoardScreen() -> impl IntoView {
                     // A refetch mid-gesture rebuilds the lanes from the new body and tears down
                     // the dragged node; Chromium then aborts the native drag and the drop sends
                     // nothing (measured 2026-12-12 under suite load). The gesture's own end
-                    // refetches, so the deferred body is not lost.
-                    if drag.get_untracked().is_none() {
+                    // or the dialog's close/outcome catches up a deferred event, so the flag is
+                    // set for either blocked path rather than dropping the event.
+                    let dragging = drag.get_untracked().is_some();
+                    let dialog_open = archive_open.get_untracked();
+                    if !dragging && !dialog_open {
                         target.refetch();
+                    } else {
+                        pending_refetch.set(true);
                     }
                 }
                 _ => {}
@@ -550,6 +590,9 @@ pub fn BoardScreen() -> impl IntoView {
     let archived = RwSignal::new(Vec::<CardOut>::new());
     let new_card_name = RwSignal::new(std::collections::HashMap::<String, String>::new());
     let new_card_type = RwSignal::new(std::collections::HashMap::<String, String>::new());
+    let field_pick = RwSignal::new(std::collections::HashMap::<String, String>::new());
+    let field_values = RwSignal::new(std::collections::HashMap::<String, String>::new());
+    let field_pending_clear = RwSignal::new(std::collections::HashMap::<String, String>::new());
     let new_lane_name = RwSignal::new(String::new());
     let new_lane_kind = RwSignal::new("active".to_owned());
     let new_label_name = RwSignal::new(String::new());
@@ -559,9 +602,15 @@ pub fn BoardScreen() -> impl IntoView {
         // native drag when its source is torn down, and the drop then has no dragged card
         // (measured 2026-12-12 under suite load; the suite's own drag spec lost the move).
         // Reading `drag` here defers the latest body until the gesture ends.
+        // Likewise, a refetch that lands while an evidence dialog is open would rebuild the card
+        // tiles and drop the tile-local dialog state; `archive_open` defers it like `drag`.
         let dragging = drag.get().is_some();
+        // An evidence dialog open on a card must keep its tile mounted: replacing the card
+        // list tears the dialog's host out of the DOM mid-click.
+        let dialog_open = archive_open.get();
         if let Some(Ok(body)) = data.get()
             && !dragging
+            && !dialog_open
         {
             cards.set(body.cards);
             cards_cursor.set(body.cards_cursor);
@@ -569,7 +618,14 @@ pub fn BoardScreen() -> impl IntoView {
     });
     Effect::new(move |_| {
         let _ = board_id();
+        pending_refetch.set(false);
         archived.set(Vec::new());
+        field_pick.set(std::collections::HashMap::new());
+        field_values.set(std::collections::HashMap::new());
+        field_pending_clear.set(std::collections::HashMap::new());
+        // A dialog armed on the previous board must not keep deferring the next board's SSE
+        // refetches after its rows are gone.
+        archive_open.set(false);
         new_lane_name.set(String::new());
         new_lane_kind.set("active".to_owned());
         new_label_name.set(String::new());
@@ -583,6 +639,7 @@ pub fn BoardScreen() -> impl IntoView {
     let shown = RwSignal::new(None::<Result<BoardData, ApiError>>);
     Effect::new(move |_| {
         if drag.get().is_none()
+            && !archive_open.get()
             && let Some(next) = data.get()
         {
             shown.set(Some(next));
@@ -601,10 +658,15 @@ pub fn BoardScreen() -> impl IntoView {
         archived,
         new_card_name,
         new_card_type,
+        field_pick,
+        field_values,
+        field_pending_clear,
         new_lane_name,
         new_lane_kind,
         new_label_name,
         new_label_color,
+        archive_open,
+        pending_refetch,
     };
 
     view! {
@@ -641,10 +703,15 @@ fn BoardBody(data: BoardData, shared: BoardShared) -> impl IntoView {
         archived: shared.archived,
         new_card_name: shared.new_card_name,
         new_card_type: shared.new_card_type,
+        field_pick: shared.field_pick,
+        field_values: shared.field_values,
+        field_pending_clear: shared.field_pending_clear,
         new_lane_name: shared.new_lane_name,
         new_lane_kind: shared.new_lane_kind,
         new_label_name: shared.new_label_name,
         new_label_color: shared.new_label_color,
+        archive_open: shared.archive_open,
+        pending_refetch: shared.pending_refetch,
         labels,
         fields,
         lanes,
@@ -813,6 +880,7 @@ fn Lane(lane: ListOut, board: BoardCtx) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let resource = board.resource;
     let drag = board.drag;
+    let pending_refetch = board.pending_refetch;
     let cards = board.cards;
     let lane_id = lane.id.clone();
     let lane_kind = lane.kind.clone();
@@ -828,7 +896,14 @@ fn Lane(lane: ListOut, board: BoardCtx) -> impl IntoView {
             event.prevent_default();
             if let Some((card_id, version)) = drag.get_untracked() {
                 drag.set(None);
-                move_card(ctx, resource, card_id, lane_id.clone(), version);
+                move_card(
+                    ctx,
+                    resource,
+                    card_id,
+                    lane_id.clone(),
+                    version,
+                    pending_refetch,
+                );
             }
         }
     };
@@ -1028,10 +1103,17 @@ fn CardTile(
     let archived = board.archived;
     let lane_ids = board.lane_ids;
     let navigate = use_navigate();
+    // Archiving arms the reusable evidence dialog; only its confirm sends the gate request.
+    // The board-level flag only defers SSE refetches while a dialog is open; each tile keeps
+    // its own open state so exactly one dialog renders.
+    let pending_archive = RwSignal::new(false);
+    let archive_open = board.archive_open;
+    let pending_refetch = board.pending_refetch;
 
     let strip_card = card.clone();
     let id = card.id.clone();
     let actions_id = id.clone();
+    let archive_dialog_id = id.clone();
     let edit_open_id = id.clone();
     let save_id = id.clone();
     let name = card.name.clone();
@@ -1059,6 +1141,8 @@ fn CardTile(
     let drag_end = move |_| {
         if drag.get_untracked().is_some() {
             drag.set(None);
+            // This refetch also catches up an event deferred while a dialog was open.
+            pending_refetch.set(false);
             resource.refetch();
         }
     };
@@ -1090,7 +1174,7 @@ fn CardTile(
             };
             if let Some(target) = target {
                 event.prevent_default();
-                move_card(ctx, resource, id.clone(), target, version);
+                move_card(ctx, resource, id.clone(), target, version, pending_refetch);
             }
         }
     };
@@ -1099,7 +1183,11 @@ fn CardTile(
     let edit_open = move || editing.get().as_deref() == Some(edit_open_id.as_str());
     let plain_title = move || ctx.has_action("cards.update") || ctx.has_action("cards.archive");
 
+    // The archive dialog is a sibling of the card, never a descendant: confirming unmounts it
+    // during the click, so its own stop-propagation listener is gone before the event reaches
+    // the card's `on:click=open`, which would otherwise navigate to the card page.
     view! {
+        <>
         <article
             class="card"
             style="position:relative"
@@ -1157,31 +1245,10 @@ fn CardTile(
                         edit_description.set(description.clone());
                     }
                 };
-                let archive_click = {
-                    let id = actions_id.clone();
-                    let strip_card = strip_card.clone();
-                    move |event: web_sys::MouseEvent| {
-                        event.stop_propagation();
-                        let strip_card = strip_card.clone();
-                        // #285: archiving is destructive, so it goes through the approval path —
-                        // the card moves only once the gate it names is approved.
-                        crate::approvals::run_destructive(
-                            ctx,
-                            "cards.archive",
-                            json!({ "id": id.clone() }),
-                            InvokeOptions {
-                                if_match: Some(version),
-                                ..InvokeOptions::default()
-                            },
-                            move |outcome| {
-                                if outcome.is_done() {
-                                    archived.update(|items| items.push(strip_card.clone()));
-                                }
-                                resource.refetch();
-                            },
-                            || {},
-                        );
-                    }
+                let archive_click = move |event: web_sys::MouseEvent| {
+                    event.stop_propagation();
+                    pending_archive.set(true);
+                    archive_open.set(true);
                 };
                 view! {
                     <div
@@ -1260,6 +1327,51 @@ fn CardTile(
                 }.into_any()
             }}
         </article>
+        {move || pending_archive.get().then(|| {
+            let ctx_now = ctx;
+            let id = archive_dialog_id.clone();
+            let strip_card = strip_card.clone();
+            view! {
+                <EvidenceDialog
+                    title="Archive card".to_owned()
+                    action="cards.archive".to_owned()
+                    on_confirm=Callback::new(move |evidence: GateEvidence| {
+                        let ctx = ctx_now;
+                        pending_archive.set(false);
+                        archive_open.set(false);
+                        // The outcome closure below always refetches, which also catches up any
+                        // event dropped while the dialog was open; clearing the flag avoids a
+                        // second, pre-outcome fetch that could race it.
+                        pending_refetch.set(false);
+                        let id = id.clone();
+                        let strip_card = strip_card.clone();
+                        run_destructive(
+                            ctx,
+                            "cards.archive",
+                            json!({ "id": id }),
+                            evidence,
+                            InvokeOptions {
+                                if_match: Some(version),
+                                ..InvokeOptions::default()
+                            },
+                            move |outcome| {
+                                if outcome.is_done() {
+                                    archived.update(|items| items.push(strip_card.clone()));
+                                }
+                                resource.refetch();
+                            },
+                            || {},
+                        );
+                    })
+                    on_cancel=Callback::new(move |_: ()| {
+                        pending_archive.set(false);
+                        archive_open.set(false);
+                        flush_pending_refetch(resource, drag, pending_refetch);
+                    })
+                />
+            }
+        })}
+        </>
     }
 }
 
@@ -1428,6 +1540,12 @@ fn FieldsPanel(board: BoardCtx) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let resource = board.resource;
     let cards = board.cards;
+    let dialog_open = board.archive_open;
+    let pending_refetch = board.pending_refetch;
+    let drag = board.drag;
+    let field_pick = board.field_pick;
+    let field_values = board.field_values;
+    let field_pending_clear = board.field_pending_clear;
     let board_id = board.board_id.clone();
     let field_list = board.fields.clone();
     let field_rows = board.fields;
@@ -1511,6 +1629,12 @@ fn FieldsPanel(board: BoardCtx) -> impl IntoView {
                                 card_name=card.name
                                 fields=field_rows.clone()
                                 resource=resource
+                                dialog_open=dialog_open
+                                drag=drag
+                                pending_refetch=pending_refetch
+                                field_pick=field_pick
+                                field_values=field_values
+                                field_pending_clear=field_pending_clear
                             />
                         }).collect_view()}
                     </div>
@@ -1526,21 +1650,39 @@ fn FieldRow(
     card_name: String,
     fields: Vec<FieldBrief>,
     resource: LocalResource<Result<BoardData, ApiError>>,
+    dialog_open: RwSignal<bool>,
+    drag: RwSignal<Option<(String, i64)>>,
+    pending_refetch: RwSignal<bool>,
+    field_pick: RwSignal<std::collections::HashMap<String, String>>,
+    field_values: RwSignal<std::collections::HashMap<String, String>>,
+    field_pending_clear: RwSignal<std::collections::HashMap<String, String>>,
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
-    let pick = RwSignal::new(String::new());
-    let content = RwSignal::new(String::new());
+    // The row's state lives in the screen's shared maps, keyed by card id, for the same reason
+    // the new-card drafts do: the resource-driven render recreates this row on every SSE
+    // replay/refetch, and row-local signals would wipe the choice, the typed value and an open
+    // clear dialog mid-interaction.
     let set_id = card_id.clone();
-    let clear_id = card_id;
+    let set_pick_id = card_id.clone();
+    let set_value_id = card_id.clone();
     let set_fields = fields.clone();
 
     let set = move |_| {
-        let field_id = pick.get_untracked();
+        let field_id = field_pick
+            .get_untracked()
+            .get(&set_pick_id)
+            .cloned()
+            .unwrap_or_default();
         let Some(field) = set_fields.iter().find(|field| field.id == field_id) else {
             warn(ctx, "Choose a field first.");
             return;
         };
-        let value = match field_content(&field.kind, &content.get_untracked()) {
+        let raw = field_values
+            .get_untracked()
+            .get(&set_value_id)
+            .cloned()
+            .unwrap_or_default();
+        let value = match field_content(&field.kind, &raw) {
             Ok(value) => value,
             Err(message) => {
                 warn(ctx, &message);
@@ -1560,40 +1702,84 @@ fn FieldRow(
             || {},
         );
     };
-    let clear = move |_| {
-        let field_id = pick.get_untracked();
-        if field_id.is_empty() {
-            warn(ctx, "Choose a field first.");
-            return;
+    let clear = {
+        let card_id = card_id.clone();
+        move |_| {
+            let field_id = field_pick
+                .get_untracked()
+                .get(&card_id)
+                .cloned()
+                .unwrap_or_default();
+            if field_id.is_empty() {
+                warn(ctx, "Choose a field first.");
+                return;
+            }
+            // #285: clearing a value is destructive — the previous value is gone — so it takes the
+            // approval path like every other destructive call, armed through the evidence dialog.
+            field_pending_clear.update(|map| {
+                map.insert(card_id.clone(), field_id);
+            });
+            dialog_open.set(true);
         }
-        // #285: clearing a value is destructive — the previous value is gone — so it takes the
-        // approval path like every other destructive call.
-        crate::approvals::run_destructive(
-            ctx,
-            "custom_fields.clear_value",
-            json!({ "card_id": clear_id.clone(), "custom_field_id": field_id }),
-            InvokeOptions::default(),
-            move |_| resource.refetch(),
-            || {},
-        );
     };
+    let pick_value = {
+        let card_id = card_id.clone();
+        move || field_pick.get().get(&card_id).cloned().unwrap_or_default()
+    };
+    let pick_input = {
+        let card_id = card_id.clone();
+        move |event| {
+            let value = event_target_value(&event);
+            field_pick.update(|map| {
+                map.insert(card_id.clone(), value);
+            });
+        }
+    };
+    let value_text = {
+        let card_id = card_id.clone();
+        move || {
+            field_values
+                .get()
+                .get(&card_id)
+                .cloned()
+                .unwrap_or_default()
+        }
+    };
+    let value_input = {
+        let card_id = card_id.clone();
+        move |event| {
+            let value = event_target_value(&event);
+            field_values.update(|map| {
+                map.insert(card_id.clone(), value);
+            });
+        }
+    };
+    let dialog_card = card_id;
+    let option_card = dialog_card.clone();
 
     view! {
         <div class="formrow">
             <span>{card_name}</span>
-            <select on:change=move |event| pick.set(event_target_value(&event))>
+            <select prop:value=pick_value on:change=pick_input>
                 <option value="">"Choose a field"</option>
                 {fields.iter().map(|field| {
                     let value = field.id.clone();
+                    let option_field = field.id.clone();
+                    let option_row = option_card.clone();
                     let label = format!("{} · {}", field.name, field.kind);
-                    view! { <option value=value>{label}</option> }
+                    view! {
+                        <option value=value selected=move || {
+                            field_pick.get().get(&option_row).cloned().unwrap_or_default()
+                                == option_field
+                        }>{label}</option>
+                    }
                 }).collect_view()}
             </select>
             <label class="filter">
                 <span>"Field value"</span>
                 <input
-                    prop:value=move || content.get()
-                    on:input=move |event| content.set(event_target_value(&event))
+                    prop:value=value_text
+                    on:input=value_input
                 />
             </label>
             {ctx.has_action("custom_fields.set_value").then(|| view! {
@@ -1601,6 +1787,46 @@ fn FieldRow(
             })}
             {ctx.has_action("custom_fields.clear_value").then(|| view! {
                 <button class="btn small" on:click=clear>"Clear"</button>
+            })}
+            {move || field_pending_clear.get().get(&dialog_card).cloned().map(|field_id| {
+                let ctx_now = ctx;
+                let card_id = dialog_card.clone();
+                let confirm_card_id = dialog_card.clone();
+                let cancel_card_id = dialog_card.clone();
+                view! {
+                    <EvidenceDialog
+                        title="Clear the field value".to_owned()
+                        action="custom_fields.clear_value".to_owned()
+                        on_confirm=Callback::new(move |evidence: GateEvidence| {
+                            let ctx = ctx_now;
+                            field_pending_clear.update(|map| {
+                                map.remove(&confirm_card_id);
+                            });
+                            dialog_open.set(false);
+                            // The outcome closure refetches unconditionally, covering any event
+                            // dropped while the dialog was open.
+                            pending_refetch.set(false);
+                            let card_id = card_id.clone();
+                            let field_id = field_id.clone();
+                            run_destructive(
+                                ctx,
+                                "custom_fields.clear_value",
+                                json!({ "card_id": card_id, "custom_field_id": field_id }),
+                                evidence,
+                                InvokeOptions::default(),
+                                move |_| resource.refetch(),
+                                || {},
+                            );
+                        })
+                        on_cancel=Callback::new(move |_: ()| {
+                            field_pending_clear.update(|map| {
+                                map.remove(&cancel_card_id);
+                            });
+                            dialog_open.set(false);
+                            flush_pending_refetch(resource, drag, pending_refetch);
+                        })
+                    />
+                }
             })}
         </div>
     }
@@ -1791,6 +2017,7 @@ fn move_card(
     card_id: String,
     list_id: String,
     version: i64,
+    pending_refetch: RwSignal<bool>,
 ) {
     leptos::task::spawn_local(async move {
         let result = ctx
@@ -1805,8 +2032,19 @@ fn move_card(
             )
             .await;
         match result {
-            Ok(_) => resource.refetch(),
-            Err(error) => ctx.report(&error),
+            Ok(_) => {
+                pending_refetch.set(false);
+                resource.refetch();
+            }
+            Err(error) => {
+                ctx.report(&error);
+                // The drop consumed `drag`, so a failure must not strand a dialog-deferred
+                // flag; catch the board up instead, the same way `drag_end` does.
+                if pending_refetch.get_untracked() {
+                    pending_refetch.set(false);
+                    resource.refetch();
+                }
+            }
         }
     });
 }

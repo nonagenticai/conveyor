@@ -6,7 +6,7 @@
 //! against the captured schema rather than a mock. The assertions pin the EXACT JSON the
 //! capture describes (the 22-property `LicenseResponse`, explicit nulls included).
 
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -348,8 +348,8 @@ async fn seeded() -> common::TestDb {
         (TENANT2, "tenant-b", "owner-b"),
     ] {
         sqlx::query(
-            "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-             VALUES ($1, $2, now(), $3, 'local_allowed')",
+            "INSERT INTO tenants (id, name, created_at, owner_key)
+             VALUES ($1, $2, now(), $3)",
         )
         .bind(id)
         .bind(name)
@@ -574,6 +574,7 @@ async fn the_listing_is_tenant_scoped_filtered_and_fully_enriched() {
             "rate_limit_burst": 10,
             "quota_monthly": 1000,
             "token_budget_monthly": 50_000_000,
+            "entitlements": [],
         })
     );
 

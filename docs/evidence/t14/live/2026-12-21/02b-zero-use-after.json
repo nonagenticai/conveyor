@@ -1,0 +1,5745 @@
+{
+  "rows": [
+    {
+      "calls": 8,
+      "last_call_at": "2026-12-17T15:16:59.046291Z",
+      "owner": "platform",
+      "tool": "capabilities_get",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 3,
+      "last_call_at": "2026-12-18T22:59:13.190804Z",
+      "owner": "platform",
+      "tool": "capabilities_get",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 7,
+      "last_call_at": "2026-12-19T06:04:23.919794Z",
+      "owner": "platform",
+      "tool": "capabilities_get",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 35,
+      "last_call_at": "2026-12-17T15:28:37.736649Z",
+      "owner": "platform",
+      "tool": "github_call",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 14,
+      "last_call_at": "2026-12-18T16:12:30.761093Z",
+      "owner": "platform",
+      "tool": "github_call",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 7,
+      "last_call_at": "2026-12-19T06:14:41.898634Z",
+      "owner": "platform",
+      "tool": "github_call",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "jobs_artifacts",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": true
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:04:43.083669Z",
+      "owner": "platform",
+      "tool": "jobs_artifacts",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 4,
+      "last_call_at": "2026-12-17T15:29:00.849470Z",
+      "owner": "platform",
+      "tool": "jobs_cancel",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "jobs_cancel",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": true
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:14:54.487859Z",
+      "owner": "platform",
+      "tool": "jobs_cancel",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-11-27T06:23:36.489168Z",
+      "owner": "platform",
+      "tool": "jobs_create",
+      "toolkit": "coding",
+      "toolkit_version": 1,
+      "zero_use": false
+    },
+    {
+      "calls": 6,
+      "last_call_at": "2026-12-13T16:53:40.962835Z",
+      "owner": "platform",
+      "tool": "jobs_create",
+      "toolkit": "coding",
+      "toolkit_version": 2,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-12T22:24:31.711959Z",
+      "owner": "platform",
+      "tool": "jobs_create",
+      "toolkit": "coding",
+      "toolkit_version": 3,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "jobs_create",
+      "toolkit": "coding",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 10,
+      "last_call_at": "2026-12-15T18:30:42.049652Z",
+      "owner": "platform",
+      "tool": "jobs_create",
+      "toolkit": "coding",
+      "toolkit_version": 5,
+      "zero_use": false
+    },
+    {
+      "calls": 77,
+      "last_call_at": "2026-12-17T15:27:54.718587Z",
+      "owner": "platform",
+      "tool": "jobs_create",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 28,
+      "last_call_at": "2026-12-18T16:11:34.560445Z",
+      "owner": "platform",
+      "tool": "jobs_create",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 22,
+      "last_call_at": "2026-12-19T06:13:59.507866Z",
+      "owner": "platform",
+      "tool": "jobs_create",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 4,
+      "last_call_at": "2026-12-17T15:28:54.013775Z",
+      "owner": "platform",
+      "tool": "jobs_events",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "jobs_events",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": true
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:14:47.981874Z",
+      "owner": "platform",
+      "tool": "jobs_events",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 4,
+      "last_call_at": "2026-12-17T15:28:57.054483Z",
+      "owner": "platform",
+      "tool": "jobs_files",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "jobs_files",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": true
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:14:51.074433Z",
+      "owner": "platform",
+      "tool": "jobs_files",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 3,
+      "last_call_at": "2026-11-27T07:29:55.125336Z",
+      "owner": "platform",
+      "tool": "jobs_get",
+      "toolkit": "coding",
+      "toolkit_version": 1,
+      "zero_use": false
+    },
+    {
+      "calls": 4,
+      "last_call_at": "2026-12-13T16:59:20.166122Z",
+      "owner": "platform",
+      "tool": "jobs_get",
+      "toolkit": "coding",
+      "toolkit_version": 2,
+      "zero_use": false
+    },
+    {
+      "calls": 10,
+      "last_call_at": "2026-12-15T10:13:06.996713Z",
+      "owner": "platform",
+      "tool": "jobs_get",
+      "toolkit": "coding",
+      "toolkit_version": 3,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "jobs_get",
+      "toolkit": "coding",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 20,
+      "last_call_at": "2026-12-15T18:30:52.207495Z",
+      "owner": "platform",
+      "tool": "jobs_get",
+      "toolkit": "coding",
+      "toolkit_version": 5,
+      "zero_use": false
+    },
+    {
+      "calls": 368,
+      "last_call_at": "2026-12-17T15:28:05.625539Z",
+      "owner": "platform",
+      "tool": "jobs_get",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 119,
+      "last_call_at": "2026-12-18T16:11:54.060413Z",
+      "owner": "platform",
+      "tool": "jobs_get",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 138,
+      "last_call_at": "2026-12-19T06:14:10.991775Z",
+      "owner": "platform",
+      "tool": "jobs_get",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 12,
+      "last_call_at": "2026-12-17T15:28:50.293460Z",
+      "owner": "platform",
+      "tool": "jobs_list",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 6,
+      "last_call_at": "2026-12-18T16:12:42.944356Z",
+      "owner": "platform",
+      "tool": "jobs_list",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:14:44.919607Z",
+      "owner": "platform",
+      "tool": "jobs_list",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 5,
+      "last_call_at": "2026-12-15T18:30:12.616243Z",
+      "owner": "platform",
+      "tool": "workspace_apply",
+      "toolkit": "coding",
+      "toolkit_version": 5,
+      "zero_use": false
+    },
+    {
+      "calls": 15,
+      "last_call_at": "2026-12-17T15:17:57.711905Z",
+      "owner": "platform",
+      "tool": "workspace_apply",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 4,
+      "last_call_at": "2026-12-18T16:03:25.859341Z",
+      "owner": "platform",
+      "tool": "workspace_apply",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-19T06:06:06.961863Z",
+      "owner": "platform",
+      "tool": "workspace_apply",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 6,
+      "last_call_at": "2026-12-17T15:18:13.961050Z",
+      "owner": "platform",
+      "tool": "workspace_architecture",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-18T16:03:41.027078Z",
+      "owner": "platform",
+      "tool": "workspace_architecture",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:06:22.719183Z",
+      "owner": "platform",
+      "tool": "workspace_architecture",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 7,
+      "last_call_at": "2026-12-17T15:17:46.800813Z",
+      "owner": "platform",
+      "tool": "workspace_blob",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-18T16:03:14.537154Z",
+      "owner": "platform",
+      "tool": "workspace_blob",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:05:54.972260Z",
+      "owner": "platform",
+      "tool": "workspace_blob",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 6,
+      "last_call_at": "2026-12-17T15:17:53.751737Z",
+      "owner": "platform",
+      "tool": "workspace_checkpoint",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-18T16:03:21.456418Z",
+      "owner": "platform",
+      "tool": "workspace_checkpoint",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:06:02.366280Z",
+      "owner": "platform",
+      "tool": "workspace_checkpoint",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 5,
+      "last_call_at": "2026-12-15T18:29:49.573736Z",
+      "owner": "platform",
+      "tool": "workspace_create",
+      "toolkit": "coding",
+      "toolkit_version": 5,
+      "zero_use": false
+    },
+    {
+      "calls": 13,
+      "last_call_at": "2026-12-17T15:25:26.343875Z",
+      "owner": "platform",
+      "tool": "workspace_create",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 4,
+      "last_call_at": "2026-12-18T16:09:27.621777Z",
+      "owner": "platform",
+      "tool": "workspace_create",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-19T06:11:50.808374Z",
+      "owner": "platform",
+      "tool": "workspace_create",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 6,
+      "last_call_at": "2026-12-17T15:29:12.224161Z",
+      "owner": "platform",
+      "tool": "workspace_delete",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workspace_delete",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": true
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-19T06:15:06.671741Z",
+      "owner": "platform",
+      "tool": "workspace_delete",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 6,
+      "last_call_at": "2026-12-17T15:18:09.807427Z",
+      "owner": "platform",
+      "tool": "workspace_diagrams",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-18T16:03:37.380201Z",
+      "owner": "platform",
+      "tool": "workspace_diagrams",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:06:19.273375Z",
+      "owner": "platform",
+      "tool": "workspace_diagrams",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 5,
+      "last_call_at": "2026-12-15T18:30:23.789363Z",
+      "owner": "platform",
+      "tool": "workspace_diff",
+      "toolkit": "coding",
+      "toolkit_version": 5,
+      "zero_use": false
+    },
+    {
+      "calls": 6,
+      "last_call_at": "2026-12-17T15:18:01.759703Z",
+      "owner": "platform",
+      "tool": "workspace_diff",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-18T16:03:29.251494Z",
+      "owner": "platform",
+      "tool": "workspace_diff",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:06:10.642426Z",
+      "owner": "platform",
+      "tool": "workspace_diff",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 6,
+      "last_call_at": "2026-12-17T15:18:06.051467Z",
+      "owner": "platform",
+      "tool": "workspace_graph",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-18T16:03:33.007057Z",
+      "owner": "platform",
+      "tool": "workspace_graph",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:06:14.852174Z",
+      "owner": "platform",
+      "tool": "workspace_graph",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 6,
+      "last_call_at": "2026-12-17T15:18:21.566010Z",
+      "owner": "platform",
+      "tool": "workspace_impact",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-18T16:03:48.303065Z",
+      "owner": "platform",
+      "tool": "workspace_impact",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:06:29.868349Z",
+      "owner": "platform",
+      "tool": "workspace_impact",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workspace_import",
+      "toolkit": "coding",
+      "toolkit_version": 5,
+      "zero_use": true
+    },
+    {
+      "calls": 16,
+      "last_call_at": "2026-12-17T15:17:17.365173Z",
+      "owner": "platform",
+      "tool": "workspace_import",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 4,
+      "last_call_at": "2026-12-18T16:02:44.598846Z",
+      "owner": "platform",
+      "tool": "workspace_import",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-19T06:05:24.942326Z",
+      "owner": "platform",
+      "tool": "workspace_import",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 10,
+      "last_call_at": "2026-12-17T15:29:15.003574Z",
+      "owner": "platform",
+      "tool": "workspace_list",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-18T16:03:08.430363Z",
+      "owner": "platform",
+      "tool": "workspace_list",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-19T06:15:09.518089Z",
+      "owner": "platform",
+      "tool": "workspace_list",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 3,
+      "last_call_at": "2026-12-15T16:53:25.736201Z",
+      "owner": "platform",
+      "tool": "workspace_read",
+      "toolkit": "coding",
+      "toolkit_version": 5,
+      "zero_use": false
+    },
+    {
+      "calls": 7,
+      "last_call_at": "2026-12-17T15:17:37.286089Z",
+      "owner": "platform",
+      "tool": "workspace_read",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-18T16:03:05.253358Z",
+      "owner": "platform",
+      "tool": "workspace_read",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:05:45.911341Z",
+      "owner": "platform",
+      "tool": "workspace_read",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 4,
+      "last_call_at": "2026-12-17T15:29:04.938177Z",
+      "owner": "platform",
+      "tool": "workspace_restore",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workspace_restore",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": true
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:14:58.947297Z",
+      "owner": "platform",
+      "tool": "workspace_restore",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 7,
+      "last_call_at": "2026-12-17T15:17:49.782753Z",
+      "owner": "platform",
+      "tool": "workspace_revisions",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-18T16:03:17.512531Z",
+      "owner": "platform",
+      "tool": "workspace_revisions",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:05:58.202447Z",
+      "owner": "platform",
+      "tool": "workspace_revisions",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workspace_search",
+      "toolkit": "coding",
+      "toolkit_version": 5,
+      "zero_use": true
+    },
+    {
+      "calls": 7,
+      "last_call_at": "2026-12-17T15:17:30.714333Z",
+      "owner": "platform",
+      "tool": "workspace_search",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-18T16:02:58.061363Z",
+      "owner": "platform",
+      "tool": "workspace_search",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:05:38.560319Z",
+      "owner": "platform",
+      "tool": "workspace_search",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-15T16:47:23.321852Z",
+      "owner": "platform",
+      "tool": "workspace_status",
+      "toolkit": "coding",
+      "toolkit_version": 5,
+      "zero_use": false
+    },
+    {
+      "calls": 16,
+      "last_call_at": "2026-12-17T15:17:27.415526Z",
+      "owner": "platform",
+      "tool": "workspace_status",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 4,
+      "last_call_at": "2026-12-18T16:02:54.797435Z",
+      "owner": "platform",
+      "tool": "workspace_status",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-19T06:05:35.135807Z",
+      "owner": "platform",
+      "tool": "workspace_status",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workspace_symbols",
+      "toolkit": "coding",
+      "toolkit_version": 5,
+      "zero_use": true
+    },
+    {
+      "calls": 7,
+      "last_call_at": "2026-12-17T15:17:34.238007Z",
+      "owner": "platform",
+      "tool": "workspace_symbols",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-18T16:03:01.944546Z",
+      "owner": "platform",
+      "tool": "workspace_symbols",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:05:42.400840Z",
+      "owner": "platform",
+      "tool": "workspace_symbols",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 6,
+      "last_call_at": "2026-12-17T15:18:17.869679Z",
+      "owner": "platform",
+      "tool": "workspace_traceability",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-18T16:03:44.555225Z",
+      "owner": "platform",
+      "tool": "workspace_traceability",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:06:26.240236Z",
+      "owner": "platform",
+      "tool": "workspace_traceability",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 3,
+      "last_call_at": "2026-12-15T16:53:08.834814Z",
+      "owner": "platform",
+      "tool": "workspace_tree",
+      "toolkit": "coding",
+      "toolkit_version": 5,
+      "zero_use": false
+    },
+    {
+      "calls": 7,
+      "last_call_at": "2026-12-17T15:17:43.429652Z",
+      "owner": "platform",
+      "tool": "workspace_tree",
+      "toolkit": "coding",
+      "toolkit_version": 6,
+      "zero_use": false
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-18T16:03:11.450274Z",
+      "owner": "platform",
+      "tool": "workspace_tree",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-19T06:05:51.888632Z",
+      "owner": "platform",
+      "tool": "workspace_tree",
+      "toolkit": "coding",
+      "toolkit_version": 8,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "citations",
+      "toolkit": "discovery",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "paper",
+      "toolkit": "discovery",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "references",
+      "toolkit": "discovery",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "search",
+      "toolkit": "discovery",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-10T22:17:05.881024Z",
+      "owner": "research",
+      "tool": "sources",
+      "toolkit": "discovery",
+      "toolkit_version": 2,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "commitment_cancel",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "commitment_create",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "commitment_get",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "commitment_list",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "commitment_settle",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "commitment_update",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "contract_activate",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "contract_cancel",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "contract_close",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "contract_create",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "contract_get",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "contract_list",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "contract_update",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "delivery_accept",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "delivery_create",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "delivery_get",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "delivery_list",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "delivery_problem",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "delivery_reject",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "delivery_update",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "invoice_create",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "invoice_get",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "invoice_issue",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "invoice_list",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "invoice_pay",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "invoice_update",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "invoice_void",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "party_create",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "party_get",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "party_list",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "party_update",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "payment_cancel",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "payment_capture",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "payment_create",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "payment_get",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "payment_list",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "payment_refund",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "payment_update",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_cancel",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_logs",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_rerun",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_delete",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "commits_compare",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "commits_create_file_changes",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "commits_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_assignees_add",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_assignees_remove",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_close",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_comment",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_labels_add",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_labels_remove",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_milestones_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_milestones_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_update",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_checks",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_comment",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_list_files",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_merge",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_review",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_update",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_disable",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_dispatch",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_enable",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-11-24T22:40:11.194575Z",
+      "owner": "platform",
+      "tool": "generate",
+      "toolkit": "image_gen",
+      "toolkit_version": 1,
+      "zero_use": false
+    },
+    {
+      "calls": 4,
+      "last_call_at": "2026-12-15T16:08:30.569573Z",
+      "owner": "platform",
+      "tool": "generate",
+      "toolkit": "image_gen",
+      "toolkit_version": 2,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-10T22:18:38.341138Z",
+      "owner": "research",
+      "tool": "check",
+      "toolkit": "lean4",
+      "toolkit_version": 2,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "elaborate",
+      "toolkit": "lean4",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "prove",
+      "toolkit": "lean4",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "collection_create",
+      "toolkit": "media_discovery",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "collection_create",
+      "toolkit": "media_discovery",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "collections",
+      "toolkit": "media_discovery",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "collections",
+      "toolkit": "media_discovery",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-12-15T16:06:42.217263Z",
+      "owner": "research",
+      "tool": "search",
+      "toolkit": "media_discovery",
+      "toolkit_version": 2,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "search",
+      "toolkit": "media_discovery",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-10T22:17:19.162699Z",
+      "owner": "research",
+      "tool": "sources",
+      "toolkit": "media_discovery",
+      "toolkit_version": 2,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "sources",
+      "toolkit": "media_discovery",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_app",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_app",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_assess",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_assess",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_brand",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_brand",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_brand_extract",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_brand_extract",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_compare",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_compare",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_content",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_content",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_design_tokens",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_design_tokens",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_environment",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_environment",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_extract_frames",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_extract_frames",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_fixes_rank",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_fixes_rank",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_icp",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_icp",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_report",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_report",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_report_pdf",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_report_pdf",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_site",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_site",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_video",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_animate",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_animate",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_render",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_render",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_slide_preview",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_slide_preview",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_templates",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_templates",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "documents_get",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "documents_get",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "jobs_get",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "jobs_get",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_analyze_audio",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_analyze_audio",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_analyze_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_analyze_video",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_capabilities",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_capabilities",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_captions",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_captions",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_capture_static_insert",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_capture_static_insert",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_compile_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_compile_video",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_concat_audio",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_concat_audio",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_export_captions",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_export_captions",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_generate_deck",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_generate_deck",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_generate_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_generate_video",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_inspect_app",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_inspect_app",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_mux_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_mux_video",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_ocr",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_ocr",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_prepare_image",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_prepare_image",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_probe_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_probe_video",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_produce_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_produce_video",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_record_browser",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_record_browser",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_html",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_html",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_mermaid",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_segment",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_segment",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_static_insert",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_static_insert",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_timeline",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_timeline",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_run_gherkin",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_run_gherkin",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_thumbnail",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_thumbnail",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_verify_recording",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_verify_recording",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_verify_selectors",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_verify_selectors",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_blueprints",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_blueprints",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_brief",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_brief",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_deck",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_deck",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_deliver",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_deliver",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_demo_film",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_demo_film",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_film_plan",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_film_plan",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_film_storyboard",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_film_storyboard",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_film_timeline",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_film_timeline",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_package",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_package",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_publish_youtube",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_publish_youtube",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_qc",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_qc",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_redesign",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_redesign",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_render",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_render",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_run",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_run",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_scene_plan",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_scene_plan",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_script",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_script",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_still",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_still",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_storyboard",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_storyboard",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_vo_pack",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_vo_pack",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_walkthrough",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_walkthrough",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "runs_get",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "runs_get",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_caption_transcribe",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_caption_transcribe",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_caption_update",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_caption_update",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_clip_regenerate",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_clip_regenerate",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_clip_renarrate",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_clip_renarrate",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_clip_voiceover",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_clip_voiceover",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_media_generate",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_media_generate",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_media_import",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_media_import",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_media_list",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_media_list",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_presence_list",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_presence_list",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_presence_report",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_presence_report",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_preview_render",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_preview_render",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_project_create",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_project_create",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_project_get",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_project_get",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_proposal_decide",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_proposal_decide",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_propose",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_propose",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_render_finalize",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_render_finalize",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_render_start",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_render_start",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_render_status",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_render_status",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_apply",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_apply",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_create",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_create",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_get",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_get",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_restore",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_restore",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_revert",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_revert",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_revisions",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_revisions",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-09T02:34:27.628825Z",
+      "owner": "platform",
+      "tool": "deployments",
+      "toolkit": "ops",
+      "toolkit_version": 1,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-09T02:34:31.098616Z",
+      "owner": "platform",
+      "tool": "events",
+      "toolkit": "ops",
+      "toolkit_version": 1,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "flag_flip",
+      "toolkit": "ops",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "flux_status",
+      "toolkit": "ops",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "logs",
+      "toolkit": "ops",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 3,
+      "last_call_at": "2026-12-10T22:18:16.876151Z",
+      "owner": "platform",
+      "tool": "pods",
+      "toolkit": "ops",
+      "toolkit_version": 1,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "restart",
+      "toolkit": "ops",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "rollback",
+      "toolkit": "ops",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "scale",
+      "toolkit": "ops",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-10T22:18:29.340602Z",
+      "owner": "platform",
+      "tool": "query",
+      "toolkit": "retrieval",
+      "toolkit_version": 2,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "query",
+      "toolkit": "retrieval",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "confidence_interval",
+      "toolkit": "scientific",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-11T11:30:12.447586Z",
+      "owner": "platform",
+      "tool": "meta_analysis",
+      "toolkit": "scientific",
+      "toolkit_version": 1,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "translate",
+      "toolkit": "scientific",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-10T22:18:25.505685Z",
+      "owner": "platform",
+      "tool": "trend",
+      "toolkit": "scientific",
+      "toolkit_version": 1,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-10T22:18:21.884593Z",
+      "owner": "platform",
+      "tool": "verify",
+      "toolkit": "scientific",
+      "toolkit_version": 1,
+      "zero_use": false
+    },
+    {
+      "calls": 5,
+      "last_call_at": "2026-12-10T22:18:48.765533Z",
+      "owner": "platform",
+      "tool": "synthesize",
+      "toolkit": "speech",
+      "toolkit_version": 1,
+      "zero_use": false
+    },
+    {
+      "calls": 5,
+      "last_call_at": "2026-12-15T20:59:44.580096Z",
+      "owner": "platform",
+      "tool": "synthesize",
+      "toolkit": "speech",
+      "toolkit_version": 2,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "synthesize",
+      "toolkit": "speech",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "synthesize",
+      "toolkit": "speech",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 2,
+      "last_call_at": "2026-11-24T22:33:00.095992Z",
+      "owner": "platform",
+      "tool": "transcribe",
+      "toolkit": "transcription",
+      "toolkit_version": 1,
+      "zero_use": false
+    },
+    {
+      "calls": 5,
+      "last_call_at": "2026-12-15T20:59:58.469006Z",
+      "owner": "platform",
+      "tool": "transcribe",
+      "toolkit": "transcription",
+      "toolkit_version": 2,
+      "zero_use": false
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-14T07:04:44.408403Z",
+      "owner": "platform",
+      "tool": "generate",
+      "toolkit": "unlimited_svg",
+      "toolkit_version": 2,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "bulk_fetch",
+      "toolkit": "webscraper",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "bulk_fetch",
+      "toolkit": "webscraper",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 1,
+      "last_call_at": "2026-12-10T22:18:33.532837Z",
+      "owner": "research",
+      "tool": "url_fetch",
+      "toolkit": "webscraper",
+      "toolkit_version": 2,
+      "zero_use": false
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "url_fetch",
+      "toolkit": "webscraper",
+      "toolkit_version": 3,
+      "zero_use": true
+    }
+  ],
+  "since": "2026-11-21T16:22:22.194393296Z",
+  "window_days": 30,
+  "zero_use": [
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "jobs_artifacts",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "jobs_cancel",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "jobs_create",
+      "toolkit": "coding",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "jobs_events",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "jobs_files",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "jobs_get",
+      "toolkit": "coding",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workspace_delete",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workspace_import",
+      "toolkit": "coding",
+      "toolkit_version": 5,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workspace_restore",
+      "toolkit": "coding",
+      "toolkit_version": 7,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workspace_search",
+      "toolkit": "coding",
+      "toolkit_version": 5,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workspace_symbols",
+      "toolkit": "coding",
+      "toolkit_version": 5,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "citations",
+      "toolkit": "discovery",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "paper",
+      "toolkit": "discovery",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "references",
+      "toolkit": "discovery",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "search",
+      "toolkit": "discovery",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "commitment_cancel",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "commitment_create",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "commitment_get",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "commitment_list",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "commitment_settle",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "commitment_update",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "contract_activate",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "contract_cancel",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "contract_close",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "contract_create",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "contract_get",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "contract_list",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "contract_update",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "delivery_accept",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "delivery_create",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "delivery_get",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "delivery_list",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "delivery_problem",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "delivery_reject",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "delivery_update",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "invoice_create",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "invoice_get",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "invoice_issue",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "invoice_list",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "invoice_pay",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "invoice_update",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "invoice_void",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "party_create",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "party_get",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "party_list",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "party_update",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "payment_cancel",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "payment_capture",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "payment_create",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "payment_get",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "payment_list",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "payment_refund",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "programme",
+      "tool": "payment_update",
+      "toolkit": "erp",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_cancel",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_logs",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_rerun",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_delete",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "commits_compare",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "commits_create_file_changes",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "commits_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_assignees_add",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_assignees_remove",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_close",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_comment",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_labels_add",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_labels_remove",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_milestones_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_milestones_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_update",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_checks",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_comment",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_list_files",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_merge",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_review",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_update",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_disable",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_dispatch",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_enable",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "elaborate",
+      "toolkit": "lean4",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "prove",
+      "toolkit": "lean4",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "collection_create",
+      "toolkit": "media_discovery",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "collection_create",
+      "toolkit": "media_discovery",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "collections",
+      "toolkit": "media_discovery",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "collections",
+      "toolkit": "media_discovery",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "search",
+      "toolkit": "media_discovery",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "sources",
+      "toolkit": "media_discovery",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_app",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_app",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_assess",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_assess",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_brand",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_brand",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_brand_extract",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_brand_extract",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_compare",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_compare",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_content",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_content",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_design_tokens",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_design_tokens",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_environment",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_environment",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_extract_frames",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_extract_frames",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_fixes_rank",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_fixes_rank",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_icp",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_icp",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_report",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_report",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_report_pdf",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_report_pdf",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_site",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_site",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "analyse_video",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_animate",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_animate",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_render",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_render",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_slide_preview",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_slide_preview",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_templates",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "decks_templates",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "documents_get",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "documents_get",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "jobs_get",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "jobs_get",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_analyze_audio",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_analyze_audio",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_analyze_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_analyze_video",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_capabilities",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_capabilities",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_captions",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_captions",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_capture_static_insert",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_capture_static_insert",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_compile_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_compile_video",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_concat_audio",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_concat_audio",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_export_captions",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_export_captions",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_generate_deck",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_generate_deck",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_generate_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_generate_video",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_inspect_app",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_inspect_app",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_mux_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_mux_video",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_ocr",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_ocr",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_prepare_image",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_prepare_image",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_probe_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_probe_video",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_produce_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_produce_video",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_record_browser",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_record_browser",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_html",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_html",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_mermaid",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_segment",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_segment",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_static_insert",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_static_insert",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_timeline",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_render_timeline",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_run_gherkin",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_run_gherkin",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_thumbnail",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_thumbnail",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_verify_recording",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_verify_recording",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_verify_selectors",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "media_verify_selectors",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_blueprints",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_blueprints",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_brief",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_brief",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_deck",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_deck",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_deliver",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_deliver",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_demo_film",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_demo_film",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_film_plan",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_film_plan",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_film_storyboard",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_film_storyboard",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_film_timeline",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_film_timeline",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_package",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_package",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_publish_youtube",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_publish_youtube",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_qc",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_qc",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_redesign",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_redesign",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_render",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_render",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_run",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_run",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_scene_plan",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_scene_plan",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_script",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_script",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_still",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_still",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_storyboard",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_storyboard",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_vo_pack",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_vo_pack",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_walkthrough",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "produce_walkthrough",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "runs_get",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "runs_get",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_caption_transcribe",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_caption_transcribe",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_caption_update",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_caption_update",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_clip_regenerate",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_clip_regenerate",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_clip_renarrate",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_clip_renarrate",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_clip_voiceover",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_clip_voiceover",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_media_generate",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_media_generate",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_media_import",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_media_import",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_media_list",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_media_list",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_presence_list",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_presence_list",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_presence_report",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_presence_report",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_preview_render",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_preview_render",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_project_create",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_project_create",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_project_get",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_project_get",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_proposal_decide",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_proposal_decide",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_propose",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_propose",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_render_finalize",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_render_finalize",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_render_start",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_render_start",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_render_status",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_render_status",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_apply",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_apply",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_create",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_create",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_get",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_get",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_restore",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_restore",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_revert",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_revert",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_revisions",
+      "toolkit": "media_production",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "production",
+      "tool": "studio_timeline_revisions",
+      "toolkit": "media_production",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "flag_flip",
+      "toolkit": "ops",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "flux_status",
+      "toolkit": "ops",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "logs",
+      "toolkit": "ops",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "restart",
+      "toolkit": "ops",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "rollback",
+      "toolkit": "ops",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "scale",
+      "toolkit": "ops",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "query",
+      "toolkit": "retrieval",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "confidence_interval",
+      "toolkit": "scientific",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "translate",
+      "toolkit": "scientific",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "synthesize",
+      "toolkit": "speech",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "synthesize",
+      "toolkit": "speech",
+      "toolkit_version": 4,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "bulk_fetch",
+      "toolkit": "webscraper",
+      "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "bulk_fetch",
+      "toolkit": "webscraper",
+      "toolkit_version": 3,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "research",
+      "tool": "url_fetch",
+      "toolkit": "webscraper",
+      "toolkit_version": 3,
+      "zero_use": true
+    }
+  ]
+}

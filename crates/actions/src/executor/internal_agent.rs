@@ -19,22 +19,20 @@ use std::pin::Pin;
 use conveyor_auth::Role;
 use conveyor_domain::TenantId;
 use conveyor_domain::executor::ExecutorKind;
-use conveyor_domain::ladder::{FailAction, FailPolicy, Outcome, unavailable};
+use conveyor_domain::ladder::{Outcome, unavailable};
 use conveyor_store as store;
 use conveyor_workflow::trace::hash_value;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::invoke::{
-    ActionError, Authority, GateUnavailable, InvokeRequest, invoke, invoke_with_timeout,
-    record_unavailable_decision,
-};
+use crate::invoke::{ActionError, Authority, InvokeRequest, invoke, invoke_with_timeout};
 use crate::process::judge;
 use crate::registry::registry;
 
 use super::{
     ExecutorFailure, RunExecutor, RunRequest, finish_failed, finish_succeeded, service_ctx,
+    write_back_ask_notice_tx,
 };
 
 /// The case kind the gate pre-check is keyed by (SPEC_V2 §7.3).
@@ -243,6 +241,28 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
                 .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
             return Ok(());
         }
+    } else if anatomy
+        .gate
+        .as_deref()
+        .is_some_and(|gate| !gate.trim().is_empty())
+    {
+        // SPEC_V2 §7.3: the gate pre-check is never skipped. A run whose gate anatomy names a
+        // gate and whose tenant has no effective `gate.precheck` policy is refused before any
+        // model call (fail-closed), never passed through with a `no_policy` skip.
+        finish_failed(
+            &mut tx,
+            tenant,
+            app_key,
+            run_id,
+            "gate_unavailable",
+            "no effective gate.precheck policy exists for the named gate; the pre-check is \
+             mandatory (SPEC_V2 §7.3)",
+        )
+        .await?;
+        tx.commit()
+            .await
+            .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+        return Ok(());
     }
 
     // ── the one step ────────────────────────────────────────────────────────────────────────
@@ -587,7 +607,7 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
                 "policy_id": escalation.policy_id,
                 "laya_config_id": escalation.laya_config_id,
             });
-            store::approval::open_gate_with_meta_tx(
+            let approval = store::approval::open_gate_with_meta_tx(
                 &mut tx,
                 tenant,
                 run_id,
@@ -623,9 +643,21 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
             )
             .await
             .map_err(|error| ExecutorFailure::retryable(error.detail))?;
-            // The run stays `waiting_approval`; the step is already `succeeded` with the draft.
+            // S7.2 (CD-5.4): the run stays `waiting_approval`; the step is already `succeeded`
+            // with the draft. An ask-bound run gets one notice turn naming the approval, and the
+            // final answer waits for the decision to resume the run.
+            let notice = format!(
+                "The agent needs a decision before it can answer: approval {} is waiting for review.",
+                approval.id
+            );
+            write_back_ask_notice_tx(&mut tx, tenant, run_id, Some(approval.id), &notice).await?;
         }
-        (None, None) => finish_succeeded(&mut tx, tenant, app_key, run_id).await?,
+        (None, None) => {
+            // `finish_succeeded` writes the ask answer from this run's last succeeded step
+            // output (`output["body"]`, the same `out.output` recorded above), so no second
+            // write-back call belongs here.
+            finish_succeeded(&mut tx, tenant, app_key, run_id).await?;
+        }
     }
     tx.commit()
         .await
@@ -678,8 +710,8 @@ async fn finish_step_failed(
 /// Evaluate the configured `gate.precheck` policy over the draft.
 ///
 /// No policy → no laya call and `run_step.judge = {decision: "no_policy"}`. A policy → one
-/// `laya.judge` call and one `ladder.evaluate` decision row; an outage follows the policy's
-/// `fail_policy` and never records a counterfactual decision.
+/// `ladder.prepare` → `laya.classify` → `ladder.evaluate` path and one decision row; an outage
+/// follows the policy's `fail_policy` and never records a counterfactual decision.
 #[allow(clippy::too_many_arguments)]
 async fn decide(
     pool: &PgPool,
@@ -703,6 +735,29 @@ async fn decide(
         .await
         .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
     let Some(policy) = policy else {
+        if anatomy
+            .gate
+            .as_deref()
+            .is_some_and(|gate| !gate.trim().is_empty())
+        {
+            return Ok(Gate {
+                judge: json!({
+                    "decision": "policy_missing",
+                    "kind": GATE_KIND,
+                    "gate": anatomy.gate,
+                    "fail_policy": "closed",
+                }),
+                refusal: Some(Refusal {
+                    class: "gate_unavailable".to_owned(),
+                    detail: "no effective gate.precheck policy exists for the named gate; the \
+                             pre-check is mandatory (SPEC_V2 §7.3)"
+                        .to_owned(),
+                }),
+                escalation: None,
+                decision_id: None,
+                apply: false,
+            });
+        }
         return Ok(Gate {
             judge: json!({ "decision": "no_policy", "kind": GATE_KIND }),
             refusal: None,
@@ -903,8 +958,6 @@ async fn decide(
 
     let Some(verdict) = verdict else {
         let outcome = unavailable(fail_policy, action);
-        let note = (fail_policy == FailPolicy::Open && action == FailAction::Annotate)
-            .then(|| "laya unavailable: the laya judge did not decide".to_owned());
         let judge_doc = json!({
             "decision": "unavailable",
             "outcome": outcome_str(outcome),
@@ -915,49 +968,9 @@ async fn decide(
             "laya_config_id": laya_config.id.to_string(),
             "latency_ms": latency_ms,
         });
-        // §7.2 (v1-w1c-5): the outage is an outcome, not an absent decision. The ladder's own
-        // `ladder.evaluate` never runs on this path, so the row is recorded here — in its own
-        // transaction, with the same fail_policy/action/note payload the invocation boundary
-        // records for a refused `ladder.evaluate`.
-        let mut decision_meta = judge_doc.clone();
-        if let Some(meta) = decision_meta.as_object_mut() {
-            meta.insert("run_id".to_owned(), json!(run.id));
-            meta.insert("card_id".to_owned(), json!(run.card_id));
-            meta.insert("job_binding_id".to_owned(), json!(binding.id));
-            meta.insert("release_hash".to_owned(), json!(binding.release_hash));
-            meta.insert("draft_document_id".to_owned(), json!(document_id));
-            if let Some(note) = note.as_ref() {
-                meta.insert("note".to_owned(), json!(note));
-            }
-        }
-        let outage = GateUnavailable {
-            fail_policy,
-            action,
-            outcome,
-            note,
-            policy_id: policy.policy.id,
-            policy_version: Some(policy.policy.version),
-            policy_refinement_id: policy.refinement.as_ref().map(|row| row.id),
-            refinement_version: policy.refinement.as_ref().map(|row| row.version),
-            laya_config_id: Some(laya_config.id),
-            laya_config_version: Some(laya_config.version),
-            input_hash: hash_value(&request),
-        };
-        record_unavailable_decision(
-            pool,
-            tenant,
-            &outage,
-            GATE_KIND,
-            judge::JUDGE_QUESTION,
-            Some(run.project_id),
-            run.card_id,
-            decision_meta,
-            "service",
-            Some(actor_id),
-        )
-        .await;
-        // An open gate whose configured action is handover parks the draft for a person; a
-        // refused outcome (closed, or block) fails closed with `gate_unavailable`.
+        // An outage leaves no recorded exchange, so no decision row is written here: the caller
+        // (the executor) applies the policy's fail action (issue #656 P3, SPEC_V2 §7.2). An open
+        // handover gate parks the draft for a person; a refused outcome fails closed below.
         let escalation = matches!(outcome, Outcome::Escalated).then_some(Escalation {
             threshold,
             policy_id: policy.policy.id,

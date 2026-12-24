@@ -1,0 +1,16 @@
+{
+  "schema": "conveyor.generated-rules-certificate/v1",
+  "name": "verify_route",
+  "grade": "refined",
+  "method": "generated-rules",
+  "theorem": "verify_route_holds",
+  "axioms": [],
+  "table_digest": "3e82142b50bc887fafff679d18afbef2eeaec0ea9c6d4675a492e8b813894bd2",
+  "lean_digest": "04b5b293dab1d1aba1dccb54e4a0dd3896094176255e98b42fe20b690e05a46c",
+  "data_digest": "bee70ab4a5455ed9038effb9c0744bc192bdad38596cc335f8d411717bb0d4f0",
+  "proof_digest": "88fac6d546d110240048958ab7c5bad1b04754e86cc71f461cc304636e2c6bc2",
+  "checker": {
+    "lean_toolchain": "leanprover/lean4:v4.36.0",
+    "verifier": "proof/scripts/verify-lean.py"
+  }
+}

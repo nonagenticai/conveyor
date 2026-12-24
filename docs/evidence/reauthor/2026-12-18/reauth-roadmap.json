@@ -1,0 +1,48 @@
+{
+  "buckets": {
+    "blocked": 0,
+    "byteauthor": 0,
+    "needs-authoring": 0,
+    "readyauthor": 1,
+    "skip": 0
+  },
+  "dry_run": false,
+  "evidence": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/slice-3043-claims/docs/evidence/reauthor/2026-12-18/reauth-roadmap.json.evidence.md",
+  "failed": [],
+  "gate": "documents.publish",
+  "generated_at": "2026-12-18T17:08:54+00:00",
+  "items": [
+    {
+      "approval_id": "01a28a20-f4ff-7bcb-9c48-687791dc49dc",
+      "authoring_artefact": "/tmp/reauth-3043-worklist/ids-readyauthor.txt",
+      "body_sha256": "ce05a036abaec1066cb5f8de2d09102e4a5ab9a8804a2d9e04526e514edbcaa0",
+      "bucket": "readyauthor",
+      "category": "programme-plan",
+      "claim_id": "output:01a27f49-15d6-731d-b22f-454e49f22774",
+      "decision": null,
+      "document_id": "01a28a20-d6ab-71bf-922b-80320ec9c2f1",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-18T17:09:01.393537Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Tranches",
+        "Projects and sequencing",
+        "Gates",
+        "First three months"
+      ],
+      "source_id": "01a27f49-15d6-731d-b22f-454e49f22774",
+      "state": "in review: approval pending",
+      "title": "merqi v2 \u2014 studio roadmap",
+      "version": 1
+    }
+  ],
+  "limit": 0,
+  "population": 1,
+  "schema": "reauthor-receipt/v2",
+  "skipped": [],
+  "tenant": "nonagentic",
+  "worklist": "/tmp/reauth-3043-worklist"
+}

@@ -1,0 +1,58 @@
+== write: architecture.reviews_record ==
+{
+  "contract_id": "01a28010-edeb-7168-b384-46b6c567cdf6",
+  "evidence": {
+    "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+    "manifest": "acceptance/programme/S14.toml",
+    "receipt": "docs/evidence/rework/S14.json",
+    "repoint": {
+      "manifest": "acceptance/programme/S14.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a28010-edeb-7168-b384-46b6c567cdf6 superseding 01a23d00-c0d1-798d-8b16-2b0947f6c323 so the review cites the published replacement",
+      "source_contract_id": "01a23d00-c0d1-798d-8b16-2b0947f6c323",
+      "source_review_id": "01a23fc5-7237-7d59-a7d8-1d449b81b799",
+      "superseded_delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+    },
+    "resolver_suite": "scripts/check-parity.py --require-native",
+    "sha": "4115873f465ccc028e97ad9a0646d44067b5fc93",
+    "start_suite": "scripts/acceptance.py --self-test",
+    "suite": "acceptance/native.toml"
+  },
+  "findings": "This Phase-G review is recorded against the live delivery contract 01a23d00-c0d1-798d-8b16-2b0947f6c323 (v2), created live by the 2026-12-03 standards campaign in place of the superseded contract 01a22b9c-25f5-710b-82e2-cc80f4fa6f84 that the prior review assessed. The delivered content, the evidence and the level are unchanged: this row re-records the same verdict on the live contract; the prior review remains on the superseded row. The delivery is consistent with its contract: the six requirement rows have dispositions, the native harness and the parity map are the surviving proof, and the deployed shape matches the solution concept. The review does not certify the absent R0\u2013R7 receipts or the P6 release receipt; it records them as named gaps, and it notes that issue #29 remains open so no closure is claimed. On 2026-12-16 the delivery contract was re-issued (01a28010-edeb-7168-b384-46b6c567cdf6 superseding 01a23d00-c0d1-798d-8b16-2b0947f6c323) to carry the published standing-delegation decision 01a2757e-5905-778d-bf46-25155d50a106 in place of the unpublished 01a2021d-cca2-757c-bfc2-21bd4e4b6d85; the verdict and findings are unchanged.",
+  "id": "01a28011-29b5-7604-87c1-94d8d998991a",
+  "level": "consistent",
+  "outcome": null,
+  "project_id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
+  "reviewed_at": "2026-12-16T18:15:37.799333Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}
+== read-back: architecture.reviews_get ==
+{
+  "contract_id": "01a28010-edeb-7168-b384-46b6c567cdf6",
+  "evidence": {
+    "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+    "manifest": "acceptance/programme/S14.toml",
+    "receipt": "docs/evidence/rework/S14.json",
+    "repoint": {
+      "manifest": "acceptance/programme/S14.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a28010-edeb-7168-b384-46b6c567cdf6 superseding 01a23d00-c0d1-798d-8b16-2b0947f6c323 so the review cites the published replacement",
+      "source_contract_id": "01a23d00-c0d1-798d-8b16-2b0947f6c323",
+      "source_review_id": "01a23fc5-7237-7d59-a7d8-1d449b81b799",
+      "superseded_delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+    },
+    "resolver_suite": "scripts/check-parity.py --require-native",
+    "sha": "4115873f465ccc028e97ad9a0646d44067b5fc93",
+    "start_suite": "scripts/acceptance.py --self-test",
+    "suite": "acceptance/native.toml"
+  },
+  "findings": "This Phase-G review is recorded against the live delivery contract 01a23d00-c0d1-798d-8b16-2b0947f6c323 (v2), created live by the 2026-12-03 standards campaign in place of the superseded contract 01a22b9c-25f5-710b-82e2-cc80f4fa6f84 that the prior review assessed. The delivered content, the evidence and the level are unchanged: this row re-records the same verdict on the live contract; the prior review remains on the superseded row. The delivery is consistent with its contract: the six requirement rows have dispositions, the native harness and the parity map are the surviving proof, and the deployed shape matches the solution concept. The review does not certify the absent R0\u2013R7 receipts or the P6 release receipt; it records them as named gaps, and it notes that issue #29 remains open so no closure is claimed. On 2026-12-16 the delivery contract was re-issued (01a28010-edeb-7168-b384-46b6c567cdf6 superseding 01a23d00-c0d1-798d-8b16-2b0947f6c323) to carry the published standing-delegation decision 01a2757e-5905-778d-bf46-25155d50a106 in place of the unpublished 01a2021d-cca2-757c-bfc2-21bd4e4b6d85; the verdict and findings are unchanged.",
+  "id": "01a28011-29b5-7604-87c1-94d8d998991a",
+  "level": "consistent",
+  "outcome": null,
+  "project_id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
+  "reviewed_at": "2026-12-16T18:15:37.799333Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}

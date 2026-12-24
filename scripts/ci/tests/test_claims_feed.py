@@ -79,7 +79,7 @@ class ClaimsFeed(unittest.TestCase):
         result = run(sys.executable, "-I", str(CHECK_FEED), "--self-test")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("an OPEN row issue beats its class default", result.stdout)
-        self.assertIn("a CLOSED recorded issue yields to the class unit", result.stdout)
+        self.assertIn("a CLOSED or absent recorded issue is refused", result.stdout)
 
     # @verify=P5.1
     def test_served_counts_equal_the_ledger(self) -> None:

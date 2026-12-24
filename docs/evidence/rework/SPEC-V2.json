@@ -1,6 +1,15 @@
 {
   "checks": [
     {
+      "check": null,
+      "description": "an active project does not gate on closure",
+      "detail": "the manifest declares an active project but gates on SPEC-V2-closure-outputs, SPEC-V2-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
+      "id": "manifest-status",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
       "check": "project",
       "description": "SPEC-V2's live project row is recorded; it is closed only when the measured acceptance is green",
       "detail": "project SPEC-V2 is active",
@@ -115,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-safe-epic-spec-v2:SPEC-V2",
+      "detail": "1 mandatory artefact package(s) open: std-togaf-compliance-review-spec-v2:SPEC-V2",
       "id": "SPEC-V2-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -124,15 +133,62 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "2 unresolved P0/P1 package(s): std-safe-epic-spec-v2:SPEC-V2 (P1), seed_live_drift:SPEC-V2 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "SPEC-V2-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-spec-v2-acceptance-gate.py --self-test",
+      "content": {
+        "check_id": "SPEC-V2-acceptance-gate",
+        "exit": 0,
+        "filters": [
+          "crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close",
+          "crates/actions/tests/closure_gate.rs::an_expected_output_blocks_close",
+          "crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds",
+          "crates/actions/tests/closure_gate.rs::a_draft_deleted_or_foreign_output_does_not_count",
+          "crates/actions/tests/closure_gate.rs::the_p0_class_without_the_tranche_review_is_refused",
+          "crates/actions/tests/closure_evidence.rs::gemba_walk_closed_with_a_human_closure_decision",
+          "crates/actions/tests/programme_close.rs::a_programme_project_closes_through_the_one_gate",
+          "crates/actions/tests/programme_close.rs::close_refuses_without_a_closure_gate",
+          "crates/actions/tests/programme_close.rs::close_refuses_a_pending_closure",
+          "crates/actions/tests/close_gate.rs::a_human_decision_on_the_superseding_gate_closes",
+          "crates/api/tests/pm_close_gate.rs::a_project_closes_only_after_the_closure_gate",
+          "crates/actions/tests/closure_gate.rs::a_close_appends_one_project_updated_event"
+        ],
+        "output_digest": "sha256:f6e85ecc14397612d9d79b103cdb2d7da16966fbfd8f9d93bb6a7088536ecf18",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-spec-v2-acceptance-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-18T17:11:17.022881+00:00",
+          "git_sha": "e8e55be70dd111e8a83532858960434af875ed60"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/close_gate.rs": "sha256:d26e06a47cd5758cf960c03762b4d49f25b1a2271fd879826c5936fe48f25990",
+          "crates/actions/tests/closure_evidence.rs": "sha256:4d8de520a612c11d88d5b9ec41304e594f7dded1f9648c96f5ca2588cd4477e2",
+          "crates/actions/tests/closure_gate.rs": "sha256:5970eace46c4c4ac45fceff3c93b25c4a0131ea2c1e1aaf762857e8ec07021b2",
+          "crates/actions/tests/programme_close.rs": "sha256:1a1e1dc29da15cc829b8d80af3cdd953e710a12db7f70706000cc911c437da81",
+          "crates/api/tests/pm_close_gate.rs": "sha256:36413fb277754f3bb2c31edbcd89b347f6ac969ba827798d4e63473794064643"
+        },
+        "tests_passed": [
+          "crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close",
+          "crates/actions/tests/closure_gate.rs::an_expected_output_blocks_close",
+          "crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds",
+          "crates/actions/tests/closure_gate.rs::a_draft_deleted_or_foreign_output_does_not_count",
+          "crates/actions/tests/closure_gate.rs::the_p0_class_without_the_tranche_review_is_refused",
+          "crates/actions/tests/closure_evidence.rs::gemba_walk_closed_with_a_human_closure_decision",
+          "crates/actions/tests/programme_close.rs::a_programme_project_closes_through_the_one_gate",
+          "crates/actions/tests/programme_close.rs::close_refuses_without_a_closure_gate",
+          "crates/actions/tests/programme_close.rs::close_refuses_a_pending_closure",
+          "crates/actions/tests/close_gate.rs::a_human_decision_on_the_superseding_gate_closes",
+          "crates/api/tests/pm_close_gate.rs::a_project_closes_only_after_the_closure_gate",
+          "crates/actions/tests/closure_gate.rs::a_close_appends_one_project_updated_event"
+        ]
+      },
       "description": "the named tests and snapshot record prove the declared gate clause by clause: the closure review exists and every declared closure output is published; the project re-closes through the one gate.",
       "detail": "exit 0",
       "exit": 0,
@@ -146,7 +202,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass",
+      "detail": "the gate check 'SPEC-V2-artefact-standard' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -154,21 +210,21 @@
     }
   ],
   "failures": [
-    "SPEC-V2-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-spec-v2:SPEC-V2",
-    "SPEC-V2-rework (P0): 2 unresolved P0/P1 package(s): std-safe-epic-spec-v2:SPEC-V2 (P1), seed_live_drift:SPEC-V2 (P1)",
-    "gate (P0): the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass"
+    "manifest-status (P0): the manifest declares an active project but gates on SPEC-V2-closure-outputs, SPEC-V2-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
+    "SPEC-V2-artefact-standard (P1): 1 mandatory artefact package(s) open: std-togaf-compliance-review-spec-v2:SPEC-V2",
+    "gate (P0): the gate check 'SPEC-V2-artefact-standard' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-16T18:48:34.190683+00:00",
+  "generated_at": "2026-12-20T09:49:06.228774+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/SPEC-V2.toml",
   "name": "SPEC V2 \u2014 the organisational operating model",
   "project": "SPEC-V2",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T18:02:57.221761+00:00",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
-    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
+    "generated_at": "2026-12-18T17:11:17.022881+00:00",
+    "git_sha": "e8e55be70dd111e8a83532858960434af875ed60",
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

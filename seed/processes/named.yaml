@@ -1520,6 +1520,15 @@ sops:
     inspection: {kind: checker, rule: always}
     outputs: []
 
+  # ── T17 / #3138: the tenant-asset authoring pipeline's drafting step is computed ──────
+  - key: authoring.catalogue.system
+    title: authoring.catalogue — the drafting step generates payloads from the intake
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: []}
+    acceptance_criteria: []
+    inspection: {kind: checker, rule: always}
+    outputs: []
+
   # ── #2574: the article orchestration's computed and call steps have no quality question ─
   - key: blog_article.article.system
     title: Blog article — a computed orchestration stage has no quality question
@@ -1915,27 +1924,51 @@ processes:
     outputs: []
     steps:
       - {position: 1, kind: computed, actor: system, action: procedures.convert_source, sop: procedure.author.system, on_result: fail, max_attempts: 1, input_template: {job: "{{run.inputs.job}}"}}
-  # #2574: one commissioned article runs research → slices → divergent authoring → review as ONE
-  # process. Every step is computed or a call; no step binds an executor, so the process carries
-  # no capability and starts without a readiness check (like procedure.author). Each call step
-  # starts a published workflow child and copies only its LAST succeeded output here; a failed
-  # child (NEEDS-SPLIT, a refused shape guard, a failed convergence or a terminal review) fails
-  # this step via `on_result: fail`, so the parent run fails with the child's typed code and no
-  # later child starts. The contract source is settled here: the research child's outline planner
-  # returns the manifest keys in `child_output.manifest`, `blog.vocabulary_fetch` reads the
-  # pinned vocabulary, and `blog.contract_build` validates the manifest against that vocabulary
-  # and the brief and emits the RenderContract the authoring and review children consume.
+  # T17 / #3138: the tenant-asset authoring pipeline, beside procedure.author. Its one computed
+  # step drafts the tenant asset catalogue from a recorded intake's brief and source documents in
+  # dependency order; every draft stays `draft` behind the human `authoring.review` gate. No step
+  # publishes or decides a review, so the pipeline can never release its own work.
+  - key: authoring.catalogue
+    title: authoring.catalogue — draft the tenant asset catalogue from a recorded intake
+    outputs: []
+    steps:
+      - {position: 1, kind: computed, actor: system, action: authoring.draft_catalogue, sop: authoring.catalogue.system, on_result: fail, max_attempts: 1, input_template: {intake_id: "{{run.inputs.intake_id}}", actor_id: "{{run.inputs.actor_id}}"}}
+  # #2574: one commissioned article runs vocabulary → research → slices → divergent authoring →
+  # review as ONE process. Every step is computed or a call; no step binds an executor, so the
+  # process carries no capability and starts without a readiness check (like procedure.author).
+  # Each call step starts a published workflow child and copies only its LAST succeeded output
+  # here; a failed child (NEEDS-SPLIT, a refused shape guard, a failed convergence or a terminal
+  # review) fails this step via `on_result: fail`, so the parent run fails with the child's typed
+  # code and no later child starts. The pinned vocabulary is fetched FIRST so the research child's
+  # outline planner receives the exact allowed taxonomy, evidence and role ids; the outline
+  # returns the manifest keys in `child_output.manifest`, and `blog.contract_build` validates the
+  # manifest against that same vocabulary and the brief and emits the RenderContract the authoring
+  # and review children consume. Every step that consumes a whole preceding output names each
+  # field in the template and the producer declares the paths it exposes, so `processes.publish`
+  # plan validation accepts the seed shape.
   - key: blog_article.article
     title: Blog article — research, divergent authoring and review as one orchestrated run
     outputs: []
     steps:
       - position: 1
+        kind: computed
+        actor: system
+        action: blog.vocabulary_fetch
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        outputs: [content_ref, digests, i18n_basenames, roles, rqs, sources, sources_metadata, taxonomy]
+        input_template:
+          repo: nonagenticai/nonagentic_homepage
+          reference: "{{run.inputs.source_ref}}"
+      - position: 2
         kind: call
         actor: system
         child_process_key: blog.research
         sop: blog_article.article.system
         on_result: fail
         max_attempts: 1
+        outputs: [child_output.manifest, child_output.outline, child_output.beat_slices, child_output.dossier.toml, child_output.dossier.document_id, child_output.captures, child_output.latest_evidence_date]
         input_template:
           limits: "{{run.inputs.limits}}"
           slug: "{{run.inputs.slug}}"
@@ -1947,16 +1980,15 @@ processes:
           series: "{{run.inputs.series}}"
           audience: "{{run.inputs.audience}}"
           word_target: "{{run.inputs.word_target}}"
-      - position: 2
-        kind: computed
-        actor: system
-        action: blog.vocabulary_fetch
-        sop: blog_article.article.system
-        on_result: fail
-        max_attempts: 1
-        input_template:
-          repo: nonagenticai/nonagentic_homepage
-          reference: "{{run.inputs.source_ref}}"
+          vocabulary:
+            content_ref: "{{steps.1.output.content_ref}}"
+            digests: "{{steps.1.output.digests}}"
+            i18n_basenames: "{{steps.1.output.i18n_basenames}}"
+            roles: "{{steps.1.output.roles}}"
+            rqs: "{{steps.1.output.rqs}}"
+            sources: "{{steps.1.output.sources}}"
+            sources_metadata: "{{steps.1.output.sources_metadata}}"
+            taxonomy: "{{steps.1.output.taxonomy}}"
       - position: 3
         kind: computed
         actor: system
@@ -1964,17 +1996,30 @@ processes:
         sop: blog_article.article.system
         on_result: fail
         max_attempts: 1
+        outputs: [audience, brand_sub, brand_title, claim, description, evidence, fonts, footer, mode, nav, og_slug, published, research, robots, roles, rqs, scripts, series, share_text, sources, stylesheets, theme, title, topics, updated]
         input_template:
-          vocabulary: "{{steps.2.output}}"
-          manifest: "{{steps.1.output.child_output.manifest}}"
+          vocabulary:
+            content_ref: "{{steps.1.output.content_ref}}"
+            digests: "{{steps.1.output.digests}}"
+            i18n_basenames: "{{steps.1.output.i18n_basenames}}"
+            roles: "{{steps.1.output.roles}}"
+            rqs: "{{steps.1.output.rqs}}"
+            sources: "{{steps.1.output.sources}}"
+            sources_metadata: "{{steps.1.output.sources_metadata}}"
+            taxonomy: "{{steps.1.output.taxonomy}}"
+          manifest: "{{steps.2.output.child_output.manifest}}"
           slug: "{{run.inputs.slug}}"
           claim: "{{run.inputs.claim}}"
           series: "{{run.inputs.series}}"
           audience: "{{run.inputs.audience}}"
           rqs: "{{run.inputs.rqs}}"
           sources: "{{run.inputs.sources}}"
+          dossier_toml: "{{steps.2.output.child_output.dossier.toml}}"
           published: "{{run.inputs.published}}"
           updated: "{{run.inputs.published}}"
+          # The research hand-off's latest evidence date advances a stale planned published date
+          # (e.g. copied from an earlier run) so the manifest never precedes its captures/artefacts.
+          latest_evidence_date: "{{steps.2.output.child_output.latest_evidence_date}}"
       - position: 4
         kind: call
         actor: system
@@ -1982,6 +2027,7 @@ processes:
         sop: blog_article.article.system
         on_result: fail
         max_attempts: 1
+        outputs: [child_output.body, child_output.html, child_output.questions, child_output.sections, child_run_id]
         input_template:
           limits: "{{run.inputs.limits}}"
           commission:
@@ -1989,10 +2035,35 @@ processes:
             audience: "{{run.inputs.audience}}"
             word_target: "{{run.inputs.word_target}}"
             requested_framings: 3
-          outline: "{{steps.1.output.child_output.outline}}"
-          beat_slices: "{{steps.1.output.child_output.beat_slices}}"
+          outline: "{{steps.2.output.child_output.outline}}"
+          beat_slices: "{{steps.2.output.child_output.beat_slices}}"
           claim: "{{run.inputs.claim}}"
-          contract: "{{steps.3.output}}"
+          contract:
+            audience: "{{steps.3.output.audience}}"
+            brand_sub: "{{steps.3.output.brand_sub}}"
+            brand_title: "{{steps.3.output.brand_title}}"
+            claim: "{{steps.3.output.claim}}"
+            description: "{{steps.3.output.description}}"
+            evidence: "{{steps.3.output.evidence}}"
+            fonts: "{{steps.3.output.fonts}}"
+            footer: "{{steps.3.output.footer}}"
+            mode: "{{steps.3.output.mode}}"
+            nav: "{{steps.3.output.nav}}"
+            og_slug: "{{steps.3.output.og_slug}}"
+            published: "{{steps.3.output.published}}"
+            research: "{{steps.3.output.research}}"
+            robots: "{{steps.3.output.robots}}"
+            roles: "{{steps.3.output.roles}}"
+            rqs: "{{steps.3.output.rqs}}"
+            scripts: "{{steps.3.output.scripts}}"
+            series: "{{steps.3.output.series}}"
+            share_text: "{{steps.3.output.share_text}}"
+            sources: "{{steps.3.output.sources}}"
+            stylesheets: "{{steps.3.output.stylesheets}}"
+            theme: "{{steps.3.output.theme}}"
+            title: "{{steps.3.output.title}}"
+            topics: "{{steps.3.output.topics}}"
+            updated: "{{steps.3.output.updated}}"
       - position: 5
         kind: call
         actor: system
@@ -2000,26 +2071,62 @@ processes:
         sop: blog_article.article.system
         on_result: fail
         max_attempts: 1
+        outputs: [child_output.html, child_output.document_id]
         input_template:
           limits: "{{run.inputs.limits}}"
-          vocabulary: "{{steps.2.output}}"
-          # The real `blog.check` input: the rendered HTML plus the two facts the checker needs
-          # from its caller — the OG card the article declares (`og-slug: blog-<slug>`) and that
-          # the dossier `research/<slug>.toml` exists (it was merged by the research child).
+          vocabulary:
+            content_ref: "{{steps.1.output.content_ref}}"
+            digests: "{{steps.1.output.digests}}"
+            i18n_basenames: "{{steps.1.output.i18n_basenames}}"
+            roles: "{{steps.1.output.roles}}"
+            rqs: "{{steps.1.output.rqs}}"
+            sources: "{{steps.1.output.sources}}"
+            sources_metadata: "{{steps.1.output.sources_metadata}}"
+            taxonomy: "{{steps.1.output.taxonomy}}"
+          # The real `blog.check` input: the rendered HTML plus the facts the checker needs from
+          # its caller — the OG card the article declares (`og-slug: blog-<slug>`), that the
+          # dossier `research/<slug>.toml` exists (it was merged by the research child) and the
+          # dossier bytes themselves, so the ledger, artefact coverage and rq stance are checked.
           article:
             slug: "{{run.inputs.slug}}"
             source: "{{steps.4.output.child_output.html}}"
             og_cards: ["blog-{{run.inputs.slug}}"]
             dossier_present: true
+            dossier_toml: "{{steps.2.output.child_output.dossier.toml}}"
           slug: "{{run.inputs.slug}}"
           body: "{{steps.4.output.child_output.body}}"
-          dossier_toml: "{{steps.1.output.child_output.dossier.toml}}"
+          dossier_toml: "{{steps.2.output.child_output.dossier.toml}}"
           # The per-beat slice document ids the research child stored; the review fixer gets only
           # the derived beat's slice, never the whole dossier.
-          beat_slices: "{{steps.1.output.child_output.beat_slices}}"
+          beat_slices: "{{steps.2.output.child_output.beat_slices}}"
           writer_run: "{{steps.4.output.child_run_id}}"
           sections: "{{steps.4.output.child_output.sections}}"
-          contract: "{{steps.3.output}}"
+          contract:
+            audience: "{{steps.3.output.audience}}"
+            brand_sub: "{{steps.3.output.brand_sub}}"
+            brand_title: "{{steps.3.output.brand_title}}"
+            claim: "{{steps.3.output.claim}}"
+            description: "{{steps.3.output.description}}"
+            evidence: "{{steps.3.output.evidence}}"
+            fonts: "{{steps.3.output.fonts}}"
+            footer: "{{steps.3.output.footer}}"
+            mode: "{{steps.3.output.mode}}"
+            nav: "{{steps.3.output.nav}}"
+            og_slug: "{{steps.3.output.og_slug}}"
+            published: "{{steps.3.output.published}}"
+            research: "{{steps.3.output.research}}"
+            robots: "{{steps.3.output.robots}}"
+            roles: "{{steps.3.output.roles}}"
+            rqs: "{{steps.3.output.rqs}}"
+            scripts: "{{steps.3.output.scripts}}"
+            series: "{{steps.3.output.series}}"
+            share_text: "{{steps.3.output.share_text}}"
+            sources: "{{steps.3.output.sources}}"
+            stylesheets: "{{steps.3.output.stylesheets}}"
+            theme: "{{steps.3.output.theme}}"
+            title: "{{steps.3.output.title}}"
+            topics: "{{steps.3.output.topics}}"
+            updated: "{{steps.3.output.updated}}"
           questions: "{{steps.4.output.child_output.questions}}"
       - position: 6
         kind: computed
@@ -2047,6 +2154,7 @@ processes:
         sop: blog_article.article.system
         on_result: fail
         max_attempts: 1
+        outputs: [document_id]
         input_template:
           title: "{{steps.3.output.title}}"
           claim: "{{steps.3.output.claim}}"
@@ -2061,12 +2169,22 @@ processes:
         on_result: fail
         max_attempts: 1
         input_template:
-          vocabulary: "{{steps.2.output}}"
+          vocabulary:
+            content_ref: "{{steps.1.output.content_ref}}"
+            digests: "{{steps.1.output.digests}}"
+            i18n_basenames: "{{steps.1.output.i18n_basenames}}"
+            roles: "{{steps.1.output.roles}}"
+            rqs: "{{steps.1.output.rqs}}"
+            sources: "{{steps.1.output.sources}}"
+            sources_metadata: "{{steps.1.output.sources_metadata}}"
+            taxonomy: "{{steps.1.output.taxonomy}}"
           require_clean: true
           articles:
             - slug: "{{run.inputs.slug}}"
               source: "{{steps.5.output.child_output.html}}"
               og_card_document_id: "{{steps.7.output.document_id}}"
+              dossier_present: true
+              dossier_toml: "{{steps.2.output.child_output.dossier.toml}}"
       - position: 9
         kind: computed
         actor: system
@@ -2078,20 +2196,26 @@ processes:
           repository_id: "{{run.inputs.repository_id}}"
           base: "{{run.inputs.base}}"
           slug: "{{run.inputs.slug}}"
+          # The research child's hand-off captures (document_id, url, fetched_at, title,
+          # text_sha256); blog.publish writes their .md, sidecar .json and web/index.json
+          # into the same publish PR.
+          captures: "{{steps.2.output.child_output.captures}}"
           files:
             - repo_path: "blog/{{run.inputs.slug}}.html"
               document_id: "{{steps.5.output.child_output.document_id}}"
             - repo_path: "docs/blog/research/{{run.inputs.slug}}.toml"
-              document_id: "{{steps.1.output.child_output.dossier.document_id}}"
+              document_id: "{{steps.2.output.child_output.dossier.document_id}}"
             - repo_path: "assets/og/blog-{{run.inputs.slug}}.png"
               document_id: "{{steps.7.output.document_id}}"
             - repo_path: "docs/blog/BACKLOG.md"
               backlog_edit:
                 anchor: "## Published"
-                row: "| {{run.inputs.backlog_row}} | `{{run.inputs.slug}}` | {{steps.3.output.series}} | {{steps.3.output.sources}} | {{run.inputs.rqs_text}} | published {{steps.3.output.published}} |"
+                row: "| {{run.inputs.backlog_row}} | `{{run.inputs.slug}}` | {{steps.3.output.series}} | {{steps.3.output.sources}} | {{steps.3.output.rqs}} | published {{steps.3.output.published}} |"
             - repo_path: "docs/blog/research-questions.md"
               register_edit:
-                # One edit per manifest RQ, from the brief's full rqs list; an empty list (a
-                # zero-RQ article) leaves the register untouched / omitted by blog.publish.
-                rqs: "{{run.inputs.rqs}}"
+                # One edit per manifest RQ, from the effective contract rqs list (after
+                # blog.contract_build caps evidence and downgrades an unsupported RQ stance to
+                # context); an empty list (a zero-RQ article) leaves the register untouched /
+                # omitted by blog.publish.
+                rqs: ["{{steps.3.output.rqs}}"]
                 article_slug: "{{run.inputs.slug}}"

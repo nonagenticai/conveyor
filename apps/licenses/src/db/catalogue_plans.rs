@@ -55,7 +55,7 @@ pub struct RegionRow {
 const PLAN_COLUMNS: &str = "\
        id, app_id, code, name, description, region_id, duration_days,
        rate_limit_rpm, rate_limit_burst, quota_monthly, token_budget_monthly,
-       revoked, created_at";
+       revoked, entitlements, created_at";
 
 const REGION_COLUMNS: &str = "id, code, name, active, created_at";
 
@@ -73,6 +73,7 @@ pub struct NewPlan {
     pub rate_limit_burst: Option<i32>,
     pub quota_monthly: Option<i32>,
     pub token_budget_monthly: Option<i32>,
+    pub entitlements: Vec<String>,
 }
 
 /// `PlanUpdate` with the SET state kept: `None` = the key was absent (do not write),
@@ -87,6 +88,9 @@ pub struct PlanChanges {
     pub quota_monthly: Option<Option<i32>>,
     pub token_budget_monthly: Option<Option<i32>>,
     pub revoked: Option<Option<bool>>,
+    /// Absent = do not write; `Some(values)` = replace the array. The column is NOT NULL, so an
+    /// explicit null is refused by the parser rather than written.
+    pub entitlements: Option<Vec<String>>,
 }
 
 impl PlanChanges {
@@ -100,6 +104,7 @@ impl PlanChanges {
             && self.quota_monthly.is_none()
             && self.token_budget_monthly.is_none()
             && self.revoked.is_none()
+            && self.entitlements.is_none()
     }
 }
 
@@ -151,6 +156,52 @@ pub async fn get_region_by_code(
         .await
 }
 
+/// `PATCH /regions/{region_id}` changes: absent leaves the column untouched; `code` is
+/// immutable and therefore absent from this type.
+#[derive(Debug, Clone, Default)]
+pub struct RegionChanges {
+    pub name: Option<String>,
+    pub active: Option<bool>,
+}
+
+impl RegionChanges {
+    pub fn is_empty(&self) -> bool {
+        self.name.is_none() && self.active.is_none()
+    }
+}
+
+/// Update a region's mutable columns (`name`, `active`); `code` is never written.
+pub async fn update_region(
+    pool: &PgPool,
+    region_id: Uuid,
+    changes: &RegionChanges,
+) -> Result<Option<RegionRow>, sqlx::Error> {
+    let mut builder = QueryBuilder::new("UPDATE region SET ");
+    let mut wrote = false;
+    {
+        let mut sets = builder.separated(", ");
+        if let Some(value) = &changes.name {
+            sets.push("name = ");
+            sets.push_bind_unseparated(value.clone());
+            wrote = true;
+        }
+        if let Some(value) = changes.active {
+            sets.push("active = ");
+            sets.push_bind_unseparated(value);
+            wrote = true;
+        }
+    }
+    if !wrote {
+        return Ok(None);
+    }
+    builder.push(" WHERE id = ").push_bind(region_id);
+    builder.push(" RETURNING ").push(REGION_COLUMNS);
+    builder
+        .build_query_as::<RegionRow>()
+        .fetch_optional(pool)
+        .await
+}
+
 /// `DatabaseManager.list_regions(active_only=…)`: no `ORDER BY`, exactly as the reference.
 pub async fn list_regions(pool: &PgPool, active_only: bool) -> Result<Vec<RegionRow>, sqlx::Error> {
     let sql = if active_only {
@@ -171,8 +222,9 @@ pub async fn create_plan(pool: &PgPool, plan: &NewPlan) -> Result<PlanRow, sqlx:
     let sql = format!(
         "INSERT INTO plan
              (app_id, code, name, description, region_id, duration_days,
-              rate_limit_rpm, rate_limit_burst, quota_monthly, token_budget_monthly)
-         VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, 60), COALESCE($8, 10), $9, $10)
+              rate_limit_rpm, rate_limit_burst, quota_monthly, token_budget_monthly,
+              entitlements)
+         VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, 60), COALESCE($8, 10), $9, $10, $11)
          RETURNING {PLAN_COLUMNS}"
     );
     sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -186,6 +238,7 @@ pub async fn create_plan(pool: &PgPool, plan: &NewPlan) -> Result<PlanRow, sqlx:
         .bind(plan.rate_limit_burst)
         .bind(plan.quota_monthly)
         .bind(plan.token_budget_monthly)
+        .bind(plan.entitlements.clone())
         .fetch_one(pool)
         .await
 }
@@ -250,6 +303,7 @@ pub async fn update_plan(
         set_column!(&changes.quota_monthly, "quota_monthly");
         set_column!(&changes.token_budget_monthly, "token_budget_monthly");
         set_column!(&changes.revoked, "revoked");
+        set_column!(&changes.entitlements, "entitlements");
     }
 
     if !wrote {

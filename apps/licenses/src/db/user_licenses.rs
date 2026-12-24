@@ -106,6 +106,7 @@ pub struct LicenseRow {
     pub plan_rate_limit_burst: Option<i32>,
     pub plan_quota_monthly: Option<i32>,
     pub plan_token_budget_monthly: Option<i32>,
+    pub plan_entitlements: Option<Vec<String>>,
 }
 
 /// The joined projection every licence read below returns.
@@ -135,7 +136,8 @@ const LICENSE_COLUMNS: &str = "SELECT l.id,
                 p.rate_limit_rpm AS plan_rate_limit_rpm,
                 p.rate_limit_burst AS plan_rate_limit_burst,
                 p.quota_monthly AS plan_quota_monthly,
-                p.token_budget_monthly AS plan_token_budget_monthly
+                p.token_budget_monthly AS plan_token_budget_monthly,
+                p.entitlements AS plan_entitlements
            FROM license l
            LEFT JOIN app a ON a.id = l.app_id
            LEFT JOIN plan p ON p.id = l.plan_id";

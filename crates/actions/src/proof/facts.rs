@@ -215,3 +215,75 @@ pub async fn proof_on_facts(
         row.is_proven() && row.facts_sha256 == facts_sha256 && row.spec_sha256 == spec_sha256
     }))
 }
+
+/// The outcome of judging a unit's required proof policy against the engine's rows (#3002
+/// REM.3). `development_projects.close` and `proofs.catalogue` both need the same answer: is
+/// there a valid certificate for this policy, or a named gap?
+pub enum UnitPolicyStatus {
+    /// A proven certificate over the unit's current facts satisfies the policy's pin and floor.
+    Satisfied,
+    /// The policy is unmet. `code` is the same typed slug the close gate refuses with (`422
+    /// gate_evidence_missing`, `gate_evidence_proof_link_grade`, or the derivation refusal).
+    Gap { code: &'static str, reason: String },
+}
+
+/// Evaluate one unit's required proof policy through the same derivation, facts match and
+/// `lean_proof` evidence arm `development_projects.close` resolves.
+///
+/// The policy row's pin and link-grade floor are read by the caller. Internal failures (a
+/// database error) propagate; a policy that cannot be satisfied is returned as a typed gap.
+pub async fn evaluate_unit_policy(
+    conn: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    development_project_id: Uuid,
+    spec_sha256: &str,
+    required_link_grade: &str,
+) -> Result<UnitPolicyStatus, ActionError> {
+    let derived = match derive_unit_record(&mut *conn, tenant, development_project_id).await {
+        Ok(facts) => facts,
+        Err(error) if error.status >= 500 => return Err(error),
+        Err(error) => {
+            return Ok(UnitPolicyStatus::Gap {
+                code: error.code,
+                reason: format!("{}: {}", error.code, error.detail),
+            });
+        }
+    };
+    let canonical = derived.canonical()?;
+    let facts_sha256 =
+        conveyor_domain::compare::content_hash(&serde_json::Value::String(canonical));
+    let Some(proof) = proof_on_facts(
+        &mut *conn,
+        tenant,
+        development_project_id,
+        &facts_sha256,
+        spec_sha256,
+    )
+    .await?
+    else {
+        return Ok(UnitPolicyStatus::Gap {
+            code: "gate_evidence_missing",
+            reason: "no proven certificate exists over the unit's current facts and pinned \
+                     specification"
+                .to_owned(),
+        });
+    };
+    let required = store::proof::LinkGrade::parse(required_link_grade)
+        .unwrap_or(store::proof::LinkGrade::Assumed);
+    match crate::pm::resolve_lean_proof(
+        &mut *conn,
+        tenant,
+        proof.id,
+        Some(spec_sha256),
+        Some(&required),
+    )
+    .await
+    {
+        Ok(_) => Ok(UnitPolicyStatus::Satisfied),
+        Err(error) if error.status >= 500 => Err(error),
+        Err(error) => Ok(UnitPolicyStatus::Gap {
+            code: error.code,
+            reason: format!("{}: {}", error.code, error.detail),
+        }),
+    }
+}

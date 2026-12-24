@@ -15,8 +15,7 @@
 //!
 //! `cargo test -p conveyor-store --test workflow_publish -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::compare::content_hash;
 use conveyor_domain::{TenantId, Version};

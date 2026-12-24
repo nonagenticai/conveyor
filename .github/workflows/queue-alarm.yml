@@ -29,8 +29,12 @@
 #  * `workflow_run` (ci/web/walk requested/in_progress/completed, merge_group): the `sweep` job
 #    runs `scripts/ci/queue_sweep.py --apply` on the trusted arc-small pool to cancel older
 #    cumulative `merge_group` generations only when GitHub compare proves the older head is an
-#    ancestor of the newest head. It never cancels the newest head, the triggering run id, an
-#    unproven/unreadable generation, or any `push` run (#2917).
+#    ancestor of the newest head, the newest generation is active or successful, and the live
+#    ruleset verifies the HEADGREEN/build 1 target tuple (the ruleset gate refuses under the
+#    ALLGREEN/build 3 rollback and fails closed when unreadable). One global `queue-sweep`
+#    concurrency group serializes sweeps; an already-completed/cancelling cancel is non-fatal.
+#    It never cancels the newest head, the triggering run id, an unproven/unreadable generation,
+#    a terminal run, or any `push` run (#2917).
 #
 # INVARIANT: this workflow never merges and never approves a review. Its writes are: a comment,
 # the `queue-red` / `queue-infra` labels, one `gh run rerun --failed` per run, one enqueue of the
@@ -49,6 +53,19 @@ on:
     types: [requested, in_progress, completed]
   pull_request:
     types: [synchronize]
+    # Slot-freeing path filter for a NON-required workflow: only code/CI changes can carry a
+    # merge-queue quarantine label; a docs-only synchronize does not need a clear run. The
+    # workflow_run trigger is never path-filtered and remains the alarm's primary path.
+    paths:
+      - "apps/**"
+      - "crates/**"
+      - "scripts/**"
+      - ".github/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "Dockerfile"
+      - ".dockerignore"
   workflow_dispatch:
     inputs:
       run_id:
@@ -94,11 +111,26 @@ jobs:
     # bounds a hang, not a cold build.
     timeout-minutes: 120
     permissions:
-      # `contents: write` is the repo token's write for the merge-queue enqueue call; the heal's
-      # push does NOT use it — see the app-token step below.
+      # The derived minimum for this job's write surface (#3260 security review): one scope per
+      # operation family the repo token actually writes. The repo token never pushes — the heal's
+      # `git push` and the served-spec-lock REST publish run as the ci-bot App token minted below.
+      # Pinned by scripts/ci/tests/ci_wiring.sh (alarm-scope.1/.2): widening (a fifth scope, a
+      # workflow-level write) or narrowing (a demoted load-bearing scope, a stripped
+      # justification) is refused until the review re-runs.
+      #
+      # contents: write — the merge-queue enqueue call (`enqueuePullRequest` in
+      # scripts/ci/queue_alarm.py; the infra-green re-enqueue). GitHub publishes no per-mutation
+      # scope requirement for it and the infra path has never fired in production, so the #2102
+      # delivery's documented requirement stands: dropping it would leave a green infra re-run
+      # unable to re-enqueue — a functional regression, not a tightening.
       contents: write
-      actions: write         # `gh run rerun --failed` for an infra flake
+      # actions: write — `gh run rerun --failed` for the infra-flake replay (queue_alarm.py).
+      actions: write
+      # pull-requests: write — `gh pr comment` alarm/heal comments and `gh pr edit --add-label`
+      # queue-red/queue-infra quarantine labels on PRs.
       pull-requests: write
+      # issues: write — `gh issue comment` on the linked closing issue and `gh label create` for
+      # the queue-red/queue-infra repository labels.
       issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -137,7 +169,7 @@ jobs:
       - name: mint the ci-bot App token (an App push starts the run a repo-token push would not)
         if: github.event_name != 'pull_request'
         id: app-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
           # secrets by design (no environment holds them), and this job is their third consumer
@@ -206,6 +238,11 @@ jobs:
   # Cancel older cumulative merge_group generations once GitHub compare proves the newest head
   # covers them (#2917). This job runs only default-branch code (workflow_run) on the trusted
   # self-hosted pool, with actions: write scoped to this job alone; it never touches a push run.
+  # `queue_sweep.py` also gates on the live ruleset proving the HEADGREEN/build 1 target tuple
+  # (ALLGREEN/build 3 rollback refuses; unreadable fails closed), so the sweep is inert until the
+  # deferred #2917 P3 ruleset change. One global `queue-sweep` concurrency group serializes
+  # concurrent ci/web/walk trigger sweeps; cancel-in-progress: false queues rather than cancels,
+  # and an already-completed/cancelling cancel response is non-fatal.
   sweep:
     if: >-
       github.event_name == 'workflow_run'
@@ -216,7 +253,7 @@ jobs:
     runs-on: arc-small
     timeout-minutes: 10
     concurrency:
-      group: queue-sweep-${{ github.event.workflow_run.id }}
+      group: queue-sweep
       cancel-in-progress: false
     permissions:
       actions: write

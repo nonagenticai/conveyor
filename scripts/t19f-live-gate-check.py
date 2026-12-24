@@ -464,7 +464,10 @@ def apply(project_id_arg: str | None) -> int:
     subject, _ = write_with_evidence(
         "architecture.contracts_request",
         {"project_id": base["project_id"], "kind": "delivery_contract", "phase_code": "f",
-         "title": "T19F live gate — the sitting subject"},
+         "title": "T19F live gate — the sitting subject",
+         "purpose": "govern the T19F live gate",
+         "scope": "the sitting subject contract",
+         "review_date": "2027-01-15"},
         name="10-sitting-subject.md",
         header="# T19F live gate — the sitting subject\n\nAction `architecture.contracts_request`.\n",
         read_action="architecture.contracts_get", read_id_from_output="id",

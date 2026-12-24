@@ -1,12 +1,13 @@
-//! The six catalogue APP routes.
+//! The catalogue APP routes.
 //!
-//! Ported from the pinned reference (`4e8a08d`):
+//! Ported from the pinned reference (`4e8a08d`), plus the owner-directed mutable-field update:
 //!
 //! | Route | reference |
 //! |---|---|
 //! | `GET /apps` | `main.py:9549` `list_apps` |
 //! | `POST /apps` | `main.py:6920` `create_app` |
 //! | `GET /apps/{app_id}` | `main.py:9575` `get_app` |
+//! | `PATCH /apps/{app_id}` | post-port addition (mutable fields only; `key` immutable) |
 //! | `DELETE /apps/{app_id}` | `main.py:10063` `delete_app` |
 //! | `GET /apps/{app_id}/plans` | `main.py:9613` `list_app_plans` |
 //! | `GET /apps/{app_id}/licenses` | `main.py:9664` `list_app_licenses` |
@@ -99,6 +100,20 @@ struct AppCreateValues {
     issuers: Option<Vec<String>>,
 }
 
+/// `PATCH /apps/{app_id}`: only the mutable fields. `key` is intentionally absent so an
+/// update can never rename the catalogue key; a body naming `key`/`app_key` is refused.
+#[derive(Debug, ToSchema)]
+pub struct AppUpdate {
+    /// App name
+    pub name: Option<String>,
+    /// App description (null clears it)
+    pub description: Option<String>,
+    /// Who holds a licence: human, platform or automation
+    pub audience: Option<Audience>,
+    /// Replacement issuer list (tenant_owner keys); omitted preserves the current issuers.
+    pub issuers: Option<Vec<String>>,
+}
+
 /// `AppResponse` (`main.py:3136`), the captured required set.
 #[derive(Debug, Clone, serde::Serialize, ToSchema)]
 pub struct AppResponse {
@@ -136,6 +151,8 @@ pub struct PlanResponse {
     pub quota_monthly: Option<i32>,
     pub token_budget_monthly: Option<i32>,
     pub revoked: bool,
+    /// Plan entitlement strings (e.g. `inference-router:large`); empty for plans without any.
+    pub entitlements: Vec<String>,
     pub created_at: String,
 }
 
@@ -323,6 +340,124 @@ fn parse_app_create(body: &Bytes) -> Result<AppCreateValues, Refusal> {
     })
 }
 
+/// Validate the raw body as [`AppUpdate`]. Presence is preserved per field; an explicit
+/// `null` clears `description`, while `name`/`audience` are NOT NULL columns and refused.
+fn parse_app_update(body: &Bytes) -> Result<catalogue_apps::AppChanges, Refusal> {
+    if body.is_empty() {
+        return Err(body_error(json!({
+            "type": "missing",
+            "loc": ["body"],
+            "msg": "Field required",
+            "input": null,
+        })));
+    }
+    let value: Value = axum::Json::<Value>::from_bytes(body)
+        .map(|axum::Json(value)| value)
+        .map_err(|rejection| {
+            body_error(json!({
+                "type": "json_invalid",
+                "loc": ["body"],
+                "msg": "JSON decode error",
+                "input": {},
+                "ctx": {"error": rejection.body_text()},
+            }))
+        })?;
+    let Some(object) = value.as_object() else {
+        return Err(body_error(json!({
+            "type": "model_attributes_type",
+            "loc": ["body"],
+            "msg": "Input should be a valid dictionary or object to extract fields from",
+            "input": value,
+        })));
+    };
+    for immutable in ["key", "app_key"] {
+        if object.contains_key(immutable) {
+            return Err(Refusal::detail(
+                StatusCode::BAD_REQUEST,
+                "App key is immutable",
+            ));
+        }
+    }
+
+    let name = match object.get("name") {
+        None => None,
+        Some(Value::String(text)) => Some(text.clone()),
+        Some(other) => {
+            return Err(body_error(json!({
+                "type": "string_type",
+                "loc": ["body", "name"],
+                "msg": "Input should be a valid string",
+                "input": other,
+            })));
+        }
+    };
+    let description = match object.get("description") {
+        None => None,
+        Some(Value::Null) => Some(None),
+        Some(Value::String(text)) => Some(Some(text.clone())),
+        Some(other) => {
+            return Err(body_error(json!({
+                "type": "string_type",
+                "loc": ["body", "description"],
+                "msg": "Input should be a valid string",
+                "input": other,
+            })));
+        }
+    };
+    let audience = match object.get("audience") {
+        None => None,
+        Some(Value::String(raw)) => match raw.as_str() {
+            "human" | "platform" | "automation" => Some(raw.clone()),
+            _ => return Err(literal_error(Value::String(raw.clone()))),
+        },
+        Some(other) => return Err(literal_error(other.clone())),
+    };
+    let issuers = match object.get("issuers") {
+        None => None,
+        Some(Value::Array(items)) => {
+            if items.is_empty() {
+                return Err(body_error(json!({
+                    "type": "too_short",
+                    "loc": ["body", "issuers"],
+                    "msg": "List should have at least 1 item after validation, not 0",
+                    "input": items,
+                    "ctx": {"min_length": 1},
+                })));
+            }
+            let mut out = Vec::with_capacity(items.len());
+            for (index, item) in items.iter().enumerate() {
+                match item {
+                    Value::String(text) => out.push(text.clone()),
+                    other => {
+                        return Err(body_error(json!({
+                            "type": "string_type",
+                            "loc": ["body", "issuers", index],
+                            "msg": "Input should be a valid string",
+                            "input": other,
+                        })));
+                    }
+                }
+            }
+            Some(out)
+        }
+        Some(other) => {
+            return Err(body_error(json!({
+                "type": "list_type",
+                "loc": ["body", "issuers"],
+                "msg": "Input should be a valid list",
+                "input": other,
+            })));
+        }
+    };
+
+    Ok(catalogue_apps::AppChanges {
+        name,
+        description,
+        audience,
+        issuers,
+    })
+}
+
 fn audience_wire(audience: AppCreateAudience) -> &'static str {
     match audience {
         AppCreateAudience::Human => "human",
@@ -366,6 +501,7 @@ fn plan_response(row: PlanRow) -> PlanResponse {
         quota_monthly: row.quota_monthly,
         token_budget_monthly: row.token_budget_monthly,
         revoked: row.revoked,
+        entitlements: row.entitlements,
         created_at: py_iso(row.created_at),
     }
 }
@@ -577,6 +713,139 @@ pub async fn create_app(
             Err(internal_error("Failed to create app"))
         }
     }
+}
+
+/// `PATCH /apps/{app_id}` — update mutable app metadata; `key` is immutable.
+#[utoipa::path(
+    patch,
+    path = "/apps/{app_id}",
+    tag = "apps",
+    operation_id = "update_app",
+    summary = "Update App",
+    description = "Update an app's mutable fields (name, description, audience, issuers). The app key is immutable.\n\nRequires 'license-admin' role AND that the caller's owner issues the app (403 ``app_not_administrable_by_caller``; cross_owner bypasses, audited).",
+    request_body = AppUpdate,
+    params(
+        ("app_id" = String, Path, description = "App Id"),
+        ("X-Tenant-Id" = Option<String>, Header, description = "Tenant identifier. Omit to accept the service-side default; when sent, it must be the caller's own tenant id.")
+    ),
+    responses(
+        (status = 200, body = AppResponse),
+        (status = 400, body = ErrorResponse),
+        (status = 401, body = ErrorResponse),
+        (status = 403, body = ErrorResponse),
+        (status = 404, body = ErrorResponse),
+        (status = 422, body = HTTPValidationError),
+        (status = 500, body = ErrorResponse)
+    )
+)]
+pub async fn update_app(
+    State(state): State<AppState>,
+    Extension(user): Extension<User>,
+    Path(app_id): Path<String>,
+    body: Bytes,
+) -> Result<Response, Refusal> {
+    if !user.has_realm_role("license-admin") {
+        return Err(Refusal::detail(
+            StatusCode::FORBIDDEN,
+            "Role 'license-admin' required",
+        ));
+    }
+    let changes = parse_app_update(&body)?;
+    if changes.is_empty() {
+        return Err(Refusal::detail(
+            StatusCode::BAD_REQUEST,
+            "No fields to update",
+        ));
+    }
+    let Some(pool) = state.pool.as_ref() else {
+        return Err(internal_error("Failed to update app"));
+    };
+    let existing = find_app(pool, &app_id).await.map_err(|error| {
+        tracing::error!(%error, "Failed to update app");
+        internal_error("Failed to update app")
+    })?;
+    let Some(existing) = existing else {
+        return Err(Refusal::detail(StatusCode::NOT_FOUND, "App not found"));
+    };
+    authorize_app_admin(
+        pool,
+        &user,
+        existing.id,
+        "app_update",
+        "Failed to update app",
+    )
+    .await?;
+
+    if let Some(requested) = changes.issuers.as_ref() {
+        let caller_owner = issuance::require_known_owner(&user)?;
+        let mut foreign: Vec<String> = requested
+            .iter()
+            .filter(|owner| **owner != caller_owner)
+            .cloned()
+            .collect();
+        foreign.sort();
+        foreign.dedup();
+        if !foreign.is_empty() {
+            if !user.cross_owner {
+                tracing::warn!(
+                    action = "issuer_not_caller_owner",
+                    key = %existing.key,
+                    owner = %caller_owner,
+                    issuers = %foreign.join(","),
+                    azp = ?user.azp,
+                    "issuer_not_caller_owner: refused app update"
+                );
+                return Err(Refusal::detail(
+                    StatusCode::FORBIDDEN,
+                    json!({
+                        "error": "issuer_not_caller_owner",
+                        "issuers": foreign,
+                        "message": format!("owner '{caller_owner}' may only name itself as an issuer"),
+                    }),
+                ));
+            }
+            issuance::audit_cross_owner(
+                &user,
+                "app_update_foreign_issuers",
+                None,
+                &format!("key={} issuers={}", existing.key, foreign.join(",")),
+            );
+        }
+        let mut unknown: Vec<String> = Vec::new();
+        for owner in requested {
+            let exists = catalogue_apps::owner_exists(pool, owner)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "Failed to update app");
+                    internal_error("Failed to update app")
+                })?;
+            if !exists {
+                unknown.push(owner.clone());
+            }
+        }
+        if let Some(first) = unknown.first() {
+            return Err(Refusal::detail(
+                StatusCode::BAD_REQUEST,
+                json!({
+                    "error": "owner_not_found",
+                    "owner_key": first,
+                    "message": format!("issuer(s) are not tenant_owner keys: {}", unknown.join(", ")),
+                }),
+            ));
+        }
+    }
+
+    let row = catalogue_apps::update_app(pool, existing.id, &changes)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "Failed to update app");
+            internal_error("Failed to update app")
+        })?;
+    let Some(row) = row else {
+        return Err(Refusal::detail(StatusCode::NOT_FOUND, "App not found"));
+    };
+    tracing::info!(app = %row.id, key = %row.key, "App updated");
+    app_json(StatusCode::OK, row, "Failed to update app")
 }
 
 /// `GET /apps/{app_id}` — by UUID first, then by key; unknown is 404.

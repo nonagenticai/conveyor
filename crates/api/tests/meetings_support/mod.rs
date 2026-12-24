@@ -9,7 +9,7 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::support;
+use super::support;
 
 /// The admin the actions run as.
 pub const TOKEN: &str = "dev:alice";
@@ -271,10 +271,7 @@ pub async fn job_binding(pg: &support::Pg, tenant_id: Uuid, authority: Option<&s
          VALUES ($1, $2, $3, 'delivery', 'Reviewer', 'active', '{}'::jsonb) RETURNING id",
     )
     .bind(tenant_id)
-    .bind(format!(
-        "job_{}",
-        &Uuid::now_v7().simple().to_string()[..8]
-    ))
+    .bind(format!("job_{}", Uuid::now_v7().simple()))
     .bind(industry)
     .fetch_one(&pg.super_pool)
     .await

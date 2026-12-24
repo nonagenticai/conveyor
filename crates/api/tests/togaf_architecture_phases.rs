@@ -2,10 +2,7 @@
 //!
 //! `rbuild -- test -p conveyor-api --test togaf_architecture_phases`.
 
-#[path = "architecture_support/mod.rs"]
-mod arch;
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::arch;
 
 use serde_json::json;
 
@@ -318,6 +315,9 @@ async fn a_contract_change_reopens_the_gate() {
             "kind": "statement_of_architecture_work",
             "phase_code": "a",
             "title": "Statement of architecture work — A (v2)",
+            "purpose": "revise the architecture work",
+            "scope": "phase A replacement",
+            "review_date": "2027-01-15",
             "body": {
                 "assignment": "revised",
                 "enacting_actions": ["architecture.contracts_approve"],

@@ -23,14 +23,14 @@ This script is the record and the gate:
     invocation carries a receipt (exit, run id, revision); anything else carries an execution
     record with the reason and no exit. A non-green run refuses;
   * `--summary` prints the truth table by kind and verdict, and the exact residual set of the
-    write, destructive and spend claims by class and reason;
+    write, destructive, spend and send claims by class and reason;
   * `--actions --live` probes every read action with an input synthesised from its own schema —
     the Tier-A reachability sweep against the deployed API;
   * `--outputs --live` reads the published output index and probes the governance pages;
   * `--projects` reads each project's committed acceptance receipt
     (`docs/evidence/rework/<KEY>.json`) and records its verdict;
   * `--screens` emits one job card per screen claim for a browser agent;
-  * `--writes --bindings PATH` refuses a write, destructive or spend claim that is neither bound
+  * `--writes --bindings PATH` refuses a write, destructive, spend or send claim that is neither bound
     to a `#[test]` that execution-references the action, nor proven by a scratch-tenant live
     probe receipt, nor named as a residual with a reason;
   * `--writes --record-runs RUNS` earns PROVEN only when the cited run's own log carries the test
@@ -44,7 +44,7 @@ receipt: the command, its exit, the body's sha256, the deployed revision and the
 proved through the pod's operator transport (#2353) has no HTTP status: its receipt records
 `transport: operator` and exit 0 for a successful invocation, with the same output-schema check. A 422 on
 a schema-synthesised input is a rejected input, not a proof; a required field the probe cannot
-resolve is recorded as `input fixture absent (<field>)`. Writes, destructive and spend actions stay
+resolve is recorded as `input fixture absent (<field>)`. Writes, destructive, spend and send actions stay
 `UNPROVEN` here: their round trip belongs to the scratch tenant (#2084). Nothing here guesses what
 a row would say.
 
@@ -92,7 +92,7 @@ LIVE = "https://conveyor.nonagentic.ai"
 SCHEMA = "claims/v1"
 VERDICTS = ("PROVEN", "HONEST-EMPTY", "UNPROVEN", "FALSE", "MISSING")
 KINDS = ("screen", "project", "action", "output", "output-category", "instrument")
-PROJECT_REMEDIATION = "#2497"
+PROJECT_REMEDIATION = "#2997"
 INSTRUMENTS = (
     ("check-outputs", "docs/design/scripts/check-outputs.cjs"),
     ("check-coverage", "docs/design/scripts/check-coverage.cjs"),
@@ -115,8 +115,8 @@ CATEGORY_SAMPLE = 3
 SKELETON = "The record the section derives from, or an explicit absence."
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 # The classes that need an execution, not a declaration. The measured effect is recorded by the
-# Tier-A sweep in the row's evidence; bindings and residuals speak the same three classes.
-WRITE_CLASSES = ("write", "destructive", "spend")
+# Tier-A sweep in the row's evidence; bindings and residuals speak the same write classes.
+WRITE_CLASSES = ("write", "destructive", "spend", "send")
 BINDINGS = ROOT / "scripts" / "claims" / "write-bindings.json"
 # A live probe's receipt is only proof when the round trip ran on the scratch tenant; the
 # programme tenant's rows are never the subject of a destructive probe.
@@ -171,6 +171,26 @@ def load_build_coverage(root: pathlib.Path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+_CLAIM_TRUTH_MODULE = None
+
+
+def load_claim_truth():
+    """The shared pure claim-truth rules (also used by `scripts/verify-project.py`)."""
+    global _CLAIM_TRUTH_MODULE
+    if _CLAIM_TRUTH_MODULE is None:
+        path = ROOT / "scripts" / "ci" / "claim_truth.py"
+        spec = importlib.util.spec_from_file_location("claim_truth_verify_claims", path)
+        if spec is None or spec.loader is None:  # pragma: no cover - defensive
+            raise ClaimError(f"cannot import {path}")
+        module = importlib.util.module_from_spec(spec)
+        # Register before exec: Python 3.14 dataclasses/typing resolve cls.__module__ via
+        # sys.modules during class creation; an unregistered module raises AttributeError.
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        _CLAIM_TRUTH_MODULE = module
+    return _CLAIM_TRUTH_MODULE
 
 
 def screen_claims(root: pathlib.Path) -> list[dict]:
@@ -695,6 +715,11 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
                 fresh["reason"] = honest
                 if claim["kind"] == "project":
                     fresh["remediation_issue"] = PROJECT_REMEDIATION
+            # Every non-PROVEN published output is a gap owned by the unit that closes it
+            # (the same #2997 owner the existing output rows carry); a fresh output row
+            # without one fails --check's owner rule.
+            if claim["kind"] == "output" and fresh["verdict"] != "PROVEN":
+                fresh["remediation_issue"] = PROJECT_REMEDIATION
             rows.append(fresh)
             continue
         # Keep the observation; refresh the claim's own description so a moved page or a renamed
@@ -755,6 +780,8 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
         ):
             claim.pop("receipt", None)
             claim["execution"] = recorded_execution
+        if claim["kind"] == "output" and kept["verdict"] != "PROVEN" and not kept["remediation_issue"]:
+            kept["remediation_issue"] = PROJECT_REMEDIATION
         rows.append(
             {
                 **claim,
@@ -762,6 +789,19 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
                 **kept,
             }
         )
+    # A rebuild derives every manifest-bearing project's claim through the same rule the
+    # `--projects` probe uses, so `--build` cannot carry a stale PROVEN across a manifest that
+    # declares open acceptance or a closure review that still lists open items.
+    now = dt.datetime.now(dt.timezone.utc)
+    window = int(EVIDENCE_WINDOW_DAYS)
+    claim_truth = load_claim_truth()
+    for row in rows:
+        if row.get("kind") != "project":
+            continue
+        key = row.get("subject") or str(row.get("id") or "").split(":", 1)[-1]
+        if not project_manifest(root, key).is_file():
+            continue
+        _derive_project_row(row, root, now, window, claim_truth)
     return {
         "version": 1,
         "schema": SCHEMA,
@@ -798,16 +838,63 @@ def receipt_failures(row_id: str, evidence: dict) -> list[str]:
     return failures
 
 
+def reauth_source_ids(ledger: dict) -> set[str]:
+    """The former output ids a PROVEN re-authored successor supersedes (#3043).
+
+    A governed re-author publishes a successor and unpublishes the source; the published design
+    pack may still list the source until its snapshot refreshes. The successor's
+    `reauth.source_document_id` names the source it replaced, and only a PROVEN successor
+    accounts for it.
+    """
+    superseded: set[str] = set()
+    for row in ledger.get("rows", []):
+        if row.get("kind") != "output" or row.get("verdict") != "PROVEN":
+            continue
+        source = (row.get("reauth") or {}).get("source_document_id")
+        if isinstance(source, str) and source.strip():
+            superseded.add(f"output:{source.strip()}")
+    return superseded
+
+
 def missing_published_outputs(ledger: dict, index: dict) -> list[str]:
     """The published output ids the ledger does not carry.
 
     The check is set-based, not count-based. A ledger rebuilt without the index keeps every
     remaining row internally consistent and passes `check_rows` — which is how PR #2533 dropped
     2,180 output rows and 72 category rows while `--check` stayed green (measured 2026-12-14).
+    A published id superseded by a PROVEN re-authored successor (#3043) is carried, not missing.
     """
     published = {claim["id"] for claim in output_claims(index)}
     recorded = {row.get("id") for row in ledger.get("rows", [])}
-    return sorted(published - recorded)
+    return sorted(published - recorded - reauth_source_ids(ledger))
+
+
+def owner_problem(registry: dict[int, dict], value: object) -> str | None:
+    """Why a non-PROVEN row's remediation issue cannot own its gap, or None when it can.
+
+    A non-PROVEN row must name an existing OPEN `unit` in the committed issue registry: a
+    closed, absent or non-unit issue cannot finish an open gap (#3043).
+    """
+    if value is None or not str(value).strip():
+        return "is absent (a non-PROVEN row must name an OPEN unit)"
+    digits = str(value).strip().lstrip("#").strip()
+    if not digits.isdigit():
+        return f"{value!r} is not an issue number"
+    number = int(digits)
+    issue = registry.get(number)
+    if issue is None:
+        return f"#{number} is absent from issues.json (a non-PROVEN row must name an OPEN unit)"
+    state = issue.get("state")
+    if state != "OPEN":
+        return f"#{number} is {state}, not OPEN (a non-PROVEN row must name an OPEN unit)"
+    labels = {
+        label.get("name")
+        for label in issue.get("labels", [])
+        if isinstance(label, dict)
+    }
+    if "unit" not in labels:
+        return f"#{number} carries no unit label (a non-PROVEN row must name an OPEN unit)"
+    return None
 
 
 def check_rows(
@@ -822,11 +909,21 @@ def check_rows(
     failures: list[str] = []
     if ledger.get("schema") != SCHEMA:
         failures.append(f"schema is {ledger.get('schema')!r}, expected {SCHEMA!r}")
+    registry: dict[int, dict] | None = None
+    if root is not None:
+        registry_path = root / "docs" / "design" / "data" / "issues.json"
+        if registry_path.is_file():
+            document = json.loads(read(registry_path))
+            registry = {
+                issue["number"]: issue
+                for issue in document.get("issues", [])
+                if isinstance(issue, dict) and "number" in issue
+            }
     if write_rows is None:
         # The sweep records each action's effect in its own evidence, so the write set is in the
         # ledger. A caller may widen it with the bindings file's names.
         write_rows = {row["id"]: effect for row, effect in write_claim_rows(ledger)}
-    # Every write, destructive and spend claim, whatever its proof: a test run or a scratch
+    # Every write, destructive, spend and send claim, whatever its proof: a test run or a scratch
     # receipt. Its receipt rule is the write gate (`--writes`), never the read rule below, so a
     # live-probe row a caller pruned from `write_rows` is still not held to a read receipt.
     write_class_ids = {row["id"] for row, _effect in write_claim_rows(ledger)}
@@ -918,6 +1015,13 @@ def check_rows(
             failures.append(f"{row_id}: FALSE without a remediation issue")
         if verdict in ("UNPROVEN", "HONEST-EMPTY") and not row.get("reason"):
             failures.append(f"{row_id}: {verdict} without a reason")
+        if verdict != "PROVEN" and registry is not None:
+            owner = row.get("remediation_issue")
+            problem = owner_problem(registry, owner)
+            if problem:
+                failures.append(
+                    f"{row_id}: {verdict} remediation_issue {owner} {problem}"
+                )
     return failures
 
 
@@ -932,7 +1036,7 @@ def require_claims(ledger: dict, claims: list[dict]) -> list[str]:
 
 
 def write_claim_rows(ledger: dict) -> list[tuple[dict, str]]:
-    """The action rows the sweep measured as write, destructive or spend, with that effect.
+    """The action rows the sweep measured as write-class (write/destructive/spend/send), with that effect.
 
     The deployed manifest is not available offline; the ledger is the record of what the sweep
     measured, so the row's own evidence is the class source. A row the sweep could not class (the
@@ -1210,7 +1314,12 @@ def _within(root: pathlib.Path, path: pathlib.Path) -> bool:
 
 
 def _module_file(root: pathlib.Path, current: pathlib.Path, alias: str, parsed: dict):
-    """Resolve `mod alias;` (including the `#[path = "..."]` form) to its file, inside `root`."""
+    """Resolve `mod alias;` (including the `#[path = "..."]` form) to its file, inside `root`.
+
+    A merged integration target (issue #1893) declares its shared helper modules once in the
+    crate root `tests/all.rs`; a test file reaches them with `use crate::<alias>;`, so when the
+    file itself carries no `mod alias;` declaration, fall back to the sibling `all.rs`.
+    """
     declared = parsed["mods"].get(alias)
     if declared:
         candidate = (current.parent / declared).resolve()
@@ -1219,6 +1328,25 @@ def _module_file(root: pathlib.Path, current: pathlib.Path, alias: str, parsed: 
     for candidate in (base.with_suffix(".rs"), base / "mod.rs"):
         if candidate.is_file() and _within(root, candidate):
             return candidate.resolve()
+    crate_root = None
+    for ancestor in current.parents:
+        if not _within(root, ancestor):
+            break
+        candidate = ancestor / "all.rs"
+        if ancestor.name == "tests" and candidate.is_file():
+            crate_root = candidate
+            break
+    if crate_root is not None and crate_root.resolve() != current.resolve():
+        root_parsed = _rust_parse(crate_root)
+        declared = root_parsed["mods"].get(alias)
+        if declared:
+            candidate = (crate_root.parent / declared).resolve()
+            if candidate.is_file() and _within(root, candidate):
+                return candidate
+        crate_base = crate_root.parent / alias
+        for candidate in (crate_base.with_suffix(".rs"), crate_base / "mod.rs"):
+            if candidate.is_file() and _within(root, candidate):
+                return candidate.resolve()
     return None
 
 
@@ -1371,7 +1499,7 @@ def check_writes(ledger: dict, document: dict, root: pathlib.Path) -> tuple[list
         elif action_effects[name] is not None and action_effects[name] not in WRITE_CLASSES:
             failures.append(
                 f"action:{name}: the bindings file names it, but the ledger measures it as "
-                f"{action_effects[name]!r}, not a write, destructive or spend claim"
+                f"{action_effects[name]!r}, not a write, destructive, spend or send claim"
             )
     for name, effect in sorted(measured.items()):
         if name in live_probes:
@@ -2068,6 +2196,26 @@ RESOLVE = {    ("architecture.artifacts_get", "id"): ("architecture.artifacts_li
     ("programmes.get", "id"): ("programmes.list", {}, "id"),
     ("project_requests.get", "id"): ("project_requests.list", {}, "id"),
     ("prompt_audits.get", "id"): ("prompt_audits.list", {}, "id"),
+    # prompt_recipes.get with no version reads the key's active version, so its key comes from an
+    # active list row; prompt_recipes.diff compares two existing versions of one key, so its sides
+    # come from the key's own list page (newest version first, any status readable): the first and
+    # second rows, so the probe compares two distinct versions.
+    ("prompt_recipes.get", "key"): ("prompt_recipes.list", {"status": "active"}, "key"),
+    ("prompt_recipes.diff", "key"): ("prompt_recipes.list", {}, "key"),
+    ("prompt_recipes.diff", "from_version"): (
+        "prompt_recipes.list",
+        {"key": "$key"},
+        "version",
+        "items",
+        0,
+    ),
+    ("prompt_recipes.diff", "to_version"): (
+        "prompt_recipes.list",
+        {"key": "$key"},
+        "version",
+        "items",
+        1,
+    ),
     ("repositories.get", "id"): ("repositories.list", {}, "id"),
     ("requirements.compare", "id"): ("requirements.list", {}, "id"),
     ("requirements.get", "id"): ("requirements.list", {}, "id"),
@@ -2157,6 +2305,47 @@ RESOLVE = {    ("architecture.artifacts_get", "id"): ("architecture.artifacts_li
     ("cards.get", "id"): ("cards.list", {"board_id": "$board_id"}, "id"),
     ("cards.get", "board_id"): ("projects.get", {"id": "$project_id"}, "id", "boards"),
     ("cards.get", "project_id"): ("development_projects.list", {}, "project_id"),
+    # --- Deterministic discoveries for #3011 residuals ---
+    ("capabilities.get", "capability_id"): ("capabilities.list", {}, "id"),
+    ("benefits.measurement_list", "programme_id"): ("programmes.list", {}, "id"),
+    ("benefits.report", "programme_id"): ("programmes.list", {}, "id"),
+    ("authority.autonomy", "capability_id"): ("capabilities.list", {}, "id"),
+    ("annotations.list", "run_id"): ("runs.list", {}, "id"),
+    ("blog.metrics", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("blog.metrics", "programme_id"): ("programmes.list", {}, "id"),
+    ("blog.metrics", "tranche_id"): ("tranches.list", {"programme_id": "$programme_id"}, "id"),
+    ("blog.pr_status", "repository_id"): ("repositories.list", {}, "id"),
+    ("metrics.job", "run_id"): ("runs.list", {}, "id"),
+    ("registers.list", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("registers.list", "programme_id"): ("programmes.list", {}, "id"),
+    ("trace_links.view", "run_id"): ("runs.list", {}, "id"),
+    ("trace_links.view", "requirement_id"): ("requirements.list", {}, "id"),
+    ("procedures.get", "procedure_id"): ("procedures.list", {}, "id"),
+    ("process_maps.get", "map_id"): ("process_maps.list", {}, "id"),
+    ("processes.get", "process_id"): ("processes.list", {}, "id"),
+    ("runs.checkpoints_get", "run_id"): ("runs.list", {}, "id"),
+    ("studio.presence_list", "document_id"): ("documents.list", {}, "id"),
+    ("studio.presence_report", "document_id"): ("documents.list", {}, "id"),
+    ("studio.timeline_get", "document_id"): ("documents.list", {}, "id"),
+    ("studio.timeline_revisions", "document_id"): ("documents.list", {}, "id"),
+    ("storyboards.get", "id"): ("storyboards.list", {}, "id"),
+    ("storyboards.branches", "storyboard_id"): ("storyboards.list", {}, "id"),
+    ("coding_jobs.get", "id"): ("coding_jobs.list", {}, "id", "jobs"),
+    ("coding_jobs.events", "id"): ("coding_jobs.list", {}, "id", "jobs"),
+    ("coding_jobs.files", "id"): ("coding_jobs.list", {}, "id", "jobs"),
+    ("coding_workspaces.read", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.diff", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.tree", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.blob", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.search", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.status", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.symbols", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.architecture", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.diagrams", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.graph", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.impact", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.revisions", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.traceability", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
 }
 
 # Fields the JSON schema marks optional but a handler needs one of (measured 2026-12-10:
@@ -2176,6 +2365,17 @@ LITERALS = {
     ("discovery.paper", "id"): "doi:10.1038/nature12373",
     ("discovery.references", "id"): "doi:10.1038/nature12373",
     ("discovery.citations", "id"): "doi:10.1038/nature12373",
+    ("blog.vocabulary_fetch", "reference"): "main",
+    # The renderer refuses `{}` (no kind): a minimal closed slice naming the embedded DeliveryModel
+    # digest is a valid facts document, so the read route is proved without recording a certificate.
+    ("proofs.render", "facts_canonical"): '{"kind":"slice","model_sha256":"c142c4d3d3b47bfabfb0a877cfe7e2b0e242a957399c5ebbdfb584564c451a44","present":[],"required":[],"spec_sha256":"0000000000000000000000000000000000000000000000000000000000000000","state":"closed"}',
+    # A theorem name is a Lean identifier: the generic placeholder's hyphen answers 422
+    # (measured 2026-12-17).
+    ("proofs.render", "theorem"): "VerifyClaims",
+    # A real stored-artifact duplication analyze job (the 2026-12-19 LIVE.2 proof run) so the
+    # artifact read reaches the service with a job id that has a `duplication_report`; the
+    # synthetic placeholder answers 422 (`measured 2026-12-18`).
+    ("coding_jobs.artifacts", "id"): "72cb3629-0fcb-45a9-90e2-2dd2f5f35879",
 }
 
 # An object field whose value must be a real document, not `{}`: laya answers 422 to an empty
@@ -2216,9 +2416,25 @@ def synth_input(schema, root, action: str, values: dict, resolve) -> tuple[dict,
     schema = resolve_ref(schema, root)
     if not isinstance(schema, dict):
         return {}, "input schema is not an object"
+    if "const" in schema:
+        return schema["const"], ""
     if "anyOf" in schema or "oneOf" in schema:
-        for branch in schema.get("anyOf") or schema.get("oneOf"):
-            value, missing = synth_input(branch, root, action, values, resolve)
+        branches = schema.get("anyOf") or schema.get("oneOf")
+        # A branch may carry only `required` while the parent carries `properties` (JSON Schema
+        # idiom used by several action schemas); merge the parent fields into each branch.
+        base = {key: value for key, value in schema.items() if key not in ("anyOf", "oneOf")}
+        for branch in branches:
+            branch = branch if isinstance(branch, dict) else {}
+            merged = {**base, **branch}
+            props = {**(base.get("properties") or {}), **(branch.get("properties") or {})}
+            if props:
+                merged["properties"] = props
+            required = list(dict.fromkeys(
+                list(base.get("required") or []) + list(branch.get("required") or [])
+            ))
+            if required:
+                merged["required"] = required
+            value, missing = synth_input(merged, root, action, values, resolve)
             if not missing:
                 return value, ""
         return {}, "input schema has no satisfiable branch"
@@ -2247,11 +2463,25 @@ def synth_field(schema, root, action: str, field: str, values: dict, resolve) ->
     schema = resolve_ref(schema, root)
     if not isinstance(schema, dict):
         return None, f"input fixture absent ({field}: no schema)"
+    if "const" in schema:
+        return schema["const"], ""
     if (action, field) in STRUCTURED_LITERALS:
         return STRUCTURED_LITERALS[(action, field)], ""
     if "anyOf" in schema or "oneOf" in schema:
-        for branch in schema.get("anyOf") or schema.get("oneOf"):
-            value, missing = synth_field(branch, root, action, field, values, resolve)
+        branches = schema.get("anyOf") or schema.get("oneOf")
+        base = {key: value for key, value in schema.items() if key not in ("anyOf", "oneOf")}
+        for branch in branches:
+            branch = branch if isinstance(branch, dict) else {}
+            merged = {**base, **branch}
+            props = {**(base.get("properties") or {}), **(branch.get("properties") or {})}
+            if props:
+                merged["properties"] = props
+            required = list(dict.fromkeys(
+                list(base.get("required") or []) + list(branch.get("required") or [])
+            ))
+            if required:
+                merged["required"] = required
+            value, missing = synth_field(merged, root, action, field, values, resolve)
             if not missing:
                 return value, ""
         return None, f"input fixture absent ({field}: no branch is satisfiable)"
@@ -2260,7 +2490,7 @@ def synth_field(schema, root, action: str, field: str, values: dict, resolve) ->
     kind = schema.get("type")
     if isinstance(kind, list):
         kind = next((item for item in kind if item != "null"), None)
-    if schema.get("format") == "uuid":
+    if schema.get("format") == "uuid" or (action, field) in RESOLVE:
         if values.get(field):
             return values[field], ""
         value, why = resolve(action, field, values)
@@ -2271,6 +2501,16 @@ def synth_field(schema, root, action: str, field: str, values: dict, resolve) ->
     if kind == "string":
         if (action, field) in LITERALS:
             return LITERALS[(action, field)], ""
+        if field == "repo":
+            return "nonagenticai/conveyor", ""
+        if schema.get("format") == "date-time":
+            if field in ("until", "end", "to"):
+                return "2027-01-01T00:00:00Z", ""
+            return "2026-01-01T00:00:00Z", ""
+        if schema.get("format") == "date":
+            return "2026-01-01", ""
+        if field.endswith("_base64"):
+            return "YSxiCjEsMgo=", ""
         if _is_url_field(field):
             return "https://example.com", ""
         return "verify-claims", ""
@@ -2294,7 +2534,20 @@ def synth_field(schema, root, action: str, field: str, values: dict, resolve) ->
             return [1], ""
         return [], ""
     if kind == "object":
+        props = schema.get("properties") or {}
+        required = schema.get("required") or []
+        out = {}
+        for name in required:
+            subschema = props.get(name) or {}
+            value, missing = synth_field(subschema, root, action, name, values, resolve)
+            if missing:
+                return None, missing
+            out[name] = value
+        return out, ""
+    if kind is None:
         return {}, ""
+    if kind == "null":
+        return None, ""
     return None, f"input fixture absent ({field}: unsupported type {kind})"
 
 
@@ -2376,8 +2629,10 @@ def make_resolver(token: str, base: str, tenant: str | None):
         discovery, template, item_field, *rest = entry
         # An optional fourth element names where the discovery's rows sit when the output is not
         # a bare array and not the default `items` page: an array key (`bindings`, `boards`) or a
-        # dotted path (`data.rows`). A bare array still wins over the key.
+        # dotted path (`data.rows`). A bare array still wins over the key. An optional fifth
+        # element picks the row (0-based, default 0) so two fields can discover distinct siblings.
         envelope = rest[0] if rest else "items"
+        row_index = int(rest[1]) if len(rest) > 1 else 0
         body: dict = {}
         for key, value in template.items():
             if isinstance(value, str) and value.startswith("$"):
@@ -2400,12 +2655,14 @@ def make_resolver(token: str, base: str, tenant: str | None):
             items = discovery_rows(output, envelope)
         else:
             items = output
-        if not isinstance(items, list) or not items:
-            return None, f"input fixture absent ({field}): {discovery} returned no rows"
-        first = items[0]
-        if not isinstance(first, dict) or first.get(item_field) in (None, ""):
-            return None, f"input fixture absent ({field}): no {item_field} on {discovery}'s first row"
-        return first[item_field], ""
+        if not isinstance(items, list) or len(items) <= row_index:
+            return None, f"input fixture absent ({field}): {discovery} returned no row {row_index}"
+        row = items[row_index]
+        if not isinstance(row, dict) or row.get(item_field) in (None, ""):
+            return None, (
+                f"input fixture absent ({field}): no {item_field} on {discovery}'s row {row_index}"
+            )
+        return row[item_field], ""
 
     return resolve
 
@@ -2527,7 +2784,7 @@ def probe_actions(
     A row is `PROVEN` only on a 2xx whose envelope's `output` satisfies the action's declared
     output schema, and only with a receipt (command, exit, body hash, deployed revision,
     verifier). A 422 is a rejected input; a required field the probe cannot resolve is
-    `input fixture absent (<field>)`. Writes, destructive and spend actions are not invoked: their
+    `input fixture absent (<field>)`. Write-class (write, destructive, spend, send) actions are not invoked: their
     round trip belongs to the scratch tenant (#2084). A non-read row already PROVEN by its bound
     write run or a live scratch probe is left untouched; an unproven non-read row records its
     manifest effect so the write-binding map owns it; an operator-transport proof is preserved.
@@ -2556,7 +2813,7 @@ def probe_actions(
     reads = [row for row in rows if (manifest.get(row["subject"]) or {}).get("effect") == "read"]
     # The sweep covers read actions, declared-but-unserved actions (carried as MISSING), and
     # UNPROVEN non-read actions (classified by manifest effect for the write-binding map). A
-    # write/destructive/spend row already PROVEN by its bound write run or live probe, and any
+    # write/destructive/spend/send row already PROVEN by its bound write run or live probe, and any
     # operator-transport proof, is left untouched.
     def swept(row: dict) -> bool:
         # A row proven through the operator transport (author `conveyor admin action invoke`,
@@ -2671,7 +2928,7 @@ def probe_actions(
             if marker == "action-service-unconfigured":
                 # A typed absence of a deployment credential or base URL: the action is served,
                 # the refusal names what is missing, and no call was made. Honest absence, not a
-                # server fault (measured 2026-12-10: billing.rollup, ops.ci_status).
+                # server fault (measured 2026-12-10: billing.rollup, ops.git_ci_status).
                 verdict, reason = "HONEST-EMPTY", (
                     f"typed not configured ({code} action-service-unconfigured)"
                 )
@@ -3020,156 +3277,154 @@ def project_receipt_problem(
 ) -> str | None:
     """Why a project's acceptance receipt does not prove the project, or None when it does.
 
-    Pure, so the self-test and the ledger's own tests drive it with fixtures. The receipt is
-    `scripts/verify-project.py`'s `project-acceptance/v1` document: the manifest's checks, their
-    results and the snapshot they ran against.
+    The receipt rules live in `scripts/ci/claim_truth.py` (`receipt_problem`) so they are shared
+    with the pure claim-truth module and never duplicated. Pure, so the self-test and the
+    ledger's own tests drive it with fixtures.
     """
-    if not isinstance(receipt, dict):
-        return "the acceptance receipt is not a JSON object"
-    named = receipt.get("project")
-    if named and named != key:
-        return f"the receipt names project {named!r}, not {key!r}"
-    verdict = receipt.get("verdict")
-    if verdict != "green":
-        failures = receipt.get("failures") or []
-        first = str(failures[0]) if failures else "no failure text recorded"
-        return f"the acceptance receipt is {verdict or 'without a verdict'}: {first}"
-    failures = receipt.get("failures") or []
-    if failures:
-        return f"the receipt is green but records a failure: {failures[0]}"
-    checks = receipt.get("checks") or []
-    if not checks:
-        return "the receipt records no check; a green verdict with no check is not a probe"
-    not_passed = [
-        str((check or {}).get("id") or "?")
-        for check in checks
-        if str((check or {}).get("result")) != "pass"
-    ]
-    if not_passed:
-        return (
-            f"the receipt is green but {len(not_passed)} check(s) did not pass: "
-            + ", ".join(not_passed[:3])
+    return load_claim_truth().receipt_problem(receipt, key, now, window)
+
+
+def _derive_project_row(
+    row: dict,
+    root: pathlib.Path,
+    now: dt.datetime,
+    window: int,
+    claim_truth=None,
+) -> bool:
+    """Derive one project row's verdict; True when it is UNPROVEN.
+
+    A project claim is PROVEN only when its receipt is green AND `scripts/ci/claim_truth.py`
+    finds no open acceptance in the manifest, no open item / draft / pending decision in the
+    published closure review, no same-approver closure gate and no closed/measured-status
+    contradiction. The receipt alone is never enough. Returns False for an HONEST-EMPTY row
+    (no manifest), which is not counted as unproven.
+    """
+    claim_truth = claim_truth or load_claim_truth()
+    key = row.get("subject") or row["id"].split(":", 1)[1]
+    # A project with no acceptance manifest is HONEST-EMPTY (its reason names the absent
+    # manifest, output and gate); there is no manifest receipt to probe. The probe owns the
+    # verdict, so a ledger row inherited as UNPROVEN from a plan's prose is re-derived here.
+    if not project_manifest(root, key).is_file():
+        plan = str(row.get("plan") or "")
+        gate = "none readable"
+        if plan and (root / plan.partition("#")[0]).exists():
+            gate = gate_of(read(root / plan.partition("#")[0]), key)
+        row["verdict"] = "HONEST-EMPTY"
+        row["reason"] = (
+            f"the acceptance manifest acceptance/programme/{key}.toml is absent; "
+            f'output: "{row.get("title") or key}"; gate: {gate}'
         )
-    # The P0-clean rule: every P0 check must have passed, and a P0 command check must carry
-    # exit 0 — a green verdict with a non-zero P0 command is not proof (#2497).
-    p0_not_clean = []
-    for check in checks:
-        check = check or {}
-        severity = str(check.get("severity") or "P0").upper()
-        if severity != "P0":
-            continue
-        identifier = str(check.get("id") or "?")
-        if str(check.get("result")) != "pass":
-            p0_not_clean.append(identifier)
-        elif check.get("kind") == "command" and check.get("exit") != 0:
-            p0_not_clean.append(f"{identifier} (exit {check.get('exit')})")
-    if p0_not_clean:
-        return (
-            f"the receipt is green but {len(p0_not_clean)} P0 check(s) did not exit 0: "
-            + ", ".join(p0_not_clean[:3])
+        row["evidence"] = None
+        row["verified_by"] = None
+        row.pop("receipt", None)
+        row.pop("execution", None)
+        row["remediation_issue"] = PROJECT_REMEDIATION
+        return False
+    relative = pathlib.PurePosixPath("docs", "evidence", "rework", f"{key}.json")
+    receipt_path = root / relative
+    row["verified_by"] = "verify-project.py (acceptance manifest)"
+    row["remediation_issue"] = PROJECT_REMEDIATION
+    # One provenance per row: the committed receipt is the executed witness, so the
+    # CI-run receipt/execution record (#2167) is cleared when the probe writes its evidence.
+    row.pop("receipt", None)
+    row.pop("execution", None)
+    if not receipt_path.exists():
+        row["verdict"] = "UNPROVEN"
+        row["reason"] = f"no acceptance receipt at {relative}"
+        row["evidence"] = None
+        return True
+    try:
+        receipt = json.loads(read(receipt_path))
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError) as error:
+        row["verdict"] = "UNPROVEN"
+        row["reason"] = f"the acceptance receipt is unreadable: {error}"
+        row["evidence"] = None
+        return True
+    checks = receipt.get("checks") if isinstance(receipt, dict) else []
+    evidence = {
+        "probe_id": "projects",
+        "sha256": sha256_file(receipt_path),
+        "recorded_at": None,
+        "file": str(relative),
+        "detail": {
+            "schema": receipt.get("schema") if isinstance(receipt, dict) else None,
+            "snapshot_sha": (
+                (receipt.get("snapshot") or {}).get("git_sha")
+                if isinstance(receipt, dict)
+                else None
+            ),
+            "checks": len(checks or []),
+        },
+    }
+    row["evidence"] = evidence
+    manifest_path = project_manifest(root, key)
+    manifest = None
+    manifest_problem = None
+    try:
+        manifest = tomllib.loads(read(manifest_path))
+    except (tomllib.TOMLDecodeError, OSError, UnicodeDecodeError) as error:
+        manifest_problem = f"the acceptance manifest is unreadable: {error}"
+    project_row = claim_truth.load_project_row(root, key)
+    seed_row = claim_truth.load_seed_row(root, key)
+    project_id = (
+        str(project_row.get("id"))
+        if isinstance(project_row, dict) and project_row.get("id")
+        else None
+    )
+    approvals, decisions = claim_truth.load_work_records(root)
+    reviews = claim_truth.load_closure_reviews(root, key, project_id)
+    problems: list[str] = []
+    if manifest_problem:
+        problems.append(manifest_problem)
+    problems.extend(
+        claim_truth.project_claim_problems(
+            manifest=manifest,
+            receipt_problem=project_receipt_problem(receipt, key, now, window),
+            closure_reviews=reviews,
+            approvals=approvals,
+            decisions=decisions,
+            project_id=project_id,
+            project_row=project_row,
+            seed_row=seed_row,
+            require_manifest=manifest is None and manifest_problem is None,
         )
-    snapshot = receipt.get("snapshot")
-    if not isinstance(snapshot, dict) or not snapshot.get("git_sha"):
-        return "the receipt names no snapshot git_sha; the revision is unproven"
+    )
+    if problems:
+        row["verdict"] = "UNPROVEN"
+        row["reason"] = problems[0]
+        return True
     generated = parse_time(receipt.get("generated_at"))
-    if generated is None:
-        return "the receipt carries no valid generated_at; the probe time is unknown"
-    age = (now - generated).days
-    if age > window:
-        return f"the acceptance receipt is {age} days old (window {window}); re-probe"
-    return None
+    evidence["recorded_at"] = generated.isoformat()
+    row["verdict"] = "PROVEN"
+    row["remediation_issue"] = None
+    row["reason"] = (
+        f"acceptance receipt green: {len(checks)} checks passed; "
+        f"probed {generated.isoformat()}"
+    )
+    return False
 
 
 def probe_projects(ledger: dict, root: pathlib.Path, now: dt.datetime | None = None) -> int:
-    """Read each project's committed acceptance receipt; the receipt is the project's probe.
+    """Read each project's committed acceptance receipt and derive its truthful claim.
 
     `docs/evidence/rework/<KEY>.json` is written by `scripts/verify-project.py` when the project's
     acceptance manifest runs. A green receipt whose every check passed and whose `generated_at`
-    is inside the ledger's window proves the project. `recorded_at` is that probe time, never
-    the time this reader ran: a 2026-11-29 receipt read on 2026-12-10 is eleven days old, not
-    zero, and must age out of the thirty-day window on its own date. A red, absent, malformed or
-    expired receipt is `UNPROVEN` with the reason it fails. Nothing here re-runs the harness or
-    invents a run: the executor reads what the harness committed.
+    is inside the ledger's window proves the project only when `scripts/ci/claim_truth.py` also
+    finds the acceptance manifest closed (no open acceptance items), a published closure review
+    with no open items and a distinct-approver closure gate. `recorded_at` is that probe time,
+    never the time this reader ran. A red, absent, malformed or expired receipt — or open
+    acceptance / closure evidence — is `UNPROVEN` with the reason it fails. Nothing here re-runs
+    the harness or invents a run: the executor reads what the harness committed.
     """
     now = now or dt.datetime.now(dt.timezone.utc)
     window = int(ledger.get("evidence_window_days", EVIDENCE_WINDOW_DAYS))
+    claim_truth = load_claim_truth()
     unproven = 0
     for row in ledger["rows"]:
         if row.get("kind") != "project":
             continue
-        key = row.get("subject") or row["id"].split(":", 1)[1]
-        # A project with no acceptance manifest is HONEST-EMPTY (its reason names the absent
-        # manifest, output and gate); there is no manifest receipt to probe. The probe owns the
-        # verdict, so a ledger row inherited as UNPROVEN from a plan's prose is re-derived here.
-        if not project_manifest(root, key).is_file():
-            plan = str(row.get("plan") or "")
-            gate = "none readable"
-            if plan and (root / plan.partition("#")[0]).exists():
-                gate = gate_of(read(root / plan.partition("#")[0]), key)
-            row["verdict"] = "HONEST-EMPTY"
-            row["reason"] = (
-                f"the acceptance manifest acceptance/programme/{key}.toml is absent; "
-                f'output: "{row.get("title") or key}"; gate: {gate}'
-            )
-            row["evidence"] = None
-            row["verified_by"] = None
-            row.pop("receipt", None)
-            row.pop("execution", None)
-            row["remediation_issue"] = PROJECT_REMEDIATION
-            continue
-        relative = pathlib.PurePosixPath("docs", "evidence", "rework", f"{key}.json")
-        receipt_path = root / relative
-        row["verified_by"] = "verify-project.py (acceptance manifest)"
-        row["remediation_issue"] = PROJECT_REMEDIATION
-        # One provenance per row: the committed receipt is the executed witness, so the
-        # CI-run receipt/execution record (#2167) is cleared when the probe writes its evidence.
-        row.pop("receipt", None)
-        row.pop("execution", None)
-        if not receipt_path.exists():
-            row["verdict"] = "UNPROVEN"
-            row["reason"] = f"no acceptance receipt at {relative}"
-            row["evidence"] = None
+        if _derive_project_row(row, root, now, window, claim_truth):
             unproven += 1
-            continue
-        try:
-            receipt = json.loads(read(receipt_path))
-        except (json.JSONDecodeError, OSError, UnicodeDecodeError) as error:
-            row["verdict"] = "UNPROVEN"
-            row["reason"] = f"the acceptance receipt is unreadable: {error}"
-            row["evidence"] = None
-            unproven += 1
-            continue
-        checks = receipt.get("checks") if isinstance(receipt, dict) else []
-        evidence = {
-            "probe_id": "projects",
-            "sha256": sha256_file(receipt_path),
-            "recorded_at": None,
-            "file": str(relative),
-            "detail": {
-                "schema": receipt.get("schema") if isinstance(receipt, dict) else None,
-                "snapshot_sha": (
-                    (receipt.get("snapshot") or {}).get("git_sha")
-                    if isinstance(receipt, dict)
-                    else None
-                ),
-                "checks": len(checks or []),
-            },
-        }
-        row["evidence"] = evidence
-        problem = project_receipt_problem(receipt, key, now, window)
-        if problem is not None:
-            row["verdict"] = "UNPROVEN"
-            row["reason"] = problem
-            unproven += 1
-            continue
-        generated = parse_time(receipt.get("generated_at"))
-        evidence["recorded_at"] = generated.isoformat()
-        row["verdict"] = "PROVEN"
-        row["remediation_issue"] = None
-        row["reason"] = (
-            f"acceptance receipt green: {len(checks)} checks passed; "
-            f"probed {generated.isoformat()}"
-        )
     return unproven
 
 
@@ -3244,12 +3499,12 @@ def probe_screens(
         "--owner",
         owner,
         "--wait",
-        "900",
+        "1800",
         "--",
         "node",
         "docs/design/scripts/claim-screens.cjs",
     ]
-    code, log = run(command, root, timeout=900, env=env)
+    code, log = run(command, root, timeout=1800, env=env)
     evidence_file = out / "screens.json"
     if not evidence_file.exists():
         raise ClaimError(f"the screen probe wrote no evidence (exit {code}): {log[-400:]}")
@@ -3259,7 +3514,7 @@ def probe_screens(
     )
 
 
-SCREEN_REMEDIATION = "#2498"
+SCREEN_REMEDIATION = "#2997"
 
 
 def record_screens(
@@ -3508,6 +3763,57 @@ def self_test() -> None:
     assert any("remediation" in failure for failure in check_rows({"schema": SCHEMA, "rows": [false_row]}, staleness=False, now=now))
     false_row["remediation_issue"] = "#1"
     assert check_rows({"schema": SCHEMA, "rows": [false_row]}, staleness=False, now=now) == []
+
+    # #3043: a non-PROVEN row must name an existing OPEN unit in the committed registry.
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as registry_tmp:
+        registry_root = pathlib.Path(registry_tmp)
+        registry_dir = registry_root / "docs" / "design" / "data"
+        registry_dir.mkdir(parents=True)
+        (registry_dir / "issues.json").write_text(
+            json.dumps(
+                {
+                    "issues": [
+                        {"number": 2997, "state": "OPEN", "labels": [{"name": "unit"}]},
+                        {"number": 1, "state": "CLOSED", "labels": [{"name": "unit"}]},
+                        {"number": 2, "state": "OPEN", "labels": []},
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        def owned(row_id: str, owner: object) -> dict:
+            return {
+                "id": row_id,
+                "kind": "screen",
+                "verdict": "UNPROVEN",
+                "reason": "not proven",
+                "remediation_issue": owner,
+            }
+
+        clean = {"schema": SCHEMA, "rows": [owned("screen:open", "#2997")]}
+        assert check_rows(clean, staleness=False, now=now, root=registry_root) == [], (
+            check_rows(clean, staleness=False, now=now, root=registry_root)
+        )
+        cases = (
+            (owned("screen:closed", "#1"), ("screen:closed", "UNPROVEN", "#1", "CLOSED")),
+            (owned("screen:absent", "#7777"), ("screen:absent", "UNPROVEN", "#7777", "absent")),
+            (owned("screen:nounit", "#2"), ("screen:nounit", "UNPROVEN", "#2", "unit")),
+            (owned("screen:unowned", None), ("screen:unowned", "UNPROVEN", "None", "absent")),
+        )
+        for row, expected in cases:
+            refused = check_rows(
+                {"schema": SCHEMA, "rows": [row]},
+                staleness=False,
+                now=now,
+                root=registry_root,
+            )
+            assert any(all(token in failure for token in expected) for failure in refused), (
+                row,
+                refused,
+            )
 
     unknown = {"id": "screen:b", "kind": "screen", "verdict": "MAYBE"}
     assert any("unknown verdict" in failure for failure in check_rows({"schema": SCHEMA, "rows": [unknown]}, staleness=False, now=now))
@@ -4502,7 +4808,7 @@ def main() -> None:
         help="probe the served read actions as a Tier-A sweep; every input synthesised from schema",
     )
     parser.add_argument(
-        "--writes", action="store_true", help="check the write, destructive and spend bindings"
+        "--writes", action="store_true", help="check the write, destructive, spend and send bindings"
     )
     parser.add_argument(
         "--bindings",
@@ -4526,11 +4832,11 @@ def main() -> None:
     parser.add_argument(
         "--remediate-residuals",
         action="store_true",
-        help="stamp the remediation issue on every non-PROVEN action row (#2596: the feed's link)",
+        help="stamp the remediation issue on every non-PROVEN action row (#2997: the feed's link)",
     )
     parser.add_argument(
         "--residual-issue",
-        default="2596",
+        default="2997",
         help="with --remediate-residuals: the owning unit every non-PROVEN action row names",
     )
     parser.add_argument(
@@ -4583,6 +4889,16 @@ def main() -> None:
         type=pathlib.Path,
         default=ROOT / "docs" / "evidence" / "claim-screens",
         help="where the screen probe writes screens.json and screenshots",
+    )
+    parser.add_argument(
+        "--remediate-screens",
+        action="store_true",
+        help="stamp the remediation issue on every non-PROVEN screen row (#2997: the feed's link)",
+    )
+    parser.add_argument(
+        "--screen-issue",
+        default="2997",
+        help="with --remediate-screens: the owning unit every non-PROVEN screen row names",
     )
     parser.add_argument("--base-url", default=LIVE)
     parser.add_argument("--token-file", type=pathlib.Path)
@@ -4739,7 +5055,7 @@ def main() -> None:
         return
 
     if args.remediate_residuals:
-        # #2596: every non-PROVEN action row names its owning unit in the studio claims feed. The
+        # #2997: every non-PROVEN action row names its owning unit in the studio claims feed. The
         # two typed-503 rows stay HONEST-EMPTY (an honest absence, not a gap) and are left alone;
         # a PROVEN row is never stamped (it has no remediation). Idempotent: a second run is a no-op.
         issue = args.residual_issue if str(args.residual_issue).startswith("#") else f"#{args.residual_issue}"
@@ -4842,6 +5158,29 @@ def main() -> None:
             f"claims: project probe read {written} receipts ({added} added); "
             f"{unproven} unproven"
         )
+        return
+
+    if args.remediate_screens:
+        # #2997: every non-PROVEN screen row names its open owning unit in the studio claims feed;
+        # PROVEN rows carry no remediation. Idempotent and reason-preserving (unlike a record-only
+        # replay, it never touches evidence or the measured reason).
+        issue = args.screen_issue if str(args.screen_issue).startswith("#") else f"#{args.screen_issue}"
+        stamped = 0
+        for row in ledger["rows"]:
+            if row.get("kind") != "screen" or row.get("verdict") == "PROVEN":
+                continue
+            if row.get("remediation_issue") != issue:
+                row["remediation_issue"] = issue
+                stamped += 1
+        write_ledger(ledger)
+        remaining = sum(
+            1
+            for row in ledger["rows"]
+            if row.get("kind") == "screen"
+            and row.get("verdict") != "PROVEN"
+            and row.get("remediation_issue") != issue
+        )
+        print(f"claims: remediated {stamped} non-PROVEN screen row(s) -> {issue}; {remaining} left")
         return
 
     if args.screens:

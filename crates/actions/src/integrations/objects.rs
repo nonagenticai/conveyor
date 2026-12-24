@@ -11,7 +11,8 @@
 //! `key_for`). The prefix is the same one the job-storage adapter uses (§11.10); a key outside it is refused
 //! before it reaches the store.
 //!
-//! Configuration is environment-only, in the same spirit as `service_url`:
+//! The documents adapter reads its endpoint from the environment, in the same spirit as
+//! `service_url`:
 //!
 //! | variable | meaning |
 //! |---|---|
@@ -20,11 +21,17 @@
 //! | `CONVEYOR_S3_BUCKET` | default `conveyor-documents` |
 //! | `CONVEYOR_S3_REGION` | default `us-east-1` (MinIO ignores it; the S3 signer does not) |
 //!
+//! The **job storage** adapter (§11.10) does not read process-environment credentials: it opens
+//! the tenant's sealed MinIO credential profile ([`MINIO_PROFILE_SECRET`]) and every sealed write
+//! requests SSE-S3 (`AES256`). There is no encryption-disabling escape: an unreadable profile is
+//! [`ObjectError::Unavailable`] → `503 storage_unavailable`, never a silent fallback.
+//!
 //! A missing configuration is [`ObjectError::Unavailable`] — a document action answers 503, never a silent
 //! write to somewhere else. There is no local-disk fallback: bytes that live on a pod die with the pod.
 
 use bytes::Bytes;
 use object_store::ObjectStore;
+use serde::Deserialize;
 // object_store 0.14 moved the high-level put/get/head/delete methods onto
 // `ObjectStoreExt` (the `ObjectStore` trait keeps the low-level transport methods
 // and is what the dyn store is typed as). Both must be in scope.
@@ -41,6 +48,12 @@ pub const DEFAULT_BUCKET: &str = "conveyor-documents";
 /// The SSE-S3 algorithm the sealed adapter asks for (§11.10).
 pub const SSE_AES256: &str = "AES256";
 
+/// The tenant secret that stores the sealed MinIO credential profile (§11.10).
+///
+/// The value is a JSON [`MinioProfile`]; it is sealed through the platform's secret store and is
+/// opened only inside the process that talks to MinIO. A job never sees it.
+pub const MINIO_PROFILE_SECRET: &str = "minio.profile";
+
 /// The `object_store` configuration key for the SSE algorithm (its `FromStr` accepts this
 /// spelling; parsed rather than matched on a private enum variant).
 const SSE_CONFIG_KEY: &str = "server_side_encryption";
@@ -48,7 +61,7 @@ const SSE_CONFIG_KEY: &str = "server_side_encryption";
 /// Why an object operation failed.
 #[derive(Debug, thiserror::Error)]
 pub enum ObjectError {
-    /// `CONVEYOR_S3_ENDPOINT`/credentials are not configured.
+    /// No readable object-store configuration (no endpoint, or no readable sealed profile).
     #[error("object storage is not configured")]
     Unavailable,
     /// No object at that key.
@@ -74,6 +87,58 @@ impl std::fmt::Debug for Objects {
     }
 }
 
+/// The sealed MinIO credential profile the job storage adapter resolves (§11.10).
+///
+/// The profile lives encrypted in the tenant's `secret` table under [`MINIO_PROFILE_SECRET`]. It
+/// is the only source of the endpoint and keys for the job storage adapter: there is no
+/// process-environment credential fallback. `backend: "memory"` is the isolated test harness's
+/// in-memory backend (no wire, no credentials); any other value (default `"s3"`) requires an
+/// `endpoint`, an `access_key` and a `secret_key`.
+#[derive(Clone, Debug, Deserialize)]
+pub struct MinioProfile {
+    /// `"s3"` (default) or `"memory"` (the isolated test harness).
+    #[serde(default)]
+    pub backend: Option<String>,
+    /// The S3-compatible endpoint, e.g. `http://minio.example.com:8389`.
+    #[serde(default)]
+    pub endpoint: Option<String>,
+    /// The S3 access key id.
+    #[serde(default, alias = "access_key_id")]
+    pub access_key: Option<String>,
+    /// The S3 secret access key.
+    #[serde(default, alias = "secret_access_key")]
+    pub secret_key: Option<String>,
+    /// The bucket; defaults to [`DEFAULT_BUCKET`].
+    #[serde(default)]
+    pub bucket: Option<String>,
+    /// The signing region; defaults to `us-east-1`.
+    #[serde(default)]
+    pub region: Option<String>,
+}
+
+impl MinioProfile {
+    /// The isolated test harness's in-memory profile (no wire, no credentials).
+    pub fn memory() -> Self {
+        Self {
+            backend: Some("memory".to_owned()),
+            endpoint: None,
+            access_key: None,
+            secret_key: None,
+            bucket: None,
+            region: None,
+        }
+    }
+}
+
+/// The one in-memory store per process: `from_env` is called per action, and a fresh in-memory
+/// store each time would make an upload invisible to the download that follows it.
+fn shared_memory_store() -> Arc<dyn ObjectStore> {
+    static MEMORY: OnceLock<Arc<dyn ObjectStore>> = OnceLock::new();
+    MEMORY
+        .get_or_init(|| Arc::new(object_store::memory::InMemory::new()))
+        .clone()
+}
+
 impl Objects {
     /// Build from the environment; `None` when the endpoint is absent.
     ///
@@ -82,36 +147,12 @@ impl Objects {
     /// one), and a hand-written fake would prove nothing about the crate's semantics. It is the same
     /// `ObjectStore` trait behind the same key scheme, so put/get/delete/head — the contract this module
     /// owns — are real. What it does NOT prove is the S3 wire: endpoint, path-style addressing and SigV4.
-    /// That leg is marked UNVERIFIED in `docs/plans/slices/S09-documents-integrations.md` until it runs
-    /// against a real MinIO in the cluster.
+    /// That leg is proved against a real S3-compatible server by `scripts/prove-s3.sh` and the
+    /// un-ignored `crates/actions/tests/s3_wire.rs` / `tool_job_storage.rs`.
     pub fn from_env() -> Option<Self> {
-        Self::build(false)
-    }
-
-    /// The **job storage** adapter's instance (§11.10; T13 P5).
-    ///
-    /// The same bucket and the same service credentials, with one difference: every write
-    /// requests server-side encryption (`SSE-S3`, `AES256`). `CONVEYOR_S3_SSE=none` is the
-    /// escape hatch for a deployment whose MinIO has no key management configured; the default
-    /// is encryption on, because §11.10 makes it part of the contract rather than a deployment
-    /// preference.
-    ///
-    /// The credential never leaves this process: a job reaches the adapter through the broker,
-    /// never through a client it configures.
-    pub fn from_env_sealed() -> Option<Self> {
-        Self::build(true)
-    }
-
-    fn build(sealed: bool) -> Option<Self> {
         if non_empty("CONVEYOR_S3_BACKEND").as_deref() == Some("memory") {
-            // ONE shared instance per process: `from_env` is called per action, and a fresh in-memory store
-            // each time would make an upload invisible to the download that follows it.
-            static MEMORY: OnceLock<Arc<dyn ObjectStore>> = OnceLock::new();
-            let store = MEMORY
-                .get_or_init(|| Arc::new(object_store::memory::InMemory::new()))
-                .clone();
             return Some(Self {
-                store,
+                store: shared_memory_store(),
                 bucket: non_empty("CONVEYOR_S3_BUCKET")
                     .unwrap_or_else(|| DEFAULT_BUCKET.to_owned()),
             });
@@ -121,9 +162,83 @@ impl Objects {
         let secret = non_empty("CONVEYOR_S3_SECRET_KEY")?;
         let bucket = non_empty("CONVEYOR_S3_BUCKET").unwrap_or_else(|| DEFAULT_BUCKET.to_owned());
         let region = non_empty("CONVEYOR_S3_REGION").unwrap_or_else(|| "us-east-1".to_owned());
+        Self::build_s3(&endpoint, &access, &secret, &bucket, &region, false).ok()
+    }
+
+    /// Build the **job storage** adapter's sealed instance from a tenant's sealed MinIO profile
+    /// (§11.10).
+    ///
+    /// Every write requests SSE-S3 (`AES256`). No process-environment switch disables the
+    /// encryption header. The profile's endpoint and keys are the only endpoint and credentials
+    /// the sealed adapter uses.
+    pub fn from_profile(profile: &MinioProfile) -> Result<Self, ObjectError> {
+        let backend = profile
+            .backend
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .unwrap_or("s3");
+        let bucket = profile
+            .bucket
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .unwrap_or(DEFAULT_BUCKET)
+            .to_owned();
+        if backend.eq_ignore_ascii_case("memory") {
+            return Ok(Self {
+                store: shared_memory_store(),
+                bucket,
+            });
+        }
+        if !backend.eq_ignore_ascii_case("s3") {
+            return Err(ObjectError::Unavailable);
+        }
+        let endpoint = profile
+            .endpoint
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .ok_or(ObjectError::Unavailable)?;
+        let access = profile
+            .access_key
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .ok_or(ObjectError::Unavailable)?;
+        let secret = profile
+            .secret_key
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .ok_or(ObjectError::Unavailable)?;
+        let region = profile
+            .region
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .unwrap_or("us-east-1");
+        Self::build_s3(endpoint, access, secret, &bucket, region, true)
+    }
+
+    /// Parse a sealed profile document and build the sealed instance.
+    pub fn from_profile_json(bytes: &[u8]) -> Result<Self, ObjectError> {
+        let profile: MinioProfile =
+            serde_json::from_slice(bytes).map_err(|_| ObjectError::Unavailable)?;
+        Self::from_profile(&profile)
+    }
+
+    fn build_s3(
+        endpoint: &str,
+        access: &str,
+        secret: &str,
+        bucket: &str,
+        region: &str,
+        sealed: bool,
+    ) -> Result<Self, ObjectError> {
         let mut s3 = AmazonS3Builder::new()
             .with_endpoint(endpoint)
-            .with_bucket_name(&bucket)
+            .with_bucket_name(bucket)
             .with_access_key_id(access)
             .with_secret_access_key(secret)
             .with_region(region)
@@ -131,17 +246,17 @@ impl Objects {
             .with_allow_http(true)
             .with_virtual_hosted_style_request(false);
         if sealed {
-            let sse = non_empty("CONVEYOR_S3_SSE").unwrap_or_else(|| SSE_AES256.to_owned());
-            if !sse.eq_ignore_ascii_case("none")
-                && let Ok(key) = SSE_CONFIG_KEY.parse::<AmazonS3ConfigKey>()
-            {
-                s3 = s3.with_config(key, sse);
-            }
+            let key = SSE_CONFIG_KEY
+                .parse::<AmazonS3ConfigKey>()
+                .map_err(|_| ObjectError::Unavailable)?;
+            s3 = s3.with_config(key, SSE_AES256);
         }
-        let s3 = s3.build().ok()?;
-        Some(Self {
+        let s3 = s3
+            .build()
+            .map_err(|error| ObjectError::Store(error.to_string()))?;
+        Ok(Self {
             store: Arc::new(s3),
-            bucket,
+            bucket: bucket.to_owned(),
         })
     }
 

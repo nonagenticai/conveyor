@@ -205,6 +205,8 @@ fn variant_path(kind: &str, value: &str) -> syn::Result<String> {
         ("scope", "notifications:read") => "NotificationsRead",
         ("scope", "notifications:write") => "NotificationsWrite",
         ("scope", "channels:write") => "ChannelsWrite",
+        // S1 1.4 (D94): the conversation surface's live stream read scope.
+        ("scope", "conversations:read") => "ConversationsRead",
         ("scope", "governance:read") => "GovernanceRead",
         ("scope", "governance:write") => "GovernanceWrite",
         ("scope", "catalogues:read") => "CataloguesRead",
@@ -282,6 +284,8 @@ fn variant_path(kind: &str, value: &str) -> syn::Result<String> {
         ("scope", "studio:read") => "StudioRead",
         ("scope", "studio:write") => "StudioWrite",
         ("scope", "studio:propose") => "StudioPropose",
+        // #3355: the governance ERP register's write scope.
+        ("scope", "erp:write") => "ErpWrite",
         (kind, other) => {
             return Err(syn::Error::new(
                 proc_macro2::Span::call_site(),

@@ -17,8 +17,7 @@
 //! selected membership, so the same person is admin in tenant A and refused an admin action in
 //! tenant B within the same server.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use reqwest::Method;

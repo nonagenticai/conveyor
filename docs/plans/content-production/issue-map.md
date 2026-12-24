@@ -1,7 +1,7 @@
 ---
 document: content-production/issue-map
 version: 1
-status: draft
+status: active
 owner: solution-architect
 reviewer: SRO
 review_date: 2027-01-15
@@ -10,13 +10,14 @@ category: project-plan
 
 # CONTENT — Content production — Issue map
 
-Baseline: `main@5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64`, measured 2026-12-16. This map turns the
-CONTENT project plan (`docs/plans/content-production.md`) and architecture design
-(`docs/plans/inception/CONTENT/02-architecture-design.md`) into a queue of five draft work-package
-issue bodies under `docs/plans/content-production/issues/`. The drafts are created as GitHub issues
-only after the design PR (Closes #2914) merges; nothing here is a live issue or a claimed blocker.
+Baseline: `main@ea4b8d2f7b13cbe41121376be05b175c78f43eb6` (design PR #2927 merged), measured
+2026-12-17. This map turns the CONTENT project plan (`docs/plans/content-production.md`) and
+architecture design (`docs/plans/inception/CONTENT/02-architecture-design.md`) into the five
+work-package issues #2941–#2945. The committed bodies under
+`docs/plans/content-production/issues/` preserve the design baseline; the live GitHub issues are
+the authoritative bodies and the queue records their current status.
 
-- **Status:** draft
+- **Status:** active
 - **Version:** 1
 - **Author / date:** solution-architect / 2026-12-16
 - **Reviewer / review date:** SRO / 2027-01-15
@@ -27,13 +28,13 @@ only after the design PR (Closes #2914) merges; nothing here is a live issue or 
 
 ## Work packages
 
-| WP | Title | Absorbed units | Dependencies | Issue draft |
-|---|---|---|---|---|
-| WP1 | Content contract, evidence and corrections, plus project registration | U1, U2, U8, U9, REG1 | none | `issues/wp1-content-contract-evidence.md` |
-| WP2 | Figures, deterministic checks and shared multimedia assets | U5, U6, U7, CA4, CA5 | WP1 | `issues/wp2-figures-checks.md` |
-| WP3 | Browser QA report/gate and sandboxed build/verify | U10, U11, U12 | none | `issues/wp3-qa-build-verify.md` |
-| WP4 | Delivery adapters and governance (website, delivery lane, newsletter, video hand-off) | U4, U13, U14, CA1, CA2, CA3 | WP1, WP2, WP3 | `issues/wp4-delivery-adapters-governance.md` |
-| WP5 | Orchestration, roles, UI and end-to-end proof | U3, U15, U16, U17 | WP1, WP2, WP3, WP4 | `issues/wp5-orchestration-ui-proof.md` |
+| WP | Title | Absorbed units | Dependencies | Issue draft | Live issue |
+|---|---|---|---|---|---|
+| WP1 | Content contract, evidence and corrections, plus project registration | U1, U2, U8, U9, REG1 | none | `issues/wp1-content-contract-evidence.md` | #2941 |
+| WP2 | Figures, deterministic checks and shared multimedia assets | U5, U6, U7, CA4, CA5 | WP1 | `issues/wp2-figures-checks.md` | #2943 |
+| WP3 | Browser QA report/gate and sandboxed build/verify | U10, U11, U12 | none | `issues/wp3-qa-build-verify.md` | #2942 |
+| WP4 | Delivery adapters and governance (website, delivery lane, newsletter, video hand-off) | U4, U13, U14, CA1, CA2, CA3 | WP1, WP2, WP3 | `issues/wp4-delivery-adapters-governance.md` | #2944 |
+| WP5 | Orchestration, roles, UI and end-to-end proof | U3, U15, U16, U17 | WP1, WP2, WP3, WP4 | `issues/wp5-orchestration-ui-proof.md` | #2945 |
 
 ## Split rationale
 
@@ -56,7 +57,7 @@ issues.
 
 ## Adopted and related issues
 
-Live-measured with `gh issue view` on 2026-12-16. Open related issues are adopted or referenced,
+Live-measured with `gh issue view` on 2026-12-17. Open related issues are adopted or referenced,
 never duplicated; closed related issues are cited, not reopened. No `blocked-by` edge is invented.
 
 | Issue | State | Title | Disposition in CONTENT |
@@ -67,12 +68,16 @@ never duplicated; closed related issues are cited, not reopened. No `blocked-by`
 | #2742 | open | decks: theme tokens, Office .thmx/.potx export and persisted render | adopted by other multimedia (CA4, WP2); deck theme/export stays with #2742 |
 | #2484 | open | analyse: named vlm and ocr actions consume the tenant registrations | referenced as content-analysis reuse (WP1, WP2, WP4); not duplicated |
 | #2711 | open | media: the demo film — work package | referenced as a video-input neighbour (CA2, WP4); not duplicated |
+| #2935 | open | produce: demo-film integration, verification and hardening — committed assets, film wiring, selector documents and verify-recording | adopted/referenced by the video-input channel and M5A film work; not duplicated |
 | #2439 | open | projects: clone, draft, from-intent, child ordering and deliverable CRUD | referenced as a related platform surface (WP1, WP4, WP5); not duplicated |
 | #2652 | closed | W1 — the page spec, the site inventory and the governed publish seam | W1 landed at #2707 (`55fa01c448`); extended by WP1 and WP4, not reimplemented |
 | #2574 | closed | blog: one commissioned article runs research, authoring, review and the publish plan | blog pipeline landed; reused unchanged by WP2 (CA5) |
 | #2779 | closed | roadmap: the merqi v2 studio roadmap on the existing rows and the M8 strategy + brand capability | precedent for the CONTENT row (ruling 31) and roadmap rulings 25/33 |
-| #1290 | open | Programme backlog (rollup) | programme rollup for the created build issues (sub-issue parent) until the CONTENT row and tranche rollup exist |
-| #2914 | open | design: content production — project definition, architecture register and BDD build queue | the design issue and claim; the design PR closes it and this queue is created only after it merges |
+| #1290 | open | Programme backlog (rollup) | at GitHub's 100-sub-issue limit; not the CONTENT parent |
+| #2955 | open | CONTENT — content production (rollup) | parent rollup for #2941–#2945 (linked as native sub-issues) |
+| #2914 | closed | design: content production — project definition, architecture register and BDD build queue | closed by merged design PR #2927 (`ea4b8d2f7b`); design baseline for this queue |
+| #2927 | merged | design: content production — project definition, architecture register and BDD build queue | merged design PR closing #2914 |
+| #2941–#2945 | open | CONTENT work packages WP1–WP5 | live build queue; statuses and `blocked-by` edges are tracked on the issues |
 
 ## Traceability
 
@@ -107,7 +112,7 @@ draft scenarios that verify it.
 
 ### Draft scenarios to work package, part, requirement and Verify target
 
-One row per scenario id in the five draft bodies (listed without the tag prefix; the tag above each
+One row per scenario id in the five work-package bodies (listed without the tag prefix; the tag above each
 `Scenario:` in the body is the `@verify` key).
 
 | Scenario | WP | Part | Requirement(s) | Verify target |
@@ -152,10 +157,11 @@ One row per scenario id in the five draft bodies (listed without the tag prefix;
 
 ## Sequencing and registration
 
-- **Creation gate.** The five build issues are created only after the design PR (`Closes #2914`)
-  merges. At creation the baseline in each body is re-pinned to the design merge sha, and the
-  design documents (plan, inception brief/analysis/architecture design, this map, the model-backed
-  register `docs/architecture/content/manifest.json` and the five draft bodies) resolve on `main`.
+- **Creation gate.** Passed: design PR #2927 merged at `ea4b8d2f7b` closing #2914, and the five
+  work-package issues #2941–#2945 were created with bodies re-pinned to that merge sha. The design
+  documents (plan, inception brief/analysis/architecture design, this map, the model-backed register
+  `docs/architecture/content/manifest.json` and the five draft bodies) resolve on `main`; the live
+  issue bodies are authoritative for status and dependencies.
 - **WP1 registration checklist.** WP1 carries the proposed `CONTENT` row registration: add the row
   to `seed/programme.json` (project count 71 → 72) and `seed/programme-definition.json`; update the
   four pinned count test files (`crates/actions/tests/programme_refresh.rs`,
@@ -167,14 +173,12 @@ One row per scenario id in the five draft bodies (listed without the tag prefix;
   ("a non-built project has no open unit") by having the first build unit issue open in the same
   lane or before the registration lands (`python3 scripts/build-coverage.py --check` and
   `node docs/design/scripts/check-coverage.cjs`).
-- **Rollup linkage at creation.** Each created issue is linked as a native sub-issue of the rollup
-  resolved at creation: resolve the rollup by class, which is the programme rollup #1290 until the
-  `CONTENT` row and its tranche rollup exist (tranche 15); read the parent back through GraphQL.
-- **Registration order.** Create WP1 and WP3 first (they have no WP dependency and can start
-  beside each other; WP1 registers the row and its issues). Then create WP2, WP4 and WP5 after the
-  earlier issues exist; add numeric `blocked-by` rows from the created issue numbers at creation
-  (WP2 blocked by WP1; WP4 blocked by WP1, WP2, WP3; WP5 blocked by WP1, WP2, WP3, WP4). No
-  `blocked-by` number is invented in these drafts now.
+- **Rollup linkage.** The live CONTENT rollup is #2955; #2941–#2945 are linked as its native
+  sub-issues (read back through GraphQL). #1290 is at its 100-sub-issue limit and is not the parent;
+  #2415 is the tranche-15 rollup scoped to the w2v coverage units.
+- **Registration order.** #2941 (WP1) and #2942 (WP3) were created first as the dependency-free
+  units; WP1 registers the CONTENT row. Live `blocked-by` edges are: WP2 #2943 blocked by #2941;
+  WP4 #2944 blocked by #2941, #2943, #2942; WP5 #2945 blocked by #2941, #2943, #2942, #2944.
 - **One issue per WP.** No parallel issue is opened for the same WP; a defect found mid-flight is
   another commit on the WP's branch, and the whole WP closes in one PR.
 - **Shared registry files.** `docs/design/data/actions.json`, `served-spec.lock.json` and the
@@ -184,13 +188,14 @@ One row per scenario id in the five draft bodies (listed without the tag prefix;
 
 ## Draft bodies
 
-All five draft bodies pass the offline contract preview
-(`python3 -I scripts/ci/board.py --contract-body <file>` → `the issue content contract is complete`):
+The five work-package bodies are live on GitHub as #2941–#2945; the committed draft bodies pass
+the offline contract preview (`python3 -I scripts/ci/board.py --contract-body <file>` → `the issue
+content contract is complete`):
 
-| Draft body | Work package | Contract preview |
-|---|---|---|
-| `issues/wp1-content-contract-evidence.md` | WP1 | `the issue content contract is complete` |
-| `issues/wp2-figures-checks.md` | WP2 | `the issue content contract is complete` |
-| `issues/wp3-qa-build-verify.md` | WP3 | `the issue content contract is complete` |
-| `issues/wp4-delivery-adapters-governance.md` | WP4 | `the issue content contract is complete` |
-| `issues/wp5-orchestration-ui-proof.md` | WP5 | `the issue content contract is complete` |
+| Draft body | Work package | Live issue | Contract preview |
+|---|---|---|---|
+| `issues/wp1-content-contract-evidence.md` | WP1 | #2941 | `the issue content contract is complete` |
+| `issues/wp2-figures-checks.md` | WP2 | #2943 | `the issue content contract is complete` |
+| `issues/wp3-qa-build-verify.md` | WP3 | #2942 | `the issue content contract is complete` |
+| `issues/wp4-delivery-adapters-governance.md` | WP4 | #2944 | `the issue content contract is complete` |
+| `issues/wp5-orchestration-ui-proof.md` | WP5 | #2945 | `the issue content contract is complete` |

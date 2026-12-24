@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+  "target": "document/01a2805d-a508-7423-8694-6e8ac027d2ca",
+  "proposed_input": {
+    "id": "01a2805d-a508-7423-8694-6e8ac027d2ca",
+    "publish": true
+  },
+  "description": "Publish the S09 epic output 01a2805d-a508-7423-8694-6e8ac027d2ca composed from the live record for audit issue #2874."
+}

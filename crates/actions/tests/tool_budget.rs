@@ -10,7 +10,7 @@
 //! that still called upstream leaves it moved. The ledger row and its `cost` are read back from
 //! `tool_call`, never asserted from the broker's return value alone.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -104,7 +104,8 @@ impl Fixture {
         let router = Router::start().await;
         // The spend tool's handler is the real `completions.create`, whose ledger row is what
         // prices the call; the read tool proves the budget gate is spend-only.
-        support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router.base);
+        support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router.base, None)
+            .await;
         support::set_env(support::STUB_ENV, &router.base);
         let run_id = seed_run(&pg, seeded.tenant).await;
         seed_spend_tool(&pg, seeded.tenant, run_id).await;
@@ -144,11 +145,12 @@ impl Fixture {
                 run_step_id: None,
                 conversation_turn_id: None,
                 eval_run_id: None,
-                prompt_ref: Some("process:tool-budget".to_owned()),
-                prompt_version: Some("1".to_owned()),
+                prompt_ref: None,
+                prompt_version: None,
                 prompt_sha256: None,
                 correlation_id: None,
                 benchmark_case_id: None,
+                call_role: Some("attempt".to_owned()),
             }),
         }
     }

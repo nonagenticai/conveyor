@@ -1,0 +1,50 @@
+== write: approvals.request ==
+{
+  "approvals": 0,
+  "card_id": null,
+  "created_at": "2026-12-16T18:42:02.348487Z",
+  "decisions": [],
+  "description": "Publish the T9 SAFe epic output 01a28029-3365-7446-aa26-6c2005250942 composed from the live record for issue #2909 (std-safe-epic-t9:T9).",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a28029-5725-7818-89dc-97467dca010b",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+  "proposed_input": {
+    "id": "01a28029-3365-7446-aa26-6c2005250942",
+    "publish": true
+  },
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requested_by_label": "FR Test",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "pending",
+  "target": "document/01a28029-3365-7446-aa26-6c2005250942",
+  "version": 1
+}
+== read-back: approvals.list ==
+{
+  "approvals": 0,
+  "card_id": null,
+  "created_at": "2026-12-16T18:42:02.348487Z",
+  "decisions": [],
+  "description": "Publish the T9 SAFe epic output 01a28029-3365-7446-aa26-6c2005250942 composed from the live record for issue #2909 (std-safe-epic-t9:T9).",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a28029-5725-7818-89dc-97467dca010b",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+  "proposed_input": {
+    "id": "01a28029-3365-7446-aa26-6c2005250942",
+    "publish": true
+  },
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requested_by_label": "FR Test",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "pending",
+  "target": "document/01a28029-3365-7446-aa26-6c2005250942",
+  "version": 1
+}

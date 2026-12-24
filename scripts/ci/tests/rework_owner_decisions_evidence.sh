@@ -82,8 +82,8 @@ sys.exit(0 if ok else 1)
 PY
 
 check="$(python3 -I scripts/seed-adr-register.py --check)"
-printf '%s\n' "$check" | grep -q "ADR sources: 39 " || bad "the seed register is not the 39-source register"
-printf '%s\n' "$check" | grep -q "rows: 101 (39 adr + 62 spec)" || bad "the seed register is not 101 rows (39 adr + 62 spec)"
+printf '%s\n' "$check" | grep -q "ADR sources: 40 " || bad "the seed register is not the 40-source register"
+printf '%s\n' "$check" | grep -q "rows: 108 (40 adr + 68 spec)" || bad "the seed register is not 108 rows (40 adr + 68 spec)"
 printf '%s\n' "$check" | grep -q "check: OK" || bad "seed-adr-register --check is not OK"
 [ "$fail" -eq 0 ] || exit 1
 

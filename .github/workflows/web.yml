@@ -2,11 +2,12 @@
 #
 # Owner ruling 2026-11-19: run the Playwright suite only when the change contains updated/new UI
 # code. Owner decision 2026-11-29 (#1011): the suite is a REQUIRED merge context, so the workflow
-# now always starts on a pull request and a `classify` job decides whether the suite runs. The
-# required context is `web-gate`: it passes immediately for a non-UI change and passes only after
+# always starts on a pull request and classification decides whether the suite runs. #3281 folds
+# that classifier into the single always-reporting `web-gate` job (one hosted slot instead of
+# separate classify + gate jobs): it passes immediately for a non-UI change and passes only after
 # the suite for a UI change, which is what the paths filter could not do (a required context that
 # never reports blocks merges). The `push` filter is unchanged, so a non-UI push to main still
-# starts nothing. #2852: on a push to main, `classify` also asks whether the merge queue proved
+# starts nothing. #2852: on a push to main, the job also asks whether the merge queue proved
 # this exact SHA; a proven push skips the heavy `web` suite and `web-gate` passes citing that
 # same-SHA merge-group proof.
 #
@@ -27,22 +28,23 @@ on:
 
 concurrency:
   group: web-${{ github.ref }}
-  # Never cancel a run for main: its image job is what deploys. An in-flight merge_group run MAY
-  # be cancelled: a same-ref predecessor that is merely queued blocks its successor forever
-  # (measured 2026-12-11, pr-2136; the same rule ci-public records), and a newer run on an
-  # identical ref is its replacement.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # #2964: never cancel a run for main (its image job is what deploys) or for merge_group (a
+  # cancelled merge-group run is not a verdict). Only a pull_request may be superseded.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.event_name != 'merge_group' }}
 
 permissions:
   contents: read
 
 jobs:
-  # The always-run decision the required `web-gate` context reads: does this change touch the UI?
-  classify:
+
+  # The REQUIRED context `web-gate` now also owns classification: the former separate
+  # `classify` job is folded in here, so a non-UI PR pays one small checkout instead of two
+  # hosted jobs, while a UI change runs the suite in this same always-reporting job. The job
+  # outputs (`ui`, `merge_proven`) and the required context name are preserved.
+  web-gate:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
-    # A fetch-depth: 0 clone of this repository is ~200 MB; five minutes is marginal (measured).
-    timeout-minutes: 10
+    timeout-minutes: 50
     permissions:
       contents: read
       pull-requests: read
@@ -50,6 +52,38 @@ jobs:
     outputs:
       ui: ${{ steps.changed.outputs.ui }}
       merge_proven: ${{ steps.mergeproven.outputs.merge_proven }}
+    env:
+      APP_ENV: development
+      CONVEYOR_DEV_AUTH: "1"
+      BIND_ADDR: 127.0.0.1:8930
+      # The job registers every active tenant's `decision_model` row against laya-stub.mjs
+      # (8941), and the e2e specs seed `llm_medium` rows as needed into the e2e database; the
+      # provider doubles are the external services apps/web/e2e/model-stub.mjs (8940) and
+      # laya-stub.mjs (8941). No CONVEYOR_EXTERNAL_*_URL default is consulted for model services.
+      # #1480: the close path resolves a CI run and a merge ancestry against GitHub. The local
+      # suite starts `apps/web/e2e/github-stub.mjs`; the token is a stub value, never a secret.
+      GITHUB_READ_TOKEN: test-github-read-token
+      CONVEYOR_GITHUB_API_BASE: http://127.0.0.1:8932
+      # #2310 Design A: the close re-observes the service's public `/health` route, which reports
+      # this deployment-injected serving digest (`sha256:serving` is the digest the acceptance
+      # spec deploys). `probe_live_check` refuses every loopback host unless this is set; the
+      # harness lifts only the loopback branch for this suite — link-local and multicast stay
+      # refused.
+      CONVEYOR_DEPLOYED_DIGEST: sha256:serving
+      CONVEYOR_PROBE_ALLOW_LOOPBACK: "1"
+      # The sealed-secret store's test KEK: settings-services writes a provider credential and the
+      # sealed store requires it. A fixed test double, like GITHUB_READ_TOKEN — never a deployment
+      # secret. base64("0123456789abcdef0123456789abcdef") — 32 bytes, the required length.
+      CONVEYOR_SECRET_KEK: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      # The designed test double for the object store (#370): eval-interop needs it and no
+      # bucket is provisioned on a GitHub runner.
+      CONVEYOR_S3_BACKEND: memory
+      PG_IMAGE: mirror.gcr.io/library/postgres:19
+      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
+      DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
+      DATABASE_MIGRATE_URL: postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:55432/conveyor_e2e
+      DATABASE_LISTEN_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
+      REDIS_URL: redis://127.0.0.1:56379/
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -124,53 +158,15 @@ jobs:
             echo "merge_proven=false" >> "$GITHUB_OUTPUT"
           fi
 
-  web:
-    # The same public-repository gate as ci-public.yml: skipped, never red, while private.
-    needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 50
-    env:
-      APP_ENV: development
-      CONVEYOR_DEV_AUTH: "1"
-      BIND_ADDR: 127.0.0.1:8930
-      CONVEYOR_EXTERNAL_INFERENCE_URL: http://127.0.0.1:8940
-      # #1480: the close path resolves a CI run and a merge ancestry against GitHub. The local
-      # suite starts `apps/web/e2e/github-stub.mjs`; the token is a stub value, never a secret.
-      GITHUB_READ_TOKEN: test-github-read-token
-      CONVEYOR_GITHUB_API_BASE: http://127.0.0.1:8932
-      # #2310 Design A: the close re-observes the service's public `/health` route, which reports
-      # this deployment-injected serving digest (`sha256:serving` is the digest the acceptance
-      # spec deploys). `probe_live_check` refuses every loopback host unless this is set; the
-      # harness lifts only the loopback branch for this suite — link-local and multicast stay
-      # refused.
-      CONVEYOR_DEPLOYED_DIGEST: sha256:serving
-      CONVEYOR_PROBE_ALLOW_LOOPBACK: "1"
-      # The sealed-secret store's test KEK: settings-services writes a provider credential and the
-      # sealed store requires it. A fixed test double, like GITHUB_READ_TOKEN — never a deployment
-      # secret. base64("0123456789abcdef0123456789abcdef") — 32 bytes, the required length.
-      CONVEYOR_SECRET_KEK: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
-      # The designed test double for the object store (#370): eval-interop needs it and no
-      # bucket is provisioned on a GitHub runner.
-      CONVEYOR_S3_BACKEND: memory
-      PG_IMAGE: mirror.gcr.io/library/postgres:19
-      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
-      DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
-      DATABASE_MIGRATE_URL: postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:55432/conveyor_e2e
-      DATABASE_LISTEN_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
-      REDIS_URL: redis://127.0.0.1:56379/
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
       - name: Rust toolchain follows rust-toolchain.toml
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         run: |
           set -euo pipefail
           rustup show
           rustc --version
 
       - name: start Postgres 19 and Redis
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         run: |
           set -euo pipefail
           bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
@@ -197,18 +193,21 @@ jobs:
           docker exec web-redis redis-cli ping
 
       - name: create the e2e database and its two roles
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         run: |
           set -euo pipefail
           docker exec web-pg psql -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE conveyor_e2e"
           docker exec -i web-pg psql -U postgres -d conveyor_e2e -v ON_ERROR_STOP=1 < scripts/db-roles.sql
 
       - name: install cargo-leptos and the wasm target
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         run: |
           set -euo pipefail
           rustup target add wasm32-unknown-unknown
           cargo install cargo-leptos --version 0.3.11 --locked
 
       - name: install the pinned wasm tools (no build-time download)
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         run: |
           set -euo pipefail
           # cargo-leptos 0.3.11 uses a tool found on PATH before it downloads one (its
@@ -235,9 +234,11 @@ jobs:
           "$tools/wasm-opt" --version
 
       - name: build the server binary
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         run: cargo build --locked -p conveyor-server
 
       - name: build and assemble the site root
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         run: |
           set -euo pipefail
           # The same two commands the image's web stage runs (Dockerfile): the bundle under
@@ -259,21 +260,29 @@ jobs:
           cp apps/web/index.html apps/web/style.css "$SITE/"
 
       - name: migrate and seed the dev tenants
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         run: ./target/debug/conveyor migrate --dev-seed
 
+      - name: register the DB-backed conveyor-test tenant fixture
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        run: ./target/debug/conveyor migrate --test-tenant fixtures/conveyor-test.json
+
       - name: install the default process catalogue on dev-a
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         # The process, process-map and improvement specs assert the shipped catalogue
         # (capability agents, 280 processes, the Py2Rust map). It is tenant content and never
         # rides --seed; dev-b stays empty for the empty-tenant assertions.
         run: ./target/debug/conveyor migrate --process-catalogue --tenant dev-a
 
       - name: install the improvement tenant's measuring vocabulary
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         # conveyor#1981: the kata domain proof opens a kata against the shipped benchmark
         # suite, so the tenant that owns katas must carry the production vocabulary. `--seed`
         # is the catalogue + benchmark import; dev-a and dev-b above are unchanged.
         run: ./target/debug/conveyor migrate --seed --tenant kata
 
       - name: start serve, worker and the provider double
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         run: |
           set -euo pipefail
           # The image bakes the Leptos bundle at /srv/site; here the site root assembled above is
@@ -284,6 +293,7 @@ jobs:
           nohup ./target/debug/conveyor worker > /tmp/conveyor-worker.log 2>&1 &
           nohup node apps/web/e2e/model-stub.mjs > /tmp/model-stub.log 2>&1 &
           nohup node apps/web/e2e/github-stub.mjs > /tmp/github-stub.log 2>&1 &
+          nohup node apps/web/e2e/laya-stub.mjs > /tmp/laya-stub.log 2>&1 &
           for _ in $(seq 1 60); do
             curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready >/dev/null && break
             sleep 1
@@ -293,7 +303,41 @@ jobs:
           # ("write error") even though the API answered — measured on the first run.
           curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/api/actions -o /dev/null
 
+      - name: register the Laya double and seal its token for every dev tenant
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        run: |
+          set -euo pipefail
+          # SPEC_V2 §7.3: seeded tenants carry default decision policies whose `laya.classify`
+          # call resolves the tenant's canonical `decision_model` service row and sealed token.
+          # The suite starts laya-stub.mjs as the local Laya double (BYO-only after #3209, no
+          # environment fallback), so every active tenant carries the loopback registration and
+          # a test double token, never a secret. The direct row write mirrors
+          # `apps/web/e2e/service-fixtures.ts` (the production write guard refuses loopback).
+          docker exec -i web-pg psql -U postgres -d conveyor_e2e -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO tenant_service_endpoint
+            (tenant_id, service, destination_url, provider, api_format, model, settings)
+          SELECT id, 'decision_model', 'http://127.0.0.1:8941', 'systemone',
+                 'systemone_jev', 'jev-latest', '{}'::jsonb
+            FROM tenant
+           WHERE status = 'active'
+          ON CONFLICT (tenant_id, service) DO UPDATE
+            SET destination_url = EXCLUDED.destination_url,
+                provider = EXCLUDED.provider,
+                api_format = EXCLUDED.api_format,
+                model = EXCLUDED.model,
+                settings = EXCLUDED.settings,
+                updated_at = now();
+          SQL
+          # `laya.classify` declares the legacy `laya.token` auth; invoke canonicalises and
+          # falls back to it, so the one sealed double token authenticates every dev tenant.
+          for tenant in $(docker exec web-pg psql -U postgres -d conveyor_e2e -tAc \
+            "SELECT slug FROM tenant WHERE status = 'active' ORDER BY slug"); do
+            printf 'e2e-laya-token' | ./target/debug/conveyor admin upstream-token \
+              --tenant "$tenant" --service laya --token-stdin
+          done
+
       - name: install the web dependencies and a browser
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         run: |
           set -euo pipefail
           cd apps/web
@@ -310,6 +354,8 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: the whole Playwright suite
+        id: suite
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         run: |
           set -euo pipefail
           cd apps/web
@@ -321,7 +367,7 @@ jobs:
             npx playwright test --reporter=list,junit
 
       - name: server, worker and stub logs on failure
-        if: failure()
+        if: ${{ failure() && (steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true')) }}
         run: |
           echo "=== conveyor serve"
           tail -n 200 /tmp/conveyor-serve.log || true
@@ -331,6 +377,8 @@ jobs:
           tail -n 50 /tmp/model-stub.log || true
           echo "=== github stub"
           tail -n 50 /tmp/github-stub.log || true
+          echo "=== laya stub"
+          tail -n 50 /tmp/laya-stub.log || true
 
       # #1993: the serve log's tail started minutes after the one measured flake and explained
       # nothing. The Playwright trace, screenshots and error context are what diagnose a red;
@@ -338,7 +386,7 @@ jobs:
       # The step is `if: failure()` and does not mask the failure; an absent directory (a
       # failure before Playwright starts) is ignored so the upload itself never reds the job.
       - name: the Playwright evidence on failure
-        if: failure()
+        if: ${{ failure() && (steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true')) }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web-test-results
@@ -349,7 +397,7 @@ jobs:
       # named with the head sha so `scenario-attest` reads only the run for the same head. It is
       # uploaded on failure too: a failed or skipped case is a refusal the attestation must see.
       - name: the Playwright JUnit (the test:web proof route)
-        if: always()
+        if: ${{ always() && (steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true')) }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web-junit-${{ github.event.pull_request.head.sha || github.sha }}
@@ -363,21 +411,11 @@ jobs:
   # `always()` is load-bearing: without a status function the implicit `success()` applies, and a
   # skipped `web` (non-UI) or a failed one (red suite) would SKIP this job — and a skipped required
   # check does not block a merge. The gate must run in every case and decide in the script.
-  web-gate:
-    needs: [classify, web]
-    if: ${{ always() && !github.event.repository.private }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      # The decision is a script, not an inline block, so it is executable in a test:
-      # scripts/ci/tests/walk_gate_decision.sh (web matrix) runs it over every result combination.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
       - name: the suite is the gate only when the change can touch the UI
+        if: ${{ always() }}
         env:
-          CLASSIFY_RESULT: ${{ needs.classify.result }}
-          CLASSIFY_UI: ${{ needs.classify.outputs.ui }}
-          WEB_RESULT: ${{ needs.web.result }}
-          PROVEN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true' }}
+          CLASSIFY_RESULT: ${{ steps.changed.outcome == 'success' && 'success' || 'failure' }}
+          CLASSIFY_UI: ${{ steps.changed.outputs.ui }}
+          WEB_RESULT: ${{ steps.suite.outcome == 'success' && 'success' || (steps.suite.outcome == 'skipped' && 'skipped' || 'failure') }}
+          PROVEN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true' }}
         run: bash scripts/ci/web-gate-decision.sh

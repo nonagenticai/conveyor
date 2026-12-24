@@ -133,6 +133,7 @@ impl Session {
         // Serialised across processes: see [`LaunchLock`]. Acquired before the spawn so two
         // launches never race for the machine's process table, released when the session ends.
         let lock = LaunchLock::acquire().await?;
+        crate::browser::append_chrome_keychain_args(&mut args);
         // `--remote-debugging-port` alone starts no page; the positional URL is the page the
         // session attaches to before the scenario navigates it.
         args.push("about:blank".to_string());
@@ -232,6 +233,40 @@ impl Session {
                 Message::Binary(_) | Message::Pong(_) | Message::Frame(_) => {}
             }
         }
+    }
+
+    /// Replace a detached page target with a fresh `about:blank` target and re-enable the
+    /// DOM domains. Used after a failed navigation destroys the page so a later screenshot can
+    /// still land (#2961 RUP-SHORTCUT.5).
+    pub async fn recover(&mut self) -> Result<(), CapabilityError> {
+        self.session_id.clear();
+        let created = self
+            .call("Target.createTarget", json!({"url": "about:blank"}))
+            .await?;
+        let target = created
+            .get("targetId")
+            .and_then(Value::as_str)
+            .ok_or_else(|| {
+                CapabilityError::Failed("Target.createTarget returned no target".into())
+            })?
+            .to_string();
+        let attached = self
+            .call(
+                "Target.attachToTarget",
+                json!({"targetId": target, "flatten": true}),
+            )
+            .await?;
+        self.session_id = attached
+            .get("sessionId")
+            .and_then(Value::as_str)
+            .ok_or_else(|| {
+                CapabilityError::Failed("Target.attachToTarget returned no session".into())
+            })?
+            .to_string();
+        for domain in ["Page", "DOM", "Runtime"] {
+            self.call(&format!("{domain}.enable"), json!({})).await?;
+        }
+        Ok(())
     }
 
     /// Load `url` and wait for the page to report `document.readyState === "complete"`.
@@ -675,7 +710,7 @@ fn naming(step: &str, error: CapabilityError) -> CapabilityError {
 
 /// A hand-written base64 decoder for `Page.captureScreenshot`'s `data` field. The alphabet is the
 /// standard one; padding and whitespace are ignored.
-fn base64_decode(text: &str) -> Result<Vec<u8>, String> {
+pub(crate) fn base64_decode(text: &str) -> Result<Vec<u8>, String> {
     let mut out = Vec::with_capacity(text.len() / 4 * 3);
     let mut accumulator: u32 = 0;
     let mut bits: u32 = 0;

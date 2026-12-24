@@ -1,0 +1,96 @@
+# The `verify_route` decision table (conveyor#2912): the precedence order of the issue-content
+# contract's `Verify:` command classifier, authored once as data. `crates/spec-ir/src/rules.rs`
+# compiles it into:
+#
+#   * `proof/lean/Conveyor/Rules/VerifyRoute.lean` — pure-core Lean: input types, `Facts`,
+#     `Outcome`, total `decide : Facts → Outcome`, and the exhaustive `vectors` list;
+#   * `proof/rules/verify_route.json` — canonical runtime table (`conveyor.rules-runtime/v1`);
+#   * `proof/rules/verify_route.vectors.json` — every input combination + outcome;
+#   * `scripts/ci/verify_route_rules.py` — pure-Python `TABLE` + `decide(...)`, called by
+#     `scripts/ci/issue_contract.py::verify_route`.
+#
+# Inputs are the facts the regexes in `issue_contract.py` extract from a `Verify:` command.
+# Rules are evaluated in order (first match wins); the required `default` is the total fallback.
+# Values in `when` are strings: `"true"`/`"false"` for bool facts, an enum value, or `"*"` (any).
+
+schema = "conveyor.decision-table/v1"
+name = "verify_route"
+default = "RefusedInline"
+
+[inputs.empty]
+kind = "bool"
+
+[inputs.produced]
+kind = "bool"
+
+[inputs.test_target]
+kind = "enum"
+values = ["none", "rs", "ts_js", "other"]
+
+[inputs.harness]
+kind = "bool"
+
+[inputs.cargo_test]
+kind = "bool"
+
+[inputs.cargo_test_has_target]
+kind = "bool"
+
+[inputs.script]
+kind = "bool"
+
+[outcomes]
+values = [
+  "RefusedEmpty",
+  "Produced",
+  "TestRustTarget",
+  "TestWebTarget",
+  "RefusedTargetCorpus",
+  "Harness",
+  "CargoTestTarget",
+  "RefusedCargoNoTarget",
+  "Script",
+  "RefusedInline",
+]
+
+# empty → no `Verify:` command on the scenario
+[[rule]]
+when = { empty = "true" }
+outcome = "RefusedEmpty"
+
+# produced → `live:` / `produced:` declaration
+[[rule]]
+when = { produced = "true" }
+outcome = "Produced"
+
+# `path::test` target: .rs is test:rust, .ts/.js is test:web, any other extension is refused
+[[rule]]
+when = { test_target = "rs" }
+outcome = "TestRustTarget"
+
+[[rule]]
+when = { test_target = "ts_js" }
+outcome = "TestWebTarget"
+
+[[rule]]
+when = { test_target = "other" }
+outcome = "RefusedTargetCorpus"
+
+# bash scripts/ci/tests/*.sh harness
+[[rule]]
+when = { harness = "true" }
+outcome = "Harness"
+
+# cargo test / cargo-guard.py test: only a named --test target routes to test:rust
+[[rule]]
+when = { cargo_test = "true", cargo_test_has_target = "true" }
+outcome = "CargoTestTarget"
+
+[[rule]]
+when = { cargo_test = "true", cargo_test_has_target = "false" }
+outcome = "RefusedCargoNoTarget"
+
+# repository script (python3/node/bash scripts/...)
+[[rule]]
+when = { script = "true" }
+outcome = "Script"

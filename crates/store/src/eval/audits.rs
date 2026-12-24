@@ -176,6 +176,41 @@ pub async fn list_audits_tx(
         .await?)
 }
 
+/// Running eval audits whose owning `eval.audit.run` job is gone and whose row has not moved
+/// since `cutoff` — orphans left by a dead or missing worker.
+///
+/// A `pending` or `running` job is alive (even one whose lease expired and awaits reclaim), so
+/// its audit is excluded; a freshly transitioned row (`updated_at > cutoff`) is excluded too,
+/// so the sweep cannot race a job that has just moved the audit to `running`.
+pub async fn orphaned_running_audits_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cutoff: DateTime<Utc>,
+    limit: i64,
+) -> Result<Vec<AuditRow>, EvalStoreError> {
+    let sql = format!(
+        "SELECT {AUDIT_COLUMNS} FROM eval_audit
+          WHERE tenant_id = $1
+            AND status = 'running'
+            AND updated_at <= $2
+            AND NOT EXISTS (
+                SELECT 1 FROM job
+                 WHERE job.tenant_id = eval_audit.tenant_id
+                   AND job.kind = 'eval.audit.run'
+                   AND job.status IN ('pending', 'running')
+                   AND job.payload->>'audit_id' = eval_audit.id::text
+            )
+          ORDER BY created_at, id
+          LIMIT $3"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(cutoff)
+        .bind(limit.max(1))
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
 /// The statuses an audit may move from, per target status.
 ///
 /// `running → running` is deliberate: a job whose attempt failed transiently re-enters at the

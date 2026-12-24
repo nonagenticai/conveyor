@@ -1,0 +1,132 @@
+{
+  "schema": "closure-open-owners/v1",
+  "generated_from": "gh issue view for the six open closure-review owner units (#3064-#3069) created by #3042, measured 2026-12-18",
+  "issues": [
+    {
+      "number": 3064,
+      "title": "closure: T10 governance gates own the five P1 findings v1-p83-1..5",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3064",
+      "created_at": "2026-12-18T17:06:32Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T10",
+          "color": "6E7781"
+        }
+      ]
+    },
+    {
+      "number": 3065,
+      "title": "closure: T2 decision ladder owns the two P1 findings v1-t2-3 and v1-t2-6",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3065",
+      "created_at": "2026-12-18T17:06:35Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T2",
+          "color": "6E7781"
+        }
+      ]
+    },
+    {
+      "number": 3066,
+      "title": "closure: T4 systemic and kata owns the three P1 findings v1-p6-2, v1-p6-4 and v1-p6-5",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3066",
+      "created_at": "2026-12-18T17:06:37Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T4",
+          "color": "6E7781"
+        }
+      ]
+    },
+    {
+      "number": 3067,
+      "title": "closure: T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3067",
+      "created_at": "2026-12-18T17:06:40Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        }
+      ]
+    },
+    {
+      "number": 3068,
+      "title": "closure: S07 artefact standard owns the two P1 findings",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3068",
+      "created_at": "2026-12-18T17:06:42Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "S07",
+          "color": "1D76DB"
+        }
+      ]
+    },
+    {
+      "number": 3069,
+      "title": "closure: remaining open closure-review items have one open catch-all owner unit",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3069",
+      "created_at": "2026-12-18T17:06:44Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ]
+    }
+  ]
+}

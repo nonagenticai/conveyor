@@ -1874,29 +1874,42 @@ pub async fn get_decision_tx(
 }
 
 /// List decisions, newest first, filtered by the case and the row they belong to.
+///
+/// One keyset page: `cursor` is the `(created_at, id)` of the last row of the previous page, and
+/// the query returns only rows strictly older in `(created_at, id)` order. `limit` is passed
+/// through unclamped: the action clamps the page size and asks for one extra row (`limit + 1`)
+/// to decide whether a next page exists.
 pub async fn list_decisions_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     kind: Option<&str>,
     project_id: Option<Uuid>,
     card_id: Option<Uuid>,
+    cursor: Option<(DateTime<Utc>, Uuid)>,
     limit: i64,
 ) -> Result<Vec<DecisionRecord>, LadderStoreError> {
+    let (at, id) = match cursor {
+        Some((at, id)) => (Some(at), Some(id)),
+        None => (None, None),
+    };
     let sql = format!(
         "SELECT {DECISION_COLUMNS} FROM decision
          WHERE tenant_id = $1
            AND ($2::text IS NULL OR kind = $2)
            AND ($3::uuid IS NULL OR project_id = $3)
            AND ($4::uuid IS NULL OR card_id = $4)
+           AND ($5::timestamptz IS NULL OR (created_at, id) < ($5::timestamptz, $6::uuid))
          ORDER BY created_at DESC, id DESC
-         LIMIT $5"
+         LIMIT $7"
     );
     Ok(sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(kind)
         .bind(project_id)
         .bind(card_id)
-        .bind(limit.clamp(1, 200))
+        .bind(at)
+        .bind(id)
+        .bind(limit)
         .fetch_all(&mut *conn)
         .await?)
 }

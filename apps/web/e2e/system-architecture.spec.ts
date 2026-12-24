@@ -50,6 +50,8 @@ test("the map renders the model, its generated diagram and the traceability matr
   await expect(page.locator('[data-testid="system-views"] img')).toBeVisible();
   await expect(page.locator('[data-testid="system-traceability"]')).toContainText("1 element");
   await expect(page.locator('[data-testid="system-ui-map"]')).toContainText("/design/adm");
+  await expect(page.locator('[data-testid="system-ui-map"]')).toContainText("/data");
+  await expect(page.locator('[data-testid="system-ui-map"]')).toContainText("Data governance");
 });
 
 test("a tenant without the read gets the honest gate, not a fixture", async ({

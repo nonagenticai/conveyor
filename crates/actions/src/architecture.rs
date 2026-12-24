@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use conveyor_domain::architecture as vocab;
 use conveyor_store as store;
 use conveyor_store::architecture::{
@@ -27,7 +27,7 @@ use uuid::Uuid;
 
 use crate::control::{approval_error, etag_of, invalid, require_precondition_with, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
-use crate::spec::HandlerOutput;
+use crate::spec::{FieldError, HandlerOutput};
 use crate::views::Page;
 
 /// Advance the served-record version in the caller's transaction (#1355).
@@ -67,7 +67,7 @@ async fn emit_lifecycle(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut *conn, ctx.tenant, &event)
+    store::outbox::append_occurrence(&mut *conn, ctx.tenant, &event)
         .await
         .map(|_row| ())
         .map_err(|error| {
@@ -161,6 +161,41 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::ArtifactTypeRequired => {
                     ActionError::new(409, "architecture_artifact_type_required", detail)
                 }
+                ArchitectureRule::ArtifactModelUnpublished { .. } => {
+                    ActionError::new(422, "artifact_model_unpublished", detail.clone()).with_errors(
+                        vec![FieldError {
+                            field: "meta.model_id".to_owned(),
+                            code: "artifact_model_unpublished".to_owned(),
+                            detail,
+                        }],
+                    )
+                }
+                ArchitectureRule::ArtifactModelStale { .. } => {
+                    ActionError::new(422, "artifact_model_stale", detail.clone()).with_errors(vec![
+                        FieldError {
+                            field: "meta.graph_hash".to_owned(),
+                            code: "artifact_model_stale".to_owned(),
+                            detail,
+                        },
+                    ])
+                }
+                ArchitectureRule::ArtifactViewMismatch { .. } => {
+                    ActionError::new(422, "artifact_view_mismatch", detail.clone()).with_errors(
+                        vec![FieldError {
+                            field: "meta.view_id".to_owned(),
+                            code: "artifact_view_mismatch".to_owned(),
+                            detail,
+                        }],
+                    )
+                }
+                ArchitectureRule::ArtifactModelSuperseded { .. } => {
+                    ActionError::new(409, "architecture_artifact_model_stale", detail.clone())
+                        .with_errors(vec![FieldError {
+                            field: "artifact_id".to_owned(),
+                            code: "artifact_model_stale".to_owned(),
+                            detail,
+                        }])
+                }
                 ArchitectureRule::EnactingActionRequired => {
                     ActionError::new(409, "architecture_enacting_action_required", detail)
                 }
@@ -182,14 +217,45 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::IterationOrdinalInvalid => {
                     invalid("ordinal", "invalid_value", detail)
                 }
+                ArchitectureRule::ContractMetadataMissing(field) => {
+                    invalid(field, "missing", detail)
+                }
                 ArchitectureRule::FocusUnknown { .. } => invalid("focus", "unknown_focus", detail),
                 ArchitectureRule::MandatoryFocusInformal { .. } => {
                     invalid("mandatory", "mandatory_informal", detail)
+                }
+                ArchitectureRule::WaiverClosed => ActionError::new(409, "waiver_closed", detail),
+                ArchitectureRule::WaiverReassessmentNotFuture => {
+                    invalid("reassessment_at", "reassessment_at_future_required", detail)
+                }
+                ArchitectureRule::WaiverClosureEvidenceRequired => {
+                    invalid("closure_evidence", "closure_evidence_required", detail)
+                }
+                ArchitectureRule::WaiverOwnerRequired => {
+                    ActionError::new(409, "waiver_owner_required", detail)
+                }
+                ArchitectureRule::WaiverCloserNotDistinct => {
+                    ActionError::new(409, "waiver_closer_not_distinct", detail)
+                }
+                ArchitectureRule::BodyActivationRequiresBoardDecision => {
+                    ActionError::new(409, "body_activation_requires_board_decision", detail)
+                }
+                ArchitectureRule::ActiveBodyEditRefused => {
+                    ActionError::new(409, "active_body_edit_refused", detail)
                 }
             }
         }
         ArchitectureStoreError::Meeting(error) => crate::meetings::meeting_error(error, action),
     }
+}
+
+/// Expose the architecture store-error mapping to sibling action modules that reuse
+/// `governance_body` (the compliance module's `governance.bodies_update`).
+pub(crate) fn architecture_error_for_compliance(
+    error: ArchitectureStoreError,
+    action: &str,
+) -> ActionError {
+    arch_error(error, action)
 }
 
 /// Read one artefact by id.
@@ -244,6 +310,10 @@ pub struct ArtifactOut {
     pub superseded_by_id: Option<String>,
     /// Type-specific metadata.
     pub meta: Value,
+    /// The model binding: the literal `"unbacked"` when `meta` names no model (never guessed),
+    /// otherwise the bound `model_id`, `view_id` and `graph_hash` (and on a get, the current
+    /// publication state and published revision).
+    pub model_binding: Value,
     /// The stored catalogue items or matrix cells. Present on a create/update response, which
     /// proves the rows the write actually stored; absent on a read, where
     /// `architecture.artifacts_entries` is the documented child read.
@@ -251,6 +321,23 @@ pub struct ArtifactOut {
     pub entries: Option<Vec<EntryOut>>,
     /// The If-Match version.
     pub version: i64,
+}
+
+/// The model binding a write response reports straight from the stored `meta`.
+fn model_binding_from_meta(meta: &Value) -> Value {
+    match meta
+        .get("model_id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|model| !model.is_empty())
+    {
+        None => Value::String("unbacked".to_owned()),
+        Some(model_id) => json!({
+            "model_id": model_id,
+            "view_id": meta.get("view_id").cloned().unwrap_or(Value::Null),
+            "graph_hash": meta.get("graph_hash").cloned().unwrap_or(Value::Null),
+        }),
+    }
 }
 
 fn artifact_out(record: &ArtifactRecord) -> ArtifactOut {
@@ -275,6 +362,7 @@ fn artifact_out(record: &ArtifactRecord) -> ArtifactOut {
         contract_id: record.contract_id.map(|id| id.to_string()),
         supersedes_id: record.supersedes_id.map(|id| id.to_string()),
         superseded_by_id: record.superseded_by_id.map(|id| id.to_string()),
+        model_binding: model_binding_from_meta(&record.meta),
         meta: record.meta.clone(),
         entries: None,
         version: record.version,
@@ -353,7 +441,13 @@ async fn architecture_artifacts_get(
         .await
         .map_err(|error| arch_error(error, ctx.action))?
         .ok_or_else(|| ActionError::resource_not_found("such architecture artefact"))?;
-    Ok(HandlerOutput::ok(artifact_out(&record)).with_etag(etag_of(record.version)))
+    let binding =
+        store::architecture::artifact_model_binding_tx(&mut *tx, ctx.tenant, &record.meta)
+            .await
+            .map_err(|error| arch_error(error, ctx.action))?;
+    let mut out = artifact_out(&record);
+    out.model_binding = binding;
+    Ok(HandlerOutput::ok(out).with_etag(etag_of(record.version)))
 }
 
 /// An entry supplied with a create or update.
@@ -1780,6 +1874,12 @@ pub struct ContractRequestIn {
     pub phase_code: String,
     /// Title.
     pub title: String,
+    /// Why the contract exists (AS-06.3 metadata; required).
+    pub purpose: String,
+    /// What the contract covers (AS-06.3 metadata; required).
+    pub scope: String,
+    /// When the contract is reviewed (AS-06.3 metadata; required, ISO date).
+    pub review_date: NaiveDate,
     /// The contract body.
     #[serde(default)]
     pub body: Value,
@@ -1803,6 +1903,12 @@ pub struct ContractOut {
     pub title: String,
     /// The body.
     pub body: Value,
+    /// Why the contract exists.
+    pub purpose: Option<String>,
+    /// What the contract covers.
+    pub scope: Option<String>,
+    /// When the contract is reviewed.
+    pub review_date: Option<NaiveDate>,
     /// The `architecture.*` actions the contract declares it enacts.
     pub enacting_actions: Vec<String>,
     /// draft | live | superseded.
@@ -1833,6 +1939,9 @@ fn contract_out(record: &ContractRecord) -> ContractOut {
         phase_code: record.phase_code.clone(),
         title: record.title.clone(),
         body: record.body.clone(),
+        purpose: record.purpose.clone(),
+        scope: record.scope.clone(),
+        review_date: record.review_date,
         enacting_actions: record.enacting_actions.clone(),
         status: record.status.clone(),
         approval_id: record.approval_id.map(|id| id.to_string()),
@@ -1862,12 +1971,31 @@ async fn architecture_contracts_request(
     ctx: HandlerCtx,
     input: ContractRequestIn,
 ) -> Result<HandlerOutput<ContractOut>, ActionError> {
+    let purpose = input.purpose.trim();
+    if purpose.is_empty() {
+        return Err(invalid(
+            "purpose",
+            "missing",
+            "a contract request needs a non-empty purpose",
+        ));
+    }
+    let scope = input.scope.trim();
+    if scope.is_empty() {
+        return Err(invalid(
+            "scope",
+            "missing",
+            "a contract request needs a non-empty scope",
+        ));
+    }
     let new = NewContract {
         project_id: input.project_id,
         kind: input.kind,
         phase_code: input.phase_code,
         title: input.title,
         body: input.body,
+        purpose: purpose.to_owned(),
+        scope: scope.to_owned(),
+        review_date: input.review_date,
         requested_by: ctx.actor_id,
         supersedes_id: input.supersedes_id,
     };
@@ -2448,6 +2576,15 @@ pub struct WaiverOut {
     pub reassessment_at: DateTime<Utc>,
     /// active | expired | closed.
     pub status: String,
+    /// The evidence recorded when the waiver was closed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub closure_evidence: Option<Value>,
+    /// Who closed the waiver.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub closed_by: Option<String>,
+    /// When the waiver was closed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub closed_at: Option<DateTime<Utc>>,
     /// The row version.
     pub version: i64,
 }
@@ -2463,6 +2600,9 @@ fn waiver_out(record: &WaiverRecord) -> WaiverOut {
         risk_impact: record.risk_impact.clone(),
         reassessment_at: record.reassessment_at,
         status: record.status.clone(),
+        closure_evidence: record.closure_evidence.clone(),
+        closed_by: record.closed_by.map(|id| id.to_string()),
+        closed_at: record.closed_at,
         version: record.version,
     }
 }
@@ -2478,6 +2618,9 @@ fn waiver_list_out(record: &WaiverListRecord) -> WaiverOut {
         risk_impact: record.risk_impact.clone(),
         reassessment_at: record.reassessment_at,
         status: record.status.clone(),
+        closure_evidence: record.closure_evidence.clone(),
+        closed_by: record.closed_by.map(|id| id.to_string()),
+        closed_at: record.closed_at,
         version: record.version,
     }
 }
@@ -2546,6 +2689,155 @@ async fn architecture_waivers_list(
             .collect(),
         next_cursor: None,
     }))
+}
+
+/// `architecture.waivers_renew` — extend a waiver's reassessment date (future only).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WaiverRenewIn {
+    /// The waiver.
+    pub id: Uuid,
+    /// The new future reassessment date.
+    #[serde(default)]
+    pub reassessment_at: Option<DateTime<Utc>>,
+}
+
+#[crate::action(
+    name = "architecture.waivers_renew",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_waivers_renew(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: WaiverRenewIn,
+) -> Result<HandlerOutput<WaiverOut>, ActionError> {
+    let current = store::architecture::get_waiver_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("architecture waiver"))?;
+    let expected =
+        require_precondition_with(&ctx, ctx.action, json!({ "version": current.version }))?;
+    if ctx.actor_id != current.owner_user_id {
+        return Err(ActionError::new(
+            409,
+            "waiver_owner_required",
+            "only the waiver's accepting owner may renew it",
+        ));
+    }
+    let reassessment_at = input.reassessment_at.ok_or_else(|| {
+        invalid(
+            "reassessment_at",
+            "reassessment_at_required",
+            "renewing a waiver needs a new future reassessment date",
+        )
+    })?;
+    let record = store::architecture::renew_waiver_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.id,
+        i64::try_from(expected.get()).unwrap_or(i64::MAX),
+        reassessment_at,
+        ctx.actor_id,
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    emit_lifecycle(
+        &mut *tx,
+        &ctx,
+        "architecture_waiver.renewed",
+        "architecture_waiver",
+        record.id,
+        json!({
+            "review_id": record.review_id.to_string(),
+            "reassessment_at": record.reassessment_at,
+        }),
+    )
+    .await?;
+    Ok(HandlerOutput::ok(waiver_out(&record)).with_etag(etag_of(record.version)))
+}
+
+/// `architecture.waivers_close` — close a waiver with evidence.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WaiverCloseIn {
+    /// The waiver.
+    pub id: Uuid,
+    /// The evidence the closure rests on.
+    #[serde(default)]
+    pub closure_evidence: Option<Value>,
+}
+
+#[crate::action(
+    name = "architecture.waivers_close",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_waivers_close(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: WaiverCloseIn,
+) -> Result<HandlerOutput<WaiverOut>, ActionError> {
+    let current = store::architecture::get_waiver_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("architecture waiver"))?;
+    let expected =
+        require_precondition_with(&ctx, ctx.action, json!({ "version": current.version }))?;
+    if ctx.actor_id != current.owner_user_id {
+        return Err(ActionError::new(
+            409,
+            "waiver_owner_required",
+            "only the waiver's accepting owner may close it",
+        ));
+    }
+    // The accepted waiver owner may also be the contract's requester; the distinctness rule is
+    // against the reviewer who granted the waiver, not the contract requester.
+    let review = store::architecture::get_review_tx(&mut *tx, ctx.tenant, current.review_id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?;
+    if let Some(review) = review
+        && review.reviewed_by == ctx.actor_id
+    {
+        return Err(arch_error(
+            ArchitectureStoreError::Illegal(ArchitectureRule::WaiverCloserNotDistinct),
+            ctx.action,
+        ));
+    }
+    let evidence = input.closure_evidence.unwrap_or(Value::Null);
+    let record = store::architecture::close_waiver_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.id,
+        i64::try_from(expected.get()).unwrap_or(i64::MAX),
+        &evidence,
+        ctx.actor_id,
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    emit_lifecycle(
+        &mut *tx,
+        &ctx,
+        "architecture_waiver.closed",
+        "architecture_waiver",
+        record.id,
+        json!({
+            "review_id": record.review_id.to_string(),
+            "closed_by": ctx.actor_id.to_string(),
+        }),
+    )
+    .await?;
+    Ok(HandlerOutput::ok(waiver_out(&record)).with_etag(etag_of(record.version)))
 }
 
 #[crate::action(
@@ -2870,7 +3162,7 @@ pub struct BoardDecideIn {
     #[serde(default)]
     pub evidence: Value,
     /// What the decision is about: `board`, `contract`, `artifact`, `adm_profile`,
-    /// `compliance_review` or `waiver`.
+    /// `compliance_review`, `waiver` or `model`.
     /// A decision about the board itself (`board`) with `approved` activates it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subject_kind: Option<String>,
@@ -2986,7 +3278,7 @@ fn delegated_decider_kind(actor_kind: &str) -> String {
 pub struct BoardSitOpenIn {
     /// The governing body.
     pub body_id: Uuid,
-    /// contract | artifact | adm_profile | waiver.
+    /// contract | artifact | adm_profile | waiver | compliance_review | model.
     pub subject_kind: String,
     /// The subject row.
     pub subject_id: Uuid,

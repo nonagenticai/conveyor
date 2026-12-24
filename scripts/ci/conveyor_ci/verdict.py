@@ -15,11 +15,14 @@ head SHA, with the queue's `checks-merge` aggregate successful and either every 
 successful or all skipped (the generated-only path the aggregate accepts). A failed shard in the
 push run stays red, a partial skip stays red, and a missing merge-queue verdict is red.
 
-Since #2805 the expected shard set comes from the `shard-plan (full|affected:N)` marker job
-(`classify`'s fail-closed plan). Every plan-bound run must carry exactly one marker; a missing or
-unknown marker, a missing planned shard, an extra/unplanned shard, or a duplicate is red. A full
-plan requires all four shards; an affected plan requires exactly `checks-shard (1..N)`. The
-generated-only all-skipped path still passes only with its marker and `checks-merge` green.
+Since #2805 the expected shard set comes from the `shard-plan (full)` marker job (classify's
+plan); a docs-only merge-queue entry carries `shard-plan (docs-only)` and its eight skipped
+shards. Every plan-bound run must carry exactly one marker; a missing or unknown marker, a missing
+planned shard, an extra/unplanned shard, or a duplicate is red. Since #1893 the full plan requires
+all eight archive-consuming shards (`checks-shard (1..8)`). The generated-only all-skipped path
+still passes only with its marker and `checks-merge` green; on the queue GitHub may report it as
+one unnumbered `checks-shard` job skipped before matrix expansion (or the eight numbered jobs
+skipped), and only the missing numbered shards are waived.
 
 `flatten_jobs` accepts the jobs API's `{"total_count": N, "jobs": [...]}` page wrapper, a slurped
 list of pages, a bare page and a bare job dict — the first live verdict reded an all-green run
@@ -60,9 +63,15 @@ class InputError(RuntimeError):
 
 
 SHARD_RE = re.compile(r"^checks-shard(?: \((\d+)\))?$")
-PLAN_RE = re.compile(r"^shard-plan \((full|affected:([1-4]))\)$")
+PLAN_RE = re.compile(r"^shard-plan \((full|docs-only)\)$")
+FULL_SHARDS = frozenset(range(1, 9))
 REQUIRED_CONCLUSION = "success"
 DOCS_ONLY_CONCLUSIONS = frozenset({"success", "skipped"})
+
+
+def is_docs_only_plan(label: str | None) -> bool:
+    """True only for the explicit `shard-plan (docs-only)` marker label."""
+    return label == "docs-only"
 
 
 def _normalise(job: dict) -> dict:
@@ -91,7 +100,7 @@ def select_shards(jobs) -> list[dict]:
 
 
 def parse_plan(jobs) -> tuple[str | None, set[int] | None, dict | None, list[str]]:
-    """The single `shard-plan (full|affected:N)` marker: label, expected shards, reasons."""
+    """The single `shard-plan (full)` marker: label, expected shards, reasons."""
     markers = [job for job in jobs if str(job.get("name", "")).strip().startswith("shard-plan")]
     if not markers:
         return None, None, None, ["no shard-plan marker job in the run"]
@@ -104,17 +113,30 @@ def parse_plan(jobs) -> tuple[str | None, set[int] | None, dict | None, list[str
     if not match:
         return None, None, marker, [f"unknown shard-plan marker {name!r}"]
     label = match.group(1)
-    expected = {1, 2, 3, 4} if label == "full" else set(range(1, int(match.group(2)) + 1))
+    expected = set(FULL_SHARDS)
     reasons: list[str] = []
-    if marker.get("conclusion") != REQUIRED_CONCLUSION:
+    allowed_marker = (
+        DOCS_ONLY_CONCLUSIONS if label == "docs-only" else frozenset({REQUIRED_CONCLUSION})
+    )
+    if marker.get("conclusion") not in allowed_marker:
         reasons.append(f"{name} finished {marker.get('conclusion')!r}")
     return label, expected, marker, reasons
 
 
 def _shard_set_reasons(
-    shards: list[dict], label: str | None, expected: set[int] | None, origin: str
+    shards: list[dict],
+    label: str | None,
+    expected: set[int] | None,
+    origin: str,
+    *,
+    allow_missing: bool = False,
 ) -> list[str]:
-    """Reasons the observed shard jobs are not exactly the planned set."""
+    """Reasons the observed shard jobs are not exactly the planned set.
+
+    `allow_missing` waives only the missing planned shards — the generated-only queue path skips
+    `checks-shard` before matrix expansion, so GitHub reports one unnumbered job instead of the
+    planned numbered shards. Duplicate, unplanned and malformed jobs stay red.
+    """
     if expected is None:
         return []
     reasons: list[str] = []
@@ -132,8 +154,9 @@ def _shard_set_reasons(
             seen[number] = name
     missing = sorted(expected - set(seen))
     extra = sorted(set(seen) - expected)
-    for number in missing:
-        reasons.append(f"missing planned checks-shard ({number}) for plan {label} in {origin}")
+    if not allow_missing:
+        for number in missing:
+            reasons.append(f"missing planned checks-shard ({number}) for plan {label} in {origin}")
     for number in extra:
         reasons.append(f"unplanned checks-shard ({number}) for plan {label} in {origin}")
     return reasons
@@ -165,17 +188,39 @@ def _evaluate_merge_queue(merge_queue: dict | None, head_sha: str) -> tuple[list
         reasons.append(f"checks-merge finished {merge_job['conclusion']!r} in {mq_origin}")
     label, expected, _marker, plan_reasons = parse_plan(merge_queue["jobs"])
     reasons.extend(plan_reasons)
-    reasons.extend(_shard_set_reasons(mq_shards, label, expected, mq_origin))
+    all_skipped = bool(mq_shards) and all(shard["conclusion"] == "skipped" for shard in mq_shards)
+    # A generated-only merge-queue run skips `checks-shard` before matrix expansion, so GitHub
+    # reports ONE unnumbered `checks-shard` job instead of the planned numbered shards (older
+    # runs carried the four numbered jobs skipped). Waive the missing planned shards only for
+    # that collapsed shape; partial numbered sets, duplicates, extra/unplanned shards and every
+    # plan-marker or checks-merge refusal stay red.
+    collapsed_skip = (
+        all_skipped
+        and len(mq_shards) == 1
+        and str(mq_shards[0].get("name", "")).strip() == "checks-shard"
+    )
+    # A shard-plane skip is waived only for the generated-only path (all planned shards
+    # skipped, checks-merge proves the classification) or for a VALID docs-only marker:
+    # `shard-plan (docs-only)`. A missing, unknown or non-docs marker on a skipped-shard run
+    # stays red through parse_plan/_shard_set_reasons; partial skips stay red below.
+    docs_only_plan = is_docs_only_plan(label)
+    reasons.extend(
+        _shard_set_reasons(mq_shards, label, expected, mq_origin, allow_missing=collapsed_skip)
+    )
     if mq_shards:
-        # The generated-only queue path skips all planned shards; checks-merge itself proves the
-        # generated-only classification before exiting 0. Otherwise every planned shard must be
+        # The docs-only/generated-only queue path skips every planned shard; checks-merge itself
+        # proves the classification before exiting 0. Otherwise every planned shard must be
         # success. A partial skip stays red.
-        if not all(shard["conclusion"] == "skipped" for shard in mq_shards):
+        if not all_skipped:
             for shard in mq_shards:
                 if shard["conclusion"] != REQUIRED_CONCLUSION:
                     reasons.append(
                         f"{shard['name']} finished {shard['conclusion']!r} in {mq_origin}"
                     )
+        elif not docs_only_plan and not collapsed_skip:
+            # all_skipped with a full/affected marker is the generated-only queue path; that is
+            # proven by checks-merge (required above) and kept for backwards compatibility.
+            pass
     else:
         reasons.append(f"no checks-shard job in {mq_origin}: the merged tree was not tested")
     return mq_shards, reasons
@@ -197,7 +242,10 @@ def evaluate(
     if docs_only:
         # A push to main skips the plan marker by design, so absence is allowed here; a marker
         # that is present must still be valid so the docs-only shortcut cannot mask a bad plan.
-        if any(str(job.get("name", "")).strip().startswith("shard-plan") for job in jobs):
+        marker_present = any(
+            str(job.get("name", "")).strip().startswith("shard-plan") for job in jobs
+        )
+        if marker_present:
             _label, _expected, _marker, plan_reasons = parse_plan(jobs)
             reasons.extend(plan_reasons)
         allowed = DOCS_ONLY_CONCLUSIONS
@@ -249,7 +297,7 @@ def _page(conclusions: list[str], plan: str = "full") -> dict:
     return {"total_count": len(jobs), "jobs": jobs}
 
 
-_GREEN = ["success", "success", "success", "success"]
+_GREEN = ["success", "success", "success", "success", "success", "success", "success", "success"]
 
 
 def _without_marker(jobs: list[dict]) -> list[dict]:
@@ -260,40 +308,52 @@ CASES = (
     Case("the API page wrapper (the first live run's defect)", [_page(_GREEN)], "green"),
     Case(
         "a red shard is red and names the shard and its run",
-        _jobs(["failure", "success", "success", "success"]),
+        _jobs(
+            ["failure", "success", "success", "success", "success", "success", "success", "success"]
+        ),
         "red",
         ("checks-shard (1)", "failure", "9001"),
     ),
     Case(
         "a red shard inside the page wrapper is still red",
-        [_page(["success", "failure", "success", "success"])],
+        [
+            _page(
+                [
+                    "success",
+                    "failure",
+                    "success",
+                    "success",
+                    "success",
+                    "success",
+                    "success",
+                    "success",
+                ]
+            )
+        ],
         "red",
         ("checks-shard (2)", "failure"),
     ),
     Case(
         "a skipped test job is not green",
-        _jobs(["success", "skipped", "success", "success"]),
+        _jobs(
+            ["success", "skipped", "success", "success", "success", "success", "success", "success"]
+        ),
         "red",
         ("checks-shard (2)", "skipped"),
     ),
     Case("every shard success is green", _jobs(_GREEN), "green"),
     Case("no shard job is not green", _jobs([], "full"), "red", ("did not run",)),
     Case(
-        "an affected plan with its planned shards is green",
-        _jobs(["success", "success"], "affected:2"),
-        "green",
-    ),
-    Case(
-        "a full plan with fewer than four shards is red and names the missing shard",
+        "a full plan with fewer than eight shards is red and names the missing shard",
         _jobs(["success", "success"], "full"),
         "red",
-        ("missing planned checks-shard (3)", "missing planned checks-shard (4)"),
+        ("missing planned checks-shard (3)", "missing planned checks-shard (8)"),
     ),
     Case(
-        "an affected plan with an extra unplanned shard is red and names it",
-        _jobs(["success", "success", "success"], "affected:2"),
+        "a full plan with an extra unplanned shard is red and names it",
+        _jobs([*_GREEN, "success"], "full"),
         "red",
-        ("unplanned checks-shard (3)",),
+        ("unplanned checks-shard (9)",),
     ),
     Case(
         "a missing plan marker is red and named",
@@ -325,6 +385,12 @@ CASES = (
         "red",
         ("appears more than once",),
     ),
+    Case(
+        "a stray checks-shard job beyond the eight is red",
+        [*_jobs(_GREEN, "full"), {"name": "checks-shard (9)", "conclusion": "success"}],
+        "red",
+        ("unplanned checks-shard (9)",),
+    ),
     Case("a docs-only push with no shard job is green", _jobs([], "full"), "green", docs_only=True),
     Case(
         "a docs-only push with no plan marker is green",
@@ -334,13 +400,13 @@ CASES = (
     ),
     Case(
         "a docs-only push's skipped shard is green",
-        _jobs(["skipped", "skipped", "skipped", "skipped"]),
+        _jobs(["skipped"] * 8),
         "green",
         docs_only=True,
     ),
     Case(
         "a docs-only push's failed shard is still red",
-        _jobs(["failure", "skipped", "skipped", "skipped"]),
+        _jobs(["failure"] + ["skipped"] * 7),
         "red",
         ("checks-shard (1)", "failure"),
         docs_only=True,

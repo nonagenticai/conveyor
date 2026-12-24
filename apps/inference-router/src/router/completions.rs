@@ -28,8 +28,8 @@ use crate::metering::{CostEvent, ZERO_COST_USD};
 use crate::policy::{self, ResolvedHop};
 use crate::provider::{BoxFuture, ChunkStream};
 use crate::routing::{
-    CompletionOutcome, OUTCOME_EMPTY, OUTCOME_EMPTY_RESULT, OUTCOME_ERROR, OUTCOME_OK,
-    ProviderAttempt, Refusal, ServedHop, ServedStream, StreamOutcome,
+    CompletionOutcome, DispatchAccess, LayaSmallRoute, OUTCOME_EMPTY, OUTCOME_EMPTY_RESULT,
+    OUTCOME_ERROR, OUTCOME_OK, ProviderAttempt, Refusal, ServedHop, ServedStream, StreamOutcome,
 };
 use crate::state::AppState;
 use crate::stream::{
@@ -136,7 +136,7 @@ pub async fn create_chat_completion(
     // provider or the ledger.
     // Whose request this is: the caller's own tenant, or one a vouched allow-listed subject
     // named. Resolved once, before any policy, budget or ledger decision, so all three agree.
-    let (identity, effective) = match state.caller(&headers).await {
+    let (identity, effective) = match state.caller_for_model(&headers, &request.model).await {
         Ok(caller) => caller,
         Err(refusal) => return refusal.into_response(),
     };
@@ -160,7 +160,8 @@ pub async fn create_chat_completion(
         .get("x-provider")
         .and_then(|value| value.to_str().ok());
     // The route hint is computed from the request alone and recorded on the row; since #2842
-    // it is record-only and never passed to selection.
+    // prompt length alone never selects a provider. In `enforce` mode the ONLY path from the
+    // hint to selection is the guarded deterministic-hint canary below (default sample 0).
     let hint = crate::route_hint::compute(
         state.config().route_hint_mode,
         &request,
@@ -184,6 +185,20 @@ pub async fn create_chat_completion(
         }
     };
     let hops = decision.as_ref().map(|decision| decision.hops.as_slice());
+    let access = DispatchAccess::from_identity(&identity);
+    if let Err(refusal) = state
+        .router()
+        .preflight_access(&request, x_provider, hops, access)
+    {
+        crate::metrics::record_unrouted("route");
+        crate::metrics::record_router_pre_dispatch(
+            "buffered",
+            "access_refused",
+            pre_dispatch_started.elapsed(),
+        );
+        refusal.log(&request.model, effective.tenant_id.as_deref(), None);
+        return refusal.into_response();
+    }
     // The pre-spend gate is at ADMISSION: every path that can spend money passes through here
     // first, including the failover attempts and the (future) canary forward.
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
@@ -208,7 +223,68 @@ pub async fn create_chat_completion(
         "admitted",
         pre_dispatch_started.elapsed(),
     );
-    let outcome = state.router().complete(&request, x_provider, hops).await;
+    // The Laya binary gate: shadow/off policies never change routing. A `route_small` decision
+    // supplies the small-tier route the dispatch below may use; every other decision passes None
+    // and leaves the normal route untouched.
+    let laya_eval = crate::laya_gate::evaluate_gate(
+        &state,
+        effective.tenant_id.as_deref(),
+        &request,
+        x_provider,
+        decision.is_some(),
+    )
+    .await;
+    let laya_route = laya_eval.as_ref().and_then(|eval| {
+        eval.decision.route_small.then(|| LayaSmallRoute {
+            provider: state.config().laya_small_provider.clone(),
+            timeout: Duration::from_millis(state.config().laya_small_timeout_ms),
+        })
+    });
+    // The guarded deterministic-hint enforce canary (see `route_hint::canary_selected`). This
+    // non-streaming path is the only place the hint can reach selection; streaming never does.
+    let canary_policy = crate::route_hint::HintCanaryPolicy::from_config(state.config());
+    let outcome = match crate::route_hint::canary_selected(
+        &canary_policy,
+        &request,
+        hint,
+        effective.tenant_id.as_deref(),
+        x_provider,
+        decision.is_some(),
+    ) {
+        Ok(()) => {
+            let canary = crate::routing::HintCanaryRoute {
+                provider: canary_policy.provider.clone(),
+                timeout: canary_policy.timeout,
+            };
+            state
+                .router()
+                .complete_with_hint_canary(
+                    &request,
+                    x_provider,
+                    hops,
+                    access,
+                    effective.tenant_id.as_deref(),
+                    &canary,
+                )
+                .await
+        }
+        Err(skip) => {
+            if state.config().route_hint_mode == crate::config::RouteHintMode::Enforce {
+                crate::metrics::record_hint_canary_skipped(skip.as_str());
+            }
+            state
+                .router()
+                .complete_with_laya_route(
+                    &request,
+                    x_provider,
+                    hops,
+                    access,
+                    effective.tenant_id.as_deref(),
+                    laya_route.as_ref(),
+                )
+                .await
+        }
+    };
     // The write path runs on EVERY outcome, not only on success: a request that failed over spent
     // money on the attempts that did not serve it, and the cost bus is billed per attempt.
     // The "who" half of the context is decided here; `record` fills in the attribution and
@@ -233,6 +309,30 @@ pub async fn create_chat_completion(
         gate.reservation_id.as_deref(),
     )
     .await;
+    // The quality sample is spawned detached and never awaited: a sample can only lose an
+    // evidence row, never delay or fail the response. The judge runs off this path entirely.
+    if let Some(eval) = laya_eval.as_ref()
+        && eval.arm.is_some()
+        && let Some(tenant_uuid) = effective
+            .tenant_id
+            .as_deref()
+            .and_then(|id| uuid::Uuid::parse_str(id).ok())
+        && state.deps().ledger.is_some()
+        && crate::laya_gate::quality_selected(
+            &eval.request_sha256,
+            state.config().laya_quality_sample_percent,
+        )
+        && let Some(sample) = completion_quality_sample(
+            tenant_uuid,
+            eval,
+            &outcome,
+            pre_dispatch_started,
+            &request,
+            state.config().laya_small_provider.as_str(),
+        )
+    {
+        spawn_quality_sample(&state, sample);
+    }
     let last_attempt = outcome.attempts.last();
     match outcome.response {
         Ok(response) => Json(response).into_response(),
@@ -404,10 +504,26 @@ fn attributed(
         parent_execution_id: attribution(headers, "x-aa-parent-exec"),
         // Only a policy-routed request carries these; a global-routed one leaves them null.
         policy_version: decision.map(|decision| decision.version),
-        llm_setup: decision.map(|decision| decision.llm_setup),
+        // A served BYO/tenant hop is BYO setup even when the policy's `setup` is `local` (a
+        // mixed policy failing over from a platform hop to a BYO credential).
+        llm_setup: decision.map(|decision| {
+            if served_hop.is_some_and(|hop| hop.key_owner == "tenant") {
+                3
+            } else {
+                decision.llm_setup
+            }
+        }),
         hop_index: served_hop.map(|hop| hop.index),
         hop_reason: served_hop.map(|hop| hop.reason.to_owned()),
         key_owner: served_hop.map(|hop| hop.key_owner.to_owned()),
+        credential_id: served_hop
+            .and_then(|hop| hop.credential_id)
+            .map(|id| id.to_string()),
+        chain_id: match (&context.chain_id, decision) {
+            (Some(existing), _) => Some(existing.clone()),
+            (None, Some(_)) => Some(uuid::Uuid::now_v7().to_string()),
+            (None, None) => None,
+        },
         ..context
     }
 }
@@ -456,6 +572,13 @@ async fn record(
 ) {
     let served_hop = outcome.served_hop.as_ref();
     let mut context = attributed(context, headers, decision, served_hop);
+    if context.credential_id.is_none() {
+        context.credential_id = outcome
+            .attempts
+            .last()
+            .and_then(|attempt| attempt.credential_id)
+            .map(|id| id.to_string());
+    }
     context.capture_full =
         capture_allowed(headers, &state.config().inference_capture_allowed_callers);
 
@@ -519,7 +642,6 @@ async fn record(
             events.push(cost_event(
                 &context,
                 request,
-                served,
                 attempt,
                 index > 0,
                 reservation_id,
@@ -551,7 +673,6 @@ async fn record(
             let event = cost_event(
                 &context,
                 request,
-                served,
                 attempt,
                 index > 0,
                 reservation_id,
@@ -624,7 +745,6 @@ fn cost_usd(
 fn cost_event(
     context: &CallContext,
     request: &ChatCompletionRequest,
-    served: Option<&ChatCompletionResponse>,
     attempt: &ProviderAttempt,
     fallback_used: bool,
     reservation_id: Option<&str>,
@@ -644,11 +764,8 @@ fn cost_event(
         service_key: crate::SERVICE_NAME.to_owned(),
         cost_source: crate::SERVICE_NAME.to_owned(),
         provider: attempt.provider.clone(),
-        model: attempt
-            .model_override
-            .clone()
-            .unwrap_or_else(|| request.model.clone()),
-        served_model: served.and_then(|response| response.served_model.clone()),
+        model: crate::routing::requested_identifier(&request.model),
+        served_model: attempt.served_model.clone(),
         input_tokens,
         output_tokens,
         cache_creation_input_tokens: usage.map_or(0, |usage| usage.cache_creation_input_tokens),
@@ -657,23 +774,366 @@ fn cost_event(
         latency_ms: attempt.latency.as_millis() as i64,
         schema_id: Some("default".to_owned()),
         fallback_used,
-        provider_request_id: served.and_then(|response| response.provider_request_id.clone()),
-        usage_extra: Some(
-            usage
-                .and_then(|usage| usage.usage_extra.as_ref())
-                .map(|extra| serde_json::to_string(extra).unwrap_or_else(|_| "{}".to_owned()))
-                .unwrap_or_else(|| "{}".to_owned()),
-        ),
+        provider_request_id: attempt.provider_request_id.clone(),
+        usage_extra: Some(render_usage_extra(context, attempt, usage)),
         // Billing releases a reservation only by its handle; naming it is what stops a
         // settlement draining another caller's hold.
         reservation_id: reservation_id.map(str::to_owned),
         project_id: context.project_id.clone(),
+        app_id: context.app_id.clone(),
         actor_id: context.actor_id.clone(),
         card_id: context.card_id.clone(),
         execution_id: context.parent_execution_id.clone(),
         delegated_by: context.delegated_by.clone(),
         ..CostEvent::default()
     }
+}
+
+/// Render `usage_extra`. Non-policy calls keep the provider's own usage map; a policy-routed
+/// call also carries the policy attribution fields the cost contract names.
+fn render_usage_extra(
+    context: &CallContext,
+    attempt: &ProviderAttempt,
+    usage: Option<&Usage>,
+) -> String {
+    let mut map = serde_json::Map::new();
+    if let Some(extra) = usage.and_then(|usage| usage.usage_extra.as_ref()) {
+        for (key, value) in extra {
+            map.insert(key.clone(), serde_json::json!(value));
+        }
+    }
+    if let Some(version) = context.policy_version {
+        let key_owner = if attempt.credential_id.is_some() {
+            "tenant".to_owned()
+        } else if context.key_owner.as_deref() == Some("owner") {
+            "owner".to_owned()
+        } else {
+            "platform".to_owned()
+        };
+        // A BYO/tenant attempt always records setup 3; a non-BYO attempt inside a policy served
+        // by a BYO hop (a mixed setup=local policy) belongs to the local setup, not 3.
+        let setup = if key_owner == "tenant" {
+            3
+        } else if context.llm_setup == Some(3) {
+            1
+        } else {
+            context.llm_setup.unwrap_or(1)
+        };
+        map.insert("setup".to_owned(), serde_json::json!(setup));
+        map.insert("key_owner".to_owned(), serde_json::json!(key_owner));
+        map.insert(
+            "byo".to_owned(),
+            serde_json::json!(if key_owner == "tenant" { 1 } else { 0 }),
+        );
+        map.insert("policy_version".to_owned(), serde_json::json!(version));
+        // Each attempt carries its own policy hop; the served hop in `context` is only a fallback
+        // for callers that do not set per-attempt attribution (non-policy paths never reach here).
+        map.insert(
+            "hop_index".to_owned(),
+            serde_json::json!(attempt.hop_index.or(context.hop_index).unwrap_or(0)),
+        );
+        map.insert(
+            "hop_reason".to_owned(),
+            serde_json::json!(
+                attempt
+                    .hop_reason
+                    .map(str::to_owned)
+                    .or_else(|| context.hop_reason.clone())
+                    .unwrap_or_else(|| "first".to_owned())
+            ),
+        );
+        map.insert(
+            "provider_identity".to_owned(),
+            serde_json::json!(attempt.provider),
+        );
+        if let Some(chain_id) = &context.chain_id {
+            map.insert("chain_id".to_owned(), serde_json::json!(chain_id));
+        }
+    }
+    serde_json::to_string(&serde_json::Value::Object(map)).unwrap_or_else(|_| "{}".to_owned())
+}
+
+// ── Laya quality sample capture ──────────────────────────────────────────────────────────────
+
+/// The streaming path's owned sample context: the fields the stream finalisers copy onto a
+/// detached `QualitySample` insert.
+#[derive(Clone)]
+struct StreamSampleContext {
+    tenant_id: uuid::Uuid,
+    traffic_class: crate::laya::TrafficClass,
+    request_sha256: String,
+    policy_version: Option<i64>,
+    arm: crate::quality::QualityArm,
+    small_provider: String,
+    request_excerpt: Option<String>,
+    laya_reason: &'static str,
+    laya_decision: &'static str,
+    truncated: bool,
+}
+
+fn laya_decision_label(route_small: bool) -> &'static str {
+    if route_small {
+        "route_small"
+    } else {
+        "stay_normal"
+    }
+}
+
+fn millis_i32(duration: Duration) -> i32 {
+    i32::try_from(duration.as_millis()).unwrap_or(i32::MAX)
+}
+
+fn tokens_i32(tokens: i64) -> i32 {
+    i32::try_from(tokens).unwrap_or(if tokens < 0 { i32::MIN } else { i32::MAX })
+}
+
+fn truncate_response(text: &str) -> String {
+    text.chars().take(8192).collect()
+}
+
+/// Spawn a detached quality-sample insert; errors are logged only and never touch the response.
+fn spawn_quality_sample(state: &AppState, sample: crate::quality::QualitySample) {
+    let Some(pool) = state.deps().ledger.clone() else {
+        return;
+    };
+    tokio::spawn(async move {
+        if let Err(error) = crate::quality::insert_quality_sample(&pool, &sample).await {
+            tracing::warn!(error = %error, "laya quality sample insert failed");
+        }
+    });
+}
+
+fn content_text(content: &serde_json::Value) -> Option<String> {
+    let text = match content {
+        serde_json::Value::String(text) => text.clone(),
+        serde_json::Value::Array(parts) => parts
+            .iter()
+            .filter_map(|part| part.get("text").and_then(serde_json::Value::as_str))
+            .collect::<Vec<_>>()
+            .join("\n"),
+        _ => return None,
+    };
+    let trimmed = text.trim();
+    (!trimmed.is_empty()).then(|| text.clone())
+}
+
+fn tool_calls_summary(tool_calls: &[crate::contract::schemas::ToolCall]) -> Option<String> {
+    if tool_calls.is_empty() {
+        return None;
+    }
+    let rendered = tool_calls
+        .iter()
+        .map(|call| format!("{}({})", call.function.name, call.function.arguments))
+        .collect::<Vec<_>>()
+        .join("; ");
+    Some(format!("tool_calls: {rendered}"))
+}
+
+fn response_summary(
+    content: Option<&str>,
+    tool_calls: Option<&[crate::contract::schemas::ToolCall]>,
+) -> Option<String> {
+    if let Some(content) = content.filter(|text| !text.trim().is_empty()) {
+        return Some(content.to_owned());
+    }
+    tool_calls.and_then(tool_calls_summary)
+}
+
+/// The provider that actually served a non-streaming outcome. Requires a successful, non-blank
+/// response AND a provider that truly served it: an HTTP 200 blank from the small route keeps
+/// `failure = None` (its outcome is `OUTCOME_EMPTY`), and if the fallback then fails nothing was
+/// served, so no provider may be attributed.
+fn served_provider_for_outcome(outcome: &CompletionOutcome) -> Option<String> {
+    let response = outcome.response.as_ref().ok()?;
+    if crate::empty::completion_reason(response).is_some() {
+        return None;
+    }
+    if let Some(provider) = &response.served_provider {
+        return Some(provider.clone());
+    }
+    outcome
+        .attempts
+        .iter()
+        .rev()
+        .find(|attempt| attempt.failure.is_none() && attempt.outcome == OUTCOME_OK)
+        .map(|attempt| attempt.provider.clone())
+}
+
+/// A route_small decision is a candidate sample only when the small provider itself served it.
+/// If the base provider served as a fallback the sample is control; if nothing served there is
+/// no sample for either arm. Holdout is control when served; stay_normal/guards never reach this
+/// helper (arm None).
+fn final_quality_arm(
+    planned: crate::quality::QualityArm,
+    served_provider: Option<&str>,
+    small_provider: &str,
+) -> Option<crate::quality::QualityArm> {
+    let served_provider = served_provider?;
+    match planned {
+        crate::quality::QualityArm::Control => Some(crate::quality::QualityArm::Control),
+        crate::quality::QualityArm::Candidate if served_provider == small_provider => {
+            Some(crate::quality::QualityArm::Candidate)
+        }
+        crate::quality::QualityArm::Candidate => Some(crate::quality::QualityArm::Control),
+    }
+}
+
+/// Build the non-streaming quality sample from the gate evaluation and the dispatch outcome.
+fn completion_quality_sample(
+    tenant_id: uuid::Uuid,
+    eval: &crate::laya_gate::GateEvaluation,
+    outcome: &CompletionOutcome,
+    started: Instant,
+    request: &ChatCompletionRequest,
+    small_provider: &str,
+) -> Option<crate::quality::QualitySample> {
+    let planned = eval.arm?;
+    let served_provider = served_provider_for_outcome(outcome)?;
+    let arm = final_quality_arm(planned, Some(served_provider.as_str()), small_provider)?;
+    let attempt = outcome
+        .attempts
+        .iter()
+        .rev()
+        .find(|attempt| {
+            attempt.failure.is_none() && attempt.provider.as_str() == served_provider.as_str()
+        })
+        .or_else(|| outcome.attempts.last());
+    let mut sample = crate::quality::QualitySample::new(
+        tenant_id,
+        eval.traffic_class,
+        eval.request_sha256.clone(),
+        arm,
+    );
+    sample.policy_version = Some(eval.decision.policy_version);
+    sample.provider = Some(served_provider);
+    sample.model = attempt.and_then(|attempt| {
+        attempt
+            .served_model
+            .clone()
+            .or_else(|| attempt.model_override.clone())
+    });
+    sample.request_excerpt = crate::quality::request_excerpt(request);
+    sample.latency_ms = Some(attempt.map_or_else(
+        || millis_i32(started.elapsed()),
+        |attempt| millis_i32(attempt.latency),
+    ));
+    sample.ttft_ms = None;
+    let mut finish_reason: Option<String> = None;
+    let mut has_tool_calls = false;
+    let status = match &outcome.response {
+        Ok(response) => {
+            if let Some(choice) = response.choices.first() {
+                finish_reason = Some(choice.finish_reason.clone());
+                has_tool_calls = choice
+                    .message
+                    .tool_calls
+                    .as_ref()
+                    .is_some_and(|calls| !calls.is_empty());
+                let content = content_text(&choice.message.content);
+                sample.response_text =
+                    response_summary(content.as_deref(), choice.message.tool_calls.as_deref())
+                        .map(|text| truncate_response(&text));
+            }
+            sample.prompt_tokens = Some(tokens_i32(response.usage.prompt_tokens));
+            sample.completion_tokens = Some(tokens_i32(response.usage.completion_tokens));
+            200_u16
+        }
+        Err(refusal) => refusal.status.as_u16(),
+    };
+    sample.outcome_flags = serde_json::json!({
+        "streamed": false,
+        "status": status,
+        "finish_reason": finish_reason,
+        "has_tool_calls": has_tool_calls,
+        "laya_reason": eval.decision.reason,
+        "laya_decision": laya_decision_label(eval.decision.route_small),
+        "truncated": eval.truncated,
+    });
+    Some(sample)
+}
+
+fn stream_served_provider(attempts: &[ProviderAttempt], capture: &StreamCapture) -> Option<String> {
+    capture.served_provider.clone().or_else(|| {
+        attempts
+            .iter()
+            .rev()
+            .find(|attempt| attempt.failure.is_none() && attempt.outcome == OUTCOME_OK)
+            .map(|attempt| attempt.provider.clone())
+    })
+}
+
+/// Spawn the sample for a finished stream from its capture. Only a completed, non-blank stream
+/// with a provider that truly served it can produce a quality sample; an aborted/blank stream or
+/// a stream that never opened produces none.
+fn spawn_stream_quality_sample(
+    state: &AppState,
+    context: StreamSampleContext,
+    attempts: &[ProviderAttempt],
+    capture: &StreamCapture,
+    status: &'static str,
+    started: Instant,
+    ttft_ms: Option<i32>,
+) {
+    if stream_outcome(status, capture) != OUTCOME_OK {
+        return;
+    }
+    let served_provider = stream_served_provider(attempts, capture);
+    let Some(arm) = final_quality_arm(
+        context.arm,
+        served_provider.as_deref(),
+        &context.small_provider,
+    ) else {
+        return;
+    };
+    let attempt = served_provider.as_deref().and_then(|served| {
+        attempts
+            .iter()
+            .rev()
+            .find(|attempt| attempt.failure.is_none() && attempt.provider.as_str() == served)
+    });
+    let mut sample = crate::quality::QualitySample::new(
+        context.tenant_id,
+        context.traffic_class,
+        context.request_sha256,
+        arm,
+    );
+    sample.policy_version = context.policy_version;
+    sample.provider = served_provider;
+    sample.model = capture
+        .served_model
+        .clone()
+        .or_else(|| attempt.and_then(|attempt| attempt.model_override.clone()));
+    sample.request_excerpt = context.request_excerpt;
+    sample.response_text = capture
+        .response_text_summary()
+        .map(|text| truncate_response(&text));
+    sample.prompt_tokens = capture
+        .usage
+        .as_ref()
+        .map(|usage| tokens_i32(usage.prompt_tokens));
+    sample.completion_tokens = capture
+        .usage
+        .as_ref()
+        .map(|usage| tokens_i32(usage.completion_tokens));
+    sample.ttft_ms = ttft_ms;
+    sample.latency_ms = Some(millis_i32(started.elapsed()));
+    sample.outcome_flags = serde_json::json!({
+        "streamed": true,
+        "status": status,
+        "finish_reason": capture.finish_reason(),
+        "has_tool_calls": capture.saw_tool_call(),
+        "laya_reason": context.laya_reason,
+        "laya_decision": context.laya_decision,
+        "truncated": context.truncated,
+    });
+    spawn_quality_sample(state, sample);
+}
+
+/// The trailing fields a never-opened stream's ledger write needs, bundled to keep the helper
+/// inside clippy's argument limit.
+struct UnopenedStreamMeta {
+    reservation_id: Option<String>,
+    started: Instant,
 }
 
 // ── streaming ─────────────────────────────────────────────────────────────────────────────────
@@ -730,6 +1190,22 @@ async fn stream_completion(
             return refusal.into_response();
         }
     };
+    let hops = decision.as_ref().map(|decision| decision.hops.as_slice());
+    let access = DispatchAccess::from_identity(&identity);
+    if let Err(refusal) =
+        state
+            .router()
+            .preflight_access(&request, x_provider.as_deref(), hops, access)
+    {
+        crate::metrics::record_unrouted("route");
+        crate::metrics::record_router_pre_dispatch(
+            "stream",
+            "access_refused",
+            pre_dispatch_started.elapsed(),
+        );
+        refusal.log(&request.model, effective.tenant_id.as_deref(), None);
+        return refusal.into_response();
+    }
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
     let gate = state
         .deps()
@@ -752,13 +1228,65 @@ async fn stream_completion(
         "admitted",
         pre_dispatch_started.elapsed(),
     );
+    // The Laya binary gate runs before the open future is built; off/shadow policies never route
+    // small and pass `None` to the router, leaving the normal route untouched.
+    let laya_eval = crate::laya_gate::evaluate_gate(
+        &state,
+        effective.tenant_id.as_deref(),
+        &request,
+        x_provider.as_deref(),
+        decision.is_some(),
+    )
+    .await;
+    let laya_route = laya_eval.as_ref().and_then(|eval| {
+        eval.decision.route_small.then(|| LayaSmallRoute {
+            provider: state.config().laya_small_provider.clone(),
+            timeout: Duration::from_millis(state.config().laya_small_timeout_ms),
+        })
+    });
+    // The sample context rides the stream to its finaliser; a detached insert is spawned there.
+    let request_excerpt = crate::quality::request_excerpt(&request);
+    let mut sample_context = None;
+    if let Some(eval) = laya_eval.as_ref()
+        && let Some(arm) = eval.arm
+        && let Some(tenant_uuid) = effective
+            .tenant_id
+            .as_deref()
+            .and_then(|id| uuid::Uuid::parse_str(id).ok())
+        && state.deps().ledger.is_some()
+        && crate::laya_gate::quality_selected(
+            &eval.request_sha256,
+            state.config().laya_quality_sample_percent,
+        )
+    {
+        sample_context = Some(StreamSampleContext {
+            tenant_id: tenant_uuid,
+            traffic_class: eval.traffic_class,
+            request_sha256: eval.request_sha256.clone(),
+            policy_version: Some(eval.decision.policy_version),
+            arm,
+            small_provider: state.config().laya_small_provider.clone(),
+            request_excerpt: request_excerpt.clone(),
+            laya_reason: eval.decision.reason,
+            laya_decision: laya_decision_label(eval.decision.route_small),
+            truncated: eval.truncated,
+        });
+    }
     // Owned so the response body can keep waiting after the head has been sent.
     let open_router = state.router_shared();
     let open_request = request.clone();
     let open_hops = decision.as_ref().map(|decision| decision.hops.clone());
+    let open_tenant = effective.tenant_id.clone();
     let mut open: BoxFuture<'static, StreamOutcome> = Box::pin(async move {
         open_router
-            .stream(&open_request, x_provider.as_deref(), open_hops.as_deref())
+            .stream_with_laya_route(
+                &open_request,
+                x_provider.as_deref(),
+                open_hops.as_deref(),
+                access,
+                open_tenant.as_deref(),
+                laya_route.as_ref(),
+            )
             .await
     });
 
@@ -784,15 +1312,18 @@ async fn stream_completion(
                 hint,
             );
             match outcome.stream {
-                Ok(served) => sse_response(Body::from_stream(RelayStream::new(
-                    state,
-                    context,
-                    request,
-                    outcome.attempts,
-                    gate.reservation_id.clone(),
-                    served,
-                    started,
-                ))),
+                Ok(served) => sse_response(Body::from_stream(
+                    RelayStream::new(
+                        state,
+                        context,
+                        request,
+                        outcome.attempts,
+                        gate.reservation_id.clone(),
+                        served,
+                        started,
+                    )
+                    .with_sample(sample_context),
+                )),
                 Err(refusal) => {
                     refusal.log(
                         &request.model,
@@ -805,8 +1336,10 @@ async fn stream_completion(
                         &request,
                         &outcome.attempts,
                         refusal.status,
-                        gate.reservation_id.as_deref(),
-                        started,
+                        UnopenedStreamMeta {
+                            reservation_id: gate.reservation_id.clone(),
+                            started,
+                        },
                     )
                     .await;
                     refusal.into_response()
@@ -828,6 +1361,7 @@ async fn stream_completion(
                 started,
                 open,
                 ticker,
+                sample: sample_context,
                 stage: Stage::Pending,
             };
             sse_response(Body::from_stream(body))
@@ -892,6 +1426,7 @@ struct GracefulStream {
     started: Instant,
     open: BoxFuture<'static, StreamOutcome>,
     ticker: tokio::time::Interval,
+    sample: Option<StreamSampleContext>,
     stage: Stage,
 }
 
@@ -963,37 +1498,44 @@ fn open_graceful(this: &mut GracefulStream, outcome: StreamOutcome) {
     );
     match outcome.stream {
         Ok(served) => {
-            this.stage = Stage::Open(Box::new(RelayStream::new(
-                this.state.clone(),
-                context,
-                this.request.clone(),
-                outcome.attempts,
-                this.gate.reservation_id.clone(),
-                served,
-                this.started,
-            )));
+            let sample = this.sample.take();
+            this.stage = Stage::Open(Box::new(
+                RelayStream::new(
+                    this.state.clone(),
+                    context,
+                    this.request.clone(),
+                    outcome.attempts,
+                    this.gate.reservation_id.clone(),
+                    served,
+                    this.started,
+                )
+                .with_sample(sample),
+            ));
         }
         Err(refusal) => {
             let status = refusal.status;
             let attempts = outcome.attempts;
             let frame = stream_error_frame(&refusal);
-            if let Ok(handle) = tokio::runtime::Handle::try_current() {
-                let state = this.state.clone();
-                let request = this.request.clone();
-                let reservation_id = this.gate.reservation_id.clone();
-                let started = this.started;
-                handle.spawn(async move {
-                    record_unopened_stream(
-                        &state,
-                        context,
-                        &request,
-                        &attempts,
-                        status,
-                        reservation_id.as_deref(),
+            let tasks = this.state.stream_tasks();
+            let state = this.state.clone();
+            let request = this.request.clone();
+            let reservation_id = this.gate.reservation_id.clone();
+            let started = this.started;
+            if !tasks.spawn(async move {
+                record_unopened_stream(
+                    &state,
+                    context,
+                    &request,
+                    &attempts,
+                    status,
+                    UnopenedStreamMeta {
+                        reservation_id,
                         started,
-                    )
-                    .await;
-                });
+                    },
+                )
+                .await;
+            }) {
+                tracing::warn!("stream ledger write skipped: no runtime at open refusal");
             }
             this.stage = Stage::Frames(VecDeque::from([
                 frame,
@@ -1004,9 +1546,14 @@ fn open_graceful(this: &mut GracefulStream, outcome: StreamOutcome) {
 }
 
 /// An OpenAI-shaped error frame for a failure that happened after the head went out. A `detail`
-/// refusal is wrapped; an `error` refusal is sent as-is.
-fn stream_error_frame(refusal: &Refusal) -> Bytes {
-    let payload = if refusal.body.get("error").is_some() {
+/// refusal is wrapped; an OpenAI `error` refusal (a present, non-null JSON object) is sent as-is.
+/// A non-object such as `{"error": null}` is not an OpenAI error envelope and is wrapped too.
+pub fn stream_error_frame(refusal: &Refusal) -> Bytes {
+    let payload = if refusal
+        .body
+        .get("error")
+        .is_some_and(serde_json::Value::is_object)
+    {
         refusal.body.clone()
     } else {
         serde_json::json!({
@@ -1031,10 +1578,7 @@ impl Drop for GracefulStream {
         if !matches!(self.stage, Stage::Pending) {
             return;
         }
-        let Ok(handle) = tokio::runtime::Handle::try_current() else {
-            tracing::warn!("stream ledger write skipped: no runtime at disconnect");
-            return;
-        };
+        let tasks = self.state.stream_tasks();
         let context = stream_context(
             &self.state,
             &self.headers,
@@ -1048,7 +1592,8 @@ impl Drop for GracefulStream {
         let request = self.request.clone();
         let reservation_id = self.gate.reservation_id.clone();
         let started = self.started;
-        handle.spawn(async move {
+        let sample = self.sample.take();
+        if !tasks.spawn(async move {
             finalise_stream(
                 state,
                 context,
@@ -1058,9 +1603,13 @@ impl Drop for GracefulStream {
                 started,
                 StreamCapture::default(),
                 STREAM_CLIENT_DISCONNECT,
+                None,
+                sample,
             )
             .await;
-        });
+        }) {
+            tracing::warn!("stream ledger write skipped: no runtime at disconnect");
+        }
     }
 }
 
@@ -1077,6 +1626,10 @@ struct RelayStream {
     provider: String,
     capture: StreamCapture,
     started: Instant,
+    /// Request-start to first-chunk latency, captured when the opened stream's first chunk was
+    /// already in hand. `None` only for a stream that never opened.
+    ttft_ms: Option<i32>,
+    sample: Option<StreamSampleContext>,
     finished: bool,
     sent_done: bool,
 }
@@ -1091,6 +1644,9 @@ impl RelayStream {
         served: ServedStream,
         started: Instant,
     ) -> Self {
+        // `served.first` was consumed by the open future, so the first chunk is available now:
+        // the elapsed time from request start is this stream's time to first token.
+        let ttft_ms = Some(millis_i32(started.elapsed()));
         Self {
             state,
             context,
@@ -1102,9 +1658,17 @@ impl RelayStream {
             provider: served.provider,
             capture: StreamCapture::default(),
             started,
+            ttft_ms,
+            sample: None,
             finished: false,
             sent_done: false,
         }
+    }
+
+    /// Attach the owned quality-sample context carried from the gate evaluation.
+    fn with_sample(mut self, sample: Option<StreamSampleContext>) -> Self {
+        self.sample = sample;
+        self
     }
 
     /// Capture and serialise one relayed chunk. The `served_provider` stamp happens BEFORE both,
@@ -1126,17 +1690,16 @@ impl RelayStream {
         let Some(attempts) = self.attempts.take() else {
             return;
         };
-        let Ok(handle) = tokio::runtime::Handle::try_current() else {
-            tracing::warn!("stream ledger write skipped: no runtime at finalise");
-            return;
-        };
+        let tasks = self.state.stream_tasks();
         let state = self.state.clone();
         let context = self.context.clone();
         let request = self.request.clone();
         let reservation_id = self.reservation_id.clone();
         let started = self.started;
+        let ttft_ms = self.ttft_ms;
+        let sample = self.sample.take();
         let capture = std::mem::take(&mut self.capture);
-        handle.spawn(async move {
+        if !tasks.spawn(async move {
             finalise_stream(
                 state,
                 context,
@@ -1146,9 +1709,13 @@ impl RelayStream {
                 started,
                 capture,
                 status,
+                ttft_ms,
+                sample,
             )
             .await;
-        });
+        }) {
+            tracing::warn!("stream ledger write skipped: no runtime at finalise");
+        }
     }
 }
 
@@ -1192,17 +1759,25 @@ impl Drop for RelayStream {
 }
 
 /// The one write for a finished stream: the ledger row, then one cost event per attempt.
-#[allow(clippy::too_many_arguments)] // the eight values are the stream's whole final state
+#[allow(clippy::too_many_arguments)] // the values are the stream's whole final state
 async fn finalise_stream(
     state: AppState,
-    context: CallContext,
+    mut context: CallContext,
     request: ChatCompletionRequest,
     attempts: Vec<ProviderAttempt>,
     reservation_id: Option<String>,
     started: Instant,
     capture: StreamCapture,
     status: &'static str,
+    ttft_ms: Option<i32>,
+    sample: Option<StreamSampleContext>,
 ) {
+    if context.credential_id.is_none() {
+        context.credential_id = attempts
+            .last()
+            .and_then(|attempt| attempt.credential_id)
+            .map(|id| id.to_string());
+    }
     let latency = started.elapsed().as_millis() as i64;
     let response_sha256 = capture.response_sha256();
     let row = LedgerRow::streamed(
@@ -1214,6 +1789,10 @@ async fn finalise_stream(
             finish_reason: capture.finish_reason(),
             response_sha256: response_sha256.as_deref(),
             response_json_valid: capture.response_json_valid(),
+            prompt_tokens: capture
+                .usage
+                .as_ref()
+                .and_then(|usage| i32::try_from(usage.prompt_tokens).ok()),
             status: if status == STREAM_COMPLETED {
                 "ok"
             } else {
@@ -1225,6 +1804,11 @@ async fn finalise_stream(
         latency,
     );
     write_ledger(&state, &row).await;
+    if let Some(sample) = sample {
+        spawn_stream_quality_sample(
+            &state, sample, &attempts, &capture, status, started, ttft_ms,
+        );
+    }
     let served_attempt = attempts
         .iter()
         .rposition(|attempt| attempt.failure.is_none());
@@ -1271,13 +1855,22 @@ async fn finalise_stream(
 /// as its status. Failed attempts are still billed.
 async fn record_unopened_stream(
     state: &AppState,
-    context: CallContext,
+    mut context: CallContext,
     request: &ChatCompletionRequest,
     attempts: &[ProviderAttempt],
     status: StatusCode,
-    reservation_id: Option<&str>,
-    started: Instant,
+    meta: UnopenedStreamMeta,
 ) {
+    let UnopenedStreamMeta {
+        reservation_id,
+        started,
+    } = meta;
+    if context.credential_id.is_none() {
+        context.credential_id = attempts
+            .last()
+            .and_then(|attempt| attempt.credential_id)
+            .map(|id| id.to_string());
+    }
     let latency = started.elapsed().as_millis() as i64;
     let row = LedgerRow::streamed(
         &context,
@@ -1288,6 +1881,7 @@ async fn record_unopened_stream(
             finish_reason: None,
             response_sha256: None,
             response_json_valid: None,
+            prompt_tokens: None,
             status: status.as_u16().to_string(),
             stream_status: None,
         },
@@ -1314,7 +1908,7 @@ async fn record_unopened_stream(
             request,
             attempt,
             index > 0,
-            reservation_id,
+            reservation_id.as_deref(),
             None,
             None,
             None,
@@ -1349,10 +1943,7 @@ fn stream_cost_event(
         service_key: crate::SERVICE_NAME.to_owned(),
         cost_source: crate::SERVICE_NAME.to_owned(),
         provider: attempt.provider.clone(),
-        model: attempt
-            .model_override
-            .clone()
-            .unwrap_or_else(|| request.model.clone()),
+        model: crate::routing::requested_identifier(&request.model),
         served_model: served_model.map(str::to_owned),
         input_tokens,
         output_tokens,
@@ -1363,14 +1954,10 @@ fn stream_cost_event(
         schema_id: Some("default".to_owned()),
         fallback_used,
         provider_request_id: provider_request_id.map(str::to_owned),
-        usage_extra: Some(
-            usage
-                .and_then(|usage| usage.usage_extra.as_ref())
-                .map(|extra| serde_json::to_string(extra).unwrap_or_else(|_| "{}".to_owned()))
-                .unwrap_or_else(|| "{}".to_owned()),
-        ),
+        usage_extra: Some(render_usage_extra(context, attempt, usage)),
         reservation_id: reservation_id.map(str::to_owned),
         project_id: context.project_id.clone(),
+        app_id: context.app_id.clone(),
         actor_id: context.actor_id.clone(),
         card_id: context.card_id.clone(),
         execution_id: context.parent_execution_id.clone(),

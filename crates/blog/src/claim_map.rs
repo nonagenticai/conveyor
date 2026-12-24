@@ -3,10 +3,12 @@
 //! Given an article body and its dossier, this splits the body into sentences, joins each
 //! conveyor assertion to the dossier claim that supports it, and classifies the result:
 //!
-//! * [`ClaimState::Resolved`] — the sentence names a dossier **artefact**, which resolves to the
+//! * [`ClaimState::Resolved`] — the sentence carries a valid `{{claim:<stable-id>}}` marker for a
+//!   dossier claim with an artefact, or names a dossier **artefact** claim, which resolves to the
 //!   source claim it supports; the mapping carries that claim's content id and its dated artefact
 //!   (`ref` + `date`). A resolved sentence has a dated artefact, which is exactly row 5's
-//!   requirement.
+//!   requirement. The marker is stripped before sentence normalization and never survives into
+//!   rendered HTML (`blog.render`).
 //! * [`ClaimState::Unresolved`] — no artefact supports the sentence. The mapping carries the
 //!   **exact sentence** (the quoted span) and the ranked candidate rows, so a fresh
 //!   `blog-fact-verifier` run can decide it.
@@ -22,11 +24,12 @@
 //! passes them to `blog.dossier_slice`, which returns the minimal evidence — never the whole
 //! dossier.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::capture_status::CaptureMetadata;
 use crate::model::{Artefact, Dossier, SourceClaim};
 use crate::normalize;
 
@@ -74,6 +77,9 @@ pub struct Candidate {
     /// The artefact's date, when the candidate is an artefact.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub date: Option<String>,
+    /// The artefact's note, which may carry `capture_status` and `capture_date`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 /// One sentence and its join.
@@ -156,35 +162,63 @@ pub fn claim_map(input: &ClaimMapInput) -> Result<ClaimMapResult, ClaimMapError>
 pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapResult {
     let artefacts = artefact_rows(dossier);
     let questions = question_rows(dossier);
+    let mut artefact_by_claim: BTreeMap<&str, usize> = BTreeMap::new();
+    for (index, row) in artefacts.iter().enumerate() {
+        artefact_by_claim.entry(row.id.as_str()).or_insert(index);
+    }
 
     let mut sentences = Vec::new();
     let mut slice_ids: BTreeSet<String> = BTreeSet::new();
     for sentence in split_sentences(body) {
-        let norm = normalize(&sentence);
+        let markers = claim_marker_ids(&sentence);
+        let visible = strip_markers(&sentence);
+        let norm = normalize(&visible);
         if norm.is_empty() {
             continue;
         }
-        // 1. A dossier artefact claim supports the sentence.
+        // 0. Process commentary (truncation, internal spec identifiers, tooling/process narration)
+        // is never publishable prose: BLOG-SPEC §3 says the reader never sees our process. A
+        // sentence carrying it fails deterministically before any artefact join, so the review
+        // convergence routes the containing beat to the bounded fixer.
+        if let Some(leak) = process_leak_reason(&visible) {
+            sentences.push(SentenceMapping {
+                text: sentence,
+                state: ClaimState::Failed,
+                claim_id: None,
+                artefact: None,
+                candidates: Vec::new(),
+                reason: Some(format!("process_leak: {leak}")),
+            });
+            continue;
+        }
+        // 1. A valid {{claim:<stable-id>}} marker naming a dossier artefact claim resolves the
+        // sentence deterministically. A marker that names no claim, or a claim without a dated
+        // artefact, does not resolve: it falls through to the claim-text/open-question joins.
+        if let Some(artefact) = markers
+            .iter()
+            .filter_map(|id| artefact_by_claim.get(id).map(|index| &artefacts[*index]))
+            .next()
+        {
+            let mapped = artefact_mapping(&sentence, &visible, artefact);
+            if mapped.state == ClaimState::Resolved {
+                slice_ids.insert(artefact.id.clone());
+            }
+            sentences.push(mapped);
+            continue;
+        }
+        // 2. A dossier artefact claim supports the sentence by its claim text.
         if let Some(artefact) = artefacts
             .iter()
             .find(|row| claim_supports(&norm, &row.claim_norm))
         {
-            slice_ids.insert(artefact.id.clone());
-            sentences.push(SentenceMapping {
-                text: sentence,
-                state: ClaimState::Resolved,
-                claim_id: Some(artefact.id.clone()),
-                artefact: Some(DatedArtefact {
-                    kind: artefact.artefact.kind.clone(),
-                    reference: artefact.artefact.reference.clone(),
-                    date: artefact.artefact.date.clone(),
-                }),
-                candidates: Vec::new(),
-                reason: None,
-            });
+            let mapped = artefact_mapping(&sentence, &visible, artefact);
+            if mapped.state == ClaimState::Resolved {
+                slice_ids.insert(artefact.id.clone());
+            }
+            sentences.push(mapped);
             continue;
         }
-        // 2. The sentence is answered only by an open question — a failed assertion. An open
+        // 3. The sentence is answered only by an open question — a failed assertion. An open
         // question is not evidence and carries no id, so it never enters `slice_claim_ids`: the
         // slice is a slice of the dossier's *claims* (`c…`), and an open question stays a
         // `failed` verdict.
@@ -202,13 +236,25 @@ pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapR
                     id: None,
                     text: question.text.clone(),
                     date: None,
+                    note: None,
                 }],
                 reason: Some("answered_from_open_question".to_string()),
             });
             continue;
         }
-        // 3. No artefact supports it: rank the candidates and escalate.
+        // 4. No artefact supports it: rank the candidates and escalate.
         let candidates = rank_candidates(&norm, &artefacts);
+        if let Some(reason) = candidate_guard(&visible, &norm, &artefacts) {
+            sentences.push(SentenceMapping {
+                text: sentence,
+                state: ClaimState::Failed,
+                claim_id: None,
+                artefact: None,
+                candidates,
+                reason: Some(reason),
+            });
+            continue;
+        }
         for candidate in &candidates {
             if let Some(id) = &candidate.id {
                 slice_ids.insert(id.clone());
@@ -252,10 +298,11 @@ fn claim_id(dossier: &Dossier, source_id: &str, claim: &SourceClaim) -> String {
         .unwrap_or_else(|| claim.content_id(&dossier.meta.slug, source_id))
 }
 
-/// Resolve an artefact's claim reference (stable id or claim text) to the source claim it names
-/// and that claim's id. An artefact that resolves to no source claim proves nothing under B04's
-/// model, so it is not an evidence row here (the dossier validator names it separately).
-fn resolve_claim<'a>(dossier: &'a Dossier, reference: &str) -> Option<(String, &'a SourceClaim)> {
+/// Resolve an artefact's claim reference (stable id or claim text) to the claim text it names
+/// and that claim's id: a source claim or a source-less conveyor claim. An artefact that resolves
+/// to no claim proves nothing under B04's model, so it is not an evidence row here (the dossier
+/// validator names it separately).
+fn resolve_claim(dossier: &Dossier, reference: &str) -> Option<(String, String)> {
     let wanted = normalize(reference);
     for source in &dossier.source {
         for claim in &source.claim {
@@ -264,8 +311,20 @@ fn resolve_claim<'a>(dossier: &'a Dossier, reference: &str) -> Option<(String, &
                 || claim.stable_id.as_deref() == Some(reference)
                 || normalize(&claim.text) == wanted
             {
-                return Some((id, claim));
+                return Some((id, claim.text.clone()));
             }
+        }
+    }
+    for claim in &dossier.conveyor_claim {
+        let id = claim
+            .stable_id
+            .clone()
+            .unwrap_or_else(|| claim.content_id(&dossier.meta.slug));
+        if id == reference
+            || claim.stable_id.as_deref() == Some(reference)
+            || normalize(&claim.text) == wanted
+        {
+            return Some((id, claim.text.clone()));
         }
     }
     None
@@ -276,11 +335,11 @@ fn artefact_rows(dossier: &Dossier) -> Vec<ArtefactRow<'_>> {
         .artefact
         .iter()
         .filter_map(|artefact| {
-            let (id, claim) = resolve_claim(dossier, &artefact.claim)?;
+            let (id, text) = resolve_claim(dossier, &artefact.claim)?;
             Some(ArtefactRow {
                 id,
-                claim_norm: normalize(&claim.text),
-                claim_text: claim.text.clone(),
+                claim_norm: normalize(&text),
+                claim_text: text,
                 artefact,
             })
         })
@@ -327,24 +386,606 @@ fn rank_candidates(sentence_norm: &str, artefacts: &[ArtefactRow<'_>]) -> Vec<Ca
             id: Some(row.id.clone()),
             text: row.claim_text.clone(),
             date: Some(row.artefact.date.clone()),
+            note: row.artefact.note.clone(),
         })
         .collect()
 }
 
-/// Split visible body text into sentences on `.`/`!`/`?` boundaries.
+/// The sentence mapping for a sentence supported by a dossier artefact, refusing an unbuilt
+/// source presented as built or an observation date presented as the document date.
+fn artefact_mapping(sentence: &str, visible: &str, artefact: &ArtefactRow<'_>) -> SentenceMapping {
+    let metadata = CaptureMetadata::from_note(artefact.artefact.note.as_deref().unwrap_or(""));
+    if let Some(reason) = observation_date_reason(visible, &artefact.artefact.date, &metadata) {
+        return SentenceMapping {
+            text: sentence.to_owned(),
+            state: ClaimState::Failed,
+            claim_id: Some(artefact.id.clone()),
+            artefact: None,
+            candidates: Vec::new(),
+            reason: Some(reason),
+        };
+    }
+    let implementation = implementation_attributed(visible);
+    if metadata.status_is_unbuilt()
+        && ((built_as_fact(visible) && !implementation)
+            || (!design_attributed(visible) && !implementation))
+    {
+        return SentenceMapping {
+            text: sentence.to_owned(),
+            state: ClaimState::Failed,
+            claim_id: Some(artefact.id.clone()),
+            artefact: None,
+            candidates: Vec::new(),
+            reason: Some(unbuilt_as_built_reason(&metadata)),
+        };
+    }
+    SentenceMapping {
+        text: sentence.to_owned(),
+        state: ClaimState::Resolved,
+        claim_id: Some(artefact.id.clone()),
+        artefact: Some(DatedArtefact {
+            kind: artefact.artefact.kind.clone(),
+            reference: artefact.artefact.reference.clone(),
+            date: artefact.artefact.date.clone(),
+        }),
+        candidates: Vec::new(),
+        reason: None,
+    }
+}
+
+/// Whether a sentence presents a source's observation date as the source document's own date.
+fn observation_date_reason(
+    visible: &str,
+    observation_date: &str,
+    metadata: &CaptureMetadata,
+) -> Option<String> {
+    let capture_date = metadata.document_date.as_deref()?;
+    if observation_date.trim().is_empty() || observation_date.trim() == capture_date {
+        return None;
+    }
+    let lower = visible.to_ascii_lowercase();
+    let date = observation_date.trim().to_ascii_lowercase();
+    let names_it = [
+        format!("dated {date}"),
+        format!("dated on {date}"),
+        format!("date: {date}"),
+        format!("date {date}"),
+    ]
+    .iter()
+    .any(|needle| lower.contains(needle));
+    names_it.then(|| {
+        format!(
+            "observation_date_as_document_date: {observation_date} is the observation date, but \
+             the captured source is dated {capture_date}; use the document date or omit it"
+        )
+    })
+}
+
+/// Whether a sentence explicitly attributes behaviour to a design, proposal or plan rather than
+/// asserting it as built fact.
+fn design_attributed(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    [
+        "design document",
+        "design record",
+        "the design ",
+        "the design's",
+        "a design document",
+        "design document dated",
+        "design says",
+        "the design proposes",
+        "design proposes",
+        "design specifies",
+        "design describes",
+        "design intends",
+        "design states",
+        "the specification",
+        "specification",
+        "the spec",
+        "spec says",
+        "spec states",
+        "spec requires",
+        "spec records",
+        "specifies",
+        "requirement",
+        "requirements",
+        "requires that",
+        "records the requirement",
+        "not a built state",
+        "is designed",
+        "designed to",
+        "designed as",
+        "designed for",
+        "is proposed",
+        "proposed design",
+        "proposes",
+        "proposal",
+        "planned",
+        "plan to",
+        "is planned",
+        "planned as",
+        "intends to",
+        "intended to",
+        "aims to",
+        "envisaged",
+        "not built",
+        "not yet built",
+        "unbuilt",
+        "draft",
+        "on the unit's own branch",
+        "on its own branch",
+        "records nothing as built",
+    ]
+    .iter()
+    .any(|phrase| lower.contains(phrase))
+}
+
+/// Whether a sentence cites built implementation evidence (a code path, commit or pull request)
+/// that can back an implemented-behaviour claim even when the supporting artefact is a design or
+/// adopted requirement record.
+fn implementation_attributed(text: &str) -> bool {
+    use std::sync::OnceLock;
+    static RE: OnceLock<regex::Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        regex::Regex::new(
+            r"(?i)(?:\b(?:crates|apps|migrations)/[A-Za-z0-9_./-]+\.(?:rs|sql|ts|tsx|js|jsx|py|toml|yaml|yml|json|sh)\b|\b(?:commit|sha)\s+[0-9a-f]{7,40}\b|\b(?:pull request|pr)\s*#\d+\b|\bimplemented in\s+(?:crates|apps|migrations)/)",
+        )
+        .expect("implementation-attribution regex")
+    })
+    .is_match(text)
+}
+
+/// Whether a sentence makes an absolutist or present-tense operational claim about conveyor's
+/// mechanism/architecture (for example an "architectural guarantee", "the architecture prevents
+/// drift", "the mechanism is sound" or "the computed-queue mechanism projects work status").
+///
+/// Against design-only or adopted-requirement evidence these must be attributed to the design or
+/// requirement or backed by implementation evidence; they cannot stand as unqualified present
+/// fact. Used by `candidate_guard` for unresolved sentences, while `artefact_mapping` rejects any
+/// unattributed sentence against an unbuilt artefact.
+fn design_overclaim(text: &str) -> bool {
+    use std::sync::OnceLock;
+    static PATTERNS: OnceLock<Vec<regex::Regex>> = OnceLock::new();
+    let patterns = PATTERNS.get_or_init(|| {
+        [
+            r"(?i)\barchitectural\s+guarantee\b",
+            r"(?i)\b(?:the\s+)?(?:architecture|design|mechanism|system|computed[- ]queue(?:\s+mechanism)?|queue|stream|presence|surface|platform)\s+(?:guarantees?|prevents?|eliminates?|ensures?|projects?|publishes?|computes?|derives?|enforces?|surfaces?)\b",
+            r"(?i)\b(?:guarantees?|prevents?|eliminates?)\s+(?:drift|stale\w*|disagreement|forgetting|inconsistency|conflict)\b",
+            r"(?i)\b(?:guarantee|architecture|design|mechanism|system)\b[^.]*\b(?:is|are)\s+(?:sound|real\s+and\s+valuable|guaranteed|absolute|infallible)\b",
+            r"(?i)\b(?:the\s+)?mechanism\s+is\s+sound\b",
+        ]
+        .iter()
+        .map(|pattern| regex::Regex::new(pattern).expect("design-overclaim regex"))
+        .collect()
+    });
+    patterns.iter().any(|pattern| pattern.is_match(text))
+}
+
+/// The deterministic failure reason for an unbuilt/requirement artefact presented as built fact.
+fn unbuilt_as_built_reason(metadata: &CaptureMetadata) -> String {
+    let status = metadata.status.as_deref().unwrap_or("design");
+    if metadata.status_is_requirement() {
+        format!(
+            "unbuilt_as_built: the supporting source has capture_status={status}; it records a \
+             requirement or specification, not a built state; attribute it as requirement/design \
+             or cite built implementation evidence (a crates/... path or commit), never state it \
+             as built or working"
+        )
+    } else {
+        format!(
+            "unbuilt_as_built: the supporting source has capture_status={status}; describe it as \
+             design/proposed and attribute it, never as built or working"
+        )
+    }
+}
+
+/// Whether a sentence asserts built/working behaviour as present fact.
+fn built_as_fact(text: &str) -> bool {
+    use std::sync::OnceLock;
+    static RE: OnceLock<regex::Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        regex::Regex::new(
+            r"(?i)\b(?:works?\s+as\s+designed|the\s+(?:mechanism|system|feature|presence|stream|board)\s+works?|is\s+(?:now\s+)?(?:built|implemented|live|deployed|running|wired|complete)|has\s+been\s+(?:built|implemented|deployed|shipped)|currently\s+(?:runs?|works?|publishes?|projects?|implements?|does))\b",
+        )
+        .expect("built-as-fact regex")
+    })
+    .is_match(text)
+}
+
+/// Whether a sentence mentions a document/source date at all, so the observation-date guard does
+/// not fire on an unrelated sentence that merely happens to share a candidate's date.
+fn document_date_context(visible: &str) -> bool {
+    let lower = visible.to_ascii_lowercase();
+    [
+        "document",
+        "design record",
+        "source",
+        "capture",
+        "paper",
+        "report",
+        "proposal",
+        "specification",
+        "dated ",
+    ]
+    .iter()
+    .any(|needle| lower.contains(needle))
+}
+
+/// Tokens that can carry a subject match: short words and stopwords do not relate a sentence to
+/// an artefact claim (`The dashboard is live` shares only `the`/`is` with an unrelated claim).
+fn distinctive_tokens(normalized: &str) -> BTreeSet<String> {
+    const STOPWORDS: &[&str] = &[
+        "the", "and", "for", "with", "that", "this", "from", "into", "are", "was", "were", "has",
+        "have", "had", "not", "but", "its", "their", "they", "them", "can", "will", "would",
+        "should", "could", "may", "might", "must", "one", "two", "all", "any", "each", "every",
+        "more", "most", "some", "such", "than", "then", "when", "where", "which", "who", "whom",
+        "whose", "what", "why", "how", "is", "be", "been", "being", "as", "at", "by", "in", "of",
+        "on", "or", "to", "an", "it", "he", "she", "we", "you", "i", "my", "our", "your", "his",
+        "her", "does", "did", "do",
+    ];
+    tokens(normalized)
+        .into_iter()
+        .filter(|token| token.len() >= 3 && !STOPWORDS.contains(&token.as_str()))
+        .collect()
+}
+
+/// Whether a sentence and a claim share a distinctive subject token.
+fn shares_distinctive(sentence_norm: &str, claim_norm: &str) -> bool {
+    !distinctive_tokens(sentence_norm).is_disjoint(&distinctive_tokens(claim_norm))
+}
+
+/// A deterministic refusal for an unresolved sentence whose dossier evidence is design material
+/// and which presents it as built, or misstates an observation date as the document's.
+///
+/// All artefacts are considered, not only the top ranked candidates. In a mixed dossier (built
+/// and design sources) the unbuilt-as-built guard fires only when the sentence shares a
+/// distinctive token with design artefacts and no related built artefact; in an all-design
+/// dossier it fires on a built-as-fact sentence without requiring lexical overlap (the live
+/// pilot's "works as designed" shares no claim token with the design record's claim text).
+fn candidate_guard(
+    visible: &str,
+    sentence_norm: &str,
+    artefacts: &[ArtefactRow<'_>],
+) -> Option<String> {
+    if artefacts.is_empty() {
+        return None;
+    }
+    let note_metadata = |row: &ArtefactRow<'_>| {
+        CaptureMetadata::from_note(row.artefact.note.as_deref().unwrap_or(""))
+    };
+    let has_date_context = document_date_context(visible);
+    for row in artefacts {
+        if !has_date_context && !shares_distinctive(sentence_norm, &row.claim_norm) {
+            continue;
+        }
+        let metadata = note_metadata(row);
+        if let Some(reason) = observation_date_reason(visible, &row.artefact.date, &metadata) {
+            return Some(reason);
+        }
+    }
+    let overclaims_without_attribution = !design_attributed(visible)
+        && !implementation_attributed(visible)
+        && design_overclaim(visible);
+    if built_as_fact(visible) || overclaims_without_attribution {
+        let all_unbuilt = artefacts
+            .iter()
+            .all(|row| note_metadata(row).status_is_unbuilt());
+        if all_unbuilt {
+            let metadata = artefacts
+                .iter()
+                .map(note_metadata)
+                .find(|metadata| metadata.status.is_some())
+                .unwrap_or_default();
+            return Some(unbuilt_as_built_reason(&metadata));
+        }
+        let related: Vec<&ArtefactRow<'_>> = artefacts
+            .iter()
+            .filter(|row| shares_distinctive(sentence_norm, &row.claim_norm))
+            .collect();
+        if !related.is_empty()
+            && related
+                .iter()
+                .all(|row| note_metadata(row).status_is_unbuilt())
+        {
+            let metadata = related
+                .iter()
+                .copied()
+                .map(note_metadata)
+                .find(|metadata| metadata.status.is_some())
+                .unwrap_or_default();
+            return Some(unbuilt_as_built_reason(&metadata));
+        }
+    }
+    None
+}
+
+/// One dossier open question that itself carries process commentary.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DossierProcessLeak {
+    /// The human row name (`open_question #1`).
+    pub row: String,
+    /// The dossier text that leaks process commentary.
+    pub text: String,
+    /// The process-leak label (`document truncation`, `internal spec identifier`, …).
+    pub leak: &'static str,
+}
+
+/// The first dossier `[[open_question]]` whose text carries process commentary.
+///
+/// The review fixer edits article prose, not the dossier: when a dossier open question leaks
+/// truncation/spec/read commentary the defect belongs to the dossier/research step. Review uses
+/// this deterministic guard to fail fast with `dossier_process_leak` instead of looping the fixer.
+pub fn dossier_process_leak(dossier_toml: &str) -> Option<DossierProcessLeak> {
+    let root: toml::Value = toml::from_str(dossier_toml).ok()?;
+    for (index, question) in root
+        .get("open_question")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        let Some(text) = question
+            .get("text")
+            .and_then(toml::Value::as_str)
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+        else {
+            continue;
+        };
+        if let Some(leak) = process_leak_reason(text) {
+            return Some(DossierProcessLeak {
+                row: format!("open_question {}", index + 1),
+                text: text.to_owned(),
+                leak,
+            });
+        }
+    }
+    None
+}
+
+/// A process-leak phrase in visible prose: truncation/extraction/word-count commentary, internal
+/// spec identifiers or paths, and internal machinery vocabulary (BLOG-SPEC §3/§13 row 32).
+pub fn process_leak_reason(visible: &str) -> Option<&'static str> {
+    use std::sync::OnceLock;
+    static PATTERNS: OnceLock<Vec<(regex::Regex, &'static str)>> = OnceLock::new();
+    let patterns = PATTERNS.get_or_init(|| {
+        let pattern = |regex: &str, label: &'static str| {
+            (
+                regex::Regex::new(regex).expect("process-leak regex compiles"),
+                label,
+            )
+        };
+        vec![
+            pattern(r"(?i)\btruncat(?:e|ed|ion|ing)\b", "document truncation"),
+            pattern(r"(?i)\bword[ _]count\b", "word count"),
+            pattern(
+                r"(?i)\b(?:under\s+\d+\s+words?|\d+\s+words?\s+(?:budget|limit|cap|maximum|max))\b",
+                "word count",
+            ),
+            pattern(r"(?i)\(\s*\d+\s+words?\s*\)", "word count"),
+            pattern(
+                r"(?i)\bcould not be (?:read|extracted|fetched|measured)\b",
+                "unreadable-source commentary",
+            ),
+            pattern(r"(?i)\bSPEC_V2(?:\.md)?\b", "internal spec identifier"),
+            pattern(r"(?i)\bBLOG-SPEC\b", "internal spec identifier"),
+            pattern(r"(?i)\b[a-z0-9_./-]+\.md\b", "internal file path"),
+            pattern(r"(?i)\bdossier\b", "internal vocabulary (dossier)"),
+            pattern(r"(?i)\bchecker\b", "internal vocabulary (checker)"),
+            pattern(
+                r"(?i)\bminimal text content\b",
+                "capture process commentary",
+            ),
+            pattern(r"(?i)\breturned minimal\b", "capture process commentary"),
+            // Capture metadata is review machinery, never article prose (BLOG-SPEC §3): a
+            // sentence narrating the capture status/date leaks the process the reader never sees.
+            pattern(r"(?i)\bcapture[ _]status\b", "capture metadata vocabulary"),
+            pattern(r"(?i)\bcapture[ _]date\b", "capture metadata vocabulary"),
+            pattern(
+                r"(?i)\bcapture[ _]metadata\b",
+                "capture metadata vocabulary",
+            ),
+            pattern(r"(?i)\bcaptured as of\b", "capture metadata vocabulary"),
+        ]
+    });
+    patterns
+        .iter()
+        .find_map(|(regex, label)| regex.is_match(visible).then_some(*label))
+}
+
+/// The end index of a closed marker body (`}}`), refusing a body that opens another `{{` before
+/// closing; `None` means the marker is unclosed and must not swallow the following text.
+fn closed_marker_end(body: &str) -> Option<usize> {
+    let end = body.find("}}")?;
+    if body[..end].contains("{{") {
+        None
+    } else {
+        Some(end)
+    }
+}
+
+/// The ids of every closed `{{claim:<stable-id>}}` marker in `text`, in order.
+fn claim_marker_ids(text: &str) -> Vec<&str> {
+    const OPEN: &str = "{{claim:";
+
+    let mut ids = Vec::new();
+    let mut rest = text;
+    while let Some(start) = rest.find(OPEN) {
+        let after = &rest[start + OPEN.len()..];
+        match closed_marker_end(after) {
+            Some(end) => {
+                let id = after[..end].trim();
+                if !id.is_empty() {
+                    ids.push(id);
+                }
+                rest = &after[end + 2..];
+            }
+            None => match after.find("{{") {
+                Some(next) => rest = &after[next..],
+                None => break,
+            },
+        }
+    }
+    ids
+}
+
+/// Remove closed `{{claim:…}}` and `{{cite:…}}` markers from a sentence before matching, so the
+/// marker body never pollutes claim-text or candidate matching. An unclosed marker is left to the
+/// renderer's refusal and never swallows text after it.
+fn strip_markers(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("{{") {
+        let body = &rest[start + 2..];
+        let marker = body.starts_with("claim:") || body.starts_with("cite:");
+        if marker && let Some(end) = closed_marker_end(body) {
+            out.push_str(&rest[..start]);
+            rest = &body[end + 2..];
+            continue;
+        }
+        out.push_str(&rest[..start + 2]);
+        rest = body;
+    }
+    out.push_str(rest);
+    out
+}
+
+/// The index of the closing `}}` for a marker opened at `start` (just after `{{`), stopping at a
+/// nested `{{` so an unclosed marker never poisons the rest of the body.
+fn marker_close(chars: &[char], start: usize) -> Option<usize> {
+    let mut index = start;
+    while index + 1 < chars.len() {
+        if chars[index] == '{' && chars[index + 1] == '{' {
+            return None;
+        }
+        if chars[index] == '}' && chars[index + 1] == '}' {
+            return Some(index);
+        }
+        index += 1;
+    }
+    None
+}
+
+/// Whether a `.`/`!`/`?` at `index` ends a sentence: the next character (after any closing quote
+/// or bracket) is whitespace or end of text, and a period is not part of a dotted identifier
+/// (`run.queued`, `SPEC_V2.md`, `§4.7`, `www.lean.org`, `0.5`) or a common abbreviation.
+fn is_sentence_boundary(chars: &[char], index: usize) -> bool {
+    let character = chars[index];
+    if character == '.' {
+        let next = chars.get(index + 1).copied();
+        if next.is_some_and(|next| {
+            !next.is_whitespace()
+                && !matches!(next, '"' | '\'' | ')' | ']' | '}' | '\u{201d}' | '\u{2019}')
+        }) {
+            return false;
+        }
+        if is_abbreviation_before_period(chars, index) {
+            return false;
+        }
+    }
+    let mut next = index + 1;
+    while next < chars.len()
+        && matches!(
+            chars[next],
+            '"' | '\'' | ')' | ']' | '}' | '\u{201d}' | '\u{2019}'
+        )
+    {
+        next += 1;
+    }
+    next >= chars.len() || chars[next].is_whitespace()
+}
+
+/// A known abbreviation token (`ch.`, `pp.`, `e.g.`, `i.e.`, `fig.`, …) whose period precedes a
+/// digit or lowercase continuation (`ch. 4`, `pp. 3-4`, `e.g. foo`) is not a sentence boundary.
+fn is_abbreviation_before_period(chars: &[char], index: usize) -> bool {
+    let start = chars[..index]
+        .iter()
+        .rposition(|character| character.is_whitespace() || matches!(character, '(' | '[' | '{'))
+        .map(|position| position + 1)
+        .unwrap_or(0);
+    let token: String = chars[start..=index]
+        .iter()
+        .collect::<String>()
+        .to_ascii_lowercase();
+    let Some(next) = chars[index + 1..]
+        .iter()
+        .find(|character| !character.is_whitespace())
+    else {
+        return false;
+    };
+    match token.as_str() {
+        "e.g." | "i.e." | "vs." => next.is_lowercase(),
+        "ch." | "pp." | "p." | "fig." | "no." => next.is_ascii_digit(),
+        "mr." | "mrs." | "ms." | "dr." | "st." => next.is_uppercase(),
+        _ => false,
+    }
+}
+
+/// Split visible body text into sentences on `.`/`!`/`?` boundaries, keeping any closed `{{…}}`
+/// marker whole (a `ch. 2` inside a citation marker is not a sentence boundary), keeping dotted
+/// identifiers whole (`run.queued`, `SPEC_V2.md §4.7`), and attaching a marker that follows a
+/// sentence terminator to the sentence it cites.
 fn split_sentences(body: &str) -> Vec<String> {
     let visible = visible_text(body);
+    let chars: Vec<char> = visible.chars().collect();
     let mut sentences = Vec::new();
     let mut current = String::new();
-    for character in visible.chars() {
+    let mut index = 0usize;
+    while index < chars.len() {
+        if chars[index] == '{'
+            && chars.get(index + 1) == Some(&'{')
+            && let Some(close) = marker_close(&chars, index + 2)
+        {
+            for extra in &chars[index..close + 2] {
+                current.push(*extra);
+            }
+            index = close + 2;
+            continue;
+        }
+        let character = chars[index];
         current.push(character);
-        if matches!(character, '.' | '!' | '?') {
+        let marker_follows = matches!(character, '.' | '!' | '?')
+            && chars.get(index + 1) == Some(&'{')
+            && chars.get(index + 2) == Some(&'{')
+            && chars.get(index + 3) == Some(&'c');
+        if matches!(character, '.' | '!' | '?')
+            && (marker_follows || is_sentence_boundary(&chars, index))
+        {
+            // Attach a following closed marker (and the whitespace before it) to this sentence so
+            // the marker stays with the sentence it annotates instead of opening the next one.
+            let mut end = index + 1;
+            loop {
+                let mut probe = end;
+                while probe < chars.len() && chars[probe].is_whitespace() {
+                    probe += 1;
+                }
+                if probe + 2 < chars.len()
+                    && chars[probe] == '{'
+                    && chars[probe + 1] == '{'
+                    && chars[probe + 2] == 'c'
+                    && let Some(close) = marker_close(&chars, probe + 2)
+                {
+                    end = close + 2;
+                    continue;
+                }
+                break;
+            }
+            if end > index + 1 {
+                for extra in &chars[index + 1..end] {
+                    current.push(*extra);
+                }
+                index = end;
+            } else {
+                index += 1;
+            }
             let trimmed = current.trim();
             if !trimmed.is_empty() {
                 sentences.push(trimmed.to_string());
             }
             current.clear();
+            continue;
         }
+        index += 1;
     }
     let tail = current.trim();
     if !tail.is_empty() {

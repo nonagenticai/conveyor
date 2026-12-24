@@ -13,7 +13,8 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions};
 use crate::approvals::{Destructive, run_destructive};
 use crate::components::{Empty, ErrorPanel, StatusPill, age, short_id};
-use crate::screens::v2_data::{rows, text};
+use crate::evidence::{EvidenceDialog, GateEvidence};
+use crate::screens::v2_data::{read_all_rows, read_rows, text};
 use crate::state::AppCtx;
 
 #[derive(Clone, Debug, Default)]
@@ -50,16 +51,15 @@ async fn load(ctx: AppCtx) -> Result<HaltData, ApiError> {
 
     if ctx.has_action("events.list") && !tenant_id.is_empty() {
         let topic = format!("tenant_halt:{tenant_id}");
-        if let Ok(invocation) = client
-            .invoke(
-                "events.list",
-                json!({ "topics": [topic], "limit": 100 }),
-                InvokeOptions::default(),
-            )
-            .await
+        if let Ok(history) = read_all_rows(
+            &client,
+            "events.list",
+            json!({ "topics": [topic], "limit": 100 }),
+        )
+        .await
         {
             data.events_read = true;
-            data.history = rows(&invocation.output);
+            data.history = history;
             data.halted = Some(false);
             if let Some(latest) = data.history.first() {
                 data.halted = latest
@@ -71,16 +71,11 @@ async fn load(ctx: AppCtx) -> Result<HaltData, ApiError> {
     }
 
     if ctx.has_action("audit.list") {
-        if let Ok(invocation) = client
-            .invoke(
-                "audit.list",
-                json!({ "limit": 100 }),
-                InvokeOptions::default(),
-            )
-            .await
-        {
+        // One recent page, never the whole append-only audit log: this panel is the recent
+        // halt invocations, and the Audit screen is the full paged history.
+        if let Ok(rows) = read_rows(&client, "audit.list", json!({ "limit": 100 })).await {
             data.audit_read = true;
-            data.invocations = rows(&invocation.output)
+            data.invocations = rows
                 .into_iter()
                 .filter(|row| text(row, "action") == "authority.halt_set")
                 .collect();
@@ -99,9 +94,11 @@ pub fn HaltScreen() -> impl IntoView {
     let retry = Callback::new(move |_| data.refetch());
     let notice = RwSignal::new(Option::<String>::None);
     let reason = RwSignal::new(String::new());
+    // The destructive control arms the evidence dialog with the validated halt input; only the
+    // dialog's confirm runs the gate request, carrying the operator's evidence or waiver.
+    let pending = RwSignal::new(Option::<(bool, String)>::None);
 
     let toggle = Callback::new(move |halted: bool| {
-        let ctx = ctx;
         let typed = reason.get_untracked().trim().to_owned();
         if halted && typed.is_empty() {
             notice.set(Some("A halt needs a reason.".to_owned()));
@@ -112,31 +109,7 @@ pub fn HaltScreen() -> impl IntoView {
         } else {
             typed
         };
-        run_destructive(
-            ctx,
-            "authority.halt_set",
-            json!({ "halted": halted, "reason": reason_text }),
-            InvokeOptions::default(),
-            move |outcome: Destructive| {
-                match outcome {
-                    Destructive::Done => {
-                        notice.set(Some(if halted {
-                            "Tenant halted.".to_owned()
-                        } else {
-                            "Halt released.".to_owned()
-                        }));
-                        reason.set(String::new());
-                    }
-                    Destructive::Waiting { approval_id } => notice.set(Some(format!(
-                        "Waiting for approval — someone else must decide gate {}.",
-                        short_id(Some(&approval_id))
-                    ))),
-                    Destructive::Failed(error) => notice.set(Some(error.to_string())),
-                }
-                data.refetch();
-            },
-            || {},
-        );
+        pending.set(Some((halted, reason_text)));
     });
 
     view! {
@@ -160,6 +133,48 @@ pub fn HaltScreen() -> impl IntoView {
                     <HaltBody data=data reason=reason toggle=toggle can_halt=ctx.has_action("authority.halt_set") && ctx.has_action("approvals.request")/>
                 }.into_any(),
             }}
+            {move || pending.get().map(|(halted, reason_text)| {
+                let ctx_now = ctx;
+                let confirm_reason = reason_text.clone();
+                view! {
+                    <EvidenceDialog
+                        title=if halted { "Halt the tenant".to_owned() } else { "Release the halt".to_owned() }
+                        action="authority.halt_set".to_owned()
+                        on_confirm=Callback::new(move |evidence: GateEvidence| {
+                            let ctx = ctx_now;
+                            pending.set(None);
+                            let reason_text = confirm_reason.clone();
+                            run_destructive(
+                                ctx,
+                                "authority.halt_set",
+                                json!({ "halted": halted, "reason": reason_text }),
+                                evidence,
+                                InvokeOptions::default(),
+                                move |outcome: Destructive| {
+                                    match outcome {
+                                        Destructive::Done => {
+                                            notice.set(Some(if halted {
+                                                "Tenant halted.".to_owned()
+                                            } else {
+                                                "Halt released.".to_owned()
+                                            }));
+                                            reason.set(String::new());
+                                        }
+                                        Destructive::Waiting { approval_id } => notice.set(Some(format!(
+                                            "Waiting for approval — someone else must decide gate {}.",
+                                            short_id(Some(&approval_id))
+                                        ))),
+                                        Destructive::Failed(error) => notice.set(Some(error.to_string())),
+                                    }
+                                    data.refetch();
+                                },
+                                || {},
+                            );
+                        })
+                        on_cancel=Callback::new(move |_: ()| pending.set(None))
+                    />
+                }
+            })}
         </section>
     }
 }
@@ -270,12 +285,12 @@ fn HaltBody(
         <section class="panel" data-testid="halt-audit">
             <div class="ph">
                 <span>"Halt audit rows"</span>
-                <span class="muted">"authority.halt_set"</span>
+                <span class="muted">"authority.halt_set · latest 100 audit events"</span>
             </div>
             {if !audit_read {
                 view! { <Empty message="audit.list is not in this role's manifest.".to_owned()/> }.into_any()
             } else if invocations.is_empty() {
-                view! { <Empty message="No authority.halt_set invocation is recorded in this tenant yet.".to_owned()/> }.into_any()
+                view! { <Empty message="No authority.halt_set invocation appears in the latest 100 audit events.".to_owned()/> }.into_any()
             } else {
                 view! {
                     <table class="table" data-testid="halt-audit-table">

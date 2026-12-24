@@ -3,7 +3,7 @@
 //! `agent.run` never reads the row itself (CONTRACT §17). A separate binary from `agent_run`
 //! because `CONVEYOR_EXTERNAL_INFERENCE_URL` is process-global.
 
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 
@@ -203,6 +203,7 @@ async fn published_agent_workflow_with(
     workflow_id
 }
 
+/// @verify=AGENT.7 — a direct allowed action is projected with its contract, example and schema.
 #[tokio::test]
 async fn the_run_declares_its_executor_and_the_step_resolves_the_config() {
     let (pg, seeded, running) = fixture().await;
@@ -210,7 +211,7 @@ async fn the_run_declares_its_executor_and_the_step_resolves_the_config() {
     // until the recorded models are asserted, or a concurrent test overwrites it.
     let _router = ROUTER.lock().await;
     let (base, models, bodies) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let (_capability_id, agent_id) = seed_executor(&pg, &seeded).await;
     let workflow_id = published_agent_workflow(&running).await;
 
@@ -307,8 +308,25 @@ async fn the_run_declares_its_executor_and_the_step_resolves_the_config() {
     assert_eq!(bodies.len(), 1, "one model call");
     assert_eq!(
         bodies[0]["tools"][0]["function"]["name"], "workflows.list",
-        "a tool-bearing executor sends its tool surface unchanged: {}",
+        "a tool-bearing executor sends its allowed action: {}",
         bodies[0]
+    );
+    let function = &bodies[0]["tools"][0]["function"];
+    let description = function["description"]
+        .as_str()
+        .expect("a direct allowed action carries a description");
+    assert!(description.starts_with("workflows.list."), "{description}");
+    assert!(
+        description.contains("Preserve every nested object"),
+        "the direct action states the nested-object contract: {description}"
+    );
+    assert!(
+        description.contains("Example:"),
+        "the direct action carries an example: {description}"
+    );
+    assert!(
+        function["parameters"].is_object(),
+        "the direct action schema is a JSON schema object: {function}"
     );
 }
 
@@ -321,7 +339,7 @@ async fn an_executor_with_no_tools_omits_the_field_from_the_model_request() {
     let (pg, seeded, running) = fixture().await;
     let _router = ROUTER.lock().await;
     let (base, _models, bodies) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let (_capability, agent) = seed_executor_with(&pg, &seeded, &[]).await;
     let workflow = published_agent_workflow(&running).await;
     let project = project(&running).await;
@@ -493,7 +511,7 @@ async fn a_bound_run_may_lower_a_cap() {
     // until the recorded models are asserted, or a concurrent test overwrites it.
     let _router = ROUTER.lock().await;
     let (base, models, _bodies) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let (_capability, agent) = seed_executor(&pg, &seeded).await;
     let workflow = published_agent_workflow_with(
         &running,
@@ -774,7 +792,7 @@ async fn bound_tools_reach_the_model() {
     let (pg, seeded, running) = fixture().await;
     let _router = ROUTER.lock().await;
     let (base, bodies) = stub_router_with_a_tool_call().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let tool_stub = ToolStub::start().await;
     support::set_env(support::STUB_ENV, &tool_stub.base);
 
@@ -839,7 +857,7 @@ async fn an_agent_targeted_binding_reaches_a_project_run() {
     let (pg, seeded, running) = fixture().await;
     let _router = ROUTER.lock().await;
     let (base, bodies) = stub_router_with_a_tool_call().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let tool_stub = ToolStub::start().await;
     support::set_env(support::STUB_ENV, &tool_stub.base);
 
@@ -970,7 +988,7 @@ async fn no_grant_means_no_tool() {
     let (pg, seeded, running) = fixture().await;
     let _router = ROUTER.lock().await;
     let (base, _models, bodies) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let (_capability, agent) = seed_executor_with(&pg, &seeded, &["tools.call"]).await;
     let workflow = published_agent_workflow(&running).await;
     let project = project(&running).await;
@@ -991,7 +1009,7 @@ async fn the_agent_cannot_exceed_its_ceiling() {
     let (pg, seeded, running) = fixture().await;
     let _router = ROUTER.lock().await;
     let (base, _models, bodies) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let (_capability, agent) = seed_executor_with(&pg, &seeded, &["tools.call"]).await;
     let workflow = published_agent_workflow(&running).await;
     let project = project(&running).await;
@@ -1026,7 +1044,7 @@ async fn the_caller_cannot_supply_broker_tools() {
     let (pg, seeded, running) = fixture().await;
     let _router = ROUTER.lock().await;
     let (base, bodies) = stub_router_with_a_tool_call().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let tool_stub = ToolStub::start().await;
     support::set_env(support::STUB_ENV, &tool_stub.base);
     let (_capability, agent) = seed_executor_with(&pg, &seeded, &["tools.call"]).await;
@@ -1080,7 +1098,7 @@ async fn a_bound_run_without_tools_call_gets_no_broker_tool() {
     let (pg, seeded, running) = fixture().await;
     let _router = ROUTER.lock().await;
     let (base, _models, bodies) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let (_capability, agent) = seed_executor_with(&pg, &seeded, &["workflows.list"]).await;
     let workflow = published_agent_workflow(&running).await;
     let project = project(&running).await;
@@ -1127,7 +1145,7 @@ async fn a_run_with_no_compiled_prompt_makes_no_call() {
     let (pg, seeded, running) = fixture().await;
     let _router = ROUTER.lock().await;
     let (base, models, _bodies) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let (_capability, agent) = seed_executor(&pg, &seeded).await;
     let workflow = published_agent_workflow(&running).await;
     let project = project(&running).await;
@@ -1246,7 +1264,7 @@ async fn agent_actions_are_attributed_to_the_agent_principal() {
     let (pg, seeded, running) = fixture().await;
     let _router = ROUTER.lock().await;
     let (base, _models, _bodies) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let (_capability, agent) = seed_executor_with(&pg, &seeded, &["workflows.list"]).await;
     // The fixture inserts the row raw; mint the principal the create path would have minted.
     let principal = {
@@ -1301,7 +1319,7 @@ async fn the_agent_step_row_records_the_model_and_prompt_hash_the_ledger_saw() {
     let (pg, seeded, running) = fixture().await;
     let _router = ROUTER.lock().await;
     let (base, models, _bodies) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let (_capability, agent) = seed_executor(&pg, &seeded).await;
     let workflow = published_agent_workflow(&running).await;
     let project = project(&running).await;

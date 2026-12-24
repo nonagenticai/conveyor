@@ -3,7 +3,7 @@
 //!
 //! `@verify=B09.5` names [og_missing_and_dimensions].
 
-mod common;
+use crate::common;
 
 use conveyor_blog::{ArticleInput, ArticleReport, check_article};
 
@@ -20,6 +20,9 @@ fn report(name: &str, slug: &str, card: Option<&[u8]>) -> ArticleReport {
             slug,
             source: source.as_str(),
             og_card_png: card,
+            dossier_toml: Some(common::CLEAN_DOSSIER),
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     )

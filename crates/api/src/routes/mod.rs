@@ -7,4 +7,5 @@ pub mod health;
 pub mod me;
 pub mod platform;
 pub mod signup;
+pub mod tenant_services;
 pub mod version;

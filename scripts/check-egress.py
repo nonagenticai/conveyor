@@ -35,7 +35,6 @@ ALLOW: dict[str, str] = {
     # The engine: the one action path that calls an external engine, with timeout, breaker,
     # idempotency and audit (docs/plans/slices/S09-documents-integrations.md, property f).
     "crates/actions/src/invoke.rs": "engine",
-    "crates/actions/src/produce/compose.rs": "declared transport: the production family's one model transport",
     "crates/actions/src/integrations/video.rs": "declared transport: the video submit/poll/result transport",
     # M5V W3 (#1749): `studio.media_generate`'s image and narration legs and the URL-ingest fetch.
     # The selector and the bin link are local legs beside the remote one, which no passthrough
@@ -71,9 +70,12 @@ ALLOW: dict[str, str] = {
     # The integrations are the product's declared external clients; each carries its own
     # timeout and is exercised through the engine's audit path.
     "crates/actions/src/integrations/audio.rs": "declared transport: integration",
-    "crates/actions/src/integrations/convert.rs": "declared transport: integration",
     "crates/actions/src/integrations/external.rs": "declared transport: integration",
+    "crates/actions/src/artifact_store.rs": "declared transport: verified coding job artifact fetch for documents.store_artifact",
     "crates/actions/src/integrations/github.rs": "declared transport: integration",
+    # conveyor#2971: GitHub App credential — App JWT signing and installation-token mint/cache
+    # with a bounded client and no redirects; the token is the GitHub integration's credential.
+    "crates/actions/src/integrations/github_app.rs": "declared transport: GitHub App installation-token mint",
     "crates/actions/src/integrations/imagegen.rs": "declared transport: integration",
     "crates/actions/src/integrations/inference.rs": "declared transport: integration",
     "crates/actions/src/integrations/ingest.rs": "declared transport: integration",
@@ -103,10 +105,24 @@ ALLOW: dict[str, str] = {
     "crates/auth/src/oauth.rs": "declared transport: identity provider",
     "crates/auth/src/service.rs": "declared transport: identity provider",
     "crates/auth/src/url.rs": "declared transport: identity provider",
+    # conveyor#2969: the inference router's BYO provider plane — the Anthropic Messages adapter
+    # and the tenant provider validation store's URL parse; the router is the declared egress
+    # for model traffic.
+    "apps/inference-router/src/provider/anthropic.rs": "declared transport: BYO Anthropic Messages provider adapter",
+    # conveyor#3089: the shared guarded HTTP client for BYO providers — no redirects, ambient
+    # proxies ignored, public-only connect-time DNS resolver, and literal/private/link-local/
+    # metadata targets refused before construction.
+    "apps/inference-router/src/provider/mod.rs": (
+        "declared transport: guarded BYO provider HTTP client (public-only DNS, no redirects)"
+    ),
+    "apps/inference-router/src/tenant_provider.rs": "declared transport: BYO provider registration and URL validation",
     # Not the executor: a bounded, cached, fixed-repo read (10 s timeout, quota-capped sweep).
     "crates/api/src/issues.rs": "declared transport: API GitHub read cache (issue registry and queue)",
     # Not the executor: a bounded read of the public record-live ref (10 s timeout, two GETs).
     "crates/api/src/record.rs": "declared transport: API GitHub read cache (published record)",
+    # #2987: the signup intake Telegram notification — one bounded fire-and-forget POST to
+    # api.telegram.org/bot<token>/sendMessage with a short timeout; token is redacted.
+    "crates/api/src/routes/signup.rs": "declared transport: signup Telegram notification",
     # Operations probes (read-only CI and health queries).
     "crates/ops/src/ci.rs": "declared transport: ops probe",
     "crates/ops/src/lib.rs": "declared transport: ops probe",
@@ -123,6 +139,7 @@ ALLOW: dict[str, str] = {
     # The shadow classifier's one outbound call (a detached, timeout-bounded, fail-open
     # observation of the tool-free population; conveyor#1534).
     "apps/inference-router/src/laya.rs": "service client: inference-router shadow classifier",
+    "apps/inference-router/src/laya_worker.rs": "declared transport: async Laya quality judge client to pgx vLLM",
     "apps/inference-router/src/provider/openai.rs": "service client: inference-router",
     "apps/licenses/src/billing/metering.rs": "service client: licenses",
     "apps/media/src/common/runner.rs": "service client: media",

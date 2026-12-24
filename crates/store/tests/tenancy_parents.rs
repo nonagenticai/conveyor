@@ -11,8 +11,7 @@
 //!
 //! `cargo test -p conveyor-store --test tenancy_parents -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::{Code, TenantId};
 use conveyor_store::approval::{ApprovalStoreError, NewApproval, insert_approval_tx};
@@ -278,6 +277,9 @@ async fn the_s05_satellite_parents_are_resolved_in_the_callers_tenant() {
             task_list_id: b_list,
             name: "cross-tenant".to_owned(),
             position: Decimal::new(1024, 0),
+            owner_position_id: None,
+            status: "todo".to_owned(),
+            blocker: None,
         },
     )
     .await;
@@ -338,6 +340,9 @@ async fn the_s05_satellite_parents_are_resolved_in_the_callers_tenant() {
             task_list_id: list.id,
             name: "same-tenant".to_owned(),
             position: Decimal::new(1024, 0),
+            owner_position_id: None,
+            status: "todo".to_owned(),
+            blocker: None,
         },
     )
     .await

@@ -185,6 +185,7 @@ fn research_handoff_is_the_slices_output() {
         "series": "origins",
         "audience": "engineering leaders",
         "word_target": 1800,
+        "vocabulary": null,
     });
     let plan_in = ResearchPlanIn {
         claim: CLAIM.to_owned(),
@@ -222,7 +223,10 @@ fn research_handoff_is_the_slices_output() {
                     .as_array()
                     .expect("the loop outputs resolve into items");
                 let research = compose_research(items).expect("the outputs compose");
-                Ok(json!({"research": research}))
+                Ok(json!({
+                    "research": research,
+                    "outline_vocabulary": conveyor_workflow::blog_research::outline_vocabulary_guidance(None)
+                }))
             }
             "merge" => Ok(json!({
                 "dossier": {
@@ -355,6 +359,7 @@ fn refused_research_plan_stops_before_the_handoff() {
         "series": "origins",
         "audience": "engineering leaders",
         "word_target": 1800,
+        "vocabulary": null,
     });
     let plan_in = ResearchPlanIn {
         claim: CLAIM.to_owned(),
@@ -613,6 +618,7 @@ fn drive_review_sentences(
     let map_value = serde_json::to_value(&map).expect("claim map serialises");
     let plan_value = serde_json::to_value(review_plan(&ReviewPlanIn {
         sentences: sentences.clone(),
+        cleared: Vec::new(),
     }))
     .expect("review plan serialises");
     // The collected verifier output is `{"output": "<JSON verdict text>", ...}`; converge
@@ -628,6 +634,7 @@ fn drive_review_sentences(
     let converge_value = serde_json::to_value(review_converge(&ReviewConvergeIn {
         sentences: sentences.clone(),
         verdicts,
+        cleared: Vec::new(),
     }))
     .expect("convergence serialises");
     assert_eq!(
@@ -690,12 +697,14 @@ fn drive_review_sentences(
                         "generated": false
                     }
                 })),
-                "claim_map" => Ok(map_value.clone()),
-                "review_plan" => Ok(plan_value.clone()),
-                "verify" => Ok(agent_output(
+                id if id == "claim_map" || id.starts_with("claim_map") => Ok(map_value.clone()),
+                id if id == "review_plan" || id.starts_with("review_plan") => {
+                    Ok(plan_value.clone())
+                }
+                id if id == "verify" || id.starts_with("verify") => Ok(agent_output(
                     r#"{"sentence":"The bounded queue sets the pace.","verdict":"pass","reason":"a dated artefact supports it","artefact":"c000000000001"}"#,
                 )),
-                "converge" => Ok(converge_value.clone()),
+                id if id == "converge" || id.starts_with("converge") => Ok(converge_value.clone()),
                 "editor" => Ok(editor_verdict(
                     "The bounded queue sets the pace.",
                     if initial_editor_passes {
@@ -717,6 +726,9 @@ fn drive_review_sentences(
                         Err("self_certification_refused".to_owned())
                     }
                 }
+                id if id.starts_with("certify_final") => {
+                    Ok(json!({"publication_state": "pass", "accepted": true}))
+                }
                 id if id.starts_with("target") => {
                     let source_node = match id {
                         "target1" => "editor",
@@ -725,10 +737,12 @@ fn drive_review_sentences(
                     };
                     Ok(json!({
                         "beat": "transfer",
+                        "beat_text": "the transfer beat",
                         "dossier_slice": format!("the slice for {}", source_node),
                         "slice_document_id": "slice-transfer",
                         "source": "editor_row",
                         "evidence": "the transfer sentence was judged",
+                        "reason": "the editor failed the transfer row",
                     }))
                 }
                 id if id.starts_with("fix") => {
@@ -847,7 +861,10 @@ fn drive_review_sentences(
                     let decision = state.decision();
                     Ok(json!({"state": state, "decision": decision}))
                 }
-                id if id.starts_with("terminal_refuse") || id == "unaccepted_refuse" => {
+                id if id.starts_with("terminal_refuse")
+                    || id.starts_with("split_refuse")
+                    || id == "unaccepted_refuse" =>
+                {
                     Err("review_terminal_fail".to_owned())
                 }
                 other => panic!("unexpected review node {other}"),
@@ -999,7 +1016,29 @@ fn review_passes_at_the_first_recheck_and_skips_later_fixes() {
     assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
     assert!(run.emitted.contains(&"fix1".to_string()));
     assert!(run.emitted.contains(&"recheck1".to_string()));
+    assert!(run.emitted.contains(&"certify_final1".to_string()));
     assert!(run.emitted.contains(&"render_final1".to_string()));
+    let certify_at = run
+        .emitted
+        .iter()
+        .position(|id| id == "certify_final1")
+        .expect("certify_final1 ran");
+    let render_at = run
+        .emitted
+        .iter()
+        .position(|id| id == "render_final1")
+        .expect("render_final1 ran");
+    assert!(
+        certify_at < render_at,
+        "certify_final1 precedes render_final1: {:?}",
+        run.emitted
+    );
+    let certify_row = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "certify_final1")
+        .expect("the certify_final1 row exists");
+    assert_eq!(certify_row.output["accepted"], json!(true));
     for skipped in [
         "fix2",
         "apply2",

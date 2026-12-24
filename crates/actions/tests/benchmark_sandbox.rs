@@ -7,7 +7,7 @@
 //! traversal, symlink escape, `/bench`), the test-patch write refusal, the output caps and the
 //! fixed test command `run_tests` uses.
 
-mod support;
+use crate::support;
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
@@ -282,6 +282,7 @@ async fn sandbox(
                 prompt_sha256: None,
                 correlation_id: None,
                 benchmark_case_id: Some(case),
+                call_role: None,
             }),
             credential_alias: None,
         },

@@ -39,6 +39,8 @@ COPIED = (
     "proof/Proof.lean",
     "proof/extracted/ProofCore.lean",
     "proof/lean/Conveyor/Domain/Board.lean",
+    "proof/lean/Conveyor/Domain/Approval.lean",
+    "proof/lean/Conveyor/Rules/VerifyRoute.lean",
     "proof/lean/Conveyor/Scenarios.lean",
     "proof/generated/Spec.lean",
     "proof/lakefile.lean",
@@ -50,6 +52,7 @@ COPIED = (
     "proof/certificates/svc-10.2.json",
     "proof/verifier/svc_10_2_holds.json",
     "crates/proof-core/src/board.rs",
+    "crates/proof-core/src/approval.rs",
     "scripts/proof/certificate.py",
 )
 

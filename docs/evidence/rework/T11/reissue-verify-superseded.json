@@ -1,0 +1,25 @@
+{
+  "approval_id": "01a23ac5-012d-7011-8a79-e419c1a050ee",
+  "approved_at": "2026-12-03T07:18:43.267725Z",
+  "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "body": {
+    "acceptance_at": "the published snapshot at the re-close (2026-11-21) and the deployed revision",
+    "commitments": "Deliver the computed metric families, the eight metering levels and drill-down, the versioned C0–C5 maturity configuration, the exact billing reconciliation and the live Metering screen; store no metric and no cost; report an absent ledger as unavailable with a reason; flag any gate that never refused; keep both T11 tables tenant-isolated; publish project-brief, evidence and closure-review.",
+    "compliance": "acceptance/programme/T11.toml is run by scripts/verify-project.py against the published snapshot. Its checks are T11-project, T11-baseline, T11-charter, T11-closure-outputs, T11-contract, T11-review, T11-closure-gate, T11-waivers, T11-pi-cadence, T11-pi-plan, T11-pi-objectives, T11-wsjf, T11-demo-credits and T11-lessons. The record closes only on a green manifest at the published SHA: the A–D set is approved, the delivery contract is live and board-approved, the Phase-G review cites the published standing delegation, the closure outputs are published, and the closure gate is decided by an approver other than its requester.",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+    "manifest": "acceptance/programme/T11.toml",
+    "retrospective": true
+  },
+  "enacting_actions": [],
+  "id": "01a23ac4-ddac-7870-ab0b-5a06df506635",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "superseded",
+  "superseded_by_id": "01a28013-371c-7f9e-8eb9-71c57a5ae975",
+  "supersedes_id": "01a1ff8f-08ee-7bc5-bb39-81304d03c4ef",
+  "title": "Delivery contract — T11 Metrics, metering and maturity (retrospective, 2026-11-21)",
+  "version": 3
+}

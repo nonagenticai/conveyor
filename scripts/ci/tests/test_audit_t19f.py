@@ -273,22 +273,78 @@ class AuditT19FThree(unittest.TestCase):
         # a closed pin against the closed row (positive).
         verify_project = load("verify_project", ROOT / "scripts" / "verify-project.py")
 
-        class _Snapshot:
-            def __init__(self, status: str) -> None:
-                self.status = status
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
 
-            def project(self, key: str) -> dict:
-                return {"key": key, "status": self.status}
+            class _Snapshot:
+                def __init__(self, status: str, with_closure: bool = True) -> None:
+                    self.status = status
+                    self.path = tmp / "data"
+                    self.path.mkdir(parents=True, exist_ok=True)
+                    self.outputs: list[dict] = []
+                    self.work: dict = {"approvals": [], "approval_decisions": []}
+                    if not with_closure:
+                        return
+                    page = tmp / "docs" / "output-closure-t19f.html"
+                    page.parent.mkdir(parents=True, exist_ok=True)
+                    page.write_text(
+                        "<html><body><h1>Closure Review — T19F</h1>"
+                        "<h2>Decision</h2><p>Closed on the measured record.</p>"
+                        "<h2>Open items</h2><p>None.</p></body></html>",
+                        encoding="utf-8",
+                    )
+                    self.outputs = [
+                        {
+                            "id": "out-closure-t19f",
+                            "category": "closure-review",
+                            "project_key": "T19F",
+                            "project_id": "p-t19f",
+                            "path": "docs/output-closure-t19f.html",
+                            "published_at": "2026-12-06T00:00:00Z",
+                            "status": "approved",
+                            "provenance": {"status": "approved"},
+                        }
+                    ]
+                    self.work = {
+                        "approvals": [
+                            {
+                                "id": "gate-t19f",
+                                "gate": "closure",
+                                "status": "approved",
+                                "project_id": "p-t19f",
+                                "created_at": "2026-12-06T00:00:00Z",
+                                "requested_by": "u-requester",
+                                "meta": {"target": "project/p-t19f/close"},
+                            }
+                        ],
+                        "approval_decisions": [
+                            {
+                                "approval_id": "gate-t19f",
+                                "decision": "approve",
+                                "approver_id": "u-approver",
+                            }
+                        ],
+                    }
 
-        ok, _detail = verify_project.check_project(
-            _Snapshot("closed"), "T19F", {"status": "closed"}
-        )
-        self.assertTrue(ok)
-        ok, detail = verify_project.check_project(
-            _Snapshot("active"), "T19F", {"status": "closed"}
-        )
-        self.assertFalse(ok)
-        self.assertIn("expected 'closed'", detail)
+                def project(self, key: str) -> dict:
+                    return {"id": "p-t19f", "key": key, "status": self.status}
+
+            ok, detail = verify_project.check_project(
+                _Snapshot("closed"), "T19F", {"status": "closed"}
+            )
+            self.assertTrue(ok, detail)
+            # A status pin alone proves the row only: without a published closure review and a
+            # distinct-approver closure gate the closed claim is refused (T0-CLAIM.2).
+            ok, detail = verify_project.check_project(
+                _Snapshot("closed", with_closure=False), "T19F", {"status": "closed"}
+            )
+            self.assertFalse(ok)
+            self.assertIn("no published closure review", detail)
+            ok, detail = verify_project.check_project(
+                _Snapshot("active"), "T19F", {"status": "closed"}
+            )
+            self.assertFalse(ok)
+            self.assertIn("expected 'closed'", detail)
 
 
 if __name__ == "__main__":

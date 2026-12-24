@@ -6,7 +6,7 @@ owner: programme-architect
 reviewer: Board
 review_date: 2027-01-15
 category: architecture-design
-related_project: T9, T20, C1
+related_project: T9, T20, C1, C2
 rationale: a service-oriented catalogue derived from the capability model's layered service map, with a contract per service, composition rules and the delivery mapping, so each application service can be delivered as a BDD unit.
 ---
 
@@ -18,7 +18,7 @@ application and technology services, the rules that compose them, the contract e
 honours, and the delivery project that builds it. It is a derivation of that model and
 [`programme-architecture.md`](programme-architecture.md), not a second model: the capabilities are
 `C-01`–`C-17` (§2 of the capability model), the resources are `R-A*`/`R-T*` (§3), and the action
-families are those in [`docs/design/data/actions.json`](../../design/data/actions.json) (925
+families are those in [`docs/design/data/actions.json`](../../design/data/actions.json) (1002
 actions, version 1) or §10.4/§12 of `docs/SPEC_V2.md`.
 
 **Status is not here.** A service's built state is `docs/design/data/coverage.json`, never this

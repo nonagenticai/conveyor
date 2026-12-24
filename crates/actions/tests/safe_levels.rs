@@ -9,7 +9,7 @@
 //! seeded project whose `meta.tranche` names a tranche carries that tranche; a project whose
 //! `meta.tranche` names none keeps a null `tranche_id`.
 
-mod support;
+use crate::support;
 
 use conveyor_auth::Role;
 use serde_json::{Value, json};
@@ -272,7 +272,7 @@ async fn project_tranche_backfill_covers_the_seed() {
         linked, seeded_with_tranche,
         "every seeded project whose meta names a tranche carries one"
     );
-    assert_eq!(linked, 73, "all 73 seeded projects carry a tranche");
+    assert_eq!(linked, 75, "all 75 seeded projects carry a tranche");
 
     let odd_tranche: Option<Uuid> =
         sqlx::query_scalar("SELECT tranche_id FROM project WHERE tenant_id = $1 AND id = $2")

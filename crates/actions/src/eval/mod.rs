@@ -102,7 +102,7 @@ pub struct EvalView {
     pub name: String,
     /// What the eval is for.
     pub purpose: String,
-    /// `completions | copilot | process | external | agent_run`.
+    /// `completions | copilot | process | external | agent_run | prompt`.
     pub subject_kind: String,
     /// The registered action name a run enters through.
     pub entry_action: String,

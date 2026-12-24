@@ -1,0 +1,206 @@
+{
+  "checks": [
+    {
+      "check": "project",
+      "description": "M4's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green",
+      "detail": "project M4 is active",
+      "id": "M4-project",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib, re\np = pathlib.Path(\"docs/plans/merqi/M0/briefs/M4-marketing-capability.md\")\nassert p.is_file(), \"brief absent: docs/plans/merqi/M0/briefs/M4-marketing-capability.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert \"## Acceptance\" in t, \"brief lacks ## Acceptance\"\nfor ident in [\"M4.1\", \"M4.2\", \"M4.3\", \"M4.4\"]:\n    assert (\"@verify=\" + ident) in t, \"brief lacks @verify=\" + ident\nassert len(re.findall(\"^Verify:\", t, re.M)) >= 4, \"brief carries fewer Verify lines than scenarios\"\nprint(\"brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M4-marketing-capability.md\")\n'",
+      "description": "docs/plans/merqi/M0/briefs/M4-marketing-capability.md carries its Gherkin acceptance scenarios and Verify lines",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "M4-brief",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M4-marketing-capability.md\n"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M4/architecture-design.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M4/architecture-design.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M4/architecture-design.md\"\nprint(\"acceptance target present: docs/plans/merqi/M4/architecture-design.md\")\n'",
+      "description": "a target is discovered, enriched and recorded as typed cards: docs/plans/merqi/M4/architecture-design.md (to create)",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M4/architecture-design.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M4/architecture-design.md",
+      "exit": 1,
+      "id": "M4.1",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M4/architecture-design.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M4/architecture-design.md\n",
+      "stdout": ""
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M4/acceptance/campaign-run.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M4/acceptance/campaign-run.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M4/acceptance/campaign-run.md\"\nprint(\"acceptance target present: docs/plans/merqi/M4/acceptance/campaign-run.md\")\n'",
+      "description": "a campaign engages through governed runs: docs/plans/merqi/M4/acceptance/campaign-run.md (to create)",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M4/acceptance/campaign-run.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M4/acceptance/campaign-run.md",
+      "exit": 1,
+      "id": "M4.2",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M4/acceptance/campaign-run.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M4/acceptance/campaign-run.md\n",
+      "stdout": ""
+    },
+    {
+      "check": null,
+      "command": "set -e\n[ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ] || { echo \"M4.3 crates/actions/tests/lead_qualification_handover.rs::handover_writes_one_record_and_card_evidence: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M4\"; exit 1; }\ncargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test lead_qualification_handover handover_writes_one_record_and_card_evidence",
+      "description": "a qualified lead is handed to sales with evidence: crates/actions/tests/lead_qualification_handover.rs::handover_writes_one_record_and_card_evidence (and docs/plans/merqi/M4/acceptance/handover.md)",
+      "detail": "exit 1: M4.3 crates/actions/tests/lead_qualification_handover.rs::handover_writes_one_record_and_card_evidence: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M4",
+      "exit": 1,
+      "id": "M4.3",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "M4.3 crates/actions/tests/lead_qualification_handover.rs::handover_writes_one_record_and_card_evidence: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M4\n"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M4/acceptance/destinations.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M4/acceptance/destinations.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M4/acceptance/destinations.md\"\nprint(\"acceptance target present: docs/plans/merqi/M4/acceptance/destinations.md\")\n'",
+      "description": "the marketing work is reachable on the existing destinations: docs/plans/merqi/M4/acceptance/destinations.md (to create)",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M4/acceptance/destinations.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M4/acceptance/destinations.md",
+      "exit": 1,
+      "id": "M4.4",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M4/acceptance/destinations.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M4/acceptance/destinations.md\n",
+      "stdout": ""
+    },
+    {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "no project baseline",
+      "id": "M4-baseline",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "contract",
+      "description": "a live board-approved delivery contract exists",
+      "detail": "no live board-approved delivery contract",
+      "id": "M4-contract",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "review",
+      "description": "the Phase-G review cites a published standing delegation",
+      "detail": "no Phase-G compliance review for the project's live contract",
+      "id": "M4-review",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "waivers",
+      "description": "no active waiver is expired or owned by its reviewer",
+      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
+      "id": "M4-waivers",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_cadence",
+      "description": "the project's PI has a cadence row and a backlog-refinement row",
+      "detail": "no PI cadence row for tranche-15",
+      "id": "M4-pi-cadence",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "wsjf",
+      "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a27f48-181b-74fe-9094-5afc9f943610: every value input is zero, 01a27f48-6e55-7c5a-89c3-175720da7dbc: every value input is zero",
+      "id": "M4-wsjf",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "no accepted deliverable to demo",
+      "id": "M4-demo-credits",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "no open P0 package for this project",
+      "id": "M4-product",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "artefact_standard",
+      "description": "every mandatory standard artefact this project owns is evidenced",
+      "detail": "4 mandatory artefact package(s) open: unpublished_declared_output:M4, mandatory_artefacts:M4, project_class_outputs:M4, project_decision_record:M4",
+      "id": "M4-artefact-standard",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P1"
+    },
+    {
+      "check": "rework_resolution",
+      "description": "no unresolved P0/P1 rework package remains for the project",
+      "detail": "2 unresolved P0/P1 package(s): unpublished_declared_output:M4 (P1), mandatory_artefacts:M4 (P1)",
+      "id": "M4-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "the gate check 'M4.1' did not pass; the gate check 'M4.2' did not pass; the gate check 'M4.3' did not pass; the gate check 'M4.4' did not pass; the gate check 'M4-baseline' did not pass; the gate check 'M4-contract' did not pass; the gate check 'M4-review' did not pass; the gate check 'M4-pi-cadence' did not pass; the gate check 'M4-wsjf' did not pass; the gate check 'M4-demo-credits' did not pass; the gate check 'M4-artefact-standard' did not pass; the gate check 'M4-rework' did not pass",
+      "id": "gate",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    }
+  ],
+  "failures": [
+    "M4.1 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M4/architecture-design.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M4/architecture-design.md",
+    "M4.2 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M4/acceptance/campaign-run.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M4/acceptance/campaign-run.md",
+    "M4.3 (P0): exit 1: M4.3 crates/actions/tests/lead_qualification_handover.rs::handover_writes_one_record_and_card_evidence: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M4",
+    "M4.4 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M4/acceptance/destinations.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M4/acceptance/destinations.md",
+    "M4-baseline (P0): no project baseline",
+    "M4-contract (P0): no live board-approved delivery contract",
+    "M4-review (P0): no Phase-G compliance review for the project's live contract",
+    "M4-pi-cadence (P0): no PI cadence row for tranche-15",
+    "M4-wsjf (P0): WBS nodes without WSJF inputs: 01a27f48-181b-74fe-9094-5afc9f943610: every value input is zero, 01a27f48-6e55-7c5a-89c3-175720da7dbc: every value input is zero",
+    "M4-demo-credits (P0): no accepted deliverable to demo",
+    "M4-artefact-standard (P1): 4 mandatory artefact package(s) open: unpublished_declared_output:M4, mandatory_artefacts:M4, project_class_outputs:M4, project_decision_record:M4",
+    "M4-rework (P0): 2 unresolved P0/P1 package(s): unpublished_declared_output:M4 (P1), mandatory_artefacts:M4 (P1)",
+    "gate (P0): the gate check 'M4.1' did not pass; the gate check 'M4.2' did not pass; the gate check 'M4.3' did not pass; the gate check 'M4.4' did not pass; the gate check 'M4-baseline' did not pass; the gate check 'M4-contract' did not pass; the gate check 'M4-review' did not pass; the gate check 'M4-pi-cadence' did not pass; the gate check 'M4-wsjf' did not pass; the gate check 'M4-demo-credits' did not pass; the gate check 'M4-artefact-standard' did not pass; the gate check 'M4-rework' did not pass"
+  ],
+  "gate": "a campaign runs as an MSP programme with SAFe projects and measured pull-based content",
+  "generated_at": "2026-12-20T17:33:52.311080+00:00",
+  "kind": "all",
+  "manifest": "acceptance/programme/M4.toml",
+  "name": "Marketing capability",
+  "project": "M4",
+  "schema": "project-acceptance/v1",
+  "snapshot": {
+    "generated_at": "2026-12-20T12:31:54.326933+00:00",
+    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+    "path": "docs/design/data"
+  },
+  "verdict": "red",
+  "warnings": []
+}

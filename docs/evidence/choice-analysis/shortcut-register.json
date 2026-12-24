@@ -135,21 +135,21 @@
    "subject": "project-dossier, tranche-summary"
   }
  ],
- "generated_at": "2026-12-17T06:31:39.067604+00:00",
+ "generated_at": "2026-12-22T23:22:08.710117+00:00",
  "metrics": {
-  "compliance_reviews": 173,
-  "documents": 2203,
+  "compliance_reviews": 174,
+  "documents": 2209,
   "non_conformant": 3,
-  "projects": 73,
+  "projects": 81,
   "projects_by_status": {
-   "active": 57,
+   "active": 66,
    "archived": 1,
-   "closed": 11,
+   "closed": 10,
    "draft": 2,
    "paused": 2
   },
-  "tranche_reviews": 17,
-  "tranches": 17,
+  "tranche_reviews": 18,
+  "tranches": 18,
   "waivers": 0
  },
  "schema": "conveyor-choice-analysis/v1"

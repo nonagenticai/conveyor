@@ -1,0 +1,158 @@
+{
+  "schema": "ignored-tests-registry/v1",
+  "owners": {
+    "apps/media": "media",
+    "apps/server": "server",
+    "crates/actions": "actions",
+    "crates/api": "api",
+    "crates/ops": "ops"
+  },
+  "declared": [
+    {
+      "file": "apps/media/src/browser/gherkin.rs",
+      "owner": "media",
+      "marker": "ignored-tests:media-browser-chrome",
+      "explicit": false,
+      "disposition": "requires a local Chrome (CHROME_BIN); run explicitly with --ignored",
+      "tests": [
+        "a_named_scenario_is_the_only_one_that_runs",
+        "a_card_specs_selected_scenario_runs_from_the_card_mode_document"
+      ]
+    },
+    {
+      "file": "apps/server/tests/sandbox_live.rs",
+      "owner": "server",
+      "marker": "ignored-tests:server-sandbox-live",
+      "explicit": false,
+      "disposition": "needs a live cluster, SANDBOX_* config and SANDBOX_LIVE_IMAGE",
+      "tests": [
+        "the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes"
+      ]
+    },
+    {
+      "file": "crates/actions/tests/inference_live.rs",
+      "owner": "actions",
+      "marker": "ignored-tests:actions-inference-live",
+      "explicit": false,
+      "disposition": "needs a real inference router and a licence token",
+      "tests": [
+        "one_real_call_through_the_router_writes_one_ledger_row_with_a_served_model"
+      ]
+    },
+    {
+      "file": "crates/actions/tests/internal_agent_runtime.rs",
+      "owner": "actions",
+      "marker": "ignored-tests:actions-internal-agent-runtime-live",
+      "explicit": false,
+      "disposition": "needs the estate's real inference-router and laya bridge",
+      "tests": [
+        "the_live_run_executes_against_the_real_router_and_laya",
+        "the_live_model_executes_the_compiled_prompt"
+      ]
+    },
+    {
+      "file": "crates/actions/tests/ops_read.rs",
+      "owner": "actions",
+      "marker": "ignored-tests:actions-ops-read-live",
+      "explicit": false,
+      "disposition": "needs a live cluster: OPS_API_URL, OPS_TOKEN and OPS_CA_PATH",
+      "tests": [
+        "the_live_read_returns_the_pod_list"
+      ]
+    },
+    {
+      "file": "crates/actions/tests/proof_bridge_witnesses.rs",
+      "owner": "actions",
+      "marker": "ignored-tests:actions-proof-bridge-witnesses",
+      "explicit": true,
+      "disposition": "contradicted contract witness; executed via proof/audit/witnesses/proof_bridge.py \u2014 explicitly ignored, never silently skipped",
+      "tests": [
+        "svc_01_3_update_without_precondition_is_refused_with_409",
+        "svc_06_4_supersede_leaves_predecessor_row_and_version_unchanged",
+        "svc_10_4_done_without_evidence_is_refused_with_409",
+        "svc_20_2_threshold_update_without_measured_evidence_is_refused",
+        "svc_25_2_schema_invalid_tools_call_writes_no_tool_call_row",
+        "svc_29_1_merge_is_recorded_against_the_ci_head",
+        "svc_29_2_merge_with_red_ci_is_refused_with_409",
+        "svc_29_3_rollback_restores_a_failed_release_not_just_records_evidence",
+        "svc_29_4_open_without_claimed_issue_or_pushed_lane_is_refused",
+        "svc_41_2_unbound_capability_query_is_refused",
+        "svc_41_3_unreachable_strata_fails_closed_by_default",
+        "svc_31_2_lead_capture_accepts_an_unconsented_lead"
+      ]
+    },
+    {
+      "file": "crates/actions/tests/strata_live.rs",
+      "owner": "actions",
+      "marker": "ignored-tests:actions-strata-live",
+      "explicit": false,
+      "disposition": "needs a reachable strata_rag (CONVEYOR_EXTERNAL_STRATA_RAG_URL) or the deployed conveyor registry (CONVEYOR_TOKEN)",
+      "tests": [
+        "a_document_is_ingested_queried_and_pruned_for_one_source",
+        "deployed_registry_serves_documents_ingest",
+        "pinned_version_does_not_change_pinned_hits",
+        "two_cards_yield_two_documents"
+      ]
+    },
+    {
+      "file": "crates/actions/tests/strata_live_action.rs",
+      "owner": "actions",
+      "marker": "ignored-tests:actions-strata-live-action",
+      "explicit": false,
+      "disposition": "needs a reachable strata_rag (CONVEYOR_EXTERNAL_STRATA_RAG_URL)",
+      "tests": [
+        "a_bound_pack_returns_a_platform_hit_from_the_real_strata"
+      ]
+    },
+    {
+      "file": "crates/actions/tests/youtube_live.rs",
+      "owner": "actions",
+      "marker": "ignored-tests:actions-youtube-live",
+      "explicit": false,
+      "disposition": "needs the owner's Google OAuth client, consent and a sample video (YOUTUBE_LIVE_*)",
+      "tests": [
+        "one_video_is_uploaded_made_unlisted_and_retracted"
+      ]
+    },
+    {
+      "file": "crates/api/tests/capability_readiness.rs",
+      "owner": "api",
+      "marker": "ignored-tests:api-capability-readiness-strata",
+      "explicit": false,
+      "disposition": "needs the real strata_rag (compose profile `strata`) at http://strata-rag:8092",
+      "tests": [
+        "a_required_pack_with_a_missing_version_is_not_published"
+      ]
+    },
+    {
+      "file": "crates/api/tests/search_eval.rs",
+      "owner": "api",
+      "marker": "ignored-tests:api-search-eval",
+      "explicit": true,
+      "disposition": "starts its own postgres:19 container and seeds 128 rows; run with --ignored \u2014 explicitly ignored, never silently skipped",
+      "tests": [
+        "full_text_beats_the_ilike_floor"
+      ]
+    },
+    {
+      "file": "crates/ops/tests/client_live.rs",
+      "owner": "ops",
+      "marker": "ignored-tests:ops-client-live",
+      "explicit": false,
+      "disposition": "needs the in-cluster service-account credential",
+      "tests": [
+        "the_service_account_cannot_write"
+      ]
+    },
+    {
+      "file": "crates/actions/tests/tool_job_storage.rs",
+      "owner": "actions",
+      "marker": "ignored-tests:actions-tool-job-storage-s3",
+      "explicit": false,
+      "disposition": "the child half is run by the parent test against a real S3 endpoint: scripts/prove-s3.sh",
+      "tests": [
+        "the_child_process_reads_the_job_object"
+      ]
+    }
+  ]
+}

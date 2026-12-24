@@ -291,6 +291,12 @@
       "owner": "T18"
     },
     {
+      "path": "/projects/:project_id/wp/:card_id",
+      "view": "WorkPackageBoardScreen",
+      "room": "portfolio",
+      "owner": "T18"
+    },
+    {
       "path": "/runs",
       "view": "RunQueue",
       "room": "portfolio",
@@ -305,6 +311,12 @@
     {
       "path": "/validation",
       "view": "ValidationScreen",
+      "room": "portfolio",
+      "owner": "S1"
+    },
+    {
+      "path": "/proofs",
+      "view": "ProofsScreen",
       "room": "portfolio",
       "owner": "S1"
     },
@@ -451,6 +463,42 @@
       "view": "HaltScreen",
       "room": "operations",
       "owner": "U2"
+    },
+    {
+      "path": "/risks",
+      "view": "RisksScreen",
+      "room": "portfolio",
+      "owner": "T9"
+    },
+    {
+      "path": "/governance",
+      "view": "GovernanceScreen",
+      "room": "governance",
+      "owner": "T9"
+    },
+    {
+      "path": "/data",
+      "view": "DataGovernanceScreen",
+      "room": "governance",
+      "owner": "T15"
+    },
+    {
+      "path": "/repositories",
+      "view": "RepositoriesScreen",
+      "room": "portfolio",
+      "owner": "T18"
+    },
+    {
+      "path": "/development",
+      "view": "DevelopmentScreen",
+      "room": "portfolio",
+      "owner": "T18"
+    },
+    {
+      "path": "/issues",
+      "view": "IssuesScreen",
+      "room": "portfolio",
+      "owner": "T18"
     }
   ]
 }

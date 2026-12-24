@@ -4,7 +4,7 @@
 //! provider has already prefilled the prompt and the router books a zero cost event for an
 //! attempt whose client leaves — so the request must still reach its last byte.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -68,7 +68,7 @@ async fn a_cancelled_metered_call_is_read_to_completion() {
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
 
     let request = InvokeRequest {
         credential_alias: None,

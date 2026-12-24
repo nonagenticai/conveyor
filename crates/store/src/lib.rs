@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+
 //! The only crate that speaks SQL (CONTRACT §1).
 //!
 //! Tenant scoping comes in two shapes, and the shape is visible in the signature:
@@ -75,6 +76,8 @@ pub mod approval_policy;
 pub mod audit;
 // T17 (#87, SPEC_V2 §5.7): the authoring intake, draft, review and publish lifecycle.
 pub mod authoring;
+/// #3356 P2: retire an authoring asset with in-use checks and secret teardown.
+pub mod authoring_retire;
 pub mod benchmark;
 // R09 (#1979): the typed blog evidence ledger — claims, artefacts, open questions, beat-to-claim
 // article evidence and the review record over the five tables 0167 creates.
@@ -85,6 +88,8 @@ pub mod board;
 pub mod autonomy;
 pub mod bus;
 pub mod capability;
+// conveyor#2719 (AS-31): marketing campaign and lead-intake rows.
+pub mod campaign;
 pub mod capability_domain;
 pub mod card;
 pub mod catalogue;
@@ -95,10 +100,19 @@ pub mod halt;
 // card/approval-anchored threads and the seat-addressed notes over S06's `message`.
 pub mod collaboration;
 pub mod comment;
+// conveyor#2671: the run's compiled context manifest (Explain context).
+pub mod context_manifest;
 pub mod copilot;
 // T13 (#2359 P8): refusal counting and quarantine for a sealed credential alias.
 pub mod credential_health;
+// #2983: the governance & compliance domain store — obligations, controls, assessments,
+// findings/CAPA, exceptions and the policy-review metadata read model.
+pub mod compliance;
 pub mod custom_field;
+pub mod data_governance;
+// conveyor#2782 (C2 H1-D2): data quality rules, versioned thresholds, read-time measures and
+// data incidents — no stored metric table (D37).
+pub mod data_quality;
 pub mod delivery;
 pub mod document;
 pub mod eval;
@@ -138,24 +152,36 @@ pub mod jobs;
 pub mod kata;
 // T8 (SPEC_V2 §7.6, §10.3, §10.4, §12 T8, D36; issue #79): the lesson lifecycle — independent
 // evidence, a person's review and promotion to a governed-asset source draft.
+pub mod lead_handover;
 pub mod lesson;
+// conveyor#2784 (C2/H2): the master entity register, source-of-truth matrix and identity crosswalk.
+pub mod master_data;
 // T6 (SPEC_V2 §5.4, §6.4, §9.1, §9.3; issue #80): the development charter, its immutable step
 // evidence and the closure record.
 pub mod development;
+// T6 (conveyor#3177): the GitHub channel's tenant-scoped fact rows — issues, branches, pull
+// requests, check runs, merges and their append-only history.
+pub mod github_channel;
 
 pub mod label;
 // T2 (SPEC_V2 §7): the decision ladder's policies, refinements, laya configs and decisions.
 pub mod ladder;
 // #295 / ADR 0008: the per-card append-only claim/fact ledger — INSERT and SELECT only.
 pub mod ledger;
+// H1-D3 (conveyor#2783): the end-to-end lineage read model and provenance query.
 pub mod licence;
+pub mod lineage;
 pub mod list;
 pub mod listen;
 // S15: work-package memory — the hot rows and the derived digest.
 pub mod meetings;
 pub mod memory;
+// conveyor#2671: the memory-records read model and its add-only exclusion/supersession.
+pub mod memory_records;
 // T11 (SPEC_V2 §7.5, §11.9; issue #84): the metrics read models, the versioned threshold
 // configuration and the reconciliation record — no metric is stored (D37).
+/// #3355: the governance ERP register.
+pub mod erp;
 pub mod metrics;
 pub mod migrate;
 pub mod model;
@@ -169,6 +195,8 @@ pub mod portfolio;
 /// The SAFe portfolio governance instruments (#1595 P5): strategic themes and the
 /// value-stream budgets the epic funding guardrail reads.
 pub mod portfolio_governance;
+/// #3354: deterministic portfolio and catalogue recommendations.
+pub mod portfolio_recommend;
 /// The SAFe PI commitment half (#1595 P4): PI objectives, ROAM risks and confidence votes,
 /// with their cadence's ART and the team-membership check.
 pub mod safe_cadence;
@@ -178,6 +206,10 @@ pub mod safe_levels;
 /// The SAFe work-item taxonomy (#1595 P3): business capabilities, epics, features and the
 /// story→feature link.
 pub mod safe_work_items;
+/// SPEC_V2 §7.3: the seeded default decision policies and option sets.
+pub mod seed_ladder;
+// conveyor#2671: sources, extracted passages and the seven-state transformation chain.
+pub mod source;
 // T1 (SPEC_V2 §5.1, §5.3–§5.5, §8.3): the plan spine and the MSP rows.
 pub mod position;
 pub mod process;
@@ -191,6 +223,7 @@ pub mod procedure;
 // SPEC D30 / CONTRACT §21: the process map — the declarative DAG bound to a project type.
 pub mod process_map;
 pub mod project;
+pub mod project_deliverable;
 pub mod project_request;
 // #2377 U2: the shared idempotent tenant-provisioning routine (tenant, portfolio, nine domains,
 // starter capabilities, licence entitlement, site slug).
@@ -218,22 +251,30 @@ pub mod record;
 // `organisation` snapshot section.
 pub mod organisation;
 pub mod run;
+// conveyor#2719 (AS-33): sales lead-to-order transitions.
 pub mod run_step_gate;
 pub mod runner;
+pub mod sales;
 pub mod schedule;
 pub mod scope;
 pub mod search;
 pub mod secret;
 pub mod seed;
+// conveyor#3209 P2: the provider-slot sync outbox and last-pushed state.
 pub mod seed_benchmark;
 pub mod seed_organisation;
 pub mod seed_programme;
-// conveyor#2441 P3: the early-access signup queue (0202_signup_approvals.sql).
+pub mod slot_sync;
+// conveyor#2441 P3: the early-access signup queue (0214_signup_approvals.sql).
 pub mod signup;
 pub mod snapshot;
+pub mod test_tenant;
 // #1804: the tenant-scoped, versioned storyboard panel board, its per-panel compare-and-swap
 // and its byte-exact voice-over lines.
 pub mod storyboard;
+// S2 2.2: the conversation surface's live-row readers (pointer on the turn, document hydrated
+// from the subject's rows at request time).
+pub mod surface;
 pub mod task;
 // #2692: whether one tenant is provisioned and schedulable, separate from the process readiness.
 pub mod tenant_readiness;
@@ -303,7 +344,7 @@ pub use migrate::{
 pub use model::write_head_revision_tx;
 pub use outbox::{EventRow, NewEvent, OutboxError, ReplayScope, append, bounds, max_seq, replay};
 pub use parent::{Parent, ParentError, ensure_optional_parent_tx, ensure_parent_tx};
-pub use pool::{ACQUIRE_TIMEOUT, MAX_CONNECTIONS, connect, connect_lazy, ping};
+pub use pool::{ACQUIRE_TIMEOUT, MAX_CONNECTIONS, connect, connect_bounded, connect_lazy, ping};
 pub use project::{NewProgramme, NewProject, ProjectStoreError};
 pub use revision::RevisionStoreError;
 pub use run::{NewRun, RunStoreError};
@@ -332,4 +373,25 @@ use conveyor_domain::Version;
 /// row were hand-edited to 0, which no store path can produce.
 pub(crate) fn version_of(raw: i64) -> Version {
     Version::new(raw.max(1) as u64).unwrap_or(Version::INITIAL)
+}
+
+#[cfg(any(test, debug_assertions))]
+static TEST_LOOPBACK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Open the service-destination loopback hatch for test binaries without an `unsafe` env write.
+#[cfg(any(test, debug_assertions))]
+pub fn allow_loopback_for_tests() {
+    TEST_LOOPBACK.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// Whether a test binary asked for the loopback hatch.
+pub fn loopback_allowed_for_tests() -> bool {
+    #[cfg(any(test, debug_assertions))]
+    {
+        TEST_LOOPBACK.load(std::sync::atomic::Ordering::SeqCst)
+    }
+    #[cfg(not(any(test, debug_assertions)))]
+    {
+        false
+    }
 }

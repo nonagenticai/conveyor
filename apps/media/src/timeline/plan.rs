@@ -79,6 +79,36 @@ pub struct Settings {
     /// existed renders readable phrases rather than a failure.
     #[serde(default)]
     pub caption_mode: CaptionMode,
+    /// Integrated loudness target in LUFS the final audio master is normalised to; defaults to
+    /// -14.0 LUFS and is omitted when default so old plan cache keys stay byte-compatible.
+    #[serde(
+        default = "default_master_lufs",
+        skip_serializing_if = "is_default_master_lufs"
+    )]
+    pub master_lufs: f64,
+    /// True-peak ceiling in dBTP the final audio master enforces; defaults to -1.0 dBTP and is
+    /// omitted when default.
+    #[serde(
+        default = "default_true_peak_db",
+        skip_serializing_if = "is_default_true_peak_db"
+    )]
+    pub true_peak_db: f64,
+}
+
+fn default_master_lufs() -> f64 {
+    MASTER_LUFS
+}
+
+fn default_true_peak_db() -> f64 {
+    MASTER_TRUE_PEAK_DB
+}
+
+fn is_default_master_lufs(value: &f64) -> bool {
+    (*value - MASTER_LUFS).abs() < 1e-9
+}
+
+fn is_default_true_peak_db(value: &f64) -> bool {
+    (*value - MASTER_TRUE_PEAK_DB).abs() < 1e-9
 }
 
 fn default_width() -> u32 {
@@ -103,6 +133,8 @@ impl Default for Settings {
             sample_rate: DEFAULT_SAMPLE_RATE,
             name: None,
             caption_mode: CaptionMode::Cue,
+            master_lufs: default_master_lufs(),
+            true_peak_db: default_true_peak_db(),
         }
     }
 }
@@ -121,6 +153,21 @@ impl Settings {
         }
         if !(8_000..=192_000).contains(&self.sample_rate) {
             return Err(invalid("settings.sample_rate must be in [8000, 192000]"));
+        }
+        if !self.master_lufs.is_finite() || !(-70.0..=-5.0).contains(&self.master_lufs) {
+            return Err(invalid(
+                "settings.master_lufs must be a finite loudness target in [-70, -5] LUFS",
+            ));
+        }
+        if !self.true_peak_db.is_finite() || !(-9.0..=0.0).contains(&self.true_peak_db) {
+            return Err(invalid(
+                "settings.true_peak_db must be a finite true-peak ceiling in [-9, 0] dBTP",
+            ));
+        }
+        if self.true_peak_db <= self.master_lufs {
+            return Err(invalid(
+                "settings.true_peak_db must be above settings.master_lufs",
+            ));
         }
         Ok(())
     }
@@ -197,6 +244,7 @@ impl Plan {
         if self.segments.is_empty() {
             return Err(invalid("the render plan carries no segments"));
         }
+        let mut previous_start = 0_u64;
         let mut previous_end = 0_u64;
         for (position, segment) in self.segments.iter().enumerate() {
             let expected_index = position as u32;
@@ -213,16 +261,68 @@ impl Plan {
                     segment.index
                 )));
             }
-            if segment.start_ticks < previous_end {
+            if let Some(transition) = &segment.transition_in {
+                if segment.index == 0 {
+                    return Err(invalid(
+                        "segment 0 cannot declare a transition_in: there is no previous segment",
+                    ));
+                }
+                transition.validate(segment.index)?;
+                let previous_ticks = previous_end - previous_start;
+                let own_ticks = segment.end_ticks - segment.start_ticks;
+                let shorter = previous_ticks.min(own_ticks);
+                if u128::from(transition.duration_ticks) * 2 > u128::from(shorter) {
+                    return Err(invalid(format!(
+                        "segment {}: transition duration_ticks {} exceeds half the shorter adjacent segment ({shorter})",
+                        segment.index, transition.duration_ticks
+                    )));
+                }
+                let overlap_end = segment
+                    .start_ticks
+                    .checked_add(transition.duration_ticks)
+                    .ok_or_else(|| {
+                        invalid(format!(
+                            "segment {}: transition_in start plus duration overflows",
+                            segment.index
+                        ))
+                    })?;
+                if overlap_end != previous_end {
+                    return Err(invalid(format!(
+                        "segment {}: a transition_in of {} ticks must overlap the previous segment by exactly its duration; start_ticks must be {}, not {}",
+                        segment.index,
+                        transition.duration_ticks,
+                        previous_end.saturating_sub(transition.duration_ticks),
+                        segment.start_ticks
+                    )));
+                }
+            } else if segment.start_ticks < previous_end {
                 return Err(invalid(format!(
                     "segment {} starts before the previous segment ends",
                     segment.index
                 )));
             }
+            previous_start = segment.start_ticks;
             previous_end = segment.end_ticks;
             segment.validate(&self.sources)?;
         }
         Ok(())
+    }
+
+    /// The timeline duration in seconds: the sum of the segment durations minus every
+    /// cross-segment `transition_in` overlap.
+    pub fn duration_seconds(&self) -> f64 {
+        let total_ticks: u64 = self
+            .segments
+            .iter()
+            .map(|segment| segment.end_ticks - segment.start_ticks)
+            .sum();
+        let overlap_ticks: u64 = self
+            .segments
+            .iter()
+            .filter_map(|segment| segment.transition_in.as_ref())
+            .map(|transition| transition.duration_ticks)
+            .sum();
+        total_ticks.saturating_sub(overlap_ticks) as f64 / TICKS_PER_SECOND as f64
     }
 
     /// The segment cache key for one EDL under these settings (§6.2).
@@ -231,8 +331,8 @@ impl Plan {
         settings.name = None; // the output name never changes the pixels
         let canonical = serde_json::json!({
             "audio_contract": {
-                "master_lufs": MASTER_LUFS,
-                "true_peak_db": MASTER_TRUE_PEAK_DB,
+                "master_lufs": settings.master_lufs,
+                "true_peak_db": settings.true_peak_db,
                 "sample_rate": settings.sample_rate,
             },
             "edl": edl,
@@ -267,6 +367,10 @@ pub struct Segment {
     /// The work-dir input name of a cached segment artefact for this key, when one is offered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cached_input: Option<String>,
+    /// A visual crossfade INTO this segment from the previous one; the two segments overlap by
+    /// `duration_ticks` on the timeline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transition_in: Option<Transition>,
     /// The segment's own EDL.
     pub edl: Edl,
 }
@@ -758,6 +862,36 @@ mod tests {
         assert_eq!(one, same, "the same EDL and settings key identically");
         assert_ne!(one, changed, "a changed clip changes the key");
         assert_eq!(one.len(), 64);
+    }
+
+    /// The audio contract accepts exactly the ranges the ffmpeg filters the executors emit
+    /// support: loudnorm I in [-70, -5] and TP in [-9, 0], with the ceiling above the target.
+    #[test]
+    fn audio_contract_bounds_match_the_executor_filters() {
+        let mut settings = Settings::default();
+        assert!(
+            settings.validate().is_ok(),
+            "defaults are inside the ffmpeg ranges"
+        );
+        settings.master_lufs = -4.0;
+        assert!(
+            settings.validate().is_err(),
+            "loudnorm rejects an integrated target above -5 LUFS"
+        );
+        settings.master_lufs = -14.0;
+        settings.true_peak_db = -10.0;
+        assert!(
+            settings.validate().is_err(),
+            "loudnorm rejects a true-peak target below -9 dBTP"
+        );
+        settings.true_peak_db = 0.5;
+        assert!(
+            settings.validate().is_err(),
+            "a positive true-peak ceiling is refused"
+        );
+        settings.master_lufs = -70.0;
+        settings.true_peak_db = -9.0;
+        assert!(settings.validate().is_ok(), "the lower bounds are accepted");
     }
 
     /// The plan's segments must be indexed 0..n in order; a gap or a reordering is refused.

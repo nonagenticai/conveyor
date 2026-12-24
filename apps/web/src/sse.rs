@@ -47,15 +47,43 @@ pub enum StreamState {
     Stale,
 }
 
-/// Start a subscription. The callback runs on every frame, and once per failed reconnect
-/// attempt (`on(Err(..))`); a `resync` event is delivered as `Frame { event: "resync" }`.
+/// Start a subscription. The callback runs on every frame, and once when the subscription is
+/// refused (`ApiError::Forbidden` or `ApiError::Unauthenticated`, which stops the retry loop); a
+/// `resync` event is delivered as `Frame { event: "resync" }`. Any permanent failure that ends
+/// the stream (`NotFound`, `Conflict`, `Precondition`, `Invalid`, …) is reported too, so a
+/// screen does not silently show a live stream that will never deliver.
+///
+/// Only a transient reconnect failure (network drop, 5xx) is suppressed here: the loop backs off
+/// and reconnects on its own, and a caller with no stream-state callback cannot clear a notice
+/// for a drop that recovers. Use [`subscribe_reported`] to observe the stream state and each
+/// failed attempt.
 pub fn subscribe(
     client: Client,
     topics: String,
     last: Option<i64>,
-    on: impl FnMut(Result<Frame, ApiError>) + 'static,
+    mut on: impl FnMut(Result<Frame, ApiError>) + 'static,
 ) -> Result<Subscription, ApiError> {
-    subscribe_reported(client, topics, last, on, |_| {})
+    subscribe_reported(
+        client,
+        topics,
+        last,
+        move |event| match event {
+            Ok(frame) => on(Ok(frame)),
+            Err(error) if is_transient(&error) => {}
+            Err(error) => on(Err(error)),
+        },
+        |_| {},
+    )
+}
+
+/// A reconnectable failure: a dropped connection or a server-side 5xx. Every other classified
+/// refusal is permanent for this subscription and must reach the screen.
+fn is_transient(error: &ApiError) -> bool {
+    match error {
+        ApiError::Network(_) => true,
+        ApiError::Server { status, .. } => *status >= 500,
+        _ => false,
+    }
 }
 
 /// [`subscribe`] with the stream's own state published to `on_state`.
@@ -63,6 +91,10 @@ pub fn subscribe(
 /// `Live` is set once the response and its reader exist — a connected stream is live even while
 /// no frame has arrived. `Stale` is set on every failed attempt and on a clean end of body (a
 /// stream that closed is not live); the backoff loop then reconnects.
+///
+/// Every failed attempt is also delivered to `on(Err(..))`. A screen that renders a transient
+/// failure notice must clear it when `on_state` returns `Live` (or a frame arrives); a 403 or
+/// 401 refusal (`Forbidden` / `Unauthenticated`) stops the retry loop and remains reported.
 pub fn subscribe_reported(
     client: Client,
     topics: String,
@@ -92,8 +124,16 @@ pub fn subscribe_reported(
                 }
                 Err(ApiError::Network(_)) if signal.aborted() => break,
                 Err(error) => {
+                    // D94: a refused subscription (403) or an unauthenticated one (401) is a
+                    // refusal, not a transient drop. It is reported once and the retry loop
+                    // stops; a transient error still backs off and reconnects.
+                    let refused =
+                        matches!(&error, ApiError::Forbidden(_) | ApiError::Unauthenticated);
                     on(Err(error));
                     on_state(StreamState::Stale);
+                    if refused {
+                        break;
+                    }
                 }
             }
             if signal.aborted() {

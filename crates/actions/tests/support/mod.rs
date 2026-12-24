@@ -527,6 +527,51 @@ pub async fn reviewer_id(pg: &Pg) -> Uuid {
         .expect("the reviewer principal is seeded")
 }
 
+/// Open and approve the `benefit_profile` gate for one profile through the real actions:
+/// `dev:alice` requests, the distinct `dev:reviewer` approves, and the gate's target is
+/// `benefit/<id>`. Returns the approval id.
+pub async fn approve_benefit_profile_gate(running: &Running, benefit_id: &str) -> Uuid {
+    let (status, body) = running
+        .invoke(
+            "approvals.request",
+            "dev:alice",
+            json!({
+                "gate": "benefit_profile",
+                "kind": "benefit",
+                "target": format!("benefit/{benefit_id}"),
+                "description": format!("approve benefit profile {benefit_id}"),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert!(
+        status == 200 || status == 201,
+        "open the benefit_profile gate: {status} {body}"
+    );
+    let approval = body["output"]["id"]
+        .as_str()
+        .unwrap_or_else(|| {
+            body["id"]
+                .as_str()
+                .unwrap_or_else(|| panic!("approval id: {body}"))
+        })
+        .to_owned();
+    let (status, decided) = running
+        .invoke(
+            "approvals.decide",
+            REVIEWER,
+            json!({"approval_id": approval, "decision": "approve", "note": "BCM/SRO approval"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approve the benefit_profile gate: {decided}");
+    Uuid::parse_str(&approval).expect("approval id uuid")
+}
+
 /// The second distinct human [`seed`] provisions for the ops dual-control rule.
 pub async fn reviewer_two_id(pg: &Pg) -> Uuid {
     sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = 'dev:reviewer2'")
@@ -1555,6 +1600,7 @@ pub const EXTERNAL_ROUTES: &[(&str, &str, &str)] = &[
     ("coding", "POST", "/api/jobs/cancel"),
     ("coding", "POST", "/api/jobs/events"),
     ("coding", "POST", "/api/jobs/files"),
+    ("coding", "POST", "/api/jobs/artifacts"),
     ("coding", "GET", "/api/capabilities"),
     ("coding", "POST", "/api/github"),
     ("coding", "POST", "/api/workspaces/graph"),
@@ -1586,8 +1632,11 @@ pub const EXTERNAL_ROUTES: &[(&str, &str, &str)] = &[
     ("asr", "POST", "/v1/audio/transcriptions"),
     ("inference", "POST", "/api/chat/completions"),
     ("image_gen", "POST", "/v1/images/generations"),
+    ("jeveration", "POST", "/v1/text-to-image"),
     ("unlimited_svg", "POST", "/api/svg"),
     ("laya", "POST", "/v1/systemone"),
+    ("ocr", "POST", "/v1/ocr"),
+    ("vlm", "POST", "/v1/chat/completions"),
 ];
 
 impl Stub {
@@ -1655,15 +1704,24 @@ impl Stub {
 
 // ── the GitHub stub (#1480) ───────────────────────────────────────────────────────────────
 
-/// A GitHub API stub for the closure receipt (#1480).
+type StubRuns = Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>>;
+type StubPulls = Arc<std::sync::Mutex<std::collections::BTreeMap<u64, (bool, Option<String>)>>>;
+
+/// A GitHub API stub for the closure receipt (#1480, #3369).
 ///
 /// A registered run id answers its conclusion and head; an unregistered one answers `404`, as
 /// GitHub answers a fabricated run. Every compare range answers one fixed status, so a test
-/// chooses `ahead` (an ancestor) or `diverged` (not one) per stub.
+/// chooses `ahead` (an ancestor) or `diverged` (not one) per stub. A pull request defaults to
+/// merged at the registered run's head (the fixtures record `merge_sha == head`); `add_pull`
+/// overrides it for a test whose subject is the pull's merge commit.
 pub struct GitHubStub {
     /// The API base to put in `CONVEYOR_GITHUB_API_BASE`.
     pub base: String,
-    runs: Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>>,
+    runs: StubRuns,
+    pulls: StubPulls,
+    /// Every `/pulls/{number}` the stub was asked for, in call order (#3369): a test can pin
+    /// that the lookup used the recorded PR number rather than any default.
+    requested_pulls: Arc<std::sync::Mutex<Vec<u64>>>,
     task: tokio::task::JoinHandle<()>,
 }
 
@@ -1671,8 +1729,9 @@ impl GitHubStub {
     /// Start a stub whose every compare answers `compare_status`
     /// (`ahead | behind | diverged | identical`).
     pub async fn start(compare_status: &str) -> GitHubStub {
-        let runs: Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>> =
-            Arc::default();
+        let runs: StubRuns = Arc::default();
+        let pulls: StubPulls = Arc::default();
+        let requested_pulls: Arc<std::sync::Mutex<Vec<u64>>> = Arc::default();
         let compare = compare_status.to_owned();
         let app = Router::new()
             .route(
@@ -1699,6 +1758,57 @@ impl GitHubStub {
                 }),
             )
             .route(
+                "/repos/{owner}/{repo}/pulls/{number}",
+                get({
+                    let pulls = pulls.clone();
+                    let runs = runs.clone();
+                    let requested_pulls = requested_pulls.clone();
+                    move |Path((owner, repo, number)): Path<(String, String, u64)>| {
+                        let pulls = pulls.clone();
+                        let runs = runs.clone();
+                        let requested_pulls = requested_pulls.clone();
+                        async move {
+                            requested_pulls
+                                .lock()
+                                .expect("github pull requests")
+                                .push(number);
+                            let configured =
+                                pulls.lock().expect("github pulls").get(&number).cloned();
+                            let fallback_head = runs
+                                .lock()
+                                .expect("github runs")
+                                .values()
+                                .next()
+                                .map(|(_, head_sha)| head_sha.clone());
+                            let (merged, merge_commit_sha, head_sha) = match configured {
+                                Some((merged, merge_commit_sha)) => {
+                                    let head = merge_commit_sha
+                                        .clone()
+                                        .or_else(|| fallback_head.clone())
+                                        .unwrap_or_default();
+                                    (merged, merge_commit_sha, head)
+                                }
+                                None => {
+                                    let head = fallback_head.clone();
+                                    (true, fallback_head, head.unwrap_or_default())
+                                }
+                            };
+                            axum::Json(json!({
+                                "number": number,
+                                "state": if merged { "closed" } else { "open" },
+                                "merged": merged,
+                                "merge_commit_sha": merge_commit_sha,
+                                "mergeable": true,
+                                "head": {"ref": "lane", "sha": head_sha},
+                                "html_url": format!(
+                                    "https://github.com/{owner}/{repo}/pull/{number}"
+                                ),
+                            }))
+                        }
+                    }
+                }),
+            )
+            .route(
                 "/repos/{owner}/{repo}/compare/{range}",
                 get({
                     let compare = compare.clone();
@@ -1718,6 +1828,8 @@ impl GitHubStub {
         GitHubStub {
             base: format!("http://{addr}"),
             runs,
+            pulls,
+            requested_pulls,
             task,
         }
     }
@@ -1728,6 +1840,22 @@ impl GitHubStub {
             run_id.to_owned(),
             (conclusion.to_owned(), head_sha.to_owned()),
         );
+    }
+
+    /// The `/pulls/{number}` paths this stub was asked for, in call order (#3369).
+    pub fn requested_pulls(&self) -> Vec<u64> {
+        self.requested_pulls
+            .lock()
+            .expect("github pull requests")
+            .clone()
+    }
+
+    /// Register a pull request answer for `number`: whether it is merged and its merge commit.
+    pub fn add_pull(&self, number: u64, merged: bool, merge_commit_sha: Option<&str>) {
+        self.pulls
+            .lock()
+            .expect("github pulls")
+            .insert(number, (merged, merge_commit_sha.map(str::to_owned)));
     }
 
     /// The sources a direct `invoke_with_build` caller hands the action.
@@ -1999,6 +2127,12 @@ async fn external_answer(
                  \"instruction\":\"remove one field\",\"rationale\":\"fewer decisions\"}]}",
             );
         }
+    }
+
+    // A model call without one of the compose prompts above: the gateway requires a chat
+    // completion document (`choices`), so answer one rather than the path echo.
+    if uri.path() == "/api/chat/completions" && !user_turn.is_empty() {
+        return openai_answer("the stub's chat answer");
     }
 
     axum::Json(serde_json::json!({
@@ -2325,28 +2459,126 @@ pub const TEST_KEK: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 /// same key scheme as S3, without requiring a MinIO image this box cannot pull.
 pub fn init_s09_env() {
     set_env("CONVEYOR_SECRET_KEK", TEST_KEK);
-    // The webhook recorder tests deliver to a loopback server, and the deployed address policy
-    // refuses loopback. Declare this process a test; the refusal itself is proved by the unit test
-    // in `crates/actions/src/board/webhooks.rs`, which runs without this variable.
-    set_env("CONVEYOR_WEBHOOK_ALLOW_LOOPBACK", "1");
-    // The same affordance for `studio.media_import`'s URL fetch: its test stub is loopback, and
-    // the deployed policy refuses it. The refusal is proved by
-    // `studio/providers.rs`'s unit test, which runs without this variable.
-    set_env("CONVEYOR_MEDIA_INGEST_ALLOW_LOOPBACK", "1");
+    // Every integration test's Postgres stub is loopback, and the service, webhook, media-ingest
+    // and blog-verify policies all share this destination-guard hatch, compiled only into
+    // test/local (debug) builds. Tests that prove the strict refusal unset it after `Pg::fresh`.
+    set_env("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1");
     if std::env::var("CONVEYOR_S3_ENDPOINT").is_err() {
         set_env("CONVEYOR_S3_BACKEND", "memory");
     }
+}
+
+/// Register a tenant service destination row pointing at a test stub.
+///
+/// The registry table's CHECK requires an `https` destination for writes made through the API,
+/// while a local stub speaks plain HTTP on loopback; the disposable test database drops the
+/// shape constraint for these fixture rows only. The property under test is that the tenant row
+/// is the destination the engine dials.
+pub async fn register_service_endpoint(
+    pg: &Pg,
+    tenant: TenantId,
+    service: &str,
+    destination: &str,
+    settings: Option<Value>,
+) {
+    // Model calls go through the destination guard (`probe::guarded_client`); a loopback stub
+    // row is reachable only under the test-only hatch. The refusal tests that assert the guard
+    // unset it explicitly.
+    set_env("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1");
+    sqlx::query(
+        "ALTER TABLE tenant_service_endpoint
+         DROP CONSTRAINT IF EXISTS tenant_service_endpoint_url_shape",
+    )
+    .execute(&pg.super_pool)
+    .await
+    .expect("drop the https-only shape for a loopback stub row");
+    sqlx::query(
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url, settings)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (tenant_id, service) DO UPDATE
+            SET destination_url = excluded.destination_url,
+                settings = COALESCE(excluded.settings, tenant_service_endpoint.settings)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(service)
+    .bind(destination)
+    .bind(settings)
+    .execute(&pg.super_pool)
+    .await
+    .expect("register the tenant service endpoint");
+}
+
+/// Seal one tenant secret directly, the way `service_endpoint.set` or the admin mint writes it.
+pub async fn seal_tenant_secret(pg: &Pg, tenant: TenantId, name: &str, value: &str) {
+    let mut tx = begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the secret write");
+    conveyor_store::secret::create_secret_tx(&mut tx, tenant, name, value.as_bytes(), "tenant")
+        .await
+        .expect("seal the tenant credential");
+    tx.commit().await.expect("commit the secret write");
+}
+
+/// The sealed MinIO credential profile JSON a test tenant stores under `minio.profile`.
+///
+/// The wire proof (`scripts/prove-s3.sh` / the CI S3 step) exports `CONVEYOR_S3_ENDPOINT`,
+/// `CONVEYOR_S3_ACCESS_KEY`, `CONVEYOR_S3_SECRET_KEY` and `CONVEYOR_S3_BUCKET`; every other test
+/// process asks for the isolated in-memory backend. The profile is a TEST FIXTURE: the job
+/// storage adapter itself never reads process environment credentials.
+pub fn minio_profile_json() -> Value {
+    if std::env::var("CONVEYOR_S3_BACKEND").ok().as_deref() == Some("memory") {
+        return json!({"backend": "memory"});
+    }
+    match std::env::var("CONVEYOR_S3_ENDPOINT") {
+        Ok(endpoint) if !endpoint.trim().is_empty() => json!({
+            "endpoint": endpoint,
+            "access_key": std::env::var("CONVEYOR_S3_ACCESS_KEY").unwrap_or_default(),
+            "secret_key": std::env::var("CONVEYOR_S3_SECRET_KEY").unwrap_or_default(),
+            "bucket": std::env::var("CONVEYOR_S3_BUCKET")
+                .unwrap_or_else(|_| "conveyor-documents".to_owned()),
+        }),
+        _ => json!({"backend": "memory"}),
+    }
+}
+
+/// Seal the tenant's `minio.profile` secret through the platform's sealing path.
+pub async fn seal_minio_profile(pg: &Pg, tenant: TenantId) {
+    // The name matches `conveyor_actions::integrations::objects::MINIO_PROFILE_SECRET`.
+    seal_tenant_secret(
+        pg,
+        tenant,
+        "minio.profile",
+        &minio_profile_json().to_string(),
+    )
+    .await;
+}
+
+/// Serialises process-global environment mutation in the merged integration-test binary.
+///
+/// `cargo test` runs test functions as threads in one process (preflight uses
+/// `--test-threads=4`), and nextest runs one process per test. A test that mutates `TMPDIR`
+/// across an action invocation must hold this lock for the whole window so sibling tests using
+/// [`set_env`], [`unset_env`] or [`EnvGuard`] cannot interleave (DFHARDEN-2.1).
+pub static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Retrieve the process-global environment lock, recovering from a poisoned mutex (a panicking
+/// test that held it must not wedge every later env user).
+pub fn env_lock() -> std::sync::MutexGuard<'static, ()> {
+    ENV_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 /// Set an environment variable for THIS test process.
 ///
 /// Edition 2024 made `set_var` unsafe (other threads may read the environment). The test
 /// binary is single-threaded until the runtime starts, and every test file sets this before
-/// any invocation; the wrapper keeps the `unsafe` out of the library, which forbids it.
+/// any invocation; the wrapper keeps the `unsafe` out of the library, which forbids it. It holds
+/// [`ENV_LOCK`] for the mutation so it cannot race a test holding an [`EnvGuard`].
 pub fn set_env(key: &str, value: &str) {
-    // SAFETY: called before the first action is invoked and while no other thread is
-    // reading the environment in this test binary. The value is process-wide by design:
-    // the engine reads the same key for every action of the `fixtures` service.
+    let _guard = env_lock();
+    // SAFETY: serialised through ENV_LOCK; the value is process-wide by design: the engine
+    // reads the same key for every action of the `fixtures` service.
     unsafe { std::env::set_var(key, value) };
 }
 
@@ -2355,12 +2587,69 @@ pub fn set_env(key: &str, value: &str) {
 /// Needed by a test that must see a machine WITHOUT a mounted Kubernetes service account, and
 /// nextest runs each test in its own process, so the removal cannot reach another test.
 pub fn unset_env(key: &str) {
-    // SAFETY: as `set_env` — called before the action is invoked and while no other thread
-    // reads the environment in this test process.
+    let _guard = env_lock();
+    // SAFETY: serialised through ENV_LOCK, as `set_env`.
     unsafe { std::env::remove_var(key) };
 }
 
-/// A stub Kubernetes API for the `ops.rollback` path: one Deployment at `current_revision`
+/// A panic-safe, serialised environment override for one test scope.
+///
+/// While alive it holds [`ENV_LOCK`], so sibling tests calling [`set_env`], [`unset_env`] or
+/// [`EnvGuard`] wait instead of racing the mutation. `Drop` restores every touched variable to
+/// its previous value (or removes it) even when the test panics (DFHARDEN-2.1).
+pub struct EnvGuard {
+    saved: Vec<(String, Option<std::ffi::OsString>)>,
+    _lock: std::sync::MutexGuard<'static, ()>,
+}
+
+impl EnvGuard {
+    pub fn new() -> Self {
+        Self {
+            saved: Vec::new(),
+            _lock: env_lock(),
+        }
+    }
+
+    fn remember(&mut self, key: &str) {
+        if !self.saved.iter().any(|(name, _)| name == key) {
+            self.saved.push((key.to_owned(), std::env::var_os(key)));
+        }
+    }
+
+    pub fn set(&mut self, key: &str, value: &str) -> &mut Self {
+        self.remember(key);
+        // SAFETY: ENV_LOCK is held for the whole guard lifetime.
+        unsafe { std::env::set_var(key, value) };
+        self
+    }
+
+    pub fn unset(&mut self, key: &str) -> &mut Self {
+        self.remember(key);
+        // SAFETY: ENV_LOCK is held for the whole guard lifetime.
+        unsafe { std::env::remove_var(key) };
+        self
+    }
+}
+
+impl Default for EnvGuard {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Drop for EnvGuard {
+    fn drop(&mut self) {
+        for (key, previous) in self.saved.drain(..).rev() {
+            match previous {
+                // SAFETY: ENV_LOCK is still held until this guard is dropped.
+                Some(value) => unsafe { std::env::set_var(&key, value) },
+                None => unsafe { std::env::remove_var(&key) },
+            }
+        }
+    }
+}
+
+/// A stub Kubernetes API for the `ops.k8s_rollback` path: one Deployment at `current_revision`
 /// whose previous ReplicaSet carries `previous_revision`, accepting the merge-patch that
 /// restores its pod template. Returns the base URL and the PATCH counter.
 pub async fn ops_rollback_stub(

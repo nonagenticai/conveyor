@@ -9,7 +9,7 @@
 //! output is an unattached draft; no policy means no laya call; a policy records one decision and
 //! one `run_step.judge`; a refusal fails the run; an outage fails closed.
 
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 
@@ -352,7 +352,7 @@ async fn stub_laya(score: Option<f64>) -> (String, Arc<Mutex<usize>>) {
     (base, hits)
 }
 
-/// Seal the tenant's `laya.token`, so `laya.judge` reaches the stub instead of failing closed.
+/// Seal the tenant's `decision_model.token`, so `laya.judge` reaches the stub instead of failing closed.
 async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     seal_laya_token_with(pg, seeded, b"test-laya-token").await;
 }
@@ -362,14 +362,20 @@ async fn seal_laya_token_with(pg: &support::Pg, seeded: &support::Seeded, token:
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scoped tx");
-    conveyor_store::secret::create_secret_tx(&mut tx, seeded.tenant, "laya.token", token, "tenant")
-        .await
-        .expect("seal the laya token");
+    conveyor_store::secret::create_secret_tx(
+        &mut tx,
+        seeded.tenant,
+        "decision_model.token",
+        token,
+        "tenant",
+    )
+    .await
+    .expect("seal the laya token");
     tx.commit().await.expect("commit the laya token");
 }
 
-/// Seal the inference-router bearer. `inference.token` is the name the inference client resolves
-/// (`crates/actions/src/integrations/inference.rs:37`); sealing only `laya.token` leaves the
+/// Seal the inference-router bearer. `llm_medium.token` is the name the inference client resolves
+/// (`crates/actions/src/integrations/inference.rs:37`); sealing only `decision_model.token` leaves the
 /// model leg unauthenticated.
 async fn seal_inference_token_with(pg: &support::Pg, seeded: &support::Seeded, token: &[u8]) {
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
@@ -378,7 +384,7 @@ async fn seal_inference_token_with(pg: &support::Pg, seeded: &support::Seeded, t
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "inference.token",
+        "llm_medium.token",
         token,
         "tenant",
     )
@@ -418,7 +424,7 @@ async fn a_bound_run_generates_a_draft() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, models) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
         &pg,
@@ -538,7 +544,7 @@ async fn a_mutated_agent_does_not_change_a_bound_run() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, models) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
         &pg,
@@ -586,7 +592,7 @@ async fn a_missing_prompt_ref_refuses_before_a_model_call() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, models) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent(&pg, &seeded, None, "router/medium").await;
     let (job, release) = seed_job(
         &pg,
@@ -630,8 +636,8 @@ async fn the_gate_records_a_laya_decision() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, hits) = stub_laya(Some(0.9)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "annotate").await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
@@ -695,20 +701,20 @@ async fn the_gate_records_a_laya_decision() {
 }
 
 #[tokio::test]
-async fn no_policy_skips_laya_and_records_it() {
+async fn no_policy_refuses_the_named_gate_precheck_instead_of_skipping_it() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
-    let (router, _models) = stub_router().await;
+    let (router, models) = stub_router().await;
     let (laya, hits) = stub_laya(Some(0.9)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
         &pg,
         &seeded,
         "ungated_job",
         json!({"executor_kind": "internal_agent", "prompt_recipe": "agent@1",
-               "model_ref": "router/release"}),
+               "model_ref": "router/release", "gate": "capability_ready"}),
     )
     .await;
     let binding = bind(&pg, &seeded, job, release, agent, capability).await;
@@ -718,7 +724,33 @@ async fn no_policy_skips_laya_and_records_it() {
 
     execute(&pg, &seeded, run).await;
 
-    assert_eq!(*hits.lock().expect("hits"), 0, "no policy, no laya call");
+    // SPEC_V2 §7.3: the gate pre-check is never skipped. With no effective `gate.precheck`
+    // policy for the named gate the run is refused before any model or laya call.
+    let (status, class): (String, Option<String>) = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let row =
+            sqlx::query_as("SELECT status, error_class FROM run WHERE tenant_id = $1 AND id = $2")
+                .bind(seeded.tenant.as_uuid())
+                .bind(run)
+                .fetch_one(&mut *tx)
+                .await
+                .expect("run");
+        tx.commit().await.expect("commit");
+        row
+    };
+    assert_eq!(status, "failed", "the pre-check never skips");
+    assert_eq!(class.as_deref(), Some("gate_unavailable"));
+    assert_eq!(
+        *hits.lock().expect("hits"),
+        0,
+        "no laya call without a policy"
+    );
+    assert!(
+        models.lock().expect("models").is_empty(),
+        "no model call happens after the pre-check refusal"
+    );
     let decisions: i64 = scalar(
         &pg,
         seeded.tenant,
@@ -730,14 +762,121 @@ async fn no_policy_skips_laya_and_records_it() {
     assert_eq!(decisions, 0, "no counterfactual decision");
 }
 
+/// RULESP4.3 — a configured `gate.precheck` policy records a laya-backed pre-check decision
+/// citing its policy, refinement and laya config versions, and the run proceeds on the answer.
+#[tokio::test]
+async fn a_configured_gate_precheck_records_a_laya_decision_with_its_pins() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (router, _models) = stub_router().await;
+    let (laya, hits) = stub_laya(Some(0.9)).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
+    seal_laya_token(&pg, &seeded).await;
+    seed_policy(&pg, &seeded, 0.5, "closed", "annotate").await;
+    {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope the refinement");
+        let policy = conveyor_store::ladder::effective_policy_tx(
+            &mut tx,
+            seeded.tenant,
+            "gate.precheck",
+            Some("capability_ready"),
+        )
+        .await
+        .expect("read the policy")
+        .expect("the seeded policy exists");
+        let config_id = policy.laya_config.as_ref().map(|config| config.id);
+        conveyor_store::ladder::publish_refinement_tx(
+            &mut tx,
+            seeded.tenant,
+            policy.policy.id,
+            &conveyor_store::ladder::NewRefinement {
+                threshold_override: None,
+                rule_override: json!({}),
+                fail_action: None,
+                laya_config_id: config_id,
+            },
+        )
+        .await
+        .expect("publish the refinement");
+        tx.commit().await.expect("commit the refinement");
+    }
+    let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
+    let (job, release) = seed_job(
+        &pg,
+        &seeded,
+        "configured_gate_job",
+        json!({"executor_kind": "internal_agent", "prompt_recipe": "agent@1",
+               "model_ref": "router/release", "gate": "capability_ready"}),
+    )
+    .await;
+    let binding = bind(&pg, &seeded, job, release, agent, capability).await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let run = start_run(&running, &card, binding).await;
+
+    execute(&pg, &seeded, run).await;
+
+    assert_eq!(*hits.lock().expect("hits"), 1, "one laya call");
+    let (status, class): (String, Option<String>) = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let row =
+            sqlx::query_as("SELECT status, error_class FROM run WHERE tenant_id = $1 AND id = $2")
+                .bind(seeded.tenant.as_uuid())
+                .bind(run)
+                .fetch_one(&mut *tx)
+                .await
+                .expect("run");
+        tx.commit().await.expect("commit");
+        row
+    };
+    assert_eq!(
+        status, "succeeded",
+        "the configured pre-check answered and the run finished"
+    );
+    assert_eq!(class, None);
+    let (rung, answer, policy_version, refinement_version, laya_config_version) = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let row: (String, String, Option<i64>, Option<i64>, Option<i64>) = sqlx::query_as(
+            "SELECT d.rung, COALESCE(d.answer, ''), d.policy_version, d.refinement_version,
+                    d.laya_config_version
+               FROM decision d
+               JOIN run r ON r.tenant_id = d.tenant_id AND r.card_id = d.card_id
+              WHERE d.tenant_id = $1 AND r.id = $2 AND d.kind = 'gate.precheck'
+              ORDER BY d.created_at DESC LIMIT 1",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(run)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the pre-check decision");
+        tx.commit().await.expect("commit");
+        row
+    };
+    assert_eq!(rung, "laya");
+    assert_eq!(answer, "0.9");
+    assert!(policy_version.unwrap_or(0) >= 1, "policy version pinned");
+    assert_eq!(refinement_version, Some(1), "refinement version pinned");
+    assert!(
+        laya_config_version.unwrap_or(0) >= 1,
+        "laya config version pinned"
+    );
+}
+
 #[tokio::test]
 async fn an_unavailable_judge_fails_closed() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, hits) = stub_laya(None).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "handover").await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
@@ -868,8 +1007,8 @@ async fn a_handover_gate_parks_the_run_and_opens_an_approval() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, _hits) = stub_laya(Some(0.1)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "handover").await;
     let (run, _card, approval) = park_handover(&pg, &seeded, &running, "handover_job").await;
@@ -942,8 +1081,8 @@ async fn an_approved_handover_applies_the_draft_and_finishes_the_run() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, _hits) = stub_laya(Some(0.1)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "handover").await;
     let (run, card, approval) = park_handover(&pg, &seeded, &running, "approve_job").await;
@@ -1047,8 +1186,8 @@ async fn a_rejected_handover_cancels_the_run_and_leaves_the_draft() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, _hits) = stub_laya(Some(0.1)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "handover").await;
     let (run, _card, approval) = park_handover(&pg, &seeded, &running, "reject_job").await;
@@ -1096,8 +1235,8 @@ async fn a_reclaimed_resume_is_a_no_op() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, _hits) = stub_laya(Some(0.1)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "handover").await;
     let (run, _card, approval) = park_handover(&pg, &seeded, &running, "reclaim_job").await;
@@ -1338,7 +1477,7 @@ async fn a_binding_never_widens_the_release_grant() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, bodies) = stub_router_naming("fixtures_other").await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent_with_tools(
         &pg,
         &seeded,
@@ -1417,7 +1556,7 @@ async fn a_granted_tool_above_the_grant_ceiling_is_not_offered() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, bodies) = stub_router_naming("fixtures_echo").await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent_with_tools(
         &pg,
         &seeded,
@@ -1510,7 +1649,7 @@ async fn run_one_tool_call_with(
 ) -> (support::Pg, support::Seeded, Uuid, Arc<Mutex<Vec<Value>>>) {
     let (pg, seeded, running) = fixture().await;
     let (router, bodies) = stub_router_naming_with("fixtures_echo", arguments).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     support::set_env(support::STUB_ENV, &destination_stub().await);
     let (capability, agent) = seed_agent_with_tools(
         &pg,
@@ -1654,11 +1793,68 @@ async fn the_projected_tool_describes_the_arguments() {
         "the generic literal is replaced"
     );
     assert!(description.contains("input document"), "{description}");
-    assert!(description.contains("no wrapper"), "{description}");
+    assert!(
+        description.contains("Preserve every nested object"),
+        "{description}"
+    );
     assert!(description.contains("Example:"), "{description}");
     assert!(
         description.contains("\"message\""),
         "the example shows the schema's members: {description}"
+    );
+}
+
+/// @verify=AGENT.6 — a schema's explicit example is rendered with its nested objects intact.
+#[tokio::test]
+async fn the_projected_tool_description_uses_the_schema_example() {
+    let _guard = STUBS.lock().await;
+    let schema = json!({
+        "type": "object",
+        "examples": [{
+            "message": "hello",
+            "payload": {
+                "source": {
+                    "kind": "git",
+                    "url": "https://github.com/owner/repo",
+                    "ref": "main"
+                }
+            }
+        }],
+        "properties": {
+            "message": {"type": "string"},
+            "payload": {"type": "object"}
+        },
+        "required": ["message", "payload"],
+        "additionalProperties": false
+    });
+    let (_pg, _seeded, _run, bodies) = run_one_tool_call_with(
+        schema,
+        "{\"message\":\"hello\",\"payload\":{\"source\":{\"kind\":\"git\",\"url\":\"https://github.com/owner/repo\",\"ref\":\"main\"}}}",
+    )
+    .await;
+    let bodies = bodies.lock().expect("bodies");
+    let tools = bodies[0]["tools"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the bound tool is offered: {}", bodies[0]));
+    let description = tools[0]["function"]["description"]
+        .as_str()
+        .expect("a description");
+
+    assert!(
+        description.contains("\"payload\":{\"source\":{\"kind\":\"git\""),
+        "the example carries the schema's nested object: {description}"
+    );
+    assert!(
+        description.contains("Preserve every nested object"),
+        "the description tells the model not to flatten nested objects: {description}"
+    );
+    assert!(
+        description.contains("do not send it as a JSON string"),
+        "the description tells the model to send an object, not a JSON string: {description}"
+    );
+    assert!(
+        !description.contains("no wrapper"),
+        "the ambiguous wrapper phrase is gone: {description}"
     );
 }
 
@@ -1773,7 +1969,7 @@ async fn a_grant_op_with_no_binding_refuses_before_a_model_call() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, models) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent_with_tools(
         &pg,
         &seeded,
@@ -1861,7 +2057,7 @@ async fn the_next_run_prompt_reads_the_prior_attempt() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, requests) = stub_router_capturing().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
         &pg,
@@ -1931,10 +2127,10 @@ async fn the_live_run_executes_against_the_real_router_and_laya() {
     let inference_token = std::env::var("CONVEYOR_LIVE_INFERENCE_TOKEN")
         .expect("CONVEYOR_LIVE_INFERENCE_TOKEN must carry the real inference-router bearer");
     let model = std::env::var("CONVEYOR_LIVE_MODEL").unwrap_or_else(|_| "router/medium".to_owned());
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
 
     let (pg, seeded, running) = fixture().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token_with(&pg, &seeded, token.as_bytes()).await;
     seal_inference_token_with(&pg, &seeded, inference_token.as_bytes()).await;
     // Threshold 0.0 with `annotate` accepts any score; the proof is that the gate ran and a
@@ -2050,9 +2246,9 @@ async fn the_live_model_executes_the_compiled_prompt() {
     let inference_token = std::env::var("CONVEYOR_LIVE_INFERENCE_TOKEN")
         .expect("CONVEYOR_LIVE_INFERENCE_TOKEN must carry the real inference-router bearer");
     let model = std::env::var("CONVEYOR_LIVE_MODEL").unwrap_or_else(|_| "router/medium".to_owned());
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
 
     let (pg, seeded, running) = fixture().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     seal_inference_token_with(&pg, &seeded, inference_token.as_bytes()).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), &model).await;
     let (job, release) = seed_job(
@@ -2156,7 +2352,7 @@ async fn the_release_request_renders_and_the_envelope_does_not() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
         &pg,
@@ -2275,8 +2471,8 @@ async fn the_judge_state_carries_the_release_request() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, laya_bodies) = stub_laya_recording().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "annotate").await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
@@ -2370,8 +2566,8 @@ async fn an_accepted_draft_is_applied_when_the_policy_says_apply() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, _hits) = stub_laya(Some(0.9)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "handover").await;
     set_on_accept(&pg, &seeded, "apply").await;
@@ -2421,8 +2617,8 @@ async fn an_accepted_draft_parks_by_default() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, _hits) = stub_laya(Some(0.9)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "handover").await;
 
@@ -2500,7 +2696,7 @@ async fn every_internal_agent_call_records_a_64_hex_hash() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     // No gate policy: the draft path only, which still compiles the one prompt.
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
@@ -2650,7 +2846,7 @@ async fn bound_agent_step_receives_input() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, requests) = stub_router_capturing().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     seed_delivery_card_type(&pg, &seeded).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
@@ -2714,7 +2910,7 @@ async fn agent_step_input_is_recorded() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, requests) = stub_router_capturing().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     seed_delivery_card_type(&pg, &seeded).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
@@ -2810,7 +3006,7 @@ async fn undeclared_agent_step_records_no_keys() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, requests) = stub_router_capturing().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     seed_delivery_card_type(&pg, &seeded).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
@@ -2951,6 +3147,7 @@ async fn undeclared_agent_step_records_no_keys() {
         "p1-1",
         None,
         Some(step_id),
+        None,
     )
     .await
     .expect("the evidence read");

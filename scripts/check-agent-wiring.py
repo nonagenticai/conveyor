@@ -7,24 +7,43 @@ are the issue's four plus the wiring invariants the P1 and #2591 decisions recor
   R1 dispositions — every `status: active` job in `seed/organisation.json` and every programme
      governance job in `seed/programme-definition.json` carries exactly one disposition in
      `seed/role-dispositions.json`; every disposition names a seeded role; the recorded
-     3 bound / 4 governance-only / 19 standby counts hold; `grant_subject` agrees with
+     16 bound / 4 governance-only / 12 standby counts hold; `grant_subject` agrees with
      `seed/agent-grants.json`; and every bound role has a `bound_roles` entry.
   R2 grants — every agent that declares `tools.call` (an `agents[]` entry of
      `seed/role-agents.json`, an agent line of `seed/processes/named.yaml`, or the top-level
      `agent:` block of a `seed/processes/types/*.yaml` file) has a grant in
-     `seed/agent-grants.json`.
+     `seed/agent-grants.json` or a seeded tenant tool binding in
+     `seed/tenant-tool-bindings.json`.
   R3 grant targets — every grant names a declared agent, a seeded toolkit whose `status` is
      `published`, a known effect ceiling, and expected tool keys that exist in that toolkit's
-     manifest.
+     manifest. A grant marked `pending_live: true` is the one explicit exception: it names a
+     `draft` internal toolkit (e.g. `media_production`, #2935) whose live serve-route receipt can
+     only follow deployment; the binding refuses it until the toolkit publishes, and the flag
+     must be removed once the manifest is `published`. While the published internal toolkit
+     carries its dated serve-route receipt (#3286) the flag may stay on until the live binding
+     is recorded (`media_production` was armed by #3436, receipt 2026-12-21); a published
+     toolkit without that receipt still refuses the flag.
   R4 role text — every bound role's `bound_roles` agents carry `role_text` (ADR 0028).
-  R5 models — every declared agent names a non-empty model/model_ref and not the alias #1704
-     proved the router does not serve (`claude-sonnet-5-5`). This is an offline check: it cannot
-     enumerate the router's served set, and it states that limit rather than pretending.
+  R5 models — every declared agent names a non-empty model/model_ref drawn from the served
+     alias list in `seed/model-aliases.json`. This is an offline check: the document mirrors the
+     router's registry, and updating the registry means updating the document together.
   R6 coding grant — the repository-touching process agents (development, testing, refactoring, bdd_tdd and
      code-reading analysis types) each declare `tools.call` and carry a `coding` grant at
      ceiling `write`
      whose `expected_tools` equal the published coding toolkit manifest's tool keys
-     (`seed/toolkits/coding.json`, status `published`) (CG-1.1, conveyor#2591).
+     (`seed/toolkits/coding.json`, status `published`) (CG-1.1, conveyor#2591). The
+     `code_duplication_analysis` writer is the least-privilege exception (#3061): it is a
+     report-only agent that declares no `tools.call` and its coding grant omits `jobs_get` and
+     `jobs_artifacts` so the full report artifact cannot enter its context.
+  R7 conversational grants — every active `internal_agent` job in `seed/organisation.json`
+     whose role agent in `seed/role-agents.json` declares `allowed_actions` declares
+     `surfaces.show` in that allowlist, carries a seeded release grant for `surfaces.show` at
+     ceiling `read`, and grants every other allowed action (except the broker-only
+     `tools.call`) at a known effect ceiling.
+  R8 convener declarations — the manager role agents declare the meeting types they convene
+     (`seed/role-agents.json` `convener_meeting_types`: `programme_manager` →
+     `programme_definition`, `project_manager` → `project_definition`), and every declared key
+     is one of `seed/definition-panel.json`'s `meeting_types`.
 
 `--self-test` proves each rule red on its own fixture and the real tree green.
 Exit 0 = wired; 1 = a rule failed (each line names the rule and the subject).
@@ -46,7 +65,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 EFFECTS = ("read", "write", "spend", "destructive")
 DISPOSITIONS = ("bound", "governance-only", "standby")
-RECORDED_COUNTS = {"bound": 3, "governance-only": 4, "standby": 19}
+RECORDED_COUNTS = {"bound": 16, "governance-only": 4, "standby": 12}
 CODING_AGENTS = (
     "architecture_refactoring",
     "bdd_test_development",
@@ -87,14 +106,12 @@ CODING_AGENTS = (
     "testing_plan",
     "testing_strategy",
 )
-UNSERVED_MODELS = {
-    # #1704: the router does not serve this alias.
-    "claude-sonnet-5-5",
-    # Measured 2026-12-09 on #1921 P3: the first router/medium call was refused
-    # `404 configuration`; the router's providers.yaml serves local-llm (and the tier-* aliases
-    # that map to it) and has no `router/medium` alias.
-    "router/medium",
-}
+def served_models(root: Path) -> set[str]:
+    document = load_json(root / "seed" / "model-aliases.json")
+    served = {str(alias).strip() for alias in document.get("served", []) if str(alias).strip()}
+    if not served:
+        raise ValueError("seed/model-aliases.json names no served aliases")
+    return served
 
 
 def load_json(path: Path) -> dict:
@@ -207,6 +224,53 @@ def declared_agents(root: Path) -> dict[str, dict]:
     return declared
 
 
+def serve_route_receipt(root: Path, toolkit: str, manifest: dict) -> bool:
+    """Whether a dated internal serve-route receipt exists for `toolkit` (#3286).
+
+    The pair is the T14 live gate's shape: the served route's own `tools.call` answer (route
+    serve, an engine request id, a duration and a non-empty output) and the request carrying a
+    run id and a tool of the toolkit (its action or its canonical `<toolkit>.<tool_key>` name).
+    """
+    live = root / "docs" / "evidence" / "t14" / "live"
+    if not live.is_dir():
+        return False
+    tools = [tool for tool in manifest.get("tools") or [] if isinstance(tool, dict)]
+    allowed = {str(tool.get("action")) for tool in tools if tool.get("action")}
+    allowed |= {f"{toolkit}.{tool.get('key')}" for tool in tools if tool.get("key")}
+    for day in sorted(live.iterdir()):
+        if not day.is_dir():
+            continue
+        receipt_path = day / f"14-call-{toolkit}.json"
+        input_path = day / f"14-call-{toolkit}-input.json"
+        if not receipt_path.is_file() or not input_path.is_file():
+            continue
+        try:
+            receipt = load_json(receipt_path)
+            request = load_json(input_path)
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(receipt, dict) or not isinstance(request, dict):
+            continue
+        envelope = (
+            receipt.get("route") == "serve"
+            and receipt.get("action") == "tools.call"
+            and isinstance(receipt.get("request_id"), str)
+            and bool(receipt.get("request_id"))
+            and isinstance(receipt.get("duration_ms"), int)
+            and isinstance(receipt.get("output"), dict)
+            and bool(receipt.get("output"))
+        )
+        asked = (
+            isinstance(request.get("input"), dict)
+            and str(request["input"].get("tool")) in allowed
+            and isinstance(request["input"].get("run_id"), str)
+            and bool(request["input"].get("run_id"))
+        )
+        if envelope and asked:
+            return True
+    return False
+
+
 def check(root: Path) -> list[str]:
     errors: list[str] = []
     organisation = load_json(root / "seed" / "organisation.json")
@@ -214,6 +278,11 @@ def check(root: Path) -> list[str]:
     role_agents = load_json(root / "seed" / "role-agents.json")
     grants_doc = load_json(root / "seed" / "agent-grants.json")
     dispositions = load_json(root / "seed" / "role-dispositions.json")
+    served = served_models(root)
+    tenant_bindings_path = root / "seed" / "tenant-tool-bindings.json"
+    tenant_bindings = (
+        load_json(tenant_bindings_path) if tenant_bindings_path.exists() else {}
+    )
 
     jobs = {job["key"]: job.get("status", "") for job in organisation.get("jobs", [])}
     governance = {job["key"] for job in programme.get("jobs", [])}
@@ -255,12 +324,19 @@ def check(root: Path) -> list[str]:
             f"the record says {sum(RECORDED_COUNTS.values())}"
         )
 
-    # R2 — every tools.call declaration has a grant.
+    # R2 — every tools.call declaration has a grant either in seed/agent-grants.json or in the
+    # conveyor tenant's seeded tool_binding declaration (seed/tenant-tool-bindings.json).
+    bound_agents = {
+        agent_key
+        for binding in tenant_bindings.get("bindings", [])
+        for agent_key in (binding.get("agent_keys") or [])
+        if isinstance(agent_key, str)
+    }
     for key, agent in declared.items():
-        if agent.get("tools_call") and key not in grants:
+        if agent.get("tools_call") and key not in grants and key not in bound_agents:
             errors.append(
                 f"R2 grant: {key} declares tools.call ({agent.get('source')}) "
-                "with no seed/agent-grants.json grant"
+                "with no seed/agent-grants.json grant or tenant tool binding"
             )
 
     # R3 — every grant names a declared agent, a published toolkit and existing tools.
@@ -278,11 +354,31 @@ def check(root: Path) -> list[str]:
         if manifest is None:
             errors.append(f"R3 grant: {key} names toolkit {toolkit!r} with no seed manifest")
             continue
-        if manifest.get("status") != "published":
-            errors.append(
-                f"R3 grant: {key} names toolkit {toolkit}, whose manifest is "
-                f"{manifest.get('status')!r}, not published"
+        status = manifest.get("status")
+        pending_flag = grant.get("pending_live") is True
+        if status != "published":
+            pending_live = (
+                pending_flag
+                and status == "draft"
+                and manifest.get("destination") == "internal"
             )
+            if not pending_live:
+                errors.append(
+                    f"R3 grant: {key} names toolkit {toolkit}, whose manifest is "
+                    f"{status!r}, not published"
+                )
+        elif pending_flag:
+            # #3286: a published internal toolkit may still carry a pending_live grant only
+            # while its dated serve-route receipt is committed and the live binding is not yet
+            # recorded; the flag is removed once the live binding exists.
+            transitional = manifest.get("destination") == "internal" and serve_route_receipt(
+                root, toolkit, manifest
+            )
+            if not transitional:
+                errors.append(
+                    f"R3 grant: {key} is marked pending_live but toolkit {toolkit} is "
+                    "published without a dated serve-route receipt"
+                )
         tools = {tool.get("key") for tool in manifest.get("tools", [])}
         expected = grant.get("expected_tools") or []
         if not expected:
@@ -318,9 +414,9 @@ def check(root: Path) -> list[str]:
         model = (agent.get("model") or "").strip()
         if not model:
             errors.append(f"R5 model: {key} names none ({agent.get('source')})")
-        elif model in UNSERVED_MODELS:
+        elif model not in served:
             errors.append(
-                f"R5 model: {key} names {model}, which #1704 proved the router does not serve"
+                f"R5 model: {key} names {model}, which is not in seed/model-aliases.json's served set"
             )
 
     # R6 — the engineering process agents hold the published coding toolkit.
@@ -368,6 +464,136 @@ def check(root: Path) -> list[str]:
                     f"publishes {coding_keys}"
                 )
 
+    # R7 — every conversational role offers surfaces.show under a seeded read grant and grants
+    # every allowed action (except the broker-only tools.call) at a known ceiling.
+    role_agents_by_key = {
+        agent["key"]: agent for agent in role_agents.get("agents", []) if agent.get("key")
+    }
+    conversational_checked = 0
+    for job in organisation.get("jobs", []):
+        definition = job.get("definition") or {}
+        if job.get("status") != "active" or definition.get("executor_kind") != "internal_agent":
+            continue
+        key = job.get("key")
+        role_agent = role_agents_by_key.get(key)
+        allowed = (role_agent or {}).get("allowed_actions") or []
+        if not allowed:
+            continue
+        conversational_checked += 1
+        if "surfaces.show" not in allowed:
+            errors.append(
+                f"R7 conversational grants: {key} role agent does not declare surfaces.show "
+                "in allowed_actions"
+            )
+        job_grants = definition.get("grants") or []
+        enabled: dict[str, str] = {}
+        for grant in job_grants:
+            op = grant.get("op") if isinstance(grant, dict) else None
+            ceiling = grant.get("max_side_effect") if isinstance(grant, dict) else None
+            if not isinstance(op, str) or "." not in op:
+                errors.append(
+                    f"R7 conversational grants: {key} has a grant without an <op> name: {grant}"
+                )
+                continue
+            if ceiling not in EFFECTS:
+                errors.append(
+                    f"R7 conversational grants: {key} grant {op} has unknown ceiling "
+                    f"{ceiling!r}"
+                )
+                continue
+            if grant.get("enabled") is not False:
+                enabled.setdefault(op, ceiling)
+        surface_ceiling = enabled.get("surfaces.show")
+        if surface_ceiling is None:
+            errors.append(
+                f"R7 conversational grants: {key} has no enabled seeded grant covering "
+                "surfaces.show"
+            )
+        elif surface_ceiling != "read":
+            errors.append(
+                f"R7 conversational grants: {key} surfaces.show grant ceiling is "
+                f"{surface_ceiling!r}, not read"
+            )
+        for action in allowed:
+            if action == "tools.call":
+                continue
+            if action not in enabled:
+                errors.append(
+                    f"R7 conversational grants: {key} allowed action {action} has no enabled "
+                    "seeded grant"
+                )
+    if conversational_checked == 0:
+        errors.append(
+            "R7 conversational grants: no active internal_agent role agent with "
+            "allowed_actions was checked"
+        )
+
+    # R8 — the manager role agents declare the definition meeting types they convene, drawn
+    # from seed/definition-panel.json's meeting-type vocabulary.
+    panel = load_json(root / "seed" / "definition-panel.json")
+    meeting_types = set((panel.get("meeting_types") or {}).keys())
+    if not meeting_types:
+        errors.append("R8 convener: seed/definition-panel.json declares no meeting_types")
+    declared_agents_map = {
+        agent["key"]: agent for agent in role_agents.get("agents", []) if agent.get("key")
+    }
+    for role, meeting_type in sorted(
+        {"programme_manager": "programme_definition", "project_manager": "project_definition"}.items()
+    ):
+        agent = declared_agents_map.get(role)
+        if agent is None:
+            errors.append(f"R8 convener: role agent {role} is not declared")
+            continue
+        raw = agent.get("convener_meeting_types")
+        types = [raw] if isinstance(raw, str) else raw
+        if not isinstance(types, list) or not types or not all(
+            isinstance(kind, str) and kind.strip() for kind in types
+        ):
+            errors.append(
+                f"R8 convener: {role} declares no non-empty convener_meeting_types list"
+            )
+            continue
+        if meeting_type not in [kind.strip() for kind in types]:
+            errors.append(
+                f"R8 convener: {role} does not declare the convener right {meeting_type!r}"
+            )
+    for role, agent in sorted(declared_agents_map.items()):
+        raw = agent.get("convener_meeting_types")
+        if raw is None:
+            continue
+        types = [raw] if isinstance(raw, str) else raw
+        if not isinstance(types, list):
+            errors.append(f"R8 convener: {role} convener_meeting_types is not a list")
+            continue
+        if not types:
+            errors.append(f"R8 convener: {role} declares an empty convener_meeting_types")
+        for kind in types:
+            if not isinstance(kind, str) or kind.strip() not in meeting_types:
+                errors.append(
+                    f"R8 convener: {role} names {kind!r}, not a definition meeting type "
+                    f"({sorted(meeting_types)})"
+                )
+
+    # #3061: the duplication report writer is report-only: it never calls coding tools, and its
+    # grant must not reach the full terminal result (jobs_get) or report artifact (jobs_artifacts).
+    writer = declared.get("code_duplication_analysis")
+    if writer is not None and writer.get("tools_call"):
+        errors.append(
+            "R6 coding grant: code_duplication_analysis is a report-only writer and must not "
+            "declare tools.call"
+        )
+    writer_grant = grants.get("code_duplication_analysis")
+    if writer_grant is not None:
+        forbidden = sorted(
+            {"jobs_get", "jobs_artifacts"}
+            & set(writer_grant.get("expected_tools") or [])
+        )
+        if forbidden:
+            errors.append(
+                "R6 coding grant: code_duplication_analysis grant must not reach "
+                f"{forbidden}"
+            )
+
     return errors
 
 
@@ -382,12 +608,18 @@ def fixture(root: Path) -> Path:
         "role-agents.json",
         "agent-grants.json",
         "role-dispositions.json",
+        "model-aliases.json",
+        "definition-panel.json",
+        "tenant-tool-bindings.json",
     ):
         shutil.copyfile(ROOT / "seed" / name, copy / name)
     shutil.copyfile(ROOT / "seed" / "processes" / "named.yaml", copy / "processes" / "named.yaml")
     shutil.copytree(ROOT / "seed" / "processes" / "types", copy / "processes" / "types")
     for path in sorted((ROOT / "seed" / "toolkits").glob("*.json")):
         shutil.copyfile(path, copy / "toolkits" / path.name)
+    live = ROOT / "docs" / "evidence" / "t14" / "live"
+    if live.is_dir():
+        shutil.copytree(live, root / "docs" / "evidence" / "t14" / "live")
     return root
 
 
@@ -397,6 +629,31 @@ def self_test() -> int:
         "cards.get, cards.comment]"
     )
     with_tools = plain[:-1] + ", tools.call]"
+
+    def conversational_grants(doc: dict) -> list[dict]:
+        job = next(
+            job
+            for job in doc["jobs"]
+            if job["key"] == "programme_manager" and job.get("status") == "active"
+        )
+        return job["definition"]["grants"]
+
+    def drop_surface_grant(doc: dict) -> None:
+        grants = conversational_grants(doc)
+        grants[:] = [grant for grant in grants if grant.get("op") != "surfaces.show"]
+
+    def widen_surface_grant(doc: dict) -> None:
+        grant = next(
+            grant for grant in conversational_grants(doc) if grant.get("op") == "surfaces.show"
+        )
+        grant["max_side_effect"] = "write"
+
+    def drop_surface_action(doc: dict) -> None:
+        agent = next(agent for agent in doc["agents"] if agent["key"] == "programme_manager")
+        agent["allowed_actions"][:] = [
+            action for action in agent["allowed_actions"] if action != "surfaces.show"
+        ]
+
     cases = [
         (
             "R1 disposition",
@@ -430,6 +687,14 @@ def self_test() -> int:
             lambda doc: doc.update({"status": "draft"}),
         ),
         (
+            "R3 grant",
+            "agent-grants.json",
+            "json",
+            lambda doc: next(
+                grant for grant in doc["grants"] if grant["agent_key"] == "sre"
+            ).update({"pending_live": True, "toolkit_key": "coding"}),
+        ),
+        (
             "R4 role text",
             "role-agents.json",
             "json",
@@ -439,7 +704,7 @@ def self_test() -> int:
             "R5 model",
             "role-agents.json",
             "json",
-            lambda doc: doc["agents"][0].update({"model_ref": "claude-sonnet-5-5"}),
+            lambda doc: doc["agents"][0].update({"model_ref": "unserved-alias"}),
         ),
         (
             "R6 coding grant",
@@ -463,6 +728,40 @@ def self_test() -> int:
                 grant for grant in doc["grants"] if grant["agent_key"] == "rewrite_slice"
             ).update({"expected_tools": ["jobs_create"]}),
         ),
+        (
+            "R7 conversational grants",
+            "organisation.json",
+            "json",
+            drop_surface_grant,
+        ),
+        (
+            "R7 conversational grants",
+            "organisation.json",
+            "json",
+            widen_surface_grant,
+        ),
+        (
+            "R7 conversational grants",
+            "role-agents.json",
+            "json",
+            drop_surface_action,
+        ),
+        (
+            "R8 convener",
+            "role-agents.json",
+            "json",
+            lambda doc: next(
+                agent for agent in doc["agents"] if agent["key"] == "project_manager"
+            ).pop("convener_meeting_types"),
+        ),
+        (
+            "R8 convener",
+            "role-agents.json",
+            "json",
+            lambda doc: next(
+                agent for agent in doc["agents"] if agent["key"] == "programme_manager"
+            )["convener_meeting_types"].append("invented_meeting"),
+        ),
     ]
     failures: list[str] = []
     with tempfile.TemporaryDirectory(prefix="agent-wiring-selftest.") as tmp:
@@ -474,7 +773,12 @@ def self_test() -> int:
             case_root = Path(tmp) / f"case-{index}-{rule.split()[0].lower()}"
             shutil.copytree(base, case_root)
             path = case_root / "seed" / name
-            if kind == "json":
+            if kind == "delete":
+                if not path.is_file():
+                    failures.append(f"self-test: {rule} fixture cannot delete missing {name}")
+                    continue
+                path.unlink()
+            elif kind == "json":
                 doc = load_json(path)
                 mutate(doc)
                 path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
@@ -490,11 +794,46 @@ def self_test() -> int:
             red = check(case_root)
             if not any(error.startswith(rule) for error in red):
                 failures.append(f"self-test: {rule} stayed green on its forbidden fixture: {red}")
+        # #3286/#3436: a pending_live grant on a published internal toolkit is allowed only
+        # while its dated serve-route receipt is committed. The armed tree carries no
+        # pending_live grant, so the receipt-deleted fixture marks media_producer pending_live
+        # in the copy and removes the receipt; the check must refuse it.
+        transitional = Path(tmp) / "case-r3-receipt-deleted"
+        shutil.copytree(base, transitional)
+        grants_path = transitional / "seed" / "agent-grants.json"
+        grants_doc = load_json(grants_path)
+        next(
+            grant
+            for grant in grants_doc["grants"]
+            if grant["agent_key"] == "media_producer"
+        )["pending_live"] = True
+        grants_path.write_text(json.dumps(grants_doc, indent=2) + "\n", encoding="utf-8")
+        receipt = (
+            transitional
+            / "docs"
+            / "evidence"
+            / "t14"
+            / "live"
+            / "2026-12-21"
+            / "14-call-media_production.json"
+        )
+        if not receipt.is_file():
+            failures.append(
+                "self-test: R3 grant fixture cannot delete the missing media_production receipt"
+            )
+        else:
+            receipt.unlink()
+            red = check(transitional)
+            if not any(error.startswith("R3 grant") for error in red):
+                failures.append(
+                    "self-test: R3 grant stayed green on its receipt-deleted pending_live "
+                    f"fixture: {red}"
+                )
     if failures:
         for failure in failures:
             print(f"FAIL: {failure}", file=sys.stderr)
         return 1
-    print(f"OK: self-test — {len(cases)} forbidden fixtures red, the tree green")
+    print(f"OK: self-test — {len(cases) + 1} forbidden fixtures red, the tree green")
     return 0
 
 

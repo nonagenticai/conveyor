@@ -1,0 +1,20 @@
+{
+  "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+  "contract_id": "01a23ac8-66be-702b-91ef-f5b4f619632c",
+  "level": "compliant",
+  "findings": "This retrospective Phase-G review, dated 2026-11-26, records the level compliant against the delivery contract created from this pack. The PM job is recorded as built under closed issue #74: the scope baseline is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545 on 2026-11-26, the closure gate recorded for T3 was decided by an approver distinct from its requester, the charter gate is approved, the closure-review output is published, the WBS deliverable carries WSJF 8, 8, 5, 3, the accepted deliverables carry demo credits, the tranche-3 retro carries a lesson, and no open P0 product finding remains. The pre-rework receipt docs/evidence/rework/T3.json was red: no live board-approved delivery contract, no Phase-G compliance review for a live contract, the mandatory artefact packages open and unresolved P0/P1 rework packages including seed_live_drift:T3. This pack supplies the authored record — charter, Statement of Architecture Work, the seven A–D artefacts, the five register kinds, the delivery contract, the WBS deliverable, the project-brief, the evidence, the closure and this review — and the factory writes it as live rows. The review therefore records compliant on the completed record while naming the pre-rework gap and the one residual: the seed-live drift is closed by the factory's live publish, not by the pack alone.",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/T3.toml",
+    "baseline_approver": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "issue": "https://github.com/nonagenticai/conveyor/issues/74",
+    "manifest": "acceptance/programme/T3.toml",
+    "project": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+    "rework_receipt": "docs/evidence/rework/T3.json",
+    "scope_baseline": "the approved scope baseline",
+    "sha": "4f771d537181b44a69d4291e239eee2d436b734e",
+    "tranche_review": "the tranche-3 review"
+  },
+  "outcome": null,
+  "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+}

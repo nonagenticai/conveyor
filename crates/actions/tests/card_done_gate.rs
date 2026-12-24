@@ -11,7 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test card_done_gate`.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{
     ActionError, Authority, InvokeOutcome, InvokeRequest, Precondition, invoke, registry,
@@ -205,6 +205,22 @@ async fn request_gate(
 }
 
 async fn approve(pg: &support::Pg, seeded: &support::Seeded, gate: &str) {
+    // The work-package close chain requires laya accepted + an independent reviewer agent
+    // before the human decision. Non-work-package feature cards keep the single human gate.
+    let card_id: Option<Uuid> =
+        sqlx::query_scalar("SELECT card_id FROM approval WHERE tenant_id = $1 AND id = $2::uuid")
+            .bind(seeded.tenant_id)
+            .bind(gate)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the gate's card");
+    if let Some(card_id) = card_id {
+        let card = card_id.to_string();
+        if support::work_package::is_work_package(pg, seeded, &card).await {
+            support::work_package::seed_laya_decision(pg, seeded, gate, "accepted").await;
+            support::work_package::approve_as_reviewer_agent(pg, seeded, gate).await;
+        }
+    }
     let reviewer = support::reviewer_id(pg).await;
     let decided = call(
         pg,
@@ -494,16 +510,37 @@ fn dod_verified(body: &Value) -> std::collections::BTreeMap<String, bool> {
 /// judge when a stored row carries them.
 async fn approve_gate(pg: &support::Pg, seeded: &support::Seeded, card: &str, meta: Value) {
     let card_id = Uuid::parse_str(card).expect("the card id");
-    sqlx::query(
+    let approval_id: Uuid = sqlx::query_scalar(
         "INSERT INTO approval (tenant_id, card_id, gate, kind, status, meta)
-         VALUES ($1, $2, 'card_done', 'card_dod', 'approved', $3)",
+         VALUES ($1, $2, 'card_done', 'card_dod', 'approved', $3)
+         RETURNING id",
     )
     .bind(seeded.tenant_id)
     .bind(card_id)
     .bind(meta)
-    .execute(&pg.super_pool)
+    .fetch_one(&pg.super_pool)
     .await
     .expect("the approved card_done gate");
+    if support::work_package::is_work_package(pg, seeded, card).await {
+        let gate_id = approval_id.to_string();
+        support::work_package::seed_laya_decision(pg, seeded, &gate_id, "accepted").await;
+        let agent = support::work_package::reviewer_agent_id(pg, seeded).await;
+        let human = support::reviewer_id(pg).await;
+        for (approver, kind) in [(agent, "agent"), (human, "human")] {
+            sqlx::query(
+                "INSERT INTO approval_decision
+                     (tenant_id, approval_id, approver_id, decision, note, decided_by_kind)
+                 VALUES ($1, $2, $3, 'approve', 'fixture close', $4)",
+            )
+            .bind(seeded.tenant_id)
+            .bind(approval_id)
+            .bind(approver)
+            .bind(kind)
+            .execute(&pg.super_pool)
+            .await
+            .expect("the fixture approval decision");
+        }
+    }
 }
 
 /// One `run_step` on the run, returned as the id scenario evidence can cite.
@@ -1763,7 +1800,7 @@ async fn approval_evidence_and_source(
 async fn agent_step_scenario_key_closes_package() {
     let (pg, seeded) = fixture().await;
     let router = agent_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     seed_delivery_card_type(&pg, &seeded).await;
     let (board, active, done) = board_and_lanes(&pg, &seeded).await;
     let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
@@ -1864,7 +1901,7 @@ async fn agent_step_scenario_key_closes_package() {
 async fn agent_step_scenario_key_automatic_path() {
     let (pg, seeded) = fixture().await;
     let router = agent_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     seed_delivery_card_type(&pg, &seeded).await;
     let (board, active, done) = board_and_lanes(&pg, &seeded).await;
     let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
@@ -1954,7 +1991,7 @@ async fn agent_step_scenario_key_automatic_path() {
 async fn agent_step_without_scenario_key_fails_closed() {
     let (pg, seeded) = fixture().await;
     let router = agent_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     seed_delivery_card_type(&pg, &seeded).await;
     let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
     let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;

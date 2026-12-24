@@ -9,18 +9,26 @@ files it writes are gitignored, so a branch never carries them.
 The latest design is **[studio.html](studio.html)** — the **SPEC_V2 organisational operating model**.
 Open it directly in a browser once the pack is built; no server is required. When `data/snapshot.js` is present
 (written by `conveyor snapshot`), the pages it covers render the conveyor's own rows — Portfolio,
-Organisation, Jobs, Metering and the Plan **Boards** tab — and carry a `LIVE` ribbon with the
-snapshot hash and timestamp; an unwired destination or tab keeps the `V2 · PROPOSED` ribbon.
+Organisation, Jobs, Programme definition, Architecture capability, Procedures, Operations,
+Metering and the Plan **Boards** tab — and carry a `LIVE` ribbon with the snapshot hash and
+timestamp; an unwired destination or tab keeps the `V2 · PROPOSED` ribbon.
 The Plan **Boards** tab is a join, not a seed: it renders each project's GitHub issues from the
 live issue registry (or its committed fallback), joined to the conveyor's own cards and runs. A
 unit with no real card is shown as **not intaken**. V1 surfaces implemented in the Rust app are
 unlabelled.
 The registry is served live by the app at `/design/data/issues.json`
-(`crates/api/src/issues.rs`, a 30 s cache) when the deployment carries a read-only GitHub token.
-The committed `data/issues.json` is the **build-time fallback**: its payload carries
-`source: file`, `stale: true` and its age, and no page renders it as a live read.
-`scripts/fetch-issues.sh` remains runnable to regenerate that fallback by hand; there is no
-generated registry pull request (#1082).
+(`crates/api/src/issues.rs`, a 30 s cache) from the public tenant's registered repository — the
+explicit `CONVEYOR_PUBLIC_REPOSITORY` binding when the tenant has several repositories, otherwise
+the single/default binding. An ambiguous binding is surfaced as a payload `warning`
+(`issue-registry-repository-ambiguous`) and the fallback is marked stale; it is never silently
+guessed. The committed `data/issues.json` is the **build-time fallback**: the app reads it from
+the git-synced design-pack root (`CONVEYOR_DESIGN_PACK_ROOT`, `/pack/current/docs`) first and
+then the image root (`CONVEYOR_WEB_ROOT`, `/srv/site`); its payload carries `source: file`,
+`stale: true` and its age, and no page renders it as a live read.
+The `issue-registry` workflow (`.github/workflows/issue-registry.yml`) refreshes that fallback on
+a schedule, on every push to main and on issue changes, landing the result through one auto-merged
+refresh pull request (#3041); `scripts/fetch-issues.sh` remains runnable by hand to reproduce a
+refresh.
 
 **[Capability scope](studio.html#scope)** is the pack's statement of the programme envelope
 (SPEC_V2 §0, D80–D86): the four-layer outcome chain, the three interaction surfaces, the product
@@ -28,6 +36,23 @@ applications the conveyor serves, the capability domains with each project's mea
 CMMI-5 improvement loop and the non-goals. Its data is authored in `scope.js` (tracked source, no
 fetch); it shows a project's status only from the published coverage record and says so when the
 checkout has none.
+
+**[Risk](studio.html#risk)** is the published risk dashboard: it reads the snapshot's
+`msp.register_items` (kind `risk`) and `msp.wbs_nodes` and computes the same 5×5 scores, bands,
+overdue reviews, mitigation plans and linked mitigation work-package progress as the app's
+`risks.dashboard`, with an honest empty state when no risk rows are published.
+
+**[Governance & compliance](studio.html#governance)** is the published governance and compliance
+dashboard: it reads only the snapshot's governance and compliance sections — boards and board
+decisions (`architecture.board`, `architecture.board_decisions`), approvals and decisions
+(`work.approvals`, `work.approval_decisions`), policy review rows when the snapshot carries them,
+architecture compliance reviews and waivers, compliance exceptions and the compliance register
+(`compliance.obligations`, `controls`, `control_obligations`, `assessments`, `control_tests`,
+`findings`, `capa_actions`, `exceptions`), plus risks and tranche reviews for the commitments
+calendar. It computes the same posture as `governance.dashboard` and `compliance.dashboard`
+(statuses computed from dates, coverage unmeasured on a zero denominator, the six-value test
+vocabulary), filters by project, links the Claude session records under `docs/evidence/sessions/`,
+and shows an honest empty state when no rows are published.
 
 **The real operator UI is the app, not this pack.** Every V2 destination is a route in `apps/web`
 (Leptos CSR in the same binary); SPEC_V2 §10.5 is its normative specification and
@@ -43,7 +68,12 @@ API, renders no live row and is not the client. Its workstations, boards and scr
 and open the six operating walls (Architecture, Portfolio, Project, Kanban, Coach, Kata) plus the
 Programme, Council, Runtime and Strategy panels; the retired single-floor page is no longer
 embedded or loadable. The pack remains the public site; the app remains
-normative until the walk's measured parity gate. Its world layer is
+normative until the walk's measured parity gate. The walk's Organisation destinations —
+`/organisation/chart`, `/organisation/raci` and `/organisation/positions/:id` — are live in
+`apps/web` (`apps/web/src/screens/org_chart.rs`) and `apps/walk`; the executed 2026-12-21 walk proof
+(9/9 passed, receipt `docs/evidence/t20/walk/README.md`) records that entering a seat changes the
+view preset only, never a privilege (#3191). Its T18 development routes (`/repositories`,
+`/development`, `/issues`) share the portfolio room. Its world layer is
 [GEMBA-WALK-ECS.md](GEMBA-WALK-ECS.md) — a `bevy_ecs 0.20.1` simulation in `crates/walk-world`
 behind the `WorldView` port (ADR 0022); the renderer is canvas-2D (ADR 0023), with WebGL2 behind the
 port. Its MSP/TOGAF/SAFe inception
@@ -73,12 +103,13 @@ copies a text version forward as a new draft and never republishes. A file attac
 a child `document` (`kind='attachment'`): PNG and JPEG are served inline, every other type is a
 download, and an attachment is public only while its parent is.
 
-The public sidebar carries the programme only: **Portfolio, Projects, Outputs, Plan, Validation,
-Standards, Execution, Documents, Contribute, System architecture**. The V2 product-design study
-(Organisation, Jobs, Procedures, Authoring, Improve, Operations, Tools, Metering and the V1
-surfaces) is the operator console's; a signed-out direct hash is a sign-in gate, and a reviewer
-can open it explicitly with `?design=1`. The pack still loads the fixture scripts, but no public
-page renders them.
+The public sidebar carries the programme only: **Portfolio, Capability scope, Delivery, Risk,
+Governance, Programme definition (when the snapshot publishes it), Projects, Outputs,
+Plan & WBS, Validation, Proofs, Standards, Procedures, Execution room, Build control, Documents,
+Contribute and System architecture**. The V2 product-design study (Organisation, Jobs, Authoring,
+Improve, Operations, Tools, Metering and the V1 surfaces) is the operator console's; a signed-out
+direct hash is a sign-in gate, and a reviewer can open it explicitly with `?design=1`. The pack
+still loads the fixture scripts, but no public page renders them.
 
 **Programme definition** (`programme`) is the MSP layer of SPEC_V2 §8.3: the definition set,
 the benefits map and benefit profiles, tranches with end-of-tranche reviews, stakeholder profiles,
@@ -98,7 +129,8 @@ phase (principles, tailored profile, Architecture Board, maturity and skills), t
 with its typed artefacts and contracts, the artefact repository (catalog, matrix and diagram, with
 entries and derivation/realization/reuse links), and the board/compliance register with the six
 compliance levels and the waiver discipline. Signed in, the screen reads the live architecture rows
-and the public snapshot; `?design=1` keeps the fixture study. Its controls demonstrate the refusals the model depends on — a phase
+(including `architecture.reviews_list` and `architecture.waivers_list`) and the public snapshot's
+`compliance_reviews`/`waivers`; `?design=1` keeps the fixture study. Its controls demonstrate the refusals the model depends on — a phase
 cannot close while a mandatory artefact is draft, a review records one compliance level, a waiver
 needs an accepting owner and a review date, and Phase H records exactly one change or kata.
 
@@ -108,22 +140,29 @@ Signed in it composes, edits with `If-Match`, requests or decides publication, r
 attaches a file, downloads and deletes; signed out it lists the published index only. A project's
 workspace adds its tranche, `blocked_by`, measured status and evidence from `data/coverage.json`,
 groups its outputs by unit and category, and shows **Expected outputs** — the project's own
-checklist from `meta.expected_outputs`: P0's eight definition artefacts, or a delivery project's
-brief and, for V2, its inception analysis and architecture design. Each row is absent,
-present-private or published; the first missing row is marked **next** and carries its compose
-template. P0's brief artefact is a computed `project briefs N/47` coverage row across the delivery
-projects. A missing output is a visible gap; it is not a backend gate. An admin's **Review
+checklist from `meta.expected_outputs`: P0's 36 expected outputs (its definition set), or a
+delivery project's brief and, for V2, its inception analysis and architecture design. Each row is
+absent, present-private or published; the first missing row is marked **next** and carries its
+compose template. P0's brief artefact is a computed `project briefs 54/54` coverage row across
+54/54 delivery projects; across all 73 live projects, 56/73 live projects have a brief at the
+2026-12-15 snapshot (the two missing are `CODING-DRILL` and `WEBSITE-PROSPECTS`). A missing output
+is a visible gap; it is not a backend gate. An admin's **Review
 requests** panel lists every draft whose author asked for publication
 (`documents.list {publish_requested: true}`) and publishes it in place; publication is the same
 `documents.publish` action as the register's, and there is no separate approve/deny action.
 
 **The delivery view** renders the work model at four levels from the same published snapshot.
-**Portfolio** draws a Gantt of every in-flight programme — rolled up from its projects, counting
-the completed ones — plus every standalone change initiative; a programme row opens the
-programme's own Gantt at `#portfolio/<programmeId>`. **Programme** groups its projects by their
-MSP tranche (`project.meta.tranche`) under the tranche rail, the benefit rail (measured vs
+**Portfolio** (`#portfolio`) is the focused L1 dashboard (#2966): **Duration**, **Completion**,
+**Portfolio-level issues** and **Action items**, plus a compact provenance header, with exact
+denominators and no invented bars. **Programme** (`#portfolio/<programmeId>`, and the **Delivery**
+destination at `#delivery`) carries the Gantt and rails: the programme's projects grouped by
+their MSP tranche (`project.meta.tranche`) under the tranche rail, the benefit rail (measured vs
 unmeasured baseline, never "realised" without a transition) and the SAFe cadence / TOGAF
-capability line. **Projects** draws the selected project's board as a kanban at
+capability line. In the app, the L2 programme delivery view is live at `/portfolio/:programme_id`
+(`apps/web/src/screens/v2.rs::L2ProgrammeView`, #3189) with the same tranche grouping,
+observed-actuals/planned timeline and benefit/capability rails; the wider L1–L4 delivery view
+(work-package route, architecture artefacts, `work.progress`) is open unit #3141 and is not
+merged. **Projects** draws the selected project's board as a kanban at
 `#projects/<projectId>`, with the project's own record above it — TOGAF contract and compliance
 review, PMP WBS/register/baseline counts when present, and the declared artefacts. A card with
 children is a work-package tile, and opening any card (`#projects/<projectId>/wp/<cardId>`) shows
@@ -148,7 +187,7 @@ scorecard and the L2 rails read those sections plus the `rework` register, whose
 come from `governance/conformance.json`, not from the view.
 
 **The MSP, TOGAF, SAFe and PMP artefacts are generated documents.** `seed/output-standard.json`
-v3 names, for every artefact, its standard, level, subject kind (programme, project, tranche,
+v7 names, for every artefact, its standard, level, subject kind (programme, project, tranche,
 benefit, capability, phase, artifact or card), mandatory flag, SPEC clause and the source each
 required section derives from. `scripts/generate-standards.py` resolves every applicable artefact
 against the snapshot, its published documents and the gap register, then publishes
@@ -164,10 +203,10 @@ declared A–H phase in `seed/programme.json` produces its own phase page even b
 exists (Preliminary is the programme-level capability, not a per-project phase); and every
 `architecture_artifact` row is its own typed page (catalog, matrix or diagram)
 with its metadata, entries, links and document, rather than one summary page per project. The
-result is a larger and more honest record: at the committed snapshot it is **505 artefacts — 75
-evidenced, 57 partial, 373 absent** — where the earlier generator omitted the absent ones and a
-single unfiltered contract made 48 statements of architecture work look evidenced. Absence is the
-work queue, not a failure of the page.
+result is a larger and more honest record: at the 2026-12-15 snapshot (bundle 923d557ac7) it is
+**2,599 artefacts — 2,311 evidenced, 108 partial, 180 absent** — where the earlier generator omitted
+the absent ones and a single unfiltered contract made 48 statements of architecture work look
+evidenced. Absence is the work queue, not a failure of the page.
 
 **The findings are the rework register.** Each unresolved mandatory artefact is a finding with a
 specific Definition of Done — the missing heading, the exact snapshot container or document that
@@ -226,7 +265,7 @@ output is **next**. The **Programme queue** on Portfolio is the programme-level 
 project's published vs expected outputs, its closure count and its next output, ordered by tranche.
 The public project page shows published counts only; the public queue never counts a private draft.
 
-**The authoring standard** (`seed/output-standard.json` version 3) carries a `templates` map: one
+**The authoring standard** (`seed/output-standard.json` version 7) carries a `templates` map: one
 entry per category with its required headings, optional headings, a Markdown skeleton and the
 standards metadata the generator reads. The category list is the shared vocabulary: the output
 classes' due-now/closure sets use it, and the standards catalogue marks the artefact categories it
@@ -254,18 +293,50 @@ Signed in, the New/Edit project dialogs take a **delivery class** and a **tranch
 resolved from `seed/output-standard.json`, and its due-now and at-closure sets are written to
 `meta.expected_outputs`/`meta.closure_outputs` through `projects.update`, so a project created here
 appears in the programme queue. The class picker is generated from the standard, so #221's added
-classes appear without a code change; the seed owns its own 48 rows and a later `migrate --seed`
-restores their class and sets. An admin's publish sets the output's public bit; the live route
-serves it immediately. The old homepage mirror at `nonagentic.ai/design` was retired on
+classes appear without a code change; the seed owns its own 71 rows (M8 registered 2026-12-16 by #2779)
+and a later `migrate --seed` restores their class and sets. An admin's publish sets the output's
+public bit; the live route serves it immediately. The old homepage mirror at `nonagentic.ai/design` was retired on
 2026-11-18: that path 308-redirects to the app-served pack, and the vendored copy is gone.
 
-The **Execution room** lists the tenant's runs (`runs.list`), renders one run's steps, tool calls,
-gates and outputs (`runs.get`), cancels a live run (`runs.cancel`) and decides a pending gate
-(`approvals.decide`). **Portfolio** signed in reads the real programme from the API — projects,
-linked units, loaded boards and `meta.depends_on` edges — never the design fixtures. **Contribute**
+The **Execution room** at `/execution` (`apps/web/src/screens/execution.rs`) lists the tenant's
+runs (`runs.list`), renders one run's steps, tool-call ledger, gates, inputs and run tree
+(`runs.get`, `tool_calls.list`) with its executor kind, job binding and release pin, and records a
+pending gate decision (`approvals.decide`). **Portfolio** signed in reads the real programme from
+the API — projects, linked units, loaded boards and `meta.depends_on` edges — never the design
+fixtures.
+
+**Development surfaces and the GitHub channel (T18/T6).** The app routes `/repositories`
+(`apps/web/src/screens/repositories.rs`: connect and manage repositories with
+`repositories.list`, `repositories.create`, `repositories.link`, `repositories.update`,
+`repositories.unlink`, `repositories.delete` and `secrets.list`), `/development`
+(`apps/web/src/screens/development.rs`: read and charter a development project with
+`development_projects.list`, `development_projects.get`, `development_projects.charter`,
+`development_projects.record_step`, `development_projects.review_gate`,
+`development_projects.merge_gate`, `development_projects.deploy_gate`,
+`development_projects.close`, `development_projects.rollback` and `approvals.decide`) and
+`/issues` (`apps/web/src/screens/issues.rs`: the live `/api/issues` registry joined to projects
+and development units through `development_projects.list`/`get`, with the committed-file
+fallback named stale) are live T18 destinations (#3179); the walk client mirrors them under the portfolio room
+(`apps/walk/src/router/routes/development-surfaces.js`). The GitHub channel (#3177) syncs a
+registered repository's issue, branch, PR, check-run and merge facts with
+`development_projects.sync_github` into the tenant-scoped `github_*_fact` rows and append-only
+`github_fact_history` (migration `0236_github_channel.sql`) and reads them back through
+`development_projects.github_state`; repository and CI reads are tenant- and repository-scoped
+(#3180), and `development_projects.record_step` records each step with its evidence. The typed
+`github.*` gateway actions ship in the published `github` toolkit bound to the conveyor tenant's
+role agents in `seed/tenant-tool-bindings.json` (`github.token` for the `github` bindings,
+`licence.token` for `coding`; #3178).
+
+**Contribute**
 is the public entry point: it lists the `status:ready` units from the issue registry, the four-check
 claim protocol, the 5/15–30/30+ first-contribution paths, the small-fix path and the credit links.
 Issue status is a published snapshot to verify on GitHub, and the page writes nothing.
+
+The **Proofs** page renders the published snapshot's `proofs` section: every recorded certificate
+newest first with its theorem, verdict, link grade, trust, subject and specification, and any
+named gaps in a separate panel that is never presented as a proof. An absent proofs snapshot
+renders an honest empty state; the pure renderer is `docs/design/proofs.js`, driven by
+`docs/design/scripts/check-proofs.cjs`.
 
 The **Validation** page is the measured programme: every project's status with its evidence, its
 tranche and dependency edges, its units and its gap list; every screen's
@@ -279,7 +350,13 @@ A V2 slice whose deliverable is behaviour (T18's routes and their specs) is a cu
 claim `built` only with a non-empty `delivered` path list, which `check-coverage.cjs` resolves, so a
 bare status flip cannot pass.
 `docs/design/scripts/check-coverage.cjs` is the gate, and the `design-pack` CI job runs it with
-the eight pack checks and `build-docs.py --check`.
+the nine companion data checkers (`check-data`, `check-proofs`, `check-game`, `check-seo`, `check-delivery`,
+`check-standards`, `check-outputs`, `check-docs`, `check-vocabulary`) and `build-docs.py --check`,
+plus its twelve Playwright surface checkers (`check-game-surfaces`, `check-console`, `check-v2`,
+`check-v2-delivery`, `check-v2-portfolio`, `check-v2-revisions`, `check-v2-progress`,
+`check-studio`, `check-learning`, `check-workbench`, `check-architecture`, `check-portfolio`) and
+the opt-in live palette probe `check-live-palette`, plus the roadmap truth checker
+(`check-roadmap`) — 24 `check-*.cjs` scripts in total.
 
 - **Portfolio & plan:** the computed in-flight set, programme shared configuration, typed
   project-dependency edges, the WSJF backlog, PI cadence, capacity and per-project metering; the
@@ -295,7 +372,11 @@ the eight pack checks and `build-docs.py --check`.
   chat/document intake drafts every tenant asset behind a review gate.
 - **Tools:** toolkit versions, bindings and effect ceilings, the `tool_call` ledger, probes, BYO
   OpenAPI/MCP tools, governed tool authoring, the direct MinIO storage adapter and credential
-  profiles. V1's coding catalogue (367 API operations) remains as a banner-labelled reference.
+  profiles. The seed catalogue (`seed/toolkits/`) carries 13 published and 2 draft toolkits —
+  including the published `github` gateway toolkit (37 `github.*` tools, published v1 by #3178)
+  and the tenant `github`/`coding` bindings in `seed/tenant-tool-bindings.json` — reconciled by
+  `docs/evidence/t14/toolkit-catalogue.json` and its content-verified receipts (#3187). V1's
+  coding catalogue (367 API operations) remains as a banner-labelled reference.
 - **Improve & operations:** coach triage with the closed sets, kata six Gets, lessons with
   independent evidence and human adoption; incidents, on-call, runbooks, dry-run + dual-control
   writes, postmortems and the andon cord.
@@ -404,6 +485,13 @@ anchors: the public page makes no GitHub call and no `/api/` request. The issue 
 The console lists the `feedback`-labelled issues on the Projects destination and can **intake** one
 into a project's intake lane (`cards.create` carrying `meta.issue`); the issue stays the GitHub
 unit and is not modified.
+
+## Media narration runbook
+
+The speech voice catalogue and its language selection, including the Dutch Piper voice used by
+the OpenPlanner demo-film narration, are documented in
+[voice-catalogue.md](../runbooks/voice-catalogue.md). The catalogue's `nl-NL` entry is the
+selection the deck and film narration consumers use.
 
 ## Retired studies
 

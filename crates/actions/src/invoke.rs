@@ -30,6 +30,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use base64::Engine as _;
+use chrono::{Datelike, NaiveDate, NaiveTime, Utc};
 use conveyor_auth::{Role, ScopePolicy};
 use conveyor_domain::ladder::{FailAction, FailPolicy, Outcome, Rung};
 use conveyor_domain::{Id, TenantId};
@@ -131,6 +132,11 @@ pub enum Authority {
     Role,
     /// A machine connector acting through the tenant's grant set for its kind.
     Channel(conveyor_auth::ChannelAuthority),
+    /// A human session acting through its tenant role on a named surface (the MCP endpoint,
+    /// or a connector that maps the sender to a tenant principal). Authorization is the role
+    /// lane; the surface rides `HandlerCtx.surface` only so `via.channel` records which
+    /// transport the person used (`mcp`, `telegram`, `web`).
+    Surface(conveyor_auth::ChannelAuthority),
     /// The engine invoking on a run's behalf (procedure step, workflow node, eval runner).
     /// Never a credential; it carries the run's role and an empty tenant policy.
     Internal,
@@ -143,6 +149,20 @@ impl Authority {
         match &session.channel {
             Some(channel) => Authority::Channel(channel.clone()),
             None => Authority::Role,
+        }
+    }
+
+    /// The authority for the `/mcp` transport: a machine credential keeps its channel grants,
+    /// while a human MCP session acts through its tenant role with the surface recorded as
+    /// `mcp` (so `approvals.decide`'s `via.channel` names the surface the person used).
+    pub fn of_mcp(session: &conveyor_auth::Session) -> Self {
+        match &session.channel {
+            Some(channel) => Authority::Channel(channel.clone()),
+            None => Authority::Surface(conveyor_auth::ChannelAuthority::new(
+                conveyor_domain::channel::MCP,
+                None,
+                std::collections::BTreeMap::new(),
+            )),
         }
     }
 }
@@ -219,6 +239,8 @@ pub struct UsageContext {
     /// has a different identity, and the two must never share a column. A caller with no compiled
     /// prompt (a process template, an eval rubric) leaves this `None`.
     pub prompt_sha256: Option<String>,
+    /// The role the call played (`subject | judge | audit | attempt`), when one applies.
+    pub call_role: Option<String>,
     /// The value sent as `X-Correlation-Id`.
     pub correlation_id: Option<String>,
     /// The trusted benchmark case this invocation works inside (#1735 P3), when the caller is the
@@ -237,6 +259,7 @@ struct CaptureRow {
     prompt_ref: Option<String>,
     prompt_version: Option<String>,
     prompt_sha256: Option<String>,
+    call_role: Option<String>,
     correlation_id: Option<String>,
     model: String,
     served_model: Option<String>,
@@ -266,6 +289,7 @@ struct FailureRefusal<'a> {
     prompt_ref: Option<&'a str>,
     prompt_version: Option<&'a str>,
     prompt_sha256: Option<&'a str>,
+    call_role: Option<&'a str>,
     /// Owned: the success path moves the local `correlation` into its own row, and the failure
     /// arm must not keep that switch alive as a borrow.
     correlation_id: Option<String>,
@@ -324,8 +348,18 @@ pub struct HandlerCtx {
     pub policy: ScopePolicy,
     /// The connector authority when this call came from a machine channel; `None` for a human
     /// session or the engine. Handlers use it for attribution (the `via` document), never for
-    /// authorization — [`crate::invoke::invoke`] already decided that.
+    /// authorization — [`crate::invoke::invoke`] already decided that. A human session on a
+    /// named surface (MCP, Telegram) is NOT a machine channel: its surface is carried in
+    /// [`Self::surface`] so machine-only checks never treat a person as a connector.
     pub channel: Option<conveyor_auth::ChannelAuthority>,
+    /// The human transport surface this call arrived on (`mcp`, `telegram`, `web`), carried
+    /// separately from the machine [`Self::channel`] authority. It is attribution only: the
+    /// call is authorized through the caller's role/policy.
+    pub surface: Option<conveyor_auth::ChannelAuthority>,
+    /// The serving pool, when the invocation came through the engine. A handler that must run
+    /// another action through the real engine (a pre-commit side evaluation) uses this seam;
+    /// direct/manual handler contexts carry `None`.
+    pub pool: Option<sqlx::PgPool>,
     /// The request id.
     pub request_id: Option<String>,
     /// The invocation depth this call arrived at (S04 trap 6). A handler that dispatches another
@@ -470,9 +504,10 @@ pub struct ActionError {
     /// The current representation a `412` should carry (CONTRACT §3).
     pub current: Option<Value>,
     /// How many SECONDS the caller should wait before retrying, when the failure is a wait rather
-    /// than a refusal. Set only on an in-flight idempotency conflict, where the claim names its own
+    /// than a refusal. Set on an in-flight idempotency conflict, where the claim names its own
     /// expiry — the caller may then defer for exactly that long instead of spending a retry
-    /// against a row that cannot move yet (conveyor#900).
+    /// against a row that cannot move yet (conveyor#900) — and on an upstream throttled refusal
+    /// (`408`/`425`/`429`) when the external service sent a valid, bounded `Retry-After` header.
     ///
     /// Seconds, not a `Duration`, on purpose: this struct is the `Err` of nearly every action
     /// handler, and a 24-byte `Option<Duration>` here trips `clippy::result_large_err` on every
@@ -535,6 +570,31 @@ impl ActionError {
             403,
             "action-forbidden",
             format!("the caller's role does not hold the scopes {action:?} declares"),
+        )
+    }
+
+    /// `403` when a machine channel's action grant does not include `action` (#3329, CHGRANT.1).
+    ///
+    /// The detail names the channel kind and the missing action grant so an operator can widen
+    /// exactly one grant instead of guessing from the role-scope refusal.
+    pub fn channel_action_not_granted(kind: &str, action: &str) -> Self {
+        Self::new(
+            403,
+            "action-forbidden",
+            format!("the {kind} channel grant does not include the action grant for {action:?}"),
+        )
+    }
+
+    /// `403` when a machine channel invokes an action the machine-forbidden floor closes to it
+    /// (#3329, CHGRANT.2).
+    ///
+    /// The detail names the action as a person-only action, not a missing grant: no channel
+    /// grant can admit it.
+    pub fn machine_channel_person_only(action: &str) -> Self {
+        Self::new(
+            403,
+            "action-forbidden",
+            format!("{action:?} is a person-only action closed to machine channels"),
         )
     }
 
@@ -686,12 +746,17 @@ impl ActionError {
     /// The ledger classifies these as an `outage`; the run executor retries an error whose status
     /// is `>= 500`, so a 4xx status here would fail a run whose own row says outage (#1697). The
     /// caller sees a 503 — try again later — which is the truth.
-    pub fn upstream_throttled(service: &str, status: u16) -> Self {
-        Self::new(
+    ///
+    /// `retry_after_secs` is the upstream's own valid, clamped `Retry-After` hint when it sent
+    /// one; `None` when the header is absent or unusable.
+    pub fn upstream_throttled(service: &str, status: u16, retry_after_secs: Option<u16>) -> Self {
+        let mut error = Self::new(
             503,
             "action-upstream-throttled",
             format!("{service} is throttled with {status}"),
-        )
+        );
+        error.retry_after_secs = retry_after_secs;
+        error
     }
 
     /// `502` for a 5xx from an external service.
@@ -742,6 +807,9 @@ impl ActionError {
     }
 
     /// `503` when the service's base URL is not configured.
+    ///
+    /// Deployment-only services outside the tenant-services catalogue keep this pre-contract
+    /// code; every catalogued BYO service uses [`Self::tenant_service_unconfigured`] instead.
     pub fn unconfigured(service: &str) -> Self {
         Self::new(
             503,
@@ -750,15 +818,38 @@ impl ActionError {
         )
     }
 
-    /// `503` when a licence-gated action's tenant has not sealed its credential.
+    /// `503` contract code `unconfigured`: a catalogued tenant service has no registration.
     ///
-    /// The same `action-service-unconfigured` family as an unset base URL — the action is not
-    /// configured for this tenant — but the detail names the secret, because "no base URL is
-    /// configured" is untrue here and the caller's remedy is to seal one.
+    /// The tenant-services contract freezes the invocation code as `unconfigured`, not
+    /// `action-service-unconfigured`; every direct and engine transport of a catalogued service
+    /// answers this constructor so the refusal is one shape across the surface.
+    pub fn tenant_service_unconfigured(service: &str) -> Self {
+        Self::new(
+            503,
+            "unconfigured",
+            format!("no tenant service registration exists for {service:?}"),
+        )
+    }
+
+    /// `503` contract code `unconfigured`: a catalogued service requires a tenant credential
+    /// that is not sealed.
+    pub fn tenant_credential_unconfigured(service: &str) -> Self {
+        Self::new(
+            503,
+            "unconfigured",
+            format!("no tenant credential is sealed for service {service:?}"),
+        )
+    }
+
+    /// `503` contract code `unconfigured`: a licence-gated catalogued service has a destination
+    /// but its tenant has not sealed the credential.
+    ///
+    /// The detail names the secret, because "no base URL is configured" is untrue here and the
+    /// caller's remedy is to seal one.
     pub fn licence_unconfigured(tenant: TenantId) -> Self {
         Self::new(
             503,
-            "action-service-unconfigured",
+            "unconfigured",
             format!(
                 "tenant {tenant} has no sealed \"licence.token\"; the licence-gated service \
                  refuses an unauthenticated call, so nothing was sent; seal a token minted for \
@@ -767,15 +858,17 @@ impl ActionError {
         )
     }
 
-    /// `503` when a licence-gated action's tenant has not sealed its credential, naming the app
-    /// key the token must be minted for (the engine's external-call path knows its service).
+    /// `503` contract code `unconfigured`: a licence-gated catalogued service has a destination
+    /// but its tenant has not sealed the credential, naming the app key the token must be minted
+    /// for (the engine's external-call path knows its service).
     pub fn licence_unconfigured_for(service: &str, tenant: TenantId) -> Self {
         let needs = licence_app_suffix(service);
+        let secret = licence_secret_for_service(service);
         Self::new(
             503,
-            "action-service-unconfigured",
+            "unconfigured",
             format!(
-                "tenant {tenant} has no sealed \"licence.token\"{needs}; the licence-gated \
+                "tenant {tenant} has no sealed \"{secret}\"{needs}; the licence-gated \
                  service refuses an unauthenticated call, so nothing was sent"
             ),
         )
@@ -804,12 +897,13 @@ impl ActionError {
     /// logged by the call site, like every other external refusal.
     pub fn licence_refused(service: &str, tenant: TenantId, marker: &str) -> Self {
         let needs = licence_app_suffix(service);
+        let secret = licence_secret_for_service(service);
         Self::new(
             403,
             "action-licence-refused",
             format!(
                 "the licence gate for service {service:?} did not admit tenant {tenant}'s \
-                 sealed \"licence.token\" ({marker}); the tenant's licence is not usable for \
+                 sealed \"{secret}\" ({marker}); the tenant's licence is not usable for \
                  this call{needs}"
             ),
         )
@@ -966,7 +1060,9 @@ fn breaker_record_success(tenant: TenantId, action: &str) {
     map.remove(&(tenant, action.to_owned()));
 }
 
-/// The base URL of an external service, from configuration only.
+/// The base URL of an external service, from configuration only. Callers consult
+/// [`crate::service_endpoint::service::reads_env`] first so a BYO-only service never falls back
+/// to the environment.
 pub fn service_url(service: &str) -> Option<String> {
     let key = format!("CONVEYOR_EXTERNAL_{}_URL", service.to_ascii_uppercase());
     std::env::var(key)
@@ -978,7 +1074,8 @@ pub fn service_url(service: &str) -> Option<String> {
 ///
 /// The tenant's own row wins over the platform environment for **every** service in the
 /// vocabulary (conveyor#1725 P6): the credential was already per-tenant while the destination was
-/// process-global, and the registry removes that asymmetry. The legacy `llm` alias normalises to
+/// process-global, and the registry removes that asymmetry. A BYO-only service (`image_gen`) has
+/// no environment leg, so its row is the only destination. The legacy `llm` alias normalises to
 /// `inference` here, so a row is never looked up under the alias. A store error is logged and
 /// treated as "not registered", so a config-read failure cannot take the platform default away
 /// with it.
@@ -998,6 +1095,90 @@ async fn tenant_service_url(pool: &PgPool, tenant: TenantId, service: &str) -> O
         Err(error) => {
             tracing::warn!(%error, service, "read the tenant service endpoint");
             None
+        }
+    }
+}
+
+/// The v2 registration's closed settings, with the top-level `model` and `provider` folded in as
+/// the pre-v2 settings readers expect. Returns `None` when the row itself is absent or empty so
+/// the caller can fall back to its legacy read.
+pub(crate) fn registration_settings(
+    record: Option<&crate::service_endpoint::registry::EndpointRecord>,
+) -> Option<Value> {
+    let record = record?;
+    let mut map = match record.settings.clone() {
+        Some(Value::Object(map)) => map,
+        _ => serde_json::Map::new(),
+    };
+    if !map.contains_key("model")
+        && let Some(model) = record.model.as_deref()
+    {
+        map.insert("model".to_owned(), Value::String(model.to_owned()));
+    }
+    if !map.contains_key("provider")
+        && let Some(provider) = record.provider.as_deref()
+    {
+        map.insert("provider".to_owned(), Value::String(provider.to_owned()));
+    }
+    if map.is_empty() {
+        None
+    } else {
+        Some(Value::Object(map))
+    }
+}
+
+/// The provider settings the tenant registered for `service`, or `None` when it registered none
+/// (or the read failed, which is logged and treated as absent like [`tenant_service_url`]).
+async fn tenant_service_settings(
+    pool: &PgPool,
+    tenant: TenantId,
+    service: &str,
+) -> Option<serde_json::Value> {
+    let service = crate::service_endpoint::service::normalise(service);
+    let mut tx = match store::begin_scoped(pool, tenant).await {
+        Ok(tx) => tx,
+        Err(error) => {
+            tracing::warn!(%error, service, "scope the tenant service settings read");
+            return None;
+        }
+    };
+    let settings = store::tenant_service_endpoint::settings(&mut tx, tenant, service).await;
+    let _ = tx.rollback().await;
+    match settings {
+        Ok(value) => value,
+        Err(error) => {
+            tracing::warn!(%error, service, "read the tenant service settings");
+            None
+        }
+    }
+}
+
+/// The engine refusal for a strata dependency resolution failure, matching the knowledge
+/// retrieval mapping so the external `retrieval.query` path keeps the same typed errors.
+fn strata_dependency_action_error(
+    error: crate::integrations::strata_dependency::StrataDependencyError,
+    action: &str,
+) -> ActionError {
+    use crate::integrations::strata_dependency::StrataDependencyError;
+    match &error {
+        StrataDependencyError::Unconfigured { .. }
+        | StrataDependencyError::InvalidDestination { .. } => {
+            ActionError::new(503, "unconfigured", format!("{action}: {error}"))
+        }
+        StrataDependencyError::InvalidTenantToken { secret, .. }
+        | StrataDependencyError::TenantTokenMissing { secret, .. } => ActionError::new(
+            422,
+            "knowledge_not_configured",
+            format!("{action}: {error} ({secret})"),
+        ),
+        StrataDependencyError::MintFailed { .. } => ActionError::new(
+            503,
+            "strata_dependency_unavailable",
+            format!("{action}: {error}"),
+        ),
+        StrataDependencyError::Database { .. } => {
+            tracing::error!(%error, action, "external call: resolve the strata dependency");
+            ActionError::internal()
         }
     }
 }
@@ -1047,8 +1228,9 @@ pub(crate) fn bearer_and_source_from_secret(bytes: Vec<u8>) -> Option<(String, O
 /// The licence application key a gated destination expects on the tenant's token.
 ///
 /// The speech host gates on licence app `speech` (its service key is `tts`); the transcription
-/// host on `transcription` (service key `asr`). The refusal names this key so an operator knows
-/// which token to provision instead of guessing from a bare 403.
+/// host on `transcription` (service key `asr`); the image host's public `/image-gen/` route on
+/// `conveyor` (service key `image_gen`). The refusal names this key so an operator knows which
+/// token to provision instead of guessing from a bare 403.
 pub(crate) fn licence_app_for_service(service: &str) -> Option<&'static str> {
     if service == crate::integrations::audio::SPEECH_SERVICE || service == "speech" {
         Some("speech")
@@ -1056,9 +1238,31 @@ pub(crate) fn licence_app_for_service(service: &str) -> Option<&'static str> {
         || service == "transcription"
     {
         Some("transcription")
+    } else if service == crate::integrations::imagegen::SERVICE {
+        Some("conveyor")
     } else {
         None
     }
+}
+
+/// The sealed secret a licence-gated destination's tenant credential lives under: the public
+/// image host's `image_gen.token`, or the shared `licence.token` for the audio hosts.
+fn licence_secret_for_service(service: &str) -> &'static str {
+    if service == crate::integrations::imagegen::SERVICE {
+        crate::integrations::imagegen::TOKEN_SECRET
+    } else {
+        crate::integrations::audio::LICENCE_TOKEN_SECRET
+    }
+}
+
+/// Whether the action's declared credential is a licence-gated destination's bearer.
+fn licence_gated_auth(auth: Option<&str>) -> bool {
+    matches!(
+        auth,
+        Some(name)
+            if name == crate::integrations::audio::LICENCE_TOKEN_SECRET
+                || name == crate::integrations::imagegen::TOKEN_SECRET
+    )
 }
 
 /// `; it needs licence app \`speech\`` when the service is a known licence-gated host.
@@ -1071,10 +1275,11 @@ fn licence_app_suffix(service: &str) -> String {
 
 /// The marker naming why a licence-gated destination did not admit the tenant's credential.
 ///
-/// Only an action presenting `licence.token` may read these statuses as licence refusals: the
-/// same 401/402/503 from any other service is its own credential/outage answer and keeps the
-/// generic mapping. A 503 carrying no licence marker (a host that has not loaded its model, a
-/// restart) is the host's outage, not the tenant's licence.
+/// Only an action presenting a licence-gated credential (`licence.token` for the audio hosts, or
+/// `image_gen.token` for the image host) may read these statuses as licence refusals: the same
+/// 401/402/503 from any other service is its own credential/outage answer and keeps the generic
+/// mapping. A 503 carrying no licence marker (a host that has not loaded its model, a restart) is
+/// the host's outage, not the tenant's licence.
 ///
 /// The existing state markers keep their spelling; scope/app refusals are classified with the
 /// same markers so the error detail can additionally name the required app key.
@@ -1083,7 +1288,7 @@ pub(crate) fn licence_refusal_marker(
     status: u16,
     body: &[u8],
 ) -> Option<&'static str> {
-    if auth != Some(crate::integrations::audio::LICENCE_TOKEN_SECRET) {
+    if !licence_gated_auth(auth) {
         return None;
     }
     let text = String::from_utf8_lossy(body);
@@ -1464,6 +1669,24 @@ pub async fn precheck(
             ),
         ));
     }
+    // T13 (#3133): the 28 coding_jobs.*, coding_workspaces.* and coding_github.call actions are
+    // the broker's declared External destinations. A direct HTTP/MCP caller, or any caller with
+    // a run usage context invoking outside `tools.call`, is refused here with the same typed
+    // code before any scope check, backend request or ledger row. The broker dispatches them
+    // with Authority::Internal under the run's binding and records the one `tool_call` row.
+    if crate::integrations::external::is_coding_destination(spec.name.as_ref())
+        && !matches!(request.authority, Authority::Internal)
+    {
+        return Err(ActionError::new(
+            403,
+            "internal_action",
+            format!(
+                "{} is a coding destination dispatched through tools.call under a run's binding; \
+                 it is not directly callable",
+                spec.name
+            ),
+        ));
+    }
     // The authority, not the credential's role, decides what a machine may call (S06d).
     // `actor_kind` is derived by each transport from the authenticated principal's
     // `app_user.kind`, so it cannot be self-asserted by an input document; the role lane
@@ -1473,13 +1696,26 @@ pub async fn precheck(
         Authority::Channel(authority) => {
             !spec.machine_forbidden() && crate::channel::allows(authority, &spec.name)
         }
-        Authority::Role => {
+        Authority::Role | Authority::Surface(_) => {
             request.actor_kind == "user" && spec.permits_with(request.role, &request.policy)
         }
         Authority::Internal => spec.permits_with(request.role, &request.policy),
     };
     if !permitted {
-        return Err(ActionError::forbidden(&spec.name));
+        // #3329 (ARMP4.2): a machine-channel refusal names the channel kind and the missing
+        // action grant, or the person-only floor when `machine_forbidden` closed the action.
+        // The refusal still happens here, before any handler runs and writes nothing.
+        return Err(match &request.authority {
+            Authority::Channel(_) if spec.machine_forbidden() => {
+                ActionError::machine_channel_person_only(&spec.name)
+            }
+            Authority::Channel(authority) => {
+                ActionError::channel_action_not_granted(authority.kind(), &spec.name)
+            }
+            Authority::Role | Authority::Surface(_) | Authority::Internal => {
+                ActionError::forbidden(&spec.name)
+            }
+        });
     }
     if spec.kind == ActionKind::Workflow {
         return Err(ActionError::workflow(&spec.name));
@@ -1652,6 +1888,14 @@ pub async fn precheck(
             }
         }
     }
+
+    // D91 / S4.2 (conversation surface): the scope autonomy ceiling gate. The strictest of the
+    // `capability_autonomy` ceiling and the programme/project `autonomy_ceiling` dials governs
+    // side-effecting calls on a run or conversation turn: `off` refuses, `assist | approval`
+    // require an approved proposal/approval, `automatic` proceeds. No ceiling set anywhere is the
+    // unchanged prior behaviour. It runs before the input is parsed and before any handler
+    // transaction opens, so a refusal writes nothing.
+    enforce_autonomy_ceiling(pool, tenant, request, &spec).await?;
 
     // #526: the run-level inference pre-call gate. A capturing action buys a billable model call,
     // so the run it belongs to must admit it before the input is parsed (the broker's order:
@@ -1913,6 +2157,460 @@ async fn enforce_seat_authority(
     Ok(())
 }
 
+// ── D91 / S4.2: the scope autonomy ceiling gate ─────────────────────────────────────────────
+
+/// The model calls that drive a turn or an agent run. They declare `effect = write` only because
+/// they are outbound billable POSTs — they are the loop's own mechanism, not a domain write, so
+/// an autonomy ceiling never blocks them (otherwise `off` would silence reads and `assist` would
+/// turn the model call itself into a proposal).
+const AUTONOMY_EXEMPT_ACTIONS: [&str; 2] = ["completions.create", "inference.chat"];
+
+/// Whether `name` is exempt from the autonomy ceiling at the invocation gate: the model-call
+/// loop actions and `authority.halt_set` (halting the tenant must never be blocked by a ceiling).
+///
+/// The copilot turn loop uses the same predicate so a proposal is never manufactured for an
+/// exempt action and the two exemption lists cannot drift.
+pub fn autonomy_exempt_action(name: &str) -> bool {
+    AUTONOMY_EXEMPT_ACTIONS.contains(&name) || name == "authority.halt_set"
+}
+
+/// The scope an invocation belongs to, for the autonomy-ceiling gate.
+struct AutonomyScope {
+    capability_id: Option<Uuid>,
+    programme_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+}
+
+/// Fill `scope` from one conversation's subject, project and (when bound) seat.
+///
+/// Every read fails closed: a database error is an internal error, never a silently empty
+/// scope (which would read as "no ceiling set" and let the write through). A seat error that
+/// is not a database failure (`seat_not_found`, `seat_not_bound`, ...) contributes no seat
+/// scope; the conversation's own subject and project still govern.
+async fn scope_from_conversation(
+    conn: &mut sqlx::PgConnection,
+    tenant: TenantId,
+    conversation: &store::copilot::Conversation,
+    scope: &mut AutonomyScope,
+) -> Result<(), ActionError> {
+    scope.project_id = conversation.project_id;
+    match conversation.subject_kind.as_deref() {
+        Some("programme") => {
+            scope.programme_id = conversation.subject_id;
+        }
+        Some("project") => {
+            if conversation.subject_id.is_some() {
+                scope.project_id = conversation.subject_id;
+            }
+        }
+        Some("card") => {
+            if let Some(card_id) = conversation.subject_id {
+                let project: Option<Uuid> = sqlx::query_scalar(
+                    "SELECT b.project_id FROM card c \
+                       JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id \
+                      WHERE c.tenant_id = $1 AND c.id = $2",
+                )
+                .bind(tenant.as_uuid())
+                .bind(card_id)
+                .fetch_optional(&mut *conn)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, card = %card_id, "read the card's project for the autonomy scope");
+                    ActionError::internal()
+                })?;
+                if project.is_some() {
+                    scope.project_id = project;
+                }
+            }
+        }
+        Some("project_request") => {
+            if let Some(request_id) = conversation.subject_id {
+                let row: Option<(Option<String>, Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+                    "SELECT scope_kind, scope_id, project_id FROM project_request \
+                      WHERE tenant_id = $1 AND id = $2",
+                )
+                .bind(tenant.as_uuid())
+                .bind(request_id)
+                .fetch_optional(&mut *conn)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, request = %request_id, "read the project request for the autonomy scope");
+                    ActionError::internal()
+                })?;
+                if let Some((kind, scope_id, project_id)) = row {
+                    if project_id.is_some() {
+                        scope.project_id = project_id;
+                    }
+                    match (kind.as_deref(), scope_id) {
+                        (Some("programme"), Some(id)) => scope.programme_id = Some(id),
+                        (Some("project"), Some(id)) => scope.project_id = Some(id),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+    // A seat conversation carries the seat's capability and scope; only fill what the
+    // conversation itself did not already name. Every seat-resolution failure fails closed: a
+    // database error is an internal error and an unresolvable seat (unbound, non-conversational,
+    // ambiguous) is refused, never read as "no ceiling set".
+    if let Some(position_id) = conversation.position_id {
+        match store::copilot::resolve_conversation_seat_tx(&mut *conn, tenant, position_id).await {
+            Ok(seat) => {
+                scope.capability_id = seat.capability_id.or(Some(seat.agent_capability_id));
+                match seat.scope.kind.as_str() {
+                    "programme" if scope.programme_id.is_none() => {
+                        scope.programme_id = seat.scope.id;
+                    }
+                    "project" if scope.project_id.is_none() => scope.project_id = seat.scope.id,
+                    _ => {}
+                }
+            }
+            Err(store::copilot::SeatError::Database(error)) => {
+                tracing::error!(%error, position = %position_id, "read the conversation seat for the autonomy scope");
+                return Err(ActionError::internal());
+            }
+            Err(other) => {
+                tracing::warn!(error = %other, position = %position_id, "conversation seat did not resolve for the autonomy scope");
+                return Err(ActionError::new(
+                    403,
+                    "seat_unresolved",
+                    format!("the conversation seat could not be resolved: {other}"),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Derive the capability/programme/project an attributed invocation belongs to.
+///
+/// A run-attributed call (`usage.run_id`) carries the run's `capability_id` and `project_id`.
+/// A conversation-turn call (`usage.conversation_turn_id`: a copilot seat turn, or a proposal's
+/// execution) resolves through the turn's conversation. Anything unresolvable — a dangling
+/// run/turn, a direct HTTP/MCP call with no usage — returns an empty scope, which the gate treats
+/// as "unset" (today's behaviour unchanged).
+async fn resolve_autonomy_scope(
+    pool: &PgPool,
+    tenant: TenantId,
+    usage: Option<&UsageContext>,
+) -> Result<AutonomyScope, ActionError> {
+    let mut scope = AutonomyScope {
+        capability_id: None,
+        programme_id: None,
+        project_id: None,
+    };
+    let Some(usage) = usage else {
+        return Ok(scope);
+    };
+    if usage.run_id.is_none() && usage.conversation_turn_id.is_none() {
+        return Ok(scope);
+    }
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "scope the autonomy invocation-scope read");
+            ActionError::internal()
+        })?;
+    if let Some(run_id) = usage.run_id {
+        match store::run::get_run_context_tx(&mut tx, tenant, run_id).await {
+            Ok(Some(run)) => {
+                scope.capability_id = run.capability_id;
+                scope.project_id = Some(run.project_id);
+            }
+            Ok(None) => {}
+            Err(error) => {
+                let _ = tx.rollback().await;
+                tracing::error!(%error, run = %run_id, "read the run's autonomy scope");
+                return Err(ActionError::internal());
+            }
+        }
+    } else if let Some(turn_id) = usage.conversation_turn_id {
+        let turn = match store::copilot::turn(&mut tx, tenant, turn_id).await {
+            Ok(turn) => turn,
+            Err(error) => {
+                let _ = tx.rollback().await;
+                tracing::error!(%error, turn = %turn_id, "read the conversation turn's autonomy scope");
+                return Err(ActionError::internal());
+            }
+        };
+        if let Some(turn) = turn {
+            let conversation = match store::copilot::conversation(
+                &mut tx,
+                tenant,
+                turn.conversation_id,
+            )
+            .await
+            {
+                Ok(conversation) => conversation,
+                Err(error) => {
+                    let _ = tx.rollback().await;
+                    tracing::error!(%error, turn = %turn_id, "read the turn's conversation for the autonomy scope");
+                    return Err(ActionError::internal());
+                }
+            };
+            if let Some(conversation) = conversation
+                && let Err(error) =
+                    scope_from_conversation(&mut tx, tenant, &conversation, &mut scope).await
+            {
+                let _ = tx.rollback().await;
+                return Err(error);
+            }
+        }
+    }
+    let _ = tx.rollback().await;
+    Ok(scope)
+}
+
+/// The effective autonomy ceiling for one invocation attribution (`UsageContext`), when a scope
+/// resolves and any ceiling is set. `None` means no ceiling is set anywhere for that scope.
+pub async fn effective_ceiling_for_usage(
+    pool: &PgPool,
+    tenant: TenantId,
+    usage: Option<&UsageContext>,
+) -> Result<Option<store::autonomy::AutonomyCeiling>, ActionError> {
+    let scope = resolve_autonomy_scope(pool, tenant, usage).await?;
+    if scope.capability_id.is_none() && scope.programme_id.is_none() && scope.project_id.is_none() {
+        return Ok(None);
+    }
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "scope the autonomy ceiling read");
+            ActionError::internal()
+        })?;
+    let ceiling = store::autonomy::effective_ceiling_tx(
+        &mut tx,
+        tenant,
+        scope.capability_id,
+        scope.programme_id,
+        scope.project_id,
+    )
+    .await;
+    let _ = tx.rollback().await;
+    ceiling.map_err(|error| {
+        tracing::error!(%error, "read the effective autonomy ceiling");
+        ActionError::internal()
+    })
+}
+
+/// The effective autonomy ceiling for a conversation's scope (its subject, project and seat),
+/// when any ceiling is set. The copilot proposal gate asks the same question as the invoke gate
+/// so a write under `assist | approval` becomes a proposal through the existing proposal path.
+pub async fn effective_ceiling_for_conversation(
+    pool: &PgPool,
+    tenant: TenantId,
+    conversation_id: Uuid,
+) -> Result<Option<store::autonomy::AutonomyCeiling>, ActionError> {
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "scope the conversation autonomy read");
+            ActionError::internal()
+        })?;
+    let conversation = match store::copilot::conversation(&mut tx, tenant, conversation_id).await {
+        Ok(conversation) => conversation,
+        Err(error) => {
+            let _ = tx.rollback().await;
+            tracing::error!(%error, "read the conversation for its autonomy ceiling");
+            return Err(ActionError::internal());
+        }
+    };
+    let Some(conversation) = conversation else {
+        let _ = tx.rollback().await;
+        return Ok(None);
+    };
+    let mut scope = AutonomyScope {
+        capability_id: None,
+        programme_id: None,
+        project_id: None,
+    };
+    if let Err(error) = scope_from_conversation(&mut tx, tenant, &conversation, &mut scope).await {
+        let _ = tx.rollback().await;
+        return Err(error);
+    }
+    let ceiling = store::autonomy::effective_ceiling_tx(
+        &mut tx,
+        tenant,
+        scope.capability_id,
+        scope.programme_id,
+        scope.project_id,
+    )
+    .await;
+    let _ = tx.rollback().await;
+    ceiling.map_err(|error| {
+        tracing::error!(%error, "read the effective autonomy ceiling");
+        ActionError::internal()
+    })
+}
+
+/// The autonomy-ceiling gate for run- and conversation-attributed invocations (D91, S4.2).
+///
+/// The effective level is the strictest set ceiling across `capability_autonomy`, the programme
+/// and the project (`store::autonomy::effective_ceiling_tx`). `None` — nothing set anywhere — is
+/// today's behaviour: no refusal and no new approval requirement. Only side-effecting calls
+/// (`effect` above `read`) are gated; the model calls driving a turn/run are exempt. Reads stay
+/// open at every level.
+async fn enforce_autonomy_ceiling(
+    pool: &PgPool,
+    tenant: TenantId,
+    request: &InvokeRequest,
+    spec: &crate::resolve::ResolvedAction,
+) -> Result<(), ActionError> {
+    // `authority.halt_set` is the tenant's safety stop: like the halt gate, the autonomy
+    // ceiling never blocks halting.
+    if spec.effect.rank() <= Effect::Read.rank() || autonomy_exempt_action(spec.name.as_str()) {
+        return Ok(());
+    }
+    let Some(level) = effective_ceiling_for_usage(pool, tenant, request.usage.as_ref()).await?
+    else {
+        // No ceiling set anywhere: unchanged behaviour.
+        return Ok(());
+    };
+    match level {
+        store::autonomy::AutonomyCeiling::Automatic => Ok(()),
+        store::autonomy::AutonomyCeiling::Off => Err(ActionError::new(
+            403,
+            "autonomy_ceiling",
+            format!(
+                "{} is a {} effect; the scope's effective autonomy ceiling is off, so no write \
+                 effect is permitted (reads stay open)",
+                spec.name,
+                spec.effect.as_str()
+            ),
+        )),
+        store::autonomy::AutonomyCeiling::Assist | store::autonomy::AutonomyCeiling::Approval => {
+            require_approval_under_ceiling(pool, tenant, request, spec, level).await
+        }
+    }
+}
+
+/// Apply the `assist` and `approval` ceilings: the call must name an approved approval for this
+/// action — the existing approval/proposal row (a copilot proposal is `kind = 'copilot.action'`,
+/// `gate = <action>`). `assist` accepts any approved approval naming the action; `approval`
+/// additionally requires it to meet the tenant policy's quorum floor (dual control), exactly as
+/// `require_approval_tx` does, and an action declaring a canonical target binds the approval to
+/// that target.
+async fn require_approval_under_ceiling(
+    pool: &PgPool,
+    tenant: TenantId,
+    request: &InvokeRequest,
+    spec: &crate::resolve::ResolvedAction,
+    level: store::autonomy::AutonomyCeiling,
+) -> Result<(), ActionError> {
+    let Some(approval_id) = request.approval_id else {
+        return Err(ActionError::new(
+            403,
+            "approval_required",
+            format!(
+                "{} is a {} effect; the scope's autonomy ceiling is {} — an approved approval \
+                 (the proposal path's decided gate) must be named in approval_id",
+                spec.name,
+                spec.effect.as_str(),
+                level.as_str()
+            ),
+        ));
+    };
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action = %spec.name, "scope the autonomy approval read");
+            ActionError::internal()
+        })?;
+    let record = match store::approval::get_approval_tx(&mut tx, tenant, approval_id).await {
+        Ok(Some(record)) => record,
+        Ok(None) => {
+            let _ = tx.rollback().await;
+            return Err(ActionError::new(
+                403,
+                "approval_not_found",
+                format!("no approval {approval_id} in this tenant"),
+            ));
+        }
+        Err(error) => {
+            let _ = tx.rollback().await;
+            tracing::error!(%error, action = %spec.name, "read the autonomy approval");
+            return Err(ActionError::internal());
+        }
+    };
+    if record.approval.status != conveyor_domain::ApprovalStatus::Approved {
+        let _ = tx.rollback().await;
+        return Err(ActionError::new(
+            403,
+            "approval_not_approved",
+            format!(
+                "approval {approval_id} is {}; only an approved gate authorises {} under the \
+                 autonomy ceiling",
+                record.approval.status.as_str(),
+                spec.name
+            ),
+        ));
+    }
+    if record.approval.gate != spec.name {
+        let _ = tx.rollback().await;
+        return Err(ActionError::new(
+            403,
+            "approval_wrong_action",
+            format!(
+                "approval {approval_id} was opened for {:?}, not {}",
+                record.approval.gate, spec.name
+            ),
+        ));
+    }
+    // An action that declares a canonical approval target binds the approval to that target, as
+    // the destructive boundary does: an approval for another object authorises nothing.
+    if let Some(compiled) = crate::registry().get(&spec.name)
+        && let Some(target) = compiled.approval_target
+    {
+        let computed = (target.compute)(&request.input).map_err(|detail| {
+            ActionError::invalid_input(vec![FieldError {
+                field: "input".to_owned(),
+                code: "invalid_value".to_owned(),
+                detail: format!("this action declares no approval target for this input: {detail}"),
+            }])
+        })?;
+        let stored = record
+            .meta
+            .get("target")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if stored != computed {
+            let _ = tx.rollback().await;
+            return Err(ActionError::new(
+                403,
+                "approval_wrong_target",
+                format!("approval {approval_id} authorises {stored:?}, not {computed:?}"),
+            ));
+        }
+    }
+    if level == store::autonomy::AutonomyCeiling::Approval {
+        let floor = match store::approval_policy::get(&mut tx, tenant, spec.name.as_str()).await {
+            Ok(Some(policy)) => policy.required_decisions,
+            Ok(None) => 1,
+            Err(error) => {
+                let _ = tx.rollback().await;
+                tracing::error!(%error, action = %spec.name, "read the approval policy floor");
+                return Err(ActionError::internal());
+            }
+        };
+        if record.approval.required_decisions < floor {
+            let _ = tx.rollback().await;
+            return Err(ActionError::new(
+                403,
+                "approval_below_policy",
+                format!(
+                    "{} needs an approval with at least {floor} decisions under the tenant \
+                     policy; approval {approval_id} has {}",
+                    spec.name, record.approval.required_decisions
+                ),
+            ));
+        }
+    }
+    let _ = tx.rollback().await;
+    Ok(())
+}
+
 /// `min(action, override)`: a per-request override can only LOWER an action's own budget.
 fn effective_timeout_ms(action: u32, override_ms: Option<u64>) -> u32 {
     match override_ms {
@@ -2003,8 +2701,13 @@ pub async fn invoke_with_timeout(
         policy: request.policy.clone(),
         channel: match &request.authority {
             Authority::Channel(authority) => Some(authority.clone()),
-            Authority::Role | Authority::Internal => None,
+            Authority::Role | Authority::Surface(_) | Authority::Internal => None,
         },
+        surface: match &request.authority {
+            Authority::Surface(authority) => Some(authority.clone()),
+            Authority::Role | Authority::Channel(_) | Authority::Internal => None,
+        },
+        pool: Some(pool.clone()),
         request_id: request.request_id.clone(),
         depth: request.depth,
         version,
@@ -2101,6 +2804,21 @@ async fn invoke_imported(
     request: InvokeRequest,
 ) -> Result<InvokeOutcome, ActionError> {
     let action = crate::resolve::get(pool, tenant, &request.action).await?;
+    // T13 (#3133): an imported row may never reopen a direct path to a coding destination; the
+    // broker alone reaches them (`Authority::Internal`).
+    if crate::integrations::external::is_coding_destination(action.name.as_ref())
+        && !matches!(request.authority, Authority::Internal)
+    {
+        return Err(ActionError::new(
+            403,
+            "internal_action",
+            format!(
+                "{} is a coding destination dispatched through tools.call under a run's binding; \
+                 it is not directly callable",
+                action.name
+            ),
+        ));
+    }
     // #2377: the imported (external) path bypasses `precheck`, so it carries the same two gates:
     // a run that names a capability may invoke only covered actions, and a halted tenant refuses
     // every effect above `read`. Both run before the input is parsed and before the destination.
@@ -2180,6 +2898,9 @@ async fn invoke_imported(
             }
         }
     }
+    // D91 / S4.2: the imported (external) path bypasses `precheck` and carries the same autonomy
+    // ceiling gate (the halt gate above is its twin).
+    enforce_autonomy_ceiling(pool, tenant, &request, &action).await?;
     let (input, _precondition) = crate::resolve::precheck(&action, &request)?;
     let crate::resolve::ResolvedHandler::External(external) = &action.handler else {
         return Err(ActionError::workflow(&action.name));
@@ -2619,12 +3340,18 @@ async fn invoke_internal(
     }
 }
 
-/// The four non-token surfaces, keyed by the handler's service. Any other external (the router)
+/// The five non-token surfaces, keyed by the handler's service. Any other external (the router)
 /// returns `None` and keeps the token identity.
 fn media_surface(service: &str) -> Option<(&'static str, &'static str)> {
     match service {
         crate::integrations::imagegen::SERVICE => {
             Some((crate::integrations::imagegen::SERVICE, "image"))
+        }
+        // One text-to-image render is one image unit on the `jeveration` surface. No
+        // `commercial_price` row exists for `jeveration` at this baseline, so the report counts
+        // those ledger rows as unpriced, never as $0; adding a rate is a commercial decision.
+        crate::integrations::jeveration::SERVICE => {
+            Some((crate::integrations::jeveration::SERVICE, "image"))
         }
         // One SVG is one unit, and the unit is the image that was converted: the ledger's CHECK
         // constraint admits `image`, `character` and `second`. The `unlimited_svg` model key is
@@ -2657,6 +3384,8 @@ fn media_units(
             .get("data")
             .and_then(Value::as_array)
             .map(|data| Decimal::from(data.len() as u64)),
+        // One render is one unit: the host returns one image for one prompt, whatever its size.
+        crate::integrations::jeveration::SERVICE => output.get("image_b64").map(|_| Decimal::ONE),
         crate::integrations::audio::SPEECH_SERVICE => input
             .get("text")
             .and_then(Value::as_str)
@@ -2669,9 +3398,187 @@ fn media_units(
     }
 }
 
-/// What an external call yields once its body is read: the status and the whole body, or the
-/// transport error that stopped it.
-type ExternalResponse = Result<(reqwest::StatusCode, bytes::Bytes), reqwest::Error>;
+/// The longest upstream `Retry-After` conveyor carries to a caller, in whole seconds: the same
+/// ten-minute bound as the in-flight idempotency wait, so an absurd header cannot park a retry.
+const MAX_UPSTREAM_RETRY_AFTER_SECS: u16 = idempotency::MAX_IN_FLIGHT_WAIT_SECS as u16;
+
+fn http_month(token: &str) -> Option<u32> {
+    static MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    MONTHS
+        .iter()
+        .position(|name| name.eq_ignore_ascii_case(token))
+        .map(|index| index as u32 + 1)
+}
+
+fn http_weekday(token: &str, long: bool) -> Option<chrono::Weekday> {
+    use chrono::Weekday;
+    static SHORT: [(&str, Weekday); 7] = [
+        ("Mon", Weekday::Mon),
+        ("Tue", Weekday::Tue),
+        ("Wed", Weekday::Wed),
+        ("Thu", Weekday::Thu),
+        ("Fri", Weekday::Fri),
+        ("Sat", Weekday::Sat),
+        ("Sun", Weekday::Sun),
+    ];
+    static LONG: [(&str, Weekday); 7] = [
+        ("Monday", Weekday::Mon),
+        ("Tuesday", Weekday::Tue),
+        ("Wednesday", Weekday::Wed),
+        ("Thursday", Weekday::Thu),
+        ("Friday", Weekday::Fri),
+        ("Saturday", Weekday::Sat),
+        ("Sunday", Weekday::Sun),
+    ];
+    let table: &[(&str, Weekday)] = if long { &LONG } else { &SHORT };
+    table
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case(token))
+        .map(|(_, weekday)| *weekday)
+}
+
+fn http_digits(token: &str, length: usize) -> Option<u32> {
+    if token.len() == length && token.bytes().all(|byte| byte.is_ascii_digit()) {
+        token.parse::<u32>().ok()
+    } else {
+        None
+    }
+}
+
+fn http_time(token: &str) -> Option<NaiveTime> {
+    let mut parts = token.split(':');
+    let hour = http_digits(parts.next()?, 2)?;
+    let minute = http_digits(parts.next()?, 2)?;
+    let second = http_digits(parts.next()?, 2)?;
+    if parts.next().is_some() {
+        return None;
+    }
+    NaiveTime::from_hms_opt(hour, minute, second)
+}
+
+/// RFC 850's two-digit year: a timestamp more than 50 years in the future (compared as a full
+/// instant — year, month, day and time — not by year alone) means the most recent past year
+/// with the same last two digits (RFC 9110 §5.6.7).
+fn http_two_digit_year(
+    yy: u32,
+    month: u32,
+    day: u32,
+    time: NaiveTime,
+    now: &chrono::DateTime<Utc>,
+) -> i32 {
+    let now_naive = now.naive_utc();
+    let now_year = now_naive.year();
+    let mut year = now_year - now_year.rem_euclid(100) + yy as i32;
+    let threshold_year = now_year + 50;
+    let more_than_fifty_years_ahead = year > threshold_year
+        || (year == threshold_year
+            && (month, day, time) > (now_naive.month(), now_naive.day(), now_naive.time()));
+    if more_than_fifty_years_ahead {
+        year -= 100;
+    }
+    year
+}
+
+/// Remaining whole seconds for an RFC 9110 §5.6.7 HTTP-date: IMF-fixdate, obsolete RFC 850, or
+/// asctime. Parsing is strict about the shapes (2-digit day in IMF/RFC 850, 4-digit year in
+/// IMF/asctime, 2-digit year in RFC 850, exact `HH:MM:SS`, GMT/UTC zone, and a weekday that
+/// matches the date); a past date is zero.
+fn http_date_seconds(value: &str) -> Option<u64> {
+    let now = Utc::now();
+    let tokens: Vec<&str> = value.split_whitespace().collect();
+    let (weekday, year, month, day, time) = match tokens.as_slice() {
+        [weekday, day, month, year, time, zone] => {
+            let weekday = weekday.strip_suffix(',')?;
+            if !zone.eq_ignore_ascii_case("GMT") && !zone.eq_ignore_ascii_case("UTC") {
+                return None;
+            }
+            let weekday = http_weekday(weekday, false)?;
+            let day = http_digits(day, 2)?;
+            let month = http_month(month)?;
+            let year = http_digits(year, 4)? as i32;
+            (weekday, year, month, day, http_time(time)?)
+        }
+        [weekday, date, time, zone] => {
+            let weekday = weekday.strip_suffix(',')?;
+            if !zone.eq_ignore_ascii_case("GMT") && !zone.eq_ignore_ascii_case("UTC") {
+                return None;
+            }
+            let weekday = http_weekday(weekday, true)?;
+            let mut parts = date.split('-');
+            let day = http_digits(parts.next()?, 2)?;
+            let month = http_month(parts.next()?)?;
+            let yy = http_digits(parts.next()?, 2)?;
+            if parts.next().is_some() {
+                return None;
+            }
+            let time = http_time(time)?;
+            let year = http_two_digit_year(yy, month, day, time, &now);
+            (weekday, year, month, day, time)
+        }
+        [weekday, month, day, time, year] => {
+            let weekday = http_weekday(weekday, false)?;
+            if !(1..=2).contains(&day.len()) {
+                return None;
+            }
+            let day = http_digits(day, day.len())?;
+            let month = http_month(month)?;
+            let year = http_digits(year, 4)? as i32;
+            (weekday, year, month, day, http_time(time)?)
+        }
+        _ => return None,
+    };
+    let date = NaiveDate::from_ymd_opt(year, month, day)?;
+    if date.weekday() != weekday {
+        return None;
+    }
+    let when = date.and_time(time).and_utc();
+    if when <= now {
+        Some(0)
+    } else {
+        Some((when - now).num_seconds().max(0) as u64)
+    }
+}
+
+/// The upstream's `Retry-After` in whole seconds.
+///
+/// A `1*DIGIT` delay-seconds value is parsed digit by digit with saturation, so a valid value
+/// larger than `u64::MAX` clamps to [`MAX_UPSTREAM_RETRY_AFTER_SECS`] instead of reading as no
+/// hint. Otherwise the value is an RFC 9110 §5.6.7 HTTP-date — IMF-fixdate, obsolete RFC 850 or
+/// asctime — and the remaining whole seconds are carried; a date in the past is zero. A
+/// missing, non-UTF-8 or unparseable value is `None` — no hint, never a guessed wait — and a
+/// valid value is clamped to [`MAX_UPSTREAM_RETRY_AFTER_SECS`].
+fn upstream_retry_after_secs(headers: &reqwest::header::HeaderMap) -> Option<u16> {
+    let value = headers
+        .get(reqwest::header::RETRY_AFTER)?
+        .to_str()
+        .ok()?
+        .trim();
+    if value.is_empty() {
+        return None;
+    }
+    let seconds = if value.bytes().all(|byte| byte.is_ascii_digit()) {
+        let mut seconds: u64 = 0;
+        for byte in value.bytes() {
+            seconds = seconds
+                .saturating_mul(10)
+                .saturating_add(u64::from(byte - b'0'));
+            if seconds >= u64::from(MAX_UPSTREAM_RETRY_AFTER_SECS) {
+                return Some(MAX_UPSTREAM_RETRY_AFTER_SECS);
+            }
+        }
+        seconds
+    } else {
+        http_date_seconds(value)?
+    };
+    Some(seconds.min(u64::from(MAX_UPSTREAM_RETRY_AFTER_SECS)) as u16)
+}
+
+/// What an external call yields once its body is read: the status, the whole body and the
+/// clamped upstream `Retry-After` hint when the response carried a valid one, or the transport
+/// error that stopped it.
+type ExternalResponse = Result<(reqwest::StatusCode, bytes::Bytes, Option<u16>), reqwest::Error>;
 
 /// Send a METERED request (inference, imagegen, audio) and read its body in a task of its own.
 ///
@@ -2689,9 +3596,13 @@ async fn send_metered(
         let out = match builder.send().await {
             Ok(response) => {
                 let status = response.status();
+                let retry_after_secs = upstream_retry_after_secs(response.headers());
                 // The whole body, not just the headers: the router books usage on the terminal
                 // chunk, so stopping early would defeat the drain.
-                response.bytes().await.map(|body| (status, body))
+                response
+                    .bytes()
+                    .await
+                    .map(|body| (status, body, retry_after_secs))
             }
             Err(error) => Err(error),
         };
@@ -2741,8 +3652,12 @@ async fn read_stream(
     let deadline = tokio::time::Instant::now() + timeout;
     let mut response = builder.send().await?;
     let status = response.status();
+    let retry_after_secs = upstream_retry_after_secs(response.headers());
     if !status.is_success() {
-        return response.bytes().await.map(|body| (status, body));
+        return response
+            .bytes()
+            .await
+            .map(|body| (status, body, retry_after_secs));
     }
     // A service that answers the streamed request with an ordinary document (a stub, or a router
     // that honours the body but not the media type) is passed through untouched: the transport
@@ -2753,7 +3668,10 @@ async fn read_stream(
         .and_then(|value| value.to_str().ok())
         .is_some_and(|value| value.starts_with("text/event-stream"));
     if !event_stream {
-        return response.bytes().await.map(|body| (status, body));
+        return response
+            .bytes()
+            .await
+            .map(|body| (status, body, retry_after_secs));
     }
     let mut assembler = crate::invoke_stream::CompletionAssembler::default();
     let mut pending: Vec<u8> = Vec::new();
@@ -2819,11 +3737,15 @@ async fn read_stream(
         // tokens the router already booked.
         tracing::warn!(reason = %reason, "a streamed model answer ended as a failed call");
         let body = serde_json::json!({ "detail": reason }).to_string();
-        return Ok((reqwest::StatusCode::BAD_GATEWAY, bytes::Bytes::from(body)));
+        return Ok((
+            reqwest::StatusCode::BAD_GATEWAY,
+            bytes::Bytes::from(body),
+            None,
+        ));
     }
     let document = assembler.finish();
     let body = serde_json::to_vec(&document).unwrap_or_else(|_| b"{}".to_vec());
-    Ok((status, bytes::Bytes::from(body)))
+    Ok((status, bytes::Bytes::from(body), retry_after_secs))
 }
 
 /// Feed every complete line in `pending` to the fold, keeping an incomplete tail for the next read.
@@ -2857,8 +3779,9 @@ async fn send_once(
     let exchange = async {
         let response = builder.send().await?;
         let status = response.status();
+        let retry_after_secs = upstream_retry_after_secs(response.headers());
         let body = response.bytes().await?;
-        Ok::<_, reqwest::Error>((status, body))
+        Ok::<_, reqwest::Error>((status, body, retry_after_secs))
     };
     match tokio::time::timeout(timeout, exchange).await {
         Err(_) => Err(()),
@@ -2938,9 +3861,21 @@ fn external_url(
             path = path.replace(&format!("{{{member}}}"), &encode_segment(&value));
         }
     }
-    let joined = format!("{}{}", base.trim_end_matches('/'), path);
-    let mut url =
-        reqwest::Url::parse(&joined).map_err(|_| ActionError::unconfigured(call.service))?;
+    let joined = crate::service_endpoint::gateway::join_endpoint(base, &path);
+    let mut url = reqwest::Url::parse(&joined).map_err(|_| {
+        if crate::service_endpoint::service::lookup(call.service).is_some() {
+            ActionError::new(
+                503,
+                "unconfigured",
+                format!(
+                    "the destination for service {:?} could not be joined to the action path",
+                    call.service
+                ),
+            )
+        } else {
+            ActionError::unconfigured(call.service)
+        }
+    })?;
     if let Some(bindings) = call.bindings
         && !bindings.query.is_empty()
     {
@@ -2969,6 +3904,41 @@ fn external_body(call: &ExternalCall<'_>, input: &Value) -> Option<Value> {
         }
         None => Some(input.clone()),
     }
+}
+
+/// Load the stored document an external analysis action translates into its provider request.
+///
+/// The bytes are read under the caller's tenant through the same hash-verified `fetch_bytes` a
+/// document download uses; neither the document id nor a store credential reaches the provider.
+async fn external_document(
+    pool: &PgPool,
+    ctx: &CallContext,
+    input: &Value,
+    action: &str,
+) -> Result<crate::documents::actions::LoadedDocument, ActionError> {
+    let raw = input
+        .get("document_id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| {
+            ActionError::invalid_input(vec![FieldError {
+                field: "document_id".to_owned(),
+                code: "required".to_owned(),
+                detail: "the document to send is required".to_owned(),
+            }])
+        })?;
+    let id: Uuid = raw.parse().map_err(|_| {
+        ActionError::invalid_input(vec![FieldError {
+            field: "document_id".to_owned(),
+            code: "invalid_value".to_owned(),
+            detail: "the document to send must be a document id".to_owned(),
+        }])
+    })?;
+    let mut tx = store::begin_scoped(pool, ctx.tenant)
+        .await
+        .map_err(|_| ActionError::internal())?;
+    let loaded = crate::documents::actions::fetch_bytes(&mut tx, ctx.tenant, id, action).await?;
+    let _ = tx.rollback().await;
+    Ok(loaded)
 }
 
 /// A path/query member's text: strings verbatim, scalars as their JSON text.
@@ -3004,7 +3974,6 @@ async fn invoke_external(
     timeout_ms: u32,
 ) -> Result<InvokeOutcome, ActionError> {
     let service = call.service;
-    let method = call.method;
     let auth = call.auth;
     let auth_optional = call.auth_optional;
     let upload = call.upload;
@@ -3134,9 +4103,94 @@ async fn invoke_external(
         }
     }
 
-    let base = match tenant_service_url(pool, ctx.tenant, service).await {
-        Some(url) => Some(url),
-        None => service_url(service),
+    let canonical_service = crate::service_endpoint::service::normalise(service).to_owned();
+    let catalogued = crate::service_endpoint::service::lookup(canonical_service.as_str()).is_some();
+    let is_model_service = matches!(
+        canonical_service.as_str(),
+        "llm_small" | "llm_medium" | "llm_large" | "decision_model"
+    );
+    let mut endpoint_record = None;
+    let mut strata_dependency = None;
+    let resolved_base: Result<Option<String>, ActionError> = if canonical_service == "strata_rag" {
+        // The external `retrieval.query` path resolves through the one uniform strata dependency
+        // rule (conveyor#3209 P2): tenant override URL or the deployment standard dependency,
+        // tenant `strata_rag.token` or the cached minted licence bundle token, and the subject
+        // actor. The token is resolved here, never opened as a generic secret candidate below.
+        match store::begin_scoped(pool, ctx.tenant).await {
+            Ok(mut tx) => {
+                let resolved = crate::integrations::strata_dependency::resolve_strata_dependency(
+                    &mut tx,
+                    ctx.tenant,
+                    crate::integrations::strata_dependency::StrataService::Rag,
+                    Some(ctx.actor_id),
+                )
+                .await;
+                let _ = tx.rollback().await;
+                match resolved {
+                    Ok(dependency) => {
+                        let base = dependency.base_url.clone();
+                        strata_dependency = Some(dependency);
+                        Ok(Some(base))
+                    }
+                    Err(error) => Err(strata_dependency_action_error(error, call.name)),
+                }
+            }
+            Err(error) => {
+                tracing::error!(%error, action = call.name, "scope the strata_rag dependency read");
+                Err(ActionError::internal())
+            }
+        }
+    } else if catalogued {
+        let loaded = crate::service_endpoint::registry::load_for_tenant(
+            pool,
+            ctx.tenant,
+            &canonical_service,
+        )
+        .await;
+        let row = match loaded {
+            Ok(row) => row,
+            Err(error) => {
+                tracing::warn!(%error, service = %canonical_service, "read the tenant service endpoint");
+                None
+            }
+        };
+        let row_url = row.as_ref().and_then(|row| row.destination_url.clone());
+        endpoint_record = row;
+        if canonical_service == "strata_ingest" {
+            Ok(row_url
+                .or_else(|| crate::service_endpoint::service::env_fallback_url(&canonical_service)))
+        } else {
+            Ok(row_url)
+        }
+    } else {
+        let tenant_url = tenant_service_url(pool, ctx.tenant, service).await;
+        Ok(match tenant_url {
+            Some(url) => Some(url),
+            None if !crate::service_endpoint::service::reads_env(service) => None,
+            None => service_url(service),
+        })
+    };
+    let base = match resolved_base {
+        Ok(base) => base,
+        Err(error) => {
+            let elapsed = started.elapsed().as_millis() as i32;
+            record_failure(
+                pool,
+                call.name,
+                call.version,
+                ctx,
+                &input_hash,
+                request,
+                "error",
+                "error",
+                elapsed,
+                // No call was made: there is no upstream answer to classify.
+                None,
+            )
+            .await;
+            settle_claim(&claim_settled);
+            return Err(error);
+        }
     };
     let Some(base) = base else {
         let elapsed = started.elapsed().as_millis() as i32;
@@ -3155,31 +4209,116 @@ async fn invoke_external(
         )
         .await;
         settle_claim(&claim_settled);
-        return Err(ActionError::unconfigured(service));
+        return Err(if catalogued {
+            ActionError::tenant_service_unconfigured(&canonical_service)
+        } else {
+            ActionError::unconfigured(service)
+        });
     };
-    let url = external_url(&base, call, &input)?;
+    let mut gateway_prepared = None;
+    if is_model_service {
+        let Some(record) = endpoint_record.as_ref() else {
+            let elapsed = started.elapsed().as_millis() as i32;
+            record_failure(
+                pool,
+                call.name,
+                call.version,
+                ctx,
+                &input_hash,
+                request,
+                "error",
+                "error",
+                elapsed,
+                None,
+            )
+            .await;
+            settle_claim(&claim_settled);
+            return Err(ActionError::tenant_service_unconfigured(&canonical_service));
+        };
+        let found = crate::service_endpoint::service::lookup(&canonical_service)
+            .expect("a model service is catalogued");
+        let format = record
+            .api_format
+            .clone()
+            .or_else(|| found.default_model_format.map(str::to_owned))
+            .or_else(|| {
+                if found.formats.len() == 1 {
+                    found.formats.first().map(|format| (*format).to_owned())
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_else(|| "inference_router".to_owned());
+        let model = record.model.clone().or_else(|| {
+            if format == "systemone_jev" {
+                found.default_model.map(str::to_owned)
+            } else {
+                None
+            }
+        });
+        let registration = crate::service_endpoint::gateway::ModelRegistration {
+            service: canonical_service.clone(),
+            destination_url: base.clone(),
+            provider: record.provider.clone(),
+            api_format: format,
+            model,
+            settings: record
+                .settings
+                .clone()
+                .unwrap_or_else(|| Value::Object(serde_json::Map::new())),
+        };
+        match crate::service_endpoint::gateway::prepare(&registration, &input) {
+            Ok(prepared) => gateway_prepared = Some(prepared),
+            Err(error) => {
+                let elapsed = started.elapsed().as_millis() as i32;
+                record_failure(
+                    pool,
+                    call.name,
+                    call.version,
+                    ctx,
+                    &input_hash,
+                    request,
+                    "error",
+                    "error",
+                    elapsed,
+                    None,
+                )
+                .await;
+                settle_claim(&claim_settled);
+                return Err(error.into_action_error(&canonical_service));
+            }
+        }
+    }
+    let url = match &gateway_prepared {
+        Some(prepared) => {
+            let joined = crate::service_endpoint::gateway::join_endpoint(&base, &prepared.path);
+            reqwest::Url::parse(&joined).map_err(|_| {
+                ActionError::new(
+                    503,
+                    "unconfigured",
+                    format!(
+                        "the destination for service {canonical_service:?} could not be joined to \
+                         the prepared path"
+                    ),
+                )
+            })?
+        }
+        None => external_url(&base, call, &input)?,
+    };
+    let method: &str = match &gateway_prepared {
+        Some(prepared) => prepared.method,
+        None => call.method,
+    };
 
     // Credential precedence (M5T spec §2): the run's `credential_alias` (the broker's grant),
-    // then the tenant's sealed `<service>.token`, then the action's declared `auth` secret. All
-    // are opened under the caller's tenant, never compiled in and never read from the
-    // environment; the first one that exists and carries a bearer wins. A licence JSON envelope
-    // is unwrapped by `bearer_from_secret`, so only the token goes on the wire. A missing
-    // required `auth` is a typed 503 (the caller treats an unreachable/unconfigured destination
-    // as an outage, never as a decision).
-    let tenant_secret = format!(
-        "{}.token",
-        crate::service_endpoint::service::normalise(service)
-    );
-    let mut candidates: Vec<&str> = Vec::new();
-    if let Some(alias) = request.credential_alias.as_deref() {
-        candidates.push(alias);
-    }
-    candidates.push(&tenant_secret);
-    if let Some(name) = auth
-        && !candidates.contains(&name)
-    {
-        candidates.push(name);
-    }
+    // then the tenant's sealed `<canonical>.token`, then the action's declared `auth` secret
+    // mapped to its canonical name (a legacy alias name is never read — migration 0267 drops
+    // the `inference.token` / `llm.token` / `laya.token` rows). All are opened under the
+    // caller's tenant, never compiled in and never read from the environment; the first one that
+    // exists and carries a bearer wins. A licence JSON envelope is unwrapped by
+    // `bearer_from_secret`, so only the token goes on the wire. A missing required `auth` is a
+    // typed 503 (the caller treats an unreachable/unconfigured destination as an outage, never
+    // as a decision).
     let mut bearer: Option<String> = None;
     // The envelope provenance of the credential the ALIAS resolved to (conveyor#2359 P8). Only a
     // `licences`-sourced alias is ever re-mint eligible; a fallback to another secret must not
@@ -3188,26 +4327,42 @@ async fn invoke_external(
     // Whether the requested alias is the candidate that actually supplied the bearer. A refusal
     // of a fallback credential must not be counted against the alias the caller asked for.
     let mut alias_supplied = false;
-    for name in candidates {
-        let mut tx = store::begin_scoped(pool, ctx.tenant)
-            .await
-            .map_err(|_| ActionError::internal())?;
-        let opened = store::secret::open_named_tx(&mut tx, ctx.tenant, name).await;
-        let _ = tx.rollback().await;
-        match opened {
-            Ok(bytes) => {
-                if let Some((token, source)) = bearer_and_source_from_secret(bytes) {
-                    alias_supplied = Some(name) == request.credential_alias.as_deref();
-                    if alias_supplied {
-                        alias_source = source;
+    if let Some(dependency) = &strata_dependency {
+        bearer = Some(dependency.token.clone());
+    } else {
+        let canonical_auth = auth.map(crate::service_endpoint::service::canonical_secret_name);
+        let tenant_secret = crate::service_endpoint::service::credential_name(&canonical_service);
+        let mut candidates: Vec<&str> = Vec::new();
+        if let Some(alias) = request.credential_alias.as_deref() {
+            candidates.push(alias);
+        }
+        candidates.push(&tenant_secret);
+        if let Some(name) = canonical_auth.as_deref()
+            && !candidates.contains(&name)
+        {
+            candidates.push(name);
+        }
+        for name in candidates {
+            let mut tx = store::begin_scoped(pool, ctx.tenant)
+                .await
+                .map_err(|_| ActionError::internal())?;
+            let opened = store::secret::open_named_tx(&mut tx, ctx.tenant, name).await;
+            let _ = tx.rollback().await;
+            match opened {
+                Ok(bytes) => {
+                    if let Some((token, source)) = bearer_and_source_from_secret(bytes) {
+                        alias_supplied = Some(name) == request.credential_alias.as_deref();
+                        if alias_supplied {
+                            alias_source = source;
+                        }
+                        bearer = Some(token);
+                        break;
                     }
-                    bearer = Some(token);
-                    break;
                 }
-            }
-            Err(store::secret::SecretError::NotFound) => {}
-            Err(error) => {
-                tracing::warn!(%error, action = call.name, secret = name, "open the action's secret");
+                Err(store::secret::SecretError::NotFound) => {}
+                Err(error) => {
+                    tracing::warn!(%error, action = call.name, secret = name, "open the action's secret");
+                }
             }
         }
     }
@@ -3230,14 +4385,63 @@ async fn invoke_external(
         settle_claim(&claim_settled);
         // A licence-gated action names the secret the tenant must seal; every other
         // authenticated action keeps the generic base-URL refusal.
-        let error = if auth == Some(crate::integrations::audio::LICENCE_TOKEN_SECRET) {
+        let error = if licence_gated_auth(auth) {
             ActionError::licence_unconfigured_for(service, ctx.tenant)
+        } else if catalogued {
+            ActionError::tenant_credential_unconfigured(&canonical_service)
         } else {
             ActionError::unconfigured(service)
         };
         return Err(error);
     }
-    let client = reqwest::Client::new();
+    let client = if is_model_service || catalogued {
+        match crate::service_endpoint::probe::guarded_client(&base, None).await {
+            Ok(client) => client,
+            Err(crate::service_endpoint::probe::ClientError::Refused(refusal)) => {
+                let elapsed = started.elapsed().as_millis() as i32;
+                record_failure(
+                    pool,
+                    call.name,
+                    call.version,
+                    ctx,
+                    &input_hash,
+                    request,
+                    "refused",
+                    "refused",
+                    elapsed,
+                    None,
+                )
+                .await;
+                settle_claim(&claim_settled);
+                return Err(ActionError::new(
+                    422,
+                    "destination_not_allowed",
+                    format!("{}: {}", refusal.reason_code, refusal.detail),
+                ));
+            }
+            Err(crate::service_endpoint::probe::ClientError::Unreachable(detail)) => {
+                tracing::warn!(action = call.name, service = canonical_service, %detail, "model destination unreachable");
+                let elapsed = started.elapsed().as_millis() as i32;
+                record_failure(
+                    pool,
+                    call.name,
+                    call.version,
+                    ctx,
+                    &input_hash,
+                    request,
+                    "error",
+                    "error",
+                    elapsed,
+                    None,
+                )
+                .await;
+                settle_claim(&claim_settled);
+                return Err(ActionError::upstream_unreachable(service));
+            }
+        }
+    } else {
+        reqwest::Client::new()
+    };
     let correlation = request
         .usage
         .as_ref()
@@ -3247,9 +4451,14 @@ async fn invoke_external(
     let mut upload_units: Option<Decimal> = None;
     // A streamed model completion: the inference service's only declared action family. The body
     // asks for SSE and the response is folded back into the non-streamed document (#972).
-    let streams_completion = call.service == crate::integrations::inference::SERVICE
-        && call.method == "POST"
-        && call.captures_usage;
+    let streams_completion = match &gateway_prepared {
+        Some(prepared) => call.captures_usage && call.method == "POST" && prepared.stream,
+        None => {
+            call.service == crate::integrations::inference::SERVICE
+                && call.method == "POST"
+                && call.captures_usage
+        }
+    };
     let mut builder = match upload {
         Some(upload) => {
             // One document's bytes, fetched under the caller's tenant and hash-verified by the
@@ -3287,26 +4496,79 @@ async fn invoke_external(
                 .file_name("upload")
                 .mime_str(&loaded.content_type)
                 .map_err(|_| ActionError::internal())?;
-            let form = reqwest::multipart::Form::new().part(upload.field.to_owned(), part);
+            let mut form = reqwest::multipart::Form::new().part(upload.field.to_owned(), part);
+            if canonical_service == crate::integrations::audio::TRANSCRIBE_SERVICE
+                && let Some(model) = endpoint_record
+                    .as_ref()
+                    .and_then(|record| record.model.as_deref())
+                    .map(str::trim)
+                    .filter(|model| !model.is_empty())
+            {
+                form = form.text("model", model.to_owned());
+            }
             client.post(url.as_str()).multipart(form)
         }
         None => {
-            let mut body = if call.name == "produce.speech" {
+            let mut body = if let Some(prepared) = &gateway_prepared {
+                Some(prepared.body.clone())
+            } else if call.name == "produce.speech" {
                 match serde_json::from_value::<crate::integrations::audio::SpeechIn>(input.clone())
                 {
                     Ok(speech) => {
-                        let provider =
-                            crate::integrations::audio::tenant_speech_provider(pool, ctx.tenant)
-                                .await;
-                        Some(
-                            crate::integrations::audio::speech_request_body_with_provider(
-                                &speech,
-                                provider.as_ref(),
-                            )?,
-                        )
+                        let settings = match registration_settings(endpoint_record.as_ref()) {
+                            Some(settings) => Some(settings),
+                            None => tenant_service_settings(pool, ctx.tenant, service).await,
+                        };
+                        Some(crate::integrations::audio::speech_body_from_settings(
+                            &speech,
+                            settings.as_ref(),
+                        )?)
                     }
                     Err(_) => external_body(call, &input),
                 }
+            } else if call.name == "media.generate_image" {
+                match serde_json::from_value::<crate::integrations::imagegen::GenerateImageIn>(
+                    input.clone(),
+                ) {
+                    Ok(image) => {
+                        let settings = match registration_settings(endpoint_record.as_ref()) {
+                            Some(settings) => Some(settings),
+                            None => tenant_service_settings(pool, ctx.tenant, service).await,
+                        };
+                        Some(crate::integrations::imagegen::request_body(
+                            &image,
+                            settings.as_ref(),
+                        )?)
+                    }
+                    Err(_) => external_body(call, &input),
+                }
+            } else if call.name == "analyse.vision" || call.name == "analyse.ocr" {
+                let loaded = external_document(pool, ctx, &input, call.name).await?;
+                let settings = match registration_settings(endpoint_record.as_ref()) {
+                    Some(settings) => Some(settings),
+                    None => tenant_service_settings(pool, ctx.tenant, service).await,
+                };
+                Some(if call.name == "analyse.vision" {
+                    let prompt = input.get("prompt").and_then(Value::as_str).ok_or_else(|| {
+                        ActionError::invalid_input(vec![FieldError {
+                            field: "prompt".to_owned(),
+                            code: "required".to_owned(),
+                            detail: "the prompt is required".to_owned(),
+                        }])
+                    })?;
+                    crate::analysis::vision::request_body(
+                        prompt,
+                        &loaded.content_type,
+                        &loaded.bytes,
+                        settings.as_ref(),
+                    )?
+                } else {
+                    crate::analysis::ocr::request_body(
+                        &loaded.content_type,
+                        &loaded.bytes,
+                        settings.as_ref(),
+                    )?
+                })
             } else {
                 external_body(call, &input)
             };
@@ -3334,6 +4596,11 @@ async fn invoke_external(
     if let Some(correlation) = &correlation {
         builder = builder.header("X-Correlation-Id", correlation);
     }
+    if let Some(prepared) = &gateway_prepared {
+        for (name, value) in &prepared.headers {
+            builder = builder.header(*name, *value);
+        }
+    }
     // The caller's tenant, for the external actions that scope themselves to it (every current
     // one). `ctx` is Copy and is not consumed until the failure recorder below.
     if call.tenancy == Tenancy::Tenant {
@@ -3344,11 +4611,7 @@ async fn invoke_external(
         // (#410, measured 2026-11-19). The gate resolves the tenant from the token, so the
         // attribution this header normally carries is unchanged.
         let tenant_header = match (&bearer, auth) {
-            (Some(token), Some(name))
-                if name == crate::integrations::audio::LICENCE_TOKEN_SECRET =>
-            {
-                format!("Bearer {token}")
-            }
+            (Some(token), Some(_)) if licence_gated_auth(auth) => format!("Bearer {token}"),
             _ => ctx.tenant.to_string(),
         };
         builder = builder.header(TENANT_HEADER, tenant_header);
@@ -3365,6 +4628,16 @@ async fn invoke_external(
             );
         }
     }
+    // The strata_rag dependency rule sends the same identity headers as the `Strata` client:
+    // `X-App-Id: conveyor` and the resolved subject/service actor as `X-Actor-Id`.
+    if let Some(dependency) = &strata_dependency {
+        builder = builder.header("X-App-Id", crate::integrations::strata_dependency::APP_ID);
+        if let Some(actor) = dependency.actor
+            && !call.captures_usage
+        {
+            builder = builder.header(ACTOR_HEADER, actor.to_string());
+        }
+    }
     // The caller's Idempotency-Key is the mutation's dedupe contract (CONTRACT §5). A declared
     // destination that implements the same contract (the coding service) refuses a call without
     // the header, so the engine forwards the key it already claimed.
@@ -3372,7 +4645,21 @@ async fn invoke_external(
         builder = builder.header("Idempotency-Key", key);
     }
     if let Some(token) = &bearer {
-        builder = builder.bearer_auth(token);
+        match gateway_prepared
+            .as_ref()
+            .map(|prepared| prepared.auth)
+            .unwrap_or(crate::service_endpoint::gateway::AuthHeader::Bearer)
+        {
+            crate::service_endpoint::gateway::AuthHeader::Bearer => {
+                builder = builder.bearer_auth(token)
+            }
+            crate::service_endpoint::gateway::AuthHeader::XApiKey => {
+                builder = builder.header("x-api-key", token)
+            }
+            crate::service_endpoint::gateway::AuthHeader::XGoogApiKey => {
+                builder = builder.header("x-goog-api-key", token)
+            }
+        }
     }
     // A declared artefact carries its payload inside the JSON response (CONTRACT §6), so ask for
     // JSON explicitly instead of relying on the service's default. It matters: the narration
@@ -3403,6 +4690,17 @@ async fn invoke_external(
     };
 
     let elapsed = started.elapsed().as_millis().min(i32::MAX as u128) as i32;
+    let requested_model = gateway_prepared
+        .as_ref()
+        .and_then(|prepared| prepared.requested_model.clone())
+        .or_else(|| {
+            request
+                .input
+                .get("model")
+                .and_then(Value::as_str)
+                .filter(|model| !model.is_empty())
+                .map(str::to_owned)
+        });
     // Clones, because the closure below captures them and the success path still needs
     // the originals.
     let failure_ctx = (*ctx).clone();
@@ -3423,13 +4721,9 @@ async fn invoke_external(
             prompt_ref: usage.prompt_ref.as_deref(),
             prompt_version: usage.prompt_version.as_deref(),
             prompt_sha256: usage.prompt_sha256.as_deref(),
+            call_role: usage.call_role.as_deref(),
             correlation_id: correlation.clone(),
-            model: request
-                .input
-                .get("model")
-                .and_then(Value::as_str)
-                .filter(|model| !model.is_empty())
-                .unwrap_or("unrouted"),
+            model: requested_model.as_deref().unwrap_or("unrouted"),
             status_code: None,
             cause: conveyor_domain::inference::RefusalCause::Outage.as_str(),
             outcome: "error",
@@ -3477,7 +4771,7 @@ async fn invoke_external(
             }
         };
 
-    let (status, body) = match result {
+    let (status, body, retry_after_secs) = match result {
         Err(_) => {
             return failure(
                 ActionError::timeout(call.name, timeout_ms),
@@ -3515,15 +4809,7 @@ async fn invoke_external(
     // outage uses. When this action presents the tenant's licence, that answer is classified as
     // the tenant's licence being unusable before the generic mapping would call it an upstream
     // fault. The upstream body is logged, never echoed.
-    let marker = if auth == Some(crate::integrations::audio::LICENCE_TOKEN_SECRET) {
-        licence_refusal_marker(
-            Some(crate::integrations::audio::LICENCE_TOKEN_SECRET),
-            status.as_u16(),
-            &body,
-        )
-    } else {
-        None
-    };
+    let marker = licence_refusal_marker(auth, status.as_u16(), &body);
     if let Some(marker) = marker {
         let detail = String::from_utf8_lossy(&body).to_string();
         tracing::warn!(
@@ -3603,6 +4889,21 @@ async fn invoke_external(
         )
         .await;
     }
+    if (gateway_prepared.is_some() || catalogued) && status.is_redirection() {
+        return failure(
+            ActionError::new(
+                422,
+                "destination_not_allowed",
+                "redirect_not_allowed: the destination answered a 3xx; redirects are not followed",
+            ),
+            false,
+            Some((
+                Some(status.as_u16()),
+                conveyor_domain::inference::RefusalCause::Outage.as_str(),
+            )),
+        )
+        .await;
+    }
     if status.is_client_error() {
         let detail = String::from_utf8_lossy(&body).to_string();
         // The upstream's body is logged, never echoed: an inference or ingest service can put a
@@ -3621,7 +4922,7 @@ async fn invoke_external(
         // must leave the arm as a retryable 5xx or a run fails while its row says outage (#1697).
         if matches!(status.as_u16(), 408 | 425 | 429) {
             return failure(
-                ActionError::upstream_throttled(service, status.as_u16()),
+                ActionError::upstream_throttled(service, status.as_u16(), retry_after_secs),
                 false,
                 Some((Some(status.as_u16()), cause.as_str())),
             )
@@ -3661,6 +4962,30 @@ async fn invoke_external(
             .await;
         }
     };
+    let output = if let Some(prepared) = &gateway_prepared {
+        match crate::service_endpoint::gateway::finalize(prepared, &output) {
+            Ok(normalized) => normalized,
+            Err(error) => {
+                tracing::warn!(
+                    action = call.name,
+                    service,
+                    %error,
+                    "the model provider answered a body the adapter could not read"
+                );
+                return failure(
+                    ActionError::upstream_failed(service, status.as_u16()),
+                    true,
+                    Some((
+                        Some(status.as_u16()),
+                        conveyor_domain::inference::RefusalCause::Outage.as_str(),
+                    )),
+                )
+                .await;
+            }
+        }
+    } else {
+        output
+    };
     breaker_record_success(ctx.tenant, call.name);
 
     // A successful call after the window clears the alias's refusals: the credential works again
@@ -3690,7 +5015,7 @@ async fn invoke_external(
         .filter(|_| call.captures_usage)
         .map(|usage| {
             let captured = conveyor_domain::inference::capture(
-                request.input.get("model").and_then(Value::as_str),
+                requested_model.as_deref(),
                 &output,
                 media.map(|(surface, _)| surface),
             );
@@ -3705,6 +5030,7 @@ async fn invoke_external(
                 // The compiler's own hash, carried intact. The messages array is the full
                 // request, not the prompt; its identity stays on the invocation's input hash.
                 prompt_sha256: usage.prompt_sha256.clone(),
+                call_role: usage.call_role.clone(),
                 correlation_id: correlation,
                 model: captured.model,
                 served_model: captured.served_model,
@@ -3862,6 +5188,7 @@ async fn materialise_artefact(
             content_type: artefact.content_type,
             kind: "document",
             project_id: None,
+            card_id: None,
             parent_document_id: None,
             category: None,
             unit: None,
@@ -3965,6 +5292,7 @@ async fn record_bookkeeping(
             prompt_ref: capture.prompt_ref.as_deref(),
             prompt_version: capture.prompt_version.as_deref(),
             prompt_sha256: capture.prompt_sha256.as_deref(),
+            call_role: capture.call_role.as_deref(),
             model: &capture.model,
             served_model: capture.served_model.as_deref(),
             usage: capture.usage,
@@ -4106,6 +5434,12 @@ pub(crate) async fn record_unavailable_decision(
     actor_kind: &str,
     actor_id: Option<Uuid>,
 ) {
+    // The outage decision always names the unavailable gate explicitly (§7.2, v1-w1c-5), so a
+    // reader can tell it apart from an ordinary rule refusal.
+    let mut meta = meta;
+    if let Value::Object(object) = &mut meta {
+        object.insert("gate_unavailable".to_owned(), serde_json::json!(true));
+    }
     let decision = store::ladder::NewDecision {
         kind: kind.to_owned(),
         rung: Rung::Rule,
@@ -4228,6 +5562,7 @@ async fn record_failure(
                 prompt_ref: refusal.prompt_ref,
                 prompt_version: refusal.prompt_version,
                 prompt_sha256: refusal.prompt_sha256,
+                call_role: refusal.call_role,
                 model: refusal.model,
                 latency_ms: refusal.latency_ms,
                 outcome: refusal.outcome,
@@ -4315,7 +5650,7 @@ async fn record_failure_event(pool: &PgPool, tenant: TenantId, event: &FailureEv
             correlation_id: None,
             causation_id: None,
         };
-        store::outbox::append(&mut tx, tenant, &row)
+        store::outbox::append_occurrence(&mut tx, tenant, &row)
             .await
             .map_err(|error| sqlx::Error::Decode(Box::new(error)))?;
         tx.commit().await?;
@@ -4371,6 +5706,153 @@ mod tests {
     /// A fresh tenant id for a breaker test; nil is refused by the domain type.
     fn a_tenant() -> TenantId {
         TenantId::from_uuid(Uuid::now_v7()).expect("non-nil")
+    }
+
+    /// Format one instant as the three RFC 9110 HTTP-date forms (UTC, correct weekday).
+    fn http_date_samples(t: chrono::DateTime<Utc>) -> (String, String, String) {
+        let weekday_short = t.format("%a").to_string();
+        let weekday_long = t.format("%A").to_string();
+        let month = t.format("%b").to_string();
+        let time = t.format("%H:%M:%S").to_string();
+        let day = chrono::Datelike::day(&t);
+        let year = chrono::Datelike::year(&t);
+        let imf = format!("{weekday_short}, {day:02} {month} {year} {time} GMT");
+        let rfc850 = format!(
+            "{weekday_long}, {day:02}-{month}-{:02} {time} GMT",
+            year.rem_euclid(100)
+        );
+        let asctime = format!("{weekday_short} {month} {day:2} {time} {year}");
+        (imf, rfc850, asctime)
+    }
+
+    #[test]
+    fn a_valid_upstream_retry_after_is_parsed_and_bounded() {
+        let mut headers = reqwest::header::HeaderMap::new();
+        assert_eq!(upstream_retry_after_secs(&headers), None, "missing header");
+        let mut set = |raw: &str| {
+            headers.insert(
+                reqwest::header::RETRY_AFTER,
+                raw.parse::<reqwest::header::HeaderValue>().unwrap(),
+            );
+            upstream_retry_after_secs(&headers)
+        };
+        assert_eq!(set("5"), Some(5));
+        assert_eq!(set("999999"), Some(MAX_UPSTREAM_RETRY_AFTER_SECS));
+        assert_eq!(
+            set("18446744073709551616"),
+            Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
+            "a 1*DIGIT value beyond u64::MAX still clamps rather than reading as no hint"
+        );
+        assert_eq!(set("not-a-number"), None, "an invalid value is no hint");
+        assert_eq!(set("+5"), None, "a leading plus is not 1*DIGIT");
+        assert_eq!(set("5.5"), None, "a fractional delta is not 1*DIGIT");
+        assert_eq!(set(""), None, "an empty value is no hint");
+        assert_eq!(
+            set("Wed, 21 Oct 2015 07:28:00 GMT"),
+            Some(0),
+            "a fixed past IMF-fixdate is zero"
+        );
+        assert_eq!(
+            set("Wed, 21 Oct 2015 07:28:00 UTC"),
+            Some(0),
+            "UTC is accepted for the HTTP-date zone"
+        );
+        assert_eq!(
+            set("Mon, 21 Oct 2099 07:28:00 GMT"),
+            None,
+            "a wrong weekday is invalid (21 Oct 2099 is Wednesday)"
+        );
+        assert_eq!(
+            set("Wed, 21 Oct 99 07:28:00 GMT"),
+            None,
+            "IMF-fixdate requires a four-digit year"
+        );
+        assert_eq!(
+            set("Wed, 30 Feb 2099 07:28:00 GMT"),
+            None,
+            "an impossible calendar date is invalid"
+        );
+        assert_eq!(
+            set("Tuesday, 06-Nov-30 08:49:37 GMT"),
+            None,
+            "an RFC 850 wrong weekday is invalid"
+        );
+        assert_eq!(
+            set("Wednesday, 06-Nov-2030 08:49:37 GMT"),
+            None,
+            "RFC 850 requires a two-digit year"
+        );
+        assert_eq!(
+            set("Mon Oct 21 07:28:00 2099"),
+            None,
+            "an asctime wrong weekday is invalid"
+        );
+
+        // Past/future HTTP-date assertions are built from the current instant so they cannot rot.
+        let now = Utc::now();
+        let past = now - chrono::Duration::seconds(120);
+        let (imf, rfc850, asctime) = http_date_samples(past);
+        for (label, raw) in [("IMF", imf), ("RFC 850", rfc850), ("asctime", asctime)] {
+            assert_eq!(set(&raw), Some(0), "{label} past date is zero: {raw}");
+        }
+        let future = now + chrono::Duration::seconds(120);
+        let (imf, rfc850, asctime) = http_date_samples(future);
+        for (label, raw) in [("IMF", imf), ("RFC 850", rfc850), ("asctime", asctime)] {
+            let seconds = set(&raw).unwrap_or_else(|| panic!("{label} future date parses: {raw}"));
+            assert!(
+                (1..=180).contains(&seconds),
+                "{label} future delta {seconds} for {raw}"
+            );
+        }
+        let far_future = now + chrono::Duration::days(400);
+        let (imf, rfc850, asctime) = http_date_samples(far_future);
+        for (label, raw) in [("IMF", imf), ("RFC 850", rfc850), ("asctime", asctime)] {
+            assert_eq!(
+                set(&raw),
+                Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
+                "{label} far-future date is clamped: {raw}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_rfc850_fifty_year_rule_compares_the_full_instant() {
+        let now = NaiveDate::from_ymd_opt(2026, 12, 23)
+            .unwrap()
+            .and_hms_opt(12, 0, 0)
+            .unwrap()
+            .and_utc();
+        let at = |hour, minute, second| NaiveTime::from_hms_opt(hour, minute, second).unwrap();
+        assert_eq!(
+            http_two_digit_year(76, 12, 23, at(12, 0, 0), &now),
+            2076,
+            "exactly 50 years ahead stays in the current century"
+        );
+        assert_eq!(
+            http_two_digit_year(76, 12, 23, at(11, 59, 59), &now),
+            2076,
+            "one second less than 50 years ahead stays"
+        );
+        assert_eq!(
+            http_two_digit_year(76, 12, 23, at(12, 0, 1), &now),
+            1976,
+            "one second beyond 50 years in the future maps to the past century"
+        );
+        assert_eq!(
+            http_two_digit_year(76, 12, 24, at(0, 0, 0), &now),
+            1976,
+            "a later day in the threshold year maps to the past century"
+        );
+        assert_eq!(
+            http_two_digit_year(77, 1, 1, at(0, 0, 0), &now),
+            1977,
+            "a later year maps to the past century"
+        );
+        assert_eq!(
+            http_two_digit_year(75, 12, 23, at(12, 0, 0), &now),
+            2075,
+            "an earlier year in the current century stays"
+        );
     }
 
     #[test]
@@ -4666,7 +6148,7 @@ mod tests {
     async fn an_abrupt_stream_close_is_a_retryable_502() {
         let base = sse_upstream(vec![": keepalive\n\n", ": keepalive\n\n"]).await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
@@ -4686,7 +6168,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
@@ -4703,7 +6185,7 @@ mod tests {
     async fn a_done_with_nothing_served_is_a_502() {
         let base = sse_upstream(vec!["data: [DONE]\n\n"]).await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
@@ -4723,7 +6205,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::OK);
@@ -4742,7 +6224,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::OK);
@@ -4762,7 +6244,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::OK);
@@ -4785,7 +6267,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("a served answer survives a reset after [DONE]");
         assert_eq!(status, reqwest::StatusCode::OK);

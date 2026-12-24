@@ -169,6 +169,8 @@ mod tests {
             tool_calls,
             error: None,
             approval_id: None,
+            surface: None,
+            position_id: None,
             queue: None,
         }
     }

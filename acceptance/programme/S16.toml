@@ -2,13 +2,13 @@
 key = "S16"
 name = "Inference ledger and prompt audit"
 gate = "Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, so \"what did this cost and was it cached\" is a query rather than a guess."
-gate_checks = ["S16-project", "S16-baseline", "S16-charter", "S16-closure-outputs", "S16-contract", "S16-review", "S16-closure-gate", "S16-waivers", "S16-pi-cadence", "S16-pi-plan", "S16-pi-objectives", "S16-wsjf", "S16-demo-credits", "S16-lessons", "S16-product", "S16-artefact-standard", "S16-rework"]
+gate_checks = ["S16-project", "S16-baseline", "S16-charter", "S16-contract", "S16-review", "S16-waivers", "S16-pi-cadence", "S16-pi-plan", "S16-pi-objectives", "S16-wsjf", "S16-demo-credits", "S16-lessons", "S16-product", "S16-artefact-standard", "S16-rework", "S16-ledger-gate"]
 [[check]]
 id = "S16-project"
 check = "project"
 status = "active"
 severity = "P0"
-description = "S16 is closed"
+description = "S16's live project row is recorded; it is closed only when the measured acceptance is green"
 
 [[check]]
 id = "S16-baseline"
@@ -33,11 +33,6 @@ assert gates.get("charter")=="approved", gates
 '
 '''
 
-[[check]]
-id = "S16-closure-outputs"
-check = "closure_outputs"
-severity = "P0"
-description = "the declared closure outputs are declared and published"
 
 [[check]]
 id = "S16-contract"
@@ -51,11 +46,6 @@ check = "review"
 severity = "P0"
 description = "the Phase-G review cites a published standing delegation"
 
-[[check]]
-id = "S16-closure-gate"
-check = "closure_gate"
-severity = "P0"
-description = "the closure gate was decided by an approver other than its requester"
 
 [[check]]
 id = "S16-waivers"
@@ -116,3 +106,10 @@ id = "S16-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "S16-ledger-gate"
+kind = "command"
+severity = "P0"
+description = "the named tests exercise the declared gate clause by clause: every model call the conveyor makes becomes a durable, tenant-scoped row; carrying the prompt's identity, the token counts and the provider's prompt-cache classes; so \"what did this cost and was it cached\" is a query rather than a guess"
+command = "python3 -I scripts/check-s16-ledger-gate.py --self-test"

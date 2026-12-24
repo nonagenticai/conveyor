@@ -1,0 +1,36 @@
+{
+  "chapters": [
+    {
+      "captions": "Opening caption",
+      "key": "S01",
+      "kind": "slide",
+      "marks": [
+        {
+          "at_seconds": 1.0,
+          "key": "intro"
+        }
+      ],
+      "narration_document": "01a2a343-4fec-777a-ba31-46fa8a4bf5a9",
+      "narration_key": "S01",
+      "seconds": 2.0,
+      "slide": "0"
+    },
+    {
+      "captions": "Closing caption",
+      "image": "01a2a343-480e-764b-8fad-180e6a083bfb",
+      "key": "S02",
+      "kind": "still",
+      "marks": [
+        {
+          "at_seconds": 0.5,
+          "key": "outro"
+        }
+      ],
+      "narration_document": "01a2a343-5817-721d-925b-2692ca3d6cda",
+      "narration_key": "S02",
+      "seconds": 2.0
+    }
+  ],
+  "schema": "film.timeline/1",
+  "storyboard_document": "01a2a343-6fa3-76ba-b29a-ddb05de13cc9"
+}

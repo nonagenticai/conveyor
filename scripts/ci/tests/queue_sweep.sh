@@ -12,7 +12,9 @@ cd "$ROOT"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
 # ---- P1: pure selection, fail-closed compare, dry-run/apply CLI -----------------------------
-python3 scripts/ci/tests/test_queue_sweep.py >/dev/null
+if ! python3 scripts/ci/tests/test_queue_sweep.py >/dev/null; then
+  fail "ci-flow.group-once.1/.2 queue_sweep unit tests failed (run python3 scripts/ci/tests/test_queue_sweep.py)"
+fi
 echo "ok: ci-flow.group-once.1 an older generation proven covered by a newer head is selected; newest/current/non-ancestor/unreadable are not"
 echo "ok: ci-flow.group-once.2 dry-run cancels nothing; apply cancels only selected runs and exits non-zero on a failed cancel"
 
@@ -88,7 +90,7 @@ for token in (
     "github.event.workflow_run.name == 'ci'",
     "github.event.workflow_run.name == 'web'",
     "github.event.workflow_run.name == 'walk'",
-    "queue-sweep-${{ github.event.workflow_run.id }}",
+    "group: queue-sweep",
     "cancel-in-progress: false",
     "actions: write",
     "contents: read",
@@ -102,6 +104,8 @@ for token in (
         problems.append(f"sweep job missing {token!r}")
 if "contents: write" in sweep or "issues: write" in sweep or "pull-requests: write" in sweep:
     problems.append("sweep job carries a write permission beyond actions: write")
+if "queue-sweep-${{" in sweep:
+    problems.append("sweep job concurrency is keyed per triggering run; use one global queue-sweep group")
 if "head_branch" in sweep or "head_sha" in sweep or "display_title" in sweep:
     problems.append("sweep job interpolates a run-derived head/branch/title")
 run_part = sweep.split("run: |", 1)[1] if "run: |" in sweep else ""
@@ -134,7 +138,7 @@ problems = []
 for token in (
     "Ruleset 27178695",
     "merge method `SQUASH`",
-    "grouping strategy **HEADGREEN**",
+    "HEADGREEN",
     "`max_entries_to_build: 1`",
     "`min_entries_to_merge: 3`",
     "`min_entries_to_merge_wait_minutes: 10`",
@@ -147,21 +151,28 @@ for token in (
     "never cancels the newest head",
     "any `push` run",
     "fails closed",
+    "ruleset gate",
+    "queue-sweep",
+    "active or successful",
 ):
     if token not in section:
         problems.append(f"CI budget missing {token!r}")
-# the pre-change tuple is recorded as the rollback (keeping the ALLGREEN pin)
+# The ALLGREEN/build-3 tuple is the recorded rollback of the HEADGREEN/build-1 target
+# (live ruleset 27178695 was still ALLGREEN/build 3 when the sweep was restored, 2026-12-22).
 for token in ("ALLGREEN", "max_entries_to_build: 3", "rollback"):
     if token not in section:
         problems.append(f"CI budget missing the recorded rollback token {token!r}")
-if "grouping strategy **ALLGREEN**" in section:
-    problems.append("CI budget still claims the live grouping strategy is ALLGREEN")
+# The restored sweep makes the #2964 "no live sweep / no merge_group cancel" prose stale.
+low = section.lower()
+for stale in ("no live sweep", "no workflow cancels a `merge_group` run"):
+    if stale in low:
+        problems.append(f"CI budget still claims {stale!r} after the sweep was restored")
 if "no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks" not in doc:
     problems.append("the nine-context sentence was changed")
 if problems:
-    print("FAIL: " + "; ".join(problems), file=sys.stderr)
+    print("FAIL: ci-flow.group-once.4 03-DELIVERY.md CI budget: " + "; ".join(problems), file=sys.stderr)
     raise SystemExit(1)
 print("03-DELIVERY.md CI budget: OK")
 PY
 
-echo "ok: ci-flow.group-once.4 03-DELIVERY.md records the live HEADGREEN ruleset tuple, the sweep and one validation per group"
+echo "ok: ci-flow.group-once.4 03-DELIVERY.md records the HEADGREEN ruleset tuple, the sweep and one validation per group"

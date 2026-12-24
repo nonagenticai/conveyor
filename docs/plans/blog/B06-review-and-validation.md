@@ -9,8 +9,9 @@ checklist as amended 2026-12-06, names the deterministic Rust actions, the L2 ed
 and the row-5 claim/artefact verifier, and bounds the correction loop.
 
 B06 covers the **16-row** checklist: rows 1–16. Rows 17–19 are the figure rows of §11 and belong
-to B09. Row 15 (from 2026-12-07 the manifest names its dossier) is deterministic, but its rule
-lives in the research ledger owned by B03/B04; B06 executes it, it does not re-judge it.
+to B09. Row 15 (the manifest names its dossier, required unconditionally with no publication-date
+gate) is deterministic, but its rule lives in the research ledger owned by B03/B04; B06 executes
+it, it does not re-judge it.
 
 ## Current state
 
@@ -18,8 +19,10 @@ lives in the research ledger owned by B03/B04; B06 executes it, it does not re-j
   deterministic checker. It validates the manifest keys and ranges, the taxonomy/role/RQ vocabulary,
   source ids and the declared-versus-cited sets, slug/i18n collisions, the seven beats and their
   order, the closing `questions` block, word bands and the OG card. `check_register` (line 421)
-  rejects a moved RQ status with no article. `RESEARCH_SINCE = date(2026, 12, 7)` (line 54) makes
-  the dossier row effective from that date.
+  rejects a moved RQ status with no article. That pre-parity authority gated the dossier row on
+  `RESEARCH_SINCE = date(2026, 12, 7)` (line 54); the ported authority requires `research:` for
+  every article with no publication-date gate (only the reviewed `research-exempt` constant
+  exempts).
 - The Python deliberately does **not** judge tone or whether the argument holds (module docstring,
   lines 16–18). Those rows are the spec's review checklist, applied by a fresh agent (§15 step 6,
   `blog-editor`). Today that is a prose instruction, not an executable gate.
@@ -63,16 +66,94 @@ mechanical defect never reaches an agent and an editorial verdict never moves ru
 authority and any disagreement is a checker defect, not a spec defect. It emits findings with
 `slug`, `rule`, `level` and `message`, and never a tone or argument verdict.
 
-**L2 — judgement, fresh `blog-editor` run.** Rows 3, 6 and 12 are judged by an editor agent that
-was not the writer's run. Each verdict is one of `PASS | FAIL | UNVERIFIABLE` and must carry the
-quoted evidence it judged (the transfer sentence, the evidence-bearing sentence, the first 40
-words). A verdict without a quote is refused.
+**L2 — judgement, fresh `blog-editor` run.** Rows 3, 6 and 12 plus `status_fidelity` (row 5: no
+design/planned/unbuilt material presented as built or working, and dates follow the source
+capture metadata rather than the observation date) and `process_leak` (row 32: no process diary
+or internal machinery vocabulary) are judged by an editor agent that was not the writer's run.
+Each verdict is one of `PASS | FAIL | UNVERIFIABLE` and must carry the quoted evidence it judged
+(the transfer sentence, the evidence-bearing sentence, the first 40 words, or the leaking /
+misstated sentence); `review_target` locates the quote in the authored beat and falls back to the
+row's structural beat. A verdict without a quote is refused. The editor, verifier and fixer
+prompts (`crates/workflow/src/blog_review.rs, EDITOR_SYSTEM, VERIFIER_SYSTEM, FIXER_SYSTEM` and
+the seeded `blog.review` nodes) require one JSON-only object with no prose or code fences:
+`EditorVerdict` (`row`, `verdict`, `quote`, `reason`), the verifier verdict (`sentence`,
+`verdict`, `reason`, `artefact`) and `FixerRequest` (`failing_beat`, `replacement`,
+`slice_claim_ids`). The editor user prompt carries the manifest `sources`, `evidence`, `rqs` and
+`published` fields and the dossier capture metadata; the editor fails row `evidence` when
+`evidence: hypothesis` coexists with an RQ `supports` or `refutes` stance.
+
+Before review, the research hand-off (`blog.beat_slices`) and `blog.contract_build` derive the
+highest justified evidence level from the dossier's dated artefact metadata: design/unbuilt
+records, repository-path documents and short external definitions justify `hypothesis` only, a
+dated deployment/pull-request/migration justifies `demonstrated`, and a dated metric justifies
+`measured`. The manifest evidence is capped to that level and an RQ `supports`/`refutes` stance on
+hypothesis evidence is recorded as `context`; #3275's publish rule still moves RQ status only on
+`demonstrated` or `measured`. A repository-path artefact takes its `capture_status`/`capture_date`
+from the repository document's own header/front matter/dated heading while its `date` stays the
+observation date. The publish step takes its register edit and backlog row RQ stances from the
+effective contract `rqs`, so a downgraded stance never conflicts with the article manifest.
+
+The editor also enforces the live v11 manifest citation parity rule (the editor user prompt
+names the declared ids as `Declared manifest \`sources:\` ids: {{run.inputs.contract.sources}}`):
+every id listed in the manifest contract `sources` (the front-matter `sources:` line) must appear
+at least once in the body as a proper citation marker, `{{cite:<source-id>, § <heading>}}` or
+`{{cite:<source-id>, <capture URL>}}` for a secondary source (never `ch. N`) or
+`{{cite:<source-id>, ch. N, pp. X–Y}}` for a primary source, rendering to
+`<span class="cite">(<source-id>, <locator>)</span>`. The checker counts a citation only when the
+span text starts with the exact source id, a comma, then a locator beginning `ch. N`, `§ N` or
+`§ <heading>`, `pt. N`, `p. N`/`pp. N`, or `http(s)://`; a `{{claim:…}}` marker is not a citation.
+The editor judges only citation presence: it does not fail an attribution mismatch or require
+undeclared ids. An uncited declared source returns `fail` at row `evidence` (row 6), quoting the
+exact sentence where the citation belongs and naming the missing source id in `reason`. The fixer
+carries the matching live v11 `CITATION FIX RULE`: on a citation finding (`check_finding` message
+`lists '<source-id>' in sources: but never cites it (a book list is not a citation)` or rule
+`sources.declared_not_cited`, `sources.cited_not_declared`, `sources.citation_outside_span`) the
+replacement must add a proper citation marker for that exact source id copied from the dossier
+slice — never merely reword prose, never drop the source, never copy a file path into the marker.
+A claim whose `sections` locator is a conveyor repository path (for example
+`sections = "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream"`) is a repository-artefact claim,
+not an external source section: the fixer/editor never derive a `{{cite:<source-id>, § <heading>}}`
+from it. When the dossier also records a captured external `url`, the fixer cites
+`{{cite:<source-id>, <capture URL>}}` (for example the live `https://www.lean.org/...` capture);
+otherwise it cites the repository document by its path or typed artefact ref with its
+`{{claim:<stable-id>}}` marker. The ledger refuses both a repository-path section and a
+repository-document URL as an external source citation, and `blog.review_target` carries this
+deterministic locator guidance from the dossier; a declared source whose claims are only
+repository paths and carry no captured external locator fails fast with
+`dossier_source_misattributed` instead of looping the fixer. A `{{claim:…}}` marker is insufficient
+for an external source citation.
 
 **Row 5 — join, then verify.** `blog.claim_map` splits the body into sentences, classifies the
 conveyor assertions, and joins each to dossier claims and their artefacts. A resolved sentence
 names a claim id and a dated artefact. Each unresolved sentence is handed to a fresh
-`blog-fact-verifier` run with the exact sentence and the candidate dossier rows. A sentence whose
-only candidate is an **open** question is a failed assertion, not a pass.
+`blog-fact-verifier` run with the exact sentence and the candidate dossier rows (including each
+candidate artefact's `note`, which may carry `capture_status` and `capture_date`). A sentence whose
+only candidate is an **open** question is a failed assertion, not a pass. Deterministic guards
+fail a sentence carrying process commentary (`process_leak`), presenting design/planned/unbuilt
+material as built (`unbuilt_as_built`), or calling the observation date the document date
+(`observation_date_as_document_date`); like a failed verifier verdict, the failure routes the
+containing beat to the bounded fixer and is re-verified on the next attempt. When the failing
+sentence's reason is `process_leak` and the dossier's own `[[open_question]]` carries process
+commentary (truncation, `SPEC_V2.md`, word count, what was read), `blog.review_target` fails fast
+with `dossier_process_leak` naming the leaking dossier row and label: the defect belongs to the
+dossier/research step, not article prose. An editor row-`evidence` failure naming the frozen
+manifest evidence/RQ fields (for example `evidence: demonstrated` with `RQ-8:supports` against a
+design-only article) fails fast with `contract_evidence_incoherence` naming the frozen fields,
+never the fixer; the generic evidence-row and citation-row failures still route to the fixer.
+
+**Frozen manifest claim.** The `claim` beat carries the contract claim verbatim (`blog.render`
+refuses `claim_absent_from_lede` otherwise), so `blog.review_target` never returns the frozen
+`claim` beat to the fixer and `blog.review_fix` refuses a patch whose `failing_beat` is `claim`
+(`frozen_claim_immutable`). When the frozen present-tense claim sentence itself is flagged
+`unbuilt_as_built` against design-only artefacts (`capture_status=design`), review fails fast
+with `contract_claim_incoherence` naming the frozen claim and the design capture status: the
+defect is the brief claim versus the evidence status, not article prose the fixer can rewrite.
+The deterministic and verifier guards recognise honest design attribution (`is designed as`,
+`designed as`, `a design document dated 2026-12-02 proposes …`) while still failing unhedged
+present-tense implementation claims (`works as designed`, `is live/implemented/deployed`);
+capture-status vocabulary (`capture status`, `captured as of`, `capture_status`, `capture_date`,
+`capture metadata`) fails `process_leak` deterministically and is forbidden in the writer and
+synthesiser prompts.
 
 **Correction.** `blog-fixer` receives only the failing sections and `blog.dossier_slice` of the
 claims those sections depend on; it may change those sections only. After each fix, the seeded
@@ -80,10 +161,17 @@ claims those sections depend on; it may change those sections only. After each f
 `blog.check` on that rendered HTML with the vocabulary, and records the attempt through
 `blog.review_recheck` with the typed check result: a clean check derives `Passed`; otherwise the
 attempt is `StillFailing` with the editor's verdict and the first error message as its finding.
-The re-check loop is bounded at **three attempts**: `Passed` routes to the terminal render of the
-passing attempt's corrected sections, `Recheck` routes to the next fix, and the third failure's
-`Terminal` decision routes to a typed refusal naming the last verdict — no fourth attempt is
-planned and no failed article is rendered as the hand-off.
+The re-check loop is bounded at **three attempts**: `Passed` routes through `certify_finalN`
+(`blog.review_certify`, consuming `editorN` and `convergeN`) and only then to the terminal render
+`render_finalN` of the passing attempt's corrected sections, so the fix-loop pass records the
+passing review row `blog.publish` requires; `Recheck` routes to the next fix, and the third
+failure's `Terminal` decision routes to a typed refusal naming the last verdict — no fourth
+attempt is planned and no failed article is rendered as the hand-off. `blog.review_converge`
+returns the exact sentence texts it cleared (carried from a prior attempt or passed by a verifier
+now); each later `blog.review_plan`/`blog.review_converge` receives that `cleared` set, so an
+unchanged unresolved sentence with a passing verdict is carried without a fresh verifier call while
+a changed or previously failed sentence is planned and verified again. Every final rendered
+sentence has therefore been verified at least once, with unchanged pass criteria.
 
 ### 3.2 State and separation of duties
 
@@ -134,7 +222,8 @@ as `ActionSpec`s. All are read-only; none writes the article.
 | `blog.index_check` | dist tree, sitemap, feed, tracked assets | findings for rows 10, 13, 14, 16 |
 
 Agents (workflow nodes, not actions):
-- `blog-editor` — L2 rows 3, 6, 12; fresh run, quoted-evidence verdict.
+- `blog-editor` — L2 rows 3, 6, 12, `status_fidelity` and `process_leak`; fresh run,
+  quoted-evidence verdict.
 - `blog-fact-verifier` — row 5 unresolved sentences, with exact sentence and candidates.
 - `blog-fixer` — failing sections only, from `blog.dossier_slice`.
 
@@ -149,8 +238,9 @@ referenced, not restated.
   baseline that `blog.check` ports.
 - `scripts/blog_check.py:check_register` (line 421) — rejects a moved RQ status with no article;
   row 7's existing rule.
-- `scripts/blog_check.py:RESEARCH_SINCE` (line 54) — `date(2026, 12, 7)`, the dossier row's
-  effective date behind row 15.
+- `scripts/blog_check.py:RESEARCH_SINCE` (line 54) — the pre-parity homepage's `date(2026, 12, 7)`
+  date gate behind row 15; the ported authority requires the dossier unconditionally with no date
+  gate (D2 in B09).
 - `crates/domain/src/procedure.rs:CheckerRule::{Always, NonEmpty}` — the closed `Inspection::Checker`
   vocabulary; why the blog checker cannot be a procedure inspection.
 - `crates/workflow/src/engine.rs:Step` / `RecordedStep` — one planned step at a time, each executed

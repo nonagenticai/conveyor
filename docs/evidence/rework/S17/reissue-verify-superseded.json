@@ -1,0 +1,27 @@
+== check: architecture.contracts_get ==
+{
+  "approval_id": "01a23d02-9331-7163-a103-265c40a7519d",
+  "approved_at": "2026-12-03T17:45:14.834740Z",
+  "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "body": {
+    "acceptance_at": "2026-11-27",
+    "approval": "The Architecture Board approves the Phase A\u2013D set and this contract under the standing delegation; the programme architect prepares the evidence and the recommendation, and the Board's approval is recorded as the contract's gate rather than asserted by the builder.",
+    "commitments": "The delivery commits to the 15-check acceptance manifest, the seven Phase A\u2013D artefacts, the banked parity oracle (555/555), the two control gates (gold 50/50, empty 0/50), the golden eval scripts, the exact McNemar, RLS on the four tables, the fail-closed sandbox and the live compute-1 lifecycle. Each commitment is executable: the manifest names the check and the gate binaries are the ones the slice plan's \u00a77 records.",
+    "compliance": "Compliance is assessed at the retrospective Phase-G review: the product is built and measured on 2026-11-09, the live sandbox ran on compute-1 on 2026-11-22, and the record set is supplied by this rework. The `v1-s17-1` finding is resolved by the merged test and its recorded run, not by prose. S17 stays active; its manifest expects active, and the tranche review decides the closure.",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+    "manifest": "acceptance/programme/S17.toml",
+    "retrospective": "This contract is retrospective. It binds the rework's record set and the acceptance manifest, not a contemporaneous 2026-11-09 commitment. Its evidence is the fresh snapshot receipt and the measured S17-CORE record; where the two differ, the receipt wins and the difference is recorded."
+  },
+  "enacting_actions": [],
+  "id": "01a23d02-8a87-7918-9cf8-de456c32fb5b",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "superseded",
+  "superseded_by_id": "01a28011-cbd3-7aa8-8e12-2e71253f8654",
+  "supersedes_id": null,
+  "title": "Delivery contract \u2014 S17 Native Benchmark Harness (retrospective, 2026-11-27)",
+  "version": 3
+}

@@ -308,10 +308,17 @@ def test_absence_probe_is_contract_derived():
     assert by_id["svc-31.4"]["action"] == "messages.send"
     assert by_id["svc-06.3"]["action"] == "architecture.contracts_request"
 
-    rc, _ = module.check_one("svc-06.3", by_id["svc-06.3"], ROOT)
-    assert rc == 0, "svc-06.3 metadata refusal is absent"
-    rc, _ = module.check_one("svc-31.4", by_id["svc-31.4"], ROOT)
-    assert rc == 0, "svc-31.4 consent gate is absent"
+    # #2911 ran on main before this branch's #2719 implementation of AS-06.3 contract metadata
+    # validation and the AS-31.4 outbound consent gate; at the merged tree both capabilities
+    # exist, so the contract-derived probes report PRESENT/STALE (rc 1, "re-audit").
+    rc, problems = module.check_one("svc-06.3", by_id["svc-06.3"], ROOT)
+    assert rc == 1 and any("purpose, scope, review_date" in p for p in problems), (
+        "svc-06.3 metadata validation is implemented; the probe reports PRESENT/STALE"
+    )
+    rc, problems = module.check_one("svc-31.4", by_id["svc-31.4"], ROOT)
+    assert rc == 1 and any("consent" in p for p in problems), (
+        "svc-31.4 consent gate is implemented; the probe reports PRESENT/STALE"
+    )
     rc, _ = module.check_one("svc-40.1", by_id["svc-40.1"], ROOT)
     assert rc == 1, "site.publish_page exists; the contract-derived probe reports PRESENT/STALE"
 

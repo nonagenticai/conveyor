@@ -14,6 +14,8 @@
 //! `evals:approve`; a refusal is shown as the server's message and leaves the tiles empty,
 //! never zeroed.
 
+use std::collections::HashSet;
+
 use leptos::prelude::*;
 use leptos_router::components::A;
 use leptos_router::hooks::{use_params_map, use_query_map};
@@ -21,11 +23,14 @@ use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions, Page};
+use crate::approvals::run_destructive;
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, Tile, age, fmt_int, short_id};
+use crate::evidence::{EvidenceDialog, GateEvidence};
 use crate::models::{
     ApprovalOut, ClimbRound, EvalCase, EvalClimb, EvalResult, EvalResultDetail, EvalRun,
     EvalSummary, EvalVersion,
 };
+use crate::screens::v2_data::read_all_items;
 use crate::sheet::{RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
 
@@ -48,7 +53,14 @@ const GATES: [(&str, &str); 4] = [
 
 // The closed vocabularies the actions validate. The screen offers exactly these; the server's
 // `422` is still the authority and is shown verbatim when it disagrees.
-const SUBJECT_KINDS: [&str; 5] = ["completions", "copilot", "process", "external", "agent_run"];
+const SUBJECT_KINDS: [&str; 6] = [
+    "completions",
+    "copilot",
+    "process",
+    "external",
+    "agent_run",
+    "prompt",
+];
 const TRACE_SOURCES: [&str; 3] = ["synthesized", "conversation_turn", "run_step"];
 const CASE_SOURCES: [&str; 4] = ["production", "ticket", "handwritten", "synthesized"];
 const GOLD_PROVENANCES: [&str; 3] = ["human_written", "human_verified", "model"];
@@ -295,14 +307,8 @@ struct CompareOut {
 fn load_index(ctx: AppCtx) -> LocalResource<Result<Vec<EvalSummary>, ApiError>> {
     LocalResource::new(move || async move {
         let _tenant = ctx.tenant.get();
-        let page: Page<EvalSummary> = parse(
-            ctx.client()
-                .invoke("evals.list", json!({"limit": 50}), InvokeOptions::default())
-                .await?
-                .output,
-            "evals",
-        )?;
-        Ok(page.items)
+        let client = ctx.client();
+        read_all_items(&client, "evals.list", json!({"limit": 50})).await
     })
 }
 
@@ -320,7 +326,7 @@ pub fn Evals() -> impl IntoView {
                     return view! {
                         <Planned
                             title="Evals are planned".to_owned()
-                            detail="evals.list is not in this role's manifest. The screen appears when the action lands, not before.".to_owned()
+                            detail="evals.list is not in this role's manifest; the evals view is unavailable for this role.".to_owned()
                         />
                     }.into_any();
                 }
@@ -620,11 +626,8 @@ struct EvalData {
     /// header then names the cap instead of implying the version has only these rows.
     cases_capped: bool,
     runs: Vec<EvalRun>,
-    runs_capped: bool,
     gates: Vec<ApprovalOut>,
-    gates_capped: bool,
     climbs: Vec<EvalClimb>,
-    climbs_capped: bool,
     report_run: Option<EvalRun>,
     report: Option<ReportOut>,
     results: Vec<ResultRowOut>,
@@ -710,9 +713,16 @@ where
                 Some(id) => {
                     let mut items = Vec::new();
                     let mut cursor: Option<String> = None;
+                    let mut seen = HashSet::new();
                     for _ in 0..CASE_MAX_PAGES {
                         let mut input = json!({"version_id": id, "limit": CASE_PAGE});
                         if let Some(next) = &cursor {
+                            // A repeated cursor stops the walk before re-requesting the same
+                            // page, but the outstanding cursor still says more rows may exist:
+                            // never report a complete list.
+                            if !seen.insert(next.clone()) {
+                                break;
+                            }
                             input["cursor"] = json!(next);
                         }
                         let page: Page<CaseRow> = parse(
@@ -723,7 +733,7 @@ where
                             "eval cases",
                         )?;
                         items.extend(page.items);
-                        cursor = page.next_cursor;
+                        cursor = page.next_cursor.filter(|next| !next.is_empty());
                         if cursor.is_none() {
                             break;
                         }
@@ -732,59 +742,32 @@ where
                 }
                 None => (Vec::new(), false),
             };
-            let runs_page: Page<EvalRun> = parse(
-                client
-                    .invoke(
-                        "eval_runs.list",
-                        json!({"eval_id": eval.id, "limit": 50}),
-                        InvokeOptions::default(),
-                    )
-                    .await?
-                    .output,
-                "eval runs",
-            )?;
-            let runs_capped = runs_page.next_cursor.is_some();
-            let runs = runs_page.items;
-            let gates_page: Option<Page<ApprovalOut>> = if ctx.has_action("approvals.list") {
-                Some(parse(
-                    client
-                        .invoke(
-                            "approvals.list",
-                            json!({"eval_id": eval.id, "limit": 20}),
-                            InvokeOptions::default(),
-                        )
-                        .await?
-                        .output,
-                    "eval gates",
-                )?)
+            let runs: Vec<EvalRun> = read_all_items(
+                &client,
+                "eval_runs.list",
+                json!({"eval_id": eval.id, "limit": 50}),
+            )
+            .await?;
+            let gates: Vec<ApprovalOut> = if ctx.has_action("approvals.list") {
+                read_all_items(
+                    &client,
+                    "approvals.list",
+                    json!({"eval_id": eval.id, "limit": 20}),
+                )
+                .await?
             } else {
-                None
+                Vec::new()
             };
-            let gates_capped = gates_page
-                .as_ref()
-                .map(|page| page.next_cursor.is_some())
-                .unwrap_or(false);
-            let gates = gates_page.map(|page| page.items).unwrap_or_default();
-            let climbs_page: Option<Page<EvalClimb>> = if ctx.has_action("eval_climbs.list") {
-                Some(parse(
-                    client
-                        .invoke(
-                            "eval_climbs.list",
-                            json!({"eval_id": eval.id, "limit": 20}),
-                            InvokeOptions::default(),
-                        )
-                        .await?
-                        .output,
-                    "eval climbs",
-                )?)
+            let climbs: Vec<EvalClimb> = if ctx.has_action("eval_climbs.list") {
+                read_all_items(
+                    &client,
+                    "eval_climbs.list",
+                    json!({"eval_id": eval.id, "limit": 20}),
+                )
+                .await?
             } else {
-                None
+                Vec::new()
             };
-            let climbs_capped = climbs_page
-                .as_ref()
-                .map(|page| page.next_cursor.is_some())
-                .unwrap_or(false);
-            let climbs = climbs_page.map(|page| page.items).unwrap_or_default();
             let report = chosen_run.or_else(|| runs.first().map(|row| row.id.clone()));
             let report_run = runs
                 .iter()
@@ -822,7 +805,10 @@ where
                         Ok(invocation) => {
                             let page: Page<ResultRowOut> =
                                 parse(invocation.output, "eval results")?;
-                            (page.items, page.next_cursor)
+                            (
+                                page.items,
+                                page.next_cursor.filter(|cursor| !cursor.is_empty()),
+                            )
                         }
                         // A held-out split is a refusal the tab shows verbatim; it is not an
                         // empty result set and must not be rendered as one.
@@ -839,11 +825,8 @@ where
                 cases,
                 cases_capped,
                 runs,
-                runs_capped,
                 gates,
-                gates_capped,
                 climbs,
-                climbs_capped,
                 report_run,
                 report: report_out,
                 results,
@@ -938,10 +921,18 @@ fn EvalHeader(
     let editing = RwSignal::new(false);
     let busy = RwSignal::new(false);
     let retire_armed = RwSignal::new(false);
+    let pending_retire = RwSignal::new(false);
     let edit_name = RwSignal::new(eval.name.clone());
     let edit_purpose = RwSignal::new(eval.purpose.clone());
     let edit_model_ref = RwSignal::new(eval.model_ref.clone().unwrap_or_default());
-    let edit_prompt_ref = RwSignal::new(eval.prompt_ref.clone().unwrap_or_default());
+    let loaded_prompt_ref = eval
+        .prompt_ref
+        .clone()
+        .unwrap_or_default()
+        .trim()
+        .to_owned();
+    let prompt_subject = eval.subject_kind == "prompt";
+    let edit_prompt_ref = RwSignal::new(loaded_prompt_ref.clone());
     let edit_schema = RwSignal::new(
         serde_json::to_string(&eval.inputs_schema).unwrap_or_else(|_| "{}".to_owned()),
     );
@@ -967,16 +958,32 @@ fn EvalHeader(
                 return;
             }
         };
-        // `model_ref`/`prompt_ref` send `""` to clear: the patch has no null spelling.
-        let input = json!({
+        // `model_ref` sends `""` to clear: the patch has no null spelling. `prompt_ref` is sent
+        // only when the operator changed it: the server re-validates a supplied pin, so echoing
+        // an unchanged stored pin would fail 422 `prompt_not_active` once that recipe version is
+        // retired even though this update is unrelated. Clearing (`""`) or changing the pin
+        // still sends it.
+        let mut input = json!({
             "id": update_id.clone(),
             "name": name_value,
             "purpose": edit_purpose.get_untracked(),
             "model_ref": edit_model_ref.get_untracked(),
-            "prompt_ref": edit_prompt_ref.get_untracked(),
             "inputs_schema": schema,
             "trace_source": edit_trace.get_untracked(),
         });
+        let prompt_value = edit_prompt_ref.get_untracked();
+        let prompt_trimmed = prompt_value.trim();
+        if prompt_trimmed != loaded_prompt_ref.as_str() {
+            // The server refuses a blank `prompt_ref` for a prompt subject (422 `required`):
+            // keep the value and tell the operator rather than sending an invalid clear.
+            if prompt_subject && prompt_trimmed.is_empty() {
+                notice.set(Some(
+                    "A prompt subject must keep a prompt ref `<key>@<version>`; it cannot be cleared.".to_owned(),
+                ));
+                return;
+            }
+            input["prompt_ref"] = json!(prompt_trimmed);
+        }
         let ctx = ctx;
         busy.set(true);
         leptos::task::spawn_local(async move {
@@ -1027,31 +1034,15 @@ fn EvalHeader(
     });
 
     // Retirement is a destructive transition, so it takes a second click: the first arms the
-    // button, the second retires. A misclick therefore cannot retire an instrument.
+    // button, the second opens the evidence dialog. A misclick therefore cannot retire an
+    // instrument, and the gate request carries the evidence (or waiver) the operator chooses.
     let retire_id = eval.id.clone();
     let on_retire = Callback::new(move |_: ()| {
         if !retire_armed.get_untracked() {
             retire_armed.set(true);
             return;
         }
-        let eval_id = retire_id.clone();
-        let ctx = ctx;
-        busy.set(true);
-        // #285: retiring is destructive, so it asks for (and waits on) an approval.
-        crate::approvals::run_destructive(
-            ctx,
-            "evals.retire",
-            // `EvalIdIn` reads `id`; `eval_id` stays as the alias the slice names.
-            json!({"id": eval_id.clone(), "eval_id": eval_id}),
-            InvokeOptions::default(),
-            move |outcome| {
-                if outcome.is_done() {
-                    notice.set(Some("Eval retired.".into()));
-                }
-                refresh.run(());
-            },
-            move || busy.set(false),
-        );
+        pending_retire.set(true);
     });
 
     view! {
@@ -1183,6 +1174,43 @@ fn EvalHeader(
             </section>
             })
         }}
+        {move || pending_retire.get().then(|| {
+            let ctx_now = ctx;
+            let eval_id = retire_id.clone();
+            view! {
+                <EvidenceDialog
+                    title="Retire the eval".to_owned()
+                    action="evals.retire".to_owned()
+                    on_confirm=Callback::new(move |evidence: GateEvidence| {
+                        let ctx = ctx_now;
+                        pending_retire.set(false);
+                        retire_armed.set(false);
+                        let eval_id = eval_id.clone();
+                        busy.set(true);
+                        // #285: retiring is destructive, so it asks for (and waits on) an approval.
+                        run_destructive(
+                            ctx,
+                            "evals.retire",
+                            // `EvalIdIn` reads `id`; `eval_id` stays as the alias the slice names.
+                            json!({"id": eval_id.clone(), "eval_id": eval_id}),
+                            evidence,
+                            InvokeOptions::default(),
+                            move |outcome| {
+                                if outcome.is_done() {
+                                    notice.set(Some("Eval retired.".into()));
+                                }
+                                refresh.run(());
+                            },
+                            move || busy.set(false),
+                        );
+                    })
+                    on_cancel=Callback::new(move |_: ()| {
+                        pending_retire.set(false);
+                        retire_armed.set(false);
+                    })
+                />
+            }
+        })}
     }
 }
 
@@ -1251,6 +1279,12 @@ fn CasesTab(
         .map(|row| row.id.clone())
         .unwrap_or_default();
     let has_version = !version_now.is_empty();
+    // The case and metric deletes arm the reusable evidence dialog; its confirm sends the gate
+    // request with the operator's typed evidence or explicit audited waiver.
+    let pending_case_delete = RwSignal::new(Option::<String>::None);
+    let pending_metric_delete = RwSignal::new(Option::<String>::None);
+    let case_delete_version = version_now.clone();
+    let metric_delete_version = version_now.clone();
     let can_draw = move || ctx.has_action("evals.draw_split") && !locked;
     let draw_eval = eval_id.clone();
     let on_draw = move |_| {
@@ -1445,24 +1479,9 @@ fn CasesTab(
         });
     });
 
-    let delete_version = version_now.clone();
     let delete_case = Callback::new(move |id: String| {
-        let version_id = delete_version.clone();
-        let ctx = ctx;
         // #285: a case delete is destructive and goes through the approval path.
-        crate::approvals::run_destructive(
-            ctx,
-            "eval_cases.delete",
-            json!({"version_id": version_id, "id": id}),
-            InvokeOptions::default(),
-            move |outcome| {
-                if outcome.is_done() {
-                    notice.set(Some("Case deleted.".into()));
-                }
-                refresh.run(());
-            },
-            || {},
-        );
+        pending_case_delete.set(Some(id));
     });
 
     // ── the metric editor ──
@@ -1593,24 +1612,9 @@ fn CasesTab(
         });
     });
 
-    let delete_metric_version = version_now.clone();
     let delete_metric = Callback::new(move |id: String| {
-        let version_id = delete_metric_version.clone();
-        let ctx = ctx;
         // #285: a metric delete is destructive and goes through the approval path.
-        crate::approvals::run_destructive(
-            ctx,
-            "eval_metrics.delete",
-            json!({"version_id": version_id, "id": id}),
-            InvokeOptions::default(),
-            move |outcome| {
-                if outcome.is_done() {
-                    notice.set(Some("Metric deleted.".into()));
-                }
-                refresh.run(());
-            },
-            || {},
-        );
+        pending_metric_delete.set(Some(id));
     });
 
     view! {
@@ -2084,6 +2088,68 @@ fn CasesTab(
                     </div>
                 })
             }}
+            {move || pending_case_delete.get().map(|case_id| {
+                let ctx_now = ctx;
+                let version_id = case_delete_version.clone();
+                view! {
+                    <EvidenceDialog
+                        title="Delete the case".to_owned()
+                        action="eval_cases.delete".to_owned()
+                        on_confirm=Callback::new(move |evidence: GateEvidence| {
+                            let ctx = ctx_now;
+                            pending_case_delete.set(None);
+                            let version_id = version_id.clone();
+                            let case_id = case_id.clone();
+                            run_destructive(
+                                ctx,
+                                "eval_cases.delete",
+                                json!({"version_id": version_id, "id": case_id}),
+                                evidence,
+                                InvokeOptions::default(),
+                                move |outcome| {
+                                    if outcome.is_done() {
+                                        notice.set(Some("Case deleted.".into()));
+                                    }
+                                    refresh.run(());
+                                },
+                                || {},
+                            );
+                        })
+                        on_cancel=Callback::new(move |_: ()| pending_case_delete.set(None))
+                    />
+                }
+            })}
+            {move || pending_metric_delete.get().map(|metric_id| {
+                let ctx_now = ctx;
+                let version_id = metric_delete_version.clone();
+                view! {
+                    <EvidenceDialog
+                        title="Delete the metric".to_owned()
+                        action="eval_metrics.delete".to_owned()
+                        on_confirm=Callback::new(move |evidence: GateEvidence| {
+                            let ctx = ctx_now;
+                            pending_metric_delete.set(None);
+                            let version_id = version_id.clone();
+                            let metric_id = metric_id.clone();
+                            run_destructive(
+                                ctx,
+                                "eval_metrics.delete",
+                                json!({"version_id": version_id, "id": metric_id}),
+                                evidence,
+                                InvokeOptions::default(),
+                                move |outcome| {
+                                    if outcome.is_done() {
+                                        notice.set(Some("Metric deleted.".into()));
+                                    }
+                                    refresh.run(());
+                                },
+                                || {},
+                            );
+                        })
+                        on_cancel=Callback::new(move |_: ()| pending_metric_delete.set(None))
+                    />
+                }
+            })}
         </section>
     }
 }
@@ -2100,7 +2166,6 @@ fn RunsTab(
     let eval_id = data.eval.id.clone();
     let eval_id_for_rows = data.eval.id.clone();
     let runs = data.runs.clone();
-    let runs_capped = data.runs_capped;
     let reps = RwSignal::new("1".to_owned());
     let mode = RwSignal::new("full".to_owned());
     let can_start = move || ctx.has_action("eval_runs.start");
@@ -2110,24 +2175,37 @@ fn RunsTab(
     let open_run = RwSignal::new(Option::<String>::None);
     let open_rows = RwSignal::new(Option::<Result<Vec<ResultRowOut>, ApiError>>::None);
     let open_cursor = RwSignal::new(Option::<String>::None);
+    // Cursors already followed; a repeated cursor stops the walk instead of looping.
+    let open_seen = RwSignal::new(HashSet::<String>::new());
+    let loading = RwSignal::new(false);
+    // Invalidates an in-flight results read when the panel closes or another run opens.
+    let generation = RwSignal::new(0u64);
 
     // One run's results, read by the action and paged by its own cursor. The rows carry the
     // person's score, and a successful label reloads this list rather than the whole screen —
     // refetching the page under the panel would close the panel the person is working in.
     let load_results = move |run_id: String| {
+        generation.update(|value| *value += 1);
+        let started_at = generation.get_untracked();
+        open_cursor.set(None);
+        open_seen.set(HashSet::new());
+        loading.set(true);
         leptos::task::spawn_local(async move {
-            match ctx
+            let outcome = ctx
                 .invoke(
                     "eval_results.list",
                     json!({"run_id": run_id, "limit": RESULTS_PAGE}),
                     InvokeOptions::default(),
                 )
-                .await
-            {
+                .await;
+            if generation.get_untracked() != started_at {
+                return;
+            }
+            match outcome {
                 Ok(invocation) => {
                     match parse::<Page<ResultRowOut>>(invocation.output, "eval results") {
                         Ok(page) => {
-                            open_cursor.set(page.next_cursor);
+                            open_cursor.set(page.next_cursor.filter(|cursor| !cursor.is_empty()));
                             open_rows.set(Some(Ok(page.items)));
                         }
                         Err(error) => open_rows.set(Some(Err(error))),
@@ -2138,6 +2216,67 @@ fn RunsTab(
                     open_rows.set(Some(Err(error)));
                 }
             }
+            loading.set(false);
+        });
+    };
+
+    // Follow the action's own cursor for the next page and append it to the open table. A
+    // repeated click while a page is in flight is ignored.
+    let load_more = move |run_id: String| {
+        if loading.get_untracked() {
+            return;
+        }
+        let Some(after) = open_cursor
+            .get_untracked()
+            .filter(|cursor| !cursor.is_empty())
+        else {
+            open_cursor.set(None);
+            return;
+        };
+        if open_seen.with_untracked(|set| set.contains(&after)) {
+            open_cursor.set(None);
+            return;
+        }
+        let followed = after.clone();
+        let started_at = generation.get_untracked();
+        loading.set(true);
+        leptos::task::spawn_local(async move {
+            let outcome = ctx
+                .invoke(
+                    "eval_results.list",
+                    json!({"run_id": run_id, "limit": RESULTS_PAGE, "cursor": after}),
+                    InvokeOptions::default(),
+                )
+                .await;
+            if generation.get_untracked() != started_at {
+                return;
+            }
+            match outcome {
+                Ok(invocation) => {
+                    match parse::<Page<ResultRowOut>>(invocation.output, "eval results") {
+                        Ok(page) => {
+                            // Record the followed cursor only after the page parsed, so a
+                            // failed request can be retried instead of ending the walk.
+                            open_seen.update(|set| {
+                                set.insert(followed);
+                            });
+                            let next = page
+                                .next_cursor
+                                .filter(|next| !next.is_empty())
+                                .filter(|next| !open_seen.with_untracked(|set| set.contains(next)));
+                            open_cursor.set(next);
+                            open_rows.update(|state| {
+                                if let Some(Ok(rows)) = state {
+                                    rows.extend(page.items);
+                                }
+                            });
+                        }
+                        Err(error) => notice.set(Some(error.to_string())),
+                    }
+                }
+                Err(error) => notice.set(Some(error.to_string())),
+            }
+            loading.set(false);
         });
     };
 
@@ -2227,9 +2366,6 @@ fn RunsTab(
                             }).collect_view()}
                         </tbody>
                     </table>
-                    {runs_capped.then(|| view! {
-                        <p class="muted">"Newest 50 shown — older runs exist."</p>
-                    })}
                 }.into_any()
             }}
             {move || open_run.get().map(|run_id| {
@@ -2335,16 +2471,37 @@ fn RunsTab(
                         }.into_any()
                     }
                 };
+                let load_more_run = run_id.clone();
                 view! {
                     <section class="panel" style="margin-top:10px">
                         <div class="ph">
                             <span>"Results"</span>
                             <span class="muted">
-                                {format!("{} · {}", short_id(Some(&run_id)), if open_cursor.get().is_some() { "first page" } else { "all rows" })}
+                                {format!("{} · {}", short_id(Some(&run_id)), if open_cursor.get().is_some() { "more rows on the server" } else { "all rows" })}
                             </span>
-                            <button class="btn small" on:click=move |_| { open_run.set(None); open_rows.set(None); }>"Close"</button>
+                            <button class="btn small" on:click=move |_| {
+                                generation.update(|value| *value += 1);
+                                open_run.set(None);
+                                open_rows.set(None);
+                                open_cursor.set(None);
+                                open_seen.set(HashSet::new());
+                                loading.set(false);
+                            }>"Close"</button>
                         </div>
                         {rows_state}
+                        {move || open_cursor.get().is_some().then(|| {
+                            let load_run = load_more_run.clone();
+                            view! {
+                                <div class="filterbar" style="margin-top:8px">
+                                    <span class="muted">"more rows on the server"</span>
+                                    <button
+                                        class="btn small"
+                                        disabled=move || loading.get()
+                                        on:click=move |_| load_more(load_run.clone())
+                                    >"Load more"</button>
+                                </div>
+                            }
+                        })}
                     </section>
                 }
             })}
@@ -2446,6 +2603,11 @@ fn ReportTab(
     let transcript = RwSignal::new(Option::<Result<EvalResultDetail, ApiError>>::None);
     let more = RwSignal::new(Vec::<ResultRowOut>::new());
     let cursor = RwSignal::new(data.results_cursor.clone());
+    // Cursors already followed; a repeated cursor stops the walk instead of looping.
+    let seen = RwSignal::new(HashSet::<String>::new());
+    let loading = RwSignal::new(false);
+    // Invalidates an in-flight results page when the report's run or split changes.
+    let generation = RwSignal::new(0u64);
     let can_page = ctx.has_action("eval_results.list");
     let run_id = run.as_ref().map(|row| row.id.clone()).unwrap_or_default();
     let run_id_for_transcript = run_id.clone();
@@ -2465,9 +2627,20 @@ fn ReportTab(
     let load_more = {
         let run_id = run_id.clone();
         move |_| {
-            let Some(after) = cursor.get_untracked() else {
+            if loading.get_untracked() {
+                return;
+            }
+            let Some(after) = cursor.get_untracked().filter(|cursor| !cursor.is_empty()) else {
+                cursor.set(None);
                 return;
             };
+            if seen.with_untracked(|set| set.contains(&after)) {
+                cursor.set(None);
+                return;
+            }
+            let followed = after.clone();
+            let started_at = generation.get_untracked();
+            loading.set(true);
             let run_id = run_id.clone();
             let split_value = split.get_untracked();
             leptos::task::spawn_local(async move {
@@ -2479,21 +2652,34 @@ fn ReportTab(
                 if !split_value.is_empty() {
                     input["split"] = json!(split_value);
                 }
-                match ctx
+                let outcome = ctx
                     .invoke("eval_results.list", input, InvokeOptions::default())
-                    .await
-                {
+                    .await;
+                if generation.get_untracked() != started_at {
+                    return;
+                }
+                match outcome {
                     Ok(invocation) => {
                         match parse::<Page<ResultRowOut>>(invocation.output, "eval results") {
                             Ok(page) => {
+                                // Record the followed cursor only after the page parsed, so a
+                                // failed request can be retried instead of ending the walk.
+                                seen.update(|set| {
+                                    set.insert(followed);
+                                });
+                                let next = page
+                                    .next_cursor
+                                    .filter(|next| !next.is_empty())
+                                    .filter(|next| !seen.with_untracked(|set| set.contains(next)));
                                 more.update(|rows| rows.extend(page.items));
-                                cursor.set(page.next_cursor);
+                                cursor.set(next);
                             }
                             Err(error) => notice.set(Some(error.to_string())),
                         }
                     }
                     Err(error) => notice.set(Some(error.to_string())),
                 }
+                loading.set(false);
             });
         }
     };
@@ -2503,6 +2689,8 @@ fn ReportTab(
             .target()
             .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
         {
+            generation.update(|value| *value += 1);
+            loading.set(false);
             report_run.set(Some(select.value()));
         }
     };
@@ -2511,6 +2699,8 @@ fn ReportTab(
             .target()
             .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
         {
+            generation.update(|value| *value += 1);
+            loading.set(false);
             split.set(select.value());
         }
     };
@@ -2790,7 +2980,11 @@ fn ReportTab(
                                             }}
                                         </span>
                                         {can_page.then(|| view! {
-                                            <button class="btn small" on:click=load_more.clone()>"Load more"</button>
+                                            <button
+                                                class="btn small"
+                                                disabled=move || loading.get() || cursor.get().is_none()
+                                                on:click=load_more.clone()
+                                            >"Load more"</button>
                                         })}
                                     </div>
                                 }.into_any()
@@ -2831,7 +3025,6 @@ fn SignoffTab(
     let ctx = expect_context::<AppCtx>();
     let eval_id = data.eval.id.clone();
     let gates = data.gates.clone();
-    let gates_capped = data.gates_capped;
     let ask = RwSignal::new(String::new());
     // The caller's own principal id: a person must not approve the gate they requested.
     let me = ctx.me.get().map(|me| me.principal.id);
@@ -2842,9 +3035,6 @@ fn SignoffTab(
             <p class="muted" style="font-size:11px">
                 "Two gates pause the instrument: inputs and grading. Editing any case changes the instrument digest and voids both — re-sign after an edit. Only a person may decide (a machine principal is refused 403 signoff_requires_human)."
             </p>
-            {gates_capped.then(|| view! {
-                <p class="muted" style="font-size:11px">"Newest 20 approval rows shown."</p>
-            })}
             <table class="wtbl">
                 <thead><tr><th>"Gate"</th><th>"Status"</th><th class="n">"Decisions"</th><th>"Requested"</th><th></th></tr></thead>
                 <tbody>
@@ -3004,7 +3194,6 @@ fn ClimbTab(
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let climbs = data.climbs.clone();
-    let climbs_capped = data.climbs_capped;
     let runs = data.runs.clone();
     let eval_id = data.eval.id.clone();
     let target = RwSignal::new(
@@ -3278,9 +3467,6 @@ fn ClimbTab(
                             }).collect_view()}
                         </tbody>
                     </table>
-                    {climbs_capped.then(|| view! {
-                        <p class="muted">"Newest 20 shown — older climbs exist."</p>
-                    })}
                 }.into_any()
             }}
             {can_start().then(|| view! {
@@ -3742,18 +3928,13 @@ fn AuditTab(
         let chosen = selected.get();
         let client = ctx.client();
         async move {
-            let page: Page<EvalAudit> = parse(
-                client
-                    .invoke(
-                        "eval_audits.list",
-                        json!({"eval_id": eval_id, "limit": 20}),
-                        InvokeOptions::default(),
-                    )
-                    .await?
-                    .output,
-                "eval audits",
-            )?;
-            let id = chosen.or_else(|| page.items.first().map(|audit| audit.id.clone()));
+            let audits: Vec<EvalAudit> = read_all_items(
+                &client,
+                "eval_audits.list",
+                json!({"eval_id": eval_id, "limit": 20}),
+            )
+            .await?;
+            let id = chosen.or_else(|| audits.first().map(|audit| audit.id.clone()));
             let detail = match id {
                 Some(id) => Some(parse::<AuditGet>(
                     client
@@ -3768,7 +3949,7 @@ fn AuditTab(
                 )?),
                 None => None,
             };
-            Ok((page.items, detail))
+            Ok((audits, detail))
         }
     });
     let retry = Callback::new(move |_| data.refetch());

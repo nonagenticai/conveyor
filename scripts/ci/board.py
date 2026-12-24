@@ -39,7 +39,8 @@ B (acts,    `status:blocked` whose EVERY named blocker is positively `closed` ->
             issue", so a block whose blockers are all closed is factually over. It never
             acts on a claimed issue, and never on a blocker whose state is `missing` or
             `unknown`: a typo or a failed lookup is not evidence of closure. Those, and a
-            body with no conforming blocker line, are reported only.
+            body with no conforming blocker line, are reported only; when the Dependencies
+            table names an open `blocked-by`, the report names it as the concrete repair.
 C (reports) `status:claimed` with no branch, no PR, and no update in 48 h — the reaper's
             two tests applied to the label. Reporting only: releasing a human's claim
             stays a human decision, which is also why the reaper defaults to report mode.
@@ -50,12 +51,24 @@ D (reports) the queue: an issue with a live `issue/<n>-*` branch or an open PR w
             claim is refused by `--claim-check` and admitted only by an audited
             `--override-reason`. A `status:claimed` issue with neither is a reservation, not a
             lane. Reporting only for the queue itself: draining a lane is its owning session's
-            decision, and the cap never closes an existing claim.
+            decision, and the cap never closes an existing claim. Two live branches naming
+            one issue are also reported as a duplicate lane; the report never `continue`s, so
+            a duplicate branch cannot hide that issue's B, P or R gap and no claim is made.
 P (reports) a `unit` issue created on or after PROGRAMME_SINCE with no `## Programme` section,
             or with a field row empty. The delivery contract makes the four programme fields
             (tranche, brief, ADM phase/plateau, benefits) part of the Definition of ready for
             issues created on/after that date; the report is how a skipped field is seen.
             Issues created before the change are exempt until claimed (forward-only rule).
+R (reports) an open PR closing an issue created on/after DOR_GATE_SINCE whose body has
+            issue-content-contract gaps, the gap `pr-contract` refuses on the PR. The PR
+            gate holds every linked issue to the contract whether or not it carries `unit`;
+            the board report names the gap before the PR's own job reds on it (#3377 P4).
+L (reports) a status-label gap: an open `unit` issue carrying no `status:*` label, and an open
+            non-unit issue carrying a `status:*` label. `03-DELIVERY.md` § "Labels and states"
+            requires every deliverable to carry `unit` and one state label; a unit with no
+            status label is invisible to `--label status:ready` pickup, and a status label on a
+            non-unit breaks label-driven board reports. Reported only: which state label a
+            stranded issue takes is a delivery decision.
 Q (writes with --apply)
             the full issue content contract for one unit, on the event that changes the body:
             every contract section present, the Programme rows filled, and at least one
@@ -70,13 +83,18 @@ A rule's evidence is always printed. A wrong fix is silent; a printed verdict is
 the job summary is the record a later session reads.
 
 USAGE
-    board.py --repo nonagenticai/conveyor            # apply A and stale B, report C, D and P
+    board.py --repo nonagenticai/conveyor            # apply A and stale B, report C, D, L, P and R
     board.py --repo nonagenticai/conveyor --dry-run  # print the plan, write nothing
     board.py --repo nonagenticai/conveyor --dor N    # check issue N's Definition of ready
     board.py --repo nonagenticai/conveyor --contract N [--apply]
                                                      # the full issue content contract; --apply
                                                      # writes status:not-ready and one comment
-    board.py --contract-body PATH                    # the same check over a body file (offline)
+    board.py --contract-body PATH [--tranche-table PATH]
+                                                     # the same check over a body file (offline);
+                                                     # --tranche-table resolves a numeric Programme
+                                                     # Tranche against that snapshot/table; without
+                                                     # a table the preview fails closed naming the
+                                                     # missing tranche source
     board.py --repo nonagenticai/conveyor --claim-check N
                                                      # refuse claiming N while the active-lane
                                                      # count is at or above the WIP cap
@@ -116,6 +134,7 @@ from pathlib import Path
 # collector, the readiness derivation) parse a body exactly as the claim gate does.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import issue_contract as contract  # noqa: E402 — after the path insert
+import pr_contract as pr_contract_rules  # noqa: E402 — the PR contract's forward-only date
 import wip  # noqa: E402 — the WIP cap's single source (#1776 P3)
 
 READY = "status:ready"
@@ -123,6 +142,7 @@ CLAIMED = "status:claimed"
 BLOCKED = "status:blocked"
 NEEDS_HUMAN = "status:needs-human"
 UNIT = "unit"
+STATUS_PREFIX = "status:"
 
 # The contract constants and pure parsers live in `issue_contract.py`. These aliases keep the
 # names this file, its CLI and its existing readers (`scripts/proof/collect_units.py`) already
@@ -134,6 +154,9 @@ INVEST_CRITERIA = contract.INVEST_CRITERIA
 STORY_SINCE = contract.STORY_SINCE
 STORY_EXEMPT = contract.STORY_EXEMPT
 ROUTE_SINCE = contract.ROUTE_SINCE
+# `pr_contract.py`'s forward-only DoR-gate date: one source, so Rule R and the `pr-contract`
+# job never disagree about which linked issues the contract covers (#3377 P4).
+DOR_GATE_SINCE = pr_contract_rules.DOR_GATE_SINCE
 CONTRACT_SECTIONS = contract.CONTRACT_SECTIONS
 SECTION_RE = contract.SECTION_RE
 VERIFY_RE = contract.VERIFY_RE
@@ -156,6 +179,12 @@ DOR_MARKER = "<!-- issue-dor -->"
 DOR_VERDICT_RE = re.compile(r"<!--\s*dor-verdict\s+(\{.*?\})\s*-->", re.S)
 # The verdict schema the CLI prints with `--json` and the comment embeds verbatim.
 CONTRACT_SCHEMA = "unit-contract/v1"
+# The rendered programme snapshot the online contract check reads for the programme's tranche
+# rows (`tranches`, `tranche_reviews`, `tranche_reconciliation`). The offline preview requires an
+# explicit table path with `--tranche-table`; a missing or unreadable source fails closed naming
+# the source and never reports a numeric tranche ready (conveyor#3328).
+DEFAULT_TRANCHE_SOURCE = "docs/design/data/msp.json"
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # `03-DELIVERY.md`: "A `status:blocked` issue carries a plain line STARTING `Blocker: #N`;
 # a `Blocker:` mention inside prose or a checklist is not a blocker line." So the line must
@@ -289,6 +318,11 @@ def claim_block_cleared(body: str) -> tuple[str, bool]:
     return "\n".join(lines), True
 
 
+def status_labels(labels) -> list[str]:
+    """Every `status:*` label on an issue, sorted. Empty when the issue carries none."""
+    return sorted(label for label in labels if label.startswith(STATUS_PREFIX))
+
+
 def branches_for(number: int, branches) -> list[str]:
     """Every remote branch naming this issue, sorted. Two or more are a duplicate lane."""
     exact = f"issue/{number}"
@@ -321,6 +355,37 @@ def lane_issue(ref: str) -> int | None:
     """The issue number a branch or PR head names (`issue/950-lane-cap`), or None."""
     match = LANE_REF_RE.match(ref)
     return int(match.group(1)) if match else None
+
+
+def pr_contract_issue_gaps(issue, tranche=None, issue_state=None) -> list[str]:
+    """The issue-content contract gaps a PR closing this issue is held to (#3377 P4).
+
+    `pr_contract.py` checks the linked issue created on/after DOR_GATE_SINCE whether or not it
+    carries `unit`; the board's own `--contract` exempts a non-unit issue, so without this
+    check a PR like #3358 can be stuck on `pr-contract` while the board report says nothing.
+    The parser is the same `contract_gaps` and the same gate date and forward-only switches
+    `pr_contract.py`'s DoR gate uses (`require_invest`, `require_story`, produced gates and the
+    strict Programme values; the `Verify:` line routes are a PR-side rule and not part of it).
+    `tranche` is the resolved tranche context (`tranche_table`/`tranche_source`/`tranche_error`);
+    `issue_state(number)` resolves the produced-gate `acceptance-blocked-by` state, exactly as
+    `pr_contract.py` passes its `_issue_state_lookup` (#3377).
+    """
+    created = issue["created"].date()
+    if created < DOR_GATE_SINCE:
+        return []
+    require_produced = created >= contract.PRODUCED_GATE_SINCE
+    tranche_kwargs = tranche or {}
+    return contract_gaps(
+        issue["body"],
+        require_invest=True,
+        require_story=True,
+        require_produced_gates=require_produced,
+        strict_programme_values=created >= contract.PROGRAMME_VALUES_SINCE,
+        issue_state=issue_state if require_produced else None,
+        tranche_table=tranche_kwargs.get("tranche_table"),
+        tranche_source=tranche_kwargs.get("tranche_source"),
+        tranche_error=tranche_kwargs.get("tranche_error"),
+    )
 
 
 def active_lanes(branches, prs, closed=()) -> list[int]:
@@ -490,29 +555,819 @@ def claim_verdict(number: int, lanes, override: str | None = None) -> tuple[int,
     )
 
 
-def plan(issues, prs, branches, blocker_state, now):
+# --------------------------------------------------------------------------- programme governance
+# The 2026-12-22 programme structure audit (issue #3398) exposed the board gaps that are not
+# label state: closed units with unfilled DoD evidence or no linked PR, closed issues still
+# labelled `status:claimed`, open units without a milestone / T-label / rollup parent, units
+# whose label or milestone contradicts the Programme Tranche row, rollups over the sub-issue
+# threshold or wrongly parented under #784, tranches with no rollup, and closed tranches still
+# carrying active projects. The rules are report-only: the planner (`board_repair.py`) turns
+# them into exact dry-run commands and decisions; `board.py` never invents a repair or a
+# snapshot figure. Rule ids use the G prefix so they never collide with the #3388 programme
+# hierarchy / issue integrity lane.
+
+PROGRAMME_ISSUE = 784
+ROLLUP_LABEL = "rollup"
+ROLLUP_CHILD_THRESHOLD = 90
+GOVERNANCE_LIMIT = "5000"
+PROGRAMME_PROGRESS_SOURCE = "docs/plans/PROGRAMME-PROGRESS.md"
+GOVERNANCE_RULES = (
+    "G1",   # closed unit with unfilled/missing DoD evidence
+    "G2",   # closed issue still status:claimed
+    "G3",   # closed unit with no linked PR
+    "G4",   # open unit missing milestone
+    "G5",   # open unit missing T-label
+    "G6",   # open unit missing rollup parent
+    "G7",   # unit label/milestone T-number contradicts Programme Tranche row
+    "G8",   # rollup over the sub-issue threshold
+    "G9",   # direct child of #784 that is a unit or a closed rollup
+    "G10",  # tranche with no rollup
+    "G11",  # closed tranche with active projects (snapshot)
+    "G12",  # reconciliation status-count/total contradiction (snapshot)
+)
+
+
+def issue_state(issue) -> str:
+    """The issue state as OPEN or CLOSED (fixtures may use `state` or `closed`)."""
+    raw = issue.get("state")
+    if raw is None:
+        raw = "CLOSED" if issue.get("closed") else "OPEN"
+    return str(raw).strip().upper()
+
+
+def issue_milestone_title(issue) -> str | None:
+    """The milestone title, accepting the string fixture or GitHub's {title} object."""
+    value = issue.get("milestone")
+    if not value:
+        return None
+    if isinstance(value, dict):
+        value = value.get("title")
+    text = str(value or "").strip()
+    return text or None
+
+
+def issue_parent_number(issue) -> int | None:
+    """The sub-issue parent issue number, or None."""
+    value = issue.get("parent")
+    if isinstance(value, dict):
+        value = value.get("number")
+    if value in (None, ""):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def tranche_numbers_in_labels(labels) -> list[int]:
+    """Every `T<n>` tranche label number, in label order."""
+    numbers: list[int] = []
+    for label in labels or []:
+        match = re.fullmatch(r"T(\d+)", str(label).strip())
+        if match:
+            numbers.append(int(match.group(1)))
+    return numbers
+
+
+def milestone_tranche_number(title) -> int | None:
+    """The tranche number a milestone title names (`T15`, `Tranche 15`), or None."""
+    if not title:
+        return None
+    match = re.match(r"^\s*T(?:ranche\s*)?(\d+)\b", str(title), re.IGNORECASE)
+    return int(match.group(1)) if match else None
+
+
+def programme_tranche_number(body: str) -> int | None:
+    """The numeric Programme `Tranche` cell in an issue body, or None."""
+    content = contract.section_lines(body or "", "Programme")
+    if not content:
+        return None
+    for line in content:
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+        if len(cells) >= 2 and cells[0].strip("*` ").lower() == "tranche":
+            return contract._tranche_number_value(cells[1])
+    return None
+
+
+def unit_tranche_number(body: str, labels, milestone: str | None = None) -> int | None:
+    """The unit's tranche: Programme row first, then a T<n> label, then the milestone.
+
+    Explicit None checks, never `or`: tranche 0 is a real tranche (the programme board tooling
+    tranche) and a falsy 0 would silently drop it or fall through to a later source.
+    """
+    body_tranche = programme_tranche_number(body)
+    if body_tranche is not None:
+        return body_tranche
+    label_tranches = tranche_numbers_in_labels(labels)
+    if label_tranches:
+        return label_tranches[0]
+    return milestone_tranche_number(milestone)
+
+
+def _created_date(issue) -> dt.date | None:
+    value = issue.get("created")
+    if isinstance(value, dt.datetime):
+        return value.date()
+    if isinstance(value, dt.date):
+        return value
+    if isinstance(value, str) and value.strip():
+        try:
+            return parse_ts(value.strip()).date()
+        except ValueError:
+            return None
+    return None
+
+
+def closed_dod_gaps(body: str, created: dt.date | None = None) -> list[str]:
+    """Unfilled (`to fill`/blank) or missing DoD evidence rows on a closed unit.
+
+    A closed unit's Definition of done is the executed evidence, not the template. An existing
+    DoD table whose evidence cells are still `to fill`/`—`/`-` is reported regardless of the unit's
+    date; a missing table or missing scenario rows is reported forward-only from STORY_SINCE.
+    """
+    body = body or ""
+    content = contract.section_lines(body, "Definition of done")
+    gaps: list[str] = []
+    if content is None:
+        if created is not None and created >= contract.STORY_SINCE:
+            gaps.append("no `## Definition of done` table")
+        return gaps
+    rows = contract._dod_detail(body)
+    unfilled = [row["scenario"] or "(unnamed row)" for row in rows if not row["evidenced"]]
+    if unfilled:
+        gaps.append(
+            "unfilled DoD evidence (`to fill`/blank) for: "
+            + ", ".join(f"`{item}`" for item in unfilled)
+        )
+    if created is not None and created >= contract.STORY_SINCE:
+        gaps.extend(contract.dod_gaps(body))
+    return gaps
+
+
+def pr_links_issue(pr: dict, number: int) -> bool:
+    """Whether a PR (open, merged or closed) names this issue as one it closes."""
+    for ref in pr.get("closes") or []:
+        try:
+            if int(ref) == number:
+                return True
+        except (TypeError, ValueError):
+            if str(ref).strip().lstrip("#") == str(number):
+                return True
+    head = str(pr.get("head") or "")
+    return lane_issue(head) == number
+
+
+def is_rollup_issue(issue: dict) -> bool:
+    labels = {str(label) for label in issue.get("labels") or []}
+    return ROLLUP_LABEL in labels or bool(issue.get("rollup"))
+
+
+def rollup_tranche_number(issue: dict) -> int | None:
+    """The tranche a rollup issue belongs to (T-label, then title `T<n>`), or None."""
+    numbers = tranche_numbers_in_labels(issue.get("labels") or [])
+    if numbers:
+        return numbers[0]
+    match = re.match(r"^\s*T(\d+)\b", str(issue.get("title") or ""))
+    return int(match.group(1)) if match else None
+
+
+def rollup_children_map(issues) -> dict[int, list[int]]:
+    """Parent issue number -> child issue numbers, from `parent` fields and explicit lists."""
+    children: dict[int, set[int]] = {}
+    for issue in issues:
+        parent = issue_parent_number(issue)
+        if parent is not None:
+            children.setdefault(parent, set()).add(int(issue["number"]))
+        for child in issue.get("children") or []:
+            try:
+                children.setdefault(int(issue["number"]), set()).add(int(child))
+            except (TypeError, ValueError):
+                continue
+    return {parent: sorted(numbers) for parent, numbers in children.items()}
+
+
+def rollup_child_count(issue: dict, children: dict[int, list[int]]) -> int:
+    listed = len(children.get(int(issue["number"]), []))
+    explicit = issue.get("child_count")
+    try:
+        explicit = int(explicit) if explicit is not None else 0
+    except (TypeError, ValueError):
+        explicit = 0
+    return max(listed, explicit)
+
+
+def normalize_programme_snapshot(data, source: str = "") -> dict:
+    """Normalise an msp.json-shaped snapshot dict into the governance snapshot shape."""
+    if isinstance(data, list):
+        data = {"tranches": data}
+    if not isinstance(data, dict):
+        return {
+            "source": source,
+            "generated_at": None,
+            "tranches": [],
+            "tranche_reviews": [],
+            "tranche_reconciliation": [],
+        }
+    def as_list(key):
+        value = data.get(key)
+        return value if isinstance(value, list) else []
+    snapshot = {
+        "source": source,
+        "generated_at": data.get("generated_at"),
+        "tranches": as_list("tranches"),
+        "tranche_reviews": as_list("tranche_reviews") or as_list("reviews"),
+        "tranche_reconciliation": as_list("tranche_reconciliation"),
+    }
+    if isinstance(data.get("programme_projects"), list):
+        snapshot["programme_projects"] = data["programme_projects"]
+    return snapshot
+
+
+def parse_programme_progress_snapshot(text: str, source: str = "") -> dict:
+    """Read the § 3 Tranches table of a PROGRAMME-PROGRESS.md dossier as a snapshot.
+
+    The dossier is the tracked fallback when `docs/design/data/msp.json` is absent (the
+    design-pack data directory is gitignored). Every figure comes from the dossier's own table;
+    nothing is inferred that the dossier does not state.
+    """
+    generated_at = None
+    match = re.search(r"generated\s+\*\*([^*]+)\*\*", text)
+    if match:
+        generated_at = match.group(1).strip()
+    if not generated_at:
+        match = re.search(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)", text)
+        if match:
+            generated_at = match.group(1)
+    tranches: list[dict] = []
+    reconciliation: list[dict] = []
+    reviews: list[dict] = []
+    in_section = False
+    for line in text.splitlines():
+        if line.startswith("## 3. Tranches"):
+            in_section = True
+            continue
+        if in_section and line.startswith("## "):
+            break
+        if not in_section or not line.strip().startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) < 8 or not re.fullmatch(r"\d+", cells[0].strip("`")):
+            continue
+        number = int(cells[0].strip("`"))
+        state = cells[1].strip("` ")
+        authorised_at = None if cells[2] in ("—", "-", "") else cells[2]
+        review_at = None if cells[3] in ("—", "-", "") else cells[3]
+        projects: dict[str, int] = {}
+        for name, count in re.findall(
+            r"(closed|active|draft|paused|archived|total)\s+(\d+)", cells[4]
+        ):
+            projects[name] = int(count)
+        flags: list[str] = []
+        flag_cell = cells[7].strip()
+        if flag_cell.lower() not in ("", "none", "—", "-"):
+            flags.extend(
+                part.strip().strip("`")
+                for part in re.split(r"[,\s]+", flag_cell)
+                if part.strip()
+            )
+        for decision, date in re.findall(r"([a-z]+)\s*\((\d{4}-\d{2}-\d{2})\)", cells[6]):
+            reviews.append(
+                {
+                    "tranche_number": number,
+                    "tranche_id": None,
+                    "decision": decision,
+                    "reviewed_at": date,
+                }
+            )
+        tranches.append(
+            {
+                "number": number,
+                "state": state,
+                "authorised_at": authorised_at,
+                "review_at": review_at,
+                "flags": flags,
+            }
+        )
+        reconciliation.append(
+            {
+                "number": number,
+                "declared_state": state,
+                "authorised": state.lower() in contract.TRANCHE_ACCEPTED_STATES,
+                "flags": flags,
+                "projects": projects,
+            }
+        )
+    return {
+        "source": source,
+        "generated_at": generated_at,
+        "tranches": tranches,
+        "tranche_reviews": reviews,
+        "tranche_reconciliation": reconciliation,
+    }
+
+
+def load_snapshot_file(path: str | Path) -> dict:
+    """Load a snapshot from an msp.json (or fixture JSON) or a PROGRAMME-PROGRESS.md file."""
+    resolved = Path(path)
+    if not resolved.is_absolute():
+        resolved = REPO_ROOT / resolved
+    text = resolved.read_text(encoding="utf-8")
+    if resolved.suffix.lower() == ".json" or text.lstrip().startswith(("{", "[")):
+        return normalize_programme_snapshot(json.loads(text), source=str(path))
+    return parse_programme_progress_snapshot(text, source=str(path))
+
+
+def load_programme_snapshot(
+    msp_source: str | None = DEFAULT_TRANCHE_SOURCE,
+    progress_source: str | None = PROGRAMME_PROGRESS_SOURCE,
+) -> dict | None:
+    """Read the design-pack snapshot when present: msp.json first, else the tracked dossier.
+
+    Returns None when neither source is present (report-only: no fabricated snapshot rows).
+    """
+    for source, loader in (
+        (msp_source, "json"),
+        (progress_source, "progress"),
+    ):
+        if not source:
+            continue
+        path = Path(source)
+        if not path.is_absolute():
+            path = REPO_ROOT / path
+        if not path.is_file():
+            continue
+        try:
+            if loader == "json":
+                data = json.loads(path.read_text(encoding="utf-8"))
+                snapshot = normalize_programme_snapshot(data, source=str(source))
+                sibling = path.parent / "programme.json"
+                if sibling.is_file():
+                    try:
+                        programme = json.loads(sibling.read_text(encoding="utf-8"))
+                        projects = []
+                        for row in programme.get("projects") or []:
+                            if not isinstance(row, dict):
+                                continue
+                            meta = row.get("meta") if isinstance(row.get("meta"), dict) else {}
+                            projects.append(
+                                {
+                                    "key": row.get("key"),
+                                    "status": row.get("status"),
+                                    "tranche": meta.get("tranche"),
+                                    "id": row.get("id"),
+                                }
+                            )
+                        if projects:
+                            snapshot["programme_projects"] = projects
+                    except (OSError, json.JSONDecodeError, AttributeError):
+                        pass
+                return snapshot
+            return parse_programme_progress_snapshot(
+                path.read_text(encoding="utf-8"), source=str(source)
+            )
+        except (OSError, json.JSONDecodeError, ValueError):
+            continue
+    return None
+
+
+def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_issue=PROGRAMME_ISSUE):
+    """The G1-G12 programme structure reports, pure over the plain inputs.
+
+    `issues` may carry OPEN and CLOSED rows; `prs` may be open, merged or closed. `tranche` is
+    the resolved tranche context (tranche_table/tranche_reviews/tranche_reconciliation) and
+    `snapshot` the parsed design-pack snapshot; either may be absent, in which case only the
+    issue-derived rules run and the snapshot rules are reported as unobserved rather than
+    fabricated.
+    """
+    issues = list(issues or [])
+    prs = list(prs or [])
+    reports: list[dict] = []
+    children = rollup_children_map(issues)
+    issues_by_number = {int(issue["number"]): issue for issue in issues}
+    open_rollups: dict[int, int] = {}
+    rollups_any_state: dict[int, int] = {}
+    for issue in issues:
+        if not is_rollup_issue(issue):
+            continue
+        tranche_number = rollup_tranche_number(issue)
+        if tranche_number is None:
+            continue
+        rollups_any_state.setdefault(tranche_number, int(issue["number"]))
+        if issue_state(issue) == "OPEN":
+            open_rollups.setdefault(tranche_number, int(issue["number"]))
+
+    # Rollup child count also honours child_count on the rollup row.
+    for issue in issues:
+        if not is_rollup_issue(issue):
+            continue
+        count = rollup_child_count(issue, children)
+        if count <= ROLLUP_CHILD_THRESHOLD:
+            continue
+        listed = children.get(int(issue["number"]), [])
+        overflow = listed[ROLLUP_CHILD_THRESHOLD:]
+        reports.append(
+            {
+                "rule": "G8",
+                "number": int(issue["number"]),
+                "title": issue.get("title") or f"issue {issue['number']}",
+                "why": (
+                    f"rollup carries {count} direct sub-issues (threshold "
+                    f"{ROLLUP_CHILD_THRESHOLD}); split the overflow into a new rollup"
+                ),
+                "data": {
+                    "rollup": int(issue["number"]),
+                    "count": count,
+                    "threshold": ROLLUP_CHILD_THRESHOLD,
+                    "tranche": rollup_tranche_number(issue),
+                    "overflow": overflow,
+                },
+            }
+        )
+
+    for issue in issues:
+        number = int(issue["number"])
+        title = issue.get("title") or f"issue {number}"
+        state = issue_state(issue)
+        labels = list(issue.get("labels") or [])
+        label_set = set(str(label) for label in labels)
+        body = issue.get("body") or ""
+        milestone = issue_milestone_title(issue)
+        parent = issue_parent_number(issue)
+        created = _created_date(issue)
+        unit = UNIT in label_set
+
+        if state == "CLOSED":
+            if CLAIMED in label_set:
+                reports.append(
+                    {
+                        "rule": "G2",
+                        "number": number,
+                        "title": title,
+                        "why": "closed issue still carries `status:claimed`",
+                        "data": {},
+                    }
+                )
+            if unit:
+                gaps = closed_dod_gaps(body, created)
+                if gaps:
+                    reports.append(
+                        {
+                            "rule": "G1",
+                            "number": number,
+                            "title": title,
+                            "why": "closed unit DoD evidence: " + "; ".join(gaps),
+                            "data": {"gaps": gaps},
+                        }
+                    )
+            if not is_rollup_issue(issue) and not any(
+                pr_links_issue(pr, number) for pr in prs
+            ):
+                reports.append(
+                    {
+                        "rule": "G3",
+                        "number": number,
+                        "title": title,
+                        "why": "closed issue has no linked PR (no closing/merged PR names it)",
+                        "data": {},
+                    }
+                )
+
+        if unit:
+            body_tranche = programme_tranche_number(body)
+            label_tranches = tranche_numbers_in_labels(labels)
+            milestone_tranche = milestone_tranche_number(milestone)
+            if body_tranche is not None:
+                wrong_labels = [n for n in label_tranches if n != body_tranche]
+                # A milestone that names no tranche milestone ("Sprint 1") contradicts the
+                # Programme Tranche row as much as a T-number that disagrees with it.
+                milestone_wrong = (
+                    milestone is not None and milestone_tranche != body_tranche
+                )
+                if wrong_labels or milestone_wrong:
+                    reasons = [f"label T{n}" for n in wrong_labels]
+                    if milestone_wrong:
+                        if milestone_tranche is None:
+                            reasons.append(
+                                f"milestone {milestone!r} (not a T<n> tranche milestone)"
+                            )
+                        else:
+                            reasons.append(f"milestone T{milestone_tranche}")
+                    reports.append(
+                        {
+                            "rule": "G7",
+                            "number": number,
+                            "title": title,
+                            "why": (
+                                f"Programme Tranche is T{body_tranche} but "
+                                + ", ".join(reasons)
+                            ),
+                            "data": {
+                                "body_tranche": body_tranche,
+                                "label_tranches": label_tranches,
+                                "wrong_labels": wrong_labels,
+                                "milestone": milestone,
+                                "milestone_tranche": milestone_tranche,
+                            },
+                        }
+                    )
+
+        if state == "OPEN" and unit:
+            # The derived tranche for a repair: body Programme row first, then label/milestone.
+            derived_tranche = unit_tranche_number(body, labels, milestone)
+            if milestone is None:
+                why_g4 = "open unit has no milestone (expected the tranche milestone T<n>)"
+            elif milestone_tranche is None:
+                why_g4 = (
+                    f"open unit milestone {milestone!r} is not a T<n> tranche milestone"
+                )
+            else:
+                why_g4 = None
+            if why_g4 is not None:
+                reports.append(
+                    {
+                        "rule": "G4",
+                        "number": number,
+                        "title": title,
+                        "why": why_g4,
+                        "data": {"tranche": derived_tranche, "milestone": milestone},
+                    }
+                )
+            if not tranche_numbers_in_labels(labels):
+                reports.append(
+                    {
+                        "rule": "G5",
+                        "number": number,
+                        "title": title,
+                        "why": "open unit carries no T<n> tranche label",
+                        "data": {"tranche": derived_tranche},
+                    }
+                )
+            # A rollup parent must be an OPEN rollup issue; a unit directly under #784 is
+            # reported by G9 instead (its move repair also unlinks it from #784).
+            parent_issue = (
+                issues_by_number.get(parent) if parent is not None else None
+            )
+            parent_is_open_rollup = (
+                parent_issue is not None
+                and is_rollup_issue(parent_issue)
+                and issue_state(parent_issue) == "OPEN"
+            )
+            if not parent_is_open_rollup and parent != programme_issue:
+                if parent is None:
+                    why_g6 = (
+                        "open unit has no rollup parent "
+                        "(not a native sub-issue of a rollup)"
+                    )
+                else:
+                    why_g6 = (
+                        f"open unit parent #{parent} is not an open rollup issue "
+                        "(a native sub-issue of a rollup is required)"
+                    )
+                reports.append(
+                    {
+                        "rule": "G6",
+                        "number": number,
+                        "title": title,
+                        "why": why_g6,
+                        "data": {"tranche": derived_tranche, "parent": parent},
+                    }
+                )
+
+        if parent == programme_issue:
+            if unit:
+                unit_tranche = unit_tranche_number(body, labels, milestone)
+                reports.append(
+                    {
+                        "rule": "G9",
+                        "number": number,
+                        "title": title,
+                        "why": f"unit is a direct child of programme issue #{programme_issue}",
+                        "data": {
+                            "parent": programme_issue,
+                            "kind": "unit",
+                            "tranche": unit_tranche,
+                            "target_rollup": open_rollups.get(unit_tranche),
+                        },
+                    }
+                )
+            elif is_rollup_issue(issue) and state == "CLOSED":
+                reports.append(
+                    {
+                        "rule": "G9",
+                        "number": number,
+                        "title": title,
+                        "why": (
+                            f"closed rollup is a direct child of programme issue "
+                            f"#{programme_issue}"
+                        ),
+                        "data": {"parent": programme_issue, "kind": "closed-rollup"},
+                    }
+                )
+
+    # G10 — every tranche has a rollup. Prefer the snapshot/tranche-table plan; fall back to the
+    # tranche numbers the board's own units name.
+    tranche_numbers: set[int] = set()
+    table = tranche.get("tranche_table") if isinstance(tranche, dict) else None
+    if isinstance(table, dict):
+        for row in table.get("tranches") or []:
+            if isinstance(row, dict):
+                try:
+                    tranche_numbers.add(int(row.get("number")))
+                except (TypeError, ValueError):
+                    pass
+    if snapshot:
+        for row in snapshot.get("tranches") or []:
+            if isinstance(row, dict):
+                try:
+                    tranche_numbers.add(int(row.get("number")))
+                except (TypeError, ValueError):
+                    pass
+    if not tranche_numbers:
+        for issue in issues:
+            if issue_state(issue) != "OPEN" or UNIT not in set(issue.get("labels") or []):
+                continue
+            body_tranche = programme_tranche_number(issue.get("body") or "")
+            if body_tranche is not None:
+                tranche_numbers.add(body_tranche)
+            tranche_numbers.update(tranche_numbers_in_labels(issue.get("labels") or []))
+            mill = milestone_tranche_number(issue_milestone_title(issue))
+            if mill is not None:
+                tranche_numbers.add(mill)
+    tranche_states: dict[int, str] = {}
+    for container in (table, snapshot):
+        if isinstance(container, dict):
+            rows = container.get("tranches") or []
+            for row in rows:
+                if isinstance(row, dict) and row.get("number") is not None:
+                    try:
+                        tranche_states[int(row["number"])] = str(row.get("state") or "").lower()
+                    except (TypeError, ValueError):
+                        pass
+    for number in sorted(tranche_numbers):
+        if number in open_rollups:
+            continue
+        closed_tranche = tranche_states.get(number, "") == "closed"
+        # A closed tranche's rollup is normally closed with it (#1287 for T13): any rollup in
+        # any state satisfies the "each tranche has a rollup" rule; an active tranche still
+        # needs an open rollup to parent its units.
+        if closed_tranche and number in rollups_any_state:
+            continue
+        reports.append(
+            {
+                "rule": "G10",
+                "number": None,
+                "ref": f"T{number}",
+                "title": f"Tranche {number}",
+                "why": (
+                    f"tranche T{number} has no rollup issue"
+                    if closed_tranche
+                    else f"tranche T{number} has no open rollup issue"
+                ),
+                "data": {"tranche": number, "state": tranche_states.get(number)},
+            }
+        )
+
+    # G11/G12 — snapshot reconciliation facts, report-only.
+    recon_rows: list[dict] = []
+    if snapshot:
+        recon_rows = list(snapshot.get("tranche_reconciliation") or [])
+    if not recon_rows and isinstance(table, dict):
+        recon_rows = list(table.get("tranche_reconciliation") or [])
+    for row in recon_rows:
+        if not isinstance(row, dict):
+            continue
+        try:
+            number = int(row.get("number"))
+        except (TypeError, ValueError):
+            continue
+        declared = str(
+            row.get("declared_state") or tranche_states.get(number) or ""
+        ).lower()
+        projects = row.get("projects") if isinstance(row.get("projects"), dict) else {}
+        active = projects.get("active")
+        try:
+            active = int(active) if active is not None else None
+        except (TypeError, ValueError):
+            active = None
+        if declared == "closed" and active:
+            reports.append(
+                {
+                    "rule": "G11",
+                    "number": None,
+                    "ref": f"T{number}",
+                    "title": f"Tranche {number}",
+                    "why": (
+                        f"closed tranche T{number} still carries {active} active project(s) "
+                        "(reconciliation)"
+                    ),
+                    "data": {"tranche": number, "active": active, "projects": projects},
+                }
+            )
+        if projects:
+            status_keys = ("active", "archived", "closed", "draft", "paused")
+            if all(key in projects for key in status_keys) and "total" in projects:
+                try:
+                    total = int(projects["total"])
+                    count_sum = sum(int(projects[key]) for key in status_keys)
+                except (TypeError, ValueError):
+                    count_sum = total = None
+                if total is not None and count_sum != total:
+                    reports.append(
+                        {
+                            "rule": "G12",
+                            "number": None,
+                            "ref": f"T{number}",
+                            "title": f"Tranche {number}",
+                            "why": (
+                                f"reconciliation status counts sum to {count_sum} but its "
+                                f"total is {total}"
+                            ),
+                            "data": {
+                                "tranche": number,
+                                "sum": count_sum,
+                                "total": total,
+                            },
+                        }
+                    )
+    return reports
+
+
+def plan(issues, prs, branches, blocker_state, now, tranche=None, snapshot=None, governance=False):
     """Return (fixes, reports). Pure: every input is a plain value.
 
     `blocker_state(number)` is called at most once per distinct blocker and must return
-    "open", "closed" or "missing".
+    "open", "closed" or "missing". `tranche` is the resolved tranche context
+    (`tranche_table`/`tranche_source`/`tranche_error`) for Rules P and R; absent, the parser
+    keeps the field-only Programme check. With `governance=True` (or a `snapshot`), the
+    G1-G12 programme structure reports run over all issues (open and closed) and all PRs
+    (open, merged and closed); the state-machine rules A-D still run over open issues and
+    open PRs only.
     """
     fixes, reports = [], []
-    for issue in issues:
+    issues = list(issues)
+    prs = list(prs)
+    open_issues = [issue for issue in issues if issue_state(issue) == "OPEN"]
+    open_prs = [
+        pr
+        for pr in prs
+        if str(pr.get("state") or "OPEN").strip().upper() not in ("CLOSED", "MERGED")
+    ]
+    if governance or snapshot is not None:
+        reports.extend(
+            governance_reports(issues, prs, tranche=tranche, snapshot=snapshot)
+        )
+    for issue in open_issues:
         number = issue["number"]
         labels = set(issue["labels"])
         branch = branch_for(number, branches)
-        pr = pr_for(number, prs)
+        pr = pr_for(number, open_prs)
         evidence = []
         if branch:
             evidence.append(f"branch `{branch}`")
         if pr:
             evidence.append(f"open PR #{pr['number']}")
 
+        # Rule L: the status-label gap. Every deliverable carries `unit` and one `status:*`
+        # label; a unit with no status label is invisible to `--label status:ready` pickup, and
+        # a status label on a non-unit breaks label-driven board reports. Report only: never
+        # let an earlier `continue` hide the gap, and never choose a state for the owner.
+        statuses = status_labels(issue["labels"])
+        if UNIT in labels and not statuses:
+            reports.append(
+                {
+                    "rule": "L",
+                    "number": number,
+                    "title": issue["title"],
+                    "why": (
+                        f"`{UNIT}` issue carries no `status:*` label — invisible to "
+                        f"`--label {READY}` pickup"
+                    ),
+                }
+            )
+        elif UNIT not in labels and statuses:
+            reports.append(
+                {
+                    "rule": "L",
+                    "number": number,
+                    "title": issue["title"],
+                    "why": (
+                        "`status:*` label(s) on a non-unit issue (no `unit` label): "
+                        + ", ".join(f"`{label}`" for label in statuses)
+                    ),
+                }
+            )
+
         # Rule D also reports a duplicate lane: two live branches naming one issue mean two
         # sessions built the same card. Never claim it -- a human must say which branch is the
-        # lane, and a claim made here would bless the duplicate.
+        # lane, and a claim made here would bless the duplicate. The report does NOT `continue`:
+        # a duplicate branch is often also a blocked issue or a unit with a contract gap, and
+        # the earlier `continue` hid those gaps (the rule L comment above says the same).
         matches = branches_for(number, branches)
-        if len(matches) >= 2:
+        duplicate_lane = len(matches) >= 2
+        if duplicate_lane:
             reports.append(
                 {
                     "rule": "D",
@@ -522,12 +1377,60 @@ def plan(issues, prs, branches, blocker_state, now):
                     + ", ".join(f"`{match}`" for match in matches),
                 }
             )
-            continue
+
+        # Rule P: the programme context, resolved against the programme's tranche rows when a
+        # tranche context is supplied. Forward-only: an issue created before the contract
+        # changed is exempt (it gains the section at its next claim), and this rule never edits.
+        # The placeholder tightening (#3285) is forward-only on its own date: a unit created
+        # before it keeps the reading it was authored under. Computed before the fix branches so
+        # a ready/blocked/duplicate-lane fix can never hide the gap.
+        tranche_kwargs = tranche or {}
+        if UNIT in labels and issue["created"].date() >= PROGRAMME_SINCE:
+            gaps = programme_gaps(
+                issue["body"],
+                strict_values=issue["created"].date() >= contract.PROGRAMME_VALUES_SINCE,
+                tranche_table=tranche_kwargs.get("tranche_table"),
+                tranche_source=tranche_kwargs.get("tranche_source"),
+                tranche_error=tranche_kwargs.get("tranche_error"),
+            )
+            if gaps:
+                reports.append(
+                    {
+                        "rule": "P",
+                        "number": number,
+                        "title": issue["title"],
+                        "why": "no `## Programme` section or empty field(s): " + ", ".join(gaps),
+                    }
+                )
+
+        # Rule R: an open PR closing this issue is held to the issue-content contract by
+        # `pr-contract` on/after DOR_GATE_SINCE, whether or not the issue carries `unit`.
+        # Report the gap before the PR's own check reds on it (#3377 P4); it mirrors the
+        # pr-contract DoR gate's tranche context and produced-gate issue-state lookup, and is
+        # computed before the fix branches so no fix can hide it.
+        if pr is not None:
+            gaps = pr_contract_issue_gaps(
+                issue, tranche=tranche, issue_state=blocker_state
+            )
+            if gaps:
+                reports.append(
+                    {
+                        "rule": "R",
+                        "number": number,
+                        "title": issue["title"],
+                        "why": (
+                            f"open PR #{pr['number']} (head `{pr['head']}`) cannot pass "
+                            "`pr-contract`; the issue-content contract has gaps: "
+                            + ", ".join(gaps)
+                        ),
+                    }
+                )
 
         # A ready issue whose body names an open blocked-by is not safe to claim. This runs
         # before the ready+evidence fix, so a branch or PR cannot turn a gated issue into a
-        # claim. The block is cleared by rule B once every named blocker closes.
-        if READY in labels and BLOCKED not in labels:
+        # claim. The block is cleared by rule B once every named blocker closes. A duplicate
+        # lane is reported only: no rule-A fix is applied to it.
+        if READY in labels and BLOCKED not in labels and not duplicate_lane:
             open_now = open_blockers(issue["body"], blocker_state)
             if open_now:
                 fixes.append(
@@ -542,7 +1445,7 @@ def plan(issues, prs, branches, blocker_state, now):
                 )
                 continue
 
-        if READY in labels and evidence:
+        if READY in labels and evidence and not duplicate_lane:
             fixes.append(
                 {
                     "number": number,
@@ -559,17 +1462,33 @@ def plan(issues, prs, branches, blocker_state, now):
             continue
 
         if BLOCKED in labels:
-            blockers = blockers_of(issue["body"])
-            if not blockers:
+            plain_blockers = blockers_of(issue["body"])
+            if not plain_blockers:
+                open_deps = [
+                    blocker
+                    for blocker in dependency_blockers(issue["body"])
+                    if blocker_state(blocker) == "open"
+                ]
+                why = f"`{BLOCKED}` with no line starting `Blocker: #N`"
+                if open_deps:
+                    named_deps = ", ".join(f"#{blocker}" for blocker in open_deps)
+                    why += (
+                        f"; the Dependencies table names open blocked-by {named_deps} — "
+                        "add a plain `Blocker: #N` line naming the open issue"
+                    )
                 reports.append(
                     {
                         "rule": "B",
                         "number": number,
                         "title": issue["title"],
-                        "why": f"`{BLOCKED}` with no line starting `Blocker: #N`",
+                        "why": why,
                     }
                 )
                 continue
+            # The typed `blocked-by` rows gate exactly as a `Blocker:` line does. Release only
+            # when EVERY named blocker -- both shapes -- is positively closed, so a dependency
+            # row cannot release a block that rule A then re-blocks (a flip-flop).
+            blockers = all_blockers(issue["body"])
             states = {blocker: blocker_state(blocker) for blocker in blockers}
             named = ", ".join(f"#{b} {s}" for b, s in states.items())
             # A block is real while ANY named blocker is open.
@@ -647,19 +1566,6 @@ def plan(issues, prs, branches, blocker_state, now):
                     }
                 )
 
-        # Rule P: the programme context. Forward-only: an issue created before the contract
-        # changed is exempt (it gains the section at its next claim), and this rule never edits.
-        if UNIT in labels and issue["created"].date() >= PROGRAMME_SINCE:
-            gaps = programme_gaps(issue["body"])
-            if gaps:
-                reports.append(
-                    {
-                        "rule": "P",
-                        "number": number,
-                        "title": issue["title"],
-                        "why": "no `## Programme` section or empty field(s): " + ", ".join(gaps),
-                    }
-                )
     return fixes, reports
 
 
@@ -769,6 +1675,65 @@ def load_prs(repo: str):
     ]
 
 
+def _issue_from_gh(item: dict) -> dict:
+    """One GitHub issue payload normalised for the board's open and governance rules."""
+    created = item.get("createdAt")
+    updated = item.get("updatedAt")
+    milestone = item.get("milestone")
+    if isinstance(milestone, dict):
+        milestone = milestone.get("title")
+    parent = item.get("parent")
+    if isinstance(parent, dict):
+        parent = parent.get("number")
+    return {
+        "number": int(item["number"]),
+        "title": item.get("title") or f"issue {item['number']}",
+        "labels": [
+            label.get("name") if isinstance(label, dict) else str(label)
+            for label in (item.get("labels") or [])
+        ],
+        "created": parse_ts(created) if created else None,
+        "updated": parse_ts(updated) if updated else None,
+        "body": item.get("body") or "",
+        "state": str(item.get("state") or "OPEN").upper(),
+        "milestone": milestone,
+        "parent": parent,
+    }
+
+
+def load_all_issues(repo: str) -> list[dict]:
+    """Every open and closed issue with state, milestone and sub-issue parent (read-only)."""
+    raw = json.loads(
+        gh(
+            "issue", "list", "--repo", repo, "--state", "all", "--limit", GOVERNANCE_LIMIT,
+            "--json", "number,title,labels,createdAt,updatedAt,body,state,milestone,parent",
+        )
+    )
+    return [_issue_from_gh(item) for item in raw]
+
+
+def load_all_prs(repo: str) -> list[dict]:
+    """Every open, merged and closed PR with its closing references (read-only)."""
+    raw = json.loads(
+        gh(
+            "pr", "list", "--repo", repo, "--state", "all", "--limit", GOVERNANCE_LIMIT,
+            "--json", "number,headRefName,closingIssuesReferences,updatedAt,state,mergedAt",
+        )
+    )
+    return [
+        {
+            "number": item["number"],
+            "head": item.get("headRefName") or "",
+            "closes": [
+                ref["number"] for ref in (item.get("closingIssuesReferences") or [])
+            ],
+            "updatedAt": parse_ts(item["updatedAt"]) if item.get("updatedAt") else None,
+            "state": str(item.get("state") or "OPEN").upper(),
+        }
+        for item in raw
+    ]
+
+
 def load_branches() -> list[str]:
     proc = subprocess.run(
         ["git", "ls-remote", "--heads", "origin"], capture_output=True, text=True
@@ -823,7 +1788,9 @@ def blocker_states(repo: str):
     return state
 
 
-def claim_check(repo: str, number: int, override: str | None) -> int:
+def claim_check(
+    repo: str, number: int, override: str | None, tranche: dict | None = None
+) -> int:
     """`--claim-check N`: the WIP gate at claim time, over the same evidence as rule D.
 
     Loads the board exactly as the report does -- `load_issues`, `load_prs`, `load_branches`
@@ -853,7 +1820,18 @@ def claim_check(repo: str, number: int, override: str | None) -> int:
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
-    ready_code, gaps, message = readiness_verdict(repo, raw, check_blockers=True)
+    try:
+        guard_issues = (
+            open_unit_issues(repo)
+            if parse_ts(raw["createdAt"]).date() >= contract.QUEUE_GUARD_SINCE
+            else None
+        )
+    except (RuntimeError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
+    ready_code, gaps, message = readiness_verdict(
+        repo, raw, check_blockers=True, tranche=tranche, open_issues=guard_issues
+    )
     if ready_code != 0:
         print(message, file=sys.stderr if ready_code == 2 else sys.stdout)
         return ready_code
@@ -917,13 +1895,90 @@ def lane_count(repo: str) -> int:
     return 0
 
 
+def load_tranche_table(source: str) -> tuple[dict | None, str | None]:
+    """Read the rendered programme snapshot or an explicit tranche table at SOURCE.
+
+    Returns `(table, None)` on success and `(None, reason)` on any read, parse or shape error.
+    The parser stays pure: this function is the only I/O, and its result is passed to
+    `issue_contract.programme_gaps`. The accepted shape is the snapshot's object carrying
+    `tranches` (required), `tranche_reviews` and `tranche_reconciliation` (optional arrays), or
+    a bare JSON array of tranche rows.
+    """
+    path = Path(source)
+    if not path.is_absolute():
+        path = REPO_ROOT / path
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError as error:
+        return None, error.strerror or str(error)
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as error:
+        return None, f"invalid JSON at line {error.lineno}: {error.msg}"
+    if isinstance(data, list):
+        data = {"tranches": data}
+    if not isinstance(data, dict):
+        return None, "not a JSON object or array of tranches"
+    tranches = data.get("tranches")
+    if not isinstance(tranches, list):
+        return None, "no `tranches` array"
+    reviews = data.get("tranche_reviews")
+    if reviews is None:
+        reviews = data.get("reviews", [])
+    if reviews is None:
+        reviews = []
+    if not isinstance(reviews, list):
+        return None, "`tranche_reviews` is not an array"
+    reconciliation = data.get("tranche_reconciliation", [])
+    if reconciliation is None:
+        reconciliation = []
+    if not isinstance(reconciliation, list):
+        return None, "`tranche_reconciliation` is not an array"
+    return {
+        "tranches": tranches,
+        "tranche_reviews": reviews,
+        "tranche_reconciliation": reconciliation,
+    }, None
+
+
+def tranche_context(source: str | None) -> dict | None:
+    """Resolve a configured tranche source into the parser's keyword arguments.
+
+    `None` means no source was configured (the legacy field-only check). A configured source is
+    always resolved: an unreadable one yields a `None` table with its source label and error, so
+    the contract gap fails closed naming the source.
+    """
+    if source is None:
+        return None
+    table, error = load_tranche_table(source)
+    return {"tranche_table": table, "tranche_source": source, "tranche_error": error}
+
+
+def online_tranche_context(explicit: dict | None) -> dict | None:
+    """The one tranche context every online readiness mode uses (conveyor#3328).
+
+    An explicit `--tranche-table` wins; otherwise the rendered programme snapshot at
+    `DEFAULT_TRANCHE_SOURCE` is resolved once and passed to `--dor`, `--claim-check`,
+    `--branch-claim`, `--not-ready`, `--dor-metrics` and `--contract` alike, so a unit can
+    never be ready for one of them and not the others.
+    """
+    if explicit is not None:
+        return explicit
+    return tranche_context(DEFAULT_TRANCHE_SOURCE)
+
+
 def readiness_verdict(
-    repo: str, raw: dict, check_blockers: bool = False
+    repo: str,
+    raw: dict,
+    check_blockers: bool = False,
+    tranche: dict | None = None,
+    open_issues: list[dict] | None = None,
 ) -> tuple[int, list[str], str]:
     """The forward-only readiness verdict over one issue payload: (code, gaps, message).
 
     `--dor`, `--contract` and `--claim-check` all read this one derivation, so a unit can never
-    be ready for one of them and not the others.
+    be ready for one of them and not the others. `tranche` is a resolved `tranche_context`;
+    absent, the parser keeps its field-only Programme check.
     """
     number = raw["number"]
     labels = {label["name"] for label in raw["labels"]}
@@ -944,13 +1999,21 @@ def readiness_verdict(
             cached_states = blocker_states(repo)
         return cached_states(blocker)
 
+    tranche_kwargs = tranche or {}
     gaps = contract_gaps(
         body,
         require_invest=created >= INVEST_SINCE,
         require_story=story_required(created, number),
         require_routes=created >= ROUTE_SINCE,
         require_produced_gates=require_produced_gates,
+        strict_programme_values=created >= contract.PROGRAMME_VALUES_SINCE,
+        require_package=created >= contract.QUEUE_GUARD_SINCE,
+        open_issues=open_issues,
+        current=number,
         issue_state=acceptance_state if require_produced_gates else None,
+        tranche_table=tranche_kwargs.get("tranche_table"),
+        tranche_source=tranche_kwargs.get("tranche_source"),
+        tranche_error=tranche_kwargs.get("tranche_error"),
     )
     if gaps:
         return 1, gaps, f"#{number}: not ready — {', '.join(gaps)}"
@@ -999,7 +2062,7 @@ def open_unit_issues(repo: str) -> list[dict]:
     )
 
 
-def not_ready_rows(repo: str) -> list[dict]:
+def not_ready_rows(repo: str, tranche: dict | None = None) -> list[dict]:
     """The open units whose contract has gaps, cheapest-to-repair first (#2472).
 
     `readiness_verdict` with `check_blockers=False`: an open blocker is a dependency fact, not a
@@ -1007,8 +2070,11 @@ def not_ready_rows(repo: str) -> list[dict]:
     action is the top row rather than whichever number a session happened to open.
     """
     rows: list[dict] = []
-    for issue in open_unit_issues(repo):
-        code, gaps, _ = readiness_verdict(repo, issue)
+    issues = open_unit_issues(repo)
+    for issue in issues:
+        code, gaps, _ = readiness_verdict(
+            repo, issue, tranche=tranche, open_issues=issues
+        )
         if code == 1:
             rows.append({"issue": issue["number"], "title": issue["title"], "gaps": gaps})
     rows.sort(key=lambda row: (len(row["gaps"]), row["issue"]))
@@ -1039,10 +2105,12 @@ def gap_family(gap: str) -> str:
     return "other"
 
 
-def not_ready_queue(repo: str, as_json: bool = False) -> int:
+def not_ready_queue(
+    repo: str, as_json: bool = False, tranche: dict | None = None
+) -> int:
     """`--not-ready`: print the readiness queue, ordered by fewest gaps."""
     try:
-        rows = not_ready_rows(repo)
+        rows = not_ready_rows(repo, tranche=tranche)
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
@@ -1059,7 +2127,7 @@ def not_ready_queue(repo: str, as_json: bool = False) -> int:
     return 0
 
 
-def dor_metrics(repo: str, as_json: bool = False) -> int:
+def dor_metrics(repo: str, as_json: bool = False, tranche: dict | None = None) -> int:
     """`--dor-metrics`: the readiness measure the DoR is improved against (CMMI-5, #2472).
 
     Reads the open unit queue once and reports the ready/not-ready split and the gap histogram.
@@ -1074,7 +2142,7 @@ def dor_metrics(repo: str, as_json: bool = False) -> int:
     histogram: dict[str, int] = {}
     not_ready = 0
     for issue in issues:
-        code, gaps, _ = readiness_verdict(repo, issue)
+        code, gaps, _ = readiness_verdict(repo, issue, tranche=tranche, open_issues=issues)
         if code != 1:
             continue
         not_ready += 1
@@ -1096,7 +2164,9 @@ def dor_metrics(repo: str, as_json: bool = False) -> int:
     return 0
 
 
-def check_dor(repo: str, number: int, as_json: bool = False) -> int:
+def check_dor(
+    repo: str, number: int, as_json: bool = False, tranche: dict | None = None
+) -> int:
     """`--dor N`: the Definition-of-ready half of the contract, for the pickup gate.
 
     Exit 1 names the missing section/fields; exit 0 means the issue may be claimed on this
@@ -1115,7 +2185,18 @@ def check_dor(repo: str, number: int, as_json: bool = False) -> int:
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
-    code, gaps, message = readiness_verdict(repo, raw, check_blockers=True)
+    try:
+        guard_issues = (
+            open_unit_issues(repo)
+            if parse_ts(raw["createdAt"]).date() >= contract.QUEUE_GUARD_SINCE
+            else None
+        )
+    except (RuntimeError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
+    code, gaps, message = readiness_verdict(
+        repo, raw, check_blockers=True, tranche=tranche, open_issues=guard_issues
+    )
     if as_json:
         print(json.dumps(contract_json(number, gaps if code == 1 else [])))
         return code
@@ -1188,7 +2269,7 @@ def clear_not_ready(repo: str, number: int) -> None:
             pass
 
 
-def branch_claim(repo: str, ref: str) -> int:
+def branch_claim(repo: str, ref: str, tranche: dict | None = None) -> int:
     """`--branch-claim REF`: a lane was just created; name the gaps where the claim is read.
 
     The local hook refuses the claim in a session that has one; this runs server-side on the
@@ -1211,7 +2292,18 @@ def branch_claim(repo: str, ref: str) -> int:
         # The issue may not exist yet (a branch pushed before its issue): not this gate's error.
         print(f"#{number}: issue unreadable; the PR gate is the authority")
         return 0
-    code, gaps, message = readiness_verdict(repo, raw, check_blockers=True)
+    try:
+        guard_issues = (
+            open_unit_issues(repo)
+            if parse_ts(raw["createdAt"]).date() >= contract.QUEUE_GUARD_SINCE
+            else None
+        )
+    except (RuntimeError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
+    code, gaps, message = readiness_verdict(
+        repo, raw, check_blockers=True, tranche=tranche, open_issues=guard_issues
+    )
     if code == 1:
         try:
             mark_not_ready(repo, number, contract_message(gaps, number))
@@ -1225,7 +2317,9 @@ def branch_claim(repo: str, ref: str) -> int:
     return code
 
 
-def check_contract(repo: str, number: int, apply: bool, as_json: bool = False) -> int:
+def check_contract(
+    repo: str, number: int, apply: bool, as_json: bool = False, tranche: dict | None = None
+) -> int:
     """`--contract N`: the full issue content contract, on the event that changes the body.
 
     Exit 1 names every missing section/field; exit 0 means the body satisfies the contract. With
@@ -1245,7 +2339,20 @@ def check_contract(repo: str, number: int, apply: bool, as_json: bool = False) -
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
-    code, gaps, message = readiness_verdict(repo, raw)
+    if tranche is None:
+        tranche = tranche_context(DEFAULT_TRANCHE_SOURCE)
+    try:
+        guard_issues = (
+            open_unit_issues(repo)
+            if parse_ts(raw["createdAt"]).date() >= contract.QUEUE_GUARD_SINCE
+            else None
+        )
+    except (RuntimeError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
+    code, gaps, message = readiness_verdict(
+        repo, raw, tranche=tranche, open_issues=guard_issues
+    )
     if gaps and apply:
         mark_not_ready(repo, number, contract_message(gaps, number))
         message = f"#{number}: not ready — {len(gaps)} gap(s) named in the issue comment."
@@ -1303,7 +2410,12 @@ def emit(fixes, reports, dry_run: bool, repo: str, lanes: dict, idles=()) -> int
     if reports:
         lines.append(f"## Reported, not changed ({len(reports)})")
         for report in reports:
-            lines.append(f"- [{report['rule']}] #{report['number']} {report['title']} — {report['why']}")
+            number = report.get("number")
+            if number is None:
+                ref = report.get("ref") or report.get("title") or "programme"
+                lines.append(f"- [{report['rule']}] {ref} — {report['why']}")
+            else:
+                lines.append(f"- [{report['rule']}] #{number} {report['title']} — {report['why']}")
     else:
         lines.append("## Reported, not changed — nothing to report")
     text = "\n".join(lines) + "\n"
@@ -1380,21 +2492,45 @@ def self_test() -> int:
     """Fixture matrix. No network, no git, no clock."""
     now = dt.datetime(2026, 11, 15, 19, 0, tzinfo=dt.timezone.utc)
 
-    def issue(number, labels, body="", age_hours=0, title=None, created=None):
+    def issue(number, labels, body="", age_hours=0, title=None, created=None, unit=True):
+        # Fixtures model deliverables unless they say so: every unit carries `unit`, and the
+        # rule L status-label fixtures opt out explicitly with `unit=False` (a non-unit issue).
+        names = list(labels)
+        if unit and UNIT not in names:
+            names = [UNIT, *names]
         return {
             "number": number,
             "title": title or f"issue {number}",
-            "labels": list(labels),
+            "labels": names,
             "created": created or now - dt.timedelta(days=30),
             "updated": now - dt.timedelta(hours=age_hours),
             "body": body,
         }
 
     # 777 is a lookup that could not be completed; anything absent never existed.
-    states = {120: "closed", 151: "open", 777: "unknown"}
+    # 3146 is the open blocked-by the 18 #3299-#3316 issues name in their Dependencies table
+    # (measured 2026-12-22, #3377 P1).
+    states = {120: "closed", 151: "open", 777: "unknown", 3146: "open"}
 
     def blocker_state(number):
         return states.get(number, "missing")
+
+    blocked_body_3146 = (
+        "## Dependencies\n\n"
+        "| Relation | Issue | Why | State |\n|---|---|---|---|\n"
+        "| blocked-by | #3146 | the PF-1 v5 catalogue lands first | open |\n"
+    )
+    blocked_18_issues = [
+        issue(number, [BLOCKED], blocked_body_3146) for number in range(3299, 3317)
+    ]
+    blocked_18_repaired = [
+        issue(
+            number,
+            [BLOCKED],
+            f"Blocker: #3146 — the PF-1 v5 catalogue.\n{blocked_body_3146}",
+        )
+        for number in range(3299, 3317)
+    ]
 
     cases = [
         # name, issues, prs, branches, expected fix numbers, expected report keys
@@ -1606,6 +2742,103 @@ def self_test() -> int:
             ],
             [], [], [], ["P:280"],
         ),
+        (
+            # QLBL.1: an open unit with no status:* label is reported by number; the ready
+            # unit beside it is correctly labelled and stays unreported.
+            "status label — an unlabelled unit is reported and a ready unit is not",
+            [issue(998, []), issue(6, [READY])],
+            [], [], [], ["L:998"],
+        ),
+        (
+            # QLBL.2: a status:* label on an issue without `unit` is reported with the label.
+            "status label — a status label on a non-unit issue is reported",
+            [issue(3255, [CLAIMED], unit=False)],
+            [], [], [], ["L:3255"],
+        ),
+        (
+            # QLBL.3: every unit carries exactly one status label and no non-unit carries any.
+            "status label — a clean board reports no status-label gap",
+            [
+                issue(1, [READY]),
+                issue(2, [CLAIMED]),
+                issue(3, [BLOCKED], "Blocker: #151\n"),
+                issue(4, [NEEDS_HUMAN]),
+                issue(5, [], unit=False),
+            ],
+            [], [], [], [],
+        ),
+        (
+            # QBRD.1: the 18 live blocked issues #3299-#3316 carry no plain Blocker line; each
+            # is reported B (the Dependencies row names #3146 as the repair).
+            "blocked issues #3299-#3316 without a Blocker line -> report B for all 18",
+            blocked_18_issues,
+            [], [], [],
+            [f"B:{number}" for number in range(3299, 3317)],
+        ),
+        (
+            "blocked issues #3299-#3316 with Blocker: #3146 -> no report",
+            blocked_18_repaired,
+            [], [], [], [],
+        ),
+        (
+            # QBRD.2: the two live duplicate-branch issues #2441 and #3352 are each reported D.
+            "duplicate branches #2441/#3352 -> report D for both",
+            [issue(2441, [CLAIMED]), issue(3352, [], unit=False)],
+            [],
+            [
+                "issue/2441-batch-ten",
+                "issue/2441-tenant-provisioning",
+                "issue/3352-bash32-clean",
+                "issue/3352-bash32-test-fixes",
+            ],
+            [], ["D:2441", "D:3352"],
+        ),
+        (
+            "one live branch each for #2441/#3352 -> no report D",
+            [issue(2441, [CLAIMED]), issue(3352, [], unit=False)],
+            [],
+            ["issue/2441-batch-ten", "issue/3352-bash32-clean"],
+            [], [],
+        ),
+        (
+            # A duplicate lane no longer `continue`s: a blocked issue with two branches reports
+            # both D and B instead of hiding the B gap.
+            "duplicate branches on a blocked issue -> report D and B",
+            [issue(2441, [BLOCKED], blocked_body_3146)],
+            [],
+            ["issue/2441-batch-ten", "issue/2441-tenant-provisioning"],
+            [], ["D:2441", "B:2441"],
+        ),
+        (
+            # QBRD.3: #626 is a unit created 2026-11-23 (on/after PROGRAMME_SINCE) with no
+            # Programme section; the four field names are named as gaps.
+            "unit #626 without Programme -> report P",
+            [
+                issue(
+                    626,
+                    ["status:not-ready"],
+                    "## Goal\nA request naming an unknown model is refused.\n",
+                    created=dt.datetime(2026, 11, 23, 19, 58, 13, tzinfo=dt.timezone.utc),
+                )
+            ],
+            [], [], [], ["P:626"],
+        ),
+        (
+            "unit #626 with the four Programme fields -> no report P",
+            [
+                issue(
+                    626,
+                    ["status:not-ready"],
+                    "## Programme\n\n| Field | Value |\n|---|---|\n"
+                    "| Tranche | 13 |\n"
+                    "| Brief | docs/plans/slices/S13-n8n-engine.md |\n"
+                    "| ADM phase/plateau | none (router bug fix) |\n"
+                    "| Benefits | enabling — honest router contract |\n",
+                    created=dt.datetime(2026, 11, 23, 19, 58, 13, tzinfo=dt.timezone.utc),
+                )
+            ],
+            [], [], [], [],
+        ),
     ]
 
     failures = 0
@@ -1623,6 +2856,176 @@ def self_test() -> int:
                 f"FAIL: {name} (fixes {got_fixes} != {want_fixes}, "
                 f"reports {got_reports} != {want_reports})"
             )
+
+    # QLBL.2: the non-unit report must name the stray status label, not just the issue number;
+    # QLBL.1: the unlabelled-unit report names the issue and the missing status label; and a
+    # board with no gap produces no rule-L report at all.
+    non_unit_fixes, non_unit_reports = plan(
+        [issue(3255, [CLAIMED], unit=False)], [], [], blocker_state, now
+    )
+    total += 1
+    if (
+        non_unit_fixes == []
+        and len(non_unit_reports) == 1
+        and non_unit_reports[0]["rule"] == "L"
+        and non_unit_reports[0]["number"] == 3255
+        and CLAIMED in non_unit_reports[0]["why"]
+    ):
+        print("ok: status label — the non-unit report names the stray status label")
+    else:
+        failures += 1
+        print(f"FAIL: status label — non-unit report {non_unit_reports!r}")
+
+    unlabelled_fixes, unlabelled_reports = plan(
+        [issue(998, []), issue(6, [READY])], [], [], blocker_state, now
+    )
+    total += 1
+    if (
+        unlabelled_fixes == []
+        and [(report["rule"], report["number"]) for report in unlabelled_reports]
+        == [("L", 998)]
+        and "status" in unlabelled_reports[0]["why"]
+    ):
+        print("ok: status label — the unlabelled-unit report names #998 and the missing label")
+    else:
+        failures += 1
+        print(f"FAIL: status label — unlabelled-unit report {unlabelled_reports!r}")
+
+    clean_fixes, clean_reports = plan(
+        [
+            issue(1, [READY]),
+            issue(2, [CLAIMED]),
+            issue(3, [BLOCKED], "Blocker: #151\n"),
+            issue(4, [NEEDS_HUMAN]),
+            issue(5, [], unit=False),
+        ],
+        [], [], blocker_state, now,
+    )
+    total += 1
+    if clean_fixes == [] and not any(report["rule"] == "L" for report in clean_reports):
+        print("ok: status label — a clean board emits no rule-L report")
+    else:
+        failures += 1
+        print(f"FAIL: status label — clean board reports {clean_reports!r}")
+
+    # QBRD.1 (#3377 P1): the 18 blocked issues without a Blocker line are reported B, and the
+    # report names the Dependencies table's open #3146 as the concrete repair. A plain
+    # `Blocker: #3146` line clears every report.
+    qbrd1_fixes, qbrd1_reports = plan(blocked_18_issues, [], [], blocker_state, now)
+    total += 1
+    if (
+        qbrd1_fixes == []
+        and [(r["rule"], r["number"]) for r in qbrd1_reports]
+        == [("B", n) for n in range(3299, 3317)]
+        and all(
+            "#3146" in r["why"] and "Blocker: #N" in r["why"] for r in qbrd1_reports
+        )
+    ):
+        print(
+            "ok: QBRD.1 the 18 blocked issues without Blocker are reported with the open "
+            "blocked-by #3146"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.1 blocked reports {qbrd1_reports!r}")
+
+    qbrd1_rep_fixes, qbrd1_rep_reports = plan(
+        blocked_18_repaired, [], [], blocker_state, now
+    )
+    total += 1
+    if qbrd1_rep_fixes == [] and qbrd1_rep_reports == []:
+        print("ok: QBRD.1 repaired blocked issues with Blocker: #3146 emit no B report")
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.1 repaired reports {qbrd1_rep_reports!r}")
+
+    # QBRD.2 (#3377 P2): duplicate live branches for #2441 and #3352 are reported D with every
+    # branch named; resolving each to one live branch clears the report.
+    qbrd2_branches = [
+        "issue/2441-batch-ten",
+        "issue/2441-tenant-provisioning",
+        "issue/3352-bash32-clean",
+        "issue/3352-bash32-test-fixes",
+    ]
+    qbrd2_fixes, qbrd2_reports = plan(
+        [issue(2441, [CLAIMED]), issue(3352, [], unit=False)],
+        [], qbrd2_branches, blocker_state, now,
+    )
+    total += 1
+    if (
+        qbrd2_fixes == []
+        and [(r["rule"], r["number"]) for r in qbrd2_reports]
+        == [("D", 2441), ("D", 3352)]
+        and "issue/2441-batch-ten" in qbrd2_reports[0]["why"]
+        and "issue/2441-tenant-provisioning" in qbrd2_reports[0]["why"]
+        and "issue/3352-bash32-clean" in qbrd2_reports[1]["why"]
+        and "issue/3352-bash32-test-fixes" in qbrd2_reports[1]["why"]
+    ):
+        print(
+            "ok: QBRD.2 duplicate live branches #2441/#3352 are reported D naming both branches"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.2 duplicate reports {qbrd2_reports!r}")
+
+    qbrd2_resolved_fixes, qbrd2_resolved_reports = plan(
+        [issue(2441, [CLAIMED]), issue(3352, [], unit=False)],
+        [],
+        ["issue/2441-batch-ten", "issue/3352-bash32-clean"],
+        blocker_state,
+        now,
+    )
+    total += 1
+    if qbrd2_resolved_fixes == [] and qbrd2_resolved_reports == []:
+        print("ok: QBRD.2 one live branch per issue reports no D")
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.2 resolved reports {qbrd2_resolved_reports!r}")
+
+    # QBRD.3 (#3377 P3): #626 lacks the Programme fields; a complete section clears the P report.
+    qbrd3_fixes, qbrd3_reports = plan(
+        [
+            issue(
+                626,
+                ["status:not-ready"],
+                "## Goal\nA request naming an unknown model is refused.\n",
+                created=dt.datetime(2026, 11, 23, 19, 58, 13, tzinfo=dt.timezone.utc),
+            )
+        ],
+        [], [], blocker_state, now,
+    )
+    total += 1
+    if (
+        qbrd3_fixes == []
+        and [(r["rule"], r["number"]) for r in qbrd3_reports] == [("P", 626)]
+        and "Programme" in qbrd3_reports[0]["why"]
+    ):
+        print("ok: QBRD.3 issue #626 without Programme fields is reported P")
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.3 #626 report {qbrd3_reports!r}")
+
+    qbrd3_repaired_fixes, qbrd3_repaired_reports = plan(
+        [
+            issue(
+                626,
+                ["status:not-ready"],
+                "## Programme\n\n| Field | Value |\n|---|---|\n"
+                "| Tranche | 13 |\n"
+                "| Brief | docs/plans/slices/S13-n8n-engine.md |\n"
+                "| ADM phase/plateau | none (router bug fix) |\n"
+                "| Benefits | enabling — honest router contract |\n",
+                created=dt.datetime(2026, 11, 23, 19, 58, 13, tzinfo=dt.timezone.utc),
+            )
+        ],
+        [], [], blocker_state, now,
+    )
+    total += 1
+    if qbrd3_repaired_fixes == [] and qbrd3_repaired_reports == []:
+        print("ok: QBRD.3 issue #626 with the four Programme fields reports no P")
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.3 repaired #626 report {qbrd3_repaired_reports!r}")
 
     # The Claim block's value cells are cleared on release, and only those cells. The section
     # ends at the next h2; a body with no Claim section is returned byte-identical; a second
@@ -1888,6 +3291,31 @@ def self_test() -> int:
         failures += 1
         print(f"FAIL: rule D — idle report {idle_text!r}")
 
+    # QBRD.4 (#3377 P3): the four claimed lanes the 2026-12-22 dry-run named idle — #1923
+    # (116 h), #2441 (119 h), #2679 (39 h) and #3122 (34 h) — carry their ladder state in the
+    # queue output; 48 h+ is adoptable and 24-48 h is a reaper candidate.
+    idle_live_issues = [
+        issue(1923, [CLAIMED], age_hours=116),
+        issue(2441, [CLAIMED], age_hours=119),
+        issue(2679, [UNIT], age_hours=39),
+        issue(3122, [CLAIMED], age_hours=34),
+    ]
+    live_idles = lane_idles([1923, 2441, 2679, 3122], idle_live_issues, [], now)
+    live_idle_lines = "\n".join(
+        lane_lines(lane_report([1923, 2441, 2679, 3122]), live_idles)
+    )
+    total += 1
+    if (
+        "- idle #1923 — 116 h idle (48 h: adoptable)" in live_idle_lines
+        and "- idle #2441 — 119 h idle (48 h: adoptable)" in live_idle_lines
+        and "- idle #2679 — 39 h idle (24 h: reaper candidate)" in live_idle_lines
+        and "- idle #3122 — 34 h idle (24 h: reaper candidate)" in live_idle_lines
+    ):
+        print("ok: QBRD.4 idle lanes #1923/#2441/#2679/#3122 carry their ladder state")
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.4 idle lanes {live_idle_lines!r}")
+
     # The issue content contract (#780 P2). The GitHub form renders every field as `### Label`,
     # so a conforming body must parse at h3 as well as h2, and a part's `### P1` subheading must
     # not end its section. A missing section or Verify line is named field by field.
@@ -2079,6 +3507,143 @@ def self_test() -> int:
             failures += 1
             print(f"FAIL: contract — {name}: gaps {gaps!r}")
 
+    # The queue-regeneration guard (owner direction 2026-12-01): a new unit joins an open work
+    # package or says why none fits; a `none` that duplicates an open unit's referenced path is
+    # refused naming that unit. Forward-only; existing units created earlier are exempt.
+    package_body = contract_body("###").replace(
+        "| Benefits | enabling — no direct benefit |",
+        "| Benefits | enabling — no direct benefit |\n| Package | #3409 |",
+    )
+    open_fixture = [
+        {
+            "number": 3409,
+            "body": "## References\n| Code | `scripts/ci/board.py` | main@abc |",
+        }
+    ]
+    total += 1
+    if not contract_gaps(
+        package_body, require_invest=True, require_story=True,
+        require_package=True, open_issues=open_fixture, current=9500,
+    ):
+        print("ok: queue guard — a unit linked to an open package passes")
+    else:
+        failures += 1
+        print("FAIL: queue guard — linked package was refused")
+    total += 1
+    none_body = contract_body("###").replace(
+        "| Benefits | enabling — no direct benefit |",
+        "| Benefits | enabling — no direct benefit |\n"
+        "| Package | none — no other open unit covers this record field |",
+    )
+    gaps = contract_gaps(
+        none_body, require_invest=True, require_story=True,
+        require_package=True, open_issues=open_fixture, current=9500,
+    )
+    if not gaps:
+        print("ok: queue guard — an honest none with a reason passes")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — honest none was refused: {gaps!r}")
+    total += 1
+    missing = contract_gaps(
+        contract_body("###"), require_invest=True, require_story=True,
+        require_package=True, open_issues=open_fixture, current=9500,
+    )
+    if any("Package" in gap for gap in missing):
+        print("ok: queue guard — a new unit without a Package declaration is refused")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — missing Package passed: {missing!r}")
+    total += 1
+    duplicate_body = (
+        none_body
+        + "\n\n## References (extra)\n| Code | `scripts/ci/board.py` | main@abc |\n"
+    )
+    gaps = contract_gaps(
+        duplicate_body, require_invest=True, require_story=True,
+        require_package=True, open_issues=open_fixture, current=9500,
+    )
+    if any("#3409" in gap for gap in gaps):
+        print("ok: queue guard — a none that duplicates an open unit names the package")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — duplicate scope not named: {gaps!r}")
+    total += 1
+    old_raw = {
+        "number": 9501,
+        "labels": [{"name": UNIT}],
+        "createdAt": "2026-12-22T00:00:00Z",
+        "body": contract_body("###"),
+    }
+    old_code, old_gaps, _ = readiness_verdict(
+        "fixture/repo", old_raw, open_issues=open_fixture
+    )
+    if old_code in (0, 1) and not any("Package" in gap for gap in old_gaps):
+        print("ok: queue guard is forward-only for units created before 2026-12-23")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard forward-only exemption: {old_code} {old_gaps!r}")
+    total += 1
+    closed_link = none_body.replace("Package | none", "Package | #9999")
+    gaps = contract_gaps(
+        closed_link, require_invest=True, require_story=True,
+        require_package=True, open_issues=open_fixture, current=9500,
+    )
+    if any("#9999" in gap and "not an open" in gap for gap in gaps):
+        print("ok: queue guard — a linked package that is not open is refused")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — non-open package link passed: {gaps!r}")
+    total += 1
+    self_body = package_body.replace("#3409", "#9500")
+    gaps = contract_gaps(
+        self_body, require_invest=True, require_story=True,
+        require_package=True, open_issues=open_fixture, current=9500,
+    )
+    if any("itself" in gap for gap in gaps):
+        print("ok: queue guard — a self-referencing package is refused")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — self-referencing package passed: {gaps!r}")
+    total += 1
+    no_reason = contract_body("###").replace(
+        "| Benefits | enabling — no direct benefit |",
+        "| Benefits | enabling — no direct benefit |\n| Package | none |",
+    )
+    gaps = contract_gaps(
+        no_reason, require_invest=True, require_story=True,
+        require_package=True, open_issues=open_fixture, current=9500,
+    )
+    if any("needs a reason" in gap for gap in gaps):
+        print("ok: queue guard — a bare Package: none is refused")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — bare none passed: {gaps!r}")
+    total += 1
+    prose_open = [
+        {
+            "number": 3409,
+            "body": "prose with and/or, N/A and a date 2026/12/22 only",
+        }
+    ]
+    prose_body = none_body + "\n\nProse only: and/or, N/A, measured 2026/12/22.\n"
+    gaps = contract_gaps(
+        prose_body, require_invest=True, require_story=True,
+        require_package=True, open_issues=prose_open, current=9500,
+    )
+    if not gaps and not contract.referenced_paths("and/or N/A 2026/12/22"):
+        print("ok: queue guard — prose slashes and dates are not duplicate scope")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — prose slash became scope: {gaps!r}")
+    total += 1
+    found = contract.referenced_paths("see `scripts/ci/board.py` and docs/plans/03-DELIVERY.md")
+    if found == {"scripts/ci/board.py", "docs/plans/03-DELIVERY.md"}:
+        print("ok: queue guard — repository paths are recognised")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — repository paths missed: {sorted(found)}")
+
     # The per-scenario DoD evidence (#2472): ten rows that all read `to fill` satisfy the shape
     # and prove nothing. The unfilled cell is a gap; a filled one is not.
     total += 1
@@ -2100,6 +3665,381 @@ def self_test() -> int:
     else:
         failures += 1
         print(f"FAIL: contract — a filled DoD evidence cell: gaps {gaps!r}")
+
+    # The programme placeholder rule (#3285): `— (annotation)` is the template's blank dressed
+    # up, not a value. Strict (a unit created on/after PROGRAMME_VALUES_SINCE): a gap. An
+    # honest `none (reason)`: a value. Lenient (a unit created earlier — the #3267 shape the
+    # template itself taught): unchanged, forward-only.
+    annotated = contract_body("###").replace(
+        "| ADM phase/plateau | — (no architecture change) |",
+        "| ADM phase/plateau | — (no architecture change; whatever an author likes) |",
+    )
+    total += 1
+    gaps = contract_gaps(
+        annotated, require_invest=True, require_story=True, strict_programme_values=True
+    )
+    if "`Programme` rows: ADM phase/plateau" in gaps:
+        print("ok: contract — an annotated placeholder dash is not a filled value")
+    else:
+        failures += 1
+        print(
+            "FAIL: contract — an annotated placeholder dash is not a filled value: "
+            f"gaps {gaps!r}"
+        )
+    total += 1
+    honest_none = contract_body("###").replace(
+        "| ADM phase/plateau | — (no architecture change) |",
+        "| ADM phase/plateau | none (no architecture change) |",
+    )
+    gaps = contract_gaps(
+        honest_none, require_invest=True, require_story=True, strict_programme_values=True
+    )
+    if not any("Programme" in gap for gap in gaps):
+        print("ok: contract — an honest none declaration passes the strict rule")
+    else:
+        failures += 1
+        print(
+            "FAIL: contract — an honest none declaration passes the strict rule: "
+            f"gaps {gaps!r}"
+        )
+    total += 1
+    gaps = contract_gaps(contract_body("###"), require_invest=True, require_story=True)
+    if not any("Programme" in gap for gap in gaps):
+        print("ok: contract — a unit created before the rule date keeps the annotated value")
+    else:
+        failures += 1
+        print(
+            "FAIL: contract — a unit created before the rule date keeps the annotated value: "
+            f"gaps {gaps!r}"
+        )
+    # The `to fill` placeholder (#3320): aligned with UNDONE_DOD_CELLS, the programme door and
+    # the DoD-evidence door agree on what a blank is. The ADM row is set to the honest none so
+    # the only strict gap under test is the `to fill` Tranche row. Strict (a unit created on/
+    # after PROGRAMME_VALUES_SINCE): a gap. Lenient (forward-only): unchanged.
+    to_fill = contract_body("###").replace(
+        "| Tranche | 1 |", "| Tranche | to fill |"
+    ).replace(
+        "| ADM phase/plateau | — (no architecture change) |",
+        "| ADM phase/plateau | none (no architecture change) |",
+    )
+    total += 1
+    gaps = contract_gaps(
+        to_fill, require_invest=True, require_story=True, strict_programme_values=True
+    )
+    if "`Programme` rows: Tranche" in gaps:
+        print("ok: contract — a to-fill programme row is not a filled value")
+    else:
+        failures += 1
+        print(
+            "FAIL: contract — a to-fill programme row is not a filled value: "
+            f"gaps {gaps!r}"
+        )
+    total += 1
+    gaps = contract_gaps(to_fill, require_invest=True, require_story=True)
+    if not any("Programme" in gap for gap in gaps):
+        print("ok: contract — a unit created before the rule date keeps a to-fill row")
+    else:
+        failures += 1
+        print(
+            "FAIL: contract — a unit created before the rule date keeps a to-fill row: "
+            f"gaps {gaps!r}"
+        )
+    # The Programme Tranche resolution (conveyor#3328): a numeric Tranche resolves against the
+    # tranche rows; a missing/planned/retired/review-missing row is refused by number and state,
+    # and an unreadable configured source fails closed naming the source.
+    tranche_table = {
+        "tranches": [
+            {"id": "t0", "number": 0, "state": "closed",
+             "authorised_at": "2026-11-17T00:00:00+00:00"},
+            # The closed legacy shape (live tranches 0 and 14): authorised_at is null and the
+            # snapshot reconciliation carries the explicit authorisation; never fabricate a
+            # timestamp to accept it.
+            {"id": "t12", "number": 12, "state": "closed", "authorised_at": None},
+            {"id": "t14", "number": 14, "state": "closed", "authorised_at": None},
+            {"id": "t15", "number": 15, "state": "authorised",
+             "authorised_at": "2026-12-15T10:53:46+00:00"},
+            {"id": "t16", "number": 16, "state": "planned", "authorised_at": None},
+            {"id": "t18", "number": 18, "state": "retired", "authorised_at": None},
+            {"id": "t19", "number": 19, "state": "authorised",
+             "authorised_at": "2026-12-15T10:53:46+00:00"},
+        ],
+        "tranche_reviews": [
+            {"id": "r0", "tranche_id": "t0", "decision": "continue"},
+            {"id": "r12", "tranche_id": "t12", "decision": "continue"},
+            {"id": "r19", "tranche_id": "t19", "decision": "continue"},
+        ],
+        "tranche_reconciliation": [
+            {"number": 12, "authorised": True, "flags": []},
+            {"number": 15, "flags": ["review_missing"]},
+            {"number": 19, "flags": ["review_missing"]},
+        ],
+    }
+
+    def body_with_tranche(value: str) -> str:
+        return contract_body("###").replace(
+            "| Tranche | 1 |", f"| Tranche | {value} |"
+        ).replace(
+            "| ADM phase/plateau | — (no architecture change) |",
+            "| ADM phase/plateau | none (no architecture change) |",
+        )
+
+    tranche_cases = [
+        (
+            "a closed, authorised, reviewed tranche is accepted",
+            body_with_tranche("0"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            [],
+        ),
+        (
+            "a missing tranche is refused by number",
+            body_with_tranche("20"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            ["Tranche 20", "missing"],
+        ),
+        (
+            "a planned tranche is refused by number and state",
+            body_with_tranche("16"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            ["Tranche 16", "planned"],
+        ),
+        (
+            "a retired tranche is refused by number and state",
+            body_with_tranche("18"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            ["Tranche 18", "retired"],
+        ),
+        (
+            "a closed tranche with no authorisation record is refused",
+            body_with_tranche("14"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            ["Tranche 14", "no authorised_at"],
+        ),
+        (
+            "a closed legacy tranche authorised by reconciliation is accepted",
+            body_with_tranche("12"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            [],
+        ),
+        (
+            "a review-missing tranche is refused by number",
+            body_with_tranche("15"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            ["Tranche 15", "review-missing"],
+        ),
+        (
+            "a review-missing flag refuses even with a review row",
+            body_with_tranche("19"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            ["Tranche 19", "review-missing"],
+        ),
+        (
+            "an unreadable tranche source fails closed naming the source",
+            body_with_tranche("0"),
+            {
+                "tranche_table": None,
+                "tranche_source": "fixture-absent.json",
+                "tranche_error": "No such file or directory",
+            },
+            ["fixture-absent.json", "unreadable"],
+        ),
+        (
+            "a pending tranche value is not a numeric tranche",
+            body_with_tranche("pending #1709"),
+            {},
+            [],
+        ),
+    ]
+    for name, text, kwargs, wanted in tranche_cases:
+        total += 1
+        gaps = contract_gaps(
+            text,
+            require_invest=True,
+            require_story=True,
+            strict_programme_values=True,
+            **kwargs,
+        )
+        joined = "; ".join(gaps)
+        if all(item in joined for item in wanted) and (wanted or not gaps):
+            print(f"ok: contract — {name}")
+        else:
+            failures += 1
+            print(f"FAIL: contract — {name}: gaps {gaps!r}")
+
+    # QBRD.5 (#3377 P4): PR #3358 closes #3352, whose measured 2026-12-22 body carries the
+    # legacy `## BDD User Story` / `## Acceptance Criteria` shape and no contract sections, so
+    # `pr-contract` refuses it. The legacy body fails the issue-content contract naming its
+    # missing sections; a repaired contract-shaped body with the four BASH32 scenarios passes;
+    # plan() reports the PR-linked gap as Rule R and clears it once #3352 is repaired.
+    legacy_3352_body = (
+        "## BDD User Story\n\n"
+        "**As a** conveyor maintainer\n"
+        "**I want** the three test harnesses to parse under bash 3.2.57\n"
+        "**So that** they run on macOS system bash and in CI without bash 4+\n\n"
+        "## Acceptance Criteria\n\n"
+        "### Scenario: t12_acceptance_closure.sh parses under bash 3.2\n"
+        "**Given** the file `scripts/ci/tests/t12_acceptance_closure.sh`\n"
+        "**When** I run `/bin/bash -n scripts/ci/tests/t12_acceptance_closure.sh`\n"
+        "**Then** the command exits with status 0 and produces no parse errors\n"
+        "**@verify=BASH32-T12-PARSE**\n\n"
+        "## INVEST Definition of Ready\n\n"
+        "- **Independent**: standalone fix\n\n"
+        "## Definition of Done\n\n"
+        "| Scenario | Command | Result |\n|---|---|---|\n"
+        "| BASH32-T12-PARSE | `/bin/bash -n scripts/ci/tests/t12_acceptance_closure.sh` | "
+        "Pending |\n"
+    )
+    legacy_gaps = contract_gaps(
+        legacy_3352_body, require_invest=True, require_story=True
+    )
+    legacy_joined = "; ".join(legacy_gaps)
+    total += 1
+    if (
+        "`Goal` section" in legacy_joined
+        and "`Programme` section" in legacy_joined
+        and "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits" in legacy_joined
+        and "the DoD table names no `Verify:` column" in legacy_joined
+    ):
+        print(
+            "ok: QBRD.5 legacy #3352 body fails the issue-content contract naming the "
+            "missing sections"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.5 legacy #3352 gaps {legacy_gaps!r}")
+
+    repaired_3352_body = (
+        "## Goal\n"
+        "Make the three test harnesses parse under bash 3.2.57.\n\n"
+        "## Programme\n\n"
+        "| Field | Value |\n|---|---|\n"
+        "| Tranche | 0 |\n"
+        "| Brief | docs/plans/03-DELIVERY.md |\n"
+        "| ADM phase/plateau | none (no architecture change) |\n"
+        "| Benefits | enabling — the harnesses parse under bash 3.2 |\n\n"
+        "## References\n\n"
+        "| Kind | Reference | Resolves at |\n|---|---|---|\n"
+        "| Issue | #3352 | main@fb79df18003abbf387153a0df999ce1303783c61 |\n\n"
+        "## Baseline\n"
+        "- Code: `main@fb79df18003abbf387153a0df999ce1303783c61`, measured 2026-12-22.\n\n"
+        "## User story\n"
+        "As a conveyor maintainer, I want the three test harnesses to parse under bash 3.2.57, "
+        "so that they run on macOS system bash and in CI without bash 4+.\n\n"
+        "## Parts and acceptance criteria\n\n"
+        "### P1 — t12_acceptance_closure.sh parses under bash 3.2\n"
+        "@verify=BASH32-T12-PARSE\n"
+        "Scenario: t12_acceptance_closure.sh parses under bash 3.2\n"
+        "  Given the file `scripts/ci/tests/t12_acceptance_closure.sh`\n"
+        "  When `/bin/bash -n scripts/ci/tests/t12_acceptance_closure.sh` runs\n"
+        "  Then it exits 0 with no parse errors\n"
+        "Verify: `bash scripts/ci/tests/board.sh BASH32-T12-PARSE`\n\n"
+        "### P2 — t0_record_manifests.sh parses under bash 3.2\n"
+        "@verify=BASH32-T0-PARSE\n"
+        "Scenario: t0_record_manifests.sh parses under bash 3.2\n"
+        "  Given the file `scripts/ci/tests/t0_record_manifests.sh`\n"
+        "  When `/bin/bash -n scripts/ci/tests/t0_record_manifests.sh` runs\n"
+        "  Then it exits 0 with no parse errors\n"
+        "Verify: `bash scripts/ci/tests/board.sh BASH32-T0-PARSE`\n\n"
+        "### P3 — t20_record_reconcile.sh parses under bash 3.2\n"
+        "@verify=BASH32-T20-PARSE\n"
+        "Scenario: t20_record_reconcile.sh parses under bash 3.2\n"
+        "  Given the file `scripts/ci/tests/t20_record_reconcile.sh`\n"
+        "  When `/bin/bash -n scripts/ci/tests/t20_record_reconcile.sh` runs\n"
+        "  Then it exits 0 with no parse errors\n"
+        "Verify: `bash scripts/ci/tests/board.sh BASH32-T20-PARSE`\n\n"
+        "### P4 — the fixed harnesses still execute\n"
+        "@verify=BASH32-RUNTIME\n"
+        "Scenario: the fixed harnesses still execute\n"
+        "  Given the three fixed test harnesses\n"
+        "  When each test script runs on the test data\n"
+        "  Then each exits 0 and produces the expected results\n"
+        "Verify: `bash scripts/ci/tests/board.sh BASH32-RUNTIME`\n\n"
+        "## Dependencies\n\n"
+        "| Relation | Issue | Why | State |\n|---|---|---|---|\n"
+        "| related | #3352 | this unit | open |\n\n"
+        "## Definition of ready\n\n"
+        "- [x] **Independent** — three test harness files; no blocked-by on another unit.\n"
+        "- [x] **Negotiable** — the heredoc-to-variable pattern is fixed; edit placement is "
+        "settled at delivery.\n"
+        "- [x] **Valuable** — removes the bash 3.2 parse failure measured on macOS system "
+        "bash.\n"
+        "- [x] **Estimable** — three scripts listed with baseline "
+        "main@fb79df18003abbf387153a0df999ce1303783c61.\n"
+        "- [x] **Small** — three test harnesses, one branch and one PR for #3352.\n"
+        "- [x] **Testable** — BASH32-T12-PARSE runs `/bin/bash -n` in the fixture matrix.\n\n"
+        "## Definition of done\n\n"
+        "| Acceptance scenario | Evidence at completion | Verify: |\n|---|---|---|\n"
+        "| BASH32-T12-PARSE | to fill | `bash scripts/ci/tests/board.sh BASH32-T12-PARSE` |\n"
+        "| BASH32-T0-PARSE | to fill | `bash scripts/ci/tests/board.sh BASH32-T0-PARSE` |\n"
+        "| BASH32-T20-PARSE | to fill | `bash scripts/ci/tests/board.sh BASH32-T20-PARSE` |\n"
+        "| BASH32-RUNTIME | to fill | `bash scripts/ci/tests/board.sh BASH32-RUNTIME` |\n"
+    )
+    repaired_gaps = contract_gaps(
+        repaired_3352_body,
+        require_invest=True,
+        require_story=True,
+        require_routes=True,
+        require_produced_gates=True,
+        strict_programme_values=True,
+    )
+    total += 1
+    if repaired_gaps == []:
+        print("ok: QBRD.5 repaired #3352 body passes the issue-content contract")
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.5 repaired #3352 gaps {repaired_gaps!r}")
+
+    live_now = dt.datetime(2026, 12, 22, 8, 18, tzinfo=dt.timezone.utc)
+    created_3352 = dt.datetime(2026, 12, 22, 7, 16, 31, tzinfo=dt.timezone.utc)
+    prs_3358 = [
+        {"number": 3358, "head": "issue/3352-bash32-clean", "closes": [3352]}
+    ]
+    legacy_3352_issue = {
+        **issue(3352, [], legacy_3352_body, created=created_3352, unit=False),
+        "updated": created_3352,
+    }
+    qbrd5_fixes, qbrd5_reports = plan(
+        [legacy_3352_issue], prs_3358, [], blocker_state, live_now
+    )
+    total += 1
+    if (
+        qbrd5_fixes == []
+        and [(r["rule"], r["number"]) for r in qbrd5_reports] == [("R", 3352)]
+        and "#3358" in qbrd5_reports[0]["why"]
+        and "`Goal` section" in qbrd5_reports[0]["why"]
+    ):
+        print(
+            "ok: QBRD.5 open PR #3358 closing #3352 is reported R for the contract gap"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.5 PR #3358 reports {qbrd5_reports!r}")
+
+    repaired_3352_issue = {
+        **issue(
+            3352,
+            [CLAIMED],
+            repaired_3352_body,
+            created=created_3352,
+            unit=True,
+        ),
+        "updated": created_3352,
+    }
+    qbrd5_ok_fixes, qbrd5_ok_reports = plan(
+        [repaired_3352_issue],
+        prs_3358,
+        ["issue/3352-bash32-clean"],
+        blocker_state,
+        live_now,
+    )
+    total += 1
+    if qbrd5_ok_fixes == [] and qbrd5_ok_reports == []:
+        print(
+            "ok: QBRD.5 repaired #3352 with one branch passes with no R or P report"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.5 repaired #3352 reports {qbrd5_ok_reports!r}")
+
     total += 1
     record = contract_json(7, ["x"])
     if (
@@ -2237,6 +4177,807 @@ def self_test() -> int:
         failures += 1
         print("FAIL: ready+blocked would claim an issue that is still blocked")
 
+    # Every online readiness mode resolves the same default tranche context (conveyor#3328):
+    # readiness_verdict (the shared derivation of --dor/--claim-check/--branch-claim/--not-ready/
+    # --dor-metrics) and the contract parser see the same Programme Tranche refusal.
+    global DEFAULT_TRANCHE_SOURCE
+    import tempfile as _tempfile
+
+    with _tempfile.TemporaryDirectory() as tranche_tmp:
+        fixture_path = os.path.join(tranche_tmp, "msp.json")
+        with open(fixture_path, "w", encoding="utf-8") as handle:
+            json.dump(tranche_table, handle)
+        saved_source = DEFAULT_TRANCHE_SOURCE
+        try:
+            DEFAULT_TRANCHE_SOURCE = fixture_path
+            default_ctx = online_tranche_context(None)
+        finally:
+            DEFAULT_TRANCHE_SOURCE = saved_source
+    total += 1
+    raw_issue = {
+        "number": 9100,
+        "labels": [{"name": "unit"}],
+        "createdAt": "2026-12-22T00:00:00Z",
+        "body": body_with_tranche("20"),
+    }
+    code, gaps, _ = readiness_verdict("fixture/repo", raw_issue, tranche=default_ctx)
+    parser_gaps = contract_gaps(
+        raw_issue["body"],
+        require_invest=True,
+        require_story=True,
+        strict_programme_values=True,
+        tranche_table=default_ctx.get("tranche_table"),
+        tranche_source=default_ctx.get("tranche_source"),
+        tranche_error=default_ctx.get("tranche_error"),
+    )
+    if code == 1 and any("Tranche 20" in gap for gap in gaps) and any(
+        "Tranche 20" in gap for gap in parser_gaps
+    ):
+        print(
+            "ok: contract — the online readiness default resolves the tranche source for "
+            "readiness_verdict and the contract parser alike"
+        )
+    else:
+        failures += 1
+        print(
+            f"FAIL: contract — online tranche default: readiness {gaps!r} vs parser "
+            f"{parser_gaps!r}"
+        )
+    total += 1
+    explicit_ctx = {"tranche_table": tranche_table, "tranche_source": "fixture"}
+    if online_tranche_context(explicit_ctx) is explicit_ctx:
+        print("ok: contract — an explicit --tranche-table overrides the default source")
+    else:
+        failures += 1
+        print("FAIL: contract — explicit tranche table did not override the default source")
+
+    # Offline preview with no configured tranche source fails closed naming the missing source
+    # (conveyor#3328 finding 1): a numeric Tranche must never skip resolution.
+    total += 1
+    missing_ctx = {
+        "tranche_table": None,
+        "tranche_source": "--tranche-table",
+        "tranche_error": "no tranche table supplied to --contract-body",
+    }
+    gaps = contract_gaps(
+        body_with_tranche("20"),
+        require_invest=True,
+        require_story=True,
+        strict_programme_values=True,
+        tranche_table=missing_ctx["tranche_table"],
+        tranche_source=missing_ctx["tranche_source"],
+        tranche_error=missing_ctx["tranche_error"],
+    )
+    joined = "; ".join(gaps)
+    if "--tranche-table" in joined and "unreadable" in joined and "Tranche 20" in joined:
+        print(
+            "ok: contract — the offline preview with no tranche source fails closed naming "
+            "the missing source"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: contract — missing offline tranche source: gaps {gaps!r}")
+
+    fixture_ctx = {"tranche_table": tranche_table, "tranche_source": "fixture"}
+
+    # Rule P and Rule R resolve the tranche through plan() (conveyor#3328 finding 3): a
+    # missing tranche is reported P/R, and a valid one raises neither gap.
+    late = dt.datetime(2026, 12, 22, 8, 18, tzinfo=dt.timezone.utc)
+    invalid_p_issue = issue(
+        9400, ["status:not-ready"], body_with_tranche("20"), created=late
+    )
+    p_fixes, p_reports = plan(
+        [invalid_p_issue], [], [], blocker_state, late, tranche=fixture_ctx
+    )
+    total += 1
+    if (
+        p_fixes == []
+        and [(r["rule"], r["number"]) for r in p_reports] == [("P", 9400)]
+        and "Tranche 20" in p_reports[0]["why"]
+        and "missing" in p_reports[0]["why"]
+    ):
+        print("ok: plan — Rule P resolves the tranche and reports a missing tranche 20")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule P tranche missing report {p_reports!r}")
+
+    valid_p_issue = issue(
+        9401, ["status:not-ready"], body_with_tranche("0"), created=late
+    )
+    p_fixes, p_reports = plan(
+        [valid_p_issue], [], [], blocker_state, late, tranche=fixture_ctx
+    )
+    total += 1
+    if p_fixes == [] and p_reports == []:
+        print("ok: plan — Rule P accepts a valid tranche 0 with the supplied context")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule P valid tranche report {p_reports!r}")
+
+    invalid_r_pr = [{"number": 9402, "head": "issue/9402-x", "closes": [9402]}]
+    r_fixes, r_reports = plan(
+        [invalid_p_issue | {"number": 9402}],
+        invalid_r_pr,
+        [],
+        blocker_state,
+        late,
+        tranche=fixture_ctx,
+    )
+    total += 1
+    if (
+        r_fixes == []
+        and [(r["rule"], r["number"]) for r in r_reports] == [("P", 9402), ("R", 9402)]
+        and "Tranche 20" in r_reports[1]["why"]
+    ):
+        print("ok: plan — Rule R resolves the tranche through pr_contract_issue_gaps")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule R tranche report {r_reports!r}")
+
+    # Rule R mirrors pr-contract's produced-gate issue_state lookup (conveyor#3377 finding 1):
+    # an `acceptance-blocked-by` whose state is not "open" is a gap; an open gate is clean.
+    def produced_body(blocker: int) -> str:
+        body = body_with_tranche("0").replace(
+            "  Verify: `true`", "  Verify: live: the endpoint answers"
+        )
+        return body.replace(
+            "### Dependencies\n| Relation | Issue | Why | State |\n|---|---|---|---|",
+            "### Dependencies\n| Relation | Issue | Why | State |\n|---|---|---|---|\n"
+            f"| acceptance-blocked-by | #{blocker} | the gate | open |",
+        )
+
+    produced_unknown = issue(
+        9410, [CLAIMED], produced_body(777), created=late
+    )
+    r_fixes, r_reports = plan(
+        [produced_unknown],
+        [{"number": 9411, "head": "issue/9410-x", "closes": [9410]}],
+        [],
+        blocker_state,
+        late,
+        tranche=fixture_ctx,
+    )
+    total += 1
+    if (
+        r_fixes == []
+        and [(r["rule"], r["number"]) for r in r_reports] == [("R", 9410)]
+        and "#777" in r_reports[0]["why"]
+        and "not an open issue" in r_reports[0]["why"]
+    ):
+        print("ok: plan — Rule R passes the issue-state callable for the produced gate")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule R produced-gate report {r_reports!r}")
+
+    produced_open = issue(9412, [CLAIMED], produced_body(151), created=late)
+    r_fixes, r_reports = plan(
+        [produced_open],
+        [{"number": 9413, "head": "issue/9412-x", "closes": [9412]}],
+        [],
+        blocker_state,
+        late,
+        tranche=fixture_ctx,
+    )
+    total += 1
+    if r_fixes == [] and r_reports == []:
+        print("ok: plan — Rule R accepts a produced gate whose issue is open")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule R open produced gate report {r_reports!r}")
+
+    # Rule B uses all_blockers() so a typed `blocked-by` dependency row gates release exactly
+    # as a `Blocker:` line does (conveyor#3377 finding 2); it cannot flip-flop with Rule A.
+    dep_body = (
+        "## Dependencies\n\n"
+        "| Relation | Issue | Why | State |\n|---|---|---|---|\n"
+        "| blocked-by | #{dep} | the dependency | open |\n"
+    )
+    blocked_closed_plain_open_dep = issue(
+        9420, [BLOCKED], "Blocker: #120\n" + dep_body.format(dep="#151")
+    )
+    b_fixes, b_reports = plan(
+        [blocked_closed_plain_open_dep], [], [], blocker_state, now
+    )
+    total += 1
+    if b_fixes == [] and b_reports == []:
+        print(
+            "ok: plan — Rule B keeps a block whose dependency blocker is open (no flip-flop)"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule B open dependency roll {b_fixes!r} {b_reports!r}")
+
+    blocked_closed_plain_missing_dep = issue(
+        9421, [BLOCKED], "Blocker: #120\n" + dep_body.format(dep="#999")
+    )
+    b_fixes, b_reports = plan(
+        [blocked_closed_plain_missing_dep], [], [], blocker_state, now
+    )
+    total += 1
+    if (
+        b_fixes == []
+        and [(r["rule"], r["number"]) for r in b_reports] == [("B", 9421)]
+        and "#999 missing" in b_reports[0]["why"]
+    ):
+        print("ok: plan — Rule B refuses release when a dependency blocker is missing")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule B missing dependency report {b_fixes!r} {b_reports!r}")
+
+    blocked_closed_plain_unknown_dep = issue(
+        9422, [BLOCKED], "Blocker: #120\n" + dep_body.format(dep="#777")
+    )
+    b_fixes, b_reports = plan(
+        [blocked_closed_plain_unknown_dep], [], [], blocker_state, now
+    )
+    total += 1
+    if (
+        b_fixes == []
+        and [(r["rule"], r["number"]) for r in b_reports] == [("B", 9422)]
+        and "#777 unknown" in b_reports[0]["why"]
+    ):
+        print("ok: plan — Rule B refuses release when a dependency blocker is unknown")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule B unknown dependency report {b_fixes!r} {b_reports!r}")
+
+    blocked_closed_plain_closed_dep = issue(
+        9423, [BLOCKED], "Blocker: #120\n" + dep_body.format(dep="#120")
+    )
+    b_fixes, b_reports = plan(
+        [blocked_closed_plain_closed_dep], [], [], blocker_state, now
+    )
+    total += 1
+    if (
+        [f["number"] for f in b_fixes] == [9423]
+        and b_reports == []
+        and b_fixes[0].get("release")
+    ):
+        print("ok: plan — Rule B releases only when the dependency blocker is also closed")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule B closed dependency release {b_fixes!r} {b_reports!r}")
+
+    # Rules P and R are computed before the fix branches (conveyor#3377 finding 3): a
+    # ready/duplicate/blocked fix path must not hide them behind a continue.
+    no_programme = "### Goal\nOne outcome that is true after this lands.\n"
+    branch_fix_issue = issue(9430, [READY], no_programme, created=late)
+    p_fixes, p_reports = plan(
+        [branch_fix_issue],
+        [],
+        ["issue/9430-x"],
+        blocker_state,
+        late,
+        tranche=fixture_ctx,
+    )
+    total += 1
+    if (
+        [f["number"] for f in p_fixes] == [9430]
+        and [(r["rule"], r["number"]) for r in p_reports] == [("P", 9430)]
+    ):
+        print("ok: plan — a ready+evidence fix does not hide the Rule P gap")
+    else:
+        failures += 1
+        print(f"FAIL: plan — ready+evidence P gap {p_fixes!r} {p_reports!r}")
+
+    pr_fix_issue = issue(9431, [READY], no_programme, created=late)
+    p_fixes, p_reports = plan(
+        [pr_fix_issue],
+        [{"number": 9432, "head": "issue/9431-x", "closes": [9431]}],
+        ["issue/9431-x"],
+        blocker_state,
+        late,
+        tranche=fixture_ctx,
+    )
+    total += 1
+    if (
+        [f["number"] for f in p_fixes] == [9431]
+        and [(r["rule"], r["number"]) for r in p_reports] == [("P", 9431), ("R", 9431)]
+    ):
+        print("ok: plan — a ready+evidence fix does not hide the Rule P and R gaps")
+    else:
+        failures += 1
+        print(f"FAIL: plan — ready+evidence P/R gaps {p_fixes!r} {p_reports!r}")
+
+    blocked_fix_issue = issue(
+        9433, [READY], "Blocker: #151\n" + no_programme, created=late
+    )
+    p_fixes, p_reports = plan(
+        [blocked_fix_issue], [], [], blocker_state, late, tranche=fixture_ctx
+    )
+    total += 1
+    if (
+        [f["number"] for f in p_fixes] == [9433]
+        and p_fixes[0].get("to_blocked")
+        and [(r["rule"], r["number"]) for r in p_reports] == [("P", 9433)]
+    ):
+        print("ok: plan — a ready+open-blocker fix does not hide the Rule P gap")
+    else:
+        failures += 1
+        print(f"FAIL: plan — ready+open-blocker P gap {p_fixes!r} {p_reports!r}")
+
+    duplicate_fix_issue = issue(9434, [READY], no_programme, created=late)
+    d_fixes, d_reports = plan(
+        [duplicate_fix_issue],
+        [{"number": 9435, "head": "issue/9434-x", "closes": [9434]}],
+        ["issue/9434-a", "issue/9434-b"],
+        blocker_state,
+        late,
+        tranche=fixture_ctx,
+    )
+    total += 1
+    if (
+        d_fixes == []
+        and [(r["rule"], r["number"]) for r in d_reports]
+        == [("D", 9434), ("P", 9434), ("R", 9434)]
+    ):
+        print(
+            "ok: plan — a duplicate branch report does not hide the Rule P and R gaps"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: plan — duplicate-branch P/R gaps {d_fixes!r} {d_reports!r}")
+
+    # ── programme governance rules G1-G12 (issue #3398, session 5) ─────────────────────────
+    gov_now = dt.datetime(2026, 12, 22, 9, 0, tzinfo=dt.timezone.utc)
+    gov_created = dt.datetime(2026, 12, 1, 9, 0, tzinfo=dt.timezone.utc)
+
+    def gov_body(tranche: str) -> str:
+        return (
+            "## Programme\n\n"
+            "| Field | Value |\n|---|---|\n"
+            f"| Tranche | {tranche} |\n"
+            "| Brief | docs/plans/03-DELIVERY.md |\n"
+            "| ADM phase/plateau | none (no architecture change) |\n"
+            "| Benefits | enabling |\n"
+        )
+
+    unfilled_dod = gov_body("15") + (
+        "\n## Definition of done\n\n"
+        "| Scenario | Evidence | Verify |\n|---|---|---|\n"
+        "| `GD.1` | to fill | `bash scripts/ci/tests/x.sh GD.1` |\n"
+    )
+    filled_dod = gov_body("15") + (
+        "\n## Definition of done\n\n"
+        "| Scenario | Evidence | Verify |\n|---|---|---|\n"
+        "| `GD.1` | `bash scripts/ci/tests/x.sh GD.1` passed exit 0 at abc1234 | "
+        "`bash scripts/ci/tests/x.sh GD.1` |\n"
+    )
+
+    closed_unfilled = {
+        **issue(9501, ["status:claimed"], unfilled_dod, created=gov_created),
+        "state": "CLOSED",
+    }
+    closed_filled = {
+        **issue(9502, [CLAIMED], filled_dod, created=gov_created),
+        "state": "CLOSED",
+    }
+    closed_filled_linked = {
+        **issue(9503, [], filled_dod, created=gov_created),
+        "state": "CLOSED",
+    }
+    linked_pr = [{"number": 9603, "head": "issue/9503-x", "closes": [9503], "state": "MERGED"}]
+
+    g_reports = governance_reports(
+        [closed_unfilled, closed_filled, closed_filled_linked], linked_pr
+    )
+    total += 1
+    if (
+        [(r["rule"], r["number"]) for r in g_reports if r["rule"] == "G1"]
+        == [("G1", 9501)]
+        and any(r["rule"] == "G1" and "to fill" in r["why"] for r in g_reports)
+    ):
+        print("ok: governance — G1 reports a closed unit with `to fill` DoD evidence only")
+    else:
+        failures += 1
+        print(f"FAIL: governance — G1 unfilled DoD {g_reports!r}")
+    total += 1
+    if (
+        [(r["rule"], r["number"]) for r in g_reports if r["rule"] == "G2"]
+        == [("G2", 9501), ("G2", 9502)]
+        and not any(r["rule"] == "G2" and r["number"] == 9503 for r in g_reports)
+    ):
+        print("ok: governance — G2 reports closed issues still status:claimed only")
+    else:
+        failures += 1
+        print(f"FAIL: governance — G2 closed claimed {g_reports!r}")
+    total += 1
+    if (
+        [(r["rule"], r["number"]) for r in g_reports if r["rule"] == "G3"]
+        == [("G3", 9501), ("G3", 9502)]
+        and not any(r["rule"] == "G3" and r["number"] == 9503 for r in g_reports)
+    ):
+        print("ok: governance — G3 reports closed units with no linked PR only")
+    else:
+        failures += 1
+        print(f"FAIL: governance — G3 no linked PR {g_reports!r}")
+
+    # G4/G5/G6: incomplete open unit vs complete open unit (with rollup + tranche table).
+    incomplete_unit = {**issue(9510, [], gov_body("15"), created=gov_created)}
+    complete_unit = {
+        **issue(9511, ["T15"], filled_dod, created=gov_created),
+        "milestone": "T15",
+        "parent": 2415,
+    }
+    rollup_2415 = {
+        **issue(2415, ["rollup", "T15"], title="T15 — tranche rollup", unit=False),
+        "state": "OPEN",
+    }
+    tranche_ctx = {
+        "tranche_table": {
+            "tranches": [{"number": 15, "state": "authorised", "authorised_at": "x"}],
+            "tranche_reviews": [{"tranche_number": 15, "decision": "continue"}],
+            "tranche_reconciliation": [],
+        }
+    }
+    g_reports = governance_reports(
+        [incomplete_unit, complete_unit, rollup_2415], [], tranche=tranche_ctx
+    )
+    total += 1
+    if (
+        [(r["rule"], r["number"]) for r in g_reports]
+        == [("G4", 9510), ("G5", 9510), ("G6", 9510)]
+    ):
+        print("ok: governance — G4/G5/G6 report missing milestone, T-label and rollup parent only")
+    else:
+        failures += 1
+        print(f"FAIL: governance — G4/G5/G6 {g_reports!r}")
+    total += 1
+    if "T15" not in complete_unit["labels"] or complete_unit.get("milestone") != "T15":
+        failures += 1
+    else:
+        print("ok: governance — a complete open unit raises no G4/G5/G6 gap")
+
+    # G7: label/milestone contradiction vs the Programme Tranche row.
+    wrong_unit = {
+        **issue(9512, ["T9"], filled_dod, created=gov_created),
+        "milestone": "T9",
+        "parent": 2415,
+    }
+    g_reports = [
+        r for r in governance_reports([wrong_unit, rollup_2415], [])
+        if r["rule"] == "G7"
+    ]
+    total += 1
+    if (
+        [(r["rule"], r["number"]) for r in g_reports] == [("G7", 9512)]
+        and "T9" in g_reports[0]["why"]
+        and "T15" in g_reports[0]["why"]
+    ):
+        print("ok: governance — G7 reports a label/milestone that contradicts Programme Tranche")
+    else:
+        failures += 1
+        print(f"FAIL: governance — G7 contradiction {g_reports!r}")
+
+    # G8: rollup over the 90-child threshold; 90 is clean.
+    over_rollup = {
+        **issue(1290, ["rollup"], title="Programme backlog (rollup)", unit=False),
+        "children": list(range(10001, 10092)),
+    }
+    at_rollup = {
+        **issue(1291, ["rollup"], title="At threshold (rollup)", unit=False),
+        "children": list(range(10101, 10191)),
+    }
+    g_reports = governance_reports([over_rollup, at_rollup], [])
+    total += 1
+    if (
+        [(r["rule"], r["number"]) for r in g_reports if r["rule"] == "G8"]
+        == [("G8", 1290)]
+        and len(g_reports[0]["data"]["overflow"]) == 1
+    ):
+        print("ok: governance — G8 reports a rollup over 90 direct sub-issues and 90 is clean")
+    else:
+        failures += 1
+        print(f"FAIL: governance — G8 threshold {g_reports!r}")
+
+    # G9: direct child of #784 that is a unit or a closed rollup (open rollup is valid).
+    direct_unit = {
+        **issue(9520, ["T15"], filled_dod, created=gov_created),
+        "milestone": "T15",
+        "parent": 784,
+    }
+    closed_rollup = {
+        **issue(3384, ["rollup"], title="T0 — closed archive", unit=False),
+        "state": "CLOSED",
+        "parent": 784,
+    }
+    open_rollup = {
+        **issue(2415, ["rollup", "T15"], unit=False),
+        "state": "OPEN",
+        "parent": 784,
+    }
+    g_reports = governance_reports(
+        [direct_unit, closed_rollup, open_rollup, rollup_2415],
+        [],
+        tranche=tranche_ctx,
+    )
+    total += 1
+    g9 = [(r["rule"], r["number"]) for r in g_reports if r["rule"] == "G9"]
+    if g9 == [("G9", 9520), ("G9", 3384)]:
+        print("ok: governance — G9 reports units and closed rollups directly under #784")
+    else:
+        failures += 1
+        print(f"FAIL: governance — G9 direct children {g9!r}")
+
+    # G10: tranche rollup-less (T16 in the table without a rollup).
+    ctx_two = {
+        "tranche_table": {
+            "tranches": [
+                {"number": 15, "state": "authorised", "authorised_at": "x"},
+                {"number": 16, "state": "planned"},
+            ],
+            "tranche_reviews": [],
+            "tranche_reconciliation": [],
+        }
+    }
+    g_reports = governance_reports([rollup_2415], [], tranche=ctx_two)
+    total += 1
+    if [(r["rule"], r.get("ref")) for r in g_reports] == [("G10", "T16")]:
+        print("ok: governance — G10 reports a tranche with no rollup (T16) only")
+    else:
+        failures += 1
+        print(f"FAIL: governance — G10 rollup-less {g_reports!r}")
+    rollup_t16 = {
+        **issue(2447, ["rollup", "T16"], title="T16 — tranche rollup", unit=False),
+        "state": "OPEN",
+    }
+    g_reports = governance_reports([rollup_2415, rollup_t16], [], tranche=ctx_two)
+    total += 1
+    if g_reports == []:
+        print("ok: governance — a rollup for every tranche raises no G10")
+    else:
+        failures += 1
+        print(f"FAIL: governance — G10 clean {g_reports!r}")
+
+    # T0 is a real tranche, never falsy (finding 5): a T0 unit derives tranche 0 from its
+    # Programme row (or T0 label/milestone) and G9 resolves the open T0 rollup #1285.
+    ctx_zero = {
+        "tranche_table": {
+            "tranches": [{"number": 0, "state": "authorised", "authorised_at": "x"}],
+            "tranche_reviews": [],
+            "tranche_reconciliation": [],
+        }
+    }
+    t0_unit = {
+        **issue(9530, [], gov_body("`0` — T0 programme board tooling"),
+                created=gov_created),
+    }
+    rollup_t0 = {
+        **issue(1285, ["rollup", "T0"], title="T0 — tranche rollup", unit=False),
+        "state": "OPEN",
+    }
+    t0_direct = {
+        **issue(9531, ["T0"], gov_body("0"), created=gov_created),
+        "milestone": "T0",
+        "parent": 784,
+    }
+    g_reports = governance_reports([t0_unit, t0_direct, rollup_t0], [], tranche=ctx_zero)
+    total += 1
+    g_reports_0456 = [
+        (r["rule"], r["number"], (r.get("data") or {}).get("tranche"))
+        for r in g_reports if r["rule"] in ("G4", "G5", "G6")
+    ]
+    g9_t0 = [r for r in g_reports if r["rule"] == "G9" and r["number"] == 9531]
+    if (
+        g_reports_0456 == [("G4", 9530, 0), ("G5", 9530, 0), ("G6", 9530, 0)]
+        and len(g9_t0) == 1
+        and g9_t0[0]["data"]["tranche"] == 0
+        and g9_t0[0]["data"]["target_rollup"] == 1285
+    ):
+        print("ok: governance — T0 units derive tranche 0 and resolve the T0 rollup #1285")
+    else:
+        failures += 1
+        print(f"FAIL: governance — T0 derivation {g_reports!r}")
+
+    # G10: a closed tranche with an existing closed rollup is satisfied (T13 + #1287); an active
+    # tranche with only a closed rollup still lacks an open rollup.
+    ctx_closed = {
+        "tranche_table": {
+            "tranches": [
+                {"number": 13, "state": "closed"},
+                {"number": 14, "state": "authorised"},
+                {"number": 15, "state": "authorised"},
+            ],
+            "tranche_reviews": [],
+            "tranche_reconciliation": [],
+        }
+    }
+    closed_rollup_t13 = {
+        **issue(1287, ["rollup", "T13"], title="T13 — tranche rollup", unit=False),
+        "state": "CLOSED",
+        "parent": 784,
+    }
+    closed_rollup_t15 = {
+        **issue(2415, ["rollup", "T15"], title="T15 — tranche rollup", unit=False),
+        "state": "CLOSED",
+    }
+    g_reports = governance_reports(
+        [closed_rollup_t13, closed_rollup_t15], [], tranche=ctx_closed
+    )
+    total += 1
+    if [(r["rule"], r.get("ref")) for r in g_reports if r["rule"] == "G10"] == [
+        ("G10", "T14"), ("G10", "T15")
+    ]:
+        print("ok: governance — G10 accepts a closed rollup for a closed tranche and requires an open one otherwise")
+    else:
+        failures += 1
+        print(f"FAIL: governance — G10 closed rollup {g_reports!r}")
+
+    # G4/G6/G7 tightened to the delivery contract: a non-tranche milestone ("Sprint 1") is
+    # reported by G4 and contradicts the Programme Tranche (G7); a non-rollup or closed-rollup
+    # parent is reported by G6 (a unit directly under #784 stays G9's).
+    plain_issue = {
+        **issue(9999, [], title="ordinary issue", unit=False),
+        "state": "OPEN",
+    }
+    sprint_unit = {
+        **issue(9532, ["T15"], filled_dod, created=gov_created),
+        "milestone": "Sprint 1",
+        "parent": 2415,
+    }
+    non_rollup_parent_unit = {
+        **issue(9533, ["T15"], filled_dod, created=gov_created),
+        "milestone": "T15",
+        "parent": 9999,
+    }
+    closed_rollup_parent_unit = {
+        **issue(9534, ["T15"], filled_dod, created=gov_created),
+        "milestone": "T15",
+        "parent": 2416,
+    }
+    closed_rollup_2416 = {
+        **issue(2416, ["rollup", "T15"], title="T15 — old rollup", unit=False),
+        "state": "CLOSED",
+    }
+    g_reports = governance_reports(
+        [
+            sprint_unit,
+            non_rollup_parent_unit,
+            closed_rollup_parent_unit,
+            plain_issue,
+            closed_rollup_2416,
+            rollup_2415,
+        ],
+        [],
+        tranche=tranche_ctx,
+    )
+    total += 1
+    reported = {
+        (r["rule"], r["number"]): r["why"] for r in g_reports
+        if r["rule"] in ("G4", "G6", "G7")
+    }
+    if (
+        "Sprint 1" in reported.get(("G4", 9532), "")
+        and "Sprint 1" in reported.get(("G7", 9532), "")
+        and "not an open rollup" in reported.get(("G6", 9533), "")
+        and "not an open rollup" in reported.get(("G6", 9534), "")
+        and ("G6", 9532) not in reported
+        and ("G7", 9533) not in reported
+    ):
+        print("ok: governance — G4/G7 flag a non-tranche milestone and G6 requires an open rollup parent")
+    else:
+        failures += 1
+        print(f"FAIL: governance — G4/G6/G7 tightened {g_reports!r}")
+
+    # G11/G12: snapshot closed tranche with active projects + count contradiction; clean both ways.
+    snapshot_bad = normalize_programme_snapshot(
+        {
+            "generated_at": "2026-12-21T08:18:20Z",
+            "tranches": [
+                {"number": 14, "state": "closed"},
+                {"number": 15, "state": "authorised"},
+            ],
+            "tranche_review": [],
+            "tranche_reviews": [],
+            "tranche_reconciliation": [
+                {
+                    "number": 14,
+                    "declared_state": "closed",
+                    "projects": {
+                        "closed": 1, "active": 5, "draft": 0, "paused": 1,
+                        "archived": 0, "total": 6,
+                    },
+                },
+                {
+                    "number": 15,
+                    "declared_state": "authorised",
+                    "projects": {
+                        "closed": 0, "active": 14, "draft": 1, "paused": 1,
+                        "archived": 0, "total": 14,
+                    },
+                },
+            ],
+        },
+        source="fixture",
+    )
+    g_reports = [
+        r for r in governance_reports([], [], snapshot=snapshot_bad)
+        if r["rule"] in ("G11", "G12")
+    ]
+    total += 1
+    if (
+        [(r["rule"], r.get("ref")) for r in g_reports]
+        == [("G11", "T14"), ("G12", "T14"), ("G12", "T15")]
+        and "5 active" in g_reports[0]["why"]
+    ):
+        print("ok: governance — G11/G12 report closed active tranche and reconciliation sum/total")
+    else:
+        failures += 1
+        print(f"FAIL: governance — G11/G12 bad snapshot {g_reports!r}")
+    snapshot_clean = normalize_programme_snapshot(
+        {
+            "generated_at": "2026-12-22T00:00:00Z",
+            "tranches": [{"number": 14, "state": "authorised"}],
+            "tranche_reviews": [],
+            "tranche_reconciliation": [
+                {
+                    "number": 14,
+                    "declared_state": "authorised",
+                    "projects": {
+                        "closed": 1, "active": 5, "draft": 0, "paused": 1,
+                        "archived": 0, "total": 7,
+                    },
+                }
+            ],
+        },
+        source="fixture",
+    )
+    g_reports = [
+        r for r in governance_reports([], [], snapshot=snapshot_clean)
+        if r["rule"] in ("G11", "G12")
+    ]
+    total += 1
+    if g_reports == []:
+        print("ok: governance — a reopened tranche with consistent counts raises no G11/G12")
+    else:
+        failures += 1
+        print(f"FAIL: governance — clean snapshot {g_reports!r}")
+
+    # The tracked dossier fallback parses the same facts from PROGRAMME-PROGRESS.md.
+    progress_fixture = """# Programme progress
+snapshot generated **2026-12-21T08:18:20Z**
+## 3. Tranches
+
+| Tranche | State | authorised_at | review_at | Projects (reconciliation) | Snapshot projects | Review decision(s) | Flags |
+|---|---|---|---|---|---|---|---|
+| 0 | `closed` | — | 2026-11-17T00:00:00+00:00 | closed 3, active 5, draft 0, paused 0, archived 0, total 8 | P0 | continue (2026-12-21) | none |
+| 15 | `authorised` | 2026-12-15T10:53:46+00:00 | — | closed 0, active 14, draft 1, paused 1, archived 0, total 14 | ASSET | — | review_missing |
+"""
+    parsed = parse_programme_progress_snapshot(progress_fixture, source="fixture.md")
+    total += 1
+    if (
+        parsed["generated_at"] == "2026-12-21T08:18:20Z"
+        and len(parsed["tranches"]) == 2
+        and parsed["tranches"][1]["state"] == "authorised"
+        and parsed["tranches"][1]["flags"] == ["review_missing"]
+        and parsed["tranche_reconciliation"][0]["projects"]["active"] == 5
+        and any(r.get("tranche_number") == 0 and r.get("decision") == "continue"
+                for r in parsed["tranche_reviews"])
+    ):
+        print("ok: governance — the PROGRAMME-PROGRESS dossier fallback parses tranches/reviews")
+    else:
+        failures += 1
+        print(f"FAIL: governance — progress parse {parsed!r}")
+
+    # plan() with governance=True runs G rules over all issues and keeps state rules on open only.
+    gov_fixes, gov_reports = plan(
+        [closed_filled_linked, closed_unfilled],
+        linked_pr,
+        [],
+        blocker_state,
+        gov_now,
+        snapshot=snapshot_bad,
+        governance=True,
+    )
+    total += 1
+    rules = {r["rule"] for r in gov_reports}
+    state_rules_absent = not ({"A", "B", "C", "D", "L", "P", "R", "Q"} & rules)
+    if gov_fixes == [] and {"G1", "G2", "G11", "G12"} <= rules and state_rules_absent:
+        print("ok: governance — plan() reports G rules for closed issues without state-rule fixes")
+    else:
+        failures += 1
+        print(f"FAIL: governance — plan governance mixed {gov_fixes!r} {sorted(rules)!r}")
+
     print(f"\n{total - failures} passing, {failures} failing")
     return 1 if failures else 0
 
@@ -2264,6 +5005,31 @@ def main() -> int:
         help="the same contract check over a body file (offline; tests and previews)",
     )
     parser.add_argument(
+        "--open-issues",
+        metavar="PATH",
+        help=(
+            "with --contract-body: a JSON list of open unit issues (number/body) used by the "
+            "queue-regeneration package guard"
+        ),
+    )
+    parser.add_argument(
+        "--issue-number",
+        type=int,
+        metavar="N",
+        help=(
+            "with --contract-body: the issue number being previewed; a `Package: #N` linking "
+            "the issue to itself is refused"
+        ),
+    )
+    parser.add_argument(
+        "--tranche-table",
+        metavar="PATH",
+        help=(
+            "the programme tranche table (rendered msp.json snapshot or a fixture) used to "
+            "resolve a numeric Programme Tranche; an unreadable source fails closed naming it"
+        ),
+    )
+    parser.add_argument(
         "--apply",
         action="store_true",
         help="with --contract: set status:not-ready and one marked comment, or clear them",
@@ -2285,6 +5051,22 @@ def main() -> int:
         "--lane-count",
         action="store_true",
         help="print the active-lane count, cap, lanes and closed-issue residue as one JSON object",
+    )
+    parser.add_argument(
+        "--governance",
+        action="store_true",
+        help=(
+            "also load closed issues, all PRs and the design-pack snapshot and report the "
+            "G1-G12 programme structure rules (report-only)"
+        ),
+    )
+    parser.add_argument(
+        "--snapshot",
+        metavar="PATH",
+        help=(
+            "a design-pack snapshot (msp.json or PROGRAMME-PROGRESS.md) for the G11/G12 "
+            "reconciliation reports; defaults to docs/design/data/msp.json, then the dossier"
+        ),
     )
     parser.add_argument(
         "--not-ready",
@@ -2326,21 +5108,48 @@ def main() -> int:
             "--json requires one of --lane-count, --not-ready, --dor-metrics, --contract, "
             "--contract-body or --dor"
         )
+    explicit_tranche = (
+        tranche_context(args.tranche_table) if args.tranche_table else None
+    )
+    # Every online readiness mode shares the same resolved tranche context (conveyor#3328).
+    online_tranche = online_tranche_context(explicit_tranche)
     if args.contract_body is not None:
         try:
             with open(args.contract_body, encoding="utf-8") as handle:
                 # Offline there is no creation date to apply the forward-only exemptions to, so
                 # the preview checks the full current contract: the shape a new unit must carry.
+                # The placeholder tightening (#3285) is part of that shape — an annotated `—
+                # (…)` is refused here too, so an author never learns it at the claim gate.
                 # The DoD evidence cell is deliberately not required here: it is filled at the PR
                 # head, and `pr_contract.py` refuses it unfilled where it can be judged (#2472).
+                # The tranche table is supplied explicitly (--tranche-table). Without one the
+                # offline preview has no configured source and fails closed naming the missing
+                # tranche source rather than skipping tranche resolution; an unreadable supplied
+                # table fails closed naming the source too.
+                tranche_kwargs = explicit_tranche or {
+                    "tranche_table": None,
+                    "tranche_source": "--tranche-table",
+                    "tranche_error": "no tranche table supplied to --contract-body",
+                }
+                open_issues = None
+                if args.open_issues:
+                    with open(args.open_issues, encoding="utf-8") as open_handle:
+                        open_issues = json.load(open_handle)
                 gaps = contract_gaps(
                     handle.read(),
                     require_invest=True,
                     require_story=True,
                     require_routes=True,
                     require_produced_gates=True,
+                    strict_programme_values=True,
+                    require_package=open_issues is not None,
+                    open_issues=open_issues,
+                    current=args.issue_number,
+                    tranche_table=tranche_kwargs.get("tranche_table"),
+                    tranche_source=tranche_kwargs.get("tranche_source"),
+                    tranche_error=tranche_kwargs.get("tranche_error"),
                 )
-        except OSError as error:
+        except (OSError, json.JSONDecodeError) as error:
             print(f"board: {error}", file=sys.stderr)
             return 2
         if args.json:
@@ -2358,38 +5167,82 @@ def main() -> int:
     if args.lane_count:
         return lane_count(args.repo)
     if args.branch_claim is not None:
-        return branch_claim(args.repo, args.branch_claim)
+        return branch_claim(args.repo, args.branch_claim, tranche=online_tranche)
     if args.not_ready:
-        return not_ready_queue(args.repo, args.json)
+        return not_ready_queue(args.repo, args.json, tranche=online_tranche)
     if args.dor_metrics:
-        return dor_metrics(args.repo, args.json)
+        return dor_metrics(args.repo, args.json, tranche=online_tranche)
     if args.claim_check is not None:
-        return claim_check(args.repo, args.claim_check, args.override_reason)
+        return claim_check(
+            args.repo, args.claim_check, args.override_reason, tranche=online_tranche
+        )
     if args.contract is not None:
-        return check_contract(args.repo, args.contract, args.apply, args.json)
+        # The online contract check reads the rendered programme snapshot by default and fails
+        # closed naming it when unreadable; --tranche-table overrides the source explicitly.
+        return check_contract(
+            args.repo,
+            args.contract,
+            args.apply,
+            args.json,
+            tranche=online_tranche,
+        )
     if args.dor is not None:
-        return check_dor(args.repo, args.dor, args.json)
+        return check_dor(args.repo, args.dor, args.json, tranche=online_tranche)
 
     try:
-        issues = load_issues(args.repo)
-        prs = load_prs(args.repo)
+        # --snapshot alone also reports the governance rules (plan() sets governance when a
+        # snapshot is present), so it needs every open/closed issue and PR too — never only
+        # the open board, which would silently omit the closed rows G1-G3 and G9 report.
+        if args.governance or args.snapshot:
+            issues = load_all_issues(args.repo)
+            prs = load_all_prs(args.repo)
+        else:
+            issues = load_issues(args.repo)
+            prs = load_prs(args.repo)
         branches = load_branches()
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
 
+    snapshot = None
+    if args.snapshot:
+        try:
+            snapshot = load_snapshot_file(args.snapshot)
+        except (OSError, ValueError, json.JSONDecodeError) as error:
+            print(f"board: snapshot: {error}", file=sys.stderr)
+            return 2
+    elif args.governance:
+        snapshot = load_programme_snapshot()
+
     now = dt.datetime.now(dt.timezone.utc)
-    fixes, reports = plan(issues, prs, branches, blocker_states(args.repo), now)
+    fixes, reports = plan(
+        issues,
+        prs,
+        branches,
+        blocker_states(args.repo),
+        now,
+        tranche=online_tranche,
+        snapshot=snapshot,
+        governance=args.governance or args.snapshot is not None,
+    )
     # The queue report reads the same branch and PR evidence twice: once per issue above, and
     # once as the lane set. It is report-only, so it never adds a fix and never changes the exit
     # code. A lane on a closed issue is residue, not a claim, and is excluded exactly as the
     # claim gate and `--lane-count` exclude it.
     # The idle ladder reads the same `now` and the same issue/PR timestamps: no extra call.
-    candidates = active_lanes(branches, prs)
-    closed = closed_lane_numbers(args.repo, candidates, {issue["number"] for issue in issues})
-    lane_numbers = active_lanes(branches, prs, closed)
+    open_issues = [issue for issue in issues if issue_state(issue) == "OPEN"]
+    open_prs = [
+        pr
+        for pr in prs
+        if str(pr.get("state") or "OPEN").strip().upper() not in ("CLOSED", "MERGED")
+    ]
+    candidates = active_lanes(branches, open_prs)
+    closed = closed_lane_numbers(
+        args.repo, candidates, {issue["number"] for issue in open_issues}
+    )
+    lane_numbers = active_lanes(branches, open_prs, closed)
     lanes = lane_report(lane_numbers)
-    idles = lane_idles(lane_numbers, issues, prs, now)
+    idles = lane_idles(lane_numbers, open_issues, open_prs, now)
 
     if args.dry_run:
         emit(fixes, reports, True, args.repo, lanes, idles)

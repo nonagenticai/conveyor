@@ -14,6 +14,7 @@ def documentedCodingPath : CodingAction → Str
   | CodingAction.JobsEvents => toStr "/api/jobs/events"
   | CodingAction.JobsList => toStr "/api/jobs/list"
   | CodingAction.JobsFiles => toStr "/api/jobs/files"
+  | CodingAction.JobsArtifacts => toStr "/api/jobs/artifacts"
   | CodingAction.WorkspacesCreate => toStr "/api/workspaces"
   | CodingAction.WorkspacesStatus => toStr "/api/workspaces/status"
   | CodingAction.WorkspacesTree => toStr "/api/workspaces/tree"
@@ -45,6 +46,7 @@ def documentedCodingMethod : CodingAction → Str
   | CodingAction.JobsEvents => toStr "POST"
   | CodingAction.JobsList => toStr "POST"
   | CodingAction.JobsFiles => toStr "POST"
+  | CodingAction.JobsArtifacts => toStr "POST"
   | CodingAction.WorkspacesCreate => toStr "POST"
   | CodingAction.WorkspacesStatus => toStr "POST"
   | CodingAction.WorkspacesTree => toStr "POST"
@@ -77,6 +79,7 @@ def documentedCodingWrite (a : CodingAction) : Bool :=
   | CodingAction.JobsEvents => false
   | CodingAction.JobsList => false
   | CodingAction.JobsFiles => false
+  | CodingAction.JobsArtifacts => false
   | CodingAction.WorkspacesCreate => true
   | CodingAction.WorkspacesStatus => false
   | CodingAction.WorkspacesTree => false
@@ -148,12 +151,15 @@ def Wave1Approval : Prop := (∀ (st : ApprovalStatus) (k : DecisionKind) (a r :
 def documentedRunTransition : RunStatus → RunStatus → Bool
   | RunStatus.Queued, RunStatus.Running => true
   | RunStatus.Queued, RunStatus.Cancelled => true
+  | RunStatus.Queued, RunStatus.Abandoned => true
   | RunStatus.Running, RunStatus.WaitingApproval => true
   | RunStatus.Running, RunStatus.Succeeded => true
   | RunStatus.Running, RunStatus.Failed => true
   | RunStatus.Running, RunStatus.Cancelled => true
+  | RunStatus.Running, RunStatus.Abandoned => true
   | RunStatus.WaitingApproval, RunStatus.Running => true
   | RunStatus.WaitingApproval, RunStatus.Cancelled => true
+  | RunStatus.WaitingApproval, RunStatus.Abandoned => true
   | _, _ => false
 
 def Wave1RunStatus : Prop := (∀ (a b : RunStatus), RunStatus.may_transition_to a b = Result.ok (documentedRunTransition a b))
@@ -235,6 +241,7 @@ def documentedScopeClass : Scope → DocumentedScopeClass
   | Scope.RunsRead => .openRead
   | Scope.ApprovalsRead => .openRead
   | Scope.AndonRead => .openRead
+  | Scope.ConversationsRead => .openRead
   | Scope.NotificationsRead => .openRead
   | Scope.GovernanceRead => .openRead
   | Scope.CataloguesRead => .openRead
@@ -301,6 +308,7 @@ def documentedScopeClass : Scope → DocumentedScopeClass
   | Scope.StudioWrite => .studioWrite
   | Scope.StudioPropose => .studioPropose
   | Scope.LessonsReview => .lessonsReview
+  | Scope.ErpWrite => .workWrite
 
 def documentedRoleAllows (cls : DocumentedScopeClass) (role : Role) : Bool :=
   match cls with

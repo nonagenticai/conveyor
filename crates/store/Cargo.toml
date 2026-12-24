@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+autotests = false
 
 [dependencies]
 # Opaque pagination cursors (CONTRACT §5).
@@ -15,8 +16,7 @@ conveyor-domain = { path = "../domain" }
 # S09: the secret envelope (XChaCha20-Poly1305 + HKDF) lives beside the SQL that stores it.
 chacha20poly1305 = { workspace = true }
 hkdf = { workspace = true }
-# S13: `seed/processes/**` is embedded at compile time and parsed by `process_seed`.
-include_dir = { workspace = true }
+# S13: `seed/processes/**` is runtime content resolved by `process_seed::catalogue_dir`.
 sha2 = { workspace = true }
 rust_decimal = { workspace = true }
 serde = { workspace = true }
@@ -27,3 +27,9 @@ thiserror = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
 uuid = { workspace = true }
+
+# One merged integration-test binary per crate (#1893): tests/all.rs declares every
+# direct tests/*.rs file as a module.
+[[test]]
+name = "integration"
+path = "tests/all.rs"

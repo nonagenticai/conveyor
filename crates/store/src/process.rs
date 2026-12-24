@@ -116,7 +116,7 @@ pub struct ProcessStepRecord {
     pub process_id: Uuid,
     /// 1-based order.
     pub position: i32,
-    /// `agent | computed | gate | call` — how the step executes (0033).
+    /// `agent | computed | gate | call | wait` — how the step executes (0033, 0202).
     pub kind: String,
     /// `process_agent | tool_agent | system | human` — who owns the step's work (0033).
     pub actor: String,
@@ -1255,7 +1255,7 @@ pub async fn announce_step_requested(
     // `append`'s only reachable failures here are a database error (already fatal above) or a
     // vocabulary error on two constant strings, so the mapping keeps the caller's one error
     // channel instead of widening it with an event-only variant — the `approval` emitter's shape.
-    crate::outbox::append(&mut *conn, tenant, &event)
+    crate::outbox::append_occurrence(&mut *conn, tenant, &event)
         .await
         .map_err(|error| sqlx::Error::Protocol(error.to_string()))?;
     Ok(())
@@ -1696,6 +1696,134 @@ pub async fn list_run_steps_detail_tx(
             scenario_keys: row.scenario_keys,
         })
         .collect())
+}
+
+/// One checkpoint as `runs.checkpoints_*` and `runs.restart_plan` read it: a `run_step`
+/// attempt row with the optimistic-concurrency `version` 0187 added.
+#[derive(Clone, Debug)]
+pub struct RunCheckpointRecord {
+    /// The checkpoint (run_step) id.
+    pub id: Uuid,
+    /// The run it belongs to.
+    pub run_id: Uuid,
+    /// 1-based order the procedure wrote.
+    pub position: i32,
+    /// The attempt number; a retry appends a new row.
+    pub attempt: i32,
+    /// The action this checkpoint records.
+    pub action: String,
+    /// `queued | running | succeeded | failed | skipped`.
+    pub status: String,
+    /// The resolved input.
+    pub input: Value,
+    /// The recorded output (mapped editable through `runs.checkpoints_edit`).
+    pub output: Value,
+    /// The failure message, when the step failed.
+    pub error: Option<String>,
+    /// The If-Match version.
+    pub version: i64,
+}
+
+#[derive(Debug, sqlx::FromRow)]
+struct RunCheckpointRow {
+    id: Uuid,
+    run_id: Uuid,
+    position: i32,
+    attempt: i32,
+    action: String,
+    status: String,
+    input: Value,
+    output: Value,
+    error: Option<String>,
+    version: i64,
+}
+
+impl From<RunCheckpointRow> for RunCheckpointRecord {
+    fn from(row: RunCheckpointRow) -> Self {
+        Self {
+            id: row.id,
+            run_id: row.run_id,
+            position: row.position,
+            attempt: row.attempt,
+            action: row.action,
+            status: row.status,
+            input: row.input,
+            output: row.output,
+            error: row.error,
+            version: row.version,
+        }
+    }
+}
+
+const RUN_CHECKPOINT_COLUMNS: &str = "id, run_id, position, attempt, action, status, input, \
+                                      output, error, version";
+
+/// One run's checkpoints in the order the procedure wrote them (position, then attempt).
+pub async fn list_run_checkpoints_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Vec<RunCheckpointRecord>, ProcessStoreError> {
+    let sql = format!(
+        "SELECT {RUN_CHECKPOINT_COLUMNS} FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2
+          ORDER BY position, attempt, id"
+    );
+    let rows: Vec<RunCheckpointRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(run_id)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows.into_iter().map(Into::into).collect())
+}
+
+/// One checkpoint of a run in this tenant, when it exists (tenant-scoped on both ids).
+pub async fn get_run_checkpoint_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    checkpoint_id: Uuid,
+) -> Result<Option<RunCheckpointRecord>, ProcessStoreError> {
+    let sql = format!(
+        "SELECT {RUN_CHECKPOINT_COLUMNS} FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND id = $3"
+    );
+    let row: Option<RunCheckpointRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(run_id)
+        .bind(checkpoint_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row.map(Into::into))
+}
+
+/// Update a checkpoint's recorded output iff it is still at `expected_version`; bumps the
+/// version and returns the new row. `None` means the row is absent or the version moved — the
+/// handler resolves which from its own read, so a stale caller gets `412` with the current
+/// representation rather than a silent overwrite.
+pub async fn update_run_checkpoint_output_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    checkpoint_id: Uuid,
+    expected_version: i64,
+    output: &Value,
+) -> Result<Option<RunCheckpointRecord>, ProcessStoreError> {
+    let sql = format!(
+        "UPDATE run_step
+            SET output = $5, version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND run_id = $2 AND id = $3 AND version = $4
+         RETURNING {RUN_CHECKPOINT_COLUMNS}"
+    );
+    let row: Option<RunCheckpointRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(run_id)
+        .bind(checkpoint_id)
+        .bind(expected_version)
+        .bind(output)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row.map(Into::into))
 }
 
 /// The step a run is waiting to execute, if any: its lowest queued or running position.

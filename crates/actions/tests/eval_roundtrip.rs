@@ -5,7 +5,7 @@
 //! test pins is the contract between them: the bundle carries no answer key, and an import
 //! creates cases only — no result and no attempt is ever claimed by a copy.
 
-mod support;
+use crate::support;
 
 use std::io::Read as _;
 

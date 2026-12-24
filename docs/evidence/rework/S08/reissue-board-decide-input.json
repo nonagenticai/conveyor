@@ -1,0 +1,14 @@
+{
+  "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+  "decision": "approved",
+  "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+  "evidence": {
+    "contract": "01a27fff-5bf2-7ce6-b28e-536645aac19a",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "manifest": "acceptance/programme/S08.toml",
+    "reason": "revision re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b; the verdict, findings and evidence are unchanged",
+    "supersedes": "01a23cfc-8ef4-78b0-a063-6e56451c0703"
+  },
+  "subject_id": "01a27fff-5bf2-7ce6-b28e-536645aac19a",
+  "subject_kind": "contract"
+}

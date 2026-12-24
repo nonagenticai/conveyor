@@ -126,8 +126,14 @@ export function makeCtx(actions, options = {}) {
       openAction: (name, options) => {
         calls.push(["open", name, options]);
       },
-      /** @param {any} _error */
-      problemPanel: (_error) => document.createElement("div"),
+      /** @param {any} error */
+      problemPanel: (error) => {
+        const panel = document.createElement("div");
+        panel.className = "problem";
+        panel.setAttribute("role", "alert");
+        panel.textContent = String(error?.message ?? error ?? "");
+        return panel;
+      },
     },
   };
 }

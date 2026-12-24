@@ -201,6 +201,44 @@ fn svc_10_2_contract_fields() {
 }
 
 #[test]
+fn svc_08_2_contract_fields() {
+    let document = fresh();
+    let contract = contract(&document, "svc-08.2");
+    assert_eq!(contract.service, "AS-08");
+    assert_eq!(contract.feature, "Project lifecycle and PM");
+    assert_eq!(
+        contract.scenario,
+        "the executor cannot approve its own gate"
+    );
+    assert_eq!(
+        contract.source,
+        "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md"
+    );
+    assert_eq!(
+        contract.verification,
+        "cargo test -p conveyor-actions --test pm_gate_proof"
+    );
+    assert_eq!(contract.action, "approvals.decide");
+    assert_eq!(contract.actions, ["approvals.decide"]);
+    assert_eq!(contract.given.len(), 1);
+    assert_eq!(contract.given[0].kind, "precondition");
+    assert_eq!(contract.given[0].name, "gate_plan_by_job");
+    assert!(contract.given[0].args.is_empty());
+    assert_eq!(contract.then.len(), 2);
+    assert_eq!(contract.then[0].kind, "clause");
+    assert_eq!(contract.then[0].name, "refused");
+    assert_eq!(contract.then[0].args.get("status"), Some(&json!("409")));
+    assert_eq!(contract.then[0].args.get("code"), Some(&json!("conflict")));
+    assert_eq!(contract.then[1].kind, "clause");
+    assert_eq!(contract.then[1].name, "row_count");
+    assert_eq!(contract.then[1].args.get("count"), Some(&json!(0)));
+    assert_eq!(
+        contract.then[1].args.get("entity"),
+        Some(&json!("approval_decision"))
+    );
+}
+
+#[test]
 fn svc_10_4_contract_fields_and_and_inherits_then() {
     let document = fresh();
     let contract = contract(&document, "svc-10.4");
@@ -457,7 +495,11 @@ fn lean_output_imports_only_the_contract_kernel_and_contains_the_definitions() {
         .collect();
     assert_eq!(
         imports,
-        ["import Conveyor.Contract", "import Conveyor.Domain.Board"]
+        [
+            "import Conveyor.Contract",
+            "import Conveyor.Domain.Board",
+            "import Conveyor.Domain.Approval"
+        ]
     );
     assert!(lean.contains("namespace Conveyor.Scenarios"), "{lean}");
     assert!(lean.contains("open Conveyor.Contract"), "{lean}");
@@ -479,6 +521,38 @@ fn lean_output_imports_only_the_contract_kernel_and_contains_the_definitions() {
     assert!(
         lean.contains("refusedStatus := 409"),
         "svc-10.2 lowers to its 409 acceptance: {lean}"
+    );
+    assert!(
+        lean.contains("def svc_08_2_approvalAcceptance : Conveyor.Domain.Approval.Acceptance :="),
+        "{lean}"
+    );
+    assert!(
+        lean.contains(
+            "def svc_08_2_semantics (decide : Conveyor.Domain.Approval.Facts → Conveyor.Domain.Approval.Decision) : Prop :="
+        ),
+        "{lean}"
+    );
+    assert!(
+        lean.contains(
+            "  Conveyor.Domain.Approval.Acceptance.HoldsWith decide svc_08_2_approvalAcceptance"
+        ),
+        "{lean}"
+    );
+    assert!(
+        lean.contains("refusedStatus := 409"),
+        "svc-08.2 lowers to its refused status: {lean}"
+    );
+    assert!(
+        lean.contains("refusedCode := \"conflict\""),
+        "svc-08.2 lowers to its refused code: {lean}"
+    );
+    assert!(
+        lean.contains("rowCount := 0"),
+        "svc-08.2 lowers to its row_count: {lean}"
+    );
+    assert!(
+        lean.contains("entity := \"approval_decision\""),
+        "svc-08.2 lowers to its entity: {lean}"
     );
     for identifier in [
         "svc_01_1", "svc_06_1", "svc_10_1", "svc_10_2", "svc_10_3", "svc_10_4", "svc_43_4",

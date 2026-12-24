@@ -7,7 +7,7 @@ description: Diagnose a conveyor PR that will not enter or leave the merge queue
 
 One command, then the measured rules. `gh` hides failures below: a required context that never
 reported, and — when a ruleset declares a `code_scanning` rule — an analysis missing on the head.
-Live on 2026-12-16 ruleset **27178695** carries only the `merge_queue` rule, so the required
+Live on 2026-12-17 ruleset **27178695** carries only the `merge_queue` rule, so the required
 contexts come from classic branch protection on `main` (nine contexts); `pr_state.py` reads
 classic protection and the ruleset together and prints any `code_scanning` rule when present.
 
@@ -27,26 +27,58 @@ context, dispatch `conveyor-ship` with the PR number; it runs the single `--wait
 CLEAN, FAILED, BLOCKED or DEADLINE plus the first error.
 
 It is read-only (GET calls only) and fetches classic protection plus the ruleset — never
-hard-code the required set. Live `gh api repos/nonagenticai/conveyor/rulesets/27178695` (verified
-2026-12-16) has **only** the `merge_queue` rule (`SQUASH`, `ALLGREEN`, `max_entries_to_build: 3`,
-`min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
-`max_entries_to_merge: 5`); the nine required contexts come from classic protection on `main`.
-It prints state, `mergeStateStatus`, `mergeable`, auto-merge, the GraphQL `mergeQueueEntry`,
-every required context's latest conclusion on the head with `ABSENT` marked, any `code_scanning`
-tool state a ruleset declares, and `compare/main...<branch>` divergence. Fixtures:
-`bash scripts/ci/tests/pr_state.sh`.
+hard-code the required set. Live `gh api repos/nonagenticai/conveyor/rulesets/27178695`
+(live-verified 2026-12-22) has **only** the `merge_queue` rule (`SQUASH`, `ALLGREEN`,
+`max_entries_to_build: 3`, `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
+`max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`); the nine required contexts
+come from classic protection on `main`. The #2917 target is **HEADGREEN** with
+`max_entries_to_build: 1` (one validation per group head); ALLGREEN/build 3 is the recorded
+rollback while the live change is deferred. It prints state, `mergeStateStatus`, `mergeable`,
+auto-merge, the GraphQL `mergeQueueEntry`, every required context's latest conclusion on the head
+with `ABSENT` marked, any `code_scanning` tool state a ruleset declares, and
+`compare/main...<branch>` divergence. Fixtures: `bash scripts/ci/tests/pr_state.sh`.
+
+Landed CI units U1–U6 are live: #2804 U1 `checks-early`, #2844/#2846 U2 designed merge-group skip
+accepted by `merge_proven.py` (#2844 closed), #2803 U3 service-image PR path gate, #2805 U4
+affected-package shard selection, #2852 U5 web/walk proven-push skip and whole-stack web queue
+classify, #2917 U6 ruleset reconcile (U3–U6 via PR #2919, `dc12a5d7ec`). The superseded-generation
+sweep is restored behind a ruleset gate: `queue-alarm.yml`'s `sweep` job (trusted `arc-small`
+default-branch code, job-scoped `actions: write`, `workflow_run` `merge_group` events for
+`ci`/`web`/`walk`, one global `queue-sweep` concurrency group with `cancel-in-progress: false`)
+runs `scripts/ci/queue_sweep.py --apply`. It cancels an older active `merge_group` generation
+only when GitHub `compare(H_old...H_new)` proves H_old is contained in the newest head
+(`merge_base_commit.sha == H_old` or status `ahead`/`identical`), the newest generation's runs
+are all active or successful (a failed/cancelled newer head blocks superseding), and an
+already-completed/already-cancelling cancel is non-fatal. Before any cancel the ruleset gate
+reads live ruleset 27178695 and refuses unless `HEADGREEN`/`max_entries_to_build: 1`; under the
+live ALLGREEN/build 3 rollback the sweep is gated inert and an unreadable payload **fails closed**.
+An unreadable, missing or ambiguous compare also **fails closed** (no cancel); it
+never cancels the newest head, the triggering run id, a terminal run, any non-`merge_group` run,
+or any `push` run. #2964 had removed the
+first sweep after it cancelled `merge_group` run 49980004085 (PR #2946), whose required contexts
+were green but whose run concluded cancelled, so `merge_proven.py` rejected it and main paid a
+full push rerun. `queue-alarm.yml` keeps `pull_request` synchronize and `workflow_dispatch`,
+`ci-public.yml` guards `merge_group` with a concurrency guard, `classify` runs on `ubuntu-latest`,
+and the Dockerfile `web` stage caches third-party Rust dependencies in a layer before `COPY . .`.
 
 ## Enqueue refusal classes
 
 | Symptom in the report | Cause | Fix |
 |---|---|---|
 | `ABSENT <context>` | no check run of that name on the head. The `checks` job in `.github/workflows/ci-public.yml` runs on `pull_request`, `merge_group` and `push: main` (with `always()`), so a failed job reports red rather than a missing context; its comment records that an absent required context leaves “every queued PR in AWAITING_CHECKS forever” | make the workflow that owns the context run on `pull_request` (or `always()`, as `checks` does), then push a head that produces it |
-| `code scanning (CodeQL) is pending` / `missing` | only when a ruleset declares a `code_scanning` rule (`alerts_threshold=errors`, `security_alerts_threshold=high_or_higher`); live ruleset 27178695 carries only `merge_queue`, so this is not live today — a paths-filtered or failed CodeQL run would leave no analysis | re-run or fix `codeql.yml` on the branch; a green `gh pr checks` list is not this answer |
+| `code scanning (CodeQL) is pending` / `missing` | only when a ruleset declares a `code_scanning` rule (`alerts_threshold=errors`, `security_alerts_threshold=high_or_higher`); live ruleset 27178695 carries only `merge_queue`, so this is not live today — a paths-filtered or failed CodeQL run would leave no analysis | there is no `codeql.yml` in this repo to re-run or fix — CodeQL runs through the repository's GitHub default setup (verified 2026-12-22: `configured`, weekly; languages actions, javascript, javascript-typescript, python, typescript; rust CodeQL retired 2026-12-02, #1222), so a pending or missing analysis is a default-setup matter (`gh api repos/nonagenticai/conveyor/code-scanning/default-setup`), not a branch file; a green `gh pr checks` list is not this answer |
 | `required context ... is PENDING/FAIL` | ordinary red/pending | fix, push the same branch |
 
 Event shapes: `checks` runs on `pull_request`, `merge_group` and `push: main`; `checks-fast` runs
 on `pull_request` and `merge_group`; `checks-merge` is the `merge_group`-only aggregate and never
 appears on a PR head. Read the queue entry for `merge_group`-only verdicts, not the PR head.
+`checks-doc` holds workspace doctests outside the shards and is required by `checks-merge` and
+`checks`; `design-pack` is the required aggregator over the parallel `design-data (1..3)` and
+`design-surfaces` jobs. A docs-only `merge_group` entry reports the required contexts without
+shards only through the skipped `shard-plan (docs-only)` marker; `checks-merge` and `checks`
+accept that marker only for a real docs-only queued diff. The folded `web-gate` and `walk-gate`
+jobs own their classification and suite, and non-required workflows (`board.yml`, `delivery.yml`,
+`queue-alarm.yml`) may carry `pull_request` path filters — required-context workflows never do.
 
 ## `--auto` without a queue entry
 

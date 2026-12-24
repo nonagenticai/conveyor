@@ -1,0 +1,162 @@
+{
+  "items": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:44:54.246012Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "T10 builds the SAFe cadence and MSP tranches: backlog, WSJF, PI planning, demo and inspect & adapt, plus the tranche review, benefits strategy and realization plan. Each cadence event is a meeting instance of a tenant `meeting_type`, so the cadence supplies the schedule and the meeting supplies the record.",
+        "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T10 gate: PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; the retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized.",
+        "Ownership": "T10 is the owning V2 delivery project; a person approves the PI plan, the SRO is accountable for the coherent capability and benefits, the BCM owns each benefit and its transition, and the programme board is the SRO's decision forum."
+      },
+      "enacting_actions": [],
+      "id": "01a23f95-7848-7f71-8e17-6b6fb89f8c09",
+      "kind": "statement_of_intent",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Intent — T10",
+      "version": 2
+    },
+    {
+      "approval_id": "01a23ac9-9744-746f-99c1-cca0ba9540ef",
+      "approved_at": "2026-12-03T07:23:43.723567Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance": "The contract binds T10 to the SPEC_V2 §12 gate and to acceptance/programme/T10.toml: the project is closed; the scope baseline is approved; a charter asset exists and its charter gate is approved; the declared closure outputs are published; a live board-approved delivery contract exists; a Phase-G review cites the standing delegation; the closure gate is decided by an approver other than its requester; no active waiver is expired or owned by its reviewer; the PI has a cadence row and a refinement row; the PI plan and PI objectives are published; every deliverable carries the four typed WSJF inputs; every accepted deliverable has a demo credit carrying its evidence; at least one retro lesson exists (P1); no open P0 product finding remains; every mandatory standard artefact is evidenced (P1); and no unresolved P0/P1 rework package remains. The PI plan, PI objectives, cadence and demo-credit checks are supported by the published documents and the recorded credit; T10-lessons is P1 and no lesson in the snapshot names T10.",
+        "approval": "The delivery contract 01a20289-2b08-7ea3-96f6-b2ac928a7be4 is the live Phase-F obligation, and the two prior contract reviews and 01a2028a-3c4e-7a50-8ee9-d59ad0f11396 recorded level compliant against it. The Phase-G verdict is consistent and is decided by the approver under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the tranche-4 exit review is absent and this contract does not claim one.",
+        "capacity": "The tranche-4 PI plan (cadence 01a202a1-dbb9-7e49-b64a-cf97c3fab095, state awaiting_approval) scopes ten projects — T9, T10, T4, T14, T16, S05, S07, S09, T19 and T18 — with build_concurrency 1, live_record_writer 1, read_agents_max 6, and WIP limits of 2 open batches and 1 open card per writer. The refinement cadence 01a202a2-2705-7392-a2d1-03ca2b3a174e reorders T9 and T10 first by an ART decision over the computed WSJF score, and records T10 at business value 10, time criticality 13, risk reduction 10 and job size 8, with 22 open packages (0 P0, 3 P1, 19 P2).",
+        "commitments": "T10 commits to the SAFe cadence and MSP tranche machinery: PI planning, system demo, inspect and adapt and backlog refinement; WSJF arithmetic computed from four typed inputs and never stored; an approved PI plan materialising the backlog into cards within WIP; demo evidence before a deliverable is demonstrated; a lesson for every retro finding; and a tranche review citing baselines, benefit status and risk evidence, with benefit realisation measured by a baseline and post value pair.",
+        "compliance": "The Phase-G verdict this pass records is consistent: the seven A–D artefacts, the Statement of Architecture Work, the delivery contract, the WBS deliverable and the published outputs exist and are reviewed, so the record is consistent with the gate, but clause 4 is unproved and clause 1 is partial. It is not compliant, conformant or fully_conformant: v1-p82-5, v1-p82-6 and v1-p83-1 to v1-p83-6 remain open and are carried as findings.",
+        "delegation": "Executed under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. Tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce, version 2, state authorised) was authorised at 2026-11-24T17:04:34Z by the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb with decision continue. The tranche's own exit review is absent: tranche reconciliation records authorised:false with the flags review_missing and projects_closed_before_authorisation.",
+        "evidence": "The evidence is typed: the named test functions in crates/store/tests/programme_cadence.rs, refinement.rs, demo_gate.rs, retro.rs, tranche_review.rs and benefit_transition.rs; crates/actions/tests/pi_plan_approval.rs and demo_credit.rs; and apps/server/tests/cadence_jobs.rs. The published documents are the PI plan, the PI objectives and the SAFe cadence output . The accepted deliverable 01a20289-78c8-70b5-98ce-784f39be9408 carries the demo credit 01a202a2-01a5-7669-987b-ebd8230e63d8, whose evidence is acceptance/programme/T10.toml, docs/evidence/rework/T10.json and docs/evidence/rework/T10/acts.md. The approved scope baseline 01a20289-7be3-7e47-afe0-f6b1f82f1892 freezes the register item U3-EXC-T10 (01a1fbad-6dd5-75d9-83dc-c490d72c7375), the accepted P0 retrospective exception for the out-of-sequence closure.",
+        "manifest": "acceptance/programme/T10.toml",
+        "retrospective": true
+      },
+      "enacting_actions": [],
+      "id": "01a23ac9-731b-775b-932a-5722af121630",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": "01a223f8-2726-7335-974c-7ce55029f11e",
+      "title": "Delivery contract — T10 SAFe cadence and MSP tranches (retrospective, U5a)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a23ac4-827f-7035-8762-83cacee5b050",
+      "approved_at": "2026-12-03T07:18:11.334391Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "The SPEC_V2 section 12 T10 gate: PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized. Clauses 2, 3 and 5 are proved by named tests; clause 1 is proved for a project backlog and not for the programme-wide backlog (v1-p82-5); clause 4 is unproved at HEAD because free-text placeholders satisfy the evidence check (v1-p83-1) and the baseline requirement is not gated (v1-p83-4). The rework's acceptance instrument is `acceptance/programme/T10.toml`. The A–D set and this contract are board-approved, and the Phase-G review cites the standing delegation and records the compliance level non_conformant.",
+        "assignment": "Rework the V2 slice T10 (SPEC_V2 sections 8.2 and 8.3 and section 12, issues #82 and #502) by the reconstituted TOGAF/MSP lifecycle: produce and publish the seven mandatory Phase A–D artefacts, the charter, this Statement of Architecture Work and the delivery contract, record the project's one WBS deliverable, take the Phase-G compliance review against the section 12 gate, and publish the project's expected outputs (`project-brief`, `evidence`) and closure output (`closure-review`). The project is already `closed` in the register; this pass records the lifecycle retrospectively and does not reopen it.",
+        "responsibilities": {
+          "approver": "conveyor-approver",
+          "architecture board": "conveyor-architecture-board",
+          "programme architect": "conveyor-e2e"
+        },
+        "retrospective": true,
+        "scope": "the SAFe cadence and the MSP tranche machinery of SPEC_V2 sections 8.2 and 8.3: the cadence state machine, WSJF and WIP-bounded materialisation behind an approved PI plan, backlog refinement, the demo credit, the retro lesson requirement, the tranche review and its evidence, and the benefit transition with its baseline measurement. Out of scope: the decision ladder (T2), the plan-spine baseline contract (T1), the coach card (T4) except the retro card, metrics (T11) and the one-organisation-loop acceptance (T12)."
+      },
+      "enacting_actions": [],
+      "id": "01a23ac4-7142-71e8-a5d1-8220d43b757a",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": "01a20287-696c-76a4-a2db-28c6092b5813",
+      "title": "Statement of Architecture Work — T10 SAFe cadence and MSP tranches (retrospective, U5a)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a223f8-2d90-7933-a771-b65ef2d5a511",
+      "approved_at": "2026-11-28T21:03:18.460016Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance": "The contract binds T10 to the SPEC_V2 §12 gate and to acceptance/programme/T10.toml: the project is closed; the scope baseline is approved; a charter asset exists and its charter gate is approved; the declared closure outputs are published; a live board-approved delivery contract exists; a Phase-G review cites the standing delegation; the closure gate is decided by an approver other than its requester; no active waiver is expired or owned by its reviewer; the PI has a cadence row and a refinement row; the PI plan and PI objectives are published; every deliverable carries the four typed WSJF inputs; every accepted deliverable has a demo credit carrying its evidence; at least one retro lesson exists (P1); no open P0 product finding remains; every mandatory standard artefact is evidenced (P1); and no unresolved P0/P1 rework package remains. The PI plan, PI objectives, cadence and demo-credit checks are supported by the published documents and the recorded credit; T10-lessons is P1 and no lesson in the snapshot names T10.",
+        "approval": "The delivery contract 01a20289-2b08-7ea3-96f6-b2ac928a7be4 is the live Phase-F obligation, and the two prior contract reviews and 01a2028a-3c4e-7a50-8ee9-d59ad0f11396 recorded level compliant against it. The Phase-G verdict is consistent and is decided by the approver under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the tranche-4 exit review is absent and this contract does not claim one.",
+        "capacity": "The tranche-4 PI plan (cadence 01a202a1-dbb9-7e49-b64a-cf97c3fab095, state awaiting_approval) scopes ten projects — T9, T10, T4, T14, T16, S05, S07, S09, T19 and T18 — with build_concurrency 1, live_record_writer 1, read_agents_max 6, and WIP limits of 2 open batches and 1 open card per writer. The refinement cadence 01a202a2-2705-7392-a2d1-03ca2b3a174e reorders T9 and T10 first by an ART decision over the computed WSJF score, and records T10 at business value 10, time criticality 13, risk reduction 10 and job size 8, with 22 open packages (0 P0, 3 P1, 19 P2).",
+        "commitments": "T10 commits to the SAFe cadence and MSP tranche machinery: PI planning, system demo, inspect and adapt and backlog refinement; WSJF arithmetic computed from four typed inputs and never stored; an approved PI plan materialising the backlog into cards within WIP; demo evidence before a deliverable is demonstrated; a lesson for every retro finding; and a tranche review citing baselines, benefit status and risk evidence, with benefit realisation measured by a baseline and post value pair.",
+        "compliance": "The Phase-G verdict this pass records is consistent: the seven A–D artefacts, the Statement of Architecture Work, the delivery contract, the WBS deliverable and the published outputs exist and are reviewed, so the record is consistent with the gate, but clause 4 is unproved and clause 1 is partial. It is not compliant, conformant or fully_conformant: v1-p82-5, v1-p82-6 and v1-p83-1 to v1-p83-6 remain open and are carried as findings.",
+        "delegation": "Executed under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. Tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce, version 2, state authorised) was authorised at 2026-11-24T17:04:34Z by the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb with decision continue. The tranche's own exit review is absent: tranche reconciliation records authorised:false with the flags review_missing and projects_closed_before_authorisation.",
+        "evidence": "The evidence is typed: the named test functions in crates/store/tests/programme_cadence.rs, refinement.rs, demo_gate.rs, retro.rs, tranche_review.rs and benefit_transition.rs; crates/actions/tests/pi_plan_approval.rs and demo_credit.rs; and apps/server/tests/cadence_jobs.rs. The published documents are the PI plan, the PI objectives and the SAFe cadence output . The accepted deliverable 01a20289-78c8-70b5-98ce-784f39be9408 carries the demo credit 01a202a2-01a5-7669-987b-ebd8230e63d8, whose evidence is acceptance/programme/T10.toml, docs/evidence/rework/T10.json and docs/evidence/rework/T10/acts.md. The approved scope baseline 01a20289-7be3-7e47-afe0-f6b1f82f1892 freezes the register item U3-EXC-T10 (01a1fbad-6dd5-75d9-83dc-c490d72c7375), the accepted P0 retrospective exception for the out-of-sequence closure.",
+        "manifest": "acceptance/programme/T10.toml",
+        "retrospective": true
+      },
+      "enacting_actions": [],
+      "id": "01a223f8-2726-7335-974c-7ce55029f11e",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requester_unknown": false,
+      "status": "superseded",
+      "superseded_by_id": "01a23ac9-731b-775b-932a-5722af121630",
+      "supersedes_id": "01a20289-2b08-7ea3-96f6-b2ac928a7be4",
+      "title": "Delivery contract — T10 SAFe cadence and MSP tranches (retrospective, U5a)",
+      "version": 3
+    },
+    {
+      "approval_id": "01a20289-44a3-7f2b-b741-b502fe86eef3",
+      "approved_at": "2026-11-22T09:14:45.589216Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_at": "the 2026-11-22 snapshot of the project row (programme.json version 11, updated 2026-11-21T01:07:58Z) and the named tests at HEAD",
+        "compliance": "T10 is assessed clause by clause against the SPEC_V2 section 12 gate. Clause 1 is proved for a project backlog by `crates/store/tests/programme_cadence.rs::wsjf_is_computed_not_stored` (line 179) and `::materialisation_respects_wip_slots` (line 215), with `crates/actions/tests/pi_plan_approval.rs::an_approved_plan_materialises_exactly_once` (line 297) and `apps/server/tests/cadence_jobs.rs::pi_tick_is_idempotent` (line 153); it is not proved for the programme's standing backlog (v1-p82-5). Clause 2 is proved by `crates/store/tests/demo_gate.rs::a_credit_needs_typed_evidence` (line 94) with `crates/actions/tests/demo_credit.rs` (lines 154 and 168). Clause 3 is proved by `crates/store/tests/retro.rs::retro_cannot_close_without_lessons` (line 190) and `::every_finding_becomes_a_lesson` (line 156), with the evidence gap v1-p82-6. Clause 4 has a named passing test, `crates/store/tests/tranche_review.rs::a_review_without_evidence_is_refused` (line 208), but it is unproved at HEAD: v1-p83-1 shows the three evidence keys accept free-text placeholders and the seed authorises tranches with no review, and v1-p83-4 shows the baseline is not gated. Clause 5 is proved by `crates/store/tests/benefit_transition.rs::a_missing_baseline_cannot_claim_realization` (line 194) and `::a_measured_baseline_enables_realization` (line 161), with the measurement-value gap v1-p83-2. The batch admitted eight findings — v1-p83-1 to v1-p83-5 (P1), v1-p83-6 (P2), v1-p82-5 (P2) and v1-p82-6 (P2). The compliance level is non_conformant; no finding is P0, so the manifest's product gate does not reopen the register's `closed` status. The rework's acceptance instrument is `acceptance/programme/T10.toml`.",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/T10.toml",
+        "retrospective": true
+      },
+      "enacting_actions": [],
+      "id": "01a20289-2b08-7ea3-96f6-b2ac928a7be4",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requester_unknown": false,
+      "status": "superseded",
+      "superseded_by_id": "01a223f8-2726-7335-974c-7ce55029f11e",
+      "supersedes_id": null,
+      "title": "Delivery contract — T10 SAFe cadence and MSP tranches (retrospective, U5a)",
+      "version": 3
+    },
+    {
+      "approval_id": "01a20287-813e-7abd-83c5-ddf3bb9e98b3",
+      "approved_at": "2026-11-22T09:12:50.020166Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "The SPEC_V2 section 12 T10 gate: PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized. Clauses 2, 3 and 5 are proved by named tests; clause 1 is proved for a project backlog and not for the programme-wide backlog (v1-p82-5); clause 4 is unproved at HEAD because free-text placeholders satisfy the evidence check (v1-p83-1) and the baseline requirement is not gated (v1-p83-4). The rework's acceptance instrument is `acceptance/programme/T10.toml`. The A–D set and this contract are board-approved, and the Phase-G review cites the standing delegation and records the compliance level non_conformant.",
+        "assignment": "Rework the V2 slice T10 (SPEC_V2 sections 8.2 and 8.3 and section 12, issues #82 and #502) by the reconstituted TOGAF/MSP lifecycle: produce and publish the seven mandatory Phase A–D artefacts, the charter, this Statement of Architecture Work and the delivery contract, record the project's one WBS deliverable, take the Phase-G compliance review against the section 12 gate, and publish the project's expected outputs (`project-brief`, `evidence`) and closure output (`closure-review`). The project is already `closed` in the register; this pass records the lifecycle retrospectively and does not reopen it.",
+        "responsibilities": {
+          "approver": "conveyor-approver",
+          "architecture board": "conveyor-architecture-board",
+          "programme architect": "conveyor-e2e"
+        },
+        "retrospective": true,
+        "scope": "the SAFe cadence and the MSP tranche machinery of SPEC_V2 sections 8.2 and 8.3: the cadence state machine, WSJF and WIP-bounded materialisation behind an approved PI plan, backlog refinement, the demo credit, the retro lesson requirement, the tranche review and its evidence, and the benefit transition with its baseline measurement. Out of scope: the decision ladder (T2), the plan-spine baseline contract (T1), the coach card (T4) except the retro card, metrics (T11) and the one-organisation-loop acceptance (T12)."
+      },
+      "enacting_actions": [],
+      "id": "01a20287-696c-76a4-a2db-28c6092b5813",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requester_unknown": false,
+      "status": "superseded",
+      "superseded_by_id": "01a23ac4-7142-71e8-a5d1-8220d43b757a",
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work — T10 SAFe cadence and MSP tranches (retrospective, U5a)",
+      "version": 3
+    }
+  ]
+}

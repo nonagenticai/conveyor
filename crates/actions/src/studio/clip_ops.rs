@@ -440,6 +440,7 @@ async fn store_generated_media_tx(
             content_type: generated.content_type,
             kind: "document",
             project_id,
+            card_id: None,
             parent_document_id: None,
             category: None,
             unit: None,
@@ -658,6 +659,7 @@ async fn studio_clip_regenerate(
             let generated = super::providers::generate_image(
                 &mut *tx,
                 &ctx,
+                action,
                 GenerateImageIn {
                     prompt,
                     size: params.size,

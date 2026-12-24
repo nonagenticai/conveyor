@@ -24,7 +24,7 @@ is re-opened by this document.
 
 **Adoption record (2026-11-26).** This document is the adopted V2 operating model. It was reviewed in three
 sessions (the v1 review record lives in the archived v1 PRs: a deep adversarial audit returned NO with four
-findings, all fixed, and a fresh validator returned PASS); the decisions run to D86 as §15.1 records, and §15.2's
+findings, all fixed, and a fresh validator returned PASS); the decisions run to D99 as §15.1 records, and §15.2's
 open questions were resolved or renumbered by those decisions, so the current text is authoritative. The model is
 live: `apps/web` carries the §10.5 destinations as real routes with Playwright specs, the programme's
 TOGAF/SAFe/PMP/MSP artefacts are rows with gates and evidence, and the programme record is published at
@@ -75,7 +75,7 @@ Every domain is a registered project in `seed/programme.json`; its live status i
 | **Software delivery** | development projects, the coding estate, tool authoring and BYO | T6, T13–T17 |
 | **Marketing and sales** | pull-based campaigns, leads as typed cards, sales procedures, the growth/CRM disposition and the retirement of the old applications | M1–M4, M6–M7 (definition: M0) |
 | **Content, web and media** | text, documents, stills and audio content; the w2v content toolset and its editing studio; website content authoring and publishing; analysis and redesign | M5A–M5C, M5T, M5V, W1, the blog and asset-authoring registers |
-| **Measurement and improvement** | evals, benchmarks, metering, the CMMI-5 loop | T11, S17–S21, C1 |
+| **Measurement and improvement** | evals, benchmarks, metering, the CMMI-5 loop; data governance, lineage, master data and metadata | T11, S17–S21, C1, C2 |
 
 ### 0.3 Interaction surfaces
 
@@ -123,7 +123,7 @@ C1 makes the loop standing rather than occasional.
 ### 0.7 What this section does not claim
 
 It claims the *envelope*, not the delivery. M1 and M2 are delivered, the M5A–M5C units are in flight,
-and W1/C1 are registered with their first units; the status of each is the coverage record and the
+and W1/C1/C2 are registered with their first units; the status of each is the coverage record and the
 queue (`gh issue list --label unit --state open`), measured, not narrated.
 
 ---
@@ -139,8 +139,9 @@ native SWE-bench harness, evals, evals' hillclimb and the compiled-prompt pipeli
 
 The V1 build record's last whole-tree checkpoint (2026-11-09, `docs/plans/00-INDEX.md`) measured **83 tables and
 243 actions**; S19–S21 lanes moved the registry past 290 served-spec ops that same day, so those numbers are a floor,
-not a live figure. The app is **live** at `conveyor.nonagentic.ai` on main `85487a04`, 3 pods, `/health` and
-`/health/ready` 200 on `:8930` (deploy record 2026-11-10).
+not a live figure. The app is **live** at `conveyor.nonagentic.ai`; the recorded deployment measurement of
+2026-11-10 is historical — main `85487a04`, 3 pods, `/health` and `/health/ready` 200 on `:8930` — and
+superseded: read the current revision, pods and readiness from the deployment and `/health`.
 
 V1 answers *how work is carried*. It does not answer *who the organisation is*: there is no industry, no department,
 no job, no programme cadence, no PM/coach/kata role, no self-development project and no operations perspective. A
@@ -969,7 +970,7 @@ dependency repositories.
 | **Triggers** | a user request (PM), a kata candidate, a security/eval finding, a dependency upgrade |
 | **Scope** | one repo and one lane per PR; scope is written into the charter before any branch |
 | **Procedure** | design note (structural changes only) → lane branch → implement via coding jobs → CI green (fmt, clippy `-D warnings`, tests, betterleaks) → independent review → merge gate → deploy → live verify → close |
-| **Tools** | the coding fleet's actions (`coding_jobs.create/get/list/files/cancel/events`, `coding_capabilities.get`, `coding_workspaces.*` including graph/diagrams/architecture/traceability/impact, revisions/checkpoint/blob and read-only roots, and `coding_github.call` for the typed GitHub gateway), git/PR/CI status, the conveyor's own eval/benchmark actions |
+| **Tools** | the coding fleet's actions (`coding_jobs.create/get/list/files/cancel/events/artifacts`, `coding_capabilities.get`, `coding_workspaces.*` including graph/diagrams/architecture/traceability/impact, revisions/checkpoint/blob and read-only roots, and `coding_github.call` for the typed GitHub gateway), `documents.store_artifact` for verified job-report evidence, git/PR/CI status, the conveyor's own eval/benchmark actions |
 | **Gates** | design (if architecture/contract change), merge, deploy; rollback plan required |
 | **Never** | modify its own gates, approval policy, or the eval/benchmark instrument that measures it; force-push; merge with red CI; deploy without a live check |
 | **Earned autonomy** | auto-merge is an `approval_policy` row with `approver_kind='auto'` and typed `conditions` — consecutive green runs, revert count, path scope, independent-reviewer requirement, expiry; every value is tenant configuration, never code; the policy is itself a gated change and defaults to off |
@@ -999,8 +1000,9 @@ The future the owner asked for: a job family that acts on **kubernetes or git is
    The receiving job's queue is its board/list; the PM's plan is the WBS.
 3. **A question is an approval** (V1 D18/D19). If a job needs a human decision, it opens an `approval`; if it needs a
    decision from another job, it opens a card assigned to that job, optionally with a gate.
-4. **Memory is written at handoff.** The sender records what the receiver must know (`memory.remember`), so a job does
-   not depend on a conversation transcript that may be compacted.
+4. **Memory is written at handoff.** The handoff writes a hot memory row for what the receiver must know through
+   `remember_tx` (the same writer `memory.remember` uses; `cards.assign` calls it directly in the handoff's transaction),
+   so a job does not depend on a conversation transcript that may be compacted.
 5. **Every card has one live run** (`uq_run_live`); retries create attempts on the same run where the state machine
    permits, otherwise a new run with the previous as a link.
 6. **Escalation is bounded and computed**: an escalation resolves to the lowest ancestor in the position's chain of
@@ -1111,6 +1113,252 @@ conversion (items decided ÷ items scheduled), quorum-miss rate, commitment slip
 decision and decisions per meeting. The aggregate passes P10: its named procedures are the Architecture Board and
 Design Board sittings, the programme board and tranche reviews, PI planning, the system demo, inspect & adapt, design
 review and incident review; the metrics above are what reads it.
+
+### 6.9 The conversation surface and the canvas
+
+**Why this exists.** A user requests a programme or project, answers questions, gives approvals and talks to
+any agent; the agent that talks to the user should be able to show the work it is talking about. §6.6
+already forbids a new decision path and §5.7 forbids chat granting authority; this section gives the
+conversation a record, a seat and a surface without adding either. It is one conversation bound to a subject
+and an optional position seat, one A2UI surface language the agent selects by kind and subject, and one
+shell whose canvas renders that surface beside a persistent chat rail (D88–D99).
+
+**Conversation bound to a subject and a seat.** A `conversation` carries `subject_kind` and `subject_id`
+(the subject kinds: `project`, `programme`, `portfolio`, `card`, `approval`, `meeting`, `project_request`)
+and an optional `position_id` seat. With no seat the conversation is the generic copilot and compiles as
+today. A seat turn compiles from that seat's binding release — the prompt recipe from the release anatomy
+(or `capability_agent.prompt_ref`), the model from the anatomy and the knowledge pins from
+`capability_knowledge` — over facts built from the conversation's subject rows and the position, with no
+`run` row; the `inference_call` records `prompt_ref`, `version` and `sha256` as any run does. The facts
+model has typed blocks for the seat's released `process` (the position's Release Request source),
+`capability` (the seat's effective capability and agent configuration, carrying the position's agent role)
+and `knowledge` (its pinned packs), plus `project` (the conversation's `project` subject row — a
+`project_request` subject renders its live intake row through the same project block) and `card` (the
+conversation's `card` subject row with its prompt memory); subject kinds `programme`, `portfolio`,
+`approval` and `meeting` keep the subject reference on the conversation and contribute no typed block.
+Tool calls in a seat turn run as the seat's agent principal over the intersected surface —
+`agent_surface` ∩ release grants ∩ `job_authority` ∩ `position_authority` — and the assistant turn is
+attributed to the position: its terminal `meta` records `position_id` when the conversation has a seat
+(left absent on a seat-less conversation). An
+unauthenticated or unauthorised caller, or an absent, unbound, ambiguous or non-conversational seat, is
+refused with its distinct refusal (`seat_not_found`, `seat_not_bound`, `seat_not_conversational`,
+`seat_ambiguous`) and is never answered by the generic copilot. A seat is unbound when its position has
+no active binding, its release anatomy is unusable, or its `capability_agent` is missing or not
+`active`: a `draft` or `retired` capability agent is refused `seat_not_bound` (the detail names the
+agent and its status), and a position whose status is not `open`/`active` (closed) is refused
+`seat_not_bound` (the detail names the position and its status). `GET /api/copilot/agents` lists the tenant's active positions holding a
+conversational binding and an active capability agent (the recipient roster, resolved through the seat
+resolver so an inactive-agent seat is excluded); conversations can be listed and created by subject
+and position. Creating a conversation whose named seat does not resolve as a
+conversational seat is refused `422` with that seat code, and resolving a conversation's autonomy scope
+fails closed: an unresolvable seat is `403 seat_unresolved` (a database fault is `500`), never read as
+"no ceiling set". The rail preselects a default recipient manager from the subject: `project` →
+`project_manager`, `programme` → `programme_manager`, `project_request` → the manager of its `scope_kind`
+(`programme` → `programme_manager`, otherwise `project_manager`), and `meeting`, `card` and `approval` →
+`project_manager`; a roster agent serving the subject's scope is preferred over a tenant-wide seat, and
+the user's chosen recipient overrides the default.
+
+**The A2UI surface descriptor.** The canvas language is A2UI `version` 1.0 with the Basic Catalog
+`https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json`: the four envelopes `createSurface
+{surfaceId, catalogId, metadata, components, dataModel}` (metadata `{locale, direction}`),
+`updateComponents {surfaceId, components}`, `updateDataModel {surfaceId, dataModel}` and
+`deleteSurface {surfaceId}`; the 18 Basic components (`Row`, `Column`, `List`, `Card`, `Tabs`, `Modal`,
+`Divider`, `Text`, `Image`, `Icon`, `Video`, `AudioPlayer`, `Button`, `TextField`, `CheckBox`,
+`ChoicePicker`, `Slider`, `DateTimeInput`); and `{"@path": "/json/pointer"}` bindings — inputs write the
+data model, a `Button` carries `action: {event: {name, context}}`, and a click resolves the bound paths at
+click time. The conveyor owns the emitter, validator and renderer and holds no runtime dependency on another
+implementation. The eight surface kinds are `intake`, `question`, `definition`, `meeting`, `approval`,
+`outputs`, `progress` and `agent_roster`; each is a deterministic emitter over typed rows, so the agent
+selects a kind and subject (`surfaces.show`) and never authors markup. The validator requires one envelope,
+version 1.0, a `surfaceId`, a `catalogId` on `createSurface`, a `root`, unique component ids, every child
+resolved with no cycle, a named `Button` event, allowed URLs, every `@path` resolved in the data model,
+component names in the catalog and the canonical `{locale, direction}` metadata; an invalid surface is
+dropped with a warning and the turn still succeeds.
+
+**The surface is a pointer, not a snapshot.** The turn meta records only
+`SurfaceRef {surface_id, kind, subject_kind, subject_id}`; the A2UI document is never stored on the turn.
+`GET /api/copilot/conversations/{id}/surface` re-emits it from the live rows at request time (store readers
+→ emitter), and events on the subject topic make the canvas re-fetch, so a canvas showing a WBS, a request,
+a meeting or an approval always shows the server's current rows. When the pointer's subject row still exists
+but its `(kind, subject_kind)` pair has no reader/emitter arm, the route refuses `422 surface_unavailable`
+naming the surface kind and the subject kind instead of a silent null; a vanished subject row still returns
+`200 {"surface": null}`. Surface actions are
+`POST /api/copilot/conversations/{id}/surface/actions` with `{surface_id, name, source_component_id,
+context}`: the server re-emits the conversation's current surface and refuses `422 unknown_surface_action`
+unless that event is declared on that component of that surface. The `(surface_kind, event)` handler map is
+static and server-side: `intake.submit` invokes `project_requests.update` as the signed-in caller carrying
+the live row version as `If-Match` — submitted objective, `size_estimate`, `complexity`, `autonomy` and
+selected outputs (normalised by the store's `normalize_outputs`, a retained output keeping its stored
+note), with `stage` derived as `proposed` when objective, size, complexity, autonomy and at least one
+output are set and `clarifying` otherwise — and refuses `409 request_not_editable` when the request has
+left `draft|rejected`; `definition.feedback` appends a user turn with the typed context; `question.answer`
+and `approve`/`reject` go through `approvals.decide` as the signed-in principal under the normal dual
+control; `open` events return only the server-emitted route; every other pair is `422 unknown_surface_action`.
+The surface can never widen authority, widen a ceiling or approve its own artefact (§5.7). Refusals are
+RFC 9457 errors with their action codes (§10.5.3). The `progress` surface over a `programme` subject takes
+the programme's name as its title, `/portfolio/{id}` as its `open_url`, and its items are the programme's
+projects, falling back to a single `Current phase` item carrying the programme's status when nothing
+richer exists (the same fallback shape as the `project` arm); it returns none only when the programme row
+is absent for the tenant (CD-6.3).
+
+**The shell.** The Leptos shell is three regions: the destination canvas in the middle and a persistent
+right chat rail beside the left nav (§10.5.1). The rail is bound to the subject on the route and shows the
+conversation list, recipient, turns, composer and proposals; it is a drawer at ≤1100px, the existing
+single-column rules hold at ≤900px, and at 390px the page never scrolls horizontally (§10.5.6). The canvas
+renders the current destination, or the active conversation's hydrating surface with a "back to destination"
+control; `/copilot` is the canvas home. The rail shows the default recipient and lets the user override it;
+the "Ask via board" control posts the question to `/ask` and shows the queued state (`card_id`, `run_id`),
+refreshing the turns from the `conversation:{id}` stream when the answer lands; a refused question (for
+example `403 action-forbidden` when the caller lacks `cards:write`) is shown with its action code and the
+live conversation remains usable.
+
+**Intake — the request conversation.** Intake runs on `project_request`: `status` is
+`draft|approved|rejected|promoted|expired` and `stage` is `opened|clarifying|scoping|proposed|accepted|declined`,
+with `size_estimate` `xs|s|m|l|xl`, `complexity` `low|moderate|high|unknown`, `autonomy`
+`off|assist|approval|automatic`, `outputs` (normalised `[{title, note}]`; blank or duplicate titles
+refused), `scope_kind` `programme|project` and the output-only `scope_id` stamped by `promote` (a
+caller-supplied `scope_id` is a 422). `project_requests.update` edits only a `draft` or `rejected` request:
+a stored status of `approved`, `promoted` or `expired` is refused `409 request_not_editable` after the row
+is read and **before** the `If-Match` version comparison (any version on a locked request is 409, not
+412), while a stale version on an editable row stays 412; `external_ref` is never editable. Clarification
+is a question and therefore an approval (§6.6 rule 3): `project_requests.clarify` (`{id, missing_fields,
+question?}`, `requests:write`) opens a `kind='project_request.clarify'` approval (with
+`meta.requires_answer`, `project_request_id`, `missing_fields`, `description` and `target`) for a
+`draft|rejected` request, emits `project_request.clarify_requested` and returns `ApprovalOut`. It is
+idempotent while a pending clarify approval exists for the request: an identical `missing_fields` and
+`question` returns the existing approval with no new approval row and no new event, a differing ask is
+refused `409 conflict` naming the existing approval id, and a fresh question may be opened only once the
+pending approval reaches a terminal status (`approved|rejected|voided|expired`). The answer is applied in
+the `approvals.decide` transaction: `item_decisions` maps request fields (`objective`, `size_estimate`,
+`complexity`, `autonomy`, `outputs`, `stage`) to values, and when no `objective` is supplied and the
+clarification named it, the non-empty decision note becomes the objective; a refused or empty answer rolls
+the decision back. `approve` requires a `draft|rejected` request with a non-blank objective, non-empty
+outputs and size, complexity and autonomy set at stage `proposed` (422 naming every unmet field), and —
+when a definition has been started — a latest `project_request.definition` approval that is `approved`
+(`409` while pending or not approved); it sets the request `approved`/`accepted`, and `reject` sets it
+`rejected`/`declined`. `promote` requires an approved, `accepted` request (and the approved definition when
+one was started), creates the programme or project named by `scope_kind` (a stored `scope_kind` and a
+requested one must agree, else 422), stamps `scope_id` (and `project_id` for a project) and writes the
+target's `autonomy_ceiling`; a project is born with its board and start card and its outputs become
+`project_deliverable` rows, and a programme's outputs stay on the request and the definition asset until
+its first project exists. `authority.autonomy_set` is admin-only and sets a ceiling
+(`off|assist|approval|automatic`) on exactly one path: `capability_id` (with an optional `programme_id`
+override) writes `capability_autonomy`, while `scope_kind` (`programme|project`) with `scope_id` writes
+the programme's or project's own `autonomy_ceiling`; `version` is optional on both paths — when
+`version` is supplied the write is optimistic (`412 precondition_failed` on a stale version) and when it
+is omitted the store writes unconditionally. The effective
+autonomy is the strictest of the `capability_autonomy` ceiling (when a row is set: programme row else
+tenant default), the programme ceiling and the project ceiling — narrow only — and is enforced at the
+invocation/agent-run gate: `off` refuses write effects (`403 autonomy_ceiling`, reads stay open), `assist`
+and `approval` require an approved approval naming the action (a proposal under `assist`, the tenant
+quorum floor under `approval`), and `automatic` proceeds within the seat's grants; an unset scope ceiling
+leaves existing behaviour unchanged.
+
+**The definition meeting — board async, meeting decision.** Two `project_requests.*` actions orchestrate it.
+`project_requests.definition_start` (`{id, list_id, board_id?, manager_binding_id?}`, `requests:write`)
+requires the request in `draft` whose approve precondition holds — non-blank objective, non-empty outputs,
+size, complexity, autonomy and stage `proposed` — and refuses 422 naming every missing field; for `stage` the
+refusal is `invalid_value` naming the stage the definition requires (`proposed`) and the stored stage, so a
+complete draft at `clarifying` is refused accurately rather than with a bare "requires stage". It is
+single-panel per request (`409 definition_already_started` once a definition approval or `definition_brief`
+artefact exists). It selects the expert panel deterministically from `seed/definition-panel.json` by the
+request's size, complexity and scope, resolves the manager binding (`programme_manager` for a programme
+request, `project_manager` otherwise; active, and convening the meeting type through `binding_convenes`
+— the canonical `meta.convener_meeting_types` list when present, consulting legacy `meta.authority`
+meeting-type names only when the canonical list is absent — else 422 `not_manager_convener`; a missing
+active manager or expert binding is 422
+`manager_binding_missing` / `expert_binding_missing`), schedules the `programme_definition` or
+`project_definition` meeting (convener = the manager's job binding; attendees = the expert roles' job
+bindings and the requesting user; the meeting is a card, §6.8), writes the request brief as a governed asset
+and a `definition_brief` architecture artefact, and gives each expert a contribution card through local
+in-transaction helpers (the same semantics as `cards.create` and `cards.assign`, not nested action
+invocations), which starts the bound run and lands the result as an artefact on the card
+— the board is the asynchronous channel, and memory is written at handoff (§6.6 rule 4).
+`project_requests.definition_synthesize` (`{id, feedback?, assets?, wbs_draft?}`, `requests:write`) first
+applies the same approve-readiness check as `definition_start` (422 naming every missing field, and the
+stage refusal naming `proposed` and the stored stage) before the started-definition check (`409
+definition_not_started`), then reads the expert cards' latest runs and draft
+documents, drafts or revises the definition as governed assets (`programme_brief`, `charter`, `blueprint`,
+`benefits_strategy`, `risk_strategy`, `quality_strategy`) — supplied, or the deterministic default set for
+the scope; a kind dropped on revision is archived — writes the WBS draft document (`project-wbs`), collects
+the output list, raises approval `kind='project_request.definition'` linked to the request with the assets,
+WBS and brief as evidence, opens the meeting when it is still scheduled and adds an agenda item
+resolving that approval — no meeting schema change — returning the `definition` and `meeting` surface
+pointers. A pending definition approval is not re-synthesized without `feedback` (`409
+definition_approval_pending`); any decided one without feedback — an approved definition included — is
+`409 definition_already_decided`; and an approved definition is final, so even with `feedback` it is
+`409 definition_already_approved`. With `feedback`, any pending approval is voided (`approval.voided` on
+`approval:{id}`), its agenda item deferred, the feedback recorded on the meeting card, and the synthesis
+re-raised as a revision. Meeting-type names in `binding_convenes` are compared
+trimmed on both sides (CD-5.7); the canonical `meta.convener_meeting_types` list is authoritative when
+present, and legacy meeting-type names a binding encoded in `meta.authority` are harvested only when the
+canonical list is absent. The wiring path writes the canonical list (trimmed, deduplicated, deterministic
+order; CD-5.8). The definition lookup is deterministic across every request linked to a project or
+programme subject (a request with a pending definition approval first, then the newest linked request
+ordered by `updated_at DESC, id DESC`) and request-scoped for a `project_request` subject, so an older
+pending approval is never hidden by a newer originating request. The user gives feedback in the meeting-card
+thread and the chat rail, records a position or decides the approval; the manager revises and re-raises;
+`meetings.close_item` writes the decision arithmetic into `approval_decision` rows (`via='meeting'`), and
+the request is approved and promoted. The meeting remains the decision forum over approvals, never a chat
+or a second decision store (§6.8).
+
+**Agent-to-agent stays minimal.** An expert's contribution to the manager travels as the card handoff and
+its result artefact; meeting positions are the deliberation; an asynchronous question from the rail creates a
+card assigned to the addressed agent's binding (or an approval when a decision is needed) and the answer
+returns to the conversation. No new cross-seat message path is added; a test asserts the intake and
+definition flow creates zero `message` or `message_thread` rows between positions.
+
+**The asynchronous board question (`/ask`).** `POST /api/copilot/conversations/{id}/ask` takes
+`{body, list_id?, board_id?, position_id?}` and returns `202 {conversation_id, card_id, run_id,
+status:"queued"}`. Every refusal that can be decided without a write is decided first, in one read-only
+transaction: a blank, whitespace-only or over-long body is `422 invalid_body`; another user's conversation is
+the same `404` as an absent one; an archived conversation is `409`; the seat is `position_id` or the
+conversation's own seat (`403 seat_unresolved` when none resolves or the seat does not resolve; a database
+fault is `500`); a lane that cannot resolve is `422 lane_unresolved`; and the tenant-wide `turn` quota is
+`429 usage_quota_exceeded` before any card, run, link or turn is written. The lane is derived without ever
+creating a board or lane: an explicit `list_id` (validated against an optional `board_id`, never an archive
+lane), else `board_id` (its intake lane, else its first live lane), else the conversation subject's board
+— the conversation's own `project_id`, or the board resolved from the subject rows for `project`,
+`programme`, `portfolio`, `card`, `meeting` (its card's board), `approval` (its project's or card's
+board) and `project_request` (its project's or `scope_kind`/`scope_id` scope's board) — else the tenant's
+first existing live lane (earliest board, intake lane first). A `meeting_action` card type that is
+neither installed nor installable from the embedded catalogue seed is likewise `422 lane_unresolved`. The
+question then becomes a card of the catalogue's `meeting_action` type, a `board_question`
+architecture artefact carrying the question, and a bound run started by `cards.assign` (note = question,
+acceptance = answer in the conversation, binding = the seat's active job binding, the artefact attached,
+ask metadata on the card) — created through `cards.create` and `cards.assign` under the **signed-in
+caller's own authority**, never a seat, service or internal principal (D95): `cards:write` is held by admin
+and kata_executor and not by `member`, so a member caller receives the action's RFC 9457 `403
+action-forbidden` with no card, run, link or user turn written (CD-5.1). The user turn is written only in
+the final transaction after `cards.assign` succeeds, together with the ask link
+(`conversation.meta.asks[run_id] = {card_id, position_id}` and the card's `meta.ask`) and the
+`conversation_turn.created` event on `conversation:{id}` (CD-5.2): an assign refusal leaves no user turn,
+a retry after a refusal appends exactly one user turn, and a failure after the card or run exists is cleaned
+up best-effort (residual logged, refusal returned unchanged; the link transaction is retried once and the
+answer write-back stays idempotent on the run id). When the bound run succeeds, one shared, run-id
+idempotent helper writes an assistant turn (meta `{card_id, run_id}`) and a `conversation:{id}` event in
+the run-finish transaction: the last step's string `body` is the answer, and a run that finishes
+`succeeded` (through the executor's finish path or `runs.finish`) with no recorded step body still
+answers with the fixed text `The agent finished the run without a recorded answer.` through the
+same helper (CD-6.2); every terminal
+failure path writes `The agent could not answer: <class>: <detail>` through the same run-id-keyed helper
+(CD-5.3) — the executor's pre-dispatch `finish_failed` sites and the internal agent's own terminals,
+`runs.finish` (failed), the `run.reap` job, `runs.cancel` (including `tasks/cancel`), `workflow_runs.cancel`,
+approval rejection, the `approval.expire` job (gates are voided inside the cancel paths), and the direct
+workflow-node and process-step failure sites — a workflow node failure as class `workflow_failed`, detail
+`a workflow node failed`, and a step failure with the failing step's error class and message, each written
+in the same transaction as the run's failure transition (CD-6.1); when the bound run parks `waiting_approval`
+for an approval, one escalation notice turn (meta
+`{card_id, run_id}`, with `approval_id` included only when an approval id is available and omitted when
+none) and a `conversation:{id}` event say the agent needs a decision and name the approval, the final
+answer is not written yet, and it lands through the same helper when the run later reaches a terminal
+success or failure (CD-5.4). A run with no ask link, or an archived conversation, is a no-op.
+
+**Live updates and stream scopes.** A `conversations:read` scope is added. SSE topic scopes map
+`conversation` → `conversations:read`, `meeting` → `projects:read`, `project_request` → `requests:read` and
+`project` → `projects:read`; a topic with no mapping requires `events:read` instead of being admitted to
+every authenticated caller. The chat rail subscribes to `conversation:{id}` and the subject topic, the
+meeting room to `meeting:{id}`, and a `403` stops the client retry and shows the refusal.
 
 ---
 
@@ -1247,11 +1495,66 @@ Rules carried from V1 and KH:
 ### 7.7 Compiled prompts
 
 V1 D27/S21 stands: a prompt is compiled at run time from the run's sources — instruction, procedure, capability/role,
-knowledge and project/card sections in trust order — with character budgets, a measured refusal over budget, and a
-recorded `prompt_sha256`. The compiled text is never stored. Missing required source → `409 capability_not_ready`
-naming the pin and section, **before** a model call. An identical recipe + facts compiles byte-identically. For an
-`internal_agent` step the four sources of §4.5 — knowledge, episodic memory, the PDDL request and the curated tool
-list — are compiled into the same envelope; there is no other prompt compiler in the system.
+knowledge, memory and project/card sections in trust order — with per-section and whole-prompt character budgets
+(`prompt_section.budget_chars`, `prompt.budget_chars`), a measured refusal over budget (`SectionOverBudget`,
+`PromptOverBudget`), and a recorded `prompt_ref`, `prompt_version` and `prompt_sha256`. The compiled text is never
+stored. Missing required source → `409 capability_not_ready` with code `prompt_unresolved` naming the pin and
+section, **before** a model call. An identical recipe + facts compiles byte-identically. For an `internal_agent` step
+the four sources of §4.5 — knowledge, episodic memory, the PDDL request and the curated tool list — are compiled into
+the same envelope; there is no other prompt compiler in the system. The same compiler serves `agent.run`, the copilot
+turn (the generic `copilot_system@1` recipe or the seat's release recipe), the prompt audit (`prompt_audit@1` and the
+copilot's executed recipe) and an eval prompt subject (`eval.prompt_subject`); the audit and eval-subject paths
+compile with no run facts and refuse a non-`system` section (`AuditNeedsRunFacts`), and each caller records the same
+context manifest before its model call. `inference_call.prompt_ref` is pinned
+`<key>@<version>` or NULL by the `inference_call_prompt_ref_shape` CHECK (migration 0237; legacy `call_role IS NULL`
+labels and the rollback-only `call_role = 'subject'` branch remain admissible until the staged contract migration).
+
+A recipe may carry a whole-prompt character ceiling (`prompt.budget_chars`); when it is set, a compile over the ceiling refuses
+`PromptOverBudget` with the measured size and never truncates (the action surface answers `409 capability_not_ready`
+with code `prompt_over_budget`), and no model call is made. The seeded catalogue ships `agent@1` active with the
+seeded 60,000-character whole-prompt ceiling (`seeded_prompt_budget`), `agent@2` as `status: draft` with a
+60,000-character ceiling whose instruction names the memory and prior-step sections as untrusted data (a tenant
+activates `agent@2` deliberately), and `copilot_system@1` and `prompt_audit@1` active with no whole-prompt ceiling.
+
+The recorded context manifest is one `run_context_manifest` row per anchor and one `run_context_call` row per compiled
+call. An anchor is exactly one of `run`, `conversation_turn`, `eval_run` or `prompt_audit` (the one-anchor CHECK and
+tenant-composite foreign keys of migration 0238); `run_step_id` is admitted only on a run anchor, and an eval-run
+anchor carries the all-or-none `(eval_case_id, eval_rep >= 0, eval_attempt >= 1)` slot with one call per slot
+(re-delivery with the same `prompt_ref`, `prompt_version` and `prompt_sha256` is idempotent; any other identity is a
+typed conflict). `context.manifest_get` reads any anchor and `runs.context_get` reads a run's; `prompt_budgets.report`
+groups the manifest calls by `(prompt_ref, prompt_version, prompt_sha256)` and joins each distinct anchor call unit to
+its first successful `inference_call` (excluding `call_role = 'audit'` and non-`ok` outcomes; a prompt-audit anchor
+contributes calls and budget only). Each call records `action`, `prompt_ref`, `prompt_version`, `prompt_sha256`,
+`model_ref`, `eligible_sources` (the capability's knowledge pack pins `{kind: "pack", pin, pack_key, pack_version,
+required}`), `eligible_memory` (the memory selector policy objects: `card_id`, `kinds`, `limit`, `include_digest`,
+`include_steps`, `step_limit`), `entries`, `policy` (`prompt_key`, `prompt_ref`, `prompt_version`, `prompt_status`, the
+pinned `release` when one applies — `job_key`, `title`, `model_ref`, `prompt_recipe`, `procedure_ref`, `gate`, `grants`
+count — and `model_ref`/`capability_id`; `agent.run` adds `capability_agent_id`, the effective `model_ref`, and
+`release_hash` or `gate_policy` when the step supplies them), `budget`, `reconstructable` and `missing` (plus the eval
+slot fields). A recipe without a Memory section selects and records no memory or prior steps: `memory_limit` and
+`memory_step_limit` are null, `memory_steps_selected` is 0, and no memory or step entries are written. `reconstructable`
+is true only when `missing` is empty; selector policy exclusions stay in `entries` without making the manifest
+non-reconstructable, while a truncated selection names the reason in `missing` (`memory_truncated:<id>`,
+`prior_steps_step_limit`, `knowledge_query_truncated`, `knowledge_hits_truncated`, `retrieved_source_content:<id>`).
+
+The manifest's per-entry vocabulary is closed: `kind: "memory"` entries `included`/`selected`, `included`/`digest`
+(with the digest's `truncated` flag), `excluded` with `excluded_from_recall` (the latest recorded exclusion reason),
+`superseded`, `expired`, `not_yet_valid`, `kind_filter`, `digest_disabled` or `digest_stale`, and `truncated` with
+`memory_limit`; `kind: "step"` entries `included`/`selected` and `truncated`/`step_limit`; `kind: "source"` knowledge
+hits `included` (`passage_reviewed`, `source_reviewed` or `retrieved`) or `excluded` (`empty_hit_text`,
+`passage_not_found_in_tenant`, `passage_disabled`, `passage_rejected`, `passage_not_reviewed`,
+`source_not_found_in_tenant`, `source_not_reviewed`); and `kind: "knowledge"` truncation entries `truncated`/
+`knowledge_query_chars` (query capped at 2,000 characters) or `truncated`/`knowledge_hits_truncated` (`omitted`
+count). Every entry carries its own `budget` (`unit`, `limit`, `used`). The store emits a pre-cap `kind: "memory"`,
+`decision: "truncated"`, `code: "history_cap"` entry for omitted history rows (its explanation window is 16 recent
+rows), which `cap_manifest_history` replaces/merges — keeping all `included` entries and at most its 64-row history
+cap — with any further overflow into one `kind: "history_cap"`, `decision: "omitted"`, `code: "history_cap"` entry.
+The manifest `budget` document carries `prompt_budget_chars`, `sections` (`position`, `source_kind`, `required`,
+`budget_chars`), `memory_limit`, `memory_step_limit`, `memory_steps_selected`, `knowledge_top_k`,
+`knowledge_query_truncated`, `rendered_chars`, `blocks` (`source`, `position`, `chars`, `volatile`) and
+`cache_hostile` (the first volatile block's `source`, `offset`, `tail_chars` and `total_chars`, or null; flagged when
+a stable tail of at least 1,024 chars follows and is at least one tenth of the prompt); `agent.run` also records
+`context_budget_chars` and `compiled_prompt_chars`.
 
 ---
 
@@ -1745,7 +2048,7 @@ binding_id IS NULL`.
 | production | `produce.brief`, `produce.script`, `produce.asset`, `produce.speech`, `produce.render`, `produce.still`, `produce.deck`, `produce.qc`, `produce.publish_youtube` |
 | studio | `studio.project_create`, `studio.project_get`, `studio.timeline_create`, `studio.timeline_get` (W1) and the family the M5V design declares (§5.2 of `docs/plans/merqi/M5V/video-editor-design.md`): `studio.timeline_apply`, `studio.timeline_revert`, `studio.timeline_revisions`, `studio.timeline_restore`, `studio.media_import`, `studio.media_list`, `studio.media_generate`, `studio.preview_render`, `studio.render_start`, `studio.render_status`, `studio.render_finalize`, `studio.caption_transcribe`, `studio.caption_update`, `studio.propose`, `studio.proposal_decide`, `studio.presence_report`, `studio.presence_list`, and the three per-clip operations (`studio.clip_regenerate`, `studio.clip_renarrate`, `studio.clip_voiceover`, #2418) |
 | tools | `tools.list\|get\|probe\|call\|publish\|retire`, `toolkits.import_openapi\|publish\|list`, `tool_bindings.create\|update\|retire`, `tool_calls.list`, `tool_authoring.draft\|validate\|test\|review` (§11.8) |
-| memory | `lessons.propose\|review\|promote` |
+| memory | `memory.remember\|recall\|records_list\|record_get\|record_supersede\|record_exclude\|record_expire\|digest_rebuild`, `lessons.propose\|review\|promote\|list\|get` |
 | metrics | `metrics.flow`, `metrics.job`, `metrics.usage`, `metrics.programme`, `metrics.maturity`, `metrics.reconcile`, `metrics.threshold_get`, `metrics.threshold_update` (the metering levels, the billing reconciliation and the C0–C5 threshold configuration, D50/D52) |
 
 Every action is an `ActionSpec` (V1 §5.5): one declaration → HTTP + MCP + OpenAPI + generated client.
@@ -1797,10 +2100,15 @@ destinations below and rehomes the operator navigation around them.
 | **Architecture** | `/design/adm` | Preliminary capability, ADM phases A–H with their artefact sets and contracts, the artefact repository, compliance reviews and waivers, the Statement of Architecture Work and the Request for Architecture Work | T9 | `adm.spec.ts` |
 | **Documents** | `/documents` | the tenant's documents and outputs: the filterable list, compose and upload, the detail with its Markdown body, the revision history and the publish window | S09 | `documents.spec.ts` |
 | **Plan** | `/plan` (V1: `/boards`) | WBS, baseline vs forecast, registers, change control, each work package's §5.8 spec; the Boards tab joins the project's GitHub issues | T1 | `plan.spec.ts` |
+| **Execution** | `/execution` | the tenant's runs and the run inspector (provenance, executor kind, job binding and release pin, steps, gates, inputs and run tree) at `apps/web/src/screens/execution.rs`; the tool-call ledger panel stays owned by T13 | T18 | `execution.spec.ts` |
 | **Improve** | `/improve` (V1: `/evals/improvement`) | coach triage, the kata queue and six Gets, lessons, adoption | T4, T5 | `improve.spec.ts` |
 | **Operations** | `/operations` | incidents, on-call, runbooks, dry-run and gated writes, postmortems, andon | T7 | `operations.spec.ts` |
 | **Tools** | `/tools` | toolkit versions, bindings and grants, effect ceilings, the call ledger, probes, BYO, authoring, the MinIO adapter, credential profiles | T13–T15 | `tools.spec.ts` |
 | **Content studio** | `/studio` | the content tool bench: speech, transcription, unauthenticated browser recording, site redesign (when the M5T estate lands), deck rendering and the media executor monitor, each with its real artefact | T15 | `studio.spec.ts` |
+| **Canvas and chat rail** | `/copilot` | the shell: the middle canvas renders the current destination, or the active conversation's hydrating A2UI surface with a "back to destination" control (`/copilot` is the canvas home); the persistent right chat rail carries the subject-bound conversation (list, recipient, turns, composer, proposals), a drawer at ≤1100px | T18 | `surface.spec.ts` |
+| **Repository connect** | `/repositories` | repository connect and manage, the project link and the repository's probe state (`apps/web/src/screens/repositories.rs`) | T18 (#3179) | `repositories.spec.ts` |
+| **Development project** | `/development` | development-project charter, ordered steps, review/merge/deploy gates, close and rollback (`apps/web/src/screens/development.rs`) | T18 (#3179) | `development.spec.ts` |
+| **Issue backlog** | `/issues` | the live issue registry backlog joined to its project and development unit (`apps/web/src/screens/issues.rs`) | T18 (#3179) | `issues.spec.ts` |
 
 The route cell is the measurement contract: the first path is the V2 route, a `V1:` path is the
 ancestor it extends. `scripts/build-v2-coverage.py` reads this table, `apps/web/src/app.rs` and
@@ -1829,6 +2137,17 @@ a subject of §4.7, a cell is a position, and a second `A` on a subject is refus
 `409 accountable_exists`. `/organisation/positions/:id` is one seat — its chain, its delegated authorities with their
 expiry, and the resolved escalation per decision class — so a chart node is a URL and the escalation path is
 linkable.
+
+**The shell canvas and chat rail (§6.9).** The shell holds three regions: the left nav, the **canvas** in
+the middle and the persistent **chat rail** on the right. The canvas renders the current destination, or —
+when the active conversation's latest turn carries a surface — the hydrated A2UI surface with a "back to
+destination" control; `/copilot` is the canvas home for starting or selecting a conversation. The chat rail
+is bound to the subject on the route (project, programme, meeting, card or approval) and carries the
+conversation list, recipient, turns, composer and proposals. The rail preselects the default recipient
+manager by subject (the user may override it) and offers an "Ask via board" control whose queued question
+answers through the `conversation:{id}` stream (§6.9). The rail is persistent at desktop width, a
+toggleable drawer at ≤1100px, and at ≤900px the single-column rules hold; the 390px and 200% zoom rules are
+unchanged (§10.5.6).
 
 #### 10.5.2 Destination contracts
 
@@ -1879,6 +2198,11 @@ The app's single stylesheet and its tokens are the design system; the mock's CSS
 not a dependency. Focus is visible and returned after a dialog; tables and dialogs are keyboard
 operable; contrast meets WCAG 2.2 AA; reduced motion is honoured; a skip link precedes the shell;
 the mobile layout keeps a 16px gutter and never scrolls horizontally as a page.
+
+The shell canvas and right chat rail follow the same rules. The rail is persistent at desktop width and a
+drawer at ≤1100px; at ≤900px the existing single-column rules hold for the rail and the canvas. The 390px
+and 200% zoom rules are unchanged — a 16px gutter and no horizontal page scroll — and the skip link still
+precedes the shell and reaches the canvas.
 
 #### 10.5.7 Performance
 
@@ -2070,11 +2394,92 @@ toolchain profiles are `rust`, `python`, `js`, `go`, `c`, `java` and `csharp`; p
 constraints) beside `skip_doc_tests`, `test_filter`, `paths` and `result_files`; the rewrite-parity kinds are
 `parity_openapi`, `parity_schema` and `parity_behaviour` (the latter two with typed `input.parity.schema`
 mapping/ignore and `input.parity.behaviour` cases/sides contracts; `parity_perf` remains refused); and the
-code-intelligence batch kinds `graph`, `diagram`, `architecture`, `traceability` and `impact` take closed
-`input.intelligence` options (scope globs/languages, analyses, diagrams, anchors, paths and the workspace diff).
-`coding_capabilities.get` reads the service's static capability document (`GET /api/capabilities`), and the workspace
-intelligence routes `coding_workspaces.graph|diagrams|architecture|traceability|impact` expose the same reports over
-a pinned workspace snapshot.
+code-intelligence batch kinds `graph`, `diagram`, `architecture`, `traceability`, `impact` and `redundancy` take
+closed `input.intelligence` options (scope globs/languages, analyses, diagrams, anchors, paths and the workspace
+diff); `redundancy` returns the deterministic `coding.redundancy/1` structural-candidate document (`schema`,
+`digest`, `scope`, `symbols_considered`, `candidates`, `truncated`, `limits`; candidates are structural evidence
+requiring adjudication, never semantic equivalence).
+The `analyze` kind takes closed `input.analyze` options: `families` from
+`structure`, `complexity`, `duplication`, `dependency`, `quality` and `hunts` (omitted/empty = all applicable);
+`scope` (`path_prefix`, `include`, `exclude`, `languages`, applying to `structure`, `complexity` and `duplication`);
+and `duplication` (`config` `off|repo`, `min_tokens` 1..=100000, `min_lines` 1..=10000,
+`min_similarity_bp`/`threshold_bp` 0..=10000, `kinds` `exact|normalized|near`, `report` `inline|artifact`,
+`granularity` `symbol|block|both` default `symbol`, `block_min_tokens` 1..=10000 default 30, `block_min_lines`
+1..=1000 default 3, `use_default_excludes`). The additive `coding.duplication/6` request fields are `mode`
+(`bounded|exhaustive`, default `bounded` = exact `/5` behavior), `budget` (`{max_pairs_verified}` >= 1, only with
+`mode: "exhaustive"`) and `cursor` (opaque resume cursor `pairs:<ordinal>`, only with `mode: "exhaustive"`; a
+malformed cursor or one sent with `bounded` is rejected). The default bounded report is engine `coding-duplication`
+5.0.0, contract `coding.duplication/5`; the exhaustive profile is engine `coding-duplication` 6.0.0, contract
+`coding.duplication/6`. The artifact transport accepts `/6`, `/5` plus legacy `/2`–`/4`, and capabilities advertise
+schemas `/2`–`/6`, `runner_capabilities.analyze_exhaustive: true` and `duplication_modes: ["bounded","exhaustive"]`.
+The `/6` report adds `mode`, `discovery` (`complete`, `budget_exhausted`, `cursor`, and `enumeration`/`representation`/
+`candidates`/`verification`/`clustering` stage counters), `delivery` (`clusters_retained`, `clusters_omitted`,
+`items_returned`, `items_omitted`, `complete`) and `scope`-tagged `truncation_details` (`delivery` retention never
+makes `discovery.complete` false; discovery truncation including budget exhaustion carries `scope: "discovery"`);
+`sampling.exhaustive` is true only when `mode == "exhaustive"` and `discovery.complete`; a budget-exhausted result is a
+deterministic partial with `discovery.complete: false`, `budget_exhausted: true` and a resume `cursor`, and the gate
+verdict is `indeterminate` while `discovery.complete` is false. The `/5` report carries: a `gate` object (present when a threshold is configured) with `metric`, `basis`,
+`kinds`, `threshold_bp`, `threshold_origin`, `value_bp`, `passed`, `exact_normalized_value_bp`,
+`exact_normalized_passed`, `comparable_to_jscpd: false`, `enforced: false`, `verdict` (`pass|fail|indeterminate`),
+`indeterminate_reason` (`clustering_truncated|no_primary_metric`) and `metrics` — `exact-normalized-duplicated-lines/v1`
+(primary, over the requested exact/normalized kinds) plus, when near was requested, the advisory
+`near-duplicated-lines/v1`; the primary verdict is exact+normalized over the requested kinds, near is advisory,
+`indeterminate` is reported when clustering is truncated, and `analysis:duplication` is never marked `Failed` because
+of a gate verdict when `enforced: false`; a `coverage` partition (`files_walked`, `files_eligible`,
+`files_outside_scope`, `files_analyzed`, `files_skipped` with `excluded_scope`/`excluded_config`/`excluded_default`/
+`unsupported_language`/`too_large`/`unreadable`/`cap` counting every matching exclusion rule and no
+`outside_scope`, `unsupported_extensions` `{extension, files}` and `complete`) satisfying
+`files_walked = files_eligible + files_outside_scope` and `files_eligible = files_analyzed + sum(files_skipped.*)`;
+`sampling` (`exhaustive`, `seeds_total`, `seeds_attempted`, `seeds_unattempted`) and `truncation_details` (one typed
+detail per reason with distinct fields — `reason`, `cap`, `retained`, `omitted`, `files`, `seeds`,
+`shingles_dropped` — never a shared `affected`); `options` with `near_metric` and `min_similarity_bp_lowered`;
+`by_kind` entries with `removable_lines`; `by_kind_detail` (`kind × granularity × role` with `clusters`,
+`locations`, `files`, `duplicated_lines`, `removable_lines`, `ratio_bp`); clusters (inline `items` and artifact
+`clusters`) with `same_file`, `overlap_lines`, `min_pairwise_similarity_bp`, `actionable`, a per-location `role`
+(`production|test|generated`) and `similarity_metric` naming the near metric, where `cluster_id` is stable across
+line moves (sha256 over kind, language, granularity and sorted path/symbol or content fingerprint, not line
+numbers) and inline `items` rank cross-file production exact/normalized first, then actionable near, then
+test/same-file/non-actionable, top 30; and an `artifact` manifest carrying format `/5`, engine, counts, `sha256`,
+compressed/uncompressed bytes and `complete`, whose payload carries the full metadata, every cluster/location and
+`units.per_file` without copying inline `items_returned`/`items_omitted` counts. Job provenance populates the
+duplication family's scanner version (`coding-duplication 5.0.0`) and the resolved commit; an uploaded source
+without a commit keeps `resolved_commit: null` with `commit_provenance: "client_head"`.
+`coding_jobs.artifacts` (`POST /api/jobs/artifacts`, body `{id, kind, source?}`, closed schema, read effect) fetches
+one stored complete report artifact (`kind: "duplication_report"`) as the exact uncompressed JSON bytes the runner
+uploaded, so `sha256(response body)` equals the job result's `artifact.sha256`; `report: "artifact"` jobs produce
+the manifest and this action is the read path. `documents.store_artifact` (`{job_id, kind: "duplication_report",
+title, category, project_id?, card_id?}`, internal, write effect) is the process-level verified store: it reads the
+terminal coding job result and the artifact bytes, recomputes `sha256` over the fetched bytes, compares it with the
+terminal result's `artifact.sha256`, fails closed on a mismatch or an artifact above the 10 MiB document cap (never
+truncating), stores the unchanged JSON as an `application/json` document attached to the card outside agent context,
+and returns `document_id`/`sha256`/`bytes` plus normalised provenance (`resolved_commit` recorded only for a full
+commit SHA, otherwise null with `commit_provenance: "client_head"`), truncation details, and `/6` discovery
+(`discovery_complete`/`discovery_budget_exhausted`/`discovery_cursor`); a budget-exhausted partial is normalised
+`complete: false`/`exhaustive: false`. The `code_duplication_analysis` DOING process dispatches the duplication
+analyze job with `mode: "exhaustive"`, `timeout_seconds: 3600` and the single `source` card meta object (the coding
+`Source` shape: git `url`/`ref`, workspace `id`/`revision`, or upload `id`) beside `scope`, waits for it, then
+dispatches a `redundancy` job (`timeout_seconds: 3600`, the same `source`, and `scope` mapped into
+`input.intelligence` `path_prefix`/`include`/`exclude`/`languages`) with its own run-scoped idempotency key and
+waits for that too; the writer receives both terminal summaries (redundancy
+`schema`/`digest`/`symbols_considered`/`candidates`/`truncated`/`limits`), uses this verified store at step 6, and
+writes the verified document id/sha/bytes, discovery disclosure and
+`redundancy_job_id`/`redundancy_job_status`/`redundancy_schema`/`redundancy_digest`/`redundancy_symbols_considered`/
+`redundancy_candidates`/`redundancy_truncated`/`redundancy_limits` into the composed evidence meta; its acceptance
+records the engine identity the terminal result reports (current engine `coding-duplication` 6.0.0, contract
+`coding.duplication/6`; a future contract/version reported by the job is accepted and recorded), the redundancy job
+id/status, and that redundancy candidates are structural evidence requiring adjudication, never semantic
+equivalence, with a failed or unsupported redundancy job recorded as a gap; its report-only writer agent holds no
+`tools.call`, `jobs_get` or `jobs_artifacts` grant, so the full cluster list never enters its inference request. The
+linear process template has no conditionals and the plan projection refuses a reference to an `on_result=continue`
+producer, so the redundancy create/wait steps fail the run on a failed/unsupported redundancy job rather than
+composing a duplication-only report. Non-symbol granularity and block thresholds are refused pre-Pod with
+`sandbox_not_configured` unless the worker enables `CODING_RUNNER_ANALYZE_BLOCKS=1`; the analyze options require
+`CODING_RUNNER_ANALYZE_OPTIONS=1`.
+`coding_capabilities.get` reads the service's static capability document (`GET /api/capabilities`), including
+`runner_capabilities.analyze_blocks` and the duplication family's fixed thresholds (block defaults) and schemas
+(`coding.duplication/5`, with legacy `/2`–`/4`), and the workspace intelligence routes
+`coding_workspaces.graph|diagrams|architecture|traceability|impact` expose the same reports over a pinned
+workspace snapshot.
 
 1. **Resolve** the binding and the pinned tool version; missing binding or version fails closed (`409 tool_not_ready`)
    before any network call.
@@ -2166,8 +2571,8 @@ ephemeral Kata execution — BYO is declarative only, so the conveyor never runs
 runner. The conveyor already owns actions, secrets, entitlements, audit and a durable job queue. One repo, one
 schema, one queue (owner direction, 2026-11-11). The mcp server remains the **agent platform's** gateway for its own
 backends; it is that platform's own roadmap, and the conveyor never routes through it. Its `coding` toolkit (repo
-provisioning, verified writes, PRs) is the reference for the conveyor's coding toolkit. The `fr` toolkit retires with
-fr at cutover (V1 D19).
+provisioning, verified writes, PRs) is the reference for the conveyor's coding toolkit. The `fr` toolkit retired
+with fr (FR retired 2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS; V1 D19).
 
 **Two paths, permanently (D59).** There is no planned convergence: the agent platform keeps its own gateway, and the
 conveyor broker is not exposed to it. "One audit path" is explicitly not a V2 goal; the conveyor's ledger covers
@@ -2237,6 +2642,7 @@ slice integrates and when the repo merges. V2 slices build on V1's S-slices and 
 | **T20** | **Org charts, the chain of command and RACI** — `position` with the line and change chains over the six scopes, `position_authority`, `position_delegation`, `raci_assignment`, `collaboration_request`, `message_thread`, `message`; the `chain_of_command` view; the authority resolver at the gate; the chart, RACI and seat destinations in `apps/web` and the walk | a programme and a project each render their chart from the one graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is refused `409 accountable_exists`; one seat as both `R` and `A` is refused `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card |
 | **W1** | **Web presence** — product-application website content: the page spec, authoring from a brief, review and publication into the shared website harness, tenant and domain mapping, and the inventory of existing product sites; the conveyor does not own the harness or hosting (§0.4, D82) | a tenant brief becomes a reviewed page spec and a publish that the shared harness serves; a content change is versioned and gated; a site inventory names every product application and its domain; republishing does not require a harness change |
 | **C1** | **Measurement and improvement (the CMMI-5 loop)** — process-performance baselines, causal analysis on measured deviations, configuration-change evaluation over roles/jobs/processes/procedures, the adoption decision and its evidence (§0.5, D85–D86) | a configuration change names its instrument, held-out case and noise band; a measured deviation opens a causal analysis whose conclusion is a versioned change; adoption is a decision with before/after evidence; a change without an instrument is refused |
+| **C2** | **Data governance and management (the data maturity roadmap)** — metadata management (column dictionary, glossary, annotations, declared lifecycle), data governance (ownership, classification, retention classes, quality rules and read-time measures, incidents), data lineage (an end-to-end read model and provenance query over the recorded ledgers and pinned references) and master data (register, source-of-truth matrix, cross-system identity crosswalk), over the record DB, the external service stores, `strata`, MinIO, the served record and the execution references (§0.2, §10.1, D87) | every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios |
 
 Dependencies: T0 → T1 → T2 → T3; T4 after T3; T5 after T2 and V1's S16–S20; T6 after T5 **and T13**; T7 after T2/T4
 **and T13**; T9/T10 after T1/T3; T8 after T5; T11 continuous; T12 after all; T13 after T2; T14 after T13; T15 after
@@ -2252,7 +2658,9 @@ testable immediately, and T12's acceptance re-runs with the chart in place so th
 that is accountable for each benefit it claims. **W1** starts after T17 and the M1/M2 definition increment; its live
 acceptance waits on the shared website harness, which is outside this repository. **C1** starts after T11 and the
 S17–S21 instruments; it is a standing project (its exit is a measured loop, not a feature) and its findings feed T12's
-organisation loop and every project's kata.
+organisation loop and every project's kata. **C2** starts after T9 and T11; it is a standing project whose plan is
+`docs/plans/maturity/C2-data-governance-and-management.md`, its measured baseline is
+`docs/plans/architecture/data-architecture-review.md` and its four units are #2781–#2784.
 
 **The first three months of work are T0–T3 plus T13.** They install the organisation spine and the tool spine;
 everything else is a job that uses them. T16 follows the tool spine and is the first authoring feature built on it;
@@ -2317,9 +2725,9 @@ which confidence, which policy, which person, which evidence.
 
 ## 15. Decisions and open questions
 
-### 15.1 V2 decisions (D28–D86; D1–D27 of V1 stand, except D14 and D22 as amended below)
+### 15.1 V2 decisions (D28–D99; D1–D27 of V1 stand, except D14 and D22 as amended below)
 
-**D28–D86 are this spec's decisions.** They are written as answers because a spec that only lists questions is not
+**D28–D99 are this spec's decisions.** They are written as answers because a spec that only lists questions is not
 reviewable; each can be accepted, amended or rejected as a unit, and the entries carrying an owner ruling are marked
 with its date. D33, D41, D43 and D45 carry the first review's owner rulings of 2026-11-11; D46–D48 record the procedure/SOP model, the SOP feature and
 the scope that review produced; **D49–D55 carry the second review's owner rulings of 2026-11-11** (portfolio and
@@ -2392,15 +2800,35 @@ decision forum.
 | **D82** | **Product applications and the web-presence boundary** | merqi.nl, raisemytickets.com, the w2v estate and future tenant applications are **product applications** whose marketing, sales and website content the conveyor authors and publishes. Website scaffolding and hosting are a **separate shared harness** that the conveyor does not own; the web-presence project (W1) is the boundary. This amends M5C's "never deploys" to "does not own the harness; it publishes content into it" (owner, 2026-12-13) |
 | **D83** | **Three interaction surfaces** | The only user surfaces are the **Leptos web UI** (`apps/web`), the **Bevy Gemba Walk** (`apps/walk`) and **MCP** (`/mcp`). Every other client, including a conversation product, is a consumer of one of them; no fourth surface is added without a decision (owner, 2026-12-13) |
 | **D84** | **Content scope stands at D7** | The multimedia scope is text/documents, stills, audio and website content; **video and render production stay deferred**. "All multimedia content necessary" is read as D7's set for the pull-based marketing and sales work; a video capability needs a new owner decision (owner, 2026-12-13) |
-| **D85** | **Configuration is an evaluation subject** | Roles, jobs, processes and procedures join prompts, runs, retrieval and memory as **eval subjects**: a configuration change is measured with a frozen instrument, a held-out case and a noise band before adoption (P5), and the eval subject table in the knowledge workbench is extended by one row per subject family (owner, 2026-12-13) |
+| **D85** | **Configuration is an evaluation subject** | Roles, jobs, processes and procedures join prompts, runs and retrieval as **eval subjects** (the `eval.subject_kind` CHECK allows `completions`, `copilot`, `process`, `external`, `agent_run` and `prompt`, the sixth kind added by `migrations/0221_eval_prompt_subject.sql`; a `prompt` subject requires `eval.prompt_ref` to pin `<key>@<version>` and enters through `completions.create`; **memory as an eval subject is proposed and not wired** — no `memory` subject kind exists): a configuration change is measured with a frozen instrument, a held-out case and a noise band before adoption (P5), and the eval subject table in the knowledge workbench is extended by one row per subject family (owner, 2026-12-13) |
 | **D86** | **CMMI-5 by design** | Telemetry → configuration improvement is a **standing programme capability**, not an occasional campaign: process-performance baselines, causal analysis on the measured deviation, a versioned configuration change, and an adoption decision recorded against the measurement. The instruments exist (evals, benchmarks, hillclimb, inference ledger, metering); C1 makes the loop a standing project measured from day 1 (owner, 2026-12-13) |
+| **D87** | **Data governance and management is a standing project** | C2 — Data governance and management is registered as a standing project in the maturity track at tranche 15: the data maturity roadmap orders four data units — metadata management (#2781), data governance (#2782), data lineage (#2783) and master data management (#2784) — and the application-surface unit (#2796) over the full data scope of the measured review (`docs/plans/architecture/data-architecture-review.md`), with no second store and no shadow history (D37). Its plan is `docs/plans/maturity/C2-data-governance-and-management.md`. The owner approved the project row on 2026-12-15, answering the roadmap §8 open question (owner, 2026-12-15) |
+| **D88** | **A2UI Basic Catalog is the canvas language** | The canvas renders the A2UI 1.0 surface language with the Basic Catalog (`https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json`): the four envelopes (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`), the 18 Basic components, `{"@path": "/json/pointer"}` bindings, a `Button`'s `action: {event: {name, context}}` and the canonical `{locale, direction}` metadata dialect. The conveyor owns the emitter, validator and Leptos renderer with no runtime dependency on another implementation, and hand-written markup outside the catalog is not accepted (§6.9; ADR 0040) (owner, 2026-12-18) |
+| **D89** | **Seat-bound conversations compile from the seat's release** | A conversation may name a position seat; a seat turn compiles from that seat's binding release (recipe, model, knowledge pins) over the conversation subject's rows with no `run` row, records `prompt_ref`/`version`/`sha256` in `inference_call`, and runs tools as the seat's agent principal over the intersected surface (`agent_surface` ∩ release grants ∩ `job_authority` ∩ `position_authority`). An unauthenticated or unauthorised caller and an absent, unbound, ambiguous or non-conversational seat are refused with their distinct refusals (`seat_not_found`, `seat_not_bound`, `seat_not_conversational`, `seat_ambiguous`) and never answered by the generic copilot; a conversation with no seat keeps the generic copilot compile (owner, 2026-12-18) |
+| **D90** | **The surface is a descriptor hydrated from live rows** | The turn meta carries only a pointer `SurfaceRef {surface_id, kind, subject_kind, subject_id}`; the A2UI document is never stored on the turn. The server re-emits the surface from live rows at request time, events on the subject topic make the canvas re-fetch, and a surface action is validated against the event declared on the named component of the current surface (`422 unknown_surface_action`) and dispatched through a static `(kind, event)` map; the surface never widens authority, a ceiling or an approval (§5.7) (owner, 2026-12-18) |
+| **D91** | **Intake on `project_request` with one narrowing autonomy ceiling** | A request conversation carries objective, `size_estimate` (`xs\|s\|m\|l\|xl`), `complexity` (`low\|moderate\|high\|unknown`), `autonomy` (`off\|assist\|approval\|automatic`), outputs, `stage` and `scope_kind` (`programme\|project`) on `project_request`; clarification is an approval of kind `project_request.clarify`, approve requires objective, outputs, size, complexity and autonomy at stage `proposed`, and promote creates the programme or project, writes the `autonomy_ceiling` and turns a project's outputs into deliverables. The effective autonomy is the strictest of the `capability_autonomy` ceiling (when set), the programme ceiling and the project ceiling — narrow only — and is enforced at the invocation/agent-run gate: `off` refuses write effects (`403 autonomy_ceiling`, reads stay open), `assist` and `approval` require an approved approval naming the action (a proposal under `assist`, the tenant quorum floor under `approval`), and `automatic` proceeds within the seat's grants; an unset scope ceiling leaves existing behaviour unchanged (owner, 2026-12-18) |
+| **D92** | **The definition meeting is board-async contribution over approval rows** | The manager selects the expert panel from the request's size, complexity and outputs, schedules a `programme_definition` or `project_definition` meeting (convener = the manager's job binding; attendees = the expert role bindings and the requesting user; the meeting is a card) and assigns each expert a contribution card through local in-transaction helpers (the same semantics as `cards.create` and `cards.assign`; board async — the bound run starts and the result lands as an artefact on the card). The manager drafts the definition as governed assets, a WBS draft and the output list, raises approval `kind='project_request.definition'` and opens the meeting with an agenda item resolving that approval; the user's feedback and position are recorded, the manager revises, `close_item` writes the decision arithmetic (`via='meeting'`) and approve + promote closes the intake. No second decision store and no in-meeting agent runtime (owner, 2026-12-18) |
+| **D93** | **Agent-to-agent communication stays on the board** | Expert-to-manager contribution travels as a card handoff and its result artefact; a meeting's positions are the deliberation; an asynchronous question from the chat surface creates a card assigned to the addressed agent's binding (or an approval when a decision is needed) and the answer returns to the conversation. No new cross-seat message path is added; a test asserts the intake and definition flow creates zero `message` or `message_thread` rows between positions (owner, 2026-12-18) |
+| **D94** | **Conversation and meeting stream scopes, with a closed unmapped-topic fallback** | A new `conversations:read` scope is added. SSE topic scopes map `conversation` → `conversations:read`, `meeting` → `projects:read`, `project_request` → `requests:read` and `project` → `projects:read`; a topic with no mapping requires `events:read` instead of being admitted to every authenticated caller. The chat rail subscribes to `conversation:{id}` and the subject topic, the meeting room to `meeting:{id}`, and a `403` stops the client retry and is shown as a refusal (owner, 2026-12-18) |
+| **D95** | **Ask-via-board runs under the caller's authority and requires `cards:write`** | The asynchronous question route (`POST /api/copilot/conversations/{id}/ask`) creates its question card, `board_question` artefact and bound run through `cards.create` and `cards.assign` under the signed-in caller's own authority — never a seat, service or internal principal, so the chat surface never widens authority (§5.7). `cards:write` is held by admin and kata_executor, not by `member`, so a caller without it receives the action's RFC 9457 `403 action-forbidden` from `cards.create` before any card, run, link or user turn exists; when `cards.assign` refuses after the card was created, the card is left archived and the `board_question` artefact deleted best-effort, with no run, link or user turn written and the refusal returned unchanged. The rail shows that refusal (CD-5.1) |
+| **D96** | **Request edits are status-guarded and clarification is idempotent** | `project_requests.update` edits only a `draft` or `rejected` request: `approved`, `promoted` or `expired` is refused `409 request_not_editable` after the row is read and before the `If-Match` version comparison (any version on a locked request is 409, not 412), while a stale version on an editable row stays 412. `project_requests.clarify` reuses an existing pending `project_request.clarify` approval when `missing_fields` and `question` match (same approval returned, no new row or event), refuses a differing pending ask `409 conflict` naming the existing approval id, and opens a fresh question only after the pending approval reaches a terminal status (CD-5.5, CD-5.6) |
+| **D97** | **Definition meeting normalisation and deterministic lookup** | Meeting-type names in `binding_convenes` are compared trimmed on both sides; the canonical `meta.convener_meeting_types` list is authoritative when present, and legacy `meta.authority` meeting-type names are harvested only when the canonical list is absent (deduplicated, deterministic order). The definition lookup for a project or programme subject is deterministic across all linked requests (a request with a pending definition approval first, then the newest linked request ordered by `updated_at DESC, id DESC`), request-scoped for a `project_request` subject, and `definition_start`/`definition_synthesize` refuse a complete draft at another stage by naming the stage they need (`proposed`) and the stored stage (CD-5.7–CD-5.10) |
+| **D98** | **Ask answers on chain/step failure and a bodyless success** | Every terminal run-failure transition, including the direct workflow-node failure (class `workflow_failed`, detail `a workflow node failed`) and process-step failure sites, returns the failure answer `The agent could not answer: <class>: <detail>` to the ask-linked conversation in the same transaction as the run failure (CD-6.1). When an ask-linked run finishes `succeeded` (through the executor's finish path or `runs.finish`) and its last step output carries no string `body`, the conversation still receives the fixed answer `The agent finished the run without a recorded answer.` through the run-id-keyed answer helper; a recorded body remains the answer (CD-6.2) |
+| **D99** | **Programme progress surface** | The `progress` surface supports the `programme` subject: the title is the programme's name, `open_url` is `/portfolio/{id}`, and the items come from the programme's rows, falling back to a `Current phase` item carrying the programme's status when nothing richer exists (the same fallback shape as the project arm); it returns none only when the programme row is absent for the tenant (CD-6.3) |
 
 **D70–D76 are adopted (owner, 2026-11-30).** They record the recommendation prepared for issue #1070. The owner's
 instruction in the 2026-11-30 session approved this lane on the owner's behalf, and the table rows carry the owner
 date; no separate `approved_by` or approval row is written. **D77 is adopted by the owner's 2026-12-01 decision**
 ("we have to be able to deal with a 1 user tenant"), recorded from the session's question and answer; it extends
 §5.4/P4 for the one-human tenant only and is built by #1197. **D78 is adopted by the owner's 2026-12-02 direction**
-(the five core mechanics); it supersedes D49 in part and records the requirements the units design.
+(the five core mechanics); it supersedes D49 in part and records the requirements the units design. **D88–D94
+carry the owner's 2026-12-18 direction** on the conversation surface, the A2UI canvas, seat-bound conversations,
+project-request intake and the definition meeting (ADR 0040). **D95–D97 carry the session-5 coordinator
+decisions of 2026-12-18** (CD-5.1, CD-5.5–CD-5.10) on the conversation-surface lane — ask-via-board caller
+authority, request edit and clarification guards, and definition-meeting normalisation and lookup — refining
+D91–D93 without changing D88–D94's scope. **D98–D99 carry the session-6 coordinator decisions of
+2026-12-18** (CD-6.1–CD-6.3) on the same lane — the chain/step failure and bodyless-success ask answers, and
+the programme progress surface — completing D88–D97 without changing their scope.
 
 
 
@@ -2535,7 +2963,7 @@ closed — one runtime, two live executor kinds behind an internal seam.
 | D24–D27 (benchmark, eval, hillclimb, compiled prompts) | **Retained**; they are the instruments D32/D37/P5 rely on. D27 governs every prompt the conveyor runs, including the internal agent's (§7.7) |
 | D19's statement that `nonagenticai_mcp_server` remains the agent platform's gateway for every other backend | **Retained for the agent platform; amended for the conveyor** by D44: the conveyor implements its own broker and never routes through it |
 | D14 (adjacent services — `artifacts` not absorbed) | **Amended by D57**: `artifact_service`/`storage-api` stay outside, but the conveyor does not call them for its own bytes — it uses MinIO directly under tenant prefixes |
-| No V1 decision is superseded **by V2** | D18 was superseded by V1's own D19; D6 is clarified (V1's in-app engine is the executor; the n8n product is reference only); D14 is amended by D57; V2 adds D28–D86 and does not re-open the V1 build |
+| No V1 decision is superseded **by V2** | D18 was superseded by V1's own D19; D6 is clarified (V1's in-app engine is the executor; the n8n product is reference only); D14 is amended by D57; V2 adds D28–D99 and does not re-open the V1 build |
 
 ## Appendix C — What we carry from the old design, and what we delete
 

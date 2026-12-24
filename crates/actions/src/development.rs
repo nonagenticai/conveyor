@@ -21,16 +21,40 @@
 //!   release); a plan that declares the deploy's migrations non-additive must name the restore
 //!   path, and an application-only rollback is then refused (issue #669);
 //! - [`development_projects.close`] writes the closure record linking the lane, PR, CI run,
+//!   reviewer, merge SHA, deployed digest, applied migration generation and live check, and
+//!   refuses a `merge_sha` that is not the merged PR's merge commit (#3369);
 //!   reviewer, merge SHA, deployed digest, applied migration generation and live check;
+//! - [`development_projects.deploy`] rolls a merged change out through the cluster: it requires
+//!   the approved deploy gate and tested rollback plan, patches the Deployment's container image to
+//!   the digest, reads the image back and records the deploy step (digest, migration generation,
+//!   namespace, deployment, read-back);
+//! - [`development_projects.live_verify`] probes the serving service's `check_url` and records the
+//!   live-check step only when `/health` answers 200 serving the deployed digest;
 //! - [`development_projects.rollback`] drives a failed live probe's rollback through
-//!   `ops.rollback`, restoring the previous revision and recording the failed revision on the
-//!   deploy step plus the exercised rollback (both digests and the schema generation);
+//!   `ops.k8s_rollback`, restores the previous revision, re-probes `/health` for a 200 serving the
+//!   restored digest, and records the failed revision on the deploy step plus the exercised
+//!   rollback (both digests, the schema generation and the observed health);
 //! - [`development_projects.change_judging_surface`] is the project's attempt to change the
 //!   gates, policy or instrument that judge it: always refused, and recorded by the invoke
-//!   layer's refusal audit (§9.3).
+//!   layer's refusal audit (§9.3);
+//! - [`dev.gate_set_get`], [`dev.gate_set_set`] — the tenant-scoped per-repository development
+//!   gate set (protected paths, required checks, explicit auto-merge) with an explicit
+//!   `not_configured` read and a separately approved change gate (conveyor#3326);
+//! - [`development_projects.sync_github`] is the GitHub channel (conveyor#3177): one action
+//!   syncs a registered repository's issues, branches, pull requests, check runs and merges
+//!   into tenant-scoped fact rows, idempotently, retaining every changed fact as history;
+//! - [`development_projects.github_state`] reads a unit's issue, branch, PR, check and merge
+//!   state from those synced rows only — never GitHub, never a committed registry file;
+//! - `development_projects.record_step` refuses a `pull_request`, `ci` or `merge` evidence
+//!   claim that contradicts the synced GitHub fact for the project's repository and SHA, and
+//!   records the verified GitHub fact reference on the accepted step (conveyor#3177).
 //!
-//! Writes declare `projects:write`; opening a gate also declares `approvals:write`. The read
-//! declares `projects:read`.
+//! Writes declare `projects:write`; opening a gate also declares `approvals:write`. The reads
+//! declare `projects:read`.
+
+use std::collections::BTreeSet;
+
+use std::time::{Duration, Instant};
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::development::{
@@ -50,7 +74,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::integrations::github::{GitHub, GitHubError, RepoRef};
-use crate::integrations::registry::{ProbeError, probe_live_check};
+use crate::integrations::registry::{LiveCheckObservation, ProbeError, probe_live_check};
 
 use crate::control::{invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
@@ -328,6 +352,43 @@ pub struct DevelopmentJudgingChangeOut {
     pub refused: bool,
 }
 
+/// `development_projects.deploy` input — the production rollout of a merged change.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DevelopmentDeployIn {
+    /// The development project.
+    pub development_project_id: Uuid,
+    /// The namespace of the workload to roll out.
+    pub namespace: String,
+    /// The Deployment to roll out.
+    pub deployment: String,
+    /// The digest the live check and the deploy record name (what `/health` reports).
+    pub digest: String,
+    /// The exact container image to roll out (e.g. `ghcr.io/owner/name@sha256:...`); defaults to
+    /// `digest` when it is already an image reference.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
+    /// The container to update; the Deployment's first container when omitted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub container: Option<String>,
+    /// The max applied migration version at deploy time.
+    pub migration_generation: i64,
+}
+
+/// `development_projects.live_verify` input — the production live probe.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DevelopmentLiveVerifyIn {
+    /// The development project.
+    pub development_project_id: Uuid,
+    /// The service's public `/health` URL that reports the serving digest.
+    pub check_url: String,
+    /// The project's own acceptance command, recorded with the observation; the probe itself is
+    /// the `/health` request.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acceptance_command: Option<String>,
+}
+
 /// `development_projects.rollback` input — an exercised rollback's evidence (P3.2).
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -346,6 +407,147 @@ pub struct DevelopmentRollbackIn {
     pub health_status: u16,
     /// What proves the rollback was exercised (commands, timestamps, links).
     pub evidence: Vec<String>,
+}
+
+/// `development_projects.sync_github` input (conveyor#3177).
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DevelopmentGithubSyncIn {
+    /// The registered repository (`repository` row) whose GitHub facts are synced.
+    pub repository_id: Uuid,
+}
+
+/// `development_projects.sync_github` output: the counts the sync wrote.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DevelopmentGithubSyncOut {
+    /// The repository row the fact rows belong to.
+    pub repository_id: String,
+    /// Issue facts inserted or updated.
+    pub issues: i64,
+    /// Branch facts inserted or updated.
+    pub branches: i64,
+    /// Pull-request facts inserted or updated.
+    pub pull_requests: i64,
+    /// Check-run facts inserted or updated.
+    pub check_runs: i64,
+    /// Merge facts inserted or updated.
+    pub merges: i64,
+    /// Current fact rows inserted across every kind.
+    pub inserted: i64,
+    /// Current fact rows updated across every kind.
+    pub updated: i64,
+    /// Append-only history rows written for the changed facts.
+    pub history: i64,
+}
+
+/// `development_projects.github_state` input — the unit's GitHub issue reference (conveyor#3177).
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DevelopmentGithubStateIn {
+    /// The unit's GitHub issue (`owner/name#N`).
+    pub issue_ref: String,
+}
+
+/// One synced issue fact as `development_projects.github_state` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct GithubIssueStateOut {
+    /// GitHub's numeric issue id.
+    pub github_id: i64,
+    /// The issue number.
+    pub number: i64,
+    /// The issue title.
+    pub title: String,
+    /// `open` or `closed`.
+    pub state: String,
+    /// The issue's browser URL.
+    pub html_url: String,
+}
+
+/// One synced branch fact as `development_projects.github_state` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct GithubBranchStateOut {
+    /// The branch name.
+    pub name: String,
+    /// The commit SHA at the branch head.
+    pub head_sha: String,
+}
+
+/// One synced pull-request fact as `development_projects.github_state` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct GithubPullRequestStateOut {
+    /// GitHub's numeric pull request id.
+    pub github_id: i64,
+    /// The pull request number.
+    pub number: i64,
+    /// The pull request title.
+    pub title: String,
+    /// `open` or `closed`.
+    pub state: String,
+    /// The head branch name.
+    pub head_ref: String,
+    /// The head commit SHA.
+    pub head_sha: String,
+    /// The base branch name.
+    pub base_ref: String,
+    /// Whether the pull request was merged.
+    pub merged: bool,
+    /// When it was merged, when it was.
+    pub merged_at: Option<DateTime<Utc>>,
+    /// GitHub's merge commit SHA, when merged.
+    pub merge_commit_sha: Option<String>,
+    /// The pull request's browser URL.
+    pub html_url: String,
+}
+
+/// One synced check-run fact as `development_projects.github_state` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct GithubCheckRunStateOut {
+    /// GitHub's numeric check-run id.
+    pub github_id: i64,
+    /// The commit SHA the check ran on.
+    pub head_sha: String,
+    /// The check's name.
+    pub name: String,
+    /// The check's status.
+    pub status: String,
+    /// The check's conclusion, when completed.
+    pub conclusion: Option<String>,
+    /// The pull request number the check belongs to, when known.
+    pub pull_number: Option<i64>,
+}
+
+/// One synced merge fact as `development_projects.github_state` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct GithubMergeStateOut {
+    /// The merged pull request's number.
+    pub pull_number: i64,
+    /// The merge commit SHA.
+    pub merge_sha: String,
+    /// The merged pull request's head SHA.
+    pub head_sha: String,
+    /// The base branch it merged into.
+    pub base_ref: String,
+    /// When it was merged.
+    pub merged_at: DateTime<Utc>,
+}
+
+/// The unit's GitHub state, read from the synced conveyor rows (conveyor#3177).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DevelopmentGithubStateOut {
+    /// The unit's GitHub issue reference.
+    pub issue_ref: String,
+    /// The repository row the rows belong to.
+    pub repository_id: String,
+    /// The synced issue, when one exists.
+    pub issue: Option<GithubIssueStateOut>,
+    /// Synced branches linked to the unit (its lane's branches).
+    pub branches: Vec<GithubBranchStateOut>,
+    /// Synced pull requests linked to the unit.
+    pub pull_requests: Vec<GithubPullRequestStateOut>,
+    /// Synced check runs on the unit's PR heads.
+    pub checks: Vec<GithubCheckRunStateOut>,
+    /// Synced merges of the unit's pull requests.
+    pub merges: Vec<GithubMergeStateOut>,
 }
 
 // ── errors and mappers ───────────────────────────────────────────────────────────────────
@@ -1058,6 +1260,309 @@ async fn development_projects_charter(
     Ok(HandlerOutput::created(policy_from_row(&row)))
 }
 
+// ── the GitHub channel: repository lookup, fact verification and state reads ─────────────
+
+/// Resolve the tenant's registered repository whose URL (or slug) is `slug` (`owner/name`).
+///
+/// The repository row is what carries the sealed credential and the id the fact rows are keyed
+/// by. A project whose `repo` has no registered repository keeps the pre-channel behaviour.
+async fn resolve_repository_by_slug(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    slug: &str,
+    action: &'static str,
+) -> Result<Option<store::repository::RepositoryRecord>, ActionError> {
+    let repositories = store::repository::list_repositories_tx(&mut *tx, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "read the tenant's repositories");
+            ActionError::internal()
+        })?;
+    let wanted = slug.trim();
+    Ok(repositories.into_iter().find(|repository| {
+        RepoRef::parse(&repository.url)
+            .or_else(|| RepoRef::parse_slug(&repository.url))
+            .is_some_and(|parsed| parsed.slug().eq_ignore_ascii_case(wanted))
+    }))
+}
+
+/// Parse `owner/name#N` into the repository reference and the positive issue number.
+fn parse_issue_ref(raw: &str) -> Result<(RepoRef, i64), ActionError> {
+    let candidate = raw.trim();
+    let invalid_ref = || {
+        invalid(
+            "issue_ref",
+            "issue_ref_invalid",
+            "expected owner/name#N, a public repository slug and a positive issue number",
+        )
+    };
+    let (slug, number) = candidate.rsplit_once('#').ok_or_else(invalid_ref)?;
+    let reference = RepoRef::parse_slug(slug).ok_or_else(invalid_ref)?;
+    let number = number
+        .parse::<i64>()
+        .ok()
+        .filter(|value| *value > 0)
+        .ok_or_else(invalid_ref)?;
+    Ok((reference, number))
+}
+
+/// Whether `text` references issue `number` as `#<number>` (not as part of a longer number).
+fn references_issue(text: &str, number: i64) -> bool {
+    let needle = format!("#{number}");
+    let bytes = text.as_bytes();
+    let mut start = 0;
+    while let Some(found) = text[start..].find(&needle) {
+        let index = start + found;
+        let after = index + needle.len();
+        let before_ok = index == 0 || !bytes[index - 1].is_ascii_alphanumeric();
+        let after_ok = after >= bytes.len() || !bytes[after].is_ascii_alphanumeric();
+        if before_ok && after_ok {
+            return true;
+        }
+        start = index + 1;
+    }
+    false
+}
+
+/// The check-run conclusions that make a commit's CI verdict `red`.
+const FAILING_CHECK_CONCLUSIONS: [&str; 7] = [
+    "failure",
+    "timed_out",
+    "cancelled",
+    "startup_failure",
+    "action_required",
+    "stale",
+    "error",
+];
+
+/// The check-run conclusions that, with status `completed`, pass a check.
+const PASSING_CHECK_CONCLUSIONS: [&str; 3] = ["success", "neutral", "skipped"];
+
+/// Derive a commit's CI verdict from its synced check runs: `Red` when any concluded failing,
+/// `Green` when every check is completed with a passing conclusion, `None` while incomplete.
+fn synced_ci_verdict(runs: &[store::github_channel::GithubCheckRunFact]) -> Option<CiVerdict> {
+    if runs.is_empty() {
+        return None;
+    }
+    if runs.iter().any(|run| {
+        run.conclusion
+            .as_deref()
+            .is_some_and(|conclusion| FAILING_CHECK_CONCLUSIONS.contains(&conclusion))
+    }) {
+        return Some(CiVerdict::Red);
+    }
+    let all_passed = runs.iter().all(|run| {
+        run.status == "completed"
+            && run
+                .conclusion
+                .as_deref()
+                .is_some_and(|conclusion| PASSING_CHECK_CONCLUSIONS.contains(&conclusion))
+    });
+    all_passed.then_some(CiVerdict::Green)
+}
+
+/// Attach the verified GitHub fact reference to an accepted step's evidence.
+fn set_github_fact(evidence: &mut Value, fact: Value) {
+    if let Some(object) = evidence.as_object_mut() {
+        object.insert("github_fact".to_owned(), fact);
+    }
+}
+
+/// Refuse a `pull_request`, `ci` or `merge` step whose evidence contradicts the synced GitHub
+/// facts for the project's repository and SHA (conveyor#3177).
+///
+/// A repository that carries no synced facts (never synced) keeps the pre-channel behaviour; once
+/// the channel has synced the repository, a contradicting or unverifiable claim is refused with
+/// `github_fact_mismatch` before any step row is written. An accepted step gains its
+/// `github_fact` reference in the stored evidence.
+async fn verify_step_against_github_facts(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    project: &DevelopmentProjectRow,
+    step: Step,
+    evidence: &mut Value,
+) -> Result<(), ActionError> {
+    let action = "development_projects.record_step";
+    if !matches!(step, Step::PullRequest | Step::Ci | Step::Merge) {
+        return Ok(());
+    }
+    let Some(repo_ref) =
+        RepoRef::parse_slug(project.repo.trim()).or_else(|| RepoRef::parse(project.repo.trim()))
+    else {
+        return Ok(());
+    };
+    let Some(repository) =
+        resolve_repository_by_slug(&mut *tx, tenant, &repo_ref.slug(), action).await?
+    else {
+        return Ok(());
+    };
+    let has_facts = store::github_channel::repository_has_facts_tx(&mut *tx, tenant, repository.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    if !has_facts {
+        return Ok(());
+    }
+    match step {
+        Step::PullRequest => {
+            let number = evidence
+                .get("number")
+                .and_then(Value::as_i64)
+                .unwrap_or_default();
+            let claimed_head = evidence
+                .get("head_sha")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let pull = store::github_channel::pull_request_by_number_tx(
+                &mut *tx,
+                tenant,
+                repository.id,
+                number,
+            )
+            .await
+            .map_err(|error| store_error(error, action))?;
+            let Some(pull) = pull else {
+                return Err(ActionError::new(
+                    409,
+                    "github_fact_mismatch",
+                    format!(
+                        "{action}: no synced pull request #{number} exists for repository {}; \
+                         the claimed pull_request evidence contradicts the synced GitHub facts",
+                        repo_ref.slug()
+                    ),
+                ));
+            };
+            if !pull.head_sha.eq_ignore_ascii_case(&claimed_head) {
+                return Err(ActionError::new(
+                    409,
+                    "github_fact_mismatch",
+                    format!(
+                        "{action}: the pull_request evidence claims head_sha {claimed_head:?}, \
+                         but the synced GitHub pull request #{number} has head_sha {:?}",
+                        pull.head_sha
+                    ),
+                ));
+            }
+            set_github_fact(
+                evidence,
+                json!({
+                    "kind": "pull_request",
+                    "repository_id": repository.id.to_string(),
+                    "number": pull.number,
+                    "head_sha": pull.head_sha,
+                    "state": pull.state,
+                    "merged": pull.merged,
+                }),
+            );
+            Ok(())
+        }
+        Step::Ci => {
+            let sha = evidence
+                .get("sha")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let claimed = evidence
+                .get("verdict")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let runs =
+                store::github_channel::check_runs_for_sha_tx(&mut *tx, tenant, repository.id, &sha)
+                    .await
+                    .map_err(|error| store_error(error, action))?;
+            if runs.is_empty() {
+                return Err(ActionError::new(
+                    409,
+                    "github_fact_mismatch",
+                    format!(
+                        "{action}: no synced check run exists on commit {sha:?} for repository \
+                         {}; the claimed CI verdict cannot be verified against the synced facts",
+                        repo_ref.slug()
+                    ),
+                ));
+            }
+            let summary: Vec<Value> = runs
+                .iter()
+                .map(|run| {
+                    json!({
+                        "name": run.name,
+                        "status": run.status,
+                        "conclusion": run.conclusion,
+                    })
+                })
+                .collect();
+            match synced_ci_verdict(&runs) {
+                Some(verdict) if verdict.as_str() == claimed => {
+                    set_github_fact(
+                        evidence,
+                        json!({
+                            "kind": "check_runs",
+                            "repository_id": repository.id.to_string(),
+                            "head_sha": sha,
+                            "verdict": claimed,
+                            "checks": summary,
+                        }),
+                    );
+                    Ok(())
+                }
+                Some(verdict) => Err(ActionError::new(
+                    409,
+                    "github_fact_mismatch",
+                    format!(
+                        "{action}: the ci evidence claims verdict {claimed:?} on {sha}, but the \
+                         synced GitHub check runs conclude {verdict:?}: {summary:?}"
+                    ),
+                )),
+                None => Err(ActionError::new(
+                    409,
+                    "github_fact_mismatch",
+                    format!(
+                        "{action}: the synced GitHub check runs on {sha} are not complete, so \
+                         the claimed verdict {claimed:?} cannot be verified: {summary:?}"
+                    ),
+                )),
+            }
+        }
+        Step::Merge => {
+            let merge_sha = evidence
+                .get("merge_sha")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let merge =
+                store::github_channel::merge_by_sha_tx(&mut *tx, tenant, repository.id, &merge_sha)
+                    .await
+                    .map_err(|error| store_error(error, action))?;
+            let Some(merge) = merge else {
+                return Err(ActionError::new(
+                    409,
+                    "github_fact_mismatch",
+                    format!(
+                        "{action}: no synced merged pull request exists at merge SHA \
+                         {merge_sha:?} for repository {}; the claimed merge evidence contradicts \
+                         the synced GitHub facts",
+                        repo_ref.slug()
+                    ),
+                ));
+            };
+            set_github_fact(
+                evidence,
+                json!({
+                    "kind": "merge",
+                    "repository_id": repository.id.to_string(),
+                    "pull_number": merge.pull_number,
+                    "merge_sha": merge.merge_sha,
+                    "head_sha": merge.head_sha,
+                    "merged_at": merge.merged_at,
+                }),
+            );
+            Ok(())
+        }
+        _ => Ok(()),
+    }
+}
+
 // ── development_projects.record_step ────────────────────────────────────────────────────
 
 /// Record one step's immutable evidence, refusing a skipped predecessor (§9.1 3–8).
@@ -1082,6 +1587,11 @@ async fn development_projects_record_step(
         .map_err(|error| invalid("evidence", "invalid_value", error.to_string()))?;
     let project = load_project(&mut *tx, ctx.tenant, input.development_project_id).await?;
     ensure_predecessors(&mut *tx, ctx.tenant, project.id, step).await?;
+    // #3177: once the project's repository has synced GitHub facts, a pull_request, ci or merge
+    // evidence claim that contradicts them is refused before any row is written; an accepted
+    // step carries the verified `github_fact` reference in its stored evidence.
+    let mut evidence = input.evidence.clone();
+    verify_step_against_github_facts(&mut *tx, ctx.tenant, &project, step, &mut evidence).await?;
 
     match step {
         Step::Merge => {
@@ -1110,12 +1620,20 @@ async fn development_projects_record_step(
                 .get("sha")
                 .and_then(Value::as_str)
                 .unwrap_or_default();
-            let merge_sha = input
-                .evidence
+            let merge_sha = evidence
                 .get("merge_sha")
                 .and_then(Value::as_str)
                 .unwrap_or_default();
-            if merge_sha != ci_head {
+            // #3177: a synced GitHub merge fact binds the merge commit SHA to the merged PR's
+            // head SHA; the merge queue squashes, so `merge_sha` is the merge commit, not the
+            // branch head. The CI head must equal either `merge_sha` itself (the pre-channel
+            // shape) or the synced merge fact's head SHA.
+            let synced_head = evidence
+                .get("github_fact")
+                .filter(|fact| fact.get("kind").and_then(Value::as_str) == Some("merge"))
+                .and_then(|fact| fact.get("head_sha"))
+                .and_then(Value::as_str);
+            if merge_sha != ci_head && synced_head != Some(ci_head) {
                 return Err(ActionError::new(
                     409,
                     "merge_head_mismatch",
@@ -1149,7 +1667,7 @@ async fn development_projects_record_step(
                     )
                 })?;
             let deployed = deploy.evidence.get("digest").and_then(Value::as_str);
-            let serving = input.evidence.get("serving_digest").and_then(Value::as_str);
+            let serving = evidence.get("serving_digest").and_then(Value::as_str);
             if deployed != serving {
                 return Err(invalid(
                     "evidence.serving_digest",
@@ -1169,7 +1687,7 @@ async fn development_projects_record_step(
         ctx.tenant,
         project.id,
         step,
-        &input.evidence,
+        &evidence,
         Some(ctx.actor_id),
     )
     .await
@@ -1557,12 +2075,400 @@ async fn development_projects_deploy_gate(
     )))
 }
 
+// ── development_projects.deploy ────────────────────────────────────────────────────────
+
+/// Check the deploy gate and the tested rollback plan before a production rollout (P2).
+async fn require_deploy_gate_and_plan(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    project: &DevelopmentProjectRow,
+) -> Result<DevelopmentStepRow, ActionError> {
+    ensure_predecessors(&mut *tx, tenant, project.id, Step::Deploy).await?;
+    let gate = find_gate(&mut *tx, tenant, project.project_id, DEPLOY_GATE).await?;
+    if !gate_approved(&gate) {
+        return Err(ActionError::new(
+            409,
+            "deploy_gate_pending",
+            "the deploy requires an approved deploy gate; the merge gate is a separate decision",
+        ));
+    }
+    let plan = load_step(&mut *tx, tenant, project.id, Step::RollbackPlan)
+        .await?
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "rollback_plan_missing",
+                "the rollout is refused: no recorded rollback plan exists. §9.3 requires a tested rollback before a deployable change is deployed",
+            )
+        })?;
+    if plan.evidence.get("tested").and_then(Value::as_bool) != Some(true) {
+        return Err(ActionError::new(
+            422,
+            "rollback_untested",
+            "the rollout is refused: the recorded rollback plan is marked untested. A deploy without a tested rollback is refused",
+        ));
+    }
+    if let Err(error) = rollback_boundary(&plan) {
+        return Err(ActionError::new(
+            422,
+            "restore_path_missing",
+            format!(
+                "the rollout is refused: {}. A non-additive migration requires a restore-based rollback through the gated ops path; an application-only rollback is refused",
+                error.detail
+            ),
+        ));
+    }
+    if plan
+        .evidence
+        .get("evidence")
+        .and_then(Value::as_array)
+        .is_none_or(Vec::is_empty)
+    {
+        return Err(ActionError::new(
+            422,
+            "rollback_evidence_missing",
+            "the rollout is refused: the rollback plan carries no evidence that it was exercised",
+        ));
+    }
+    Ok(plan)
+}
+
+/// Roll a merged change out through the production deploy path: patch the Deployment's container
+/// image to the requested digest/image, read the image back and record the deploy step with the
+/// digest, the migration generation and the read-back. The deploy gate and tested rollback plan
+/// are required before any cluster call.
+#[crate::action(
+    name = "development_projects.deploy",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 60000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn development_projects_deploy(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentDeployIn,
+) -> Result<HandlerOutput<DevelopmentStepOut>, ActionError> {
+    let project = load_project(&mut *tx, ctx.tenant, input.development_project_id).await?;
+    let _plan = require_deploy_gate_and_plan(&mut *tx, ctx.tenant, &project).await?;
+
+    let namespace = crate::ops::name_of("namespace", &input.namespace)?;
+    let deployment = crate::ops::name_of("deployment", &input.deployment)?;
+    let digest = input.digest.trim();
+    if digest.is_empty() {
+        return Err(invalid(
+            "digest",
+            "required",
+            "the deployed digest is required",
+        ));
+    }
+    if input.migration_generation < 1 {
+        return Err(invalid(
+            "migration_generation",
+            "invalid_value",
+            "the migration generation is the positive max applied migration version at deploy time",
+        ));
+    }
+    let image_ref = input
+        .image
+        .as_deref()
+        .map(str::trim)
+        .filter(|image| !image.is_empty())
+        .unwrap_or(digest)
+        .to_owned();
+
+    let path = format!("/apis/apps/v1/namespaces/{namespace}/deployments/{deployment}");
+    let client = crate::ops::client()?;
+    let observed = client
+        .get_json(&path, &[])
+        .await
+        .map_err(crate::ops::refusal)?;
+    let containers = observed
+        .pointer("/spec/template/spec/containers")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if containers.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "deployment_without_containers",
+            format!("deployment {deployment:?} declares no containers"),
+        ));
+    }
+    let index = match input.container.as_deref().map(str::trim) {
+        Some(name) if !name.is_empty() => containers
+            .iter()
+            .position(|container| container.get("name").and_then(Value::as_str) == Some(name))
+            .ok_or_else(|| {
+                ActionError::new(
+                    422,
+                    "container_not_found",
+                    format!("deployment {deployment:?} has no container {name:?}"),
+                )
+            })?,
+        _ => 0,
+    };
+    let container_name = containers[index]
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let previous_image = containers[index]
+        .get("image")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let mut container = containers[index].clone();
+    container["image"] = json!(image_ref.as_str());
+    let mut patched = containers;
+    patched[index] = container;
+    let body = json!({"spec": {"template": {"spec": {"containers": patched}}}});
+    client
+        .patch_json(&path, &[], &body)
+        .await
+        .map_err(crate::ops::refusal)?;
+    let after = client
+        .get_json(&path, &[])
+        .await
+        .map_err(crate::ops::refusal)?;
+    let applied = after
+        .pointer("/spec/template/spec/containers")
+        .and_then(Value::as_array)
+        .and_then(|containers| {
+            containers.iter().find(|container| {
+                container.get("name").and_then(Value::as_str) == Some(container_name.as_str())
+            })
+        })
+        .and_then(|container| container.get("image"))
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    if applied != image_ref {
+        return Err(ActionError::new(
+            502,
+            "deploy_readback_mismatch",
+            format!(
+                "after the rollout deployment {deployment:?} container {container_name:?} carries image {applied:?}, not {image_ref:?}"
+            ),
+        ));
+    }
+
+    let evidence = json!({
+        "digest": digest,
+        "migration_generation": input.migration_generation,
+        "namespace": namespace,
+        "deployment": deployment,
+        "container": container_name,
+        "image": image_ref,
+        "previous_image": previous_image,
+        "read_back": {
+            "image": applied,
+            "checked_at": Utc::now().to_rfc3339(),
+        },
+    });
+    validate_evidence(Step::Deploy, &evidence)
+        .map_err(|error| invalid("evidence", "invalid_value", error.to_string()))?;
+    let row = store::development::record_step_tx(
+        &mut *tx,
+        ctx.tenant,
+        project.id,
+        Step::Deploy,
+        &evidence,
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| development_error(error, "development_projects.deploy"))?;
+    store::development::update_status_tx(&mut *tx, ctx.tenant, project.id, "deployed")
+        .await
+        .map_err(|error| development_error(error, "development_projects.deploy"))?;
+    Ok(HandlerOutput::created(step_out(&row)))
+}
+
+// ── development_projects.live_verify ────────────────────────────────────────────────────
+
+/// Probe the serving service's `/health` and record the live-check step only when it answers 200
+/// serving the deployed digest. The observation comes from the service, never from the caller.
+#[crate::action(
+    name = "development_projects.live_verify",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 60000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn development_projects_live_verify(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentLiveVerifyIn,
+) -> Result<HandlerOutput<DevelopmentStepOut>, ActionError> {
+    let project = load_project(&mut *tx, ctx.tenant, input.development_project_id).await?;
+    ensure_predecessors(&mut *tx, ctx.tenant, project.id, Step::LiveVerify).await?;
+    let deploy = load_step(&mut *tx, ctx.tenant, project.id, Step::Deploy)
+        .await?
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "step_out_of_order",
+                "the live check cannot run before the deploy",
+            )
+        })?;
+    let deployed_digest = deploy
+        .evidence
+        .get("digest")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|digest| !digest.is_empty())
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "deploy_digest_missing",
+                "the deploy step records no digest; the live check needs the deployed revision",
+            )
+        })?
+        .to_owned();
+    let check_url = input.check_url.trim();
+    if check_url.is_empty() {
+        return Err(invalid(
+            "check_url",
+            "required",
+            "the live-check URL is required",
+        ));
+    }
+    let observation = probe_live_check(check_url, &deployed_digest)
+        .await
+        .map_err(|error| {
+            let detail = match error {
+                ProbeError::InvalidUrl(detail) | ProbeError::Unavailable(detail) => detail,
+            };
+            ActionError::new(
+                409,
+                "live_verify_unavailable",
+                format!("GET {check_url} could not be observed: {detail}"),
+            )
+        })?;
+    if observation.status != 200 {
+        return Err(ActionError::new(
+            409,
+            "live_verify_failed",
+            format!(
+                "GET {check_url} answered {}; a live verify requires a 200 response",
+                observation.status
+            ),
+        ));
+    }
+    let serving = observation.digest.clone().unwrap_or_default();
+    if serving != deployed_digest {
+        return Err(ActionError::new(
+            409,
+            "serving_digest_mismatch",
+            format!(
+                "GET {check_url} serves {serving:?}, not the deployed digest {deployed_digest:?}"
+            ),
+        ));
+    }
+    let acceptance_command = input
+        .acceptance_command
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| format!("GET {check_url}"));
+    let evidence = json!({
+        "health_status": observation.status,
+        "serving_digest": serving,
+        "check_url": check_url,
+        "acceptance_command": acceptance_command,
+        "acceptance_exit": 0,
+        "observed_at": observation.checked_at.to_rfc3339(),
+        "observed": true,
+    });
+    validate_evidence(Step::LiveVerify, &evidence)
+        .map_err(|error| invalid("evidence", "invalid_value", error.to_string()))?;
+    let row = store::development::record_step_tx(
+        &mut *tx,
+        ctx.tenant,
+        project.id,
+        Step::LiveVerify,
+        &evidence,
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| development_error(error, "development_projects.live_verify"))?;
+    store::development::update_status_tx(&mut *tx, ctx.tenant, project.id, "verified")
+        .await
+        .map_err(|error| development_error(error, "development_projects.live_verify"))?;
+    Ok(HandlerOutput::created(step_out(&row)))
+}
+
 // ── development_projects.rollback ───────────────────────────────────────────────────────
 
-/// Roll back a failed release through `ops.rollback` and record the failed revision.
+/// The bounded wait for a rolled-back Deployment to serve the restored digest. The cluster patch
+/// is asynchronous, so a single immediate probe would observe the old ReplicaSet still serving
+/// the rolled-back digest (or a dropped port-forward) and refuse a rollback that is in fact
+/// rolling out.
+const ROLLBACK_HEALTH_TIMEOUT: Duration = Duration::from_secs(45);
+/// How often the rollback probe re-observes `/health` while the rollout settles.
+const ROLLBACK_HEALTH_POLL_INTERVAL: Duration = Duration::from_millis(500);
+
+/// Observe `/health` until the restored digest answers 200, or the rollout wait expires.
+async fn await_restored_health(
+    check_url: &str,
+    expected_digest: &str,
+) -> Result<LiveCheckObservation, ActionError> {
+    let deadline = Instant::now() + ROLLBACK_HEALTH_TIMEOUT;
+    loop {
+        match probe_live_check(check_url, expected_digest).await {
+            Ok(observation)
+                if observation.status == 200
+                    && observation.digest.as_deref() == Some(expected_digest) =>
+            {
+                return Ok(observation);
+            }
+            Ok(observation) => {
+                let observed = observation.digest.clone().unwrap_or_default();
+                let message = format!(
+                    "after the rollback {check_url} answered status {} with digest {observed:?}, \
+                     not 200 serving the restored digest {expected_digest:?}",
+                    observation.status
+                );
+                if Instant::now() >= deadline {
+                    return Err(ActionError::new(409, "rollback_health_failed", message));
+                }
+            }
+            Err(ProbeError::InvalidUrl(detail)) => {
+                return Err(ActionError::new(
+                    409,
+                    "rollback_health_unavailable",
+                    format!("the restored digest could not be observed at {check_url}: {detail}"),
+                ));
+            }
+            Err(ProbeError::Unavailable(detail)) => {
+                if Instant::now() >= deadline {
+                    return Err(ActionError::new(
+                        409,
+                        "rollback_health_unavailable",
+                        format!(
+                            "the restored digest could not be observed at {check_url}: {detail}"
+                        ),
+                    ));
+                }
+            }
+        }
+        tokio::time::sleep(ROLLBACK_HEALTH_POLL_INTERVAL).await;
+    }
+}
+
+/// Roll back a failed release through `ops.k8s_rollback` and record the failed revision.
 ///
 /// AS-29 svc-29.3: the rollback is driven by a recorded **failed** live probe, the previous
-/// revision is restored through the one restore path (`ops.rollback`), and the failed revision
+/// revision is restored through the one restore path (`ops.k8s_rollback`), and the failed revision
 /// stays recorded on the deploy step while the exercised rollback records both digests.
 #[crate::action(
     name = "development_projects.rollback",
@@ -1570,7 +2476,7 @@ async fn development_projects_deploy_gate(
     kind = "internal",
     scopes = ["projects:write"],
     idempotent = false,
-    timeout_ms = 30000,
+    timeout_ms = 75000,
     effect = "write",
     confirm = "none",
     tenancy = "tenant"
@@ -1678,7 +2584,7 @@ async fn development_projects_rollback(
     validate_evidence(Step::RollbackExercise, &evidence)
         .map_err(|error| invalid("evidence", "invalid_value", error.to_string()))?;
 
-    // Restore the previous revision through the one restore path (`ops.rollback`), never by
+    // Restore the previous revision through the one restore path (`ops.k8s_rollback`), never by
     // recording the caller's claim. The deploy step names the workload it rolled out.
     let namespace = deploy
         .evidence
@@ -1689,7 +2595,7 @@ async fn development_projects_rollback(
             ActionError::new(
                 409,
                 "deployment_target_missing",
-                "the deploy step records no namespace; ops.rollback needs the workload's namespace",
+                "the deploy step records no namespace; ops.k8s_rollback needs the workload's namespace",
             )
         })?;
     let deployment = deploy
@@ -1701,7 +2607,7 @@ async fn development_projects_rollback(
             ActionError::new(
                 409,
                 "deployment_target_missing",
-                "the deploy step records no deployment; ops.rollback needs the workload's name",
+                "the deploy step records no deployment; ops.k8s_rollback needs the workload's name",
             )
         })?;
     let restored_by = crate::ops::writes::ops_rollback(
@@ -1715,7 +2621,36 @@ async fn development_projects_rollback(
         },
     )
     .await?;
+    // The rollback is exercised through the production path only when the restored digest serves
+    // a 200 `/health`. The observation comes from the service, never from the caller's claim.
+    let check_url = live
+        .evidence
+        .get("check_url")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "live_check_url_missing",
+                "the live_verify step records no check_url; the rollback cannot observe the \
+                 restored digest",
+            )
+        })?;
+    let observation = await_restored_health(check_url, &input.restored_digest).await?;
+    let observed_digest = observation.digest.clone().unwrap_or_default();
     if let Value::Object(object) = &mut evidence {
+        object.insert("health_status".to_owned(), json!(observation.status));
+        object.insert("serving_digest".to_owned(), json!(observed_digest.clone()));
+        object.insert(
+            "health_observed".to_owned(),
+            json!({
+                "url": check_url,
+                "status": observation.status,
+                "digest": observed_digest,
+                "checked_at": observation.checked_at.to_rfc3339(),
+            }),
+        );
         object.insert(
             "ops_rollback".to_owned(),
             json!({
@@ -1765,7 +2700,15 @@ async fn unit_dod(
     };
     if policy.spec_sha256.trim().is_empty() {
         if policy.required {
-            return Err(crate::pm::missing_required_kind("lean_proof"));
+            return Err(ActionError::new(
+                422,
+                "gate_evidence_missing",
+                format!(
+                    "the unit's required proof_policy ({}) pins no specification digest; a \
+                     lean_proof certificate cannot exist",
+                    policy.spec_name
+                ),
+            ));
         }
         return Ok(json!({
             "required": false,
@@ -1798,7 +2741,15 @@ async fn unit_dod(
     .await?;
     let Some(proof) = proof else {
         if policy.required {
-            return Err(crate::pm::missing_required_kind("lean_proof"));
+            return Err(ActionError::new(
+                422,
+                "gate_evidence_missing",
+                format!(
+                    "the unit's required proof_policy ({} pinned to {}) requires a proven \
+                     lean_proof certificate over the current facts; none exists",
+                    policy.spec_name, policy.spec_sha256
+                ),
+            ));
         }
         return Ok(json!({
             "required": false,
@@ -2141,6 +3092,69 @@ async fn development_projects_close(
             ),
         ));
     }
+    // #3369 (CF-1480.1): ancestry alone accepts any ancestor of main. The merge receipt must
+    // equal the merged PR's own merge commit; an unmerged PR or one with no merge commit fails
+    // closed. The PR number comes from the recorded pull_request step, never the caller.
+    let pr_number = pr
+        .evidence
+        .get("number")
+        .and_then(Value::as_i64)
+        .filter(|number| *number > 0)
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "pull_request_unresolved",
+                "the closure receipt is refused: the pull_request evidence carries no PR number",
+            )
+        })? as u64;
+    let pull_merge_commit = github
+        .merged_pull_commit(&repo, pr_number)
+        .await
+        .map_err(|error| match error {
+            GitHubError::NotFound { .. } => ActionError::new(
+                409,
+                "pull_request_unresolved",
+                format!(
+                    "the closure receipt is refused: pull request #{pr_number} names no GitHub \
+                     pull request"
+                ),
+            ),
+            other => {
+                tracing::error!(
+                    %other,
+                    pr_number,
+                    "resolve the closure's pull request merge commit"
+                );
+                ActionError::new(
+                    503,
+                    "receipt_resolution_unavailable",
+                    format!(
+                        "the closure receipt cannot be resolved: GitHub is unavailable for pull \
+                         request #{pr_number}"
+                    ),
+                )
+            }
+        })?;
+    let Some(pr_merge_commit) = pull_merge_commit.as_deref() else {
+        return Err(ActionError::new(
+            409,
+            "merge_sha_not_pr_merge_commit",
+            format!(
+                "the closure receipt is refused: pull request #{pr_number} is not merged (no \
+                 merge commit), so merge_sha {merge_sha:?} is not its merge commit"
+            ),
+        ));
+    };
+    if !merge_sha.eq_ignore_ascii_case(pr_merge_commit) {
+        return Err(ActionError::new(
+            409,
+            "merge_sha_not_pr_merge_commit",
+            format!(
+                "the closure receipt is refused: merge_sha {merge_sha:?} is not the merge commit \
+                 {pr_merge_commit:?} of pull request #{pr_number}"
+            ),
+        ));
+    }
     // #2310 Design A: the serving service itself is the live source. The recorded check_url is
     // re-observed unauthenticated; a 200 whose JSON `digest` equals the recorded deployed digest
     // confirms the closure. No registry manifest or project.meta.receipt_sources is consulted:
@@ -2218,6 +3232,11 @@ async fn development_projects_close(
                 "status": run.status,
             },
             "ancestry": {"main": ancestry},
+            "pull_request": {
+                "number": pr_number,
+                "merged": true,
+                "merge_commit_sha": pr_merge_commit,
+            },
         },
         "rollback_plan": plan.evidence,
         "deploy": {
@@ -2437,6 +3456,330 @@ async fn development_projects_list(
             created_at: row.created_at,
         })
         .collect())
+}
+
+// ── development_projects.sync_github ────────────────────────────────────────────────────
+
+/// Sync one registered repository's issues, branches, pull requests, check runs and merges into
+/// tenant-scoped fact rows (conveyor#3177).
+///
+/// The credential comes from the repository's sealed secret; the caller supplies no verdicts.
+/// A repeated sync is idempotent and a changed fact updates its row while retaining the previous
+/// snapshot in `github_fact_history`.
+#[crate::action(
+    name = "development_projects.sync_github",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = true,
+    timeout_ms = 120000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn development_projects_sync_github(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentGithubSyncIn,
+) -> Result<DevelopmentGithubSyncOut, ActionError> {
+    let action = "development_projects.sync_github";
+    let repository =
+        store::repository::get_repository_tx(&mut *tx, ctx.tenant, input.repository_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "sync_github: read repository");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| ActionError::resource_not_found("such repository"))?;
+    if repository.credential_secret_id.is_none() {
+        return Err(ActionError::new(
+            422,
+            "repository_credential_missing",
+            "the repository has no sealed GitHub credential; set credential_secret_id on the \
+             repository row before syncing",
+        ));
+    }
+    let Some(repo_ref) =
+        RepoRef::parse(&repository.url).or_else(|| RepoRef::parse_slug(&repository.url))
+    else {
+        return Err(ActionError::new(
+            422,
+            "repository_url_invalid",
+            "the repository URL is not a GitHub repository (owner/name or \
+             https://github.com/owner/name)",
+        ));
+    };
+    let client = crate::blog::repository_read_client(&mut *tx, &ctx, &repository, action).await?;
+
+    let issues = client
+        .issues(&repo_ref)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    let branches = client
+        .branches_with_heads(&repo_ref)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    let pulls = client
+        .pull_requests(&repo_ref)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+
+    // Check runs are read for every distinct PR head SHA and the default branch head. GitHub
+    // returns the same check-run id more than once across commits; dedupe by its id.
+    let mut shas: BTreeSet<String> = BTreeSet::new();
+    for pull in &pulls {
+        if !pull.head_sha.trim().is_empty() {
+            shas.insert(pull.head_sha.clone());
+        }
+    }
+    if let Some(default) = branches
+        .iter()
+        .find(|branch| branch.name == repository.default_branch)
+        && !default.head_sha.trim().is_empty()
+    {
+        shas.insert(default.head_sha.clone());
+    }
+    let mut check_runs = Vec::new();
+    let mut seen_checks: BTreeSet<u64> = BTreeSet::new();
+    for sha in &shas {
+        for run in client
+            .check_runs_for(&repo_ref, sha)
+            .await
+            .map_err(|error| crate::blog::github_failure(action, error))?
+        {
+            if seen_checks.insert(run.id) {
+                check_runs.push(run);
+            }
+        }
+    }
+
+    let snapshot = store::github_channel::GithubSnapshot {
+        issues: issues
+            .iter()
+            .map(|issue| store::github_channel::GithubIssueFact {
+                github_id: issue.id as i64,
+                number: issue.number as i64,
+                title: issue.title.clone(),
+                state: issue.state.clone(),
+                html_url: issue.html_url.clone(),
+            })
+            .collect(),
+        branches: branches
+            .iter()
+            .map(|branch| store::github_channel::GithubBranchFact {
+                name: branch.name.clone(),
+                head_sha: branch.head_sha.to_ascii_lowercase(),
+            })
+            .collect(),
+        pull_requests: pulls
+            .iter()
+            .map(|pull| store::github_channel::GithubPullRequestFact {
+                github_id: pull.id as i64,
+                number: pull.number as i64,
+                title: pull.title.clone(),
+                body: pull.body.clone(),
+                state: pull.state.clone(),
+                head_ref: pull.head_ref.clone(),
+                head_sha: pull.head_sha.to_ascii_lowercase(),
+                base_ref: pull.base_ref.clone(),
+                merged: pull.merged,
+                merged_at: pull.merged_at,
+                merge_commit_sha: pull
+                    .merge_commit_sha
+                    .as_deref()
+                    .map(str::to_ascii_lowercase),
+                html_url: pull.html_url.clone(),
+            })
+            .collect(),
+        check_runs: check_runs
+            .iter()
+            .map(|run| store::github_channel::GithubCheckRunFact {
+                github_id: run.id as i64,
+                head_sha: run.head_sha.to_ascii_lowercase(),
+                name: run.name.clone(),
+                status: run.status.clone(),
+                conclusion: run.conclusion.clone(),
+                pull_number: run.pull_numbers.first().map(|number| *number as i64),
+            })
+            .collect(),
+        merges: pulls
+            .iter()
+            .filter_map(|pull| {
+                if !pull.merged {
+                    return None;
+                }
+                let merge_sha = pull.merge_commit_sha.as_deref()?.to_ascii_lowercase();
+                let merged_at = pull.merged_at?;
+                if merge_sha.len() != 40 {
+                    return None;
+                }
+                Some(store::github_channel::GithubMergeFact {
+                    pull_number: pull.number as i64,
+                    merge_sha,
+                    head_sha: pull.head_sha.to_ascii_lowercase(),
+                    base_ref: pull.base_ref.clone(),
+                    merged_at,
+                })
+            })
+            .collect(),
+    };
+    let counts =
+        store::github_channel::sync_facts_tx(&mut *tx, ctx.tenant, repository.id, &snapshot)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    Ok(DevelopmentGithubSyncOut {
+        repository_id: repository.id.to_string(),
+        issues: counts.issues,
+        branches: counts.branches,
+        pull_requests: counts.pull_requests,
+        check_runs: counts.check_runs,
+        merges: counts.merges,
+        inserted: counts.inserted,
+        updated: counts.updated,
+        history: counts.history,
+    })
+}
+
+// ── development_projects.github_state ───────────────────────────────────────────────────
+
+/// Read a unit's issue, branch, PR, check and merge state from the synced conveyor rows.
+///
+/// This reads rows only: no GitHub call, no credential and no committed registry file
+/// (conveyor#3177). It is the programme-sync role's read path.
+#[crate::action(
+    name = "development_projects.github_state",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn development_projects_github_state(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentGithubStateIn,
+) -> Result<DevelopmentGithubStateOut, ActionError> {
+    let action = "development_projects.github_state";
+    let (repo_ref, issue_number) = parse_issue_ref(&input.issue_ref)?;
+    let repository = resolve_repository_by_slug(&mut *tx, ctx.tenant, &repo_ref.slug(), action)
+        .await?
+        .ok_or_else(|| ActionError::resource_not_found("such repository"))?;
+
+    let issue = store::github_channel::issue_by_number_tx(
+        &mut *tx,
+        ctx.tenant,
+        repository.id,
+        issue_number,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let lane_prefix = format!("issue/{issue_number}-");
+    let related_pulls: Vec<store::github_channel::GithubPullRequestFact> =
+        store::github_channel::list_pull_requests_tx(&mut *tx, ctx.tenant, repository.id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .into_iter()
+            .filter(|pull| {
+                pull.head_ref.starts_with(&lane_prefix)
+                    || references_issue(&pull.title, issue_number)
+                    || references_issue(&pull.body, issue_number)
+            })
+            .collect();
+    let pull_branches: BTreeSet<&str> = related_pulls
+        .iter()
+        .map(|pull| pull.head_ref.as_str())
+        .collect();
+    let branches: Vec<store::github_channel::GithubBranchFact> =
+        store::github_channel::list_branches_tx(&mut *tx, ctx.tenant, repository.id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .into_iter()
+            .filter(|branch| {
+                branch.name.starts_with(&lane_prefix)
+                    || pull_branches.contains(branch.name.as_str())
+            })
+            .collect();
+    let checks: Vec<store::github_channel::GithubCheckRunFact> =
+        store::github_channel::list_check_runs_tx(&mut *tx, ctx.tenant, repository.id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .into_iter()
+            .filter(|run| {
+                related_pulls.iter().any(|pull| {
+                    run.pull_number == Some(pull.number) || run.head_sha == pull.head_sha
+                })
+            })
+            .collect();
+    let merges: Vec<store::github_channel::GithubMergeFact> =
+        store::github_channel::list_merges_tx(&mut *tx, ctx.tenant, repository.id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .into_iter()
+            .filter(|merge| {
+                related_pulls
+                    .iter()
+                    .any(|pull| pull.number == merge.pull_number)
+            })
+            .collect();
+
+    Ok(DevelopmentGithubStateOut {
+        issue_ref: input.issue_ref.trim().to_owned(),
+        repository_id: repository.id.to_string(),
+        issue: issue.map(|row| GithubIssueStateOut {
+            github_id: row.github_id,
+            number: row.number,
+            title: row.title,
+            state: row.state,
+            html_url: row.html_url,
+        }),
+        branches: branches
+            .into_iter()
+            .map(|row| GithubBranchStateOut {
+                name: row.name,
+                head_sha: row.head_sha,
+            })
+            .collect(),
+        pull_requests: related_pulls
+            .into_iter()
+            .map(|row| GithubPullRequestStateOut {
+                github_id: row.github_id,
+                number: row.number,
+                title: row.title,
+                state: row.state,
+                head_ref: row.head_ref,
+                head_sha: row.head_sha,
+                base_ref: row.base_ref,
+                merged: row.merged,
+                merged_at: row.merged_at,
+                merge_commit_sha: row.merge_commit_sha,
+                html_url: row.html_url,
+            })
+            .collect(),
+        checks: checks
+            .into_iter()
+            .map(|row| GithubCheckRunStateOut {
+                github_id: row.github_id,
+                head_sha: row.head_sha,
+                name: row.name,
+                status: row.status,
+                conclusion: row.conclusion,
+                pull_number: row.pull_number,
+            })
+            .collect(),
+        merges: merges
+            .into_iter()
+            .map(|row| GithubMergeStateOut {
+                pull_number: row.pull_number,
+                merge_sha: row.merge_sha,
+                head_sha: row.head_sha,
+                base_ref: row.base_ref,
+                merged_at: row.merged_at,
+            })
+            .collect(),
+    })
 }
 
 // ── development_projects.change_judging_surface ────────────────────────────────────────
@@ -2738,4 +4081,342 @@ async fn dev_rollback(
     input: DevelopmentRollbackIn,
 ) -> Result<HandlerOutput<DevelopmentStepOut>, ActionError> {
     development_projects_rollback(tx, ctx, input).await
+}
+
+// ── dev.gate_set_get/set — the repository development gate set (T6, #3326) ───────────────
+//
+// `docs/plans/inception/T6/02-architecture-design.md` I4/I5/D3/D8 and SPEC_V2 §9.3: the
+// tenant's repository gate set is DATA (protected paths, required checks, explicit auto-merge),
+// read from `dev_gate_set`. An absent row is an explicit `not_configured` answer, never a
+// silent default; a change requires its own approved `dev.gate_set_set` gate, and neither the
+// implementing project's principal nor its machine binding may set or decide it.
+
+/// The gate name a repository gate-set change is approved under (D8).
+pub const GATE_SET_CHANGE_GATE: &str = "dev.gate_set_set";
+
+/// `dev.gate_set_get` input — name the repository by id or by its GitHub slug/URL.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DevGateSetGetIn {
+    /// The registered repository id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repository_id: Option<Uuid>,
+    /// The repository's `owner/name` slug or GitHub URL, when the id is not supplied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repo: Option<String>,
+}
+
+/// `dev.gate_set_set` input — the complete repository gate set.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DevGateSetSetIn {
+    /// The registered repository id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repository_id: Option<Uuid>,
+    /// The repository's `owner/name` slug or GitHub URL, when the id is not supplied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repo: Option<String>,
+    /// Repository paths a development change may not touch without a `gate_set_change`
+    /// approval (for example `.github/workflows/**`, `.github/CODEOWNERS`).
+    pub protected_paths: Vec<String>,
+    /// The CI check names a development pull request must carry green.
+    pub required_checks: Vec<String>,
+    /// Whether the tenant explicitly arms auto-merge for this repository. The merge gate alone
+    /// carries the earned auto-merge conditions (§6.4); the deploy gate remains human (§9.3).
+    pub auto_merge: bool,
+}
+
+/// One repository's development gate set as `dev.gate_set_get/set` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DevGateSetOut {
+    /// The repository row the gate set belongs to.
+    pub repository_id: String,
+    /// True when a `dev_gate_set` row is stored; false is the explicit `not_configured` state.
+    pub configured: bool,
+    /// `configured` or `not_configured`.
+    pub status: String,
+    /// Protected repository paths, present only when configured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub protected_paths: Option<Vec<String>>,
+    /// Required CI check names, present only when configured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub required_checks: Option<Vec<String>>,
+    /// Whether auto-merge is explicitly armed, present only when configured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_merge: Option<bool>,
+    /// The row version, present only when configured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<i64>,
+    /// When the row was last changed, present only when configured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<DateTime<Utc>>,
+}
+
+/// The repository reference a gate-set call names: exactly one of id or slug/URL.
+fn gate_set_choice(
+    repository_id: Option<Uuid>,
+    repo: Option<&str>,
+) -> Result<(Option<Uuid>, Option<&str>), ActionError> {
+    let repo = repo.map(str::trim).filter(|value| !value.is_empty());
+    match (repository_id, repo) {
+        (Some(_), Some(_)) => Err(invalid(
+            "repository_id",
+            "invalid_value",
+            "name either repository_id or repo, not both",
+        )),
+        (None, None) => Err(invalid(
+            "repository_id",
+            "required",
+            "name repository_id or repo",
+        )),
+        (Some(id), None) => Ok((Some(id), None)),
+        (None, Some(repo)) => Ok((None, Some(repo))),
+    }
+}
+
+/// `dev.gate_set_set`'s canonical approval target, for `approvals.request` and the handler.
+///
+/// The target is computed from the input alone: `gate_set/<repository-id>` or the normalised
+/// GitHub slug. An approval for one repository's gate set can never authorise another.
+fn target_dev_gate_set(input: &DevGateSetSetIn) -> Result<String, String> {
+    match (
+        &input.repository_id,
+        input
+            .repo
+            .as_deref()
+            .map(str::trim)
+            .filter(|v| !v.is_empty()),
+    ) {
+        (Some(id), None) => Ok(format!("gate_set/{id}")),
+        (None, Some(raw)) => {
+            let parsed = RepoRef::parse(raw)
+                .or_else(|| RepoRef::parse_slug(raw))
+                .ok_or_else(|| "repo must be owner/name or a GitHub repository URL".to_owned())?;
+            Ok(format!("gate_set/{}", parsed.slug().to_ascii_lowercase()))
+        }
+        _ => Err("name exactly one of repository_id or repo".to_owned()),
+    }
+}
+
+/// Resolve the repository record a gate-set call names.
+async fn resolve_gate_set_repository(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    repository_id: Option<Uuid>,
+    repo: Option<&str>,
+    action: &'static str,
+) -> Result<store::repository::RepositoryRecord, ActionError> {
+    let (id, repo) = gate_set_choice(repository_id, repo)?;
+    if let Some(id) = id {
+        return store::repository::get_repository_tx(&mut *tx, tenant, id)
+            .await
+            .map_err(|error| match error {
+                store::repository::RepositoryStoreError::Database(error) => {
+                    store_error(error, action)
+                }
+                other => {
+                    tracing::error!(%other, action, "read the gate-set repository");
+                    ActionError::internal()
+                }
+            })?
+            .ok_or_else(|| ActionError::resource_not_found("such repository"));
+    }
+    let raw = repo.expect("gate_set_choice guarantees a reference");
+    let parsed = RepoRef::parse(raw)
+        .or_else(|| RepoRef::parse_slug(raw))
+        .ok_or_else(|| {
+            invalid(
+                "repo",
+                "invalid_value",
+                "must be owner/name or a GitHub repository URL",
+            )
+        })?;
+    let wanted = parsed.slug();
+    let repositories = store::repository::list_repositories_tx(&mut *tx, tenant)
+        .await
+        .map_err(|error| match error {
+            store::repository::RepositoryStoreError::Database(error) => store_error(error, action),
+            other => {
+                tracing::error!(%other, action, "list the gate-set repositories");
+                ActionError::internal()
+            }
+        })?;
+    repositories
+        .into_iter()
+        .find(|repository| {
+            RepoRef::parse(&repository.url)
+                .or_else(|| RepoRef::parse_slug(&repository.url))
+                .is_some_and(|parsed| parsed.slug().eq_ignore_ascii_case(&wanted))
+        })
+        .ok_or_else(|| ActionError::resource_not_found("such repository"))
+}
+
+fn validate_gate_set_entries(field: &str, values: &[String]) -> Result<Value, ActionError> {
+    for value in values {
+        if value.trim().is_empty() {
+            return Err(invalid(field, "invalid_value", "entries must not be blank"));
+        }
+    }
+    Ok(json!(values))
+}
+
+fn dev_gate_set_out(
+    repository_id: Uuid,
+    row: Option<&store::development::DevGateSetRow>,
+) -> Result<DevGateSetOut, ActionError> {
+    let Some(row) = row else {
+        return Ok(DevGateSetOut {
+            repository_id: repository_id.to_string(),
+            configured: false,
+            status: "not_configured".to_owned(),
+            protected_paths: None,
+            required_checks: None,
+            auto_merge: None,
+            version: None,
+            updated_at: None,
+        });
+    };
+    let protected_paths: Vec<String> = serde_json::from_value(row.protected_paths.clone())
+        .map_err(|error| {
+            tracing::error!(%error, "parse dev_gate_set.protected_paths");
+            ActionError::internal()
+        })?;
+    let required_checks: Vec<String> = serde_json::from_value(row.required_checks.clone())
+        .map_err(|error| {
+            tracing::error!(%error, "parse dev_gate_set.required_checks");
+            ActionError::internal()
+        })?;
+    Ok(DevGateSetOut {
+        repository_id: row.repository_id.to_string(),
+        configured: true,
+        status: "configured".to_owned(),
+        protected_paths: Some(protected_paths),
+        required_checks: Some(required_checks),
+        auto_merge: Some(row.auto_merge),
+        version: Some(row.version),
+        updated_at: Some(row.updated_at),
+    })
+}
+
+/// `dev.gate_set_get` — read one repository's development gate set, or its explicit
+/// `not_configured` state when the tenant stored none.
+#[crate::action(
+    name = "dev.gate_set_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_gate_set_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevGateSetGetIn,
+) -> Result<HandlerOutput<DevGateSetOut>, ActionError> {
+    let repository = resolve_gate_set_repository(
+        &mut *tx,
+        ctx.tenant,
+        input.repository_id,
+        input.repo.as_deref(),
+        "dev.gate_set_get",
+    )
+    .await?;
+    let row = store::development::gate_set_tx(&mut *tx, ctx.tenant, repository.id)
+        .await
+        .map_err(|error| store_error(error, "dev.gate_set_get"))?;
+    Ok(HandlerOutput::ok(dev_gate_set_out(
+        repository.id,
+        row.as_ref(),
+    )?))
+}
+
+/// `dev.gate_set_set` — record the repository's gate set behind its own approved change gate
+/// (SPEC_V2 §9.3, D8).
+///
+/// The change requires an approved `dev.gate_set_set` approval whose target is this repository;
+/// the implementing project's principal or machine binding is refused outright and cannot decide
+/// the change gate (the one decision writer also refuses an implementer's decision).
+#[crate::action(
+    name = "dev.gate_set_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write", "approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant",
+    approval_target = "target_dev_gate_set"
+)]
+async fn dev_gate_set_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevGateSetSetIn,
+) -> Result<HandlerOutput<DevGateSetOut>, ActionError> {
+    let protected_paths = validate_gate_set_entries("protected_paths", &input.protected_paths)?;
+    let required_checks = validate_gate_set_entries("required_checks", &input.required_checks)?;
+    let repository = resolve_gate_set_repository(
+        &mut *tx,
+        ctx.tenant,
+        input.repository_id,
+        input.repo.as_deref(),
+        GATE_SET_CHANGE_GATE,
+    )
+    .await?;
+    let implementers =
+        store::development::implementers_for_repository_tx(&mut *tx, ctx.tenant, &repository.url)
+            .await
+            .map_err(|error| store_error(error, GATE_SET_CHANGE_GATE))?;
+    if implementers.contains(&ctx.actor_id) {
+        return Err(ActionError::new(
+            403,
+            "gate_set_immutable",
+            format!(
+                "{GATE_SET_CHANGE_GATE}: principal {} is the implementing principal of a \
+                 development project delivering through {}; the implementing project cannot \
+                 change its own gate set (SPEC_V2 §9.3)",
+                ctx.actor_id, repository.url
+            ),
+        ));
+    }
+    if !implementers.is_empty() && ctx.actor_kind != "user" {
+        return Err(ActionError::new(
+            403,
+            "gate_set_immutable",
+            format!(
+                "{GATE_SET_CHANGE_GATE}: a {} principal cannot change the gate set of {} while a \
+                 development project delivers through it; the implementing project's binding is \
+                 refused (D8)",
+                ctx.actor_kind, repository.url
+            ),
+        ));
+    }
+    let target =
+        target_dev_gate_set(&input).map_err(|detail| invalid("input", "invalid_value", detail))?;
+    crate::control::approvals::require_approval_tx(
+        &mut *tx,
+        &ctx,
+        GATE_SET_CHANGE_GATE,
+        &target,
+        ctx.approval_id,
+    )
+    .await?;
+    let row = store::development::set_gate_set_tx(
+        &mut *tx,
+        ctx.tenant,
+        repository.id,
+        &protected_paths,
+        &required_checks,
+        input.auto_merge,
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| store_error(error, GATE_SET_CHANGE_GATE))?;
+    Ok(HandlerOutput::ok(dev_gate_set_out(
+        repository.id,
+        Some(&row),
+    )?))
 }

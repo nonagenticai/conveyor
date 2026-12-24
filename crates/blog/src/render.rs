@@ -5,10 +5,12 @@
 //! call `render_markdown`. It is pure: no I/O, no clock, no network, no unordered iteration, so
 //! identical input produces identical bytes.
 //!
-//! Prose handling is deliberately narrow: escape `&`, `<`, `>` first, split on blank lines into
-//! paragraphs, then substitute `{{cite:<text>}}` markers in the escaped text with the known-safe
-//! `<span class="cite">(<text>)</span>`. Raw HTML in prose is refused before escaping, so the
-//! substitution is the only HTML the renderer ever injects from authored text.
+//! Prose handling is deliberately narrow: strip internal `{{claim:<stable-id>}}` markers, escape
+//! `&`, `<`, `>` first, split on blank lines into paragraphs, then substitute `{{cite:<text>}}`
+//! markers in the escaped text with the known-safe `<span class="cite">(<text>)</span>`. Raw HTML
+//! markup in prose (a standard HTML tag, comment or declaration) is refused before escaping,
+//! while plain angle-bracket prose such as `presence:<tenant>` is escaped like any other text, so
+//! the substitution is the only HTML the renderer ever injects from authored text.
 //!
 //! Figures are spliced by [`render_with_figures`]: a `{{figure:<id>}}` marker in a beat's prose is
 //! replaced by that beat's committed `<figure>` element, whose `markup` is trusted and inserted
@@ -350,11 +352,12 @@ pub fn render_with_figures(
     validate_questions(draft)?;
     validate_figures(draft, figures)?;
 
+    let share_text = effective_share_text(contract, draft);
     let mut out = String::new();
 
     // -- the build manifest: the contract's keys in the manifest key order ---------------
     out.push_str("<!--build\n");
-    for (key, value) in manifest_fields(contract) {
+    for (key, value) in manifest_fields(contract, &share_text) {
         out.push_str(key);
         out.push_str(": ");
         out.push_str(&value);
@@ -635,12 +638,30 @@ fn validate_prose(contract: &RenderContract, draft: &Draft) -> Result<(), Render
     }
 
     for (label, text) in &texts {
-        if text.contains('<') || text.contains('>') {
+        match scan_claim_markers(text) {
+            Some(ClaimMarkerError::Unclosed(marker)) => {
+                return Err(RenderError::new(
+                    "claim_marker_unclosed",
+                    format!("{label} carries an unclosed claim marker: {marker}"),
+                ));
+            }
+            Some(ClaimMarkerError::Invalid(marker)) => {
+                return Err(RenderError::new(
+                    "claim_marker_invalid",
+                    format!("{label} carries an invalid claim marker: {marker}"),
+                ));
+            }
+            None => {}
+        }
+    }
+
+    for (label, text) in &texts {
+        if let Some(markup) = raw_html_markup(text) {
             return Err(RenderError::new(
                 "raw_html_in_prose",
                 format!(
-                    "{label} prose carries raw HTML; author plain prose and let the renderer \
-                     escape it"
+                    "{label} prose carries raw HTML ({markup}); author plain prose and let the \
+                     renderer escape it"
                 ),
             ));
         }
@@ -767,7 +788,7 @@ fn validate_figures(draft: &Draft, figures: &[SplicedFigure]) -> Result<(), Rend
 /// The complete manifest the pinned checker requires, in a deterministic key order: every blog
 /// key, `desc` as the full `<meta name="description" content="…">` tag, `research` naming the
 /// dossier, and all ten remaining site keys (see `crates/blog/src/manifest.rs`).
-fn manifest_fields(contract: &RenderContract) -> Vec<(&'static str, String)> {
+fn manifest_fields(contract: &RenderContract, share_text: &str) -> Vec<(&'static str, String)> {
     let desc = format!(
         r#"<meta name="description" content="{}">"#,
         contract.description
@@ -787,7 +808,7 @@ fn manifest_fields(contract: &RenderContract) -> Vec<(&'static str, String)> {
         ("published", contract.published.clone()),
         ("updated", contract.updated.clone()),
         ("og-slug", contract.og_slug.clone()),
-        ("share-text", contract.share_text.clone()),
+        ("share-text", share_text.to_owned()),
         ("robots", contract.robots.clone()),
         ("theme", contract.theme.clone()),
         ("fonts", contract.fonts.clone()),
@@ -801,10 +822,336 @@ fn manifest_fields(contract: &RenderContract) -> Vec<(&'static str, String)> {
     ]
 }
 
-/// Escape, then substitute citation markers — in that order, so a marker is never escaped and
-/// the injected span is never escaped again.
+/// Strip internal claim markers, escape, then substitute citation markers — in that order, so a
+/// marker is never escaped and the injected span is never escaped again.
 fn render_prose(text: &str) -> String {
-    substitute_cites(&escape_html(text))
+    substitute_cites(&escape_html(&strip_claim_markers(text)))
+}
+
+/// The standard HTML element names, including the legacy presentational elements and the
+/// HTML-embedded `svg`/`math` roots. A tag naming one of these elements is raw HTML markup;
+/// angle-bracket prose naming anything else (`presence:<tenant>`, `x < 60`, `<https://…>`) is
+/// plain text the renderer escapes.
+const HTML_TAG_NAMES: &[&str] = &[
+    "a",
+    "abbr",
+    "acronym",
+    "address",
+    "applet",
+    "area",
+    "article",
+    "aside",
+    "audio",
+    "b",
+    "base",
+    "basefont",
+    "bdi",
+    "bdo",
+    "bgsound",
+    "big",
+    "blink",
+    "blockquote",
+    "body",
+    "br",
+    "button",
+    "canvas",
+    "caption",
+    "center",
+    "cite",
+    "code",
+    "col",
+    "colgroup",
+    "data",
+    "datalist",
+    "dd",
+    "del",
+    "details",
+    "dfn",
+    "dialog",
+    "dir",
+    "div",
+    "dl",
+    "dt",
+    "em",
+    "embed",
+    "fieldset",
+    "figcaption",
+    "figure",
+    "font",
+    "footer",
+    "form",
+    "frame",
+    "frameset",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "head",
+    "header",
+    "hgroup",
+    "hr",
+    "html",
+    "i",
+    "iframe",
+    "img",
+    "input",
+    "ins",
+    "isindex",
+    "kbd",
+    "keygen",
+    "label",
+    "legend",
+    "li",
+    "link",
+    "listing",
+    "main",
+    "map",
+    "mark",
+    "marquee",
+    "math",
+    "menu",
+    "menuitem",
+    "meta",
+    "meter",
+    "nav",
+    "nobr",
+    "noembed",
+    "noframes",
+    "noscript",
+    "object",
+    "ol",
+    "optgroup",
+    "option",
+    "output",
+    "p",
+    "param",
+    "picture",
+    "plaintext",
+    "pre",
+    "progress",
+    "q",
+    "rb",
+    "rp",
+    "rt",
+    "rtc",
+    "ruby",
+    "s",
+    "samp",
+    "script",
+    "search",
+    "section",
+    "select",
+    "slot",
+    "small",
+    "source",
+    "spacer",
+    "span",
+    "strike",
+    "strong",
+    "style",
+    "sub",
+    "summary",
+    "sup",
+    "svg",
+    "table",
+    "tbody",
+    "td",
+    "template",
+    "textarea",
+    "tfoot",
+    "th",
+    "thead",
+    "time",
+    "title",
+    "tr",
+    "track",
+    "tt",
+    "u",
+    "ul",
+    "var",
+    "video",
+    "wbr",
+    "xmp",
+];
+
+/// The HTML boolean attributes (a bare attribute name with no `=value`). A start tag whose
+/// attribute list is only `name=value` pairs and these boolean names is genuine markup; prose
+/// such as `a <b and c> d` has words that are not HTML attributes and stays plain text.
+const HTML_BOOLEAN_ATTRIBUTES: &[&str] = &[
+    "allowfullscreen",
+    "async",
+    "autofocus",
+    "autoplay",
+    "checked",
+    "controls",
+    "default",
+    "defer",
+    "disabled",
+    "download",
+    "formnovalidate",
+    "hidden",
+    "inert",
+    "ismap",
+    "itemscope",
+    "loop",
+    "multiple",
+    "muted",
+    "nomodule",
+    "novalidate",
+    "open",
+    "playsinline",
+    "popover",
+    "readonly",
+    "required",
+    "reversed",
+    "selected",
+    "shadowrootclonable",
+    "shadowrootdelegatesfocus",
+    "shadowrootserializable",
+];
+
+/// The first raw HTML markup in `text`, if any: a start or end tag naming a standard HTML element,
+/// an HTML comment, or a `<!…>` declaration such as `<!DOCTYPE html>`. A start tag is only markup
+/// when it closes with `>` and its attributes are `name=value` pairs or HTML boolean attributes,
+/// so a spaced comparison like `a <b and c> d` is plain prose.
+fn raw_html_markup(text: &str) -> Option<&str> {
+    let bytes = text.as_bytes();
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] != b'<' {
+            index += 1;
+            continue;
+        }
+        let start = index;
+        let mut cursor = index + 1;
+        if cursor < bytes.len() && bytes[cursor] == b'!' {
+            let after = &text[cursor + 1..];
+            if after.starts_with("--")
+                || after.starts_with('[')
+                || after
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_ascii_alphabetic())
+            {
+                let end = text[cursor..]
+                    .find('>')
+                    .map(|offset| cursor + offset + 1)
+                    .unwrap_or(cursor + 1);
+                return Some(&text[start..end]);
+            }
+            index += 1;
+            continue;
+        }
+        let closing = cursor < bytes.len() && bytes[cursor] == b'/';
+        if closing {
+            cursor += 1;
+        }
+        let name_start = cursor;
+        while cursor < bytes.len() && bytes[cursor].is_ascii_alphanumeric() {
+            cursor += 1;
+        }
+        if cursor == name_start || !bytes[name_start].is_ascii_alphabetic() {
+            index += 1;
+            continue;
+        }
+        let name = &text[name_start..cursor];
+        if !HTML_TAG_NAMES
+            .iter()
+            .any(|tag| tag.eq_ignore_ascii_case(name))
+        {
+            index += 1;
+            continue;
+        }
+        if closing {
+            let mut end = cursor;
+            while end < bytes.len() && bytes[end].is_ascii_whitespace() {
+                end += 1;
+            }
+            if end < bytes.len() && bytes[end] == b'>' {
+                return Some(&text[start..=end]);
+            }
+            index += 1;
+            continue;
+        }
+        let tag_end = loop {
+            while cursor < bytes.len()
+                && (bytes[cursor].is_ascii_whitespace() || bytes[cursor] == b'/')
+            {
+                cursor += 1;
+            }
+            if cursor < bytes.len() && bytes[cursor] == b'>' {
+                break Some(cursor);
+            }
+            if cursor >= bytes.len() || !bytes[cursor].is_ascii_alphabetic() {
+                break None;
+            }
+            let attr_start = cursor;
+            while cursor < bytes.len()
+                && (bytes[cursor].is_ascii_alphanumeric()
+                    || matches!(bytes[cursor], b'_' | b':' | b'.' | b'-'))
+            {
+                cursor += 1;
+            }
+            let attr_name = &text[attr_start..cursor];
+            let mut after_name = cursor;
+            while after_name < bytes.len() && bytes[after_name].is_ascii_whitespace() {
+                after_name += 1;
+            }
+            if after_name < bytes.len() && bytes[after_name] == b'=' {
+                cursor = after_name + 1;
+                while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+                    cursor += 1;
+                }
+                if cursor >= bytes.len() || bytes[cursor] == b'>' {
+                    break None;
+                }
+                if matches!(bytes[cursor], b'"' | b'\'') {
+                    let quote = bytes[cursor];
+                    cursor += 1;
+                    let mut closed = false;
+                    while cursor < bytes.len() {
+                        if bytes[cursor] == quote {
+                            cursor += 1;
+                            closed = true;
+                            break;
+                        }
+                        cursor += 1;
+                    }
+                    if !closed {
+                        break None;
+                    }
+                } else {
+                    while cursor < bytes.len()
+                        && !bytes[cursor].is_ascii_whitespace()
+                        && bytes[cursor] != b'>'
+                    {
+                        cursor += 1;
+                    }
+                }
+            } else if HTML_BOOLEAN_ATTRIBUTES
+                .iter()
+                .any(|attr| attr.eq_ignore_ascii_case(attr_name))
+            {
+                // Keep `cursor` at the end of the name so the loop consumes the following
+                // whitespace or `>`; `after_name` only tested for a `=value`.
+            } else {
+                break None;
+            }
+            if cursor < bytes.len()
+                && !bytes[cursor].is_ascii_whitespace()
+                && !matches!(bytes[cursor], b'/' | b'>')
+            {
+                break None;
+            }
+        };
+        if let Some(end) = tag_end {
+            return Some(&text[start..=end]);
+        }
+        index += 1;
+    }
+    None
 }
 
 /// Escape the three characters that can open markup. Quotes are left alone; the renderer never
@@ -840,7 +1187,16 @@ fn substitute_cites(escaped: &str) -> String {
         out.push_str("<span class=\"cite\">(");
         out.push_str(inner);
         out.push_str(")</span>");
-        rest = &after[end + 2..];
+        let after_marker = &after[end + 2..];
+        let without_spaces = after_marker.trim_start_matches([' ', '\t']);
+        rest = if matches!(
+            without_spaces.chars().next(),
+            Some(',' | '.' | ';' | ':' | '!' | '?' | ')' | ']' | '}')
+        ) {
+            without_spaces
+        } else {
+            after_marker
+        };
     }
     out.push_str(rest);
     out
@@ -892,6 +1248,112 @@ fn figure_marker_ids<'a>(text: &'a str, label: &str) -> Result<Vec<&'a str>, Ren
     Ok(ids)
 }
 
+/// Remove every `{{cite:...}}` marker from raw prose, keeping the surrounding text intact.
+fn strip_cite_markers(text: &str) -> String {
+    const OPEN: &str = "{{cite:";
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find(OPEN) {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + OPEN.len()..];
+        let Some(end) = after.find("}}") else {
+            out.push_str(&rest[start..]);
+            return out;
+        };
+        let mut remaining = &after[end + 2..];
+        rejoin_around_removed_marker(&mut out, &mut remaining);
+        rest = remaining;
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Split authored prose into whitespace-normalized sentences on the same punctuation boundary the
+/// checker's sentence count uses (`[.!?]` followed by whitespace or end of text).
+fn article_sentences(draft: &Draft) -> Vec<String> {
+    static RE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    let splitter =
+        RE.get_or_init(|| Regex::new(r"[.!?](?:\s|$)").expect("sentence boundary regex"));
+    let mut sentences = Vec::new();
+    for beat in &draft.beats {
+        for paragraph in paragraphs(&beat.prose) {
+            let cleaned =
+                strip_cite_markers(&strip_claim_markers(&strip_figure_markers(&paragraph)));
+            let collapsed = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+            let mut start = 0usize;
+            for boundary in splitter.find_iter(&collapsed) {
+                let end = boundary.start() + 1;
+                let sentence = collapsed[start..end].trim();
+                if !sentence.is_empty() {
+                    sentences.push(sentence.to_owned());
+                }
+                start = boundary.end();
+            }
+            let tail = collapsed[start..].trim();
+            if !tail.is_empty() {
+                sentences.push(tail.to_owned());
+            }
+        }
+    }
+    sentences
+}
+
+/// Separate a share-text value into its sentence body and trailing hashtag tokens.
+fn split_share_hashtags(text: &str) -> (String, Vec<&str>) {
+    let mut words = Vec::new();
+    let mut hashtags = Vec::new();
+    for word in text.split_whitespace() {
+        let is_hashtag = word.len() > 1
+            && word.starts_with('#')
+            && word[1..]
+                .chars()
+                .all(|ch| ch.is_alphanumeric() || ch == '_');
+        if is_hashtag {
+            hashtags.push(word);
+        } else {
+            words.push(word);
+        }
+    }
+    (words.join(" "), hashtags)
+}
+
+/// BLOG-SPEC §10 / row 36: `share-text` carries a sentence from the article rather than a
+/// paraphrase. A generated share text that already matches a sentence is kept; otherwise the
+/// contract's one-sentence claim (repeated verbatim in the lede by `validate_claim`) is used,
+/// keeping up to two hashtags from the generated value when the 200-character cap allows.
+fn effective_share_text(contract: &RenderContract, draft: &Draft) -> String {
+    let original = contract.share_text.trim();
+    let sentences = article_sentences(draft);
+    let (body, hashtags) = split_share_hashtags(original);
+    if !body.is_empty() && sentences.iter().any(|sentence| sentence == &body) {
+        return original.to_owned();
+    }
+    let claim = contract
+        .claim
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let mut share = if claim.is_empty() || claim.chars().count() > 200 {
+        sentences
+            .iter()
+            .find(|sentence| {
+                sentence.chars().count() <= 200
+                    && !sentence.to_ascii_lowercase().contains("this article")
+            })
+            .cloned()
+            .unwrap_or_else(|| original.to_owned())
+    } else {
+        claim
+    };
+    for tag in hashtags {
+        let candidate = format!("{share} {tag}");
+        if candidate.chars().count() <= 200 {
+            share = candidate;
+        }
+    }
+    share
+}
+
 /// Remove every `{{figure:<id>}}` marker from raw prose. The figure element is emitted separately,
 /// so the marker never reaches the escaped paragraph.
 fn strip_figure_markers(text: &str) -> String {
@@ -904,10 +1366,53 @@ fn strip_figure_markers(text: &str) -> String {
             out.push_str(&rest[start..]);
             return out;
         };
-        rest = &after[end + 2..];
+        let mut remaining = &after[end + 2..];
+        rejoin_around_removed_marker(&mut out, &mut remaining);
+        rest = remaining;
     }
     out.push_str(rest);
     out
+}
+
+/// Drop horizontal whitespace at the end of `out`.
+fn trim_trailing_horizontal(out: &mut String) {
+    while out.ends_with(' ') || out.ends_with('\t') {
+        out.pop();
+    }
+}
+
+/// Rejoin prose around a marker that has been stripped, so removing the marker never leaves a
+/// stray space before punctuation (`projection ,`) or a doubled space (`presence  and`).
+///
+/// Only the boundary the marker occupied is touched: no other whitespace in the prose changes,
+/// and a newline is never inserted or removed. `rest` is the text after the marker; the helper
+/// consumes the horizontal whitespace it absorbs.
+fn rejoin_around_removed_marker(out: &mut String, rest: &mut &str) {
+    let after_spaces = rest.trim_start_matches([' ', '\t']);
+    let had_left_space = out.ends_with(' ') || out.ends_with('\t');
+    let had_right_space = after_spaces.len() != rest.len();
+    let next = after_spaces.chars().next();
+    let before_punctuation = matches!(
+        next,
+        Some(',' | '.' | ';' | ':' | '!' | '?' | ')' | ']' | '}')
+    );
+    if before_punctuation {
+        trim_trailing_horizontal(out);
+        *rest = after_spaces;
+        return;
+    }
+    if had_left_space || had_right_space {
+        trim_trailing_horizontal(out);
+        *rest = after_spaces;
+        if let Some(next) = next
+            && next != '\n'
+            && !out.is_empty()
+            && !out.ends_with('\n')
+            && !out.ends_with(['(', '['])
+        {
+            out.push(' ');
+        }
+    }
 }
 
 /// The exact `<figure>` element for a spliced figure. `markup` is a committed, reviewed render and
@@ -981,4 +1486,84 @@ fn citation_ids(text: &str) -> Vec<&str> {
         rest = &after[end + 2..];
     }
     ids
+}
+
+/// A malformed internal `{{claim:<stable-id>}}` marker.
+enum ClaimMarkerError<'a> {
+    /// The marker has no closing `}}` before the next `{{` or end of text.
+    Unclosed(&'a str),
+    /// The marker body is empty or not a stable id.
+    Invalid(&'a str),
+}
+
+/// Whether a claim marker body is a stable claim id (letters, digits, `_`, `-`, `.`, `:`).
+fn claim_marker_id_valid(id: &str) -> bool {
+    !id.is_empty()
+        && id.chars().all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.' | ':')
+        })
+}
+
+/// Scan every `{{claim:` marker, refusing an unclosed marker before another `{{` or an invalid
+/// body instead of letting it swallow a following citation/figure marker.
+fn scan_claim_markers(text: &str) -> Option<ClaimMarkerError<'_>> {
+    const OPEN: &str = "{{claim:";
+
+    let mut rest = text;
+    while let Some(start) = rest.find(OPEN) {
+        let after = &rest[start + OPEN.len()..];
+        let close = after.find("}}");
+        let nested = after.find("{{");
+        let closed_before_nested = match (close, nested) {
+            (Some(_), None) => true,
+            (Some(end), Some(open)) => end < open,
+            _ => false,
+        };
+        match close {
+            Some(end) if closed_before_nested => {
+                let id = after[..end].trim();
+                if !claim_marker_id_valid(id) {
+                    return Some(ClaimMarkerError::Invalid(
+                        &rest[start..start + OPEN.len() + end + 2],
+                    ));
+                }
+                rest = &after[end + 2..];
+            }
+            _ => return Some(ClaimMarkerError::Unclosed(&rest[start..])),
+        }
+    }
+    None
+}
+
+/// Remove every closed `{{claim:<stable-id>}}` internal marker from raw prose. Claim markers are
+/// authoring metadata read by `blog.claim_map`; they never render into the published article.
+fn strip_claim_markers(text: &str) -> String {
+    const OPEN: &str = "{{claim:";
+
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find(OPEN) {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + OPEN.len()..];
+        let close = after.find("}}");
+        let nested = after.find("{{");
+        let closed_before_nested = match (close, nested) {
+            (Some(_), None) => true,
+            (Some(end), Some(open)) => end < open,
+            _ => false,
+        };
+        match close {
+            Some(end) if closed_before_nested => {
+                let mut remaining = &after[end + 2..];
+                rejoin_around_removed_marker(&mut out, &mut remaining);
+                rest = remaining;
+            }
+            _ => {
+                out.push_str(&rest[start..]);
+                return out;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }

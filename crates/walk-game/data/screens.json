@@ -49,8 +49,16 @@
       "lede": "Programmes the tenant holds. Reads and writes go through the action registry.",
       "level": 5,
       "actions": [
-        {"action": "programmes.create", "label": "New programme", "input": {}},
-        {"action": "portfolios.create", "label": "New portfolio", "input": {}}
+        {
+          "action": "programmes.create",
+          "label": "New programme",
+          "input": {}
+        },
+        {
+          "action": "portfolios.create",
+          "label": "New portfolio",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -105,7 +113,16 @@
               "field": "id",
               "key": "id",
               "if_match_key": "version",
-              "prefill_from_row": [["name", "name"], ["status", "status"]],
+              "prefill_from_row": [
+                [
+                  "name",
+                  "name"
+                ],
+                [
+                  "status",
+                  "status"
+                ]
+              ],
               "input": {},
               "destructive": false
             }
@@ -159,6 +176,13 @@
       "title": "Approvals",
       "lede": "The gates waiting for a person, the policy that governs each action, and the principal's own decision. The walk never acquires an approval on your behalf.",
       "level": 5,
+      "actions": [
+        {
+          "action": "approvals.request",
+          "label": "Request an approval",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "approvals.list",
@@ -187,6 +211,26 @@
               "label": "Requested by",
               "key": "requested_by_label"
             }
+          ],
+          "row_actions": [
+            {
+              "action": "approvals.decide",
+              "label": "Approve",
+              "field": "id",
+              "key": "approval_id",
+              "input": {
+                "decision": "approve"
+              }
+            },
+            {
+              "action": "approvals.decide",
+              "label": "Reject",
+              "field": "id",
+              "key": "approval_id",
+              "input": {
+                "decision": "reject"
+              }
+            }
           ]
         },
         {
@@ -209,6 +253,18 @@
             {
               "label": "Decisions",
               "key": "required_decisions"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "approval_policies.set",
+              "label": "Record the sole-holder waiver",
+              "field": "action",
+              "key": "action",
+              "input": {
+                "approval": "required",
+                "self_approval": "allowed"
+              }
             }
           ]
         }
@@ -464,7 +520,11 @@
       "lede": "The tenant's projects, each with its boards. A board opens its lanes and cards.",
       "level": 4,
       "actions": [
-        {"action": "projects.create", "label": "New project", "input": {}}
+        {
+          "action": "projects.create",
+          "label": "New project",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -736,10 +796,37 @@
       "lede": "The card, its runs and the gates that wait on it.",
       "level": 5,
       "actions": [
-        {"action": "cards.update", "label": "Edit", "input": {"id": "@0:/card/id", "name": "@0:/card/name"}, "if_match_key": "card.version"},
-        {"action": "cards.release", "label": "Release", "input": {"card_id": "@0:/card/id"}},
-        {"action": "cards.claim", "label": "Claim", "input": {"card_id": "@0:/card/id"}, "if_match_key": "card.version"},
-        {"action": "runs.create", "label": "New run", "input": {"card_id": "@0:/card/id"}}
+        {
+          "action": "cards.update",
+          "label": "Edit",
+          "input": {
+            "id": "@0:/card/id",
+            "name": "@0:/card/name"
+          },
+          "if_match_key": "card.version"
+        },
+        {
+          "action": "cards.release",
+          "label": "Release",
+          "input": {
+            "card_id": "@0:/card/id"
+          }
+        },
+        {
+          "action": "cards.claim",
+          "label": "Claim",
+          "input": {
+            "card_id": "@0:/card/id"
+          },
+          "if_match_key": "card.version"
+        },
+        {
+          "action": "runs.create",
+          "label": "New run",
+          "input": {
+            "card_id": "@0:/card/id"
+          }
+        }
       ],
       "reads": [
         {
@@ -2048,6 +2135,22 @@
       "title": "Execution room",
       "lede": "The tenant's runs, with the selected run's steps and tool ledger.",
       "level": 3,
+      "actions": [
+        {
+          "action": "runs.cancel",
+          "label": "Stop run",
+          "input": {
+            "id": "@0:/items/0/id"
+          }
+        },
+        {
+          "action": "runs.nudge",
+          "label": "Nudge run",
+          "input": {
+            "run_id": "@0:/items/0/id"
+          }
+        }
+      ],
       "reads": [
         {
           "action": "runs.list",
@@ -2115,6 +2218,45 @@
             {
               "label": "Status",
               "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "presence.list",
+          "input": {},
+          "title": "Presence",
+          "columns": [
+            {
+              "label": "Agent",
+              "key": "agent"
+            },
+            {
+              "label": "Run",
+              "key": "run_id"
+            },
+            {
+              "label": "Card",
+              "key": "card_id"
+            },
+            {
+              "label": "Executor",
+              "key": "executor_kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Working",
+              "key": "working"
+            },
+            {
+              "label": "Started",
+              "key": "started_at"
+            },
+            {
+              "label": "Lease until",
+              "key": "lease_until"
             }
           ]
         }
@@ -2903,6 +3045,29 @@
       "path": "/meetings/:id",
       "title": "Meeting",
       "level": 3,
+      "actions": [
+        {
+          "action": "meetings.open",
+          "label": "Open meeting",
+          "input": {
+            "meeting_id": "$id"
+          }
+        },
+        {
+          "action": "meetings.close",
+          "label": "Close meeting",
+          "input": {
+            "meeting_id": "$id"
+          }
+        },
+        {
+          "action": "meetings.position",
+          "label": "Record position",
+          "input": {
+            "meeting_id": "$id"
+          }
+        }
+      ],
       "reads": [
         {
           "action": "meetings.get",
@@ -3008,7 +3173,7 @@
       "level": 4,
       "reads": [
         {
-          "action": "ops.pods",
+          "action": "ops.k8s_pods",
           "input": {
             "namespace": "conveyor",
             "limit": 50
@@ -3026,7 +3191,7 @@
           ]
         },
         {
-          "action": "ops.events",
+          "action": "ops.k8s_events",
           "input": {
             "namespace": "conveyor",
             "limit": 50
@@ -3044,7 +3209,7 @@
           ]
         },
         {
-          "action": "ops.ci_status",
+          "action": "ops.git_ci_status",
           "input": {},
           "title": "CI",
           "columns": [
@@ -3468,7 +3633,7 @@
       "level": 6,
       "reads": [
         {
-          "action": "ops.flux_status",
+          "action": "ops.k8s_flux_status",
           "input": {},
           "title": "Flux reconciliation",
           "columns": [
@@ -3487,7 +3652,7 @@
           ]
         },
         {
-          "action": "ops.ci_status",
+          "action": "ops.git_ci_status",
           "input": {},
           "title": "CI",
           "columns": [
@@ -3506,7 +3671,7 @@
           ]
         },
         {
-          "action": "ops.deployments",
+          "action": "ops.k8s_deployments",
           "input": {
             "namespace": "conveyor",
             "limit": 20
@@ -3536,8 +3701,16 @@
       "lede": "Programmes the tenant holds. Reads and writes go through the action registry.",
       "level": 2,
       "actions": [
-        {"action": "programmes.create", "label": "New programme", "input": {}},
-        {"action": "portfolios.create", "label": "New portfolio", "input": {}}
+        {
+          "action": "programmes.create",
+          "label": "New programme",
+          "input": {}
+        },
+        {
+          "action": "portfolios.create",
+          "label": "New portfolio",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -3592,7 +3765,16 @@
               "field": "id",
               "key": "id",
               "if_match_key": "version",
-              "prefill_from_row": [["name", "name"], ["status", "status"]],
+              "prefill_from_row": [
+                [
+                  "name",
+                  "name"
+                ],
+                [
+                  "status",
+                  "status"
+                ]
+              ],
               "input": {},
               "destructive": false
             }
@@ -3935,10 +4117,34 @@
       "lede": "One project's deliverables register, WBS work packages and boards.",
       "level": 4,
       "actions": [
-        {"action": "changes.request", "label": "Request change", "input": {"project_id": "$project_id"}},
-        {"action": "wbs.create", "label": "Create WBS item", "input": {"project_id": "$project_id"}},
-        {"action": "registers.create", "label": "Create register item", "input": {"project_id": "$project_id"}},
-        {"action": "baselines.take", "label": "Take baseline", "input": {"project_id": "$project_id"}}
+        {
+          "action": "changes.request",
+          "label": "Request change",
+          "input": {
+            "project_id": "$project_id"
+          }
+        },
+        {
+          "action": "wbs.create",
+          "label": "Create WBS item",
+          "input": {
+            "project_id": "$project_id"
+          }
+        },
+        {
+          "action": "registers.create",
+          "label": "Create register item",
+          "input": {
+            "project_id": "$project_id"
+          }
+        },
+        {
+          "action": "baselines.take",
+          "label": "Take baseline",
+          "input": {
+            "project_id": "$project_id"
+          }
+        }
       ],
       "reads": [
         {
@@ -4001,6 +4207,52 @@
       ]
     },
     {
+      "path": "/projects/:project_id/wp/:card_id",
+      "title": "Work package",
+      "lede": "One work package's L4 board: its §5.8 spec, derived progress, execution, child cards and architecture artefacts.",
+      "level": 4,
+      "reads": [
+        {
+          "get": "/api/projects/$project_id",
+          "input": {},
+          "title": "Project",
+          "columns": [
+            {"label": "Project", "key": "name"},
+            {"label": "Key", "key": "key"},
+            {"label": "Status", "key": "status"}
+          ]
+        },
+        {
+          "action": "runs.list",
+          "input": {"card_id": "$card_id", "limit": 50},
+          "title": "Runs",
+          "columns": [
+            {"label": "Run", "key": "id"},
+            {"label": "Status", "key": "status"}
+          ]
+        },
+        {
+          "action": "cards.spec_get",
+          "input": {"card_id": "$card_id"},
+          "title": "Work package spec",
+          "columns": [
+            {"label": "Story", "key": "spec.story_persona"},
+            {"label": "Scenarios", "key": "scenarios"}
+          ]
+        },
+        {
+          "action": "portfolio.in_flight",
+          "input": {},
+          "title": "Derived progress",
+          "columns": [
+            {"label": "Done", "key": "progress.card.done"},
+            {"label": "Total", "key": "progress.card.total"},
+            {"label": "State", "key": "progress.card.state"}
+          ]
+        }
+      ]
+    },
+    {
       "path": "/runs",
       "title": "Runs",
       "lede": "The queue, newest first. Every row is the state machine's current position.",
@@ -4034,7 +4286,16 @@
               "key": "created_at"
             }
           ],
-          "row_route": "/runs/:run_id"
+          "row_route": "/runs/:run_id",
+          "row_actions": [
+            {
+              "action": "runs.cancel",
+              "label": "Cancel run",
+              "field": "id",
+              "key": "id",
+              "input": {}
+            }
+          ]
         }
       ]
     },
@@ -4051,23 +4312,23 @@
           "columns": [
             {
               "label": "Status",
-              "key": "status"
+              "key": "run.status"
             },
             {
               "label": "Attempt",
-              "key": "attempt"
+              "key": "run.attempt"
             },
             {
               "label": "Version",
-              "key": "version"
+              "key": "run.version"
             },
             {
               "label": "Created",
-              "key": "created_at"
+              "key": "run.created_at"
             },
             {
               "label": "Card",
-              "key": "card_id"
+              "key": "run.card_id"
             }
           ]
         }
@@ -4090,6 +4351,36 @@
       "title": "Settings",
       "lede": "The tenant, its settings and the actions that change them.",
       "level": 6,
+      "actions": [
+        {
+          "action": "tenants.update_settings",
+          "label": "Update settings",
+          "input": {
+            "settings": "@0:/settings"
+          },
+          "if_match_key": "version"
+        },
+        {
+          "action": "audit.list",
+          "label": "Audit log",
+          "input": {}
+        },
+        {
+          "action": "licences.get",
+          "label": "Licence",
+          "input": {}
+        },
+        {
+          "action": "billing.summary",
+          "label": "Billing summary",
+          "input": {}
+        },
+        {
+          "action": "billing.rollup",
+          "label": "Billing rollup",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "tenants.get",
@@ -4154,6 +4445,23 @@
       "title": "Settings",
       "lede": "The tenant's members and their roles.",
       "level": 3,
+      "actions": [
+        {
+          "action": "invites.create",
+          "label": "Invite a member",
+          "input": {}
+        },
+        {
+          "action": "invites.list",
+          "label": "Invitations",
+          "input": {}
+        },
+        {
+          "action": "invites.revoke",
+          "label": "Revoke an invitation",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "members.list",
@@ -4174,6 +4482,29 @@
               "label": "Status",
               "key": "status"
             }
+          ],
+          "row_actions": [
+            {
+              "action": "members.set_role",
+              "label": "Change role",
+              "field": "user_id",
+              "key": "user_id",
+              "if_match_key": "version",
+              "prefill_from_row": [
+                [
+                  "role",
+                  "role"
+                ]
+              ],
+              "input": {}
+            },
+            {
+              "action": "members.remove",
+              "label": "Remove",
+              "field": "user_id",
+              "key": "user_id",
+              "input": {}
+            }
           ]
         }
       ],
@@ -4188,6 +4519,18 @@
       "title": "Settings",
       "lede": "The tenant's role policy.",
       "level": 3,
+      "actions": [
+        {
+          "action": "roles.policy_set",
+          "label": "Set the policy",
+          "input": {}
+        },
+        {
+          "action": "roles.policy_reset",
+          "label": "Reset the policy",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "roles.policy_get",
@@ -4220,6 +4563,23 @@
       "title": "Settings",
       "lede": "The tenant's registered service endpoints and their sealed credentials.",
       "level": 6,
+      "actions": [
+        {
+          "action": "service_endpoint.set",
+          "label": "Register an endpoint",
+          "input": {}
+        },
+        {
+          "action": "service_endpoint.delete",
+          "label": "Remove the endpoint",
+          "input": {}
+        },
+        {
+          "action": "service_endpoint.test",
+          "label": "Test",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "service_endpoint.list",
@@ -4469,6 +4829,28 @@
               "label": "Evidence",
               "key": "meta.evidence"
             }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/proofs",
+      "title": "Proofs",
+      "lede": "The tenant's proof catalogue — certificates and named gaps kept separate from proofs.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "proofs.catalogue",
+          "input": {
+            "limit": 200
+          },
+          "title": "Proof certificates",
+          "columns": [
+            {"label": "Theorem", "key": "theorem"},
+            {"label": "Verdict", "key": "verdict"},
+            {"label": "Link grade", "key": "link_grade"},
+            {"label": "Trust", "key": "trust"},
+            {"label": "Subject", "key": "subject_type"}
           ]
         }
       ]
@@ -4747,6 +5129,165 @@
         "label": "Set halt",
         "destructive": true
       }
+    },
+    {
+      "path": "/risks",
+      "title": "Risk management",
+      "lede": "The risk dashboard: inherent/residual exposure, overdue reviews, mitigation plans and linked work packages.",
+      "level": 2,
+      "note": "The walk hosts no second risk dashboard; the console owns /risks (conveyor#2965) over the risks.dashboard read model."
+    },
+    {
+      "path": "/governance",
+      "title": "Governance & compliance",
+      "lede": "Governance and compliance posture: boards, policy review dates, obligations and controls, assessments, findings and CAPA, exceptions and waivers, and the compliance calendar.",
+      "level": 2,
+      "note": "The walk hosts no second governance and compliance screen; the console owns /governance (conveyor#2983) over the governance.dashboard and compliance.dashboard read models."
+    },
+    {
+      "path": "/data",
+      "title": "Data governance",
+      "lede": "The metadata catalogue and glossary from the served data.* reads; governance coverage, lineage and master data arrive with the C2 units.",
+      "level": 1,
+      "reads": [
+        {
+          "action": "data.catalog_list",
+          "input": {},
+          "title": "Metadata catalogue",
+          "columns": [
+            {
+              "label": "Table",
+              "key": "table"
+            },
+            {
+              "label": "Context",
+              "key": "context"
+            },
+            {
+              "label": "Owner",
+              "key": "owner"
+            },
+            {
+              "label": "Classification",
+              "key": "classification"
+            },
+            {
+              "label": "Retention",
+              "key": "retention_class"
+            }
+          ]
+        },
+        {
+          "action": "data.glossary_list",
+          "input": {},
+          "title": "Glossary",
+          "columns": [
+            {
+              "label": "Term",
+              "key": "term"
+            },
+            {
+              "label": "Definition",
+              "key": "definition"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/repositories",
+      "title": "Repositories",
+      "lede": "The tenant's connected repositories, their probe state and their project links.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "repositories.list",
+          "input": {},
+          "title": "Repositories",
+          "columns": [
+            {
+              "label": "Repository",
+              "key": "url"
+            },
+            {
+              "label": "Provider",
+              "key": "provider"
+            },
+            {
+              "label": "Branch",
+              "key": "default_branch"
+            },
+            {
+              "label": "Installation",
+              "key": "installation_ref"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/development",
+      "title": "Development",
+      "lede": "The chartered development units, their ordered steps and their review, merge and deploy gates.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "development_projects.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Development units",
+          "columns": [
+            {
+              "label": "Project",
+              "key": "project_key"
+            },
+            {
+              "label": "Repository",
+              "key": "repo"
+            },
+            {
+              "label": "Lane",
+              "key": "lane"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Latest step",
+              "key": "latest_step"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/issues",
+      "title": "Issue backlog",
+      "lede": "The live issue registry joined to the tenant's projects and development units.",
+      "level": 3,
+      "reads": [
+        {
+          "get": "/api/issues",
+          "input": {},
+          "title": "Issue backlog",
+          "columns": [
+            {
+              "label": "#",
+              "key": "number"
+            },
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "State",
+              "key": "state"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -10,7 +10,7 @@
 //! every push. It also serves the service-account token endpoint, so the bearer assertion exercises
 //! the real `ClientCredentials` mint rather than a hand-built header.
 
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex};
 
@@ -156,8 +156,8 @@ async fn seeded(
         .await
         .expect("tenant_owner");
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode, budget_currency)
-         VALUES ($1, 'tenant-a', now(), 'owner-a', 'local_allowed', $2::character(3))",
+        "INSERT INTO tenants (id, name, created_at, owner_key, budget_currency)
+         VALUES ($1, 'tenant-a', now(), 'owner-a', $2::character(3))",
     )
     .bind(TENANT)
     .bind(currency)

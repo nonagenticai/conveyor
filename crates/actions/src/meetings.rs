@@ -20,7 +20,7 @@ use uuid::Uuid;
 use crate::control::{card_error, invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
-use crate::views::Page;
+use crate::views::{Page, PageIn};
 
 pub(crate) fn meeting_error(
     error: store::meetings::MeetingStoreError,
@@ -55,6 +55,51 @@ fn actor(ctx: &HandlerCtx) -> MeetingActor<'static> {
         id: ctx.actor_id,
         role: ctx.role.as_str(),
     }
+}
+
+/// A seat/agent actor (`actor_kind = "agent"`) may only record its own position and its own
+/// attendance response; a human caller keeps the pre-existing scope-only behaviour.
+///
+/// A seat turn (and an agent run) acts as the seat agent's own `app_user` principal, and
+/// `HandlerCtx` carries no separate position id — so the agent's own seats are resolved from
+/// `ctx.actor_id` in the store ([`store::meetings::agent_owns_participant_tx`]): the agent's own
+/// `app_user`, its open/active seats' job bindings, and the job bindings whose capability agent
+/// is the actor. A named participant outside that set is refused `403 not_seat_holder`, the same
+/// refusal `positions.delegate` uses for a seat the caller does not hold.
+///
+/// A human (`actor_kind = "user"`) and an engine service caller (`actor_kind = "service"`, which
+/// includes a pre-backfill seat turn that fell back to the tenant service actor and therefore
+/// carries no seat identity at all) take the existing path unchanged.
+async fn ensure_agent_own_participant(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    participant_kind: &str,
+    participant_id: Uuid,
+) -> Result<(), ActionError> {
+    if ctx.actor_kind != "agent" {
+        return Ok(());
+    }
+    let owned = store::meetings::agent_owns_participant_tx(
+        &mut *conn,
+        ctx.tenant,
+        ctx.actor_id,
+        participant_kind,
+        participant_id,
+    )
+    .await
+    .map_err(|error| meeting_error(error, ctx.action))?;
+    if owned {
+        return Ok(());
+    }
+    Err(ActionError::new(
+        403,
+        "not_seat_holder",
+        format!(
+            "an agent seat may only record its own position or response: \
+             {participant_kind}:{participant_id} is not held by actor {}",
+            ctx.actor_id
+        ),
+    ))
 }
 
 // ── policy input ───────────────────────────────────────────────────────────────────────
@@ -604,6 +649,7 @@ async fn meetings_respond(
         .participant_kind
         .unwrap_or_else(|| "app_user".to_owned());
     let participant_id = input.participant_id.unwrap_or(ctx.actor_id);
+    ensure_agent_own_participant(&mut *tx, &ctx, &participant_kind, participant_id).await?;
     let record = store::meetings::respond_tx(
         &mut *tx,
         ctx.tenant,
@@ -735,6 +781,7 @@ async fn meetings_position(
             ));
         }
     };
+    ensure_agent_own_participant(&mut *tx, &ctx, &participant_kind, participant_id).await?;
     let record = store::meetings::position_tx(
         &mut *tx,
         ctx.tenant,
@@ -955,10 +1002,36 @@ async fn meetings_minutes_publish(
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 pub struct ListIn {
+    /// `scheduled | live | closed | cancelled`; every status when omitted.
     #[serde(default)]
     pub status: Option<String>,
-    #[serde(default)]
-    pub limit: Option<i64>,
+    /// The shared pagination envelope (`cursor` / `limit`).
+    #[serde(flatten)]
+    pub page: PageIn,
+}
+
+/// Encode a `meetings.list` keyset cursor with the shared time cursor, matching the store's
+/// immutable `(created_at, id)` order.
+fn meetings_cursor_of(record: &MeetingRecord) -> String {
+    store::actions::encode_time_cursor(record.created_at, record.id)
+}
+
+/// Decode a `meetings.list` cursor.
+fn decode_meetings_cursor(
+    cursor: Option<&str>,
+) -> Result<Option<(DateTime<Utc>, Uuid)>, ActionError> {
+    let Some(raw) = cursor else {
+        return Ok(None);
+    };
+    store::actions::decode_time_cursor(raw)
+        .map(Some)
+        .ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "a meetings cursor is the opaque cursor the last page returned",
+            )
+        })
 }
 
 #[crate::action(
@@ -986,17 +1059,27 @@ async fn meetings_list(
             "status must be scheduled, live, closed or cancelled",
         ));
     }
-    let rows = store::meetings::list_meetings_tx(
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = decode_meetings_cursor(input.page.cursor.as_deref())?;
+    // One extra row decides whether a next page exists; it is not returned.
+    let mut rows = store::meetings::list_meetings_tx(
         &mut *tx,
         ctx.tenant,
         input.status.as_deref(),
-        input.limit.unwrap_or(50),
+        cursor,
+        limit + 1,
     )
     .await
     .map_err(|error| meeting_error(error, ctx.action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last().map(meetings_cursor_of)
+    } else {
+        None
+    };
     Ok(HandlerOutput::ok(Page {
         items: rows.into_iter().map(Into::into).collect(),
-        next_cursor: None,
+        next_cursor,
     }))
 }
 

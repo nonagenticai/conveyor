@@ -6,8 +6,7 @@
 //!
 //! `cargo test -p conveyor-store --test blog_metrics`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::{Duration, Utc};
 use conveyor_domain::TenantId;
@@ -157,6 +156,7 @@ async fn inference_call(db: &support::TestDb, tenant: TenantId, run: Uuid) {
         prompt_ref: None,
         prompt_version: None,
         prompt_sha256: None,
+        call_role: None,
         model: "local-llm",
         served_model: None,
         usage: Some(usage),

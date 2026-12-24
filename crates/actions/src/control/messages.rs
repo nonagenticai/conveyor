@@ -46,6 +46,10 @@ pub struct MessageSendRequest {
     /// Links the send to the run or approval that caused it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub correlation_id: Option<Uuid>,
+    /// The lead card an outbound campaign step targets, when this send is one (AS-31.4).
+    /// A lead with no recorded consent to contact is refused before any message row is written.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lead_card_id: Option<Uuid>,
 }
 
 /// Send one message to every recipient, fanning out one delivery per address.
@@ -72,8 +76,52 @@ async fn messages_send(
     input: MessageSendRequest,
 ) -> Result<HandlerOutput<MessageSendOut>, ActionError> {
     let action = "messages.send";
+    let explicit_lead_card_id = input.lead_card_id;
     let request = input.message;
     validate_channel_kind(&request.channel_kind)?;
+    // AS-31.4: intake is pull-based. An outbound step that targets a lead card is refused
+    // before any message, delivery or job row when the lead has not consented to contact.
+    // The lead may be named at the top level or under `meta.lead_card_id`.
+    let lead_card_id = match explicit_lead_card_id {
+        Some(id) => Some(id),
+        None => match request
+            .meta
+            .as_ref()
+            .and_then(|meta| meta.get("lead_card_id"))
+        {
+            None => None,
+            Some(Value::String(raw)) => Some(Uuid::parse_str(raw).map_err(|_| {
+                invalid(
+                    "meta.lead_card_id",
+                    "invalid_value",
+                    format!("{raw:?} is not a lead card id"),
+                )
+            })?),
+            Some(_) => {
+                return Err(invalid(
+                    "meta.lead_card_id",
+                    "invalid_type",
+                    "must be a lead card id string",
+                ));
+            }
+        },
+    };
+    if let Some(lead_card_id) = lead_card_id {
+        let lead = store::campaign::get_lead_by_card_tx(&mut *tx, ctx.tenant, lead_card_id)
+            .await
+            .map_err(|error| store_error(error, action))?;
+        let consented = lead
+            .as_ref()
+            .is_some_and(|lead| lead.consent_to_contact && lead.consent_recorded_at.is_some());
+        if !consented {
+            return Err(ActionError::new(
+                409,
+                "lead_not_consented",
+                "the lead has not consented to contact; the outbound step is refused and no \
+                 message is sent",
+            ));
+        }
+    }
 
     // Recipients are canonicalised to the one uuid spelling (`to_string()` is lower-case
     // hyphenated) BEFORE the unique key is applied: `Uuid::parse_str` also accepts braced,

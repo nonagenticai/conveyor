@@ -47,7 +47,7 @@ The private provider catalog's `pgx-local` entry is shared by both engines. Curr
 ```yaml
 model: local-llm
 force_chat_template_kwargs: true
-reasoning_dialect: reasoning_effort   # false -> "none", true -> "high"
+reasoning_dialect: reasoning_effort   # false -> "off", true -> "high"
 min_completion_tokens: 4096           # raise-only floor; Inkling spends ~130 reasoning tokens
 ```
 

@@ -6,10 +6,8 @@
 //!
 //! `cargo test -p conveyor-api --test meetings_binding`.
 
-#[path = "meetings_support/mod.rs"]
-mod meetings;
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::meetings;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -66,6 +64,9 @@ async fn contract(f: &meetings::Fixture, title: &str) -> Uuid {
             "kind": "delivery_contract",
             "phase_code": "f",
             "title": title,
+            "purpose": "govern the delivery",
+            "scope": "the meeting subject",
+            "review_date": "2027-01-15",
         }),
         None,
     )

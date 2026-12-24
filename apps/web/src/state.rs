@@ -39,6 +39,17 @@ pub struct AppCtx {
     /// The assumed role view preset (#2737). It changes the view, never the authority in `role()`.
     pub view_role: RwSignal<Option<String>>,
     pub toast: RwSignal<Option<String>>,
+    /// The conversation selected in the chat rail (SPEC_V2 §6.9). The canvas host renders this
+    /// conversation's current surface; the rail's turns and composer follow it.
+    pub conversation: RwSignal<Option<String>>,
+    /// Bumped on every conversation/subject SSE frame and after a chat write, so the rail and
+    /// the canvas host refetch the server's rows (they hold no snapshot).
+    pub conversation_events: RwSignal<u32>,
+    /// The approval id the active conversation's latest turn proposed; the rail decides it
+    /// through `approvals.decide`.
+    pub chat_proposal: RwSignal<Option<String>>,
+    /// The chat rail drawer state at <=1100px.
+    pub rail_open: RwSignal<bool>,
 }
 
 impl AppCtx {
@@ -64,6 +75,10 @@ impl AppCtx {
                 local_get(VIEW_ROLE_KEY).filter(|role| !role.trim().is_empty()),
             ),
             toast: RwSignal::new(None),
+            conversation: RwSignal::new(None),
+            conversation_events: RwSignal::new(0),
+            chat_proposal: RwSignal::new(None),
+            rail_open: RwSignal::new(false),
         }
     }
 

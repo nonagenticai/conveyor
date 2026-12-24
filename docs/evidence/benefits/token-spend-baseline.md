@@ -44,9 +44,13 @@ snapshot is authoritative — the frozen pack's outputs projection was incomplet
 - **≤ 52,185 tokens per published output** (−20% against the baseline).
 - **Run failure rate ≤ 20%**, measured over the same post-transition window.
 
-The six live benefit profiles currently say *"not measured — no instrument exists"*. The token KPI
-is not yet one of them; U6 must add or amend a profile and record the target and the post-transition
-measurement at the same `measured_at` as this baseline. The committed data is
+When this baseline was measured (2026-11-21) the six profiles then live on the record said
+*"not measured — no instrument exists"*. At the 2026-12-15 snapshot (`docs/design/data/msp.json`,
+generated 2026-12-15T18:43:25Z) the record carries **nine** benefit profiles — B1–B8 and B-LOOP
+(4 active, 3 realized, 2 draft). The token-spend-per-accepted-deliverable KPI is not yet a
+registered benefit profile (B7's token baseline measures tokens per demo-credited deliverable, a
+different definition); U6 must add or amend a profile and record the target and the
+post-transition measurement at the same `measured_at` as this baseline. The committed data is
 `docs/evidence/benefits/token-spend-baseline.json`.
 
 ## Reproduce

@@ -21,6 +21,7 @@ pub mod concat;
 pub mod plan;
 pub mod preview;
 pub mod segment;
+pub mod transition;
 
 use std::path::{Path, PathBuf};
 
@@ -90,6 +91,10 @@ pub struct RequestedSettings {
     pub sample_rate: Option<u32>,
     #[serde(default)]
     pub name: Option<String>,
+    #[serde(default)]
+    pub master_lufs: Option<f64>,
+    #[serde(default)]
+    pub true_peak_db: Option<f64>,
 }
 
 /// `media.render_timeline` params.
@@ -200,10 +205,20 @@ fn render_result(
         "segments": segments,
         "reused": reused,
         "rendered": rendered,
-        "loudness": loudness.map(|loudness| json!({
-            "integrated_lufs": (loudness.integrated_lufs * 10.0).round() / 10.0,
-            "true_peak_db": (loudness.true_peak_db * 10.0).round() / 10.0,
-        })),
+        "loudness": loudness.map(|loudness| {
+            let silent = loudness.is_silent();
+            json!({
+                "silent": silent,
+                "integrated_lufs": loudness
+                    .integrated_lufs
+                    .is_finite()
+                    .then(|| (loudness.integrated_lufs * 10.0).round() / 10.0),
+                "true_peak_db": loudness
+                    .true_peak_db
+                    .is_finite()
+                    .then(|| (loudness.true_peak_db * 10.0).round() / 10.0),
+            })
+        }),
     }))
 }
 
@@ -283,6 +298,22 @@ pub async fn render_timeline(params: &Value, config: &Config) -> Result<Value, C
             {
                 return Err(invalid(format!(
                     "settings.{field} is {value}, but the plan's cache keys were computed with {planned}; the plan governs the render"
+                )));
+            }
+        }
+        for (field, requested_value, planned) in [
+            ("master_lufs", requested.master_lufs, settings.master_lufs),
+            (
+                "true_peak_db",
+                requested.true_peak_db,
+                settings.true_peak_db,
+            ),
+        ] {
+            if let Some(value) = requested_value
+                && (value - planned).abs() > 1e-9
+            {
+                return Err(invalid(format!(
+                    "settings.{field} is {value}, but the plan's audio contract is {planned}; the plan governs the render"
                 )));
             }
         }
@@ -368,7 +399,23 @@ pub async fn render_timeline(params: &Value, config: &Config) -> Result<Value, C
 
     let list = config.work_dir.join("timeline-concat.txt");
     let joined = config.work_dir.join("timeline-concat.mp4");
-    concat::join(&parts, &list, &joined).await?;
+    if plan
+        .segments
+        .iter()
+        .any(|segment| segment.transition_in.is_some())
+    {
+        transition::join(
+            &plan,
+            &parts,
+            &settings,
+            request.quality,
+            &config.work_dir,
+            &joined,
+        )
+        .await?;
+    } else {
+        concat::join(&parts, &list, &joined).await?;
+    }
 
     let output = config.out_dir.join(&name);
     let loudness = match request.quality {
@@ -378,11 +425,20 @@ pub async fn render_timeline(params: &Value, config: &Config) -> Result<Value, C
                 .map_err(|error| failed(format!("cannot move the preview into place: {error}")))?;
             None
         }
-        Quality::Final => Some(audio::master(&joined, &output, config).await?),
+        Quality::Final => Some(
+            audio::master_with_contract(
+                &joined,
+                &output,
+                config,
+                settings.master_lufs,
+                settings.true_peak_db,
+            )
+            .await?,
+        ),
     };
 
     let encoder = segment::Encoder::for_quality(&settings, request.quality);
-    let duration: f64 = plan.segments.iter().map(Segment::seconds).sum();
+    let duration = plan.duration_seconds();
     render_result(
         &output,
         encoder.width,

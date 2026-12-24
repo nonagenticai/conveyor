@@ -20,10 +20,19 @@
 pub mod convert;
 pub mod external;
 pub mod github;
+// #2679: the coding service's typed GitHub gateway (`POST /api/github`) as 37 closed actions.
+pub mod github_app;
+pub mod github_gateway;
 pub mod imagegen;
 pub mod inference;
+// Jeveration's text-to-image capability on the model host (`media.jeveration_text_to_image`).
 pub mod ingest;
+pub mod jeveration;
 pub mod objects;
+// conveyor#3209 P2: the uniform strata_rag/strata_ingest URL, token and actor rule.
+pub mod strata_dependency;
+// conveyor#3209 P2: provider-slot sync from the six canonical service rows into strata.
+pub mod slot_sync;
 // #1764 / #2310 Design A: the closure receipt's live-check probe of the public digest route.
 pub mod registry;
 pub mod strata;

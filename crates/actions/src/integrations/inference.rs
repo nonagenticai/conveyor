@@ -6,10 +6,10 @@
 //! audit row. A `reqwest::` call in this file would bypass all four and fails
 //! `crates/api/tests/externals_declared.rs` — that test is the reason this module has no client.
 //!
-//! The base URL is configuration only: `CONVEYOR_EXTERNAL_INFERENCE_URL`. Unset ⇒
-//! `ActionError::unconfigured`, a visible refusal, never a guessable default. The path is the router's
-//! own `POST /api/chat/completions` (`inference-router/src/routers/completions.py:68,712`); the
-//! `/v1/chat/completions` alias exists but the service's native prefix is the one declared here.
+//! The destination, api_format and model resolve from the tenant's canonical `llm_medium` v2
+//! registration row (`conveyor#3209`); there is no deployment environment fallback. A missing
+//! row is the typed `unconfigured` refusal, never a guessable default. The declared path is the
+//! router's own `POST /api/chat/completions` (`inference-router/src/routers/completions.py:68,712`).
 //!
 //! **D14:** the conveyor does not absorb inference-router. On outage, timeout or an open breaker the
 //! turn ends `failed` with an RFC 9457 problem and **zero** tool invocations — the model never emits a
@@ -26,16 +26,17 @@ use crate::spec::{
     Scope, Tenancy,
 };
 
-/// The service key: `CONVEYOR_EXTERNAL_INFERENCE_URL`.
+/// The legacy service key; invoke resolves it to the canonical `llm_medium` row.
 pub const SERVICE: &str = "inference";
 
 /// The per-tenant sealed secret carrying this tenant's inference-router token (BYO).
 ///
 /// There is no platform token. A tenant registers its own with `secrets.create`/`secrets.rotate`
-/// under this name — or an operator fills it from the licences API — and the engine sends it as
-/// the bearer. `auth_optional` keeps a tenant without one runnable: the router decides, and a
-/// refusal is its own 401, recorded as a failed call, never a silent anonymous success.
-pub const INFERENCE_TOKEN_SECRET: &str = "inference.token";
+/// under the canonical `llm_medium.token` name — or an operator fills it from the licences API —
+/// and the engine sends it as the bearer. `auth_optional` keeps a tenant without one runnable:
+/// the router decides, and a refusal is its own 401, recorded as a failed call, never a silent
+/// anonymous success.
+pub const INFERENCE_TOKEN_SECRET: &str = "llm_medium.token";
 
 /// One message in the prompt or in the model's answer.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]

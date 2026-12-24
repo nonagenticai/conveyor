@@ -1,0 +1,111 @@
+{
+  "schema": "conveyor.rules-runtime/v1",
+  "name": "verify_route",
+  "inputs": [
+    {
+      "name": "cargo_test",
+      "kind": "bool"
+    },
+    {
+      "name": "cargo_test_has_target",
+      "kind": "bool"
+    },
+    {
+      "name": "empty",
+      "kind": "bool"
+    },
+    {
+      "name": "harness",
+      "kind": "bool"
+    },
+    {
+      "name": "produced",
+      "kind": "bool"
+    },
+    {
+      "name": "script",
+      "kind": "bool"
+    },
+    {
+      "name": "test_target",
+      "kind": "enum",
+      "values": [
+        "none",
+        "rs",
+        "ts_js",
+        "other"
+      ]
+    }
+  ],
+  "outcomes": [
+    "RefusedEmpty",
+    "Produced",
+    "TestRustTarget",
+    "TestWebTarget",
+    "RefusedTargetCorpus",
+    "Harness",
+    "CargoTestTarget",
+    "RefusedCargoNoTarget",
+    "Script",
+    "RefusedInline"
+  ],
+  "default": "RefusedInline",
+  "rules": [
+    {
+      "when": {
+        "empty": "true"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "when": {
+        "produced": "true"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "when": {
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "when": {
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "when": {
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "when": {
+        "harness": "true"
+      },
+      "outcome": "Harness"
+    },
+    {
+      "when": {
+        "cargo_test": "true",
+        "cargo_test_has_target": "true"
+      },
+      "outcome": "CargoTestTarget"
+    },
+    {
+      "when": {
+        "cargo_test": "true",
+        "cargo_test_has_target": "false"
+      },
+      "outcome": "RefusedCargoNoTarget"
+    },
+    {
+      "when": {
+        "script": "true"
+      },
+      "outcome": "Script"
+    }
+  ]
+}

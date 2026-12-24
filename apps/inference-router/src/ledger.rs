@@ -20,6 +20,7 @@ use uuid::Uuid;
 
 use crate::contract::schemas::{ChatCompletionRequest, ChatCompletionResponse};
 use crate::provider::UpstreamBodies;
+use crate::routing::requested_identifier;
 
 /// What the handler knows about the caller and the request, beyond the body itself.
 #[derive(Debug, Clone, Default)]
@@ -52,6 +53,10 @@ pub struct CallContext {
     pub hop_index: Option<i16>,
     pub hop_reason: Option<String>,
     pub key_owner: Option<String>,
+    /// The tenant provider credential that served a BYO hop, as a UUID string when known.
+    pub credential_id: Option<String>,
+    /// One UUIDv7 per policy-routed request, stable across its attempts (cost-event usage_extra).
+    pub chain_id: Option<String>,
     /// The deterministic tier hint (`tier-small` | `tier-medium` | `tier-high`) and the rule that
     /// fired, computed in the handler before dispatch. Shadow-only signal: `None` when
     /// `INFERENCE_ROUTER_ROUTE_HINT` is off, and never read by routing.
@@ -75,6 +80,11 @@ pub struct LedgerRow {
     pub temperature: f64,
     pub seed: Option<i64>,
     pub max_tokens: Option<i32>,
+    /// Provider-reported prompt token count from the response/terminal usage; NULL when the call
+    /// never produced usage (refused, or a stream that never reached its usage chunk).
+    pub prompt_tokens: Option<i32>,
+    /// Number of tool definitions the request declared (`0` when none).
+    pub tool_count: Option<i32>,
     pub repetition_penalty: Option<f64>,
     pub frequency_penalty: Option<f64>,
     pub finish_reason: Option<String>,
@@ -107,6 +117,9 @@ pub struct LedgerRow {
     pub hop_index: Option<i16>,
     pub hop_reason: Option<String>,
     pub key_owner: Option<String>,
+    pub credential_id: Option<Uuid>,
+    /// The caller-asserted `X-App-Id`, persisted for per-app usage attribution.
+    pub app_id: Option<String>,
     /// The shadow route hint copied from `CallContext`; NULL in off mode.
     pub route_hint: Option<String>,
     pub route_hint_reason: Option<String>,
@@ -299,13 +312,15 @@ impl LedgerRow {
             tenant_id: uuid_of(context.tenant_id.as_deref()),
             correlation_id: context.correlation_id.clone(),
             caller_worker: context.worker_name.clone(),
-            requested_model: request.model.clone(),
+            requested_model: requested_identifier(&request.model),
             served_provider: response.served_provider.clone(),
             served_model: response.served_model.clone(),
             served_model_root: response.served_model_root.clone(),
             temperature: request.temperature,
             seed: request.seed,
             max_tokens: request.max_tokens.map(|value| value as i32),
+            prompt_tokens: i32::try_from(response.usage.prompt_tokens).ok(),
+            tool_count: Some(request.tools.as_ref().map_or(0, Vec::len) as i32),
             repetition_penalty: request.repetition_penalty,
             frequency_penalty: request.frequency_penalty,
             finish_reason: response.choices.first().map(|c| c.finish_reason.clone()),
@@ -343,6 +358,8 @@ impl LedgerRow {
             hop_index: context.hop_index,
             hop_reason: context.hop_reason.clone(),
             key_owner: context.key_owner.clone(),
+            credential_id: uuid_of(context.credential_id.as_deref()),
+            app_id: context.app_id.clone(),
             route_hint: context.route_hint.clone(),
             route_hint_reason: context.route_hint_reason.clone(),
         }
@@ -365,13 +382,15 @@ impl LedgerRow {
             tenant_id: uuid_of(context.tenant_id.as_deref()),
             correlation_id: context.correlation_id.clone(),
             caller_worker: context.worker_name.clone(),
-            requested_model: request.model.clone(),
+            requested_model: requested_identifier(&request.model),
             served_provider: None,
             served_model: None,
             served_model_root: None,
             temperature: request.temperature,
             seed: request.seed,
             max_tokens: request.max_tokens.map(|value| value as i32),
+            prompt_tokens: None,
+            tool_count: Some(request.tools.as_ref().map_or(0, Vec::len) as i32),
             repetition_penalty: request.repetition_penalty,
             frequency_penalty: request.frequency_penalty,
             finish_reason: None,
@@ -401,6 +420,8 @@ impl LedgerRow {
             hop_index: context.hop_index,
             hop_reason: context.hop_reason.clone(),
             key_owner: context.key_owner.clone(),
+            credential_id: uuid_of(context.credential_id.as_deref()),
+            app_id: context.app_id.clone(),
             route_hint: context.route_hint.clone(),
             route_hint_reason: context.route_hint_reason.clone(),
         }
@@ -420,13 +441,15 @@ impl LedgerRow {
             tenant_id: uuid_of(context.tenant_id.as_deref()),
             correlation_id: context.correlation_id.clone(),
             caller_worker: context.worker_name.clone(),
-            requested_model: request.model.clone(),
+            requested_model: requested_identifier(&request.model),
             served_provider: stream.served_provider.map(str::to_owned),
             served_model: stream.served_model.map(str::to_owned),
             served_model_root: None,
             temperature: request.temperature,
             seed: request.seed,
             max_tokens: request.max_tokens.map(|value| value as i32),
+            prompt_tokens: stream.prompt_tokens,
+            tool_count: Some(request.tools.as_ref().map_or(0, Vec::len) as i32),
             repetition_penalty: request.repetition_penalty,
             frequency_penalty: request.frequency_penalty,
             finish_reason: stream.finish_reason.map(str::to_owned),
@@ -454,6 +477,8 @@ impl LedgerRow {
             hop_index: context.hop_index,
             hop_reason: context.hop_reason.clone(),
             key_owner: context.key_owner.clone(),
+            credential_id: uuid_of(context.credential_id.as_deref()),
+            app_id: context.app_id.clone(),
             route_hint: context.route_hint.clone(),
             route_hint_reason: context.route_hint_reason.clone(),
         }
@@ -468,6 +493,8 @@ pub struct StreamRow<'a> {
     pub finish_reason: Option<&'a str>,
     pub response_sha256: Option<&'a str>,
     pub response_json_valid: Option<bool>,
+    /// The terminal usage chunk's prompt tokens, when the stream carried one.
+    pub prompt_tokens: Option<i32>,
     /// `ok` when the stream completed, `error` for every other ending; a stream that never
     /// opened carries its HTTP code instead.
     pub status: String,
@@ -488,8 +515,9 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
             trace_id, card_id, project_id, parent_execution_id,
             streamed, stream_status, response_json_valid,
             policy_version, llm_setup, hop_index, hop_reason, key_owner,
-            route_hint, route_hint_reason,
-            request_json, response_json, request_text, response_text
+            app_id, route_hint, route_hint_reason,
+            request_json, response_json, request_text, response_text, credential_id,
+            prompt_tokens, tool_count
          ) VALUES (
             $1, $2, $3, $4,
             $5, $6, $7,
@@ -499,8 +527,9 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
             $22, $23, $24, $25,
             $26, $27, $28,
             $29, $30, $31, $32, $33,
-            $34, $35,
-            $36, $37, $38, $39
+            $34, $35, $36,
+            $37, $38, $39, $40, $41,
+            $42, $43
          )
          ON CONFLICT (request_id) WHERE request_id IS NOT NULL DO NOTHING",
     )
@@ -537,62 +566,181 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
     .bind(row.hop_index)
     .bind(&row.hop_reason)
     .bind(&row.key_owner)
+    .bind(&row.app_id)
     .bind(&row.route_hint)
     .bind(&row.route_hint_reason)
     .bind(&row.request_json)
     .bind(&row.response_json)
     .bind(&row.request_text)
     .bind(&row.response_text)
+    .bind(row.credential_id)
+    .bind(row.prompt_tokens)
+    .bind(row.tool_count)
     .execute(pool)
     .await
     .map(|_| ())
 }
 
-/// One Laya shadow observation, shaped for `inference_laya_shadow` (migration 0018).
+/// One Laya shadow observation shaped for `inference_laya_shadow` (migration 0023).
 ///
-/// `laya_error` XOR `laya_level` (the table's CHECK): a row is either an answer or a recorded
-/// failure. It is written by a detached task, after the request it observed was answered, and
-/// nothing reads it in the request path.
-#[derive(Debug, Clone)]
+/// The identity is `(tenant_id, request_sha256, rubric_version, prompt_version, laya_model)`, so
+/// two tenants with the same request body never overwrite each other and a new rubric/model
+/// version appends history. A row is written by a detached task; nothing reads it on the request
+/// path. `laya_error` carries either a call failure or a legacy threshold-abstain reason while
+/// `laya_answer` keeps the probabilities for offline sweeps.
+#[derive(Debug, Clone, Default)]
 pub struct ShadowRow {
     /// The ledger's canonical request fingerprint — the join key to `inference_call`.
     pub request_sha256: String,
-    /// The effective tenant, when the caller had one.
-    pub tenant_id: Option<Uuid>,
-    /// The deterministic hint recorded on the ledger row beside it.
+    /// Effective tenant; unattributed requests use the nil UUID, never NULL.
+    pub tenant_id: Uuid,
+    pub traffic_class: String,
     pub route_hint: Option<String>,
     pub route_hint_reason: Option<String>,
-    pub laya_level: Option<i16>,
+    pub rubric_version: String,
+    pub prompt_version: String,
+    pub laya_model: String,
+    /// Full projected answer (both binary questions and metadata), when Laya answered.
+    pub laya_answer: Option<Value>,
     pub laya_probabilities: Option<Value>,
+    pub small_safe_choice: Option<String>,
+    pub small_safe_probability: Option<f64>,
+    pub small_safe_margin: Option<f64>,
+    pub corroborating_choice: Option<String>,
+    pub corroborating_probability: Option<f64>,
+    pub corroborating_margin: Option<f64>,
     pub laya_confidence: Option<f64>,
     pub laya_latency_ms: i32,
     pub laya_error: Option<String>,
-    pub laya_model: String,
+    pub called_laya: bool,
+    pub skip_reason: Option<String>,
+    pub tool_count: i32,
+    pub tool_names: Option<Value>,
+    pub prompt_tokens_estimate: Option<i32>,
+    pub streamed: bool,
+    pub endpoint: Option<String>,
+    pub state_text: Option<String>,
+    pub state_chars: Option<i32>,
+    pub state_tokens: Option<i32>,
+    pub state_tokens_dropped: Option<i32>,
+    pub state_tokens_router_dropped: Option<i32>,
+    pub truncated: bool,
 }
 
-/// Insert one shadow row. Unlike the ledger, there is no idempotency key: a duplicate observation
-/// is two observations, and a write failure is logged by the caller, never surfaced.
+/// Insert one shadow row. Same tenant + fingerprint + rubric/prompt/model version updates in place;
+/// any version change inserts a new history row. A write failure is logged by the caller, never
+/// surfaced.
 pub async fn insert_shadow(pool: &PgPool, row: &ShadowRow) -> Result<(), sqlx::Error> {
     sqlx::query(
         "INSERT INTO inference_laya_shadow (
-            request_sha256, tenant_id, route_hint, route_hint_reason,
-            laya_level, laya_probabilities, laya_confidence,
-            laya_latency_ms, laya_error, laya_model
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+            request_sha256, tenant_id, traffic_class, route_hint, route_hint_reason,
+            rubric_version, prompt_version, laya_model, laya_answer, laya_probabilities,
+            small_safe_choice, small_safe_probability, small_safe_margin,
+            corroborating_choice, corroborating_probability, corroborating_margin,
+            laya_confidence, laya_latency_ms, laya_error, called_laya, skip_reason,
+            tool_count, tool_names, prompt_tokens_estimate, streamed, endpoint,
+            state_text, state_chars, state_tokens, state_tokens_dropped,
+            state_tokens_router_dropped, truncated
+         ) VALUES (
+            $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,
+            $22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32
+         )
+         ON CONFLICT (tenant_id, request_sha256, rubric_version, prompt_version, laya_model)
+         DO UPDATE SET
+            created_at = now(),
+            traffic_class = EXCLUDED.traffic_class,
+            route_hint = EXCLUDED.route_hint,
+            route_hint_reason = EXCLUDED.route_hint_reason,
+            laya_answer = EXCLUDED.laya_answer,
+            laya_probabilities = EXCLUDED.laya_probabilities,
+            small_safe_choice = EXCLUDED.small_safe_choice,
+            small_safe_probability = EXCLUDED.small_safe_probability,
+            small_safe_margin = EXCLUDED.small_safe_margin,
+            corroborating_choice = EXCLUDED.corroborating_choice,
+            corroborating_probability = EXCLUDED.corroborating_probability,
+            corroborating_margin = EXCLUDED.corroborating_margin,
+            laya_confidence = EXCLUDED.laya_confidence,
+            laya_latency_ms = EXCLUDED.laya_latency_ms,
+            laya_error = EXCLUDED.laya_error,
+            called_laya = EXCLUDED.called_laya,
+            skip_reason = EXCLUDED.skip_reason,
+            tool_count = EXCLUDED.tool_count,
+            tool_names = EXCLUDED.tool_names,
+            prompt_tokens_estimate = EXCLUDED.prompt_tokens_estimate,
+            streamed = EXCLUDED.streamed,
+            endpoint = EXCLUDED.endpoint,
+            state_text = EXCLUDED.state_text,
+            state_chars = EXCLUDED.state_chars,
+            state_tokens = EXCLUDED.state_tokens,
+            state_tokens_dropped = EXCLUDED.state_tokens_dropped,
+            state_tokens_router_dropped = EXCLUDED.state_tokens_router_dropped,
+            truncated = EXCLUDED.truncated",
     )
     .bind(&row.request_sha256)
     .bind(row.tenant_id)
+    .bind(&row.traffic_class)
     .bind(&row.route_hint)
     .bind(&row.route_hint_reason)
-    .bind(row.laya_level)
+    .bind(&row.rubric_version)
+    .bind(&row.prompt_version)
+    .bind(&row.laya_model)
+    .bind(&row.laya_answer)
     .bind(&row.laya_probabilities)
+    .bind(&row.small_safe_choice)
+    .bind(row.small_safe_probability)
+    .bind(row.small_safe_margin)
+    .bind(&row.corroborating_choice)
+    .bind(row.corroborating_probability)
+    .bind(row.corroborating_margin)
     .bind(row.laya_confidence)
     .bind(row.laya_latency_ms)
     .bind(&row.laya_error)
-    .bind(&row.laya_model)
+    .bind(row.called_laya)
+    .bind(&row.skip_reason)
+    .bind(row.tool_count)
+    .bind(&row.tool_names)
+    .bind(row.prompt_tokens_estimate)
+    .bind(row.streamed)
+    .bind(&row.endpoint)
+    .bind(&row.state_text)
+    .bind(row.state_chars)
+    .bind(row.state_tokens)
+    .bind(row.state_tokens_dropped)
+    .bind(row.state_tokens_router_dropped)
+    .bind(row.truncated)
     .execute(pool)
     .await
     .map(|_| ())
+}
+
+/// Delete shadow and quality rows older than `retention_days`; policy history is kept. Returns
+/// `(shadow_deleted, quality_deleted)` and records the purge counters.
+pub async fn purge_laya_retention(
+    pool: &PgPool,
+    retention_days: u32,
+) -> Result<(u64, u64), sqlx::Error> {
+    let days = i32::try_from(retention_days).unwrap_or(i32::MAX);
+    let (shadow, quality): (i64, i64) = sqlx::query_as(
+        "WITH deleted_shadow AS (
+            DELETE FROM inference_laya_shadow
+             WHERE created_at < now() - make_interval(days => $1)
+             RETURNING 1
+         ), deleted_quality AS (
+            DELETE FROM inference_quality_sample
+             WHERE created_at < now() - make_interval(days => $1)
+             RETURNING 1
+         )
+         SELECT (SELECT count(*) FROM deleted_shadow),
+                (SELECT count(*) FROM deleted_quality)",
+    )
+    .bind(days)
+    .fetch_one(pool)
+    .await?;
+    let shadow = u64::try_from(shadow).unwrap_or(0);
+    let quality = u64::try_from(quality).unwrap_or(0);
+    crate::metrics::record_laya_purged("shadow", shadow);
+    crate::metrics::record_laya_purged("quality", quality);
+    Ok((shadow, quality))
 }
 
 #[cfg(test)]
@@ -626,6 +774,7 @@ mod tests {
             temperature: 0.1,
             tool_choice: Value::Null,
             tools: None,
+            reasoning_effort: None,
         }
     }
 
@@ -745,6 +894,7 @@ mod tests {
             finish_reason: Some("stop"),
             response_sha256: None,
             response_json_valid: None,
+            prompt_tokens: None,
             status: "ok".to_owned(),
             stream_status: Some("completed"),
         };
@@ -774,6 +924,7 @@ mod tests {
             finish_reason: None,
             response_sha256: None,
             response_json_valid: None,
+            prompt_tokens: None,
             status: "error".to_owned(),
             stream_status: Some("upstream_error"),
         };

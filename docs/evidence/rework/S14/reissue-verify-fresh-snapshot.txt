@@ -1,0 +1,18 @@
+== S14 ==
+PASS  S14-project  project S14 is active
+PASS  S14-baseline  baseline 01a22b9c-a430-7509-81d8-42714d4fe5f2 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen
+PASS  S14-charter  exit 0
+PASS  S14-contract  contract 01a28010-edeb-7168-b384-46b6c567cdf6 approved by board decision 01a28010-fde6-723a-a111-d84cb3ae1ac4 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc
+PASS  S14-review  review 01a28011-29b5-7604-87c1-94d8d998991a (consistent) of the live contract cites the published delegation 01a2757e-5905-778d-bf46-25155d50a106
+PASS  S14-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  S14-pi-cadence  PI cadence 01a22b97-0a26-7761-a570-2ba9601f0f27 and refinement 01a22b97-1085-7d19-9d49-fe3011a939e5 for tranche-11
+PASS  S14-pi-plan  the tranche-11 PI plan is published
+PASS  S14-pi-objectives  the tranche-11 PI objectives are published
+PASS  S14-lessons  lesson 01a22b97-74c7-797a-a6b9-3d3712a72f2f carries a statement and evidence from the tranche-11 retro
+PASS  S14-wsjf  1 WBS node(s) carry the four WSJF inputs
+PASS  S14-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  S14-product  no open P0 package for this project
+PASS  S14-artefact-standard  no open standard artefact package for this project
+PASS  S14-rework  no unresolved P0/P1 package for this project
+PASS  S14-cutover-gate  exit 0
+S14: green — 17 checks, 0 failures, 0 warnings

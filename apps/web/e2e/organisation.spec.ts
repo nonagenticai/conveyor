@@ -1,10 +1,9 @@
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
 import {
-  answerWaiverPrompt,
   authFor,
+  confirmWithWaiver,
   createBoardCard,
-  FIXTURE_EVIDENCE_WAIVER,
   invoke,
 } from "./helpers";
 
@@ -177,12 +176,13 @@ test("[four-state][refusal] a self-approval is refused", async ({ page, request 
   const fixture = await createBoardCard(request, title);
 
   // SPEC_V2 §5.4: the gate refuses to open with no typed evidence. The fixture's subject is the
-  // gate's self-approval rule, not a document, so the console's bridge records the waiver reason.
-  answerWaiverPrompt(page, [FIXTURE_EVIDENCE_WAIVER]);
+  // gate's self-approval rule, not a document, so the evidence dialog records the explicit
+  // audited waiver reason.
   await page.goto(`/board/${fixture.boardId}`);
   const card = page.locator(".card", { hasText: title });
   await expect(card).toBeVisible();
   await card.getByRole("button", { name: "Archive" }).click();
+  await confirmWithWaiver(page);
   await expect(page.locator(".toast")).toContainText("Waiting for approval");
 
   const target = `card/${fixture.card.id}/archive`;

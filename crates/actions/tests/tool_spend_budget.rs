@@ -6,7 +6,7 @@
 //! happen before the destination, so the stub router's hit counter and the `tool_call` ledger are
 //! the instruments: a refused call moves neither.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -91,7 +91,8 @@ impl Fixture {
         let pg = support::Pg::fresh().await;
         let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
         let router = Router::start().await;
-        support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router.base);
+        support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router.base, None)
+            .await;
         support::set_env(support::STUB_ENV, &router.base);
         let run_id = seed_run(&pg, seeded.tenant).await;
         // The spend tool's run declares no `limits.cost_budget_usd`: the spend gate must refuse.
@@ -153,11 +154,12 @@ impl Fixture {
                 run_step_id: None,
                 conversation_turn_id: None,
                 eval_run_id: None,
-                prompt_ref: Some("process:tool-spend-budget".to_owned()),
-                prompt_version: Some("1".to_owned()),
+                prompt_ref: None,
+                prompt_version: None,
                 prompt_sha256: None,
                 correlation_id: None,
                 benchmark_case_id: None,
+                call_role: Some("attempt".to_owned()),
             }),
         }
     }

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-17",
-    "git_sha": "3ec84052d21927d4363436b28b6f3f1121660582",
+    "date": "2026-12-23",
+    "git_sha": "c760055bcff211e61702a17dbd57bab626d5bb09",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -143,6 +143,13 @@
       "owner": "S2"
     },
     {
+      "route": "/data",
+      "walk": "/data",
+      "room": "governance",
+      "view": "DataGovernanceScreen",
+      "owner": "T15"
+    },
+    {
       "route": "/decisions",
       "walk": "/decisions",
       "room": "portfolio",
@@ -183,6 +190,13 @@
       "room": "governance",
       "view": "RequirementDetail",
       "owner": "S2"
+    },
+    {
+      "route": "/development",
+      "walk": "/development",
+      "room": "portfolio",
+      "view": "DevelopmentScreen",
+      "owner": "T18"
     },
     {
       "route": "/documents",
@@ -248,6 +262,13 @@
       "owner": "S3"
     },
     {
+      "route": "/governance",
+      "walk": "/governance",
+      "room": "governance",
+      "view": "GovernanceScreen",
+      "owner": "T9"
+    },
+    {
       "route": "/halt",
       "walk": "/halt",
       "room": "operations",
@@ -260,6 +281,13 @@
       "room": "measure",
       "view": "Improve",
       "owner": "S3"
+    },
+    {
+      "route": "/issues",
+      "walk": "/issues",
+      "room": "portfolio",
+      "view": "IssuesScreen",
+      "owner": "T18"
     },
     {
       "route": "/jobs",
@@ -444,6 +472,20 @@
       "owner": "T18"
     },
     {
+      "route": "/projects/:project_id/wp/:card_id",
+      "walk": "/projects/:project_id/wp/:card_id",
+      "room": "portfolio",
+      "view": "WorkPackageBoardScreen",
+      "owner": "T18"
+    },
+    {
+      "route": "/proofs",
+      "walk": "/proofs",
+      "room": "portfolio",
+      "view": "ProofsScreen",
+      "owner": "S1"
+    },
+    {
       "route": "/recipes",
       "walk": "/recipes",
       "room": "measure",
@@ -451,11 +493,25 @@
       "owner": "S3"
     },
     {
+      "route": "/repositories",
+      "walk": "/repositories",
+      "room": "portfolio",
+      "view": "RepositoriesScreen",
+      "owner": "T18"
+    },
+    {
       "route": "/review",
       "walk": "/review",
       "room": "governance",
       "view": "ReviewScreen",
       "owner": "T15"
+    },
+    {
+      "route": "/risks",
+      "walk": "/risks",
+      "room": "portfolio",
+      "view": "RisksScreen",
+      "owner": "T9"
     },
     {
       "route": "/runs",

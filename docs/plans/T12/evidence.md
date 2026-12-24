@@ -19,9 +19,10 @@ plateau: capability
 T12's loop is constructed and proven in the server harness: request → PM → delivery jobs → coach
 interruption → kata → development project → deploy/live verify → operations incident → lesson, with
 every transition audited and the loop within budget, and one benefit baselined before its
-transition and read by the acceptance harness. The project's **acceptance is open**: the live half
-of P7 was not exercised at the owner ruling of 2026-11-24, and the live readings recorded under
-**Correction** below do not close it.
+transition and read by the acceptance harness. The project's **acceptance is open on two recorded
+items** after the 2026-12-20 acceptance decision (issue #3132): the rollback exercise receipt and
+the live benefit-clause verdict; T12 was reopened `active` on 2026-12-20 and is not claimed met.
+The four recorded open items were each measured under **Acceptance decision (2026-12-20)** below.
 
 ## Evidence
 
@@ -88,24 +89,43 @@ The verdicts are not changed here: `acceptance/programme/T12.toml` and the P4 ru
 (`docs/evidence/receipts/2094/P4-runtime-rollback.md`) still record no live delta; the T12/BCM
 owners update them with this evidence.
 
+## Acceptance decision (2026-12-20, issue #3132)
+
+Recorded as a rule decision under the published standing delegation
+`01a2757d-d272-74c5-ba5e-0c063c799f5b` (`conveyor-approver`, distinct from the requester); evidence
+pack `docs/evidence/rework/T12/2026-12-20-closure/`. Each of the four recorded open items was
+measured on the recorded evidence:
+
+| Recorded open item | Measured outcome | Evidence | State |
+|---|---|---|---|
+| P7's live half was not exercised (owner ruling 2026-11-24) | Exercised on 2026-12-04 → 2026-12-06: failed deploy, incident `01a24255-5f16-77b0-babe-502652edd438`, triage, promoted lesson `01a24258-585e-7c3b-b932-a191e31117df`, mitigation, postmortem `01a249bd-34a6-7f6f-aaa6-3ea2aab6ec46`, resolution | `docs/evidence/t12-live-953ee444.md` (issue #1471, PR #1638) | discharged |
+| The rollback exercise was not run | T12.P2.1 records two rollback exercises (revision 609 `953ee444…` → predecessor `39527fcb…` (revision 608) at 18:37:23Z, `/health` 200 at 18:37:44Z; `2e576b8a…` → `42c1ee91…` on 2026-12-06, `/health` 200 at 05:04:15Z, forward 05:05:22Z) but the receipt omits the command run, and the production rollback through the deployment repository and GitOps remains GATED | `docs/evidence/t12-live-953ee444.md` T12.P2.1; `docs/evidence/receipts/2094/P4-runtime-rollback.md` | open — carried by #3136 |
+| The budget refusal observed is the inference router's rather than a conveyor-side spend gate | Conveyor-side `tools.call` → `429 tool_budget_exceeded` on `speech.synthesize` before any destination call (run `01a249cc-06f0-7cad-902d-d23ace90d522`, binding `01a249cc-1e1a-7a23-a066-ff10a2c2e6fe`; `tools.usage` 0 calls); binding decided by ADR 0032 (tenant-default with programme and job overrides, 2026-12-10) | `docs/evidence/t12-live-953ee444.md` T12.P3.2; `docs/decisions/0032-budget-binding.md` | discharged |
+| No live benefit delta is claimed | B-LOOP `01a24254-95b3-7965-a84b-7db46e35d455` baseline (10.0 h, measurement `01a24254-aa61-79ae-83fe-5e9671069ca9`) withdrawn as unsupported; post 34.51 h (measurement `01a249be-43e0-7fd6-b9b7-e87836dadb71`) against the 15 h target (missed; benefit row `draft`); accountable seat `01a24266-9cad-7336-ab8f-e3d0cd70febc`. B8 (0 → 59, target 52) and B7 (0 → 1) measured deltas are sound, but the T12/BCM owners' acceptance verdict on the benefit clause is not recorded | **Correction (2026-12-11)** above; live snapshot `msp.json` | open — carried by #3134 |
+
+**Decision: reopen T12.** Two of the four items remain open and are carried by the open issues
+#3136 (rollback receipt command and production rollback exercise) and #3134 (benefit-clause
+verdict). The live project row is `active` (version 18, `meta.reopen_decision_ref
+01a2757d-d272-74c5-ba5e-0c063c799f5b`); the published closure review
+`01a2936f-6c0c-75c1-938f-500d92eed3ac` records the same decision and the same two open items.
+
 ## Links
 
 - `docs/plans/inception/T12/00-project-brief.md`, `01-inception-analysis.md`,
   `02-architecture-design.md`
 - `docs/evidence/t12-live-953ee444.md` — the live run's receipt (issue #1471, PR #1638).
+- `docs/evidence/rework/T12/2026-12-20-closure/` — the 2026-12-20 acceptance decision's acts,
+  read-backs and evidence.
 - Issue #88 (open); PR #670; `docs/evidence/v2-coverage.md`.
 
 ## Gap
 
-The acceptance is open and this document does not claim it:
+The acceptance is open on two recorded items and this document does not claim it:
 
-- P7's live half was **not exercised** at the 2026-11-24 ruling; it was exercised on
-  2026-12-04 → 2026-12-06 (issue #1471, PR #1638; receipt `docs/evidence/t12-live-953ee444.md`).
-  The acceptance verdict remains the T12/BCM owners' and is not claimed here.
-- The rollback exercise was not run.
-- The budget binding is an open question (tenant, programme or job binding; default tenant with
-  per-binding defaults); the observed refusal is the inference router's `429 budget_exceeded`, not
-  a conveyor-side spend gate.
-- The B-LOOP baseline is **withdrawn as evidence** (no supporting source), so no B-LOOP delta is
-  claimed. The B8 and B7 live deltas under **Correction** are measured; the acceptance verdict is
-  not changed here.
+- the rollback exercise receipt does not record the command run and the production rollback
+  through the deployment repository and GitOps remains GATED (carried by #3136);
+- the live benefit clause has no recorded acceptance verdict: the B-LOOP baseline is withdrawn and
+  the measured post of 34.51 h misses the 15 h target (carried by #3134).
+
+The P7 live half and the conveyor-side spend gate with the ADR 0032 budget binding are discharged
+under **Acceptance decision (2026-12-20)**.

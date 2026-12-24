@@ -9,8 +9,7 @@
 
 #![allow(dead_code)]
 
-#[path = "../../../actions/tests/support/mod.rs"]
-pub mod support;
+pub(crate) use crate::support;
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -20,6 +19,7 @@ use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
+use conveyor_domain::TenantId;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 use uuid::Uuid;
@@ -227,9 +227,17 @@ async fn answer(
     .into_response()
 }
 
-/// Boot the API against `pg`, pointing `completions.create` at `model`.
+/// Boot the API against `pg`, registering `completions.create`'s canonical `llm_medium` row for
+/// the seeded tenant at `model`.
 pub async fn boot(pg: &support::Pg, model: &Model) -> support::Running {
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &model.base);
+    let tenant_id: Option<Uuid> = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'dev-a'")
+        .fetch_optional(&pg.super_pool)
+        .await
+        .expect("read the seeded dev-a tenant");
+    if let Some(id) = tenant_id {
+        let tenant = TenantId::from_uuid(id).expect("non-nil tenant");
+        support::register_service_endpoint(pg, tenant, "llm_medium", &model.base, None).await;
+    }
     support::Running::start(pg).await
 }
 

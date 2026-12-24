@@ -1,0 +1,43 @@
+== check: documents.get ==
+{
+  "body": "# Standing delegation \u2014 retrospective MSP/TOGAF rework\n\n## Context\n\nOn 2026-11-20 the programme owner directed that MSP and TOGAF be applied retroactively to the whole Conveyor buildout: where a project still has a point, its missing artefacts are produced and the project is reworked from start to finish by the book; closure, waiver and retirement are not ways of avoiding the work. The operating record has no human seat to sign a decision \u2014 the owner's instruction is the delegation, and this output records it rather than inventing a human actor.\n\n## Decision\n\nThe owner delegates to the delegate identity `conveyor-approver` (`01a1e8a7-8b23-76a9-9114-aafb95f7a545`), with `conveyor-e2e` (`01a1e607-17d9-77d3-98d3-a43a87c4633d`) as executor, until 2027-02-18 or the owner's revocation, the authority to:\n\n- record the 48 project viability verdicts;\n- authorise tranche 1 from the existing tranche-0 `continue` review;\n- decide Architecture Board matters and approve the capability-level Preliminary set once;\n- take and approve the management, governance and boundary programme baselines;\n- accept the 19 out-of-sequence closures as retrospective exceptions;\n- accept conformance baseline v2 and re-baseline tranches 9\u201313 through change control.\n\nEvery act performed under this delegation cites this output's id in its evidence. The executor drafts the record and the evidence; the delegate approves, authorises, waives and closes. No act claims a human actor who did not act, and no act approves its own request.\n\n## Consequences\n\n- The authority record is repaired by dated delegated acts, not by rewriting history; the original tranche-0 review and the 19 closures remain as recorded.\n- A gate that requires a distinct approver is satisfied by two real identities (`conveyor-e2e` and `conveyor-approver`), both active members of the tenant, not by a fabricated signature.\n- When the delegation expires or is revoked, the authority to perform these acts ends with it; the records it produced remain.\n\n## Evidence\n\n- Issue #511 (the approved rework plan and its parts A\u2013D).\n- Claim commit `26506e41` on `issue/511-rework-path-authority`.\n- Tenant members read live at 2026-11-20: `conveyor-e2e` and `conveyor-approver` are active admins of `nonagentic`.\n- `docs/evidence/conformance-gap-register.json` at snapshot `a33e656`: 22 P0 / 131 P1 / 12 P2.\n",
+  "card_id": null,
+  "category": "decision",
+  "content_hash": "aa956109a905a192abf703bd1d0bc31c0ffaddb4b10e17860b25ae1409947190",
+  "content_type": "text/markdown",
+  "created_at": "2026-12-14T16:58:21.727217Z",
+  "created_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "created_by_name": "georgiedekker",
+  "external_ref": null,
+  "id": "01a2757d-b30b-7256-990c-b6bed029befa",
+  "kind": "document",
+  "meta": {
+    "category": "decision",
+    "content_type": "text/markdown",
+    "gate": "01a2757d-d193-7cc5-bc2f-c263e18524a9",
+    "reauthor_of": {
+      "category": "decision",
+      "claim_id": "output:01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "document_id": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "sha256": "aa956109a905a192abf703bd1d0bc31c0ffaddb4b10e17860b25ae1409947190"
+    },
+    "sha256": "aa956109a905a192abf703bd1d0bc31c0ffaddb4b10e17860b25ae1409947190",
+    "size_bytes": 2363,
+    "unit": "#511"
+  },
+  "parent_document_id": null,
+  "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+  "publish_requested_at": null,
+  "publishable": true,
+  "published_at": "2026-12-14T17:04:04.458937Z",
+  "published_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "published_by_name": "georgiedekker",
+  "size_bytes": 2363,
+  "status": "active",
+  "title": "Standing delegation \u2014 retrospective MSP/TOGAF rework",
+  "unit": "#511",
+  "updated_at": "2026-12-14T17:04:04.458937Z",
+  "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "updated_by_name": "FR Test",
+  "version": 1
+}

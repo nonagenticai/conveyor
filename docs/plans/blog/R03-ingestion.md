@@ -9,7 +9,7 @@ R03 owns the typed interface between research capture and the dossier. BLOG-SPEC
 ## Current state
 
 - `blog.dossier_merge` accepts a dossier as a document or inline TOML (`crates/actions/src/blog/mod.rs:222-263`); nothing builds a typed reference from a `research.*` result — the agent writes the TOML by hand.
-- The research evidence actions exist (`crates/actions/src/integrations/research_evidence.rs:4,16,73,87`): `research.web_capture`, `research.book_query`, `research.repo_read`, `research.repo_snapshot`.
+- The research evidence actions exist (`crates/actions/src/integrations/research_evidence.rs:4,16,73,87`): `research.web_capture`, `research.repo_read`, `research.repo_snapshot`; `research.book_query` stays registered but is retired and fails closed (owner ruling 2026-12-07).
 - The merge therefore accepts a citation whose captured source is missing, whose locator is missing, or whose book claim is not secondary, because nothing at the seam checks those §4 rules.
 
 ## Target design
@@ -23,7 +23,7 @@ A typed research reference on `blog.dossier_merge`.
 - **Content-addressed dossier id.** The stored merged dossier's document id is UUIDv5 over the tenant and the canonical TOML's sha256, so two identical merges store one row and return the same `document_id`; a merge whose id already exists returns it without inserting.
 - **Built, not hand-written.** The reference is built from a `research.*` result, so the TOML is produced by the action rather than typed by an agent.
 
-Refusals: missing captured source, missing locator, a direct book reference (`secondary_source_required`), and any `kind` other than `secondary` (`source_kind_invalid`).
+Refusals: missing captured source, missing locator, a direct book reference (`secondary_source_required`), any `kind` other than `secondary` (`source_kind_invalid`), a repository-document capture (`source_capture_invalid`, any GitHub blob/raw/tree/edit or raw-host URL, or a repository path), and any source with only conveyor repository-path claims (`source_misattributed`, regardless of its registry kind or whether the vocabulary is supplied).
 
 ## Critical assessment
 

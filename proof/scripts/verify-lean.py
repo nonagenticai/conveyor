@@ -45,6 +45,8 @@ RECORD_FILES = (
     "proof/Proof.lean",
     "proof/extracted/ProofCore.lean",
     "proof/lean/Conveyor/Domain/Board.lean",
+    "proof/lean/Conveyor/Domain/Approval.lean",
+    "proof/lean/Conveyor/Rules/VerifyRoute.lean",
     "proof/lean/Conveyor/Scenarios.lean",
     "proof/generated/Spec.lean",
     "proof/lakefile.lean",

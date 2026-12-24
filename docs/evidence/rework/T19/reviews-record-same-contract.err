@@ -1,0 +1,3 @@
+error: architecture.reviews_record refused (409): the compliance review: this delivery contract already records its one level
+command terminated with exit code 1
+FAILED: architecture.reviews_record: transport exited 1

@@ -6,7 +6,7 @@
 //! `capability_agents.create`, which mints the principal; the runs through `insert_run_tx`) and
 //! asserts the report reproduces them, including an agent that has never run.
 
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
@@ -62,7 +62,7 @@ async fn create_agent(running: &support::Running, capability_id: &str, key: &str
             json!({
                 "capability_id": capability_id,
                 "key": key,
-                "model_ref": "claude-sonnet-5-5",
+                "model_ref": "local-llm",
             }),
             None,
             None,

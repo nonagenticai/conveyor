@@ -114,9 +114,9 @@ else
 fi
 
 # ── PULL.3: every workflow start step pulls through the helper before any docker run ─────────
-# #2575 re-scoped the queue onto the same `checks-shard` job the PR and main run, so the workflow
-# has one image start step instead of two (the old whole-workspace `checks-merge` job is gone).
-# The invariant is unchanged: every start step pulls both images through the helper first.
+# #1893: two jobs start the same services — `checks-shard` (the eight archive-consuming legs)
+# and `checks-doc` (the doctest job). The invariant is unchanged: every start step pulls both
+# images through the helper first.
 python3 - "$WF" <<'PY' || fail=1
 import re
 import sys
@@ -131,8 +131,8 @@ starts = [
     for i, line in enumerate(lines)
     if line.lstrip().startswith("- name:") and start_marker in line
 ]
-if len(starts) != 1:
-    raise SystemExit(f"FAIL: PULL.3 expected 1 image start step, found {len(starts)}")
+if len(starts) != 2:
+    raise SystemExit(f"FAIL: PULL.3 expected 2 image start steps, found {len(starts)}")
 
 for index, start in enumerate(starts):
     end = len(lines)
@@ -154,14 +154,16 @@ for index, start in enumerate(starts):
             f"FAIL: PULL.3 start step {index + 1} runs a container before pulling the images"
         )
 
-# The images are named once each and pulled by tag: no tag drift and no fallback literal. They name the
-# quota-free mirror (#2449): Docker Hub's anonymous limit is the runner pool's egress IP, which a retry
-# cannot outlast.
+# The images are named once per service-starting job and pulled by tag: no tag drift and no
+# fallback literal. They name the quota-free mirror (#2449): Docker Hub's anonymous limit is
+# the runner pool's egress IP, which a retry cannot outlast.
 for pinned in ("PG_IMAGE: mirror.gcr.io/library/postgres:19",
                "REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine"):
     count = sum(1 for line in lines if line.strip() == pinned)
-    if count != 1:
-        raise SystemExit(f"FAIL: PULL.3 expected {pinned!r} once (the shard job), found {count}")
+    if count != len(starts):
+        raise SystemExit(
+            f"FAIL: PULL.3 expected {pinned!r} once per start job ({len(starts)}), found {count}"
+        )
 
 # @verify=PULL.4 — no image is named from Docker Hub any more
 for bare in ("PG_IMAGE: postgres:19", "REDIS_IMAGE: library/redis:8.10.1-alpine"):
@@ -169,8 +171,13 @@ for bare in ("PG_IMAGE: postgres:19", "REDIS_IMAGE: library/redis:8.10.1-alpine"
     if left:
         raise SystemExit(f"FAIL: PULL.4 Docker Hub image still named: {bare!r} x{left}")
 mirrored = [line.strip() for line in lines if re.match(r"^\s+(PG|REDIS)_IMAGE:", line)]
-if len(mirrored) != 2 or not all("mirror.gcr.io/library/" in m for m in mirrored):
-    raise SystemExit(f"FAIL: PULL.4 expected 2 mirrored image values, found {mirrored}")
+if (
+    len(mirrored) != 2 * len(starts)
+    or not all("mirror.gcr.io/library/" in m for m in mirrored)
+):
+    raise SystemExit(
+        f"FAIL: PULL.4 expected {2 * len(starts)} mirrored image values, found {mirrored}"
+    )
 
 print("ok: PULL.3 the image start step pulls through the helper before any docker run")
 print("ok: PULL.4 the shard job names the mirror; no Docker Hub reference remains")

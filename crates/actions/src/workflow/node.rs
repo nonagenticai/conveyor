@@ -182,7 +182,6 @@ pub async fn execute_node(
         card_id: context.card_id,
         depth,
         steps: index_steps(&rows),
-        workflow_key: workflow.key.clone(),
         capability_agent_id: context.capability_agent_id,
     };
     let plan =
@@ -489,6 +488,23 @@ async fn finish_run(
             store::run::enqueue_run_failed_trigger_tx(&mut tx, tenant, run_id)
                 .await
                 .map_err(|error| NodeFailure::retryable(format!("run.failed trigger: {error}")))?;
+            // S7.2 (CD-6.1): an ask-linked run failed here still answers the asking conversation
+            // with its failure detail, in the same finish transaction.
+            crate::executor::write_back_ask_failure_tx(
+                &mut tx,
+                tenant,
+                run_id,
+                "workflow_failed",
+                "a workflow node failed",
+            )
+            .await
+            .map_err(|failure| {
+                if failure.retryable {
+                    NodeFailure::retryable(format!("ask write-back: {}", failure.detail))
+                } else {
+                    NodeFailure::permanent(format!("ask write-back: {}", failure.detail))
+                }
+            })?;
         }
         _ => {
             return Err(NodeFailure::permanent(format!(
@@ -509,6 +525,8 @@ fn handler_ctx(tenant: TenantId, app_key: &str) -> HandlerCtx {
         // The executor is a machine admin; a tenant's Member/Viewer overrides do not apply to it.
         policy: Default::default(),
         channel: None,
+        surface: None,
+        pool: None,
         request_id: None,
         depth: 0,
         version: None,
@@ -531,7 +549,6 @@ struct Host<'a> {
     card_id: Option<Uuid>,
     depth: u8,
     steps: BTreeMap<(String, u32), RunStepRow>,
-    workflow_key: String,
     /// The `capability_agent` an `agent.run` node resolves its step input from (S13 step 8).
     capability_agent_id: Option<Uuid>,
 }
@@ -713,9 +730,12 @@ impl Host<'_> {
                 run_step_id: Some(row_id),
                 conversation_turn_id: None,
                 eval_run_id: None,
-                prompt_ref: Some(format!("workflow:{}", self.workflow_key)),
-                prompt_version: Some(format!("{}:{}", self.workflow_key, request.node_id)),
+                // The node dispatch compiles no recipe: prompt identity stays empty, and the
+                // attempt role names what the call was.
+                prompt_ref: None,
+                prompt_version: None,
                 prompt_sha256: None,
+                call_role: Some("attempt".to_owned()),
                 correlation_id: Some(format!(
                     "run:{}:{}:{}",
                     self.run_id, request.position, request.attempt
@@ -882,7 +902,9 @@ impl Host<'_> {
         };
         match run.status {
             RunStatus::Succeeded => Ok(HostResult::succeeded(json!({"child_run_id": child}))),
-            RunStatus::Failed | RunStatus::Cancelled => Ok(HostResult::failed("procedure_failed")),
+            RunStatus::Failed | RunStatus::Cancelled | RunStatus::Abandoned => {
+                Ok(HostResult::failed("procedure_failed"))
+            }
             _ => Ok(HostResult::deferred()),
         }
     }

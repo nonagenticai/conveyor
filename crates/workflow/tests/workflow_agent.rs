@@ -29,6 +29,7 @@ fn config() -> AgentConfig {
         max_turns: None,
         max_tool_calls: None,
         timeout_ms: None,
+        context_budget: None,
         capability_agent_id: None,
         prompt_ref: None,
         prompt_version: None,

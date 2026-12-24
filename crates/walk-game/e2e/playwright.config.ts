@@ -20,7 +20,7 @@ import { t } from "./timeouts";
 // the page global, and a request without it boots full. `E2E_QUALITY=full` turns the low
 // profile off for one run (triage), never on for the render project.
 const SMOKE = (process.env.E2E_PROFILE ?? "full") === "smoke";
-const INTERACTION = /(world|ui|platform|destinations|verify|board|tenant|studio|storyboard|jobs|wave1|wave2|wave3|wave4|wave5|wave6|wave7)\.spec\.ts/;
+const INTERACTION = /(world|ui|platform|destinations|verify|board|tenant|studio|storyboard|jobs|wave1|wave2|wave3|wave4|wave5|wave6|wave7|wave8)\.spec\.ts/;
 const RENDER = /(look|building|profile)\.spec\.ts/;
 const QUALITY = process.env.E2E_QUALITY ?? "low";
 const LOW = QUALITY === "low" ? { extraHTTPHeaders: { "x-walk-profile": "low" } } : {};
@@ -34,7 +34,7 @@ const LOW = QUALITY === "low" ? { extraHTTPHeaders: { "x-walk-profile": "low" } 
 // full quality on a GPU workstation, and the JSON report carries this metadata in
 // `config.projects[]` (the recorded exclusion).
 const FRAME_BOUND =
-  /a station stops the avatar|a wall slides instead of sticking|a floor change rebuilds the collision map|the published game walks down the stairwell|a colleague stops the avatar|every floor and room is reachable by keyboard/;
+  /map stair directions|the top floor guard|walk beside the customer chair|a station stops the avatar|a wall slides instead of sticking|a floor change rebuilds the collision map|the published game walks down the stairwell|a colleague stops the avatar|every floor and room is reachable by keyboard/;
 const FRAME_PROJECT = {
   name: "frame",
   testMatch: /(look|building|profile|demo\.world|ui)\.spec\.ts/,

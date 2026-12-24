@@ -14,7 +14,7 @@
 //! how the engine attributes an action to a run; an HTTP invocation always carries `None`, so it
 //! cannot enter this gate.
 
-mod support;
+use crate::support;
 
 use conveyor_auth::Role;
 use conveyor_domain::executor::{ExecutorKind, Registry};
@@ -200,6 +200,7 @@ fn request(fixture: &Fixture, action: &str, input: Value) -> conveyor_actions::I
             prompt_sha256: None,
             correlation_id: None,
             benchmark_case_id: None,
+            call_role: None,
         }),
     }
 }

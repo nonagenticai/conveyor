@@ -98,7 +98,12 @@ def split_simple(command: str) -> list[str]:
             buf = []
             i += 2
             continue
-        elif ch in ";|\n":
+        elif ch == "(" and i > 0 and command[i - 1] == "$":
+            # `$(` opens a command substitution, not a new simple command. Splitting on it
+            # would expose the substituted command word and defeat the `--help` exemption
+            # the substitution scan governs. (conveyor#3318)
+            buf.append(ch)
+        elif ch in ";|&()\n":
             parts.append("".join(buf))
             buf = []
             i += 1

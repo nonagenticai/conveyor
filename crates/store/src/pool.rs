@@ -25,6 +25,19 @@ pub async fn connect(url: &str) -> Result<PgPool, sqlx::Error> {
         .await
 }
 
+/// Connect now with an explicit connection cap, for processes that must not camp on the shared
+/// default pool (the record worker and its snapshot child, #3009).
+///
+/// The acquire timeout is [`ACQUIRE_TIMEOUT`]; the caller supplies the small bound. This never
+/// changes [`MAX_CONNECTIONS`] or [`ACQUIRE_TIMEOUT`].
+pub async fn connect_bounded(url: &str, max_connections: u32) -> Result<PgPool, sqlx::Error> {
+    PgPoolOptions::new()
+        .max_connections(max_connections)
+        .acquire_timeout(ACQUIRE_TIMEOUT)
+        .connect(url)
+        .await
+}
+
 /// Connect lazily. Used by HTTP tests whose routes must not touch a database; a lazy pool
 /// succeeds against a dead host and only fails when a query actually runs.
 pub fn connect_lazy(url: &str) -> Result<PgPool, sqlx::Error> {

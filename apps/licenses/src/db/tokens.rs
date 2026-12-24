@@ -67,7 +67,6 @@ pub struct ActiveIntrospection {
     pub subject_keycloak_sub: Option<String>,
     pub subject_actor_sub: Option<String>,
     pub subject_kind: Option<String>,
-    pub byo_mode: String,
     pub app: Value,
     pub plan: Value,
     pub status: String,
@@ -120,6 +119,7 @@ struct TokenRow {
     plan_token_budget_monthly: Option<i32>,
     plan_revoked: Option<bool>,
     plan_created_at: Option<DateTime<Utc>>,
+    plan_entitlements: Option<Vec<String>>,
     keycloak_sub: Option<String>,
     keycloak_realm: Option<String>,
     actor_sub: Option<Uuid>,
@@ -258,6 +258,7 @@ pub async fn introspect(pool: &PgPool, raw_token: &str) -> Result<Outcome, sqlx:
                 p.token_budget_monthly AS plan_token_budget_monthly,
                 p.revoked AS plan_revoked,
                 p.created_at AS plan_created_at,
+                p.entitlements AS plan_entitlements,
                 s.keycloak_sub,
                 s.keycloak_realm,
                 s.actor_sub,
@@ -311,24 +312,18 @@ pub async fn introspect(pool: &PgPool, raw_token: &str) -> Result<Outcome, sqlx:
             .await?;
     }
 
-    // Tenant posture: BYO mode and archived state from one row read. A missing row is a durable
-    // fact (unprovisioned ⇒ no platform inference); a fault denies the same way, which is the
-    // reference's fail-closed direction for `byo_mode` and its fail-open direction for `archived`
-    // — `archived=false` on a fault is the reference's `_MISSING_ROW_TENANT_POSTURE`.
-    let posture: Option<(String, Option<DateTime<Utc>>, String)> = sqlx::query_as(
-        "SELECT byo_mode, archived_at, name FROM tenants WHERE id = $1",
-    )
-    .bind(tenant_id)
-    .fetch_optional(pool)
-    .await
-    .unwrap_or_else(|error| {
-        tracing::warn!(%error, %tenant_id, "tenant posture lookup failed; denying BYO and not archiving");
-        None
-    });
-    let (byo_mode, archived) = match posture {
-        Some((byo_mode, archived_at, _name)) => (byo_mode, archived_at.is_some()),
-        None => ("byo_required".to_owned(), false),
-    };
+    // Tenant archived state from one row read. A missing row or a fault is not archived — the
+    // reference's fail-open direction for `archived`.
+    let archived_at: Option<Option<DateTime<Utc>>> =
+        sqlx::query_scalar("SELECT archived_at FROM tenants WHERE id = $1")
+            .bind(tenant_id)
+            .fetch_optional(pool)
+            .await
+            .unwrap_or_else(|error| {
+                tracing::warn!(%error, %tenant_id, "tenant archived lookup failed; not archiving");
+                None
+            });
+    let archived = archived_at.flatten().is_some();
 
     let subject_keycloak_sub =
         keycloak_sub_as_identity(row.keycloak_sub.as_deref(), row.sub_names_a_row);
@@ -373,6 +368,7 @@ pub async fn introspect(pool: &PgPool, raw_token: &str) -> Result<Outcome, sqlx:
         "quota_monthly": row.plan_quota_monthly,
         "token_budget_monthly": row.plan_token_budget_monthly,
         "revoked": row.plan_revoked,
+        "entitlements": row.plan_entitlements.unwrap_or_default(),
         "created_at": row.plan_created_at.map(py_iso),
     });
 
@@ -388,7 +384,6 @@ pub async fn introspect(pool: &PgPool, raw_token: &str) -> Result<Outcome, sqlx:
         subject_keycloak_sub,
         subject_actor_sub,
         subject_kind,
-        byo_mode,
         app,
         plan,
         status,

@@ -12,9 +12,12 @@
 #   @verify=ROADMAP-WBS        each roadmap wave is a WBS milestone on its owning project
 #   @verify=ROADMAP-STUDIO     the public studio shows the extended rows and the roadmap output
 #   @verify=M8-LIVE-DOCS       conveyor's approved strategy + brand set is readable live
+#   @verify=REM.2              studio roadmap truth: every seed project in scope.js, M8 shipped
+#                              not planned, M5T/M5V evidence rows, deferred M3 marked, roadmap
+#                              waves render, and the roadmap queue matches the live record
 #
-# Usage: bash scripts/ci/tests/studio_roadmap.sh <subcommand>
-#   subcommands: ROADMAP-DOC | M8-PLAN | ROADMAP-ROWS |
+# Usage: bash scripts/ci/tests/studio_roadmap.sh [subcommand]
+#   subcommands: REM.2 (default) | ROADMAP-DOC | M8-PLAN | ROADMAP-ROWS |
 #                ROADMAP-LIVE-ROWS | ROADMAP-WBS | ROADMAP-STUDIO | M8-LIVE-DOCS
 # Exits 2 on a missing or unknown subcommand or missing required environment; exits 1 if any
 # assertion fails.
@@ -49,7 +52,7 @@ M8PLAN="docs/plans/merqi/M8/strategy-capability.md"
 INDEX="docs/plans/merqi/00-INDEX.md"
 
 usage() {
-  echo "usage: $0 ROADMAP-DOC|M8-PLAN|ROADMAP-ROWS|ROADMAP-LIVE-ROWS|ROADMAP-WBS|ROADMAP-STUDIO|M8-LIVE-DOCS" >&2
+  echo "usage: $0 [REM.2|ROADMAP-DOC|M8-PLAN|ROADMAP-ROWS|ROADMAP-LIVE-ROWS|ROADMAP-WBS|ROADMAP-STUDIO|M8-LIVE-DOCS]" >&2
   exit 2
 }
 
@@ -147,8 +150,156 @@ all_has() { # id description file needle...
   ok "$id" "$desc"
 }
 
-mode="${1:-}"
+mode="${1:-REM.2}"
 case "$mode" in
+  REM.2)
+    # Offline scenario: the seed programme, coverage builder, scope record, roadmap renderer and
+    # roadmap document on this branch must tell the measured truth.
+    if python3 scripts/build-coverage.py >/dev/null &&
+       python3 scripts/build-coverage.py --check >/dev/null; then
+      ok REM.2 "the coverage record rebuilds and --check is current"
+    else
+      no REM.2 "the coverage record rebuilds and --check is current"
+    fi
+
+    if node docs/design/scripts/check-coverage.cjs >/dev/null; then
+      ok REM.2 "check-coverage accepts the rebuilt record"
+    else
+      no REM.2 "check-coverage accepts the rebuilt record"
+    fi
+
+    if python3 -I scripts/ci/check-claims-feed.py >/dev/null; then
+      ok REM.2 "the claims feed is current against the ledger and registry"
+    else
+      no REM.2 "the claims feed is current against the ledger and registry"
+    fi
+
+    if python3 -I scripts/verify-claims.py --check >/dev/null; then
+      ok REM.2 "the claim ledger passes verify-claims --check"
+    else
+      no REM.2 "the claim ledger passes verify-claims --check"
+    fi
+
+    if node scripts/build-scope-json.cjs --check >/dev/null &&
+       python3 -I - <<'PY'
+import json
+import pathlib
+import sys
+
+seed = json.loads(pathlib.Path("seed/programme.json").read_text(encoding="utf-8"))
+keys = {p["key"] for p in seed["projects"]}
+scope = json.loads(pathlib.Path("apps/web/public/scope.json").read_text(encoding="utf-8"))
+represented = set()
+for section in ("layers", "domains"):
+    for group in scope.get(section, []):
+        represented.update(group.get("projects", []))
+missing = sorted(keys - represented)
+assert not missing, f"seed projects missing from scope: {missing}"
+text = pathlib.Path("docs/design/scope.js").read_text(encoding="utf-8")
+assert "Video and render production stay deferred (D84)" not in text, "scope keeps the stale D84 non-goal"
+assert "M5V" in text and "D10" in text and "D11" in text, "scope names M5V/D10/D11"
+PY
+    then
+      ok REM.2 "every seed project is represented in scope.js and scope.json is current"
+    else
+      no REM.2 "every seed project is represented in scope.js and scope.json is current"
+    fi
+
+    if python3 -I - <<'PY'
+import json
+import pathlib
+
+seed = json.loads(pathlib.Path("seed/programme.json").read_text(encoding="utf-8"))
+rows = {p["key"]: p for p in seed["projects"]}
+cov = json.loads(pathlib.Path("docs/design/data/coverage.json").read_text(encoding="utf-8"))
+project = {p["key"]: p for p in cov["projects"]}
+
+# M8 shipped: seed no longer says proposed/planned and coverage is not planned.
+m8_meta = rows["M8"]["meta"]
+assert m8_meta.get("measured_status") != "proposed", m8_meta.get("measured_status")
+assert m8_meta.get("plan_status") != "planned", m8_meta.get("plan_status")
+m8 = project["M8"]
+assert m8["status"] != "planned", m8["status"]
+assert m8["measured"]["actions"][0] > 0 and m8["measured"]["tables"][0] > 0, m8["measured"]
+assert any("0200_strategy_capability.sql" in p for p in m8["evidence"]), m8["evidence"]
+assert any("strategy.rs" in p for p in m8["evidence"]), m8["evidence"]
+
+# M5T / M5V: evidence rows exist, measure their shipped artefacts, and never read as an
+# unknown project shape.
+for key in ("M5T", "M5V"):
+    row = project[key]
+    assert row["status"] != "planned", (key, row["status"])
+    assert any(row["measured"].values()), (key, row["measured"])
+    assert "unknown project shape" not in (row.get("gap") or ""), (key, row.get("gap"))
+    assert row["evidence"], (key, row["evidence"])
+
+# Deferred M3 is marked in the seed, the definition and the coverage record.
+assert rows["M3"]["meta"].get("deferred") is True, rows["M3"]["meta"]
+definition = json.loads(pathlib.Path("seed/programme-definition.json").read_text(encoding="utf-8"))
+assert definition["projects"]["M3"].get("deferred") is True, definition["projects"]["M3"]
+m3 = project["M3"]
+assert m3.get("deferred") is True and m3.get("deferred_to_tranche") == 15, m3
+
+# Coverage and seed name the same projects (every seed project is represented).
+assert set(project) == set(rows), sorted(set(project) ^ set(rows))
+
+# The 12 seed rows carrying meta.roadmap carry it into the coverage record, and the wave set
+# includes every roadmap wave.
+carriers = sorted(k for k, row in rows.items() if (row.get("meta") or {}).get("roadmap"))
+assert len(carriers) >= 12, carriers
+waves = set()
+for key in carriers:
+    meta_roadmap = rows[key]["meta"]["roadmap"]
+    assert project[key].get("roadmap") == meta_roadmap, (key, project[key].get("roadmap"))
+    waves.update(meta_roadmap.get("waves", []))
+assert {"A", "M8", "B", "D", "E"} <= waves, sorted(waves)
+PY
+    then
+      ok REM.2 "M8/M5T/M5V/M3/scope/waves fixtures hold in the seed and coverage record"
+    else
+      no REM.2 "M8/M5T/M5V/M3/scope/waves fixtures hold in the seed and coverage record"
+    fi
+
+    if node docs/design/scripts/check-roadmap.cjs >/dev/null; then
+      ok REM.2 "the roadmap renderer marks deferred M3 and renders meta.roadmap waves"
+    else
+      no REM.2 "the roadmap renderer marks deferred M3 and renders meta.roadmap waves"
+    fi
+
+    if python3 -I - <<'PY'
+import json
+import pathlib
+
+roadmap = pathlib.Path("docs/plans/merqi/V2-ROADMAP.md").read_text(encoding="utf-8")
+assert "## Standing queue (measured 2026-12-17)" in roadmap, "standing queue not refreshed"
+assert "shipped — #2779 CLOSED, PR #2849 MERGED" in roadmap, "M8 shipped state missing"
+assert "this lane, NEXT" not in roadmap, "roadmap still calls the M8 lane NEXT"
+assert "measured state 2026-12-15" not in roadmap, "standing queue still dated 2026-12-15"
+
+# The claims ledger's honest status for a test-authored roadmap output stays FALSE (never
+# hand-promoted); every FALSE output row names its remediation issue.
+claims = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
+roadmap_rows = [
+    row
+    for row in claims["rows"]
+    if row.get("kind") == "output" and "studio roadmap" in str(row.get("title", "")).lower()
+]
+assert roadmap_rows, "no roadmap output claim row"
+for row in roadmap_rows:
+    author = ((row.get("evidence") or {}).get("detail") or {}).get("author")
+    if author in {"FR Test", "conveyor-e2e"}:
+        assert row.get("verdict") == "FALSE", (row["id"], row.get("verdict"))
+for row in claims["rows"]:
+    if row.get("kind") == "output" and row.get("verdict") == "FALSE":
+        assert row.get("remediation_issue"), row["id"]
+PY
+    then
+      ok REM.2 "the roadmap queue is refreshed and the FALSE roadmap claim stays honest"
+    else
+      no REM.2 "the roadmap queue is refreshed and the FALSE roadmap claim stays honest"
+    fi
+    ;;
+
   ROADMAP-DOC)
     if [ -f "$ROADMAP" ]; then
       ok ROADMAP-DOC "the roadmap document exists at $ROADMAP"
@@ -1074,7 +1225,7 @@ PY
 esac
 
 case "$mode" in
-  ROADMAP-DOC | M8-PLAN | ROADMAP-LIVE-ROWS | ROADMAP-WBS | ROADMAP-STUDIO | M8-LIVE-DOCS)
+  REM.2 | ROADMAP-DOC | M8-PLAN | ROADMAP-LIVE-ROWS | ROADMAP-WBS | ROADMAP-STUDIO | M8-LIVE-DOCS)
     echo "studio_roadmap ($mode): $pass passed, $fail failed"
     [ "$fail" -eq 0 ]
     ;;

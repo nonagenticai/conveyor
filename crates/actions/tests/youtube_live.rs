@@ -24,7 +24,7 @@
 //! the test reads the video back with `videos.list?part=status`, so "holds the requested
 //! privacy" and "absent after retract" are provider facts, not inferences from a 2xx.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::integrations::youtube::GoogleTokenProvider;
 use conveyor_actions::youtube::{UploadRequest, YouTubeProvider, access_token};
@@ -119,6 +119,10 @@ async fn one_video_is_uploaded_made_unlisted_and_retracted() {
                 ),
                 privacy: "private".into(),
                 tags: vec!["conveyor".into(), "acceptance".into()],
+                publish_at: None,
+                category_id: None,
+                made_for_kids: None,
+                notify_subscribers: None,
                 content_type: "video/mp4".into(),
                 bytes,
             },

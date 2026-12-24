@@ -10,7 +10,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test ops`.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -370,7 +370,7 @@ async fn an_approved_mitigation_sets_mitigated_at_with_a_read_back() {
 
     // A REAL approval: requested by alice, decided by the reviewer — so the record can name the
     // approver from the immutable decision row (a status flipped in SQL has no decider).
-    let input = json!({"incident_id": incident, "action": "ops.scale", "input": scale_input()});
+    let input = json!({"incident_id": incident, "action": "ops.k8s_scale", "input": scale_input()});
     let (status, body) = running
         .invoke(
             "approvals.request",
@@ -410,7 +410,7 @@ async fn an_approved_mitigation_sets_mitigated_at_with_a_read_back() {
         )
         .await;
     assert_eq!(status, 200, "{body}");
-    support::record_dry_run(&pg, seeded.tenant, "ops.scale", &scale_input()).await;
+    support::record_dry_run(&pg, seeded.tenant, "ops.k8s_scale", &scale_input()).await;
     let (status, body) = running
         .invoke_approved(
             "ops.mitigate",
@@ -442,7 +442,7 @@ async fn an_approved_mitigation_sets_mitigated_at_with_a_read_back() {
     .expect("read the incident")
     .expect("the incident exists");
     let mitigation = &card.meta["mitigation"];
-    assert_eq!(mitigation["action"], "ops.scale");
+    assert_eq!(mitigation["action"], "ops.k8s_scale");
     assert_eq!(mitigation["action_version"], 1);
     assert!(
         mitigation["approval_id"].is_string(),
@@ -479,7 +479,7 @@ async fn an_incident_resolves_with_a_linked_postmortem() {
     let incident = open_incident(&running, &board, &lane, "sev2").await;
     let (status, body) = triage(&running, &incident, &runbook).await;
     assert_eq!(status, 200, "{body}");
-    let input = json!({"incident_id": incident, "action": "ops.scale", "input": scale_input()});
+    let input = json!({"incident_id": incident, "action": "ops.k8s_scale", "input": scale_input()});
     let (status, body) = running
         .invoke_gated(&pg, seeded.tenant, "ops.mitigate", TOKEN, input, None)
         .await;
@@ -588,7 +588,7 @@ async fn a_systemic_finding_opens_exactly_one_kata() {
     let incident = open_incident(&running, &board, &lane, "sev1").await;
     let (status, body) = triage(&running, &incident, &runbook).await;
     assert_eq!(status, 200, "{body}");
-    let input = json!({"incident_id": incident, "action": "ops.restart",
+    let input = json!({"incident_id": incident, "action": "ops.k8s_restart",
                        "input": {"namespace": "conveyor", "deployment": "conveyor"}});
     let (status, body) = running
         .invoke_gated(&pg, seeded.tenant, "ops.mitigate", TOKEN, input, None)
@@ -713,7 +713,7 @@ async fn the_tenant_policy_sets_the_quorum() {
     let incident = open_incident(&running, &board, &lane, "sev2").await;
     let (status, body) = triage(&running, &incident, &runbook).await;
     assert_eq!(status, 200, "{body}");
-    let input = json!({"incident_id": incident, "action": "ops.scale", "input": scale_input()});
+    let input = json!({"incident_id": incident, "action": "ops.k8s_scale", "input": scale_input()});
 
     // A two-decision gate with one decision stays pending, so the mitigation is refused.
     let (status, body) = running
@@ -826,46 +826,51 @@ async fn the_four_write_verbs_are_callable_and_read_back() {
         .await;
     assert_eq!(status, 200, "bind the ops toolkit: {body}");
 
+    // The toolkit's tool keys stay canonical (`ops.restart`, ...) while the destination
+    // action is `ops.k8s_restart`; the gate and dry-run record name the action.
     let cases = [
         (
             "ops.restart",
+            "ops.k8s_restart",
             json!({"namespace": "conveyor", "deployment": "conveyor", "dry_run": false}),
             "restarted_at_annotation",
         ),
-        ("ops.scale", scale_input(), "spec_replicas"),
+        ("ops.scale", "ops.k8s_scale", scale_input(), "spec_replicas"),
         (
             "ops.rollback",
+            "ops.k8s_rollback",
             json!({"namespace": "conveyor", "deployment": "conveyor",
                    "revision": 1, "dry_run": false}),
             "pod_template_restored",
         ),
         (
             "ops.flag_flip",
+            "ops.k8s_flag_flip",
             json!({"namespace": "conveyor", "deployment": "conveyor", "container": "serve",
                    "flag": "FEATURE_X", "value": "on", "dry_run": false}),
             "env_value",
         ),
     ];
-    for (action, input, check) in cases {
+    for (tool, action, input, check) in cases {
         let gate =
             support::approved_gate(&pg, seeded.tenant, &running, TOKEN, action, &input).await;
         let (status, body) = running
             .invoke_approved_keyed(
                 "tools.call",
                 TOKEN,
-                json!({"run_id": run_id, "tool": action, "input": input}),
-                &format!("four-verbs:{action}"),
+                json!({"run_id": run_id, "tool": tool, "input": input}),
+                &format!("four-verbs:{tool}"),
                 gate,
             )
             .await;
-        assert_eq!(status, 200, "{action}: {body}");
+        assert_eq!(status, 200, "{tool}: {body}");
         let checks = output(&body)["checks"]
             .as_array()
             .cloned()
             .unwrap_or_default();
         assert!(
             checks.iter().any(|c| c["name"] == check && c["ok"] == true),
-            "{action}: the read-back {check} did not pass: {body}"
+            "{tool}: the read-back {check} did not pass: {body}"
         );
     }
     assert_eq!(

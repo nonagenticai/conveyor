@@ -10,8 +10,7 @@
 //!
 //! `rbuild -- test -p conveyor-api --test capability_readiness`.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -207,6 +206,109 @@ async fn counts(pg: &support::Pg, seeded: &support::Seeded) -> (i64, i64) {
     (runs, steps)
 }
 
+/// Assert a `capabilities.get` document reports an empty readiness as `not_applicable`: zero
+/// counts, a detail naming that nothing is required, and no failing or todo check.
+fn assert_not_applicable(document: &Value, body: &Value) {
+    let readiness = &document["readiness"];
+    assert_eq!(
+        readiness["status"].as_str(),
+        Some("not_applicable"),
+        "{body}"
+    );
+    assert_eq!(
+        readiness["counts"],
+        json!({"required": 0, "passed": 0, "blocking": 0, "todo": 0}),
+        "{body}"
+    );
+    let detail = readiness["detail"]
+        .as_str()
+        .unwrap_or_else(|| panic!("readiness.detail is not a string in {body}"));
+    assert!(detail.contains("nothing is required"), "{body}");
+    assert!(
+        codes(&document["blocking"]).is_empty(),
+        "no check may be reported failing: {body}"
+    );
+    assert_eq!(
+        document["ready"].as_bool(),
+        Some(true),
+        "nothing required does not block a start: {body}"
+    );
+}
+
+/// @verify=MECH.5.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn empty_checks_report_not_applicable() {
+    let (pg, running, seeded) = fixture().await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let process = published_process(&running).await;
+
+    // A capability that is active, declares no executor requirement (`meta.executor_required =
+    // false`) and has no required knowledge bindings has zero required checks.
+    let capability: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status, meta)
+         VALUES ($1, $2, 'Advisory', 'active', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("advisory-{}", Uuid::now_v7().simple()))
+    .bind(json!({"executor_required": false}))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed the capability with no required checks");
+    sqlx::query("UPDATE process SET capability_id = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&process).expect("process id"))
+        .bind(capability)
+        .execute(&pg.super_pool)
+        .await
+        .expect("bind the process");
+
+    // The readiness action: `capabilities.get`.
+    let (status, get_body) = running
+        .invoke(
+            "capabilities.get",
+            TOKEN,
+            json!({"capability_id": capability}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{get_body}");
+    assert_not_applicable(output(&get_body), &get_body);
+
+    // The readiness route: the same read over the served HTTP action route.
+    let (status, _, route_body) = running
+        .http_full(
+            reqwest::Method::POST,
+            "/api/actions/capabilities.get/invocations",
+            Some(TOKEN),
+            &[],
+            Some(json!({"input": {"capability_id": capability}})),
+        )
+        .await;
+    assert_eq!(status, 200, "{route_body}");
+    assert_eq!(
+        output(&route_body)["readiness"],
+        output(&get_body)["readiness"],
+        "the action and the route must report the same readiness"
+    );
+    assert_not_applicable(output(&route_body), &route_body);
+
+    // Nothing is required, so the pre-run guard does not refuse: no check is failing or todo.
+    let (status, start_body) = running
+        .invoke(
+            "process_runs.start",
+            TOKEN,
+            json!({"card_id": card, "process_id": process}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{start_body}");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_blocked_capability_refuses_the_same_projection_before_any_run_row() {
     let (pg, running, seeded) = fixture().await;
@@ -357,7 +459,7 @@ async fn a_ready_capability_starts() {
 #[tokio::test]
 #[ignore = "needs the real strata_rag (compose profile `strata`) at http://strata-rag:8092"]
 async fn a_required_pack_with_a_missing_version_is_not_published() {
-    support::set_env("CONVEYOR_STRATA_RAG_URL", "http://strata-rag:8092");
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", "http://strata-rag:8092");
     let (pg, running, seeded) = fixture().await;
     let tenant = conveyor_domain::TenantId::from_uuid(seeded.tenant_id).expect("tenant");
     let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)

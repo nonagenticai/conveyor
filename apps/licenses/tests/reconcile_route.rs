@@ -13,7 +13,7 @@
 //! `MeteringReconcileResult` shape and writes nothing; an armed run repairs (and stamps) one
 //! licence; and `license_id` narrows the sweep rather than widening it.
 
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex};
 
@@ -242,8 +242,8 @@ async fn seeded(plan_budget: Option<i32>, plan_quota: Option<i32>) -> common::Te
         .await
         .expect("tenant_owner");
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-         VALUES ($1, 'tenant-a', now(), 'owner-a', 'local_allowed')",
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, 'tenant-a', now(), 'owner-a')",
     )
     .bind(TENANT)
     .execute(&db.pool)

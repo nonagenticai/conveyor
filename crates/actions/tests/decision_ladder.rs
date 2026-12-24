@@ -17,11 +17,9 @@
 //! The superuser pool (`pg.super_pool`) is used only to prove a row's stored pins directly;
 //! every behaviour under test goes through an action.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
-
-const LAYA_URL_ENV: &str = "CONVEYOR_EXTERNAL_LAYA_URL";
 
 /// `CONVEYOR_EXTERNAL_LAYA_URL` is process-wide and each test needs its own answer document,
 /// so the laya tests hold this lock for their whole body. The refusals that never reach the
@@ -102,7 +100,7 @@ async fn create_laya_config(running: &support::Running) -> String {
     id_of(output(&body), "id")
 }
 
-/// Seal the tenant's `laya.token`, so `laya.classify` reaches its service.
+/// Seal the tenant's `decision_model.token`, so `laya.classify` reaches its service.
 async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
         .await
@@ -110,7 +108,7 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "laya.token",
+        "decision_model.token",
         b"test-laya-token",
         "tenant",
     )
@@ -119,10 +117,11 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     tx.commit().await.expect("commit the laya token");
 }
 
-/// Point the process at a stub answering `answer` for the ladder's one question.
-async fn laya_stub(answer: Value) -> support::LayaStub {
+/// Register the tenant's `decision_model` row at a stub answering `answer` for the ladder's
+/// one question.
+async fn laya_stub(pg: &support::Pg, seeded: &support::Seeded, answer: Value) -> support::LayaStub {
     let stub = support::LayaStub::start(json!({"answers": {"decision": answer}})).await;
-    support::set_env(LAYA_URL_ENV, &stub.base);
+    support::register_service_endpoint(pg, seeded.tenant, "decision_model", &stub.base, None).await;
     stub
 }
 
@@ -310,6 +309,16 @@ async fn laya_rows(pg: &support::Pg, seeded: &support::Seeded) -> i64 {
         .expect("count the laya decisions")
 }
 
+/// Every decision row for one kind in the tenant, any rung.
+async fn decision_rows(pg: &support::Pg, seeded: &support::Seeded, kind: &str) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM decision WHERE tenant_id = $1 AND kind = $2")
+        .bind(seeded.tenant.as_uuid())
+        .bind(kind)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the decisions")
+}
+
 /// An approved `refinement.publish` gate naming `policy_id` (§7.2).
 ///
 /// Requested through the real action as `dev:alice`, whose request carries the policy id in
@@ -347,6 +356,7 @@ async fn approved_refinement_gate(running: &support::Running, policy_id: &str) -
     approval_id
 }
 
+/// @verify=a_rule_a_laya_and_a_human_decision_share_one_audit_shape
 /// P1.1 — a rule, a laya and a human decision share one audit shape.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_rule_a_laya_and_a_human_decision_share_one_audit_shape() {
@@ -355,7 +365,7 @@ async fn a_rule_a_laya_and_a_human_decision_share_one_audit_shape() {
     create_policy(&running, KIND, Some(GATE), 0.8, "closed", "handover").await;
     let laya_config_id = create_laya_config(&running).await;
     seal_laya_token(&pg, &seeded).await;
-    let _stub = laya_stub(json!({"score": 0.9})).await;
+    let _stub = laya_stub(&pg, &seeded, json!({"score": 0.9})).await;
 
     // L0 — a deterministic rule outcome.
     let (status, rule) = running
@@ -532,7 +542,7 @@ async fn a_refinement_changes_a_threshold_without_a_code_change() {
     // An L1 decision pins the laya config it used, so one must exist.
     let laya_config_id = create_laya_config(&running).await;
     seal_laya_token(&pg, &seeded).await;
-    let _stub = laya_stub(json!({"score": 0.7})).await;
+    let _stub = laya_stub(&pg, &seeded, json!({"score": 0.7})).await;
 
     // The platform policy at 0.8 refuses a 0.7 answer.
     let (status, refused) = laya_decision(&running, KIND, &laya_config_id, "key-before").await;
@@ -771,7 +781,7 @@ async fn every_decision_pins_the_refinement_and_laya_config_versions() {
 
     let laya_config_id = create_laya_config(&running).await;
     seal_laya_token(&pg, &seeded).await;
-    let _stub = laya_stub(json!({"score": 0.9})).await;
+    let _stub = laya_stub(&pg, &seeded, json!({"score": 0.9})).await;
 
     let (status, first) = laya_decision(&running, KIND, &laya_config_id, "key-v1").await;
     assert_eq!(status, 201, "{first}");
@@ -846,7 +856,7 @@ async fn a_generated_draft_cannot_transition_a_card() {
     let (pg, running, seeded) = fixture().await;
     seal_laya_token(&pg, &seeded).await;
     // The merged contract reads the answer from a verified laya call, not from the caller.
-    let _stub = laya_stub(json!({"score": 0.9})).await;
+    let _stub = laya_stub(&pg, &seeded, json!({"score": 0.9})).await;
     create_policy(
         &running,
         "gate.precheck",
@@ -1162,11 +1172,15 @@ async fn a_tenant_option_set_shadows_the_library_set() {
     let tenant_id = id_of(&tenant, "id");
     assert_ne!(library_id.to_string(), tenant_id);
 
-    let _stub = laya_stub(json!({
-        "choice": "bug",
-        "confidence": 0.91,
-        "probabilities": {"bug": 0.91, "feature": 0.09}
-    }))
+    let _stub = laya_stub(
+        &pg,
+        &seeded,
+        json!({
+            "choice": "bug",
+            "confidence": 0.91,
+            "probabilities": {"bug": 0.91, "feature": 0.09}
+        }),
+    )
     .await;
     let (status, prepared) = prepare(&running, KIND, Some(&laya_config_id)).await;
     assert_eq!(status, 200, "{prepared}");
@@ -1328,11 +1342,15 @@ async fn a_decision_pins_the_option_set_version_it_read() {
     )
     .await;
     let set_id = id_of(&set, "id");
-    let _stub = laya_stub(json!({
-        "choice": "bug",
-        "confidence": 0.9,
-        "probabilities": {"bug": 0.9, "feature": 0.1}
-    }))
+    let _stub = laya_stub(
+        &pg,
+        &seeded,
+        json!({
+            "choice": "bug",
+            "confidence": 0.9,
+            "probabilities": {"bug": 0.9, "feature": 0.1}
+        }),
+    )
     .await;
 
     let (status, decided) = laya_decision(&running, KIND, &laya_config_id, "key-versioned").await;
@@ -1419,6 +1437,7 @@ async fn a_caller_cannot_supply_its_own_options() {
         )
         .await;
     assert_eq!(status, 422, "{refused}");
+    assert_eq!(output(&refused)["type"], "invalid_input", "{refused}");
 
     let (status, refused) = running
         .invoke(
@@ -1436,13 +1455,18 @@ async fn a_caller_cannot_supply_its_own_options() {
         )
         .await;
     assert_eq!(status, 422, "{refused}");
+    assert_eq!(output(&refused)["type"], "invalid_input", "{refused}");
 
     // laya answers outside the authored set: refused, not recorded.
-    let _stub = laya_stub(json!({
-        "choice": "outside",
-        "confidence": 0.99,
-        "probabilities": {"outside": 0.99}
-    }))
+    let _stub = laya_stub(
+        &pg,
+        &seeded,
+        json!({
+            "choice": "outside",
+            "confidence": 0.99,
+            "probabilities": {"outside": 0.99}
+        }),
+    )
     .await;
     let (status, prepared) = prepare(&running, KIND, Some(&laya_config_id)).await;
     assert_eq!(status, 200, "{prepared}");
@@ -1452,11 +1476,12 @@ async fn a_caller_cannot_supply_its_own_options() {
     let (status, refused) = evaluate(&running, KIND, Some(&laya_config_id), "key-outside").await;
     assert_eq!(status, 422, "{refused}");
     assert_eq!(
-        output(&refused)["errors"][0]["code"],
-        "answer_not_in_set",
+        output(&refused)["type"],
+        "laya_answer_not_in_options",
         "{refused}"
     );
     assert_eq!(laya_rows(&pg, &seeded).await, 0);
+    assert_eq!(decision_rows(&pg, &seeded, KIND).await, 0);
 }
 
 /// A policy refinement pins the policy content it was authored against; a later policy edit
@@ -1510,7 +1535,7 @@ async fn a_policy_refinement_whose_base_changed_is_refused() {
 }
 
 /// A key no successful `laya.classify` call carries — forged, or the key of a call that was
-/// made with a different document — cannot be cited.
+/// made with a different document — cannot be cited: `422 laya_call_unverified`, no decision row.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_forged_laya_key_is_refused() {
     let _env = LAYA_ENV.lock().await;
@@ -1518,12 +1543,12 @@ async fn a_forged_laya_key_is_refused() {
     create_policy(&running, KIND, Some(GATE), 0.8, "closed", "block").await;
     let laya_config_id = create_laya_config(&running).await;
     seal_laya_token(&pg, &seeded).await;
-    let stub = laya_stub(json!({"score": 0.9})).await;
+    let stub = laya_stub(&pg, &seeded, json!({"score": 0.9})).await;
 
     // A key nothing ever ran under.
     let (status, forged) = evaluate(&running, KIND, Some(&laya_config_id), "forged-key").await;
-    assert_eq!(status, 503, "{forged}");
-    assert_eq!(output(&forged)["type"], "gate_unavailable", "{forged}");
+    assert_eq!(status, 422, "{forged}");
+    assert_eq!(output(&forged)["type"], "laya_call_unverified", "{forged}");
 
     // A real, successful call — cited by a key that names a different one.
     let (status, prepared) = prepare(&running, KIND, Some(&laya_config_id)).await;
@@ -1532,14 +1557,147 @@ async fn a_forged_laya_key_is_refused() {
     let (status, classified) = classify(&running, request, "used-key").await;
     assert_eq!(status, 200, "{classified}");
     let (status, mismatched) = evaluate(&running, KIND, Some(&laya_config_id), "other-key").await;
-    assert_eq!(status, 503, "{mismatched}");
+    assert_eq!(status, 422, "{mismatched}");
     assert_eq!(
         output(&mismatched)["type"],
-        "gate_unavailable",
+        "laya_call_unverified",
         "{mismatched}"
     );
     assert_eq!(laya_rows(&pg, &seeded).await, 0);
+    assert_eq!(decision_rows(&pg, &seeded, KIND).await, 0);
     assert_eq!(stub.hits.get(), 1, "only the cited call reached laya");
+}
+
+/// A `card_done` decision must bind its `input_hash` to the canonical digest of the facts it
+/// names. A forged digest is a 422 `input_hash_mismatch` even when the cited laya key verified
+/// a call over throwaway facts, and it records no decision row.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_forged_card_done_input_hash_is_refused() {
+    let _env = LAYA_ENV.lock().await;
+    let (pg, running, seeded) = fixture().await;
+    create_policy(&running, "card_done", None, 0.8, "closed", "block").await;
+    let laya_config_id = create_laya_config(&running).await;
+    seal_laya_token(&pg, &seeded).await;
+    let _stub = laya_stub(&pg, &seeded, json!({"score": 0.9})).await;
+
+    // The cited laya call verifies a throwaway facts document.
+    let throwaway = json!({"card": "throwaway", "pin": "knowledge@0"});
+    let (status, prepared) = running
+        .invoke(
+            "ladder.prepare",
+            "dev:alice",
+            json!({
+                "kind": "card_done",
+                "gate": GATE,
+                "question": QUESTION,
+                "input": throwaway.clone(),
+                "laya_config_id": laya_config_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{prepared}");
+    let request = output(&prepared)["request"].clone();
+    let (status, classified) = classify(&running, request, "throwaway-key").await;
+    assert_eq!(status, 200, "{classified}");
+
+    // The target card the decision would bind to.
+    let (status, project) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({"title": "Card done target", "project_type_code": "delivery"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{project}");
+    let project_id = id_of(output(&project), "id");
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_id = id_of(&output(&view)["boards"][0], "id");
+    let (status, board) = running
+        .invoke(
+            "boards.get",
+            "dev:alice",
+            json!({"id": board_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board}");
+    let lane_id = output(&board)["lists"]
+        .as_array()
+        .expect("lists")
+        .iter()
+        .find(|row| row["list"]["kind"] == "active")
+        .map(|row| id_of(&row["list"], "id"))
+        .expect("an active lane");
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            "dev:alice",
+            json!({
+                "board_id": board_id,
+                "list_id": lane_id,
+                "name": "The target card",
+                "card_type_code": "feature"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = id_of(output(&card), "id");
+
+    let forged_hash = conveyor_domain::compare::content_hash(&json!({
+        "card": "the target card",
+        "pin": "knowledge@99"
+    }));
+    let (status, refused) = running
+        .invoke(
+            "ladder.evaluate",
+            "dev:alice",
+            json!({
+                "kind": "card_done",
+                "gate": GATE,
+                "question": QUESTION,
+                "card_id": card_id,
+                "input": throwaway,
+                "input_hash": forged_hash,
+                "laya_key": "throwaway-key",
+                "laya_config_id": laya_config_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        output(&refused)["errors"][0]["code"],
+        "input_hash_mismatch",
+        "{refused}"
+    );
+    assert_eq!(
+        laya_rows(&pg, &seeded).await,
+        0,
+        "no decision row is written"
+    );
 }
 
 /// A wire body that differs from the one `ladder.evaluate` rebuilds is a different request: the
@@ -1551,7 +1709,7 @@ async fn a_tampered_laya_request_does_not_verify() {
     create_policy(&running, KIND, Some(GATE), 0.8, "closed", "block").await;
     let laya_config_id = create_laya_config(&running).await;
     seal_laya_token(&pg, &seeded).await;
-    let stub = laya_stub(json!({"score": 0.99})).await;
+    let stub = laya_stub(&pg, &seeded, json!({"score": 0.99})).await;
 
     let (status, prepared) = prepare(&running, KIND, Some(&laya_config_id)).await;
     assert_eq!(status, 200, "{prepared}");
@@ -1561,8 +1719,12 @@ async fn a_tampered_laya_request_does_not_verify() {
     assert_eq!(status, 200, "{classified}");
 
     let (status, refused) = evaluate(&running, KIND, Some(&laya_config_id), "tampered-key").await;
-    assert_eq!(status, 503, "{refused}");
-    assert_eq!(output(&refused)["type"], "gate_unavailable", "{refused}");
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "laya_call_unverified",
+        "{refused}"
+    );
     assert!(
         output(&refused)["detail"]
             .as_str()
@@ -1571,6 +1733,7 @@ async fn a_tampered_laya_request_does_not_verify() {
         "{refused}"
     );
     assert_eq!(laya_rows(&pg, &seeded).await, 0);
+    assert_eq!(decision_rows(&pg, &seeded, KIND).await, 0);
     assert_eq!(stub.hits.get(), 1);
 }
 
@@ -1588,7 +1751,7 @@ async fn a_laya_decision_derives_its_fields_latency_and_provenance_from_the_resp
         "confidence": 0.93,
         "probabilities": {"bug": 0.93, "feature": 0.07}
     });
-    let stub = laya_stub(answer.clone()).await;
+    let stub = laya_stub(&pg, &seeded, answer.clone()).await;
     // The choice is authored, published and resolved by the case — never posted with the
     // answer.
     let set = author_options(
@@ -1691,22 +1854,22 @@ async fn a_laya_decision_derives_its_fields_latency_and_provenance_from_the_resp
     assert_eq!(laya_rows(&pg, &seeded).await, 1);
 }
 
-/// A closed safety gate's laya outage applies `refused` and records the outage as an
-/// `unavailable` decision. The refusal is 503 `gate_unavailable`; the outcome survives the
-/// handler transaction's rollback in a decision row, never as a silent pass (§7.2,
-/// finding v1-w1c-5).
+/// A closed safety gate's *recorded* laya call that completed without a readable answer applies
+/// `refused` and records the outage as an `unavailable` decision with `meta.gate_unavailable`.
+/// The refusal is 503 `gate_unavailable`; the outcome survives the handler transaction's
+/// rollback in a decision row, never as a silent pass (§7.2, finding v1-w1c-5; issue #656 P3).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_closed_laya_outage_records_a_refused_unavailable_decision() {
     let (pg, running, seeded) = fixture().await;
     create_policy(&running, KIND, Some(GATE), 0.8, "closed", "block").await;
     let laya_config_id = create_laya_config(&running).await;
-    // Deliberately no `laya.token`: the classify call answers 503.
-
+    seal_laya_token(&pg, &seeded).await;
+    let _stub = laya_stub(&pg, &seeded, json!({"error": "unavailable"})).await;
     let (status, prepared) = prepare(&running, KIND, Some(&laya_config_id)).await;
     assert_eq!(status, 200, "{prepared}");
     let request = output(&prepared)["request"].clone();
     let (status, classified) = classify(&running, request, "key-outage").await;
-    assert_eq!(status, 503, "{classified}");
+    assert_eq!(status, 200, "{classified}");
     let (status, refused) = evaluate(&running, KIND, Some(&laya_config_id), "key-outage").await;
     assert_eq!(status, 503, "{refused}");
     assert_eq!(output(&refused)["type"], "gate_unavailable", "{refused}");
@@ -1738,6 +1901,7 @@ async fn a_closed_laya_outage_records_a_refused_unavailable_decision() {
     assert_eq!(outcome, "refused", "a closed policy refuses");
     assert_eq!(answer, "unavailable");
     assert_eq!(meta["decision"], "unavailable", "{meta}");
+    assert_eq!(meta["gate_unavailable"], true, "{meta}");
     assert_eq!(meta["fail_policy"], "closed", "{meta}");
     assert_eq!(meta["action"], "block", "{meta}");
     assert!(
@@ -1756,21 +1920,22 @@ async fn a_closed_laya_outage_records_a_refused_unavailable_decision() {
     );
 }
 
-/// An open routing gate's laya outage applies its configured action: with `annotate` the
-/// outcome is `accepted` and the decision records the note an operator audits. The refusal is
-/// still 503 `gate_unavailable`, never a silent pass (§7.2, finding v1-w1c-5).
+/// An open routing gate's recorded laya call that completed without a readable answer applies
+/// its configured action: with `annotate` the outcome is `accepted` and the decision records the
+/// note an operator audits with `meta.gate_unavailable`. The refusal is still 503
+/// `gate_unavailable`, never a silent pass (§7.2, finding v1-w1c-5; issue #656 P3).
 #[tokio::test(flavor = "multi_thread")]
 async fn an_open_laya_outage_records_its_action_and_annotate_note() {
     let (pg, running, seeded) = fixture().await;
     create_policy(&running, KIND, Some(GATE), 0.8, "open", "annotate").await;
     let laya_config_id = create_laya_config(&running).await;
-    // Deliberately no `laya.token`: the classify call answers 503.
-
+    seal_laya_token(&pg, &seeded).await;
+    let _stub = laya_stub(&pg, &seeded, json!({"error": "unavailable"})).await;
     let (status, prepared) = prepare(&running, KIND, Some(&laya_config_id)).await;
     assert_eq!(status, 200, "{prepared}");
     let request = output(&prepared)["request"].clone();
     let (status, classified) = classify(&running, request, "key-open-outage").await;
-    assert_eq!(status, 503, "{classified}");
+    assert_eq!(status, 200, "{classified}");
     let (status, open) = evaluate(&running, KIND, Some(&laya_config_id), "key-open-outage").await;
     assert_eq!(status, 503, "{open}");
     assert_eq!(output(&open)["type"], "gate_unavailable", "{open}");
@@ -1795,6 +1960,7 @@ async fn an_open_laya_outage_records_its_action_and_annotate_note() {
     assert_eq!(outcome, "accepted", "an open annotate policy proceeds");
     assert_eq!(answer, "unavailable");
     assert_eq!(meta["decision"], "unavailable", "{meta}");
+    assert_eq!(meta["gate_unavailable"], true, "{meta}");
     assert_eq!(meta["fail_policy"], "open", "{meta}");
     assert_eq!(meta["action"], "annotate", "{meta}");
     let note = meta["note"].as_str().expect("the annotate note");
@@ -1975,4 +2141,91 @@ async fn an_unknown_on_accept_value_is_refused() {
         )
         .await;
     assert_eq!(status, 201, "a declared value is accepted: {body}");
+}
+
+/// `ladder.list` pages by keyset across every decision, never repeats or skips a row, omits
+/// `next_cursor` on the last page, and refuses a malformed cursor with `422 invalid_cursor`.
+#[tokio::test(flavor = "multi_thread")]
+async fn ladder_list_pages_by_keyset_and_refuses_a_bad_cursor() {
+    let (_pg, running, _seeded) = fixture().await;
+    create_policy(&running, KIND, Some(GATE), 0.8, "closed", "block").await;
+
+    let mut created = Vec::new();
+    for index in 0..5 {
+        let (status, body) = running
+            .invoke(
+                "ladder.record",
+                "dev:alice",
+                json!({
+                    "rung": "rule",
+                    "kind": KIND,
+                    "gate": GATE,
+                    "answer": format!("pass-{index}"),
+                    "outcome": "accepted",
+                    "confidence": 1.0,
+                    "latency_ms": 0
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{body}");
+        created.push(id_of(output(&body), "id"));
+    }
+
+    let mut seen = Vec::new();
+    let mut cursor: Option<String> = None;
+    let mut pages = 0;
+    loop {
+        let input = match &cursor {
+            Some(cursor) => json!({"kind": KIND, "limit": 2, "cursor": cursor}),
+            None => json!({"kind": KIND, "limit": 2}),
+        };
+        let (status, body) = running
+            .invoke("ladder.list", "dev:alice", input, None, None, None)
+            .await;
+        assert_eq!(status, 200, "{body}");
+        let page = output(&body);
+        let items = page["items"].as_array().expect("items");
+        assert!(items.len() <= 2, "page size is respected: {page}");
+        seen.extend(items.iter().map(|row| id_of(row, "id")));
+        pages += 1;
+        cursor = page
+            .get("next_cursor")
+            .and_then(Value::as_str)
+            .filter(|cursor| !cursor.is_empty())
+            .map(str::to_owned);
+        if cursor.is_none() {
+            break;
+        }
+        assert!(pages < 10, "the cursor never repeats: {body}");
+    }
+    assert_eq!(pages, 3, "five rows at two per page is three pages");
+    assert_eq!(seen.len(), 5, "no row repeats across pages: {seen:?}");
+    let mut unique = seen.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), 5, "no row repeats across pages: {seen:?}");
+    let mut expected = created.clone();
+    expected.sort();
+    assert_eq!(unique, expected, "every decision appears exactly once");
+
+    let (status, body) = running
+        .invoke(
+            "ladder.list",
+            "dev:alice",
+            json!({"cursor": "not-a-cursor"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        body["errors"].as_array().is_some_and(|rows| rows
+            .iter()
+            .any(|row| row["field"] == "cursor" && row["code"] == "invalid_cursor")),
+        "a malformed cursor names the field: {body}"
+    );
 }

@@ -43,6 +43,8 @@ pub enum StepKind {
     Gate,
     /// A child run: a published process, or a published workflow (a tool-call sequence).
     Call,
+    /// A bounded poll of a named idempotent read action until its output status is terminal.
+    Wait,
 }
 
 impl StepKind {
@@ -53,6 +55,7 @@ impl StepKind {
             Self::Computed => "computed",
             Self::Gate => "gate",
             Self::Call => "call",
+            Self::Wait => "wait",
         }
     }
 
@@ -63,7 +66,7 @@ impl StepKind {
     /// the output, so a second invocation can only double the effect or be refused; its reject
     /// is final and the executor fails on the verdict (conveyor#1642).
     pub fn reruns_on_judge_reject(self) -> bool {
-        !matches!(self, Self::Computed)
+        !matches!(self, Self::Computed | Self::Wait)
     }
 
     /// Parse the stored spelling; `None` for anything else.
@@ -73,6 +76,7 @@ impl StepKind {
             "computed" => Some(Self::Computed),
             "gate" => Some(Self::Gate),
             "call" => Some(Self::Call),
+            "wait" => Some(Self::Wait),
             _ => None,
         }
     }
@@ -178,10 +182,10 @@ impl ProcessStatus {
 /// schema allows but the model does not (a gate with no code, a computed step with no action).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct StepInput {
-    /// The registry action a `computed` step invokes; blank for every other kind.
+    /// The registry action a `computed` step invokes or a `wait` step polls; blank for every other kind.
     #[serde(default)]
     pub action: String,
-    /// `agent | computed | gate | call`; absent = inferred.
+    /// `agent | computed | gate | call | wait`; absent = inferred.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
     /// `process_agent | tool_agent | system | human`; absent = the kind's default.
@@ -245,6 +249,7 @@ impl StepInput {
                 StepKind::Computed => Actor::ToolAgent,
                 StepKind::Gate => Actor::System,
                 StepKind::Call => Actor::System,
+                StepKind::Wait => Actor::System,
             }),
         }
     }
@@ -347,8 +352,8 @@ pub enum PublishError {
         /// The resolver's own message.
         source: TemplateError,
     },
-    /// `kind` is outside `agent | computed | gate | call`.
-    #[error("step {position}: kind must be agent, computed, gate or call, not {value:?}")]
+    /// `kind` is outside `agent | computed | gate | call | wait`.
+    #[error("step {position}: kind must be agent, computed, gate, call or wait, not {value:?}")]
     BadKind {
         /// The step's position.
         position: i32,
@@ -370,6 +375,28 @@ pub enum PublishError {
     ComputedWithoutAction {
         /// The step's position.
         position: i32,
+    },
+    /// A `wait` step names no poll action.
+    #[error("step {position}: a wait step must name a registered poll action")]
+    WaitWithoutAction {
+        /// The step's position.
+        position: i32,
+    },
+    /// A `wait` step names an action that is not idempotent; polling it could repeat an effect.
+    #[error("step {position}: wait action `{action}` is not idempotent, so it cannot be polled")]
+    WaitActionNotIdempotent {
+        /// The step's position.
+        position: i32,
+        /// The action the step named.
+        action: String,
+    },
+    /// A `wait` step named a child process or gate code.
+    #[error("step {position}: a wait step names no {field}")]
+    WaitField {
+        /// The step's position.
+        position: i32,
+        /// The field that must be absent.
+        field: &'static str,
     },
     /// An `agent` step names no action: the agent loop is only ever spelled `agent.run`.
     #[error("step {position}: an agent step must name `agent.run`")]
@@ -593,6 +620,54 @@ pub fn validate_publish(steps: &[StepInput], facts: &PublishFacts) -> Result<(),
                     return Err(PublishError::RetryOnNonIdempotent {
                         position,
                         action: step.action.clone(),
+                    });
+                }
+            }
+            StepKind::Wait => {
+                if step.action.trim().is_empty() {
+                    return Err(PublishError::WaitWithoutAction { position });
+                }
+                if step.action.trim() == AGENT_STEP_ACTION {
+                    return Err(PublishError::AgentPrimitiveOutsideAgentStep {
+                        position,
+                        kind: kind.as_str(),
+                    });
+                }
+                let dots = step.action.matches('.').count();
+                if dots != 1 || step.action.starts_with('.') || step.action.ends_with('.') {
+                    return Err(PublishError::BadActionName {
+                        position,
+                        action: step.action.clone(),
+                    });
+                }
+                if step.action.starts_with("process_runs.") {
+                    return Err(PublishError::SelfReference {
+                        position,
+                        action: step.action.clone(),
+                    });
+                }
+                let Some(action) = facts.actions.iter().find(|a| a.name == step.action) else {
+                    return Err(PublishError::UnknownAction {
+                        position,
+                        action: step.action.clone(),
+                    });
+                };
+                if !action.idempotent {
+                    return Err(PublishError::WaitActionNotIdempotent {
+                        position,
+                        action: step.action.clone(),
+                    });
+                }
+                if step.gate_kind.is_some() {
+                    return Err(PublishError::WaitField {
+                        position,
+                        field: "gate_kind",
+                    });
+                }
+                if step.child_process_key.is_some() {
+                    return Err(PublishError::WaitField {
+                        position,
+                        field: "child_process_key",
                     });
                 }
             }
@@ -934,6 +1009,45 @@ mod tests {
     }
 
     #[test]
+    fn a_wait_step_needs_an_idempotent_poll_action() {
+        let manifest = vec![
+            ActionFacts {
+                name: "cards.claim".to_owned(),
+                idempotent: true,
+            },
+            ActionFacts {
+                name: "cards.move".to_owned(),
+                idempotent: false,
+            },
+        ];
+        let ok = parse_steps(json!([{"kind": "wait", "action": "cards.claim"}]));
+        validate_publish(&ok, &facts(&manifest)).expect("an idempotent poll action is legal");
+
+        let blank = parse_steps(json!([{"kind": "wait"}]));
+        assert!(matches!(
+            validate_publish(&blank, &facts(&manifest)),
+            Err(PublishError::WaitWithoutAction { position: 1 })
+        ));
+
+        let write = parse_steps(json!([{"kind": "wait", "action": "cards.move"}]));
+        assert!(matches!(
+            validate_publish(&write, &facts(&manifest)),
+            Err(PublishError::WaitActionNotIdempotent { position: 1, .. })
+        ));
+
+        let target = parse_steps(json!([
+            {"kind": "wait", "action": "cards.claim", "child_process_key": "child.process"}
+        ]));
+        assert!(matches!(
+            validate_publish(&target, &facts(&manifest)),
+            Err(PublishError::WaitField {
+                position: 1,
+                field: "child_process_key"
+            })
+        ));
+    }
+
+    #[test]
     fn a_call_step_needs_a_published_process_or_workflow_and_may_not_call_itself() {
         let manifest = manifest();
         let ok = parse_steps(json!([
@@ -1006,5 +1120,10 @@ mod tests {
             serde_json::from_value(json!({"gate_kind": "human_approval"})).unwrap();
         assert_eq!(gate.kind(), Some(StepKind::Gate));
         assert_eq!(gate.actor(StepKind::Gate), Some(Actor::System));
+
+        let wait: StepInput =
+            serde_json::from_value(json!({"kind": "wait", "action": "cards.claim"})).unwrap();
+        assert_eq!(wait.kind(), Some(StepKind::Wait));
+        assert_eq!(wait.actor(StepKind::Wait), Some(Actor::System));
     }
 }

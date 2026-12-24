@@ -6,12 +6,12 @@
 //!
 //! | action | what it reads |
 //! |---|---|
-//! | `ops.pods` | pods in one namespace, by label |
-//! | `ops.deployments` | deployments in one namespace, by label |
-//! | `ops.events` | events in one namespace, by label |
-//! | `ops.logs` | one pod's log tail (bounded, default 200 lines) |
-//! | `ops.flux_status` | the Flux `Kustomization` objects — the estate's reconciliation state |
-//! | `ops.ci_status` | recent GitHub Actions runs (platform `CONVEYOR_CI_TOKEN`) |
+//! | `ops.k8s_pods` | pods in one namespace, by label |
+//! | `ops.k8s_deployments` | deployments in one namespace, by label |
+//! | `ops.k8s_events` | events in one namespace, by label |
+//! | `ops.k8s_logs` | one pod's log tail (bounded, default 200 lines) |
+//! | `ops.k8s_flux_status` | the Flux `Kustomization` objects — the estate's reconciliation state |
+//! | `ops.git_ci_status` | recent GitHub Actions runs for the tenant's bound repository |
 //!
 //! #172 adds the host family (`host.rs`): `ops.host_status`, `ops.host_logs` and the destructive
 //! `ops.host_restart_unit`, which reach a bare-metal host through its own fixed-verb agent rather
@@ -26,8 +26,8 @@
 //! states ⛔ that the serve container must not carry one). A process without it answers
 //! `503 action-service-unconfigured`, never a guessed default.
 //!
-//! **The four writes are gated** (#171): `ops.restart`, `ops.scale`, `ops.rollback` and
-//! `ops.flag_flip` carry §6.5's destructive gate and dual control.
+//! **The four writes are gated** (#171): `ops.k8s_restart`, `ops.k8s_scale`, `ops.k8s_rollback` and
+//! `ops.k8s_flag_flip` carry §6.5's destructive gate and dual control.
 //!
 //! **The cluster verbs are toolkit operations (T7, #958).** The nine actions that reach the
 //! cluster's own API for a namespace — `pods|deployments|events|logs|flux_status` and the four
@@ -35,7 +35,7 @@
 //! toolkit ([`is_cluster_destination`]) and dispatched by the broker, with the namespace taken
 //! from the tenant's binding and one `tool_call` row per call. A direct HTTP/MCP caller is
 //! refused `403 internal_action`; only the engine's own lanes (the broker, the operator CLI)
-//! reach the handlers directly. `ops.ci_status` is GitHub and the `ops.host_*` family reaches a
+//! reach the handlers directly. `ops.git_ci_status` is GitHub and the `ops.host_*` family reaches a
 //! bare-metal agent, so neither is a cluster call and both keep their direct lane.
 
 use conveyor_ops::OpsError;
@@ -49,6 +49,7 @@ use crate::invoke::ActionError;
 
 pub mod host;
 pub mod incidents;
+pub mod metrics;
 pub mod reads;
 pub mod stack;
 pub mod writes;
@@ -58,7 +59,7 @@ pub const SERVICE: &str = "ops";
 
 /// The `ops.*` actions that reach the cluster's own API for a named namespace (T7, #958).
 ///
-/// Nine actions: the five reads over the Kubernetes API (`ops.ci_status` is GitHub, and the
+/// Nine actions: the five reads over the Kubernetes API (`ops.git_ci_status` is GitHub, and the
 /// `ops.host_*` family is a bare-metal agent, so none of those belongs here) and the four gated
 /// writes. They are the actions the `ops` toolkit publishes (`seed/toolkits/ops.json`), so the
 /// broker is allowed to dispatch them as internal destinations — and the broker takes each call's
@@ -67,15 +68,15 @@ pub const SERVICE: &str = "ops";
 pub fn is_cluster_destination(action: &str) -> bool {
     matches!(
         action,
-        "ops.pods"
-            | "ops.deployments"
-            | "ops.events"
-            | "ops.logs"
-            | "ops.flux_status"
-            | "ops.restart"
-            | "ops.scale"
-            | "ops.rollback"
-            | "ops.flag_flip"
+        "ops.k8s_pods"
+            | "ops.k8s_deployments"
+            | "ops.k8s_events"
+            | "ops.k8s_logs"
+            | "ops.k8s_flux_status"
+            | "ops.k8s_restart"
+            | "ops.k8s_scale"
+            | "ops.k8s_rollback"
+            | "ops.k8s_flag_flip"
     )
 }
 
@@ -104,7 +105,7 @@ pub struct ListOut {
     pub items: Vec<Value>,
 }
 
-/// `ops.pods` / `ops.deployments` / `ops.events` input.
+/// `ops.k8s_pods` / `ops.k8s_deployments` / `ops.k8s_events` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ListIn {
@@ -118,7 +119,7 @@ pub struct ListIn {
     pub limit: Option<u32>,
 }
 
-/// `ops.flux_status` input.
+/// `ops.k8s_flux_status` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct FluxIn {
@@ -137,7 +138,7 @@ fn flux_namespace() -> String {
     "flux-system".to_owned()
 }
 
-/// `ops.logs` input.
+/// `ops.k8s_logs` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LogsIn {
@@ -156,7 +157,7 @@ pub struct LogsIn {
     pub previous: Option<bool>,
 }
 
-/// `ops.logs` output.
+/// `ops.k8s_logs` output.
 #[derive(Clone, Debug, Serialize, JsonSchema)]
 pub struct LogsOut {
     /// The namespace read.
@@ -171,11 +172,12 @@ pub struct LogsOut {
     pub log: String,
 }
 
-/// `ops.ci_status` input.
+/// `ops.git_ci_status` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CiIn {
-    /// `owner/name`; the configured default repository when omitted.
+    /// `owner/name` of a repository registered by this tenant; the tenant's bound repository when
+    /// omitted. There is no platform default repository.
     #[serde(default)]
     pub repo: Option<String>,
     /// One branch's runs.
@@ -186,11 +188,13 @@ pub struct CiIn {
     pub limit: Option<u32>,
 }
 
-/// `ops.ci_status` output.
+/// `ops.git_ci_status` output.
 #[derive(Clone, Debug, Serialize, JsonSchema)]
 pub struct CiOut {
-    /// The repository read.
+    /// The repository read, from the tenant's repository binding.
     pub repo: String,
+    /// The sealed credential alias (`secret.name`) the read used.
+    pub credential_alias: String,
     /// The branch filter, when one was given.
     pub branch: Option<String>,
     /// How many runs came back.
@@ -199,7 +203,7 @@ pub struct CiOut {
     pub runs: Vec<Value>,
 }
 
-/// `ops.restart` input.
+/// `ops.k8s_restart` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RestartIn {
@@ -212,7 +216,7 @@ pub struct RestartIn {
     pub dry_run: bool,
 }
 
-/// `ops.scale` input.
+/// `ops.k8s_scale` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ScaleIn {
@@ -227,7 +231,7 @@ pub struct ScaleIn {
     pub dry_run: bool,
 }
 
-/// `ops.rollback` input.
+/// `ops.k8s_rollback` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RollbackIn {
@@ -243,7 +247,7 @@ pub struct RollbackIn {
     pub dry_run: bool,
 }
 
-/// `ops.flag_flip` input — one environment variable on one Deployment's container.
+/// `ops.k8s_flag_flip` input — one environment variable on one Deployment's container.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct FlagFlipIn {
@@ -381,15 +385,59 @@ pub fn client() -> Result<conveyor_ops::Client, ActionError> {
     conveyor_ops::Client::from_env().map_err(refusal)
 }
 
-/// Map a CI-config failure: a missing platform token is its own typed refusal.
+/// The named `ci-unconfigured` refusal for a tenant without a usable repository binding.
 ///
-/// `ops.ci_status` reads GitHub with `CONVEYOR_CI_TOKEN` and never opens a service base URL,
-/// so the generic "no base URL is configured for service \"ops\"" detail would be untrue and
-/// send the operator looking for an endpoint that does not exist.
-pub fn ci_refusal(error: OpsError) -> ActionError {
+/// `ops.git_ci_status` never falls back to a platform repository or token: a missing binding, an
+/// unregistered explicit repository, an ambiguous set or an unsealed credential all refuse
+/// visibly before any request is sent.
+pub fn ci_unconfigured(tenant: conveyor_domain::TenantId, reason: &str) -> ActionError {
+    ActionError::new(
+        503,
+        "ci-unconfigured",
+        format!(
+            "tenant {tenant} has no usable CI repository binding: {reason}; \
+             ops.git_ci_status does not fall back to a default repository, so nothing was sent"
+        ),
+    )
+}
+
+/// Map a `ops.git_ci_status` store failure onto the action surface.
+///
+/// A missing repository or sealed credential is the named `ci-unconfigured` refusal; a database
+/// failure is the scrubbed internal error; anything else keeps the ops family's mapping.
+pub fn ci_store_refusal(
+    error: conveyor_store::repository::RepositoryStoreError,
+    tenant: conveyor_domain::TenantId,
+) -> ActionError {
+    use conveyor_store::repository::RepositoryStoreError as E;
     match error {
-        OpsError::Unconfigured => ActionError::ci_unconfigured(),
-        other => refusal(other),
+        E::NotFound => ci_unconfigured(tenant, "no repository is registered"),
+        E::NotRegistered { reference } => ci_unconfigured(
+            tenant,
+            &format!("repository {reference:?} is not registered by this tenant"),
+        ),
+        E::Ambiguous { count } => ci_unconfigured(
+            tenant,
+            &format!(
+                "{count} repositories are registered; name the repository explicitly or link one as primary"
+            ),
+        ),
+        E::CredentialMissing { url } => ci_unconfigured(
+            tenant,
+            &format!("the registered repository {url:?} has no sealed credential"),
+        ),
+        E::CredentialUnavailable { alias, reason } => ci_unconfigured(
+            tenant,
+            &format!("the sealed credential {alias:?} could not be opened: {reason}"),
+        ),
+        E::Database(error) => {
+            tracing::error!(%error, "ops.git_ci_status: repository binding read failed");
+            ActionError::internal()
+        }
+        other => {
+            tracing::error!(%other, "ops.git_ci_status: repository binding refused");
+            ci_unconfigured(tenant, &other.to_string())
+        }
     }
 }
 

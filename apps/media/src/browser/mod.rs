@@ -12,6 +12,7 @@
 pub mod cdp;
 pub mod gherkin;
 pub mod inspect;
+pub mod mermaid;
 pub mod poll;
 pub mod produce;
 pub mod record;
@@ -36,6 +37,7 @@ pub const SERVICE: &str = "conveyor-media-browser";
 pub const KINDS: &[&str] = &[
     gherkin::KIND,
     inspect::KIND,
+    mermaid::KIND,
     produce::KIND,
     record::KIND,
     render::KIND,
@@ -46,7 +48,7 @@ pub const KINDS: &[&str] = &[
 ///
 /// A conveyor-native kind is not coverage of a captured service, so it is declared here and
 /// checked separately, never added to a `capabilities.txt`.
-pub const NATIVE_KINDS: &[&str] = &[inspect::KIND, selector_probe::KIND];
+pub const NATIVE_KINDS: &[&str] = &[inspect::KIND, mermaid::KIND, selector_probe::KIND];
 
 /// The captured contracts whose kinds this image owns.
 pub const CAPTURES: &[Capture] = &[
@@ -66,6 +68,26 @@ pub const CAPTURES: &[Capture] = &[
         capabilities: include_str!("../../contract/frontend_test_runner_service/capabilities.txt"),
     },
 ];
+
+/// The macOS keychain switches every Chrome launch must carry so authenticated recordings persist
+/// session cookies across browser processes over SSH without an ad-hoc `CHROME_BIN` wrapper.
+///
+/// Empty on every non-macOS target, where Chrome's keychain flags do not apply.
+pub fn chrome_keychain_args() -> Vec<String> {
+    if cfg!(target_os = "macos") {
+        vec![
+            "--use-mock-keychain".to_string(),
+            "--password-store=basic".to_string(),
+        ]
+    } else {
+        Vec::new()
+    }
+}
+
+/// Extend `args` with [`chrome_keychain_args`]. Call before the positional page URL.
+pub fn append_chrome_keychain_args(args: &mut Vec<String>) {
+    args.extend(chrome_keychain_args());
+}
 
 /// The captured encode quality presets: the same names on the animation and recording routes.
 /// Only the preset's CRF is applied; output dimensions stay the request's own.
@@ -180,6 +202,7 @@ pub fn dispatch(
         match kind.as_str() {
             gherkin::KIND => gherkin::run(&params, &config).await,
             inspect::KIND => inspect::inspect(&params, &config).await,
+            mermaid::KIND => mermaid::render(&params, &config).await,
             produce::KIND => produce::produce(&params, &config).await,
             record::KIND => record::record(&params, &config).await,
             render::KIND => render::render(&params, &config).await,

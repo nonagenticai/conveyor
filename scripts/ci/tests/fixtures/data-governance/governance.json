@@ -1,0 +1,140 @@
+{
+  "schema_version": "data-governance/v1",
+  "source": "fixture for scripts/ci/tests/data_governance.sh (DATA-GOV.1/2/5)",
+  "classifications": [
+    {
+      "code": "public",
+      "label": "Public",
+      "description": "Public fixture class.",
+      "personal_data_default": false,
+      "sensitivity_rank": 1
+    },
+    {
+      "code": "internal",
+      "label": "Internal",
+      "description": "Internal fixture class.",
+      "personal_data_default": false,
+      "sensitivity_rank": 2
+    },
+    {
+      "code": "confidential",
+      "label": "Confidential",
+      "description": "Confidential fixture class.",
+      "personal_data_default": true,
+      "sensitivity_rank": 3
+    },
+    {
+      "code": "restricted",
+      "label": "Restricted",
+      "description": "Restricted fixture class.",
+      "personal_data_default": true,
+      "sensitivity_rank": 4
+    }
+  ],
+  "retention_classes": [
+    {
+      "code": "permanent",
+      "label": "Permanent",
+      "description": "Permanent fixture class."
+    },
+    {
+      "code": "tenant-lifetime",
+      "label": "Tenant lifetime",
+      "description": "Tenant-lifetime fixture class."
+    },
+    {
+      "code": "operational",
+      "label": "Operational",
+      "description": "Operational fixture class."
+    },
+    {
+      "code": "snapshot-window",
+      "label": "Snapshot window",
+      "description": "Snapshot-window fixture class."
+    },
+    {
+      "code": "external-policy",
+      "label": "External policy",
+      "description": "External-policy fixture class."
+    }
+  ],
+  "ownership": [
+    {
+      "scope_kind": "context",
+      "scope_name": "spine",
+      "owner": "fixture-owner",
+      "steward": "fixture-steward",
+      "approval_state": "approved",
+      "approved_by": "fixture-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    }
+  ],
+  "classification_assignments": [
+    {
+      "table": "governed_fixture",
+      "column": "email",
+      "classification": "confidential",
+      "personal_data": true,
+      "approval_state": "approved",
+      "approved_by": "fixture-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    }
+  ],
+  "retention_policies": [
+    {
+      "policy": "retention.fixture-permanent",
+      "subject_kind": "knowledge_class",
+      "subject_name": "fixture_permanent",
+      "retention_class": "permanent",
+      "enforcing_path": "crates/store/src/prune.rs",
+      "evidence": "crates/store/tests/privileges.rs",
+      "approval_state": "approved",
+      "approved_by": "fixture-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "policy": "retention.fixture-tenant",
+      "subject_kind": "knowledge_class",
+      "subject_name": "fixture_tenant",
+      "retention_class": "tenant-lifetime",
+      "enforcing_path": "scripts/grants-runtime.sql",
+      "evidence": "crates/store/tests/privileges.rs",
+      "approval_state": "approved",
+      "approved_by": "fixture-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "policy": "retention.fixture-operational",
+      "subject_kind": "knowledge_class",
+      "subject_name": "fixture_operational",
+      "retention_class": "operational",
+      "enforcing_path": "crates/store/src/prune.rs",
+      "evidence": "apps/server/tests/prune.rs",
+      "approval_state": "approved",
+      "approved_by": "fixture-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "policy": "retention.fixture-snapshot",
+      "subject_kind": "knowledge_class",
+      "subject_name": "fixture_snapshot",
+      "retention_class": "snapshot-window",
+      "enforcing_path": "crates/store/src/record.rs",
+      "evidence": "crates/store/tests/record_snapshot.rs",
+      "approval_state": "approved",
+      "approved_by": "fixture-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "policy": "retention.fixture-external",
+      "subject_kind": "knowledge_class",
+      "subject_name": "fixture_external",
+      "retention_class": "external-policy",
+      "enforcing_path": "apps/research/migrations",
+      "evidence": "apps/research/contract/README.md",
+      "approval_state": "approved",
+      "approved_by": "fixture-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    }
+  ]
+}

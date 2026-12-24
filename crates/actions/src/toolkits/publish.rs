@@ -20,7 +20,7 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{Effect, FieldError};
 use crate::views::EmptyIn;
 
-/// The published tool version's timeout bound, in seconds. It equals the broker's own 1,200 s
+/// The published tool version's timeout bound, in seconds. It equals the broker's own 1,500 s
 /// (`tools.call` / `tools.resume`) and the `tool.timeout_secs` CHECK: a row above either could
 /// never be reached, because the narrower caller would give up first. Canonical in [`manifest`].
 pub use super::manifest::TOOL_TIMEOUT_SECS_CAP;
@@ -258,9 +258,10 @@ async fn insert_version(
     })?;
 
     for tool in &entry.tools {
-        // `manifests()` validated that this action exists and is external; a miss here would mean
-        // the registry changed between validation and this loop, which cannot happen in one
-        // process — so a miss is an internal error, not a caller's.
+        // `manifests()` validated that this action exists and is reachable for the toolkit's
+        // destination (external, or an in-process handler for a declared internal toolkit); a
+        // miss here would mean the registry changed between validation and this loop, which
+        // cannot happen in one process — so a miss is an internal error, not a caller's.
         let spec = crate::registry::registry().get(tool.action.as_str()).ok_or_else(|| {
             tracing::error!(action = %tool.action, "publish: the manifest names an absent action");
             ActionError::internal()
@@ -285,11 +286,11 @@ async fn insert_version(
             }
             None => json!({}),
         };
-        // The row's bound is the broker's own (`tools.call`, `tools.resume`: 1..=1,200 s). A
+        // The row's bound is the broker's own (`tools.call`, `tools.resume`: 1..=1,500 s). A
         // declared `timeout_class` resolves here (P5, #2359: fast = 30 s, standard = 300 s,
         // slow = 1,200 s); absent, it falls back to the action's budget, clamped so the tool
-        // version never gives up before the destination does (conveyor#2312,
-        // `migrations/0169_tool_timeout_bound.sql`).
+        // version never gives up before the destination does (conveyor#3501,
+        // `migrations/0269_tool_timeout_bound_1500.sql`).
         let timeout_secs = tool.resolved_timeout_secs(spec.timeout_ms);
         // The declared verification path travels with the tool version (§11.3); a read tool's
         // absent declaration is stored as `{}`, never as JSON null.

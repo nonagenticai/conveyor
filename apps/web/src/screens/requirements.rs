@@ -19,7 +19,10 @@ use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions, Page};
+use crate::approvals::run_destructive;
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, age, short_id};
+use crate::evidence::{EvidenceDialog, GateEvidence};
+use crate::screens::v2_data::read_all_items;
 use crate::state::AppCtx;
 
 /// The statuses the editor offers as a filter. The set is the domain's, not a UI invention.
@@ -123,14 +126,8 @@ fn load_list(
             if let Some(filter) = filter {
                 input["status"] = json!(filter);
             }
-            let page: Page<Asset> = parse(
-                client
-                    .invoke("requirements.list", input, InvokeOptions::default())
-                    .await?
-                    .output,
-                "requirements",
-            )?;
-            Ok(ListData { items: page.items })
+            let items = read_all_items::<Asset>(&client, "requirements.list", input).await?;
+            Ok(ListData { items })
         }
     })
 }
@@ -719,6 +716,8 @@ fn TracePanel(
     let ctx = expect_context::<AppCtx>();
     let card_id = RwSignal::new(String::new());
     let kind = RwSignal::new("traces".to_owned());
+    // Removing a trace link is destructive and arms the reusable evidence dialog.
+    let pending_link_delete = RwSignal::new(Option::<String>::None);
 
     let on_link = Callback::new({
         let asset_id = asset_id.clone();
@@ -782,17 +781,8 @@ fn TracePanel(
                                         <td>
                                             {ctx.has_action("trace_links.delete").then(|| view! {
                                                 <button class="btn small" on:click=move |_| {
-                                                    let id = id.clone();
-                                                    let ctx = ctx;
                                                     // #285: removing an edge is destructive.
-                                                    crate::approvals::run_destructive(
-                                                        ctx,
-                                                        "trace_links.delete",
-                                                        json!({"id": id}),
-                                                        InvokeOptions::default(),
-                                                        move |_| refresh.run(()),
-                                                        || {},
-                                                    );
+                                                    pending_link_delete.set(Some(id.clone()));
                                                 }>"Remove"</button>
                                             })}
                                         </td>
@@ -831,6 +821,30 @@ fn TracePanel(
                 {format!("asset {}", short_id(Some(&asset_id)))}
                 {" · the link is the only relation between a requirement and a card."}
             </p>
+            {move || pending_link_delete.get().map(|link_id| {
+                let ctx_now = ctx;
+                view! {
+                    <EvidenceDialog
+                        title="Remove the trace link".to_owned()
+                        action="trace_links.delete".to_owned()
+                        on_confirm=Callback::new(move |evidence: GateEvidence| {
+                            let ctx = ctx_now;
+                            pending_link_delete.set(None);
+                            let link_id = link_id.clone();
+                            run_destructive(
+                                ctx,
+                                "trace_links.delete",
+                                json!({"id": link_id}),
+                                evidence,
+                                InvokeOptions::default(),
+                                move |_| refresh.run(()),
+                                || {},
+                            );
+                        })
+                        on_cancel=Callback::new(move |_: ()| pending_link_delete.set(None))
+                    />
+                }
+            })}
         </section>
     }
 }

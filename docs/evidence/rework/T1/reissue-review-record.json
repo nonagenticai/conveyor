@@ -1,0 +1,52 @@
+== write: architecture.reviews_record ==
+{
+  "contract_id": "01a28012-915a-7945-b894-ebce1c974156",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/T1.toml",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "manifest": "acceptance/programme/T1.toml",
+    "repoint": {
+      "manifest": "acceptance/programme/T1.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a28012-915a-7945-b894-ebce1c974156 superseding 01a23ac1-6d59-7ac8-af94-89fbbc4d1910 so the review cites the published replacement",
+      "source_contract_id": "01a23ac1-6d59-7ac8-af94-89fbbc4d1910",
+      "source_review_id": "01a23ac1-7f27-7b96-8110-802099ef18a9",
+      "superseded_delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    },
+    "sha": "d367a4a992ca5338c82466e9d6ef308e62b01ba6"
+  },
+  "findings": "This retrospective Phase-G review records the compliance level compliant for T1 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The close carried a mandatory_artefacts gap: at the 2026-11-21T18:51:39Z rework snapshot the seven Phase A\u2013D artefacts, the Statement of Architecture Work and the delivery contract were absent, and the architecture compliance-review list was empty. This rework produces and publishes stakeholder_map, driver_goal_objective, requirements_catalog and solution_concept (Phase A), business_capability_map (Phase B), data_entity_catalog (Phase C) and technology_standards (Phase D), and records this review. The gate's clauses are proved by named tests: plan_spine.rs::a_baseline_does_not_move_when_rows_change, ::a_change_request_without_impact_is_refused, ::wsjf_recomputes_when_an_input_changes, ::the_portfolio_lists_only_the_in_flight_set, ::a_two_node_dependency_cycle_is_refused, ::a_deep_dependency_cycle_leaves_no_row, ::a_benefit_without_baseline_target_method_or_owner_is_refused, ::a_benefit_map_edge_names_its_five_levels and ::a_tranche_review_without_evidence_is_refused, with approval_dual.rs::the_requester_cannot_decide_their_own_gate and programme_baseline.rs::the_taker_cannot_approve_their_own_baseline for the refused self-approval. No original Phase-G review existed; this one is retrospective and does not attest contemporaneous intent. The live project had no baseline row at the snapshot; this rework takes the scope baseline from the one WBS deliverable, and the frozen-snapshot behaviour is the P1.1 test. On 2026-12-16 the delivery contract was re-issued (01a28012-915a-7945-b894-ebce1c974156 superseding 01a23ac1-6d59-7ac8-af94-89fbbc4d1910) to carry the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b in place of the unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the verdict and findings are unchanged.",
+  "id": "01a28012-bfb2-7aae-85b3-57b56b677a75",
+  "level": "compliant",
+  "outcome": null,
+  "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+  "reviewed_at": "2026-12-16T18:17:21.785993Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}
+== read-back: architecture.reviews_get ==
+{
+  "contract_id": "01a28012-915a-7945-b894-ebce1c974156",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/T1.toml",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "manifest": "acceptance/programme/T1.toml",
+    "repoint": {
+      "manifest": "acceptance/programme/T1.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a28012-915a-7945-b894-ebce1c974156 superseding 01a23ac1-6d59-7ac8-af94-89fbbc4d1910 so the review cites the published replacement",
+      "source_contract_id": "01a23ac1-6d59-7ac8-af94-89fbbc4d1910",
+      "source_review_id": "01a23ac1-7f27-7b96-8110-802099ef18a9",
+      "superseded_delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    },
+    "sha": "d367a4a992ca5338c82466e9d6ef308e62b01ba6"
+  },
+  "findings": "This retrospective Phase-G review records the compliance level compliant for T1 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The close carried a mandatory_artefacts gap: at the 2026-11-21T18:51:39Z rework snapshot the seven Phase A\u2013D artefacts, the Statement of Architecture Work and the delivery contract were absent, and the architecture compliance-review list was empty. This rework produces and publishes stakeholder_map, driver_goal_objective, requirements_catalog and solution_concept (Phase A), business_capability_map (Phase B), data_entity_catalog (Phase C) and technology_standards (Phase D), and records this review. The gate's clauses are proved by named tests: plan_spine.rs::a_baseline_does_not_move_when_rows_change, ::a_change_request_without_impact_is_refused, ::wsjf_recomputes_when_an_input_changes, ::the_portfolio_lists_only_the_in_flight_set, ::a_two_node_dependency_cycle_is_refused, ::a_deep_dependency_cycle_leaves_no_row, ::a_benefit_without_baseline_target_method_or_owner_is_refused, ::a_benefit_map_edge_names_its_five_levels and ::a_tranche_review_without_evidence_is_refused, with approval_dual.rs::the_requester_cannot_decide_their_own_gate and programme_baseline.rs::the_taker_cannot_approve_their_own_baseline for the refused self-approval. No original Phase-G review existed; this one is retrospective and does not attest contemporaneous intent. The live project had no baseline row at the snapshot; this rework takes the scope baseline from the one WBS deliverable, and the frozen-snapshot behaviour is the P1.1 test. On 2026-12-16 the delivery contract was re-issued (01a28012-915a-7945-b894-ebce1c974156 superseding 01a23ac1-6d59-7ac8-af94-89fbbc4d1910) to carry the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b in place of the unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the verdict and findings are unchanged.",
+  "id": "01a28012-bfb2-7aae-85b3-57b56b677a75",
+  "level": "compliant",
+  "outcome": null,
+  "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+  "reviewed_at": "2026-12-16T18:17:21.785993Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}

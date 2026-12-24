@@ -134,11 +134,12 @@ const ACTS = [
 export async function render(ctx) {
   const canOpen = ctx.hasAction("kata.open");
   const canGet = ctx.hasAction("kata.get");
+  const canListKatas = ctx.hasAction("kata.list");
   const canPropose = ctx.hasAction("lessons.propose");
   const canQueue = ctx.hasAction("coach.list");
   const canList = ctx.hasAction("lessons.list");
   const hasActs = ACTS.some(([, name]) => ctx.hasAction(name));
-  if (!canOpen && !canGet && !canPropose && !canQueue && !canList && !hasActs) {
+  if (!canOpen && !canGet && !canListKatas && !canPropose && !canQueue && !canList && !hasActs) {
     return {
       element: el(
         "section",
@@ -203,7 +204,7 @@ export async function render(ctx) {
       resultHost.append(
         el("p", {
           class: "empty",
-          text: "No improvement read in this session. kata.list exists but is not wired into this screen; name the id the open response, the board or the queue carries.",
+          text: "No improvement read in this session. Choose one from the improvements list or name the id the open response, the board or the queue carries.",
         }),
       );
       return;
@@ -268,6 +269,61 @@ export async function render(ctx) {
       status.textContent = "";
       clear(resultHost);
       resultHost.append(ctx.shell.problemPanel(error));
+    }
+  }
+
+  /** The tenant's improvements (katas), newest first, through `kata.list`. */
+  const kataListHost = el("div", { class: "destination-body" });
+  async function loadKataList() {
+    if (!canListKatas) {
+      kataListHost.append(
+        el("p", {
+          class: "field-hint",
+          text: "kata.list is not in this role's manifest; the improvements list appears when the read is granted.",
+        }),
+      );
+      return;
+    }
+    kataListHost.append(el("p", { class: "loading", role: "status", text: "Loading the improvements…" }));
+    try {
+      const result = await ctx.api.invoke("kata.list", {});
+      const items = rows(result.output);
+      clear(kataListHost);
+      if (items.length === 0) {
+        kataListHost.append(
+          el("p", {
+            class: "empty",
+            text: "No improvement (kata) is recorded in this tenant yet.",
+          }),
+        );
+        return;
+      }
+      kataListHost.append(
+        table(
+          "Improvements",
+          ["Signature", "Title", "Status", "Id", ""],
+          items.map((item) => [
+            text(item, "signature"),
+            text(item, "title"),
+            text(item, "status"),
+            shortId(item?.id),
+            el("button", {
+              class: "button ghost",
+              type: "button",
+              text: "Load",
+              onClick: () => {
+                idInput.value = typeof item?.id === "string" ? item.id : "";
+                return load();
+              },
+            }),
+          ]),
+          "improve-kata-list",
+        ),
+      );
+    } catch (error) {
+      clear(kataListHost);
+      kataListHost.append(el("h2", { text: "Improvements" }));
+      kataListHost.append(ctx.shell.problemPanel(error));
     }
   }
 
@@ -479,6 +535,7 @@ export async function render(ctx) {
     }),
     actions,
     lookup,
+    kataListHost,
     acts,
     status,
     resultHost,
@@ -486,6 +543,6 @@ export async function render(ctx) {
     lessonsHost,
   );
 
-  await Promise.all([load(), loadQueue(), loadLessons()]);
+  await Promise.all([load(), loadKataList(), loadQueue(), loadLessons()]);
   return { element: section, title: "Improve" };
 }

@@ -1,0 +1,23 @@
+{
+  "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "title": "Delivery contract — T3 PM job (reissued under the published standing delegation, 2026-12-16)",
+  "body": {
+    "acceptance": "Acceptance is executable: a PM runs a request end to end; the PM cannot approve its own gate; a baseline change requires a change request. The close gate additionally reads the declared outputs project-brief and evidence, the closure-review output, the seven A–D artefacts, the five register kinds, the approved baseline, the WSJF inputs 8, 8, 5, 3, a demo credit per accepted deliverable and a tranche lesson. This content pack is checked offline by scripts/rework-content-check.py --project T3 --wsjf 8,8,5,3 --closes true before the factory writes anything.",
+    "approval": "The scope baseline (kind scope, taken 2026-11-26) is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545. This delivery contract is requested and approved through the same board gate by the approver identity the factory records, and the gate rule keeps that approver distinct from the requester: the closure gate recorded for T3 was decided by a distinct approver. The rework runs under delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b.",
+    "capacity": "The unit is one WBS deliverable, The PM job and its gate record, with WSJF inputs business value 8, time criticality 8, risk reduction 5 and job size 3, as the tranche-3 PI plan records. The work spans the charter, the WBS, the baseline, staffing, gate routing, change control and closure, all inside one tranche-3 unit.",
+    "commitments": "Deliver the PM job of SPEC_V2 §12 as one governed project: a charter that fixes the scope, a WBS whose deliverable carries the four WSJF inputs 8, 8, 5, 3, the approved scope baseline, a staffing plan with a named owner per deliverable, a gate router that records every decision against an approver distinct from the requester, a change request for every baseline change, and a closure that publishes the project-brief, the evidence and the closure-review. The contract also commits the seven Phase A–D artefacts and the five-kind project register this pack authors.",
+    "compliance": "The Phase-G review recorded from this pack carries the level compliant against this contract: the baseline is approved, the closure gate is recorded by a distinct approver, issue #74 is closed and the declared outputs are published. No waiver is recorded. The pre-rework receipt docs/evidence/rework/T3.json is red on contract, review, artefact standard and rework resolution; this pack is the record that closes those gaps, and the review states that history rather than hiding it.",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "evidence": "The evidence route is the published outputs recorded in the snapshot: the evidence 01a1ee73-db2e-76b5-8c92-076f14dc94ec, the project brief, the closure review, the architecture artefact index, the project registers, the project WBS and the delivery contract output; the governance record is the scope baseline, the Phase-G review the factory records and the rework receipt docs/evidence/rework/T3.json.",
+    "manifest": "acceptance/programme/T3.toml",
+    "retrospective": true,
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b, which superseded 01a2757d-d272-74c5-ba5e-0c063c799f5b in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23ac8-66be-702b-91ef-f5b4f619632c"
+  },
+  "supersedes_id": "01a23ac8-66be-702b-91ef-f5b4f619632c"
+}

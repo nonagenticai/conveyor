@@ -5,19 +5,44 @@ A push is not a checkpoint. The lane protocol pushes the claim branch BEFORE the
 pushes finished slices — so a `wip:`/`fixup!` subject in the outgoing range means a half-built
 slice is being published, and the override log is the only honest way to say "I meant that".
 
-DENIED: a `git push` whose outgoing commits (upstream..HEAD, else origin/main..HEAD) include a
-subject matching `^(wip|tmp|temp|partial|checkpoint)\\b` or `^(fixup!|amend!)`, or whose index
-holds unmerged paths.
+DENIED: a `git push` whose outgoing commits (the branch's upstream, else the resolved default
+branch of the remote it is pushing to) include a subject matching
+`^(wip|tmp|temp|partial|checkpoint)\\b` or `^(fixup!|amend!)`, or whose index holds unmerged
+paths. Also denied — with a distinct "cannot verify" verdict that never claims the push is bad —
+every push whose outgoing range cannot be determined: no git remote at all, or a remote that
+HAS recorded refs but none of them resolves to a default branch. A pass in that state would
+certify a push this gate never looked at; allowing it here was the defect (validated
+2026-12-20).
+
+NOT DENIED, but checked: a remote with NO recorded ref at all — a first push. There is nothing
+on that remote to compare against, so every commit reachable from HEAD is the outgoing set.
+That is the exact set for an empty remote and a safe over-approximation for a remote that has
+simply never been fetched here. Refusing this state was the defect fixed 2026-12-21: it blocked
+the ordinary first push (`git init` … `git remote add origin <empty bare>` … `git push -u
+origin main`) and named repairs that cannot work in it — `git fetch` of an empty remote
+fetches nothing and `git remote set-head -a` exits 1 with "Cannot determine remote HEAD".
 
 ALLOWED:
-  * a range where EVERY outgoing commit is empty or is a `claim`/`lane: start` marker;
+  * a resolved range where EVERY outgoing commit is empty or is a `claim`/`lane: start` marker;
+  * a first push whose whole history carries no offending subject;
   * a command whose text carries a non-empty `PUSH_OVERRIDE="<reason>"` (logged, best effort);
   * every other git subcommand, other repositories, and anything unparseable.
 
-The denial strings and the subject regex mirror `scripts/ci/push-check.sh`. FAILS OPEN on anything
-it cannot resolve. Never touches the network — it reads local refs only.
+Relation to `scripts/ci/push-check.sh` — the manual offline gate the denials cite — is shared
+rules AND shared base discovery: the subject regex, the unfinished-commit denial strings and
+the upstream → recorded-default → first-push order are the same in both. It cannot see the
+command line, so it has no push target to prefer and falls back to origin-first ordering.
+This hook is the live PreToolUse enforcement; push-check.sh is wired into neither early-gate,
+gate.sh nor .githooks.
 
-Tested by `.claude/hooks/tests/test-guards.py` through the same JSON payload the harness sends.
+FAILS OPEN on an unparseable command, an unresolvable target repository, or a git error reading
+a resolved range — never on a state it can name: an unbounded push is refused, not waved
+through. Never touches the network — it reads local refs only. That is also why a first push
+is *assumed* rather than proved: knowing whether a remote is empty would need a network probe.
+
+Tested by `.claude/hooks/tests/test-unfinished-push-range.py` (range resolution, the
+cannot-verify verdicts, the repair pins) and `.claude/hooks/tests/test-guards.py` (the
+resolved-range denials, markers, override, fail-open).
 """
 
 from __future__ import annotations
@@ -105,7 +130,12 @@ def split_simple(command: str) -> list[str]:
             buf = []
             i += 2
             continue
-        elif ch in ";|\n":
+        elif ch == "(" and i > 0 and command[i - 1] == "$":
+            # `$(` opens a command substitution, not a new simple command. Splitting on it
+            # would expose the substituted command word and defeat the `--help` exemption
+            # the substitution scan governs. (conveyor#3318)
+            buf.append(ch)
+        elif ch in ";|&()\n":
             parts.append("".join(buf))
             buf = []
             i += 1
@@ -197,6 +227,99 @@ def _is_empty(target: str, sha: str) -> bool:
     return changed is None or not changed
 
 
+def _remotes(target: str) -> list[str]:
+    """The configured remote names; empty when the repository has none."""
+    lines = _git(["remote"], target)
+    return [line.strip() for line in lines or [] if line.strip()]
+
+
+def _rev_ok(target: str, rev: str) -> bool:
+    return _git(["rev-parse", "--verify", "--quiet", rev], target) is not None
+
+
+def _default_base(target: str, remote: str) -> str | None:
+    """A fetched remote-tracking ref for `remote`'s default branch, else None.
+
+    `git clone` records the default in `refs/remotes/<remote>/HEAD`. A remote added by hand
+    has no such record, so the two common default names are tried among the fetched refs —
+    a bounded guess over local refs, never a network call.
+    """
+    lines = _git(["symbolic-ref", "--quiet", f"refs/remotes/{remote}/HEAD"], target)
+    if lines:
+        ref = lines[0].strip()
+        if _rev_ok(target, ref):
+            return ref
+    for candidate in ("main", "master"):
+        ref = f"refs/remotes/{remote}/{candidate}"
+        if _rev_ok(target, ref):
+            return ref
+    return None
+
+
+def _has_recorded_refs(target: str, remote: str) -> bool:
+    """Whether ANY ref is recorded for `remote` — the signal that separates a first push
+    (nothing on that remote yet) from a remote whose default simply has not been fetched."""
+    return bool(_git(["for-each-ref", "--format=%(refname)", f"refs/remotes/{remote}/"], target))
+
+
+def _push_remote(tokens: list[str], at: int, target: str) -> str | None:
+    """The remote this push names, when its first positional argument is a configured one.
+
+    `git push -u origin main` names `origin`. A bare `git push` names nothing, and
+    `git push <url> <refspec>` names a URL rather than a configured remote; both return
+    None and the base falls back to origin-first discovery. Only a token that IS a
+    configured remote name is taken, so a branch or URL sitting in that position changes
+    nothing.
+    """
+    configured = set(_remotes(target))
+    for tok in tokens[at + 1 :]:
+        if tok.startswith("-"):
+            continue
+        return tok if tok in configured else None
+    return None
+
+
+def _resolve_range(target: str, push_remote: str | None) -> tuple[str | None, str]:
+    """(range, kind) — the outgoing range, and what the hook could prove about it.
+
+    `kind` is one of:
+      upstream        `@{u}..HEAD`, the branch's own configured upstream;
+      remote-default  the push target's recorded default branch;
+      first-push      no ref at all is recorded for the target remote — there is nothing
+                      there to compare against, so the outgoing set is every commit
+                      reachable from HEAD;
+      no-base         the target remote HAS recorded refs but none resolves to a default
+                      branch, so no range can be computed;
+      no-remote       the repository has no remote at all.
+
+    The remote the push names decides the base. Preferring `origin` over the remote being
+    pushed to measured as a false refusal on 2026-12-21: a branch based on a freshly added
+    `upstream` was measured against the stale `origin`'s history, and a `checkpoint:` commit
+    already published on `upstream` was denied when pushing to `upstream` itself.
+    """
+    if _rev_ok(target, "@{u}"):
+        return "@{u}..HEAD", "upstream"
+
+    remotes = _remotes(target)
+    if not remotes:
+        return None, "no-remote"
+
+    order = (
+        [push_remote]
+        if push_remote
+        else sorted(remotes, key=lambda r: (r != "origin", r))
+    )
+    for remote in order:
+        base = _default_base(target, remote)
+        if base:
+            return f"{base}..HEAD", "remote-default"
+
+    for remote in order:
+        if not _has_recorded_refs(target, remote):
+            return None, "first-push"
+    return None, "no-base"
+
+
 def _override_reason(command: str) -> str | None:
     match = OVERRIDE_RE.search(command)
     if not match:
@@ -215,7 +338,9 @@ def _log_override(common: str, reason: str) -> None:
         pass
 
 
-def _evaluate(target: str, common: str, command: str) -> tuple[bool, str]:
+def _evaluate(
+    target: str, common: str, command: str, push_remote: str | None = None
+) -> tuple[bool, str]:
     reason = _override_reason(command)
     if reason is not None:
         _log_override(common, reason)
@@ -227,12 +352,48 @@ def _evaluate(target: str, common: str, command: str) -> tuple[bool, str]:
             "Refused: the index has unmerged paths — resolve the merge before pushing."
         )
 
-    if _git(["rev-parse", "--verify", "@{u}"], target):
-        rng = "@{u}..HEAD"
-    elif _git(["rev-parse", "--verify", "origin/main"], target):
-        rng = "origin/main..HEAD"
-    else:
-        return True, "no upstream or origin/main bounds the push"
+    rng, kind = _resolve_range(target, push_remote)
+    assumed = ""
+    if kind == "first-push":
+        # Nothing is recorded for the target remote, so there is no base to measure
+        # against. Every commit reachable from HEAD is then the outgoing set: the exact
+        # set for an empty remote, and a safe over-approximation for one that has simply
+        # never been fetched here. Refusing instead blocked the ordinary first push and
+        # named repairs that cannot work in it.
+        if not _rev_ok(target, "HEAD"):
+            return True, "no commits to push — unborn HEAD"
+        rng = "HEAD"
+        assumed = (
+            "The outgoing set was assumed, not measured: no ref is recorded for "
+            f"{push_remote or 'any remote'}, so every commit reachable from HEAD was "
+            "checked. If this remote already holds history, it has never been fetched here."
+        )
+    elif rng is None:
+        # No range means this gate checked nothing, so it must not report a pass — but the
+        # refusal has to be honest about which state it is in and name a repair that exists.
+        # `git fetch <remote>` is the one repair that always applies: it recreates
+        # refs/remotes/<remote>/HEAD on a remote that advertises one. `git remote set-head
+        # -a` is NOT recommended — it exits 1 whenever the remote's HEAD does not name an
+        # existing branch, which includes every empty remote.
+        remotes = _remotes(target)
+        if kind == "no-remote":
+            return False, (
+                "Refused: cannot verify this push — this repository has no git remote, so "
+                "no outgoing range can be resolved and this gate checked nothing. A push to "
+                "a configured remote fails without one, and a push to an explicit URL cannot "
+                "be verified offline. Repair: git remote add origin <url> && git fetch "
+                'origin, then re-run. Override if deliberate: PUSH_OVERRIDE="why"'
+            )
+        named = push_remote is not None
+        return False, (
+            "Refused: cannot verify this push — the branch has no upstream and no remote "
+            "default branch resolves from the recorded refs ("
+            f"{'remote' if named else 'remotes'}: "
+            f"{push_remote if named else ', '.join(remotes)}), so this gate checked nothing. "
+            "Repair: git fetch "
+            f"{push_remote if named else '<remote>'}, then re-run. "
+            'Override if deliberate: PUSH_OVERRIDE="why"'
+        )
 
     raw = _git(["log", "--reverse", "--format=%H%x00%s", rng], target)
     if raw is None:
@@ -250,16 +411,19 @@ def _evaluate(target: str, common: str, command: str) -> tuple[bool, str]:
 
     offending = [(sha, subject) for sha, subject in commits if SUBJECT_RE.search(subject)]
     if offending:
-        return False, "\n".join(
-            [
-                "Refused: git push carries unfinished commits — a push is not a checkpoint.",
-                *[f"{sha} {subject}" for sha, subject in offending],
-                "Finish or squash the slice, then run: bash scripts/ci/push-check.sh",
-                'Override with a reason: PUSH_OVERRIDE="why"',
-                "The catalog and its sanctioned routes: the `conveyor-refusals` skill;",
-                "a cause it cannot name is `dispatch conveyor-git-doctor`.",
-            ]
-        )
+        lines = [
+            "Refused: git push carries unfinished commits — a push is not a checkpoint.",
+            *[f"{sha} {subject}" for sha, subject in offending],
+        ]
+        if assumed:
+            lines.append(assumed)
+        lines += [
+            "Finish or squash the slice, then run: bash scripts/ci/push-check.sh",
+            'Override with a reason: PUSH_OVERRIDE="why"',
+            "The catalog and its sanctioned routes: the `conveyor-refusals` skill;",
+            "a cause it cannot name is `dispatch conveyor-git-doctor`.",
+        ]
+        return False, "\n".join(lines)
     return True, "no unfinished outgoing commit"
 
 
@@ -318,7 +482,7 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         common = _common_dir(target)
         if common is None:
             return True, "cannot resolve the push target repository"
-        ok, reason = _evaluate(target, common, command)
+        ok, reason = _evaluate(target, common, command, _push_remote(toks, at, target))
         if not ok:
             return ok, reason
     return True, ""

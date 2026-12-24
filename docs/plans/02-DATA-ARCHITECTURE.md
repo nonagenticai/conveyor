@@ -181,16 +181,19 @@ run · S03 · one execution of a card through a process; a run is a TREE (2026-1
   attempt int nn d=1 · error_class text null · error_message text null
   process_id uuid null    -- the process; S11's `procedure_id`, renamed by 0035 (FK in the same file)
   inputs jsonb nn d='{}'  -- column added by S11's migration: the run's input document
-  parent_run_id uuid null · step_id uuid null       -- the tree: a child run names its parent and its step
+  parent_run_id uuid null · step_id uuid null · workflow_step_id uuid null  -- the tree: a child run names its parent and its step (0037 adds workflow_step_id)
   depth int nn d=0                                   -- 0 = root; CHECK (depth between 0 and 3)
   correlation_id uuid null · external_ref text null · started_at timestamptz null · finished_at timestamptz null
-  fk card_id→card, project_id→project, parent_run_id→run, step_id→process_step
-  check(parent_run_id is null or step_id is not null)
+  fk card_id→card, project_id→project, parent_run_id→run on delete set null (0227), step_id→process_step, workflow_step_id→run_step on delete set null (0227)
+  check(parent_run_id is null or ((step_id is null) <> (workflow_step_id is null)))  -- 0037: a child names exactly one step kind
   uq (tenant_id, card_id) where parent_run_id is null and status in ('queued','running','waiting_approval')  -- one live ROOT run per card
   uq (tenant_id, project_id) where parent_run_id is null and card_id is null and status in (…)             -- one live root per project
   uq (parent_run_id, step_id) where parent_run_id is not null and status in (…)                          -- one live child per (parent, step)
   uq (tenant_id, parent_run_id, step_id, attempt) where parent_run_id is not null                        -- one row per attempt
+  uq (parent_run_id, workflow_step_id) where workflow_step_id is not null and status in (…)              -- one live workflow child per (parent, step) (0037)
+  uq (tenant_id, parent_run_id, workflow_step_id, attempt) where workflow_step_id is not null            -- one workflow child row per attempt (0037)
   ix (tenant_id, status, created_at, id) where status='queued' · (tenant_id, created_at desc, id) · (tenant_id, card_id, created_at desc)
+  ix run_parent_run_idx (tenant_id, parent_run_id) where parent_run_id is not null · run_workflow_step_idx (tenant_id, workflow_step_id) where workflow_step_id is not null (0227)
   rls YES · ret terminal runs 180 days, then pruned
 
 ⚠️ **Amended 2026-11-09, corrected as built 2026-11-10.** `run.procedure_id` is renamed `run.process_id` and
@@ -549,7 +552,7 @@ run_step · S11 · step-level execution; the trace S13's diff gate reads
   input jsonb nn d='{}' · output jsonb nn d='{}' · error text null
   judge jsonb null                                  -- the laya/eval verdict (2026-11-09)
   started_at/finished_at timestamptz null
-  fk run_id→run, process_step_id→process_step · uq (run_id, position, attempt)
+  fk run_id→run on delete cascade (0227), process_step_id→process_step · uq (run_id, position, attempt)
   ix (tenant_id, run_id, position) · rls YES · ret with the run
 ```
 
@@ -623,10 +626,37 @@ work_package_memory · S15 · hot memory; the record, consolidated into strata a
   kind text nn check(kind in ('fact','attempt','decision','blocker','digest'))
   source text nn check(source in ('agent','human','system'))
   body text nn · supersedes_id uuid null · consolidated_at timestamptz null · meta jsonb nn d='{}'
-  fk project_id→project, card_id→card, run_id→run, capability_id→capability, supersedes_id→work_package_memory
+  supersedes_reason text null · valid_from timestamptz null · valid_until timestamptz null   -- 0205
+  client_key text null · check(client_key is null or btrim(client_key) <> '')                -- 0229
+  fk project_id→project, card_id→card, run_id→run on delete set null (0227), capability_id→capability, supersedes_id→work_package_memory
   ix (tenant_id, card_id, created_at) · ix (tenant_id) where consolidated_at is null
+  ix (tenant_id, supersedes_id) where supersedes_id is not null (0226)
+  ix work_package_memory_run_idx (tenant_id, run_id) where run_id is not null (0227)
+  uq uq_work_package_memory_client_key (tenant_id, client_key) where client_key is not null (0229)
+  ix (tenant_id, created_at desc, id desc) (0231)
   rls YES · ret none
 ```
+
+`memory_record_exclusion` (0205) is the append-only exclusion row (`record_kind in
+('work_package_memory','lesson')`, non-blank `reason`; the newest per `(record_kind, record_id)` is the
+current exclusion), and `tenant_memory_store` (0228) caches the tenant's one `strata_rag` memory store id
+under RLS. 0227 detaches `work_package_memory.run_id` with `ON DELETE SET NULL` (and likewise
+`decision`, `run_annotation`, `coach_interruption` and the run tree's `parent_run_id`/`workflow_step_id`)
+so `run.prune` can delete a terminal run, and adds `work_package_memory_run_idx`, `decision_run_idx`,
+`coach_interruption_failed_run_idx`, `run_parent_run_idx` and `run_workflow_step_idx`;
+`review_item.run_id` has no foreign key, so `run.prune` dismisses open review items on a pruned run
+in the same transaction (actor `run.prune`, reason `pruned`; no migration); 0229 adds the
+partial unique `uq_work_package_memory_client_key` on `(tenant_id, client_key)` where `client_key is
+not null`; 0230 replaces the unconditional `lesson_cadence_finding_key` constraint with the partial
+unique index `uq_lesson_cadence_finding_key` on `(tenant_id, cadence_id, finding_key) where
+cadence_id is not null and btrim(finding_key) <> ''` (prior-release reads and writes remain
+compatible because uniqueness is only relaxed for blank keys, but rolling back across 0230 to the
+old unconditional constraint is not data-safe if more than one blank-key lesson exists for a
+cadence); 0231 adds the `(tenant_id, created_at desc, id desc)` indexes on `work_package_memory`
+and `lesson` for the memory read model. **Deploy lock:** 0227 and 0229 add their constraints
+without `NOT VALID`, so each validates the existing rows under `ACCESS EXCLUSIVE` in its one
+transaction; 0230 drops `lesson_cadence_finding_key` and its rollback boundary is the note in
+this paragraph.
 
 ### 2.16 Count
 
@@ -733,16 +763,23 @@ CREATE TABLE prompt_audit_finding (
     id           uuid PRIMARY KEY DEFAULT uuidv7(),
     tenant_id    uuid NOT NULL DEFAULT app_current_tenant(),
     audit_id     uuid NOT NULL,
-    location     text NOT NULL,                   -- 'process_step:<uuid>' | 'action:<name>' | 'copilot:SYSTEM_PROMPT'
+    location     text NOT NULL,                   -- 'process:<uuid>' | 'process_step:<uuid>' | 'action:<name>' | 'copilot:SYSTEM_PROMPT' | 'recipe:<key>@<version>#<position>'
     evidence     text NOT NULL,
     pattern      text NOT NULL CHECK (pattern IN ('1a','1b','1c','1d','1e','1f','2','3','4')),
     why_obsolete text NOT NULL,
     confidence   text NOT NULL CHECK (confidence IN ('high','medium','low')),
     action       text NOT NULL CHECK (action IN ('remove','rewrite','move','replace_with_api_feature','add','flag')),
     replacement  text,
+    prompt_key   text,                            -- 0217: recipe identity, all-or-none
+    prompt_version int,                           -- 0217
+    section_position int,                         -- 0217
+    section_sha256 text,                          -- 0217: sha256 of the audited section template
     status       text NOT NULL DEFAULT 'open' CHECK (status IN ('open','accepted','rejected','applied')),
     decided_by   uuid,
     decided_at   timestamptz,
+    applied_by   uuid,                            -- 0218: who applied the finding
+    applied_at   timestamptz,                     -- 0218
+    applied_prompt_id uuid REFERENCES prompt (id) ON DELETE SET NULL, -- 0218: draft created by prompt_findings.apply
     created_at   timestamptz NOT NULL DEFAULT now(),
     updated_at   timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT prompt_audit_finding_audit_fk
@@ -752,10 +789,42 @@ CREATE TABLE prompt_audit_finding (
         CHECK (action NOT IN ('rewrite','add') OR (replacement IS NOT NULL AND replacement <> '')),
     -- a decided finding names its decider (CONTRACT §18: every transition is a person's)
     CONSTRAINT prompt_audit_finding_decider
-        CHECK (status = 'open' OR decided_by IS NOT NULL)
+        CHECK (status = 'open' OR decided_by IS NOT NULL),
+    -- 0217: recipe identity is all-or-none and the section hash is lower-case hex
+    CONSTRAINT prompt_audit_finding_section_sha256_check
+        CHECK (section_sha256 IS NULL OR section_sha256 ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT prompt_audit_finding_recipe_identity_all_or_none CHECK (
+        (prompt_key IS NULL AND prompt_version IS NULL
+         AND section_position IS NULL AND section_sha256 IS NULL)
+        OR
+        (prompt_key IS NOT NULL AND prompt_version IS NOT NULL
+         AND section_position IS NOT NULL AND section_sha256 IS NOT NULL))
 );
 CREATE INDEX prompt_audit_finding_audit_idx ON prompt_audit_finding (tenant_id, audit_id, confidence, id);
 ```
+
+**Decision and application.** `prompt_findings.decide` (`inference:write`) moves a finding `open → accepted |
+rejected` (`accept` or `reject`; a same-decision replay is a no-op and a different decision refuses `409
+prompt_finding.already_decided`). `accepted → applied` is written only by the explicit, person-triggered
+`prompt_findings.apply` (`prompts:write`) for a recipe finding: it rewrites/removes/adds the recorded `System`
+section and creates the recipe's next **draft** version (`applied_prompt_id`) without activating it, refusing a
+non-accepted finding (`409 prompt_finding.already_decided`), a non-recipe or non-mechanical action
+(`409 prompt_finding.not_applicable`), a moved or changed section (`409 prompt_finding.stale` unless `allow_stale`
+is true and the section still exists), and an existing draft (`409 prompt.draft_exists`).
+A process finding's rewrite remains an ordinary `processes.update` on the draft and the finding stays `accepted`.
+`prompt_audits.*` and `prompt_findings.list`/`.decide` hold `inference:read`/`inference:write`, never
+`processes:write` or `prompts:write`; among the audit/finding actions, only the person-triggered
+`prompt_findings.apply` holds `prompts:write` (the `prompt_recipes.*` catalogue actions hold it separately), and no
+action lets the audit edit a surface.
+
+**The four audited surfaces.** `prompt_audit.scope.surfaces` names `processes` (process title/description and every
+string leaf of a step's `input_template`, locations `process:<id>` / `process_step:<id>`), `actions` (declared, not
+auditable: `ActionSpec` carries no authored description and the run records `not_applicable.actions`), `copilot`
+(the tenant's compiled `copilot_system@1`, location `copilot:SYSTEM_PROMPT`) and `recipe` (each key's active
+version and latest draft, or the exact versions named in `prompt_refs`; literal `System` sections, location
+`recipe:<key>@<version>#<position>`, with the server-computed recipe identity in
+`prompt_key`/`prompt_version`/`section_position`/`section_sha256`). `scope.process_ids` narrows the process
+surface; `scope.prompt_refs` (`<key>@<version>`) narrows the recipe surface.
 
 **Retention:** `inference_call` is an operational trace, pruned at 90 days by `inference_call.prune` (§6 — the
 longer window than `action_invocation`'s 30 is deliberate: a cache report over a quarter is the point of the
@@ -767,8 +836,9 @@ table). `prompt_audit`/`prompt_audit_finding` follow the procedures they audit �
 trigger is an **event at capture time** (owner 2026-11-09): the engine counts the tenant's `inference_call` rows
 since its last `prompt_audit.created_at` and, at the threshold, inserts the queued audit and its job in the same
 transaction. The counter is therefore the ledger itself — there is no `last_counted` column that can drift, which
-is the failure mode a separate counter would have. The count excludes `prompt_ref = 'prompt_audit@1'`, so an audit
-cannot re-trigger the cadence it is servicing; `prompt_audit_auto_live_idx` makes two calls crossing the threshold
+is the failure mode a separate counter would have. The count excludes `call_role = 'audit'` (migration `0219`;
+covers the prompt audit's own `prompt_audit@1` call and an eval audit's reviewer), so an audit cannot re-trigger the
+cadence it is servicing; `prompt_audit_auto_live_idx` makes two calls crossing the threshold
 together insert exactly one event-created audit. `target_model` is required for an event-created audit; an enabled
 policy without one is not armed.
 
@@ -833,9 +903,9 @@ CREATE TABLE benchmark_run (
     arm                 text NOT NULL
                         CHECK (arm IN ('gold','empty','baseline','conveyor')),
     subject_kind        text NOT NULL DEFAULT 'suite'
-                        CHECK (subject_kind IN ('suite','capability_agent','procedure')),
+                        CHECK (subject_kind IN ('suite','capability_agent','process')),
     capability_agent_id uuid,                    -- forward reference, no FK until S15 lands
-    procedure_id        uuid,                    -- forward reference, no FK until S11's table is the target
+    process_id          uuid,                    -- renamed from procedure_id by 0035; forward reference, no FK until S11's table is the target
     label               text NOT NULL,           -- the predictions label, e.g. conveyor-oracle-files+failing-test
     model               text,
     status              text NOT NULL DEFAULT 'queued'
@@ -856,9 +926,9 @@ CREATE TABLE benchmark_run (
     created_at          timestamptz NOT NULL DEFAULT now(),
     updated_at          timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT benchmark_run_subject CHECK (
-        (subject_kind = 'suite' AND capability_agent_id IS NULL AND procedure_id IS NULL)
+        (subject_kind = 'suite' AND capability_agent_id IS NULL AND process_id IS NULL)
         OR (subject_kind = 'capability_agent' AND capability_agent_id IS NOT NULL)
-        OR (subject_kind = 'procedure' AND procedure_id IS NOT NULL)),
+        OR (subject_kind = 'process' AND process_id IS NOT NULL)),
     CONSTRAINT benchmark_run_arm_subject CHECK (arm <> 'conveyor' OR subject_kind <> 'suite')
 );
 CREATE INDEX benchmark_run_tenant_created_idx ON benchmark_run (tenant_id, created_at DESC, id);
@@ -888,7 +958,7 @@ CREATE TABLE benchmark_case (
 CREATE INDEX benchmark_case_run_idx     ON benchmark_case (tenant_id, benchmark_run_id, verdict, instance_id);
 ```
 
-**`baseline_run_id`, `capability_agent_id`, `procedure_id` and `log_document_id` carry no FK**, for the reason
+**`baseline_run_id`, `capability_agent_id`, `process_id` and `log_document_id` carry no FK**, for the reason
 §2.17 records: a foreign key's RI check runs as the table owner and bypasses RLS. Each is resolved inside the
 caller's tenant before it is written. The `benchmark_run_subject` CHECK is what keeps "which executor did this run
 measure" answerable without one. **`suite_id` and `benchmark_run_id` *are* FKs** — parent and child share the
@@ -928,10 +998,10 @@ CREATE TABLE eval (
     name          text NOT NULL CHECK (name <> ''),
     purpose       text NOT NULL DEFAULT '',
     subject_kind  text NOT NULL
-                  CHECK (subject_kind IN ('completions','copilot','procedure','external','agent_run')),
+                  CHECK (subject_kind IN ('completions','copilot','process','external','agent_run','prompt')),
     entry_action  text NOT NULL,
     model_ref     text,
-    prompt_ref    text,
+    prompt_ref    text,    -- 0221: a `prompt` subject pins its recipe as <key>@<version>
     inputs_schema jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (length(inputs_schema::text) <= 8192),
     trace_source  text NOT NULL DEFAULT 'synthesized'
                   CHECK (trace_source IN ('synthesized','conversation_turn','run_step')),
@@ -943,7 +1013,11 @@ CREATE TABLE eval (
     current_version_id uuid,
     created_by    uuid,
     created_at    timestamptz NOT NULL DEFAULT now(),
-    updated_at    timestamptz NOT NULL DEFAULT now()
+    updated_at    timestamptz NOT NULL DEFAULT now(),
+    -- 0221: the sixth subject kind is `prompt`, pinned to <key>@<version> in prompt_ref
+    CONSTRAINT eval_prompt_subject_pin CHECK (
+        subject_kind <> 'prompt'
+        OR (prompt_ref IS NOT NULL AND prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$'))
 );
 CREATE INDEX eval_tenant_idx ON eval (tenant_id, created_at DESC, id);
 
@@ -1244,15 +1318,22 @@ CREATE TABLE prompt (
     status      text NOT NULL DEFAULT 'active' CHECK (status IN ('draft','active','retired')),
     title       text NOT NULL,
     budget_chars int CHECK (budget_chars > 0),          -- 0031
+    superseded_by    uuid,                              -- 0220
+    deprecation_note text,                              -- 0220
     created_at  timestamptz NOT NULL DEFAULT now(),
     updated_at  timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT prompt_key_not_blank   CHECK (btrim(key) <> ''),
     CONSTRAINT prompt_title_not_blank CHECK (btrim(title) <> ''),
-    CONSTRAINT prompt_tenant_key_version_key UNIQUE (tenant_id, key, version)
+    CONSTRAINT prompt_tenant_key_version_key UNIQUE (tenant_id, key, version),
+    CONSTRAINT prompt_superseded_by_fk
+        FOREIGN KEY (superseded_by) REFERENCES prompt (id) ON DELETE SET NULL,
+    CONSTRAINT prompt_superseded_by_not_self
+        CHECK (superseded_by IS NULL OR superseded_by <> id)
 );
 -- At most one active and one draft version per key; retired rows stay addressable by exact pin.
 CREATE UNIQUE INDEX uq_prompt_active ON prompt (tenant_id, key) WHERE status = 'active';
 CREATE UNIQUE INDEX uq_prompt_draft  ON prompt (tenant_id, key) WHERE status = 'draft';   -- 0062
+CREATE INDEX prompt_tenant_key_version_idx ON prompt (tenant_id, key, version DESC);      -- 0220
 
 CREATE TABLE prompt_section (
     id          uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -1278,17 +1359,35 @@ CREATE TABLE prompt_section (
 **`system` is the only literal kind.** The other six are rendered from the run's facts — the process
 (stored as a process) and its step, the capability/agent row, the role, the project and card, the
 capability's bound packs with their selected hits, and the card's memory. A `required` section with
-no source is a readiness refusal, not an empty section. The built-in recipes (`copilot_system@1`,
-`prompt_audit@1`, `agent@1`) are seeded per tenant by `seed::prompts_for_tenant`; an existing
-`(key, version)` is never rewritten by a seed.
+no source is a readiness refusal, not an empty section. The built-in recipes are seeded per tenant by
+`seed::prompts_for_tenant`: `copilot_system@1`, `prompt_audit@1` and `agent@1` are `active` (the
+`agent@1` row takes the 60,000-character ceiling from `seeded_prompt_budget`), while `agent@2` is
+seeded as `draft` with `budget_chars = 60000` (an existing `(key, version)` is never rewritten by a
+seed).
 
-**Recipe lifecycle (0062, ADR 0009).** A version is immutable per `(tenant, key, version)`. A tenant
-creates a `draft`, activates it (the previous active becomes `retired` in the same transaction), or
-retires a version. Exact pins stay readable; a new run resolves only an `active` row.
-`prompt_section.selector` is the one selection config — memory `{kinds, limit, include_digest}` and
-knowledge `{query, top_k}` — never a second template language. Knowledge targets are resolved in the
-compile transaction, but retrieval runs after that transaction commits, reusing the
-`knowledge.query` path; the compiled text itself is still never stored.
+**Recipe lifecycle (0062, ADR 0009; lineage 0220).** A version is immutable per
+`(tenant, key, version)`, and every recipe carries at least one section: `create` and
+`activate` refuse an empty recipe (`NoSections`, never activated), `apply` refuses removal of the
+recipe's last section (`409 prompt_finding.not_applicable`), and the seed refuses a built-in with
+no sections. A tenant creates a `draft`, activates it, or retires a version.
+Activation retires the key's previous active row in the same transaction and records that row's
+lineage — `superseded_by` points at the newly active version's id and `deprecation_note`
+carries the activator's trimmed note (blank is absent) — while re-activating a retired version
+clears its own `superseded_by` and `deprecation_note`; a standalone `retire` sets neither.
+`PromptOut` and `prompt_recipes.list` summaries expose both lineage fields. Exact pins stay
+readable; a new run resolves only an `active` row. Activation runs the
+deterministic prompt-audit scan over the target version: a `high`-confidence finding refuses with
+`422 prompt_audit_findings` unless the activator sends `acknowledge_findings: true`, with the override recorded on
+the activation's `audit_event` (`prompt_recipes.activate`). An accepted recipe finding is applied into the next
+**draft** version only by the explicit `prompt_findings.apply`, which never activates it (§2.17). A recipe version
+is also an eval subject: `eval.subject_kind = 'prompt'` pins `eval.prompt_ref` to `<key>@<version>` and enters
+through `completions.create` (§2.19, migration `0221`).
+`prompt_section.selector` is the one selection config — memory
+`{kinds, limit, include_digest, include_steps, step_limit}` (`limit` 1–32 default 8, `include_steps`
+default true, `step_limit` 1–32 default 8; unknown members refused) and knowledge `{query, top_k}` —
+never a second template language. Knowledge targets are resolved in the compile transaction, but
+retrieval runs after that transaction commits, reusing the `knowledge.query` path; the compiled text
+itself is still never stored.
 
 ### 2.22 Organisation spine — T0 (5)
 
@@ -1403,16 +1502,33 @@ The card's binding and the run's memory reuse existing columns and rows; no tabl
 |---|---|
 | `card` | `job_binding_id` (the column from `0040_organisation`) is now written by `cards.create`/`cards.update` and read by every card view; the id must resolve in the tenant and be `active` |
 | `run` | a `runs.create` call with no binding inherits the card's binding before `insert_run_tx` resolves the pin; an explicit conflicting binding is refused before the INSERT; the run row is unchanged |
-| `work_package_memory` | one `kind='attempt'`, `source='system'` hot row per terminal root run of a card, inserted by the terminal transition in the same transaction (`run_id` set; `meta = {run_id, status, error_class}`), then the existing per-card `memory.consolidate` job is enqueued |
-| `job` | the existing `memory.consolidate` row is unchanged; it now has rows to consolidate |
+| `work_package_memory` | one `kind='attempt'`, `source='system'` hot row per terminal root run of a card, inserted by the terminal transition in the same transaction (`run_id` set; `meta = {run_id, status, error_class}`); a failed root run (card-less included) also records its proposed execution lesson (`state='proposed'`, `source='execution'`, zero evidence refs, `meta.trigger='failed_run'` with the run id/status/error class) in the same transaction, before the card guard (`store::lesson::record_execution_tx`) |
+| `job` | one `memory.consolidate` job per terminal root run, keyed `memory.consolidate:{card_id}:{trigger_id}` (here the triggering run id) with payload `{card_id, run_id, trigger_id, consolidation_id, source_run}`; a new trigger arriving mid-flight is not swallowed and a retry reuses the same `source_run` |
+| `lesson` | unchanged table; the failed root run's proposed execution lesson is one row (no independent evidence refs, so it cannot be approved or promoted until two independent refs arrive; a person may still reject it; a human `lessons.propose` for the same statement adopts it) |
 | `document` | unchanged — the draft's attach path is §2.25's |
 
 A child run (`parent_run_id IS NOT NULL`) and a card-less run write no memory row: a child shares
-its parent's card and is part of the parent's attempt, and a card-less run has no work package.
-The attempt row and the terminal status commit together or not at all. The prompt's memory selector
-reads the card's newest un-consolidated rows, so the next run reads the prior attempt until the
-digest stamps it. The **budget** is not this level's: `run_budget_tx` and the invoke precheck are the
-#526 lane's `v1-p75-1`/`v1-w4a-1`, and `ReleaseLimits.max_tokens` remains that gate's residual.
+its parent's card and is part of the parent's attempt, and a card-less run has no work package;
+the execution lesson is recorded for a failed root run even when card-less. The attempt row and the
+terminal status commit together or not at all. The prompt's memory selector applies the shared
+active-memory predicate (not excluded via `memory_record_exclusion`, no successor in
+`supersedes_id`, `valid_from <= as_of`, `valid_until` null or later) and, while the selector
+enables a valid active leaf digest (an active leaf digest whose metadata `content_hash` equals the
+hash of the live active non-digest rows, read in one MVCC snapshot) and the non-covered
+kind-matching active rows leave room within the row limit (`non_covered_kind_ok < limit`),
+suppresses exactly the rows in that digest's stored `meta.row_ids` — a legacy digest without a
+readable `row_ids` array falls back to suppressing every row with `consolidated_at IS NOT NULL`,
+and extreme-fallback `dropped_row_ids` stay hot. When `include_digest` is false a valid digest is
+excluded and recorded in the manifest as `digest_disabled`; when the newest active leaf digest
+exists but its hash no longer matches the active rows it is excluded and recorded as
+`digest_stale` (an inactive, excluded or expired leaf is filtered out before the candidate check
+and is not reported as `digest_stale`); with no enabled valid digest all active rows,
+consolidated included, are eligible so active memory is never silently omitted. When non-covered
+rows fill the limit, covered rows are not suppressed: all active rows remain candidates, the
+newest active rows are selected directly, and the digest is reported truncated (`decision:
+truncated`, `code: memory_limit`). The
+**budget** is not this level's: `run_budget_tx` and the invoke precheck are the #526 lane's
+`v1-p75-1`/`v1-w4a-1`, and `ReleaseLimits.max_tokens` remains that gate's residual.
 
 ### 2.27 The run's episodic memory — S21 step 7 (0 new tables)
 
@@ -1422,7 +1538,7 @@ table and no migration.
 | Row | What the level reads or writes |
 |---|---|
 | `run_step` | **read, never written** as the run's episodic source: the same `run_id`, statuses `succeeded`/`failed`, `(position, attempt)` before the current step's, ordered by `(position, attempt)`, at most `step_limit` (default 8, max 32). The prompt's identity is `position.attempt`, not the row uuid. Covered by `run_step_run_idx (tenant_id, run_id, position)` |
-| `work_package_memory` | unchanged rows; `hot_for_card_tx` now filters `kind <> 'digest'`, so a digest is never returned as hot |
+| `work_package_memory` | unchanged rows; `hot_for_card_tx` now filters `kind <> 'digest'`, so a digest is never returned as hot. Prompt selection uses the shared active-memory predicate and one MVCC snapshot; a digest is injected only when its `content_hash` matches the live active rows, a stale candidate is recorded in the manifest as `digest_stale`, and a valid digest with `include_digest: false` as `digest_disabled` (§2.26) |
 | `prompt_section` | unchanged; the memory section's `selector` jsonb gains `include_steps` (default true) and `step_limit` (default 8, max 32) |
 | `run` | unchanged; the terminal attempt row is §2.26's |
 
@@ -1578,7 +1694,7 @@ duplicates the function. The CHECK constraints below guard *vocabulary*, never *
 | Transitions | `queued→running`, `queued→cancelled`, `running→waiting_approval`, `running→succeeded`, `running→failed`, `running→cancelled`, `waiting_approval→running`, `waiting_approval→cancelled`; `succeeded`/`failed`/`cancelled` are terminal |
 | Enforced | `domain::run::transition(from, to) -> Result<Run, RunError>`; the store layer refuses a status the function rejects |
 | Stored | `run.status`, `started_at`, `finished_at`, `attempt`, `error_class`, `error_message` |
-| Invariant | **a run is a tree (2026-11-09).** Partial unique `(tenant_id, card_id) WHERE parent_run_id IS NULL AND status IN ('queued','running','waiting_approval')` — **one live ROOT run per card**; the project form is `(tenant_id, project_id) WHERE parent_run_id IS NULL AND card_id IS NULL AND status IN (…)`; one live child per `(parent_run_id, step_id)` and one row per `(parent_run_id, step_id, attempt)`. `CHECK (parent_run_id IS NULL OR step_id IS NOT NULL)` and `CHECK (depth BETWEEN 0 AND 3)`. Cancel cascades from a parent to its children; a child's failure does not re-fire the parent's `err.card`. Enforced by the DB even if two API pods race |
+| Invariant | **a run is a tree (2026-11-09).** Partial unique `(tenant_id, card_id) WHERE parent_run_id IS NULL AND status IN ('queued','running','waiting_approval')` — **one live ROOT run per card**; the project form is `(tenant_id, project_id) WHERE parent_run_id IS NULL AND card_id IS NULL AND status IN (…)`; one live child per `(parent_run_id, step_id)` and one row per `(parent_run_id, step_id, attempt)`; for workflow steps, one live child per `(parent_run_id, workflow_step_id)` and one row per `(tenant_id, parent_run_id, workflow_step_id, attempt)` (0037), with `parent_run_id`/`workflow_step_id` detaching on parent/step prune (`ON DELETE SET NULL`, 0227). `CHECK (parent_run_id IS NULL OR ((step_id IS NULL) <> (workflow_step_id IS NULL)))` (0037) and `CHECK (depth BETWEEN 0 AND 3)`. Cancel cascades from a parent to its children; a child's failure does not re-fire the parent's `err.card`. Enforced by the DB even if two API pods race |
 
 **A bound `internal_agent` run (S21 steps 4–6) uses the full path.** A run created for a card that
 names a binding inherits it (`card.job_binding_id → run.job_binding_id`; an explicit conflicting
@@ -1641,10 +1757,10 @@ card with a live root run refuses the handoff `409 card_has_live_run` before any
 
 | | |
 |---|---|
-| States | `prompt_audit`: `queued → running → succeeded \| failed`. `prompt_audit_finding`: `open → accepted \| rejected → applied` |
-| Enforced | `domain::prompt_audit`; the run is one `prompt_audit.run` job, whose inventory and signal scan are code and whose judgement is one bounded `completions.create`. Only `prompt_findings.decide` moves a finding out of `open`, and the CHECK in §2.17 requires a `decided_by` for every such move |
-| Stored | `prompt_audit.status`, `finding_count`, `prompt_ref`; `prompt_audit_finding.status`, `decided_by`, `decided_at`, `replacement` |
-| Invariant | **`applied` is never reachable from the audit.** No action in this slice holds `procedures:write`; an applied finding records that some later `procedures.update` changed the surface, and the finding keeps its `evidence` as the before-image. A finding cannot point at a surface the audit did not inventory — `location` is written by the scanner from the same list `scope` names |
+| States | `prompt_audit`: `queued → running → succeeded \| failed`. `prompt_audit_finding`: `open → accepted \| rejected`; `accepted → applied` for recipe findings only (via `prompt_findings.apply`); a process finding stays `accepted` and its rewrite is carried by an ordinary `processes.update` |
+| Enforced | `domain::prompt_audit`; the run is one `prompt_audit.run` job, whose inventory and signal scan are code and whose judgement is one bounded `completions.create`. Only `prompt_findings.decide` moves a finding out of `open` (`inference:write`, `accept`/`reject`), and the CHECK in §2.17 requires a `decided_by` for every such move; `prompt_findings.apply` (`prompts:write`) applies an accepted recipe finding into a new draft recipe version. The deterministic scan gates `processes.publish` (`422 process_audit_findings`) and `prompt_recipes.activate` (`422 prompt_audit_findings`) unless `acknowledge_findings: true` is recorded on the `audit_event` |
+| Stored | `prompt_audit.status`, `finding_count`, `prompt_ref`, `scope`; `prompt_audit_finding.status`, `decided_by`, `decided_at`, `replacement`, recipe identity (`prompt_key`, `prompt_version`, `section_position`, `section_sha256`), `applied_by`, `applied_at`, `applied_prompt_id` |
+| Invariant | **`applied` is never reachable from the audit.** The audit actions hold `inference:read`/`inference:write`, never `processes:write` or `prompts:write`: an accepted recipe finding is applied only by the person-triggered `prompt_findings.apply`, which writes a draft and never activates it, while a process finding is carried by an ordinary `processes.update`; the finding keeps its `evidence` as the before-image. A finding cannot point at a surface the audit did not inventory — `location` is written by the scanner from the same list `scope` names (four surfaces: `processes`, `actions`, `copilot`, `recipe`) |
 
 ### 3.8 Benchmark runs (S17)
 
@@ -1770,7 +1886,7 @@ affected lists inside one transaction.
 
 | column | why |
 |---|---|
-| `tenant.settings` | per-tenant display/feature settings **and the prompt-audit cadence** (`prompt_audit.{enabled, after_executions, surfaces}`, §2.17); read whole with the tenant |
+| `tenant.settings` | per-tenant display/feature settings **and the prompt-audit cadence** (`prompt_audit.{enabled, after_executions, surfaces, target_model}`, §2.17); read whole with the tenant |
 | `membership.meta` | agent `product` and role metadata; read with the membership row |
 | `event.payload` | carries the event's own shape; consumers parse by `type`, never query into it |
 | `job.payload` | handler-specific work input |
@@ -1793,7 +1909,7 @@ affected lists inside one transaction.
 | `custom_field_value.content` | the value for one (card, field); no query path |
 | `channel_binding.config` | chat/topic/bot references; secrets by reference only |
 | `channel_preference.quiet_hours` | per-user quiet window, read when a send is considered |
-| `prompt_audit.scope` | which surfaces the audit covered (tenant/procedure ids, `action_registry`, `copilot_prompt`); read with the audit row, never filtered — §2.17 |
+| `prompt_audit.scope` | which surfaces the audit covered (`surfaces`: `processes`, `actions`, `copilot`, `recipe`; optional `process_ids` and `prompt_refs`, plus the run's `not_applicable.actions`/truncation flags); read with the audit row, never filtered — §2.17 |
 | `message.meta` | per-send content metadata |
 | `quality_evaluation.criteria` | per-evaluation criterion scores, read with the row |
 | `project_request.payload` | the CP intake document; `status` and `external_ref` are columns |
@@ -1899,10 +2015,14 @@ Two consequences are part of the design, not accidents:
 
 - **`approval` is never pruned.** `0012` re-created `approval.run_id` as `ON DELETE SET NULL`, so a pruned run
   detaches and the human decision — with `approval_decision.note`, which exists nowhere else — survives. A
-  `run_step` row goes the other way: **S11 must declare `run_step.run_id ON DELETE CASCADE`**, and `run.prune`
-  then carries the steps for free.
+  `run_step` row goes the other way: `run_step.run_id` is `ON DELETE CASCADE` (implemented in migration
+  0227), so `run.prune` carries the steps for free.
 - A run whose gate is still `pending` is **skipped**: `uq_appr_pending` is partial on
   `(tenant_id, run_id, gate) WHERE status = 'pending'`, and a detached NULL `run_id` would defeat it.
+- **`review_item` is dismissed, not pruned.** `review_item.run_id` has no foreign key, so `run.prune`
+  sets open items on a pruned run to `state = 'dismissed'` (actor `run.prune`, reason `pruned`) in the
+  prune transaction; `review.list_artifacts` INNER JOINs `run`, so an untouched open row would vanish
+  from the queue while `review.list_open` and the reminder pass still returned it.
 
 **Explicitly unbounded:** `audit_event`, `approval`, `revision` for governed assets. `model.prune` never deletes the revision named by `model.published_revision_id` — a
 published snapshot is the governance record of a model in the same way a governed asset's revision is, and a

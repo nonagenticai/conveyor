@@ -194,28 +194,20 @@ mod tests {
 
     #[test]
     fn a_judge_that_is_the_subject_is_refused_before_the_call() {
-        let refused =
-            assert_judge_is_not_subject(Some("claude-sonnet-5-5"), Some("claude-sonnet-5-5"), "t")
-                .expect_err("refused");
+        let refused = assert_judge_is_not_subject(Some("local-llm"), Some("local-llm"), "t")
+            .expect_err("refused");
         assert_eq!(refused.status, 422);
         assert!(refused.code.contains("judge_is_subject"), "{refused:?}");
 
         // A build suffix is the same model.
         assert!(
-            assert_judge_is_not_subject(
-                Some("claude-sonnet-5-5"),
-                Some("claude-sonnet-5-5-20260101"),
-                "t"
-            )
-            .is_err()
+            assert_judge_is_not_subject(Some("local-llm"), Some("local-llm-20260101"), "t")
+                .is_err()
         );
 
         // Different models are fine, and an unnamed subject cannot be compared at all.
-        assert!(
-            assert_judge_is_not_subject(Some("claude-sonnet-5-5"), Some("claude-opus-5-5"), "t")
-                .is_ok()
-        );
-        assert!(assert_judge_is_not_subject(None, Some("claude-opus-5-5"), "t").is_ok());
+        assert!(assert_judge_is_not_subject(Some("local-llm"), Some("tier-high"), "t").is_ok());
+        assert!(assert_judge_is_not_subject(None, Some("tier-high"), "t").is_ok());
     }
 
     #[test]
@@ -227,10 +219,10 @@ mod tests {
             "why did it fail?",
             None,
             &json!("the cache"),
-            "claude-opus-5-5",
+            "tier-high",
         )
         .expect("built");
-        assert_eq!(request["model"], json!("claude-opus-5-5"));
+        assert_eq!(request["model"], json!("tier-high"));
         assert_eq!(request["response_format"]["type"], json!("json_object"));
         let user = request["messages"][1]["content"].as_str().expect("content");
         assert!(user.contains("Names the failing component."));
@@ -319,8 +311,8 @@ mod tests {
     #[test]
     fn a_judge_model_is_read_from_the_metrics_grader() {
         assert_eq!(
-            judge_model(&json!({"judge_model": " claude-opus-5-5 "})),
-            Some("claude-opus-5-5")
+            judge_model(&json!({"judge_model": " tier-high "})),
+            Some("tier-high")
         );
         assert_eq!(judge_model(&json!({"judge_model": "  "})), None);
         assert_eq!(judge_model(&json!({})), None);

@@ -73,20 +73,65 @@ const RAW: &[(&str, &str)] = &[
         "discovery",
         include_str!("../../../../seed/toolkits/discovery.json"),
     ),
+    // #2679: the coding service's typed GitHub gateway as role-agent tools. Draft until the
+    // gateway deploys and a dated live probe/call receipt exists (the T14 publication gate).
+    (
+        "github",
+        include_str!("../../../../seed/toolkits/github.json"),
+    ),
     // T7 (#958): the cluster operations toolkit. Its tools are the engine's own `ops.*` actions,
     // so the manifest declares `destination: internal`: the broker dispatches them in-process,
     // with the namespace taken from the tenant's binding rather than from the caller.
     ("ops", include_str!("../../../../seed/toolkits/ops.json")),
+    // #2935 P1: the media/production toolkit. Its tools are the engine's own in-process
+    // `media.*`, `decks.*`, `produce.*`, `analyse.*` and `studio.*` actions (plus the read-back
+    // tools writes verify through), so it declares `destination: internal` too. Published with
+    // its dated serve-route receipt (#3286): docs/evidence/t14/live/2026-12-21/14-call-media_production.json.
+    (
+        "media_production",
+        include_str!("../../../../seed/toolkits/media_production.json"),
+    ),
+    // #3059 P4: the tenant's YouTube channel surface (`youtube.*`) plus the named publish verb.
+    // Draft until deployment records a dated live serve-route receipt, like media_production.
+    (
+        "youtube",
+        include_str!("../../../../seed/toolkits/youtube.json"),
+    ),
     // #1746: the SVG host's one action, published beside the image host's.
     (
         "unlimited_svg",
         include_str!("../../../../seed/toolkits/unlimited_svg.json"),
     ),
+    // Jeveration's text-to-image capability: draft until a dated live probe and one recorded
+    // live call exist (T14's publication gate names published toolkits only).
+    (
+        "jeveration",
+        include_str!("../../../../seed/toolkits/jeveration.json"),
+    ),
+    // #3355: the governance ERP register (parties, contracts, commitments, invoices, payments,
+    // deliveries). Its tools are the engine's own compiled `erp.*` actions, so it declares
+    // `destination: internal` and the broker dispatches them in-process.
+    ("erp", include_str!("../../../../seed/toolkits/erp.json")),
     // The `artifacts`, `billing` and `worker_management` manifests were removed by #450: their
     // actions are internal now, and a toolkit binds External handlers only (SPEC_V2 §11.2,
-    // §11.3, D57; #46) — the one exception is `ops` above, whose internal destination the
-    // broker dispatches itself (#958).
+    // §11.3, D57; #46) — the exceptions are the explicitly declared internal toolkits (`ops`,
+    // whose cluster destination the broker dispatches itself, #958, and `media_production`,
+    // whose compiled handlers the broker calls in-process, #2935).
 ];
+
+/// The toolkit keys explicitly declared to dispatch in-process (destination `"internal"`).
+///
+/// `ops` is the cluster family (#958): its tools take their namespace from the binding and are
+/// restricted to [`crate::ops::is_cluster_destination`]. `media_production` is the compiled
+/// production family (#2935): its tools must be in-process handlers ([`HandlerRef::Internal`] or
+/// [`HandlerRef::Detached`]) the broker calls directly. Every other manifest is an external
+/// estate service reached over HTTP.
+pub const INTERNAL_TOOLKITS: &[&str] = &[crate::ops::SERVICE, "media_production", "youtube", "erp"];
+
+/// True when `key` is one of the explicitly declared internal toolkits.
+pub fn is_internal_toolkit(key: &str) -> bool {
+    INTERNAL_TOOLKITS.contains(&key)
+}
 
 /// One toolkit's published declaration.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -147,7 +192,7 @@ pub struct ToolManifest {
     ///
     /// The class resolves into the published `timeout_secs` column — fast = 30 s,
     /// standard = 300 s, slow = 1,200 s — at publish time. Absent falls back to the action's own
-    /// `timeout_ms`, clamped to the column's 1..=1,200 bound, so a manifest that never declares a
+    /// `timeout_ms`, clamped to the column's 1..=1,500 bound, so a manifest that never declares a
     /// class hashes and publishes exactly as it did before the field existed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_class: Option<String>,
@@ -158,10 +203,10 @@ pub struct ToolManifest {
     pub scope_echo: Option<ScopeEchoManifest>,
 }
 
-/// The published `timeout_secs` ceiling (1..=1,200 s). It equals the broker's own limit
+/// The published `timeout_secs` ceiling (1..=1,500 s). It equals the broker's own limit
 /// (`tools.call` / `tools.resume`) and the `tool.timeout_secs` CHECK, so a row above it could
 /// never be reached: the narrower caller would give up first.
-pub const TOOL_TIMEOUT_SECS_CAP: i32 = 1_200;
+pub const TOOL_TIMEOUT_SECS_CAP: i32 = 1_500;
 
 /// The seconds a declared timeout class resolves to (P5, #2359).
 pub const TIMEOUT_CLASS_FAST_SECS: i32 = 30;
@@ -182,7 +227,7 @@ pub fn timeout_class_secs(class: &str) -> Option<i32> {
 
 impl ToolManifest {
     /// The published timeout in seconds (P5, #2359): a declared class wins; absent falls back to
-    /// the action's own `timeout_ms`, clamped to 1..=1,200 so the row cannot exceed the budget the
+    /// the action's own `timeout_ms`, clamped to 1..=1,500 so the row cannot exceed the budget the
     /// broker would honour. An unknown class cannot reach publish — [`validate`] refuses it — and
     /// conservatively resolves to the fallback here.
     pub fn resolved_timeout_secs(&self, action_timeout_ms: u32) -> i32 {
@@ -287,8 +332,10 @@ pub enum ManifestError {
         /// The rejected value.
         value: String,
     },
-    /// Only the engine's `ops` toolkit may declare an internal destination.
-    #[error("toolkit {key:?} may not declare destination \"internal\"; only \"ops\" may")]
+    /// Only an explicitly declared internal toolkit may declare an internal destination.
+    #[error(
+        "toolkit {key:?} may not declare destination \"internal\"; only an internal toolkit (\"ops\" or \"media_production\") may"
+    )]
     InternalToolkit {
         /// The toolkit key that declared it.
         key: String,
@@ -298,6 +345,16 @@ pub enum ManifestError {
         "toolkit {toolkit:?} declares destination \"internal\" but {action:?} is not an internal cluster action"
     )]
     NotAClusterAction {
+        /// The toolkit.
+        toolkit: String,
+        /// The action the manifest named.
+        action: String,
+    },
+    /// A non-cluster internal toolkit must name a compiled in-process handler.
+    #[error(
+        "toolkit {toolkit:?} declares destination \"internal\" but {action:?} is not an in-process action"
+    )]
+    NotInternalAction {
         /// The toolkit.
         toolkit: String,
         /// The action the manifest named.
@@ -488,18 +545,30 @@ pub fn validate(manifest: &ToolkitManifest) -> Result<(), ManifestError> {
                     });
                 }
             }
-            // An internal toolkit is the engine's own cluster family: the broker dispatches it
-            // in-process, and only for the key and actions it knows how to reach (T7, #958).
+            // An internal toolkit is the engine's own family: the broker dispatches it
+            // in-process. Only the explicitly declared internal toolkits are allowed, and each
+            // has its own reach: `ops` is the cluster family (#958); `media_production` is the
+            // compiled production family with direct in-process handlers (#2935).
             "internal" => {
-                if manifest.key != crate::ops::SERVICE {
+                if !is_internal_toolkit(&manifest.key) {
                     return Err(ManifestError::InternalToolkit {
                         key: manifest.key.clone(),
                     });
                 }
-                if !matches!(spec.handler, HandlerRef::Internal(_))
-                    || !crate::ops::is_cluster_destination(&tool.action)
-                {
-                    return Err(ManifestError::NotAClusterAction {
+                if manifest.key == crate::ops::SERVICE {
+                    if !matches!(spec.handler, HandlerRef::Internal(_))
+                        || !crate::ops::is_cluster_destination(&tool.action)
+                    {
+                        return Err(ManifestError::NotAClusterAction {
+                            toolkit: manifest.key.clone(),
+                            action: tool.action.clone(),
+                        });
+                    }
+                } else if !matches!(
+                    spec.handler,
+                    HandlerRef::Internal(_) | HandlerRef::Detached(_)
+                ) {
+                    return Err(ManifestError::NotInternalAction {
                         toolkit: manifest.key.clone(),
                         action: tool.action.clone(),
                     });

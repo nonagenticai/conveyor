@@ -306,7 +306,9 @@ pub struct RevisionDiffOut {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct TraceLinkCreateIn {
     /// One of the store's end types: `governed_asset | card | project | document | feature |
-    /// architecture_artifact | run | step | artefact | evidence`.
+    /// architecture_artifact | run | step | artefact | evidence | model_element |
+    /// benefit_profile | programme | capability | value_stream | nonfunctional_requirement |
+    /// strategy_set | campaign`.
     pub from_type: String,
     /// The id in that end's table.
     pub from_id: Uuid,
@@ -317,6 +319,9 @@ pub struct TraceLinkCreateIn {
     /// `traces | realises | derives | satisfies | conflicts`; `traces` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
+    /// Optional JSON object carrying citation detail, stored unchanged (`{}` when absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
 }
 
 /// `trace_links.list` — either end may be the filter, so one action serves both directions.
@@ -357,6 +362,8 @@ pub struct TraceLinkOut {
     pub to_id: String,
     /// The edge's meaning.
     pub kind: String,
+    /// The edge's citation metadata; `{}` when none.
+    pub meta: Value,
     /// When the edge was written.
     pub created_at: DateTime<Utc>,
 }
@@ -402,6 +409,16 @@ pub struct TraceViewRootOut {
     /// The run's card; absent for a requirement root or a card-less run.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub card_id: Option<String>,
+}
+
+/// One node reachable from the trace view's root along `trace_link` edges.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TraceViewNodeOut {
+    /// One of the trace end types (`governed_asset`, `architecture_artifact`,
+    /// `architecture_contract`, `wbs_node`, `card`, `run`, `approval`, …).
+    pub node_type: String,
+    /// The row id in that end type's table.
+    pub id: String,
 }
 
 /// One card in a trace view.
@@ -486,6 +503,8 @@ pub struct TraceViewEvidenceOut {
 pub struct TraceViewOut {
     /// The root row.
     pub root: TraceViewRootOut,
+    /// Every node reachable from the root along the §8.5 trace chain.
+    pub nodes: Vec<TraceViewNodeOut>,
     /// The cards the root reaches.
     pub cards: Vec<TraceViewCardOut>,
     /// The runs on those cards, newest first.
@@ -578,9 +597,44 @@ pub struct ProjectRequestCreateIn {
     /// The repository the request nominates.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repository_url: Option<String>,
+    /// The conversation that produced this intake.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conversation_id: Option<Uuid>,
+    /// The requesting user (`app_user.id`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requested_by: Option<Uuid>,
+    /// What the request should achieve (non-blank before approve).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub objective: Option<String>,
+    /// `xs | s | m | l | xl`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size_estimate: Option<String>,
+    /// `low | moderate | high | unknown`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub complexity: Option<String>,
+    /// `off | assist | approval | automatic`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub autonomy: Option<String>,
+    /// The outputs requested: an array of strings or `{title, note}` objects (normalised to
+    /// `[{title, note}]`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outputs: Option<Value>,
+    /// `opened | clarifying | scoping | proposed | accepted | declined`; `opened` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stage: Option<String>,
+    /// The requested target kind on promote (`programme | project`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_kind: Option<String>,
+    /// Output-only (stamped by promote): a supplied value is refused with a 422 on `scope_id`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_id: Option<Uuid>,
 }
 
 /// `project_requests.update` — an edit, guarded by `If-Match`.
+///
+/// A nullable field is cleared with an empty string (`objective`, `size_estimate`,
+/// `complexity`, `autonomy`, `scope_kind`); an absent field is left unchanged.
+/// `scope_id` is output-only (stamped by promote); a supplied value is refused.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 pub struct ProjectRequestUpdateIn {
     /// The request to edit.
@@ -591,9 +645,39 @@ pub struct ProjectRequestUpdateIn {
     /// The new forwarded body (a whole-object replacement).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub payload: Option<Value>,
-    /// The new nominated repository.
+    /// The new nominated repository (an empty string clears it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repository_url: Option<String>,
+    /// The conversation that produced the intake.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conversation_id: Option<Uuid>,
+    /// The requesting user (`app_user.id`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requested_by: Option<Uuid>,
+    /// The objective (an empty string clears it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub objective: Option<String>,
+    /// `xs | s | m | l | xl` (an empty string clears it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size_estimate: Option<String>,
+    /// `low | moderate | high | unknown` (an empty string clears it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub complexity: Option<String>,
+    /// `off | assist | approval | automatic` (an empty string clears it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub autonomy: Option<String>,
+    /// The outputs requested (a whole-array replacement).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outputs: Option<Value>,
+    /// `opened | clarifying | scoping | proposed | accepted | declined`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stage: Option<String>,
+    /// The requested target kind (`programme | project`); an empty string clears it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_kind: Option<String>,
+    /// Output-only (stamped by promote): a supplied value is refused with a 422 on `scope_id`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_id: Option<Uuid>,
 }
 
 /// `project_requests.list` — the status filter plus the shared page envelope.
@@ -617,10 +701,12 @@ pub struct ProjectRequestRejectIn {
     pub reason: Option<String>,
 }
 
-/// `project_requests.promote` — the project to create from an approved request.
+/// `project_requests.promote` — the project or programme to create from an approved request.
 ///
 /// Only the fields the bridge does not already carry: the request's `payload` supplies the
-/// rest. `title` and `key` default from the request's payload and derived key.
+/// rest. `title` and `key` default from the request's payload and derived key. Project-only
+/// fields (`key`, `project_type_code`, `board_template_code`, `description`) are ignored when
+/// the target is a programme.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 pub struct ProjectRequestMappingIn {
     /// The approved request to promote.
@@ -640,6 +726,10 @@ pub struct ProjectRequestMappingIn {
     /// The project's description.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// The target kind to promote to (`programme | project`); absent uses the request's
+    /// `scope_kind`, and a NULL `scope_kind` defaults to `project`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_kind: Option<String>,
 }
 
 /// One project request.
@@ -655,10 +745,30 @@ pub struct ProjectRequestOut {
     pub payload: Value,
     /// `draft | approved | rejected | promoted | expired`.
     pub status: String,
-    /// The project this request became.
+    /// The project this request became (set for a project target).
     pub project_id: Option<String>,
     /// The nominated repository.
     pub repository_url: Option<String>,
+    /// The conversation that produced the intake.
+    pub conversation_id: Option<String>,
+    /// The requesting user.
+    pub requested_by: Option<String>,
+    /// What the request should achieve.
+    pub objective: Option<String>,
+    /// `xs | s | m | l | xl`.
+    pub size_estimate: Option<String>,
+    /// `low | moderate | high | unknown`.
+    pub complexity: Option<String>,
+    /// `off | assist | approval | automatic`.
+    pub autonomy: Option<String>,
+    /// The outputs requested (`[{title, note}]`).
+    pub outputs: Value,
+    /// `opened | clarifying | scoping | proposed | accepted | declined`.
+    pub stage: String,
+    /// The requested/promoted target kind (`project | programme`).
+    pub scope_kind: Option<String>,
+    /// The promoted target id, stamped by promote.
+    pub scope_id: Option<String>,
     /// The row version (`ETag`).
     pub version: i64,
     /// When the request first arrived.
@@ -667,15 +777,19 @@ pub struct ProjectRequestOut {
     pub updated_at: DateTime<Utc>,
 }
 
-/// `project_requests.promote` — the promoted request and the project it created.
+/// `project_requests.promote` — the promoted request and the scope it created.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ProjectRequestMappingOut {
     /// The request, now `promoted`.
     pub request: ProjectRequestOut,
-    /// The project that was created.
-    pub project_id: String,
-    /// Its key.
-    pub project_key: String,
+    /// The project that was created (project target only).
+    pub project_id: Option<String>,
+    /// Its key (project target only).
+    pub project_key: Option<String>,
+    /// The target kind that was created (`project | programme`).
+    pub scope_kind: String,
+    /// The id of the created project or programme.
+    pub scope_id: String,
 }
 
 // ── quality ─────────────────────────────────────────────────────────────────────────────

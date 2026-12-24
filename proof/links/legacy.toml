@@ -1,0 +1,47 @@
+# Schema: conveyor-extraction-link/v1
+#
+# The legacy delivery/wave leaves: every item the proof started before link descriptors
+# existed (PROOF-ORDER #2311, wave 1 #2422, wave 2 #2579). Scenario-specific kernels live in
+# their own descriptor (`<verify>.toml`) and are not repeated here.
+schema = "conveyor-extraction-link/v1"
+kind = "legacy"
+source = "crates/proof-core/src/lib.rs"
+items = [
+  # The original delivery-step leaf (PROOF-ORDER, #2311).
+  "conveyor_proof_core::Step::requires",
+  "conveyor_proof_core::Step::ALL",
+  "conveyor_proof_core::Step::REQUIRED_FOR_CLOSURE",
+  "conveyor_proof_core::Step::as_str",
+  # The run lifecycle (WAVE1-RUN-STATUS, #2422).
+  "conveyor_proof_core::RunStatus::may_transition_to",
+  "conveyor_proof_core::RunStatus::ALL",
+  "conveyor_proof_core::RunStatus::TERMINAL",
+  "conveyor_proof_core::RunStatus::is_terminal",
+  # The approval decision (WAVE1-APPROVAL, #2422). The free `decide` pulls in its two enums; the
+  # ALL constants are started explicitly so the generated statement can quantify over them.
+  "conveyor_proof_core::ApprovalStatus::ALL",
+  "conveyor_proof_core::DecisionKind::ALL",
+  "conveyor_proof_core::decide",
+  # The applied-version tolerance (WAVE1-VERSION, #2422); `tolerated` pulls in its case enum.
+  "conveyor_proof_core::tolerated",
+  # Wave 2 (#2579): the effect scale and binding ceiling; `ceiling_permits` pulls `Effect` and
+  # `Effect::rank`. `Role::parse` and `Scope::parse` are deliberately not started: both call
+  # `Iterator::find`, which the pinned Aeneas Lean model does not carry (the same reason
+  # `Step`'s `FromStr` is not translated).
+  "conveyor_proof_core::Effect::rank",
+  "conveyor_proof_core::ceiling_permits",
+  # The role/scope authorisation table (WAVE2-SCOPE): `granted_to` pulls `Scope` and `Role`.
+  "conveyor_proof_core::Role::ALL",
+  "conveyor_proof_core::Role::as_str",
+  "conveyor_proof_core::Role::is_admin",
+  "conveyor_proof_core::Role::is_kata_executor",
+  "conveyor_proof_core::Scope::granted_to",
+  # WIP admission (WAVE2-WIP); `wip_slots` pulls `WipLimit` and `WipSlots`.
+  "conveyor_proof_core::wip_slots",
+  # The coding action surface (#2780): the enum and its route/method/write decisions.
+  "conveyor_proof_core::CodingAction::ALL",
+  "conveyor_proof_core::CodingAction::action_name",
+  "conveyor_proof_core::CodingAction::method",
+  "conveyor_proof_core::CodingAction::path",
+  "conveyor_proof_core::CodingAction::is_write",
+]

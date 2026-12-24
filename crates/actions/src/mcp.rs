@@ -293,7 +293,7 @@ impl ServerHandler for McpServer {
             actor_kind: session.principal.kind.as_actor_kind().to_owned(),
             role: session.role,
             policy: session.policy.clone(),
-            authority: Authority::of(&session),
+            authority: Authority::of_mcp(&session),
             request_id: request_id_of(&context),
             trace_id: trace_id_of(&context),
             depth: 0,
@@ -312,6 +312,7 @@ impl ServerHandler for McpServer {
                 prompt_sha256: None,
                 correlation_id: request_id_of(&context),
                 benchmark_case_id: None,
+                call_role: None,
             }),
         };
 
@@ -430,7 +431,7 @@ pub async fn mcp_tool_body(
         actor_kind: session.principal.kind.as_actor_kind().to_owned(),
         role: session.role,
         policy: session.policy.clone(),
-        authority: Authority::of(session),
+        authority: Authority::of_mcp(session),
         request_id: request_id.clone(),
         trace_id: None,
         depth: 0,
@@ -448,6 +449,7 @@ pub async fn mcp_tool_body(
             prompt_sha256: None,
             correlation_id: request_id,
             benchmark_case_id: None,
+            call_role: None,
         }),
     };
     match invoke(pool, registry(), session.tenant, request).await {

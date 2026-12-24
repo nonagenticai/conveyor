@@ -1,0 +1,21 @@
+== S20 ==
+PASS  S20-project  project S20 is active
+PASS  S20-baseline  baseline 01a22b2f-df80-715d-b913-f8736d10eec0 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen
+PASS  S20-charter  exit 0
+PASS  S20-closure-outputs  3 closure outputs published
+PASS  S20-contract  contract 01a28011-9601-72bb-a5eb-8a400c90c56d approved by board decision 01a28011-a5e1-747d-92dc-7b1b3795ebe5 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc
+PASS  S20-review  review 01a28011-c7b3-7a9e-871a-2f82ce76d320 (compliant) of the live contract cites the published delegation 01a2757d-b30b-7256-990c-b6bed029befa
+PASS  S20-closure-gate  latest closure gate 01a22b33-11a2-76fe-9e54-f9bf69ecbf66 decided by a distinct approver
+PASS  S20-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  S20-pi-cadence  PI cadence 01a22b1d-9e62-701a-a2a1-c5f4c6565bb0 and refinement 01a22b1d-a697-784b-b1c1-1db5ceb39c6c for tranche-9
+PASS  S20-pi-plan  the tranche-9 PI plan is published
+PASS  S20-pi-objectives  the tranche-9 PI objectives are published
+PASS  S20-lessons  lesson 01a22b1e-1fef-7049-9eda-7b8561248e9d carries a statement and evidence from the tranche-9 retro
+PASS  S20-wsjf  1 WBS node(s) carry the four WSJF inputs
+PASS  S20-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  S20-product  no open P0 package for this project
+PASS  S20-artefact-standard  no open standard artefact package for this project
+FAIL  S20-rework  1 unresolved P0/P1 package(s): seed_live_drift:S20 (P1)
+PASS  S20-eval-gate  exit 0
+FAIL  gate  the gate check 'S20-rework' did not pass
+S20: red — 19 checks, 2 failures, 0 warnings

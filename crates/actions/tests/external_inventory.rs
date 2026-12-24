@@ -53,6 +53,14 @@ const DESTINATIONS: &[Destination] = &[
         evidence: "nonagenticai/unlimited-svg — axum front + MLX engine sidecar — 2026-12-07",
     },
     Destination {
+        service: "jeveration",
+        runtime: "model runtime",
+        // Like `laya`, this is a CUDA model runtime behind a bearer-token bridge, ruled a model
+        // host rather than a conveyor job tool. The tenant registers its endpoint; no address is
+        // compiled into this repository.
+        evidence: "Jeveration text-to-image model host behind a bearer-token bridge — 2026-12-20",
+    },
+    Destination {
         service: "inference",
         runtime: "Rust",
         evidence: "mac-mini mlx-inference-server / vLLM behind the router — 2026-11-19",
@@ -110,6 +118,19 @@ const DESTINATIONS: &[Destination] = &[
         service: "discovery",
         runtime: "Rust",
         evidence: "apps/research/src/discovery (Rust, `conveyor-research-discovery`); unauthenticated /api/discovery/* — 2026-12-07",
+    },
+    // #2484: vlm and ocr are tenant-registered endpoints (`service_endpoint/service.rs` sets
+    // `tenant_registrable: true`, `platform_hint: None`); no platform route exists at the
+    // baseline, so the tenant's own registration is the only destination.
+    Destination {
+        service: "vlm",
+        runtime: "tenant-registered",
+        evidence: "crates/actions/src/service_endpoint/service.rs SERVICES vlm: tenant_registrable, no platform hint; destination is the tenant row — 2026-12-15",
+    },
+    Destination {
+        service: "ocr",
+        runtime: "tenant-registered",
+        evidence: "crates/actions/src/service_endpoint/service.rs SERVICES ocr: tenant_registrable, no platform hint; destination is the tenant row — 2026-12-15",
     },
 ];
 

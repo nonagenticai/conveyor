@@ -3,7 +3,7 @@
 //! An incomplete model answer is the caller's refusal (422 `action-invalid-input`), not a 5xx: the
 //! engine leaves the step permanently failed and buys no second completion for the same attempt.
 
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 
@@ -282,7 +282,14 @@ async fn a_missing_brief_field_is_a_typed_422() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
     let stub = Stub::start().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &stub.base);
+    support::register_service_endpoint(
+        &fixture.pg,
+        fixture.seeded.tenant,
+        "llm_medium",
+        &stub.base,
+        None,
+    )
+    .await;
     fixture.publish_process(&authoring_procedure()).await;
     let card = fixture.create_card().await;
     let run = fixture

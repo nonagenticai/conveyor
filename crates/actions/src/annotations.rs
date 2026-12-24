@@ -45,10 +45,10 @@ fn is_video_action(action: &str) -> bool {
 pub struct AnnotationOut {
     /// The row id.
     pub id: String,
-    /// The run the annotated stage belongs to.
-    pub run_id: String,
-    /// The annotated run stage.
-    pub run_step_id: String,
+    /// The run the annotated stage belongs to; `null` once the run is pruned.
+    pub run_id: Option<String>,
+    /// The annotated run stage; `null` once the run is pruned.
+    pub run_step_id: Option<String>,
     /// The author.
     pub author_id: String,
     /// The annotation text.
@@ -75,8 +75,8 @@ pub struct AnnotationOut {
 fn annotation_out(record: &AnnotationRecord) -> AnnotationOut {
     AnnotationOut {
         id: record.id.to_string(),
-        run_id: record.run_id.to_string(),
-        run_step_id: record.run_step_id.to_string(),
+        run_id: record.run_id.map(|id| id.to_string()),
+        run_step_id: record.run_step_id.map(|id| id.to_string()),
         author_id: record.author_id.to_string(),
         body: record.body.clone(),
         timecode_ms: record.timecode_ms,

@@ -1,0 +1,28 @@
+{
+  "contract_id": "01a27fee-20e7-7e0c-b567-7051c1256e7f",
+  "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+  "evidence": {
+    "artefacts": "seven approved (unchanged): stakeholder_map, driver_goal_objective, requirements_catalog, solution_concept, business_capability_map, data_entity_catalog, technology_standards",
+    "body_bytes": 3006,
+    "body_md5": "e0d24cfe72ffc0df84678ffab866cb56",
+    "contracts": "SoAW 01a23d07-b22f-7b87-8622-80299c6f4c8c and delivery contract 01a23d07-6903-7d51-846e-7b573ae776e4, both live after #1385's supersede-and-re-approve repair",
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "manifest": "acceptance/programme/T19.toml",
+    "reapproval_delegation": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "repoint": {
+      "manifest": "acceptance/programme/T19.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a27fee-20e7-7e0c-b567-7051c1256e7f superseding 01a23d07-6903-7d51-846e-7b573ae776e4 so the review cites the published replacement",
+      "source_contract_id": "01a23d07-6903-7d51-846e-7b573ae776e4",
+      "source_review_id": "01a23d2e-de82-7bb7-805c-2d3613fcd7ba",
+      "superseded_delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+    },
+    "rework_note": "docs/evidence/rework/T19/review-repair.md",
+    "superseded_contract": "01a22409-123f-754d-bb53-ba49188449b5",
+    "superseded_review": "01a22409-e0e5-7b42-971e-935c21c34d47"
+  },
+  "findings": "Retrospective Phase-G review of T19 recorded against the re-approved delivery contract 01a23d07-6903-7d51-846e-7b573ae776e4, whose governed body is byte-identical (md5 e0d24cfe72ffc0df84678ffab866cb56, 3006 bytes) to the reviewed superseded contract 01a22409-123f-754d-bb53-ba49188449b5. The project row 01a20c80-b9b8-7214-abc6-f2c4f75a1fc1 is status closed with meta measured_status built; its seven Phase A-D artefacts are approved; the SoAW 01a23d07-b22f-7b87-8622-80299c6f4c8c and the delivery contract 01a23d07-6903-7d51-846e-7b573ae776e4 are live, both re-approved under the owner's published delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85 (#1385's live repair). The prior Phase-G review of the identical body (01a22409-e0e5-7b42-971e-935c21c34d47, consistent) found no acceptance run of acceptance/programme/T19.toml or the eight meetings suites in the snapshot, so compliant or conformant would rest on the closure claim rather than measured evidence; that limit is unchanged. Nothing in the record is non_conformant. On 2026-12-16 the delivery contract was re-issued (01a27fee-20e7-7e0c-b567-7051c1256e7f superseding 01a23d07-6903-7d51-846e-7b573ae776e4) to carry the published standing-delegation decision 01a2757d-b30b-7256-990c-b6bed029befa in place of the unpublished 01a2021d-cca2-757c-bfc2-21bd4e4b6d85; the verdict and findings are unchanged.",
+  "level": "consistent",
+  "outcome": null,
+  "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1"
+}

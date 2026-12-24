@@ -11,7 +11,7 @@
 //! release". A second run creates no row, bumps no version and leaves `updated_at` alone.
 //!
 //! Every tenant named in the document receives only its own rows: `nonagentic` gets the
-//! software industry and its five departments/jobs; `AHTAPol` gets the
+//! software industry, its five departments and thirty-seven jobs; `AHTAPol` gets the
 //! `health-technology-assessment` industry with its four departments and nine draft jobs; `w2v`
 //! gets the `media` industry with its five departments and ten draft jobs (SPEC_V2 §4.6, D60).
 //! The AHTAPol and w2v jobs are catalogue drafts with no anatomy: their procedures are authored

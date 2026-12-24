@@ -1,0 +1,3114 @@
+{
+  "schema": "conveyor.rules-vectors/v1",
+  "name": "verify_route",
+  "inputs": [
+    {
+      "name": "cargo_test",
+      "kind": "bool"
+    },
+    {
+      "name": "cargo_test_has_target",
+      "kind": "bool"
+    },
+    {
+      "name": "empty",
+      "kind": "bool"
+    },
+    {
+      "name": "harness",
+      "kind": "bool"
+    },
+    {
+      "name": "produced",
+      "kind": "bool"
+    },
+    {
+      "name": "script",
+      "kind": "bool"
+    },
+    {
+      "name": "test_target",
+      "kind": "enum",
+      "values": [
+        "none",
+        "rs",
+        "ts_js",
+        "other"
+      ]
+    }
+  ],
+  "vectors": [
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedInline"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "Script"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "Harness"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "Harness"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedInline"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "Script"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "Harness"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "Harness"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": false,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedCargoNoTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedCargoNoTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "Harness"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "Harness"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": false,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "CargoTestTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "CargoTestTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "Harness"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "Harness"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "TestRustTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "TestWebTarget"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedTargetCorpus"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": false,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "Produced"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": false,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": false,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": false,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "none"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "rs"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "ts_js"
+      },
+      "outcome": "RefusedEmpty"
+    },
+    {
+      "facts": {
+        "cargo_test": true,
+        "cargo_test_has_target": true,
+        "empty": true,
+        "harness": true,
+        "produced": true,
+        "script": true,
+        "test_target": "other"
+      },
+      "outcome": "RefusedEmpty"
+    }
+  ]
+}

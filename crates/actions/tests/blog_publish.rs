@@ -4,8 +4,8 @@
 //! The fake GitHub records every call, so "one branch, one commit, one PR, no merge" is asserted
 //! from the record; the second run asserts `adopted = true` with the same PR number and branch.
 
-mod blog_support;
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_actions::{invoke, registry};
@@ -14,8 +14,18 @@ use uuid::Uuid;
 
 const PNG_1X1: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const SLUG: &str = "lineage-article";
+const KNOWLEDGE_TENANT_ID: &str = "22222222-2222-4222-8222-222222222222";
 
 async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
+    repository_with_credential(pg, seeded, b"test-github-write-token", None).await
+}
+
+async fn repository_with_credential(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    credential: &[u8],
+    installation_ref: Option<&str>,
+) -> Uuid {
     let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scoped tx");
@@ -23,7 +33,7 @@ async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
         &mut tx,
         seeded.tenant,
         "github.write",
-        b"test-github-write-token",
+        credential,
         "tenant",
     )
     .await
@@ -35,7 +45,7 @@ async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
             provider: "github".to_owned(),
             url: "https://github.com/o/r".to_owned(),
             default_branch: "main".to_owned(),
-            installation_ref: None,
+            installation_ref: installation_ref.map(str::to_owned),
             credential_secret_id: Some(secret.id),
         },
     )
@@ -106,12 +116,22 @@ date = "2026-12-01"
 "#;
 
 /// The rendered article whose `evidence` beat states a claim the dossier carries.
-const ARTICLE_HTML: &str = "<!doctype html><main><section class=\"block\" id=\"evidence\"><p>A \
+const ARTICLE_BODY: &str = "<!doctype html><main><section class=\"block\" id=\"evidence\"><p>A \
+     bounded queue sets the pace of the line.</p></section></main>";
+const ARTICLE_HTML: &str = "<!--build\n\
+    published: 2026-12-21\n\
+    updated: 2026-12-21\n\
+    -->\n\
+    <!doctype html><main><section class=\"block\" id=\"evidence\"><p>A \
      bounded queue sets the pace of the line.</p></section></main>";
 
-/// Merge the plan's dossier and certify a pass over its exact bytes, so `blog.publish` has the
+/// Merge the given dossier TOML and certify a pass over its exact bytes, so `blog.publish` has the
 /// passing review R09.8 requires. Returns the canonical dossier TOML the plan must carry.
-async fn certified_dossier(pg: &support::Pg, seeded: &support::Seeded) -> String {
+async fn certified_dossier_toml(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    source_toml: &str,
+) -> String {
     let merged = invoke(
         &pg.runtime,
         registry(),
@@ -119,7 +139,7 @@ async fn certified_dossier(pg: &support::Pg, seeded: &support::Seeded) -> String
         blog_support::request(
             "blog.dossier_merge",
             seeded.user_id,
-            json!({"documents": [{"toml": DOSSIER_TOML}]}),
+            json!({"documents": [{"toml": source_toml}]}),
         ),
     )
     .await
@@ -167,6 +187,11 @@ async fn certified_dossier(pg: &support::Pg, seeded: &support::Seeded) -> String
     toml
 }
 
+/// Merge and certify the default dossier fixture.
+async fn certified_dossier(pg: &support::Pg, seeded: &support::Seeded) -> String {
+    certified_dossier_toml(pg, seeded, DOSSIER_TOML).await
+}
+
 /// The reviewed file plan: the four artefacts the plan always carries.
 async fn plan(pg: &support::Pg, seeded: &support::Seeded, repository_id: Uuid) -> Value {
     let html = document(
@@ -203,6 +228,8 @@ async fn plan(pg: &support::Pg, seeded: &support::Seeded, repository_id: Uuid) -
     })
 }
 
+/// @verify=GA.8 — a PAT credential keeps the existing `/user` DCO identity and one-PR path.
+/// @verify=contentwp2.7 — the blog publish pattern stays unchanged beside the content core.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn one_pr_no_merge() {
     let pg = support::Pg::fresh().await;
@@ -254,6 +281,23 @@ async fn one_pr_no_merge() {
     assert_eq!(github.count("POST", "/git/commits"), 1, "one commit");
     assert_eq!(github.count("POST", "/pulls"), 1, "one pull request");
     assert!(github.merge_calls().is_empty(), "conveyor never merges");
+    assert_eq!(
+        github.count("POST", "/access_tokens"),
+        0,
+        "a PAT mints no token"
+    );
+    assert!(
+        !github
+            .calls()
+            .iter()
+            .any(|call| call.method == "GET" && call.path == "/app"),
+        "a PAT never calls GET /app"
+    );
+    assert_eq!(
+        github.count("GET", "/user"),
+        1,
+        "a PAT resolves identity via /user"
+    );
 
     // The commit is DCO-signed by the transport identity.
     let commit = github
@@ -292,6 +336,88 @@ async fn one_pr_no_merge() {
     assert_eq!(status.status, 200, "{}", status.body);
     assert_eq!(status.body["output"]["state"], json!("open"));
     assert_eq!(status.body["output"]["merged"], json!(false));
+}
+
+/// @verify=GA.7 — an App credential secret mints one installation token, signs the commit with
+/// the App bot identity and never calls `GET /user`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn app_credential_publish_uses_bot_identity() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let credential = blog_support::app_credential_json();
+    let repository_id =
+        repository_with_credential(&pg, &seeded, credential.as_bytes(), Some("131797507")).await;
+    let github = blog_support::GitHubStub::start().await;
+
+    let outcome = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.publish",
+            seeded.user_id,
+            plan(&pg, &seeded, repository_id).await,
+        ),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("blog.publish refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+
+    let calls = github.calls();
+    assert!(
+        !calls
+            .iter()
+            .any(|call| call.method == "GET" && call.path == "/user"),
+        "an App credential must never call GET /user: {:?}",
+        calls.iter().map(|call| &call.path).collect::<Vec<_>>()
+    );
+
+    let mints: Vec<_> = calls
+        .iter()
+        .filter(|call| {
+            call.method == "POST" && call.path == "/app/installations/131797507/access_tokens"
+        })
+        .collect();
+    assert_eq!(mints.len(), 1, "the installation token is minted once");
+    let mint_auth = mints[0]
+        .header("authorization")
+        .expect("mint carries the App JWT");
+    let mint_jwt = mint_auth.trim_start_matches("Bearer ");
+    let payload = mint_jwt.split('.').nth(1).expect("JWT payload");
+    let claims: Value = serde_json::from_slice(
+        &base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .decode(payload)
+            .expect("payload base64"),
+    )
+    .expect("payload JSON");
+    assert_eq!(claims["iss"], json!("2333879"));
+
+    let commit = calls
+        .iter()
+        .find(|call| call.method == "POST" && call.path.ends_with("/git/commits"))
+        .expect("the commit call");
+    let message = commit.body["message"].as_str().expect("the commit message");
+    assert!(
+        message.contains(
+            "Signed-off-by: code-graph-helper-app[bot] <245520411+code-graph-helper-app[bot]@users.noreply.github.com>"
+        ),
+        "{message}"
+    );
+    assert_eq!(
+        commit.header("authorization"),
+        Some("Bearer ghs_installation_token"),
+        "Git Data calls use the minted installation token"
+    );
+    assert_eq!(
+        github.count("POST", "/git/refs"),
+        1,
+        "one branch, one commit, one PR"
+    );
+    assert_eq!(github.count("POST", "/git/commits"), 1);
+    assert_eq!(github.count("POST", "/pulls"), 1);
+    assert!(github.merge_calls().is_empty(), "conveyor never merges");
 }
 
 /// A four-artefact plan plus one path outside the allowed set (R10.2).
@@ -493,7 +619,16 @@ const REGISTER_BASE: &str = "# Research questions\n\n\
     status: open\n\
     articles: —\n";
 const ARTICLE_WITH_RQS: &str = "<!--build\n\
+    published: 2026-12-21\n\
     rqs: RQ-1:supports\n\
+    evidence: measured\n\
+    -->\n\
+    <main><section class=\"block\" id=\"evidence\"><p>A bounded queue sets the pace of the line.</p></section></main>";
+
+const ARTICLE_WITH_HYPOTHESIS_RQ: &str = "<!--build\n\
+    published: 2026-12-21\n\
+    rqs: RQ-1:supports\n\
+    evidence: hypothesis\n\
     -->\n\
     <main><section class=\"block\" id=\"evidence\"><p>A bounded queue sets the pace of the line.</p></section></main>";
 
@@ -606,11 +741,13 @@ async fn register_edit_travels_with_the_article() {
         )
     });
     assert_eq!(outcome.status, 201, "{}", outcome.body);
-    let expected = REGISTER_BASE.replacen(
-        "articles: —\n",
-        &format!("articles: `{SLUG}` (supports)\n"),
-        1,
-    );
+    let expected = REGISTER_BASE
+        .replacen("status: open\n", "status: supported\n", 1)
+        .replacen(
+            "articles: —\n",
+            &format!("articles: `{SLUG}` (supports)\n"),
+            1,
+        );
     let applied = github
         .created_file_bytes(REGISTER_PATH)
         .expect("the register file reaches the created tree");
@@ -627,19 +764,75 @@ async fn register_edit_travels_with_the_article() {
         REGISTER_BASE.as_bytes(),
         &edit,
         "supports",
+        "measured",
     )
     .expect("the edit applies");
     let second = conveyor_actions::blog::publish::apply_register_edit(
         REGISTER_BASE.as_bytes(),
         &edit,
         "supports",
+        "measured",
     )
     .expect("the edit applies identically");
     assert_eq!(first, second, "the applied bytes are deterministic");
     assert_eq!(String::from_utf8(first.clone()).expect("utf-8"), expected);
-    let repeat = conveyor_actions::blog::publish::apply_register_edit(&first, &edit, "supports")
-        .expect("a repeat listing is a no-op");
+    let repeat =
+        conveyor_actions::blog::publish::apply_register_edit(&first, &edit, "supports", "measured")
+            .expect("a repeat listing is a no-op");
     assert_eq!(repeat, first, "the repeat edit is a no-op");
+}
+
+/// @verify=BLOGRQ.3 — a hypothesis article publishes through `blog.publish` with its register
+/// status unchanged: the article is appended with its stance and the RQ status stays open.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn hypothesis_article_publishes_without_moving_rq_status() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    github.add_base_file(REGISTER_PATH, REGISTER_BASE.as_bytes());
+
+    let mut plan = plan_with_article(&pg, &seeded, repository_id, ARTICLE_WITH_HYPOTHESIS_RQ).await;
+    add_register_entry(&mut plan, "RQ-1", SLUG);
+    let outcome = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, plan),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "hypothesis publish refused: {} — {} errors={:?}",
+            error.code, error.detail, error.errors
+        )
+    });
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    let expected = REGISTER_BASE.replacen(
+        "articles: —\n",
+        &format!("articles: `{SLUG}` (supports)\n"),
+        1,
+    );
+    let applied = github
+        .created_file_bytes(REGISTER_PATH)
+        .expect("the register file reaches the created tree");
+    let text = String::from_utf8(applied).expect("utf-8");
+    assert_eq!(
+        text, expected,
+        "status stays open and the article listing is appended"
+    );
+    assert_eq!(
+        text.matches("status: open\n").count(),
+        2,
+        "both RQ statuses stay open: {text}"
+    );
+    assert_eq!(
+        github.count("POST", "/pulls"),
+        1,
+        "the publish opened one PR"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -688,9 +881,11 @@ async fn second_publish_adopts_pr() {
     assert_eq!(github.count("POST", "/pulls"), 1, "no second PR");
 }
 
-/// @verify=P4.7 — the verify entry reads the publish PR: an open PR with unfinished checks is
-/// `pending` (never success) and starts no verify; a PR with no merged SHA is refused; once
-/// merged with finished checks it starts `blog.verify_retrieval` pinned to the merge SHA.
+/// @verify=P4.7 / @verify=VR.4 / @verify=BVT.3 — the verify entry refuses a non-UUID source id or
+/// knowledge tenant id before any remote call, reads the publish PR: an open PR with unfinished
+/// checks is `pending` (never success) and starts no verify; a PR with no merged SHA is refused;
+/// once merged with finished checks it starts `blog.verify_retrieval` pinned to the merge SHA and
+/// forwards the knowledge tenant into the resync header.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn verify_requires_a_merge_sha() {
     let pg = support::Pg::fresh().await;
@@ -719,13 +914,13 @@ async fn verify_requires_a_merge_sha() {
             "pr_number": pr_number,
             "slug": SLUG,
             "page_url": page_url,
-            "knowledge_source_id": "site-blog",
+            "knowledge_source_id": "11111111-1111-4111-8111-111111111111",
+            "knowledge_tenant_id": KNOWLEDGE_TENANT_ID,
             "site_base": site.base,
             "bearer_secret": "site.token",
         })
     };
-    let verify_start = |pr_number: u64| {
-        let input = input(pr_number);
+    let invoke_verify = |input: Value| {
         let runtime = pg.runtime.clone();
         let tenant = seeded.tenant;
         let user_id = seeded.user_id;
@@ -742,6 +937,102 @@ async fn verify_requires_a_merge_sha() {
             .await
         }
     };
+    let verify_start = |pr_number: u64| invoke_verify(input(pr_number));
+
+    // (a0) A slug-shaped knowledge source id is refused before any GitHub or site call.
+    let mut slug_source = input(7);
+    slug_source["knowledge_source_id"] = json!("site-blog");
+    let refused = invoke_verify(slug_source)
+        .await
+        .expect_err("a non-UUID source id is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "action-invalid-input", "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.field == "knowledge_source_id" && error.code == "invalid_source_id"),
+        "{:?}",
+        refused.errors
+    );
+    assert!(
+        github.calls().is_empty(),
+        "no GitHub call for a bad source id"
+    );
+    assert!(site.calls().is_empty(), "no site call for a bad source id");
+
+    // (a0b) A non-UUID, nil or non-bare knowledge tenant id is refused before any remote call.
+    for bad in [
+        "",
+        "site-blog",
+        "00000000-0000-0000-0000-000000000000",
+        "22222222222242228222222222222222",
+    ] {
+        let mut bad_tenant = input(7);
+        bad_tenant["knowledge_tenant_id"] = json!(bad);
+        let refused = invoke_verify(bad_tenant)
+            .await
+            .expect_err("a bad knowledge tenant is refused");
+        assert_eq!(refused.status, 422, "{refused:?}");
+        assert_eq!(refused.code, "action-invalid-input", "{refused:?}");
+        assert!(
+            refused.errors.iter().any(|error| {
+                error.field == "knowledge_tenant_id" && error.code == "invalid_tenant_id"
+            }),
+            "{:?}",
+            refused.errors
+        );
+        assert!(github.calls().is_empty(), "no GitHub call for a bad tenant");
+        assert!(site.calls().is_empty(), "no site call for a bad tenant");
+    }
+
+    // (a0b2) The conveyor's own tenant is refused as the care-bus knowledge tenant.
+    let mut same_tenant = input(7);
+    same_tenant["knowledge_tenant_id"] = json!(seeded.tenant_id.to_string());
+    let refused = invoke_verify(same_tenant)
+        .await
+        .expect_err("the conveyor tenant is refused as the knowledge tenant");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "action-invalid-input", "{refused:?}");
+    assert!(
+        refused.errors.iter().any(|error| {
+            error.field == "knowledge_tenant_id"
+                && error.code == "invalid_tenant_id"
+                && error.detail.contains("distinct")
+        }),
+        "{:?}",
+        refused.errors
+    );
+    assert!(
+        github.calls().is_empty(),
+        "no GitHub call when the knowledge tenant equals conveyor's"
+    );
+    assert!(
+        site.calls().is_empty(),
+        "no site call when the knowledge tenant equals conveyor's"
+    );
+
+    // (a0c) A shared input guard refuses an unlisted secret or endpoint before any GitHub call.
+    for (field, bad) in [
+        ("bearer_secret", "other.secret"),
+        ("site_base", "https://evil.example.com"),
+        ("site_base", "http://cust.nonagentic.ai"),
+    ] {
+        let mut bad_input = input(7);
+        bad_input[field] = json!(bad);
+        let refused = invoke_verify(bad_input)
+            .await
+            .expect_err("a refused shared input");
+        assert_eq!(refused.status, 422, "{field}={bad}: {refused:?}");
+        assert_eq!(refused.code, "action-invalid-input", "{refused:?}");
+        assert!(
+            refused.errors.iter().any(|error| error.field == field),
+            "{field}={bad}: {:?}",
+            refused.errors
+        );
+        assert!(github.calls().is_empty(), "{field}={bad}: no GitHub call");
+        assert!(site.calls().is_empty(), "{field}={bad}: no site call");
+    }
 
     // (a) An open publish PR whose checks are unfinished: the verdict is pending, not success,
     // and no verify starts.
@@ -835,6 +1126,29 @@ async fn verify_requires_a_merge_sha() {
         1,
         "the verify fired its resync"
     );
+    let resync_path = "/api/internal/knowledge/sources/11111111-1111-4111-8111-111111111111/resync";
+    let resync = site
+        .calls()
+        .into_iter()
+        .find(|call| call.method == "POST" && call.path == resync_path)
+        .expect("the started resync call");
+    assert_eq!(
+        resync.header("authorization"),
+        Some("Bearer test-site-bearer")
+    );
+    assert_eq!(
+        resync.header("x-active-tenant-id"),
+        Some(KNOWLEDGE_TENANT_ID)
+    );
+    let conveyor_tenant = seeded.tenant_id.to_string();
+    assert_ne!(KNOWLEDGE_TENANT_ID, conveyor_tenant);
+    assert!(
+        site.calls()
+            .iter()
+            .all(|call| call.header("x-active-tenant-id") != Some(conveyor_tenant.as_str())),
+        "conveyor's tenant is never sent as X-Active-Tenant-Id: {:?}",
+        site.calls()
+    );
     assert!(
         github
             .calls()
@@ -845,11 +1159,14 @@ async fn verify_requires_a_merge_sha() {
 }
 
 const ARTICLE_WITH_TWO_RQS: &str = "<!--build\n\
+    published: 2026-12-21\n\
     rqs: RQ-1:supports, RQ-2:context\n\
+    evidence: measured\n\
     -->\n\
     <main><section class=\"block\" id=\"evidence\"><p>A bounded queue sets the pace of the line.</p></section></main>";
 
 const ARTICLE_WITHOUT_RQS: &str = "<!--build\n\
+    published: 2026-12-21\n\
     rqs: \n\
     -->\n\
     <main><section class=\"block\" id=\"evidence\"><p>A bounded queue sets the pace of the line.</p></section></main>";
@@ -893,6 +1210,7 @@ async fn multi_rq_register_edit_and_its_refusals() {
     });
     assert_eq!(outcome.status, 201, "{}", outcome.body);
     let expected = REGISTER_BASE
+        .replacen("status: open\n", "status: supported\n", 1)
         .replacen(
             "articles: —\n",
             &format!("articles: `{SLUG}` (supports)\n"),
@@ -1232,4 +1550,1087 @@ async fn contract_check_refuses_missing_or_conflicting_og_card_document() {
     .expect_err("two OG card sources are refused");
     assert_eq!(conflict.status, 422, "{conflict:?}");
     assert_eq!(conflict.code, "og_card_source_conflict", "{conflict:?}");
+}
+
+/// The PR body the last `POST /pulls` call sent to the GitHub fake.
+fn opened_pr_body(github: &blog_support::GitHubStub) -> String {
+    github
+        .calls()
+        .into_iter()
+        .find(|call| call.method == "POST" && call.path.ends_with("/pulls"))
+        .expect("the pull request call")
+        .body["body"]
+        .as_str()
+        .expect("the PR body")
+        .to_owned()
+}
+
+/// `@verify=PUBLISHMETA.1` — the publish PR body carries the verbatim claim, RQ/evidence stance,
+/// sources/captures summary, snapshot, authored paths and the validation that ran.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publish_pr_body_summarises_claim_sources_and_validation() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+
+    let article_html = "<!--build\n\
+        title: The conveyor projects work status\n\
+        desc: <meta name=\"description\" content=\"A reviewed article on projecting work status from live run and lease state.\">\n\
+        claim: The conveyor projects work status from live run and lease state.\n\
+        evidence: hypothesis\n\
+        rqs: RQ-1:context\n\
+        sources: src-1\n\
+        research: research/lineage-article.toml\n\
+        published: 2026-12-21\n\
+        updated: 2026-12-21\n\
+        -->\n\
+        <main><section class=\"block\" id=\"evidence\"><p>A bounded queue sets the pace of the line.</p></section></main>";
+    let url = "https://www.lean.org/lexicon-terms/visual-management/";
+    let dossier = DOSSIER_TOML.replace(
+        "kind = \"primary\"",
+        format!("kind = \"primary\"\nurl = \"{url}\"").as_str(),
+    );
+    let capture_doc = capture_document(
+        &pg,
+        &seeded,
+        "Visual Management - Lean Enterprise Institute",
+        url,
+        "2026-12-17T08:58:40Z",
+        "# Visual Management\n\nThe status is visible at a glance.\n",
+    )
+    .await;
+    let captures = json!([{
+        "document_id": capture_doc,
+        "url": url,
+        "fetched_at": "2026-12-17T08:58:40Z",
+        "title": "Visual Management - Lean Enterprise Institute",
+    }]);
+    let (mut input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        article_html,
+        &dossier,
+        captures,
+    )
+    .await;
+    input["files"].as_array_mut().expect("files").push(json!({
+        "repo_path": "docs/blog/research-questions.md",
+        "register_edit": {"rqs": ["RQ-1:context"], "article_slug": SLUG},
+    }));
+    github.add_base_file(
+        "docs/blog/research-questions.md",
+        b"# Research questions\n\nRQ-1 \xe2\x80\x94 Determinism pays\n\nstatus: open\narticles: \xe2\x80\x94\n",
+    );
+
+    let outcome = publish_with(&pg, &seeded, &github, input)
+        .await
+        .unwrap_or_else(|error| panic!("blog.publish refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    let snapshot = outcome.body["output"]["snapshot_sha"]
+        .as_str()
+        .expect("snapshot sha");
+    let body = opened_pr_body(&github);
+
+    assert!(
+        body.contains(&format!("- snapshot: `{snapshot}`")),
+        "{body}"
+    );
+    assert!(
+        body.contains("> The conveyor projects work status from live run and lease state."),
+        "{body}"
+    );
+    assert!(body.contains("- evidence: hypothesis"), "{body}");
+    assert!(body.contains("- rqs: RQ-1:context"), "{body}");
+    assert!(
+        body.contains("- RQ register listing only (status unchanged): RQ-1 (context)"),
+        "{body}"
+    );
+    assert!(
+        body.contains(&format!(
+            "- source `src-1` — {url} — \"Visual Management - Lean Enterprise Institute\" (fetched 2026-12-17T08:58:40Z)"
+        )),
+        "{body}"
+    );
+    for path in [
+        format!("blog/{SLUG}.html"),
+        format!("docs/blog/research/{SLUG}.toml"),
+        format!("assets/og/blog-{SLUG}.png"),
+        "docs/blog/BACKLOG.md".to_owned(),
+        "docs/blog/research-questions.md".to_owned(),
+    ] {
+        assert!(
+            body.contains(&format!("- `{path}`")),
+            "{path} missing: {body}"
+        );
+    }
+    assert!(body.contains("`blog.publish` validated the plan"), "{body}");
+    assert!(
+        body.contains("`blog.review` holds a passing certification for this dossier"),
+        "{body}"
+    );
+    assert!(
+        body.contains("Article-to-claim evidence ledger updated ("),
+        "{body}"
+    );
+    assert!(body.contains("homepage unit tests"), "{body}");
+    assert!(body.contains("scripts/blog_check.py --check"), "{body}");
+    assert!(
+        body.contains("This PR is the human gate. Conveyor never merges it"),
+        "{body}"
+    );
+}
+
+/// `@verify=PUBLISHMETA.2` — the PR body lists authored paths without a static changed-file
+/// count and names the CI `dist/` rebuild that makes such a count stale.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publish_pr_body_lists_authored_paths_without_static_count() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    let input = plan(&pg, &seeded, repository_id).await;
+
+    let outcome = publish_with(&pg, &seeded, &github, input)
+        .await
+        .unwrap_or_else(|error| panic!("blog.publish refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    let snapshot = output["snapshot_sha"].as_str().expect("snapshot sha");
+    let files: Vec<&str> = output["files"]
+        .as_array()
+        .expect("files")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    let body = opened_pr_body(&github);
+
+    assert!(
+        body.contains(&format!("- snapshot: `{snapshot}`")),
+        "{body}"
+    );
+    assert!(!body.contains("files changed:"), "{body}");
+    for path in &files {
+        assert!(
+            body.contains(&format!("- `{path}`")),
+            "{path} missing: {body}"
+        );
+    }
+    assert!(
+        body.contains(
+            "Homepage CI rebuilds and commits generated `dist/` files on article PRs (`blog-dist`)"
+        ),
+        "{body}"
+    );
+    assert!(
+        body.contains("the `blog-dist` job rebuilds and commits `dist/`"),
+        "{body}"
+    );
+}
+
+async fn publish_with(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    github: &blog_support::GitHubStub,
+    input: Value,
+) -> Result<conveyor_actions::InvokeOutcome, conveyor_actions::ActionError> {
+    conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, input),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+}
+
+/// The reviewed plan carrying a custom dossier TOML (certified over its exact bytes).
+async fn plan_with_dossier(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    repository_id: Uuid,
+    dossier_source: &str,
+) -> Value {
+    let html = document(
+        pg,
+        seeded,
+        "article",
+        "text/html",
+        &b64(ARTICLE_HTML.as_bytes()),
+    )
+    .await;
+    let dossier_toml = certified_dossier_toml(pg, seeded, dossier_source).await;
+    let toml = document(
+        pg,
+        seeded,
+        "research",
+        "text/plain",
+        &b64(dossier_toml.as_bytes()),
+    )
+    .await;
+    let png = document(pg, seeded, "og", "image/png", PNG_1X1).await;
+    json!({
+        "repository_id": repository_id,
+        "base": "main",
+        "slug": SLUG,
+        "files": [
+            {"repo_path": format!("blog/{SLUG}.html"), "document_id": html},
+            {"repo_path": format!("docs/blog/research/{SLUG}.toml"), "document_id": toml},
+            {"repo_path": format!("assets/og/blog-{SLUG}.png"), "document_id": png},
+            {"repo_path": "docs/blog/BACKLOG.md", "backlog_edit": {
+                "anchor": "## Published",
+                "row": format!("| {SLUG} |"),
+            }},
+        ],
+    })
+}
+
+/// @verify=VCP.9 — typed captures publish `<stem>.md` (document bytes), `<stem>.json` and
+/// `web/index.json` in the snapshot and tree; each index row's hash and text_path match.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn capture_files_published_with_matching_hashes() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    let url = "https://www.lean.org/lexicon-terms/visual-management/";
+    let markdown = "# Visual Management\n\nThe status is visible at a glance.\n";
+    let capture_doc = document(
+        &pg,
+        &seeded,
+        "Visual Management - Lean Enterprise Institute",
+        "text/markdown",
+        &b64(markdown.as_bytes()),
+    )
+    .await;
+    let mut input = plan(&pg, &seeded, repository_id).await;
+    input["captures"] = json!([{
+        "document_id": capture_doc,
+        "url": url,
+        "fetched_at": "2026-12-17T08:58:40Z",
+        "title": "Visual Management - Lean Enterprise Institute",
+    }]);
+
+    let outcome = publish_with(&pg, &seeded, &github, input)
+        .await
+        .unwrap_or_else(|error| panic!("blog.publish refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+
+    let stem = "tps-www-lean-org-lexicon-terms-visual-management-3f94779e";
+    let md_path = format!("docs/blog/research/{SLUG}/web/{stem}.md");
+    let json_path = format!("docs/blog/research/{SLUG}/web/{stem}.json");
+    let index_path = format!("docs/blog/research/{SLUG}/web/index.json");
+    let tree_paths = github.created_tree_paths();
+    for path in [&md_path, &json_path, &index_path] {
+        assert!(tree_paths.contains(path), "{path} in {tree_paths:?}");
+    }
+    let published_md = github
+        .created_file_bytes(&md_path)
+        .expect("the capture markdown reaches the tree");
+    assert_eq!(
+        published_md,
+        markdown.as_bytes(),
+        "the document bytes are the .md bytes"
+    );
+    let index_bytes = github
+        .created_file_bytes(&index_path)
+        .expect("web/index.json reaches the tree");
+    let index: Value = serde_json::from_slice(&index_bytes).expect("index.json parses");
+    let rows = index.as_array().expect("index is a JSON array");
+    assert_eq!(rows.len(), 1, "{index}");
+    let row = &rows[0];
+    assert_eq!(row["url"], json!(url));
+    assert_eq!(row["fetched_at"], json!("2026-12-17T08:58:40Z"));
+    assert_eq!(row["text_path"], json!(md_path));
+    assert_eq!(
+        row["title"],
+        json!("Visual Management - Lean Enterprise Institute")
+    );
+    let want_hash = conveyor_blog::sha256_hex(&published_md);
+    assert_eq!(row["text_sha256"], json!(want_hash));
+
+    let sidecar: Value = serde_json::from_slice(
+        &github
+            .created_file_bytes(&json_path)
+            .expect("the capture sidecar reaches the tree"),
+    )
+    .expect("sidecar parses");
+    assert_eq!(sidecar["url"], json!(url));
+    assert_eq!(sidecar["fetched_at"], json!("2026-12-17T08:58:40Z"));
+    assert_eq!(
+        sidecar["title"],
+        json!("Visual Management - Lean Enterprise Institute")
+    );
+    assert_eq!(sidecar["text_path"], json!(md_path));
+    assert_eq!(sidecar["text_sha256"], json!(want_hash));
+    assert_eq!(sidecar["links"], json!([]));
+    assert_eq!(
+        github.count("POST", "/pulls"),
+        1,
+        "one PR carries the captures"
+    );
+}
+
+/// @verify=VCP.10 — a direct capture path under another slug's web directory is refused
+/// `invalid_path` before any transport call.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn capture_path_wrong_slug_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    let capture = document(&pg, &seeded, "capture", "text/markdown", &b64(b"# page")).await;
+    let mut input = plan(&pg, &seeded, repository_id).await;
+    input["files"].as_array_mut().expect("files").push(json!({
+        "repo_path": "docs/blog/research/other-slug/web/page-12345678.md",
+        "document_id": capture,
+    }));
+
+    let refused = publish_with(&pg, &seeded, &github, input)
+        .await
+        .expect_err("a capture path for another slug is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "invalid_path", "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.detail.contains("other-slug")),
+        "{refused:?}"
+    );
+    assert!(github.calls().is_empty(), "{:?}", github.calls());
+}
+
+/// @verify=VCP.11 — a direct `web/index.json` row without `text_path` is refused
+/// `capture_index_invalid` before any transport call.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn capture_index_missing_text_path_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    let index = json!([{
+        "url": "https://example.test/page",
+        "fetched_at": "2026-12-17T08:58:40Z",
+        "title": "Page",
+        "text_sha256": "a".repeat(64),
+    }]);
+    let index_doc = document(
+        &pg,
+        &seeded,
+        "index",
+        "application/json",
+        &b64(index.to_string().as_bytes()),
+    )
+    .await;
+    let mut input = plan(&pg, &seeded, repository_id).await;
+    input["files"].as_array_mut().expect("files").push(json!({
+        "repo_path": format!("docs/blog/research/{SLUG}/web/index.json"),
+        "document_id": index_doc,
+    }));
+
+    let refused = publish_with(&pg, &seeded, &github, input)
+        .await
+        .expect_err("an index row without text_path is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "capture_index_invalid", "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.detail.contains("text_path")),
+        "{refused:?}"
+    );
+    assert!(github.calls().is_empty(), "{:?}", github.calls());
+}
+
+/// @verify=VCP.12 — a dossier citing a source URL with no capture index row is refused
+/// `capture_missing` before any transport call.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dossier_cited_url_missing_capture_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    let dossier = DOSSIER_TOML.replace(
+        "kind = \"primary\"",
+        "kind = \"primary\"\nurl = \"https://missing.example/page\"",
+    );
+    let input = plan_with_dossier(&pg, &seeded, repository_id, &dossier).await;
+
+    let refused = publish_with(&pg, &seeded, &github, input)
+        .await
+        .expect_err("a cited url without a capture index row is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "capture_missing", "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.detail.contains("https://missing.example/page")),
+        "{refused:?}"
+    );
+    assert!(github.calls().is_empty(), "{:?}", github.calls());
+}
+
+async fn capture_document(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    title: &str,
+    url: &str,
+    fetched_at: &str,
+    body: &str,
+) -> String {
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "documents.create",
+            seeded.user_id,
+            json!({
+                "title": title,
+                "content_type": "text/plain",
+                "content_base64": b64(body.as_bytes()),
+                "meta": {"url": url, "fetched_at": fetched_at},
+            }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "documents.create refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    outcome.body["output"]["id"]
+        .as_str()
+        .expect("document id")
+        .to_owned()
+}
+
+async fn plan_with(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    repository_id: Uuid,
+    article_html: &str,
+    dossier_source_toml: &str,
+    captures: Value,
+) -> (Value, String) {
+    let html = document(
+        pg,
+        seeded,
+        "article",
+        "text/html",
+        &b64(article_html.as_bytes()),
+    )
+    .await;
+    let dossier_toml = certified_dossier_toml(pg, seeded, dossier_source_toml).await;
+    let toml = document(
+        pg,
+        seeded,
+        "research",
+        "text/plain",
+        &b64(dossier_toml.as_bytes()),
+    )
+    .await;
+    let png = document(pg, seeded, "og", "image/png", PNG_1X1).await;
+    let mut input = json!({
+        "repository_id": repository_id,
+        "base": "main",
+        "slug": SLUG,
+        "files": [
+            {"repo_path": format!("blog/{SLUG}.html"), "document_id": html},
+            {"repo_path": format!("docs/blog/research/{SLUG}.toml"), "document_id": toml},
+            {"repo_path": format!("assets/og/blog-{SLUG}.png"), "document_id": png},
+            {"repo_path": "docs/blog/BACKLOG.md", "backlog_edit": {
+                "anchor": "## Published",
+                "row": format!("| {SLUG} |"),
+            }},
+        ],
+    });
+    if !captures.is_null() {
+        input["captures"] = captures;
+    }
+    (input, dossier_toml)
+}
+
+/// `@verify=B023SRC.8` — publishing preserves existing base `web/index.json` rows and capture
+/// files while appending the new capture, and refuses a base row whose file is missing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publish_preserves_existing_base_capture_index() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+
+    let web_dir = format!("docs/blog/research/{SLUG}/web/");
+    let old_url = "https://www.lean.org/lexicon-terms/visual-management/";
+    let old_md_path = format!("{web_dir}old-lean-capture.md");
+    let old_body = b"The Lean Enterprise Institute lexicon defines visual management.\n";
+    let old_sha = conveyor_blog::sha256_hex(old_body);
+    let base_index = json!([{
+        "url": old_url,
+        "fetched_at": "2026-12-17T08:58:40Z",
+        "text_path": old_md_path,
+        "title": "Visual Management - Lean Enterprise Institute",
+        "text_sha256": old_sha,
+    }]);
+    github.add_base_file(
+        &format!("{web_dir}index.json"),
+        format!("{}\n", serde_json::to_string_pretty(&base_index).unwrap()).as_bytes(),
+    );
+    github.add_base_file(&old_md_path, old_body);
+
+    let new_url = "https://example.org/new-capture";
+    let new_doc = capture_document(
+        &pg,
+        &seeded,
+        "New capture",
+        new_url,
+        "2026-12-20T00:00:00Z",
+        "A new captured secondary source for the article.\n",
+    )
+    .await;
+    let (publish_input, dossier_toml) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        ARTICLE_HTML,
+        DOSSIER_TOML,
+        json!([{
+            "document_id": new_doc,
+            "url": new_url,
+            "fetched_at": "2026-12-20T00:00:00Z",
+            "title": "New capture",
+        }]),
+    )
+    .await;
+    assert!(
+        dossier_toml.contains("stable_id = \"c"),
+        "merged dossier artefact names a stable claim id: {dossier_toml}"
+    );
+
+    let outcome = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, publish_input),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("blog.publish refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+
+    let index_bytes = github
+        .created_file_bytes(&format!("{web_dir}index.json"))
+        .expect("the created index.json");
+    let rows: Value = serde_json::from_slice(&index_bytes).expect("valid index JSON");
+    let rows = rows.as_array().expect("index array");
+    assert_eq!(rows.len(), 2, "both base and new rows: {rows:?}");
+    assert!(
+        rows.iter()
+            .any(|row| row["url"] == old_url && row["text_path"] == old_md_path),
+        "the reviewed base capture row is preserved: {rows:?}"
+    );
+    assert!(
+        rows.iter().any(|row| row["url"] == new_url),
+        "the new capture row is present: {rows:?}"
+    );
+    assert!(
+        github.created_tree_paths().contains(&old_md_path),
+        "the base capture file stays in the created tree"
+    );
+
+    // A base row whose referenced capture file is missing refuses typed before any write.
+    let github_missing = blog_support::GitHubStub::start().await;
+    let missing_index = json!([{
+        "url": old_url,
+        "fetched_at": "2026-12-17T08:58:40Z",
+        "text_path": old_md_path,
+        "title": "Visual Management - Lean Enterprise Institute",
+        "text_sha256": old_sha,
+    }]);
+    github_missing.add_base_file(
+        &format!("{web_dir}index.json"),
+        format!(
+            "{}\n",
+            serde_json::to_string_pretty(&missing_index).unwrap()
+        )
+        .as_bytes(),
+    );
+    let (missing_input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        ARTICLE_HTML,
+        DOSSIER_TOML,
+        json!([{
+            "document_id": new_doc,
+            "url": new_url,
+            "fetched_at": "2026-12-20T00:00:00Z",
+            "title": "New capture",
+        }]),
+    )
+    .await;
+    let refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, missing_input),
+        Default::default(),
+        github_missing.sources(),
+    )
+    .await
+    .expect_err("a base row with a missing file refuses");
+    assert_eq!(refused.code, "capture_index_invalid", "{refused:?}");
+    assert!(
+        github_missing
+            .calls()
+            .iter()
+            .all(|call| call.method == "GET"),
+        "no branch, commit or PR is created after the refusal: {:?}",
+        github_missing.calls()
+    );
+
+    // A base row whose text_sha256 disagrees with the base file refuses typed too.
+    let github_mismatch = blog_support::GitHubStub::start().await;
+    let mut mismatch_index = missing_index.clone();
+    mismatch_index[0]["text_sha256"] = json!("b".repeat(64));
+    github_mismatch.add_base_file(
+        &format!("{web_dir}index.json"),
+        format!(
+            "{}\n",
+            serde_json::to_string_pretty(&mismatch_index).unwrap()
+        )
+        .as_bytes(),
+    );
+    github_mismatch.add_base_file(&old_md_path, old_body);
+    let (mismatch_input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        ARTICLE_HTML,
+        DOSSIER_TOML,
+        json!([{
+            "document_id": new_doc,
+            "url": new_url,
+            "fetched_at": "2026-12-20T00:00:00Z",
+            "title": "New capture",
+        }]),
+    )
+    .await;
+    let refused_mismatch = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, mismatch_input),
+        Default::default(),
+        github_mismatch.sources(),
+    )
+    .await
+    .expect_err("a base row with a disagreeing text_sha256 refuses");
+    assert_eq!(
+        refused_mismatch.code, "capture_index_invalid",
+        "{refused_mismatch:?}"
+    );
+
+    // A base capture fetched after the article published date refuses before any write.
+    let github_future = blog_support::GitHubStub::start().await;
+    let mut future_index = base_index.clone();
+    future_index[0]["fetched_at"] = json!("2026-12-22T00:00:00Z");
+    github_future.add_base_file(
+        &format!("{web_dir}index.json"),
+        format!("{}\n", serde_json::to_string_pretty(&future_index).unwrap()).as_bytes(),
+    );
+    github_future.add_base_file(&old_md_path, old_body);
+    let (future_input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        ARTICLE_HTML,
+        DOSSIER_TOML,
+        json!([{
+            "document_id": new_doc,
+            "url": new_url,
+            "fetched_at": "2026-12-20T00:00:00Z",
+            "title": "New capture",
+        }]),
+    )
+    .await;
+    let refused_future = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, future_input),
+        Default::default(),
+        github_future.sources(),
+    )
+    .await
+    .expect_err("a base capture fetched after published refuses");
+    assert_eq!(
+        refused_future.code, "date_after_published",
+        "{refused_future:?}"
+    );
+    assert!(
+        github_future
+            .calls()
+            .iter()
+            .all(|call| call.method == "GET"),
+        "no branch, commit or PR is created after the refusal: {:?}",
+        github_future.calls()
+    );
+}
+
+/// `@verify=B023SRC.9` — publish refuses a repository-document capture URL and capture/artefact
+/// dates after the article manifest published date, before any write transport call.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publish_refuses_repo_document_capture_and_post_published_dates() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+
+    // 1. Repository-document capture URLs: blob, raw, and a bare repository path.
+    for repo_url in [
+        "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-PRESENCE.md",
+        "https://github.com/nonagenticai/conveyor/raw/main/docs/design/GEMBA-WALK-PRESENCE.md",
+        "docs/design/GEMBA-WALK-PRESENCE.md",
+    ] {
+        let github = blog_support::GitHubStub::start().await;
+        let repo_doc = capture_document(
+            &pg,
+            &seeded,
+            "design doc",
+            repo_url,
+            "2026-12-21T07:15:56Z",
+            "Presence is a computed read.\n",
+        )
+        .await;
+        let (repo_input, _) = plan_with(
+            &pg,
+            &seeded,
+            repository_id,
+            ARTICLE_HTML,
+            DOSSIER_TOML,
+            json!([{"document_id": repo_doc, "url": repo_url}]),
+        )
+        .await;
+        let repo_refused = conveyor_actions::invoke_with_build(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            blog_support::request("blog.publish", seeded.user_id, repo_input),
+            Default::default(),
+            github.sources(),
+        )
+        .await
+        .expect_err("a repository-document capture refuses");
+        assert_eq!(
+            repo_refused.code, "source_capture_invalid",
+            "repository reference {repo_url:?}: {repo_refused:?}"
+        );
+        assert!(
+            github.calls().is_empty(),
+            "repository-document capture refuses before any transport call: {:?}",
+            github.calls()
+        );
+    }
+
+    // 2. Dossier artefact dated after the article manifest published date.
+    let dated_article =
+        format!("<!--build\npublished: 2026-12-18\nupdated: 2026-12-18\n-->\n{ARTICLE_BODY}");
+    let late_dossier = DOSSIER_TOML.replace("2026-12-01", "2026-12-19");
+    let github_late = blog_support::GitHubStub::start().await;
+    let (late_input, late_dossier_toml) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        &dated_article,
+        &late_dossier,
+        Value::Null,
+    )
+    .await;
+    // The merged artefact row carries a stable claim id, typed kind, non-empty ref and valid date.
+    let parsed = conveyor_blog::model::Dossier::parse_toml(&late_dossier_toml)
+        .expect("merged dossier parses");
+    let artefact = parsed.artefact.first().expect("one artefact row");
+    assert!(
+        artefact.claim.starts_with('c')
+            && artefact.claim.len() == 13
+            && artefact.claim[1..].bytes().all(|b| b.is_ascii_hexdigit()),
+        "artefact claim is a stable id: {}",
+        artefact.claim
+    );
+    assert_eq!(artefact.kind.as_deref(), Some("repo_path"));
+    assert!(!artefact.reference.trim().is_empty());
+    assert!(
+        chrono::NaiveDate::parse_from_str(&artefact.date, "%Y-%m-%d").is_ok(),
+        "artefact date is a valid ISO date: {}",
+        artefact.date
+    );
+    let late_refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, late_input),
+        Default::default(),
+        github_late.sources(),
+    )
+    .await
+    .expect_err("a dossier artefact after published refuses");
+    assert_eq!(
+        late_refused.code, "date_after_published",
+        "{late_refused:?}"
+    );
+    assert!(
+        github_late.calls().is_empty(),
+        "artifact date refusal happens before any transport call: {:?}",
+        github_late.calls()
+    );
+
+    // 3. Capture fetched after the article manifest published date.
+    let github_capture = blog_support::GitHubStub::start().await;
+    let late_url = "https://example.org/late-capture";
+    let late_capture = capture_document(
+        &pg,
+        &seeded,
+        "late capture",
+        late_url,
+        "2026-12-21T07:15:56Z",
+        "Captured after publication date.\n",
+    )
+    .await;
+    let (capture_input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        &dated_article,
+        DOSSIER_TOML,
+        json!([{
+            "document_id": late_capture,
+            "url": late_url,
+            "fetched_at": "2026-12-21T07:15:56Z",
+        }]),
+    )
+    .await;
+    let capture_refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, capture_input),
+        Default::default(),
+        github_capture.sources(),
+    )
+    .await
+    .expect_err("a capture fetched after published refuses");
+    assert_eq!(
+        capture_refused.code, "date_after_published",
+        "{capture_refused:?}"
+    );
+    assert!(
+        github_capture.calls().is_empty(),
+        "capture date refusal happens before any transport call: {:?}",
+        github_capture.calls()
+    );
+
+    // 4. Missing manifest, unparseable published date and unparseable fetched_at refuse before
+    // any transport call, so the date ordering cannot be skipped.
+    for (label, html) in [
+        ("no manifest", ARTICLE_BODY),
+        (
+            "unparseable published",
+            "<!--build\npublished: 2026-12-99\nupdated: 2026-12-18\n-->\n<!doctype html><main></main>",
+        ),
+    ] {
+        let github_bad = blog_support::GitHubStub::start().await;
+        let (bad_input, _) =
+            plan_with(&pg, &seeded, repository_id, html, DOSSIER_TOML, Value::Null).await;
+        let bad_refused = conveyor_actions::invoke_with_build(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            blog_support::request("blog.publish", seeded.user_id, bad_input),
+            Default::default(),
+            github_bad.sources(),
+        )
+        .await
+        .expect_err("an article without a valid published date refuses");
+        assert_eq!(
+            bad_refused.code, "manifest_published_invalid",
+            "{label}: {bad_refused:?}"
+        );
+        assert!(
+            github_bad.calls().is_empty(),
+            "{label} refuses before any transport call: {:?}",
+            github_bad.calls()
+        );
+    }
+
+    let github_bad_fetch = blog_support::GitHubStub::start().await;
+    let bad_fetch_url = "https://example.org/bad-date-capture";
+    let bad_fetch_capture = capture_document(
+        &pg,
+        &seeded,
+        "bad date capture",
+        bad_fetch_url,
+        "not-a-date",
+        "Captured with an unparseable date.\n",
+    )
+    .await;
+    let (bad_fetch_input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        ARTICLE_HTML,
+        DOSSIER_TOML,
+        json!([{
+            "document_id": bad_fetch_capture,
+            "url": bad_fetch_url,
+            "fetched_at": "not-a-date",
+        }]),
+    )
+    .await;
+    let bad_fetch_refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, bad_fetch_input),
+        Default::default(),
+        github_bad_fetch.sources(),
+    )
+    .await
+    .expect_err("an unparseable capture fetched_at refuses");
+    assert_eq!(
+        bad_fetch_refused.code, "capture_date_invalid",
+        "{bad_fetch_refused:?}"
+    );
+    assert!(
+        github_bad_fetch.calls().is_empty(),
+        "unparseable capture date refuses before any transport call: {:?}",
+        github_bad_fetch.calls()
+    );
+}
+
+/// `@verify=BLOGDATE.5` — a manifest whose publication date is the latest evidence date
+/// (2026-12-22) publishes with a capture fetched 2026-12-22 and a dossier artefact dated
+/// 2026-12-19; this is the manifest `blog.contract_build` produces for the live B-023 rerun.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publish_accepts_manifest_date_matching_latest_evidence() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+
+    let article =
+        format!("<!--build\npublished: 2026-12-22\nupdated: 2026-12-22\n-->\n{ARTICLE_BODY}");
+    let dossier = DOSSIER_TOML.replace("2026-12-01", "2026-12-19");
+    let url = "https://example.org/live-capture";
+    let capture = capture_document(
+        &pg,
+        &seeded,
+        "Live capture",
+        url,
+        "2026-12-22T08:00:00Z",
+        "Captured on the run day for the article.\n",
+    )
+    .await;
+    let (input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        &article,
+        &dossier,
+        json!([{
+            "document_id": capture,
+            "url": url,
+            "fetched_at": "2026-12-22T08:00:00Z",
+            "title": "Live capture",
+        }]),
+    )
+    .await;
+
+    let outcome = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, input),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("blog.publish refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    assert_eq!(outcome.body["output"]["adopted"], json!(false));
+    let tree_paths = github.created_tree_paths();
+    assert!(
+        tree_paths.contains(&"docs/blog/research/lineage-article/web/index.json".to_owned()),
+        "the capture index reaches the created tree: {tree_paths:?}"
+    );
+    let published = github
+        .created_file_bytes("blog/lineage-article.html")
+        .expect("the article reaches the created tree");
+    let published = String::from_utf8(published).expect("the published article is UTF-8");
+    assert!(
+        published.contains("published: 2026-12-22"),
+        "the manifest carries the run-day publication date: {published}"
+    );
+}
+
+/// `@verify=BLOGDATE.6` — a stale manifest dated 2026-12-18 still refuses a capture fetched
+/// 2026-12-22 with `date_after_published` before any write transport call; the #3287 ordering
+/// intent survives the stale-date fix.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publish_refuses_capture_after_stale_manifest_date() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+
+    let article =
+        format!("<!--build\npublished: 2026-12-18\nupdated: 2026-12-18\n-->\n{ARTICLE_BODY}");
+    let url = "https://example.org/late-live-capture";
+    let capture = capture_document(
+        &pg,
+        &seeded,
+        "Late live capture",
+        url,
+        "2026-12-22T08:00:00Z",
+        "Captured after the stale manifest date.\n",
+    )
+    .await;
+    let (input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        &article,
+        DOSSIER_TOML,
+        json!([{
+            "document_id": capture,
+            "url": url,
+            "fetched_at": "2026-12-22T08:00:00Z",
+            "title": "Late live capture",
+        }]),
+    )
+    .await;
+
+    let refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, input),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .expect_err("a capture fetched after the stale manifest date refuses");
+    assert_eq!(refused.code, "date_after_published", "{refused:?}");
+    assert!(
+        github.calls().is_empty(),
+        "the date refusal happens before any transport call: {:?}",
+        github.calls()
+    );
 }

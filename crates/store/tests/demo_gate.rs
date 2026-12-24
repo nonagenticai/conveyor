@@ -9,8 +9,7 @@
 //!
 //! `cargo test -p conveyor-store --test demo_gate`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::spine::PlanError;
@@ -134,7 +133,7 @@ async fn a_credit_needs_typed_evidence() {
         .await
         .expect("a typed path string credits");
     let evidence: Value =
-        sqlx::query_scalar("SELECT evidence FROM programme_demo_credit WHERE id = $1")
+        sqlx::query_scalar("SELECT meta -> 'evidence' FROM approval WHERE id = $1")
             .bind(id)
             .fetch_one(&db.super_pool)
             .await
@@ -166,7 +165,7 @@ async fn a_credit_needs_typed_evidence() {
         .await
         .expect("a structured acceptance credits");
     let evidence: Value =
-        sqlx::query_scalar("SELECT evidence FROM programme_demo_credit WHERE id = $1")
+        sqlx::query_scalar("SELECT meta -> 'evidence' FROM approval WHERE id = $1")
             .bind(id)
             .fetch_one(&db.super_pool)
             .await

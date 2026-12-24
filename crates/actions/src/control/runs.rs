@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! Run actions: `runs.create`, `.start`, `.finish`, `.cancel`, `.list` (S06 §5.2).
+//! Run actions: `runs.create`, `.start`, `.finish`, `.cancel`, `.abandon`, `.list` (S06 §5.2).
 //!
 //! Creation is refused `409 andon-engaged` (S06 §5.5) and deduped by `uq_run_live`; the
 //! queued row, its `run.execute` job and its `run.created` event commit in one transaction,
@@ -26,10 +26,25 @@ use crate::spec::HandlerOutput;
 
 use super::run_create::{BoundRun, create_bound_run_tx};
 use super::views::{
-    IdIn, RunCancelIn, RunCreateIn, RunFinishIn, RunGetIn, RunGetOut, RunJobOut, RunListIn, RunOut,
-    RunProcessRef, RunStepOut, RunTreeChildOut, RunTreeOut,
+    IdIn, RunAbandonIn, RunAncestorsIn, RunAncestorsOut, RunCancelIn, RunCheckpointEditIn,
+    RunCheckpointOut, RunCheckpointsGetIn, RunCheckpointsOut, RunCreateIn, RunFinishIn, RunGetIn,
+    RunGetOut, RunJobOut, RunListIn, RunOut, RunProcessRef, RunRestartPlanIn, RunRestartPlanOut,
+    RunRestartPlanStepOut, RunStepOut, RunTreeChildOut, RunTreeOut,
 };
 use super::{invalid, parse_run_status, run_error, store_error};
+
+/// An abandoned run is terminal and refuses every later transition with the stable
+/// `409 run_abandoned` refusal (MECH.3.2), never a generic state conflict.
+fn refuse_if_abandoned(status: RunStatus, run_id: Uuid, action: &str) -> Result<(), ActionError> {
+    if status == RunStatus::Abandoned {
+        return Err(ActionError::new(
+            409,
+            "run_abandoned",
+            format!("{action}: run {run_id} was abandoned and refuses later transitions"),
+        ));
+    }
+    Ok(())
+}
 
 /// One run as every run action returns it.
 pub(crate) fn run_out(record: &RunRecord) -> RunOut {
@@ -296,6 +311,7 @@ async fn runs_start(
         .await
         .map_err(|error| run_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("run"))?;
+    refuse_if_abandoned(current.status, current.id, action)?;
     if current.status != RunStatus::Queued {
         return Err(ActionError::new(
             409,
@@ -361,6 +377,7 @@ async fn runs_finish(
         .await
         .map_err(|error| run_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("run"))?;
+    refuse_if_abandoned(current.status, current.id, action)?;
     if current.status != RunStatus::Running {
         return Err(ActionError::new(
             409,
@@ -406,6 +423,25 @@ async fn runs_finish(
             serde_json::to_value(&out).unwrap_or(serde_json::Value::Null),
         )
         .await?;
+        // S7.2 (CD-5.3 / CD-6.2): an ask-linked run finished succeeded here answers the asking
+        // conversation, using its last succeeded step output's `body` (the same source
+        // `executor::finish_succeeded` reads). A run with no string `body` still answers with
+        // the fixed fallback text; an unlinked run is a no-op inside the write-back helper.
+        let last_output = store::run::last_step_output_tx(&mut *tx, ctx.tenant, run.id)
+            .await
+            .map_err(|error| store_error(error, action))?;
+        let answer = crate::executor::succeeded_answer(last_output.as_ref());
+        crate::executor::write_back_ask_answer_tx(&mut *tx, ctx.tenant, run.id, answer)
+            .await
+            .map_err(|failure| {
+                tracing::error!(
+                    run = %run.id,
+                    error = %failure.detail,
+                    retryable = failure.retryable,
+                    "write back the finished-run answer"
+                );
+                ActionError::internal()
+            })?;
         (run, out)
     } else {
         let run = store::run::fail_run_tx(
@@ -426,6 +462,10 @@ async fn runs_finish(
         })?;
         let record = read_record(tx, &ctx, run.id, action).await?;
         let out = run_out(&record);
+        let error_class = run
+            .error_class
+            .clone()
+            .unwrap_or_else(|| "failed".to_owned());
         emit_run_event(
             &mut *tx,
             &ctx,
@@ -433,7 +473,7 @@ async fn runs_finish(
             "run.failed",
             serde_json::json!({
                 "run_id": run.id,
-                "error_class": run.error_class.clone().unwrap_or_else(|| "failed".to_owned()),
+                "error_class": error_class.clone(),
                 "attempt": run.attempt,
             }),
             serde_json::to_value(&out).unwrap_or(serde_json::Value::Null),
@@ -443,6 +483,29 @@ async fn runs_finish(
         store::run::enqueue_run_failed_trigger_tx(&mut *tx, ctx.tenant, run.id)
             .await
             .map_err(|error| crate::control::store_error(error, action))?;
+        // S7.2 (CD-5.3): an ask-linked run failed through this action still answers the asking
+        // conversation with its failure detail, in the same transaction.
+        let detail = run
+            .error_message
+            .clone()
+            .unwrap_or_else(|| "the run failed".to_owned());
+        crate::executor::write_back_ask_failure_tx(
+            &mut *tx,
+            ctx.tenant,
+            run.id,
+            &error_class,
+            &detail,
+        )
+        .await
+        .map_err(|failure| {
+            tracing::error!(
+                run = %run.id,
+                error = %failure.detail,
+                retryable = failure.retryable,
+                "write back the failed-run failure answer"
+            );
+            ActionError::internal()
+        })?;
         (run, out)
     };
 
@@ -476,6 +539,7 @@ async fn runs_cancel(
         .await
         .map_err(|error| run_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("run"))?;
+    refuse_if_abandoned(current.status, current.id, action)?;
     if !matches!(
         current.status,
         RunStatus::Queued | RunStatus::Running | RunStatus::WaitingApproval
@@ -547,6 +611,13 @@ async fn runs_cancel(
 
     let record = read_record(tx, &ctx, cancelled.id, action).await?;
     let out = run_out(&record);
+    let cancel_detail = input
+        .reason
+        .as_deref()
+        .map(str::trim)
+        .filter(|reason| !reason.is_empty())
+        .unwrap_or("the run was cancelled")
+        .to_owned();
     emit_run_event(
         &mut *tx,
         &ctx,
@@ -556,8 +627,159 @@ async fn runs_cancel(
         serde_json::to_value(&out).unwrap_or(serde_json::Value::Null),
     )
     .await?;
+    // S7.2: an ask-linked run cancelled by the caller (or by `tasks/cancel`, which composes this
+    // action) gets its terminal failure answer in the same transaction as the cancel and event.
+    crate::executor::write_back_ask_failure_tx(
+        &mut *tx,
+        ctx.tenant,
+        cancelled.id,
+        "run.cancelled",
+        &cancel_detail,
+    )
+    .await
+    .map_err(|failure| {
+        tracing::error!(
+            run = %cancelled.id,
+            error = %failure.detail,
+            retryable = failure.retryable,
+            "write back the cancelled-run failure answer"
+        );
+        ActionError::internal()
+    })?;
 
     Ok(HandlerOutput::ok(out).with_etag(cancelled.version.etag()))
+}
+
+/// Abandon a live run into the terminal `abandoned` state (MECH.3.2).
+///
+/// An abandoned run is terminal: every later transition — `runs.start`, `runs.finish`,
+/// `runs.cancel`, `runs.abandon` or a store transition — is refused `409 run_abandoned`. The
+/// same unit-of-work sweep `runs.cancel` performs runs in this transaction: pending gates are
+/// voided, queued steps skipped and live child runs cancelled, so no gate stays occupied and no
+/// child keeps executing under an abandoned parent. One `run.abandoned` event on the run's own
+/// topic records it.
+#[crate::action(
+    name = "runs.abandon",
+    version = 1,
+    kind = "internal",
+    scopes = ["runs:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn runs_abandon(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RunAbandonIn,
+) -> Result<HandlerOutput<RunOut>, ActionError> {
+    let action = "runs.abandon";
+    let current = store::run::get_run_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| run_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("run"))?;
+    refuse_if_abandoned(current.status, current.id, action)?;
+    if !matches!(
+        current.status,
+        RunStatus::Queued | RunStatus::Running | RunStatus::WaitingApproval
+    ) {
+        return Err(ActionError::new(
+            409,
+            "conflict",
+            format!(
+                "run {} is {}; only a live run can be abandoned",
+                current.id, current.status
+            ),
+        ));
+    }
+
+    let abandoned = store::run::abandon_run_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| run_error(error, action))?;
+    void_run_approvals(&mut *tx, &ctx, abandoned.id).await?;
+
+    // A pending gate on an abandoned run can never be answered, and a queued step must not stay
+    // `queued` forever: the same sweep `runs.cancel` runs, in this transaction.
+    let skipped = store::process::skip_queued_run_steps_tx(&mut *tx, ctx.tenant, abandoned.id)
+        .await
+        .map_err(|error| crate::process::process_error(error, action))?;
+    for row in skipped {
+        emit_run_event(
+            &mut *tx,
+            &ctx,
+            abandoned.id,
+            "run_step.changed",
+            serde_json::json!({
+                "run_id": abandoned.id,
+                "position": row.position,
+                "attempt": row.attempt,
+                "status": "skipped",
+            }),
+            serde_json::Value::Null,
+        )
+        .await?;
+    }
+
+    // One run tree is one unit of work (CONTRACT §21): a live child under an abandoned parent
+    // is cancelled so it cannot run to completion for a parent nobody waits for.
+    let children = store::run::cancel_descendants_tx(&mut *tx, ctx.tenant, abandoned.id)
+        .await
+        .map_err(|error| run_error(error, action))?;
+    for child in &children {
+        store::process::skip_queued_run_steps_tx(&mut *tx, ctx.tenant, child.id)
+            .await
+            .map_err(|error| run_error(store::RunStoreError::Process(error), action))?;
+        emit_run_event(
+            &mut *tx,
+            &ctx,
+            child.id,
+            "run.cancelled",
+            serde_json::json!({ "run_id": child.id, "reason": "parent_abandoned" }),
+            serde_json::Value::Null,
+        )
+        .await?;
+    }
+
+    let record = read_record(tx, &ctx, abandoned.id, action).await?;
+    let out = run_out(&record);
+    let detail = input
+        .reason
+        .as_deref()
+        .map(str::trim)
+        .filter(|reason| !reason.is_empty())
+        .unwrap_or("the run was abandoned")
+        .to_owned();
+    emit_run_event(
+        &mut *tx,
+        &ctx,
+        abandoned.id,
+        "run.abandoned",
+        serde_json::json!({ "run_id": abandoned.id, "reason": input.reason }),
+        serde_json::to_value(&out).unwrap_or(serde_json::Value::Null),
+    )
+    .await?;
+    // S7.2: an ask-linked run abandoned by the caller gets its terminal failure answer in the
+    // same transaction as the abandon and its event.
+    crate::executor::write_back_ask_failure_tx(
+        &mut *tx,
+        ctx.tenant,
+        abandoned.id,
+        "run.abandoned",
+        &detail,
+    )
+    .await
+    .map_err(|failure| {
+        tracing::error!(
+            run = %abandoned.id,
+            error = %failure.detail,
+            retryable = failure.retryable,
+            "write back the abandoned-run failure answer"
+        );
+        ActionError::internal()
+    })?;
+
+    Ok(HandlerOutput::ok(out).with_etag(abandoned.version.etag()))
 }
 
 /// `runs.nudge` — steer a live run at its next step or tool boundary.
@@ -644,6 +866,7 @@ async fn runs_nudge(
         .await
         .map_err(|error| run_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("run"))?;
+    refuse_if_abandoned(run.status, run.id, action)?;
     if RunStatus::TERMINAL.contains(&run.status) {
         return Err(ActionError::new(
             409,
@@ -849,6 +1072,283 @@ async fn runs_get(
         },
         inputs: detail.inputs,
     }))
+}
+
+/// A run's ancestor chain, nearest first, tenant-scoped.
+///
+/// The chain is the parent pointer's walk in the run tree (`run.parent_run_id`), each ancestor
+/// carrying the same run vocabulary as `runs.get` — id, status, executor kind, binding pin and
+/// release pin. A run id from another tenant is `404 not_found`, never an empty chain.
+#[crate::action(
+    name = "runs.ancestors",
+    version = 1,
+    kind = "internal",
+    scopes = ["runs:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn runs_ancestors(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RunAncestorsIn,
+) -> Result<RunAncestorsOut, ActionError> {
+    const ACTION: &str = "runs.ancestors";
+    let ancestors = store::run::list_run_ancestors_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| run_error(error, ACTION))?
+        .ok_or_else(|| ActionError::resource_not_found("run"))?;
+    Ok(RunAncestorsOut {
+        ancestors: ancestors.iter().map(run_out).collect(),
+    })
+}
+
+/// The checkpoint fields `runs.checkpoints_edit` marks editable.
+///
+/// A checkpoint is the `run_step` attempt row the procedure wrote; its recorded `output` is
+/// the operator-editable field. Everything the procedure wrote (`position`, `attempt`,
+/// `action`, `status`, `input`, `error`) stays immutable to an edit.
+const CHECKPOINT_EDITABLE_FIELDS: [&str; 1] = ["output"];
+
+/// One checkpoint in the wire vocabulary.
+fn checkpoint_out(record: &store::process::RunCheckpointRecord) -> RunCheckpointOut {
+    RunCheckpointOut {
+        id: record.id.to_string(),
+        run_id: record.run_id.to_string(),
+        position: record.position,
+        attempt: record.attempt,
+        action: record.action.clone(),
+        status: record.status.clone(),
+        input: record.input.clone(),
+        output: record.output.clone(),
+        error: record.error.clone(),
+        version: record.version,
+    }
+}
+
+/// A run's checkpoints in the order the procedure wrote them.
+///
+/// Tenant-scoped like `runs.get`: a run id from another tenant is `404 not_found`.
+#[crate::action(
+    name = "runs.checkpoints_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["runs:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn runs_checkpoints_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RunCheckpointsGetIn,
+) -> Result<RunCheckpointsOut, ActionError> {
+    const ACTION: &str = "runs.checkpoints_get";
+    read_record(tx, &ctx, input.run_id, ACTION).await?;
+    let checkpoints = store::process::list_run_checkpoints_tx(&mut *tx, ctx.tenant, input.run_id)
+        .await
+        .map_err(|error| crate::process::process_error(error, ACTION))?;
+    Ok(RunCheckpointsOut {
+        run_id: input.run_id.to_string(),
+        checkpoints: checkpoints.iter().map(checkpoint_out).collect(),
+    })
+}
+
+/// Edit a checkpoint's mapped-editable field under optimistic concurrency.
+///
+/// The expected version is the request's `If-Match` (CONTRACT §3), never a body field: absent
+/// or stale answers `412` carrying the current checkpoint. A field the mapping does not mark
+/// editable answers `422` invalid input naming the field.
+#[crate::action(
+    name = "runs.checkpoints_edit",
+    version = 1,
+    kind = "internal",
+    scopes = ["runs:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn runs_checkpoints_edit(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RunCheckpointEditIn,
+) -> Result<HandlerOutput<RunCheckpointOut>, ActionError> {
+    const ACTION: &str = "runs.checkpoints_edit";
+    let mut output: Option<&Value> = None;
+    for (field, value) in &input.fields {
+        match field.as_str() {
+            "output" => output = Some(value),
+            other => {
+                return Err(invalid(
+                    other,
+                    "not_editable",
+                    format!(
+                        "checkpoint field {other:?} is not mapped editable; editable fields: \
+                         {CHECKPOINT_EDITABLE_FIELDS:?}"
+                    ),
+                ));
+            }
+        }
+    }
+    let Some(output) = output else {
+        return Err(invalid(
+            "fields",
+            "required",
+            "must name at least one mapped-editable checkpoint field",
+        ));
+    };
+    if output.is_null() {
+        return Err(invalid("output", "invalid_value", "must not be null"));
+    }
+
+    read_record(tx, &ctx, input.run_id, ACTION).await?;
+    let current = store::process::get_run_checkpoint_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.run_id,
+        input.checkpoint_id,
+    )
+    .await
+    .map_err(|error| crate::process::process_error(error, ACTION))?
+    .ok_or_else(|| ActionError::resource_not_found("checkpoint"))?;
+    let current_value =
+        serde_json::to_value(checkpoint_out(&current)).map_err(ActionError::serialize)?;
+    let expected = super::require_precondition_with(&ctx, ACTION, current_value.clone())?;
+    if expected.get() != u64::try_from(current.version).unwrap_or_default() {
+        return Err(ActionError::precondition_with(
+            current_value,
+            format!(
+                "{ACTION}: the checkpoint is at version {}, not version {}",
+                current.version,
+                expected.get()
+            ),
+        ));
+    }
+    let updated = store::process::update_run_checkpoint_output_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.run_id,
+        input.checkpoint_id,
+        current.version,
+        output,
+    )
+    .await
+    .map_err(|error| crate::process::process_error(error, ACTION))?
+    .ok_or_else(|| {
+        ActionError::precondition_with(
+            current_value,
+            format!("{ACTION}: the checkpoint moved before this edit landed"),
+        )
+    })?;
+    Ok(HandlerOutput::ok(checkpoint_out(&updated)).with_etag(super::etag_of(updated.version)))
+}
+
+/// One step's disposition in a restart plan.
+fn restart_plan_steps(
+    checkpoints: &[store::process::RunCheckpointRecord],
+    from_position: Option<i32>,
+) -> Vec<RunRestartPlanStepOut> {
+    use std::collections::BTreeMap;
+
+    let mut latest: BTreeMap<i32, &store::process::RunCheckpointRecord> = BTreeMap::new();
+    for checkpoint in checkpoints {
+        latest.insert(checkpoint.position, checkpoint);
+    }
+    latest
+        .into_iter()
+        .map(|(position, checkpoint)| {
+            let (plan, reason) = match (from_position, checkpoint.status.as_str()) {
+                (Some(from), _) if position >= from => {
+                    if position == from {
+                        ("rerun", "from_checkpoint")
+                    } else {
+                        ("rerun", "upstream_rerun")
+                    }
+                }
+                (_, "succeeded") => ("reuse", "unchanged"),
+                (_, "failed") => ("rerun", "failed"),
+                (_, "skipped") => ("rerun", "skipped"),
+                (_, _) => ("rerun", "not_run"),
+            };
+            RunRestartPlanStepOut {
+                position,
+                checkpoint_id: checkpoint.id.to_string(),
+                action: checkpoint.action.clone(),
+                status: checkpoint.status.clone(),
+                plan: plan.to_owned(),
+                reason: reason.to_owned(),
+            }
+        })
+        .collect()
+}
+
+/// Preview what a restart of a terminal run would reuse and re-run.
+///
+/// Read-only: computes the plan from the recorded `run_step` trace and writes nothing. Without a
+/// selected checkpoint, every step whose latest attempt succeeded is reused and the rest rerun;
+/// with `checkpoint_id`, that checkpoint's position and every step after it rerun. An active run
+/// is refused `409 restart_plan_unavailable` — a paused or live run continues, it is not
+/// restarted.
+#[crate::action(
+    name = "runs.restart_plan",
+    version = 1,
+    kind = "internal",
+    scopes = ["runs:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn runs_restart_plan(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RunRestartPlanIn,
+) -> Result<RunRestartPlanOut, ActionError> {
+    const ACTION: &str = "runs.restart_plan";
+    let record = read_record(tx, &ctx, input.id, ACTION).await?;
+    if !record.run.status.is_terminal() {
+        return Err(ActionError::new(
+            409,
+            "restart_plan_unavailable",
+            format!(
+                "run {} is {}; only a terminated or failed run has a restart plan",
+                record.run.id,
+                record.run.status.as_str()
+            ),
+        ));
+    }
+    let checkpoints = store::process::list_run_checkpoints_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| crate::process::process_error(error, ACTION))?;
+    let from_position = match input.checkpoint_id {
+        None => None,
+        Some(checkpoint_id) => Some(
+            checkpoints
+                .iter()
+                .find(|row| row.id == checkpoint_id)
+                .ok_or_else(|| ActionError::resource_not_found("checkpoint"))?
+                .position,
+        ),
+    };
+    let steps = restart_plan_steps(&checkpoints, from_position);
+    let mode = if steps.iter().any(|step| step.plan == "reuse") {
+        "partial"
+    } else {
+        "full"
+    };
+    Ok(RunRestartPlanOut {
+        run_id: input.id.to_string(),
+        mode: mode.to_owned(),
+        checkpoint_id: input.checkpoint_id.map(|id| id.to_string()),
+        steps,
+    })
 }
 
 #[cfg(test)]

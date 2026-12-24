@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+  "target": "document/01a28029-3365-7446-aa26-6c2005250942",
+  "proposed_input": {
+    "id": "01a28029-3365-7446-aa26-6c2005250942",
+    "publish": true
+  },
+  "description": "Publish the T9 SAFe epic output 01a28029-3365-7446-aa26-6c2005250942 composed from the live record for issue #2909 (std-safe-epic-t9:T9)."
+}

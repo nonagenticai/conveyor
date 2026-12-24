@@ -75,3 +75,8 @@ pub mod static_insert;
 // #2739: the scene-keyed voice-over pack — validation, timing math and storyboard alignment.
 // Pure: the action in `conveyor-actions` owns synthesis, WAV measurement and document storage.
 pub mod vo_pack;
+
+// #2935 P4: the generalised verify-recording judge — ffprobe shape, marks, duration, typed
+// findings, secret/private-reference scan and cleanup checks. Pure: the action in
+// `conveyor-actions` owns document loading, ffprobe and the stored report.
+pub mod verify_recording;

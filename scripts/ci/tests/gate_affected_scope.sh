@@ -11,11 +11,18 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
+# @verify=GATEFIX.14.3 check 1c is skipped for tests-only paths in a served-spec crate and the lock writer never runs
+#
 # --docs-only runs the bounded case alone (P1.2's Verify line); the default runs all three.
+# GATEFIX.3.1/3.2 delegate to the dedicated check-1a end-of-gate harness (gate_1a_end.sh).
 MODE=all
 for arg in "$@"; do
   case "$arg" in
     --docs-only) MODE=docs-only ;;
+    GATEFIX.14.3) MODE=all ;;
+    GATEFIX.3.1|GATEFIX.3.2)
+      exec bash scripts/ci/tests/gate_1a_end.sh "$arg"
+      ;;
     *) echo "gate_affected_scope: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
@@ -31,21 +38,37 @@ BIN="$SB/bin"
 mkdir -p "$REPO/scripts/ci/tests" "$REPO/scripts/proof" "$REPO/docs/design/scripts" \
   "$REPO/crates/demo/src" "$REPO/crates/demo/tests" "$REPO/crates/conveyor-actions/src" "$BIN"
 cp scripts/ci/gate-affected.sh "$REPO/scripts/ci/gate-affected.sh"
+# check 1b classifies the diff with the real `design` predicate (#3464), so the sandbox needs it.
+cp scripts/ci/classify_paths.py "$REPO/scripts/ci/classify_paths.py"
 # The gate writes its stamp on success (#2162); the sandbox must carry the writer it calls, or
 # every "must pass" case dies at the last line for a missing dependency rather than a gate verdict.
 cp scripts/ci/gate-stamp.sh "$REPO/scripts/ci/gate-stamp.sh"
 
 # ── stubs: everything the gate calls outside the selection ──────────────────────────────────
-printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/design-pack.sh"
+# design-pack records its invocation and the #3464 pin environment so the fixture can assert
+# both "no design-pack command ran" (non-design diff) and the pinned invocation (design diff).
+cat > "$REPO/scripts/ci/design-pack.sh" <<EOF
+#!/usr/bin/env bash
+printf '%s PACK_DATA_PIN=%s PACK_BASE_SHA=%s\n' "\$*" "\${PACK_DATA_PIN:-}" "\${PACK_BASE_SHA:-}" \\
+  >> "$SB/design-pack-invocations"
+exit 0
+EOF
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/tests/release_fetch_retry.sh"
 printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/check-migration-ledger.py"
 printf 'process.exit(0);\n' > "$REPO/docs/design/scripts/check-docs.cjs"
 printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/proof/collect_units.py"
 printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/ci/check-release-fetch.py"
+# check 1d (walk coverage) runs for crates/actions/ diffs; stub its two offline commands so a
+# test-only crates/actions/tests/ fixture reaches check 1c instead of failing on the stub tree.
+printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/build-walk-coverage.py"
+printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/ci/walk-grounding-check.py"
 # check 5's DCO check (#2017): its own fixtures are `scripts/ci/tests/signoff.sh`, and the commits
 # below are synthetic. Stub both — this fixture proves the SELECTION, not the signature.
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/check-signoff.sh"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/tests/signoff.sh"
+# check 1c's lock writer: a stale lock on a served-spec surface must refuse before clippy/tests.
+printf '#!/usr/bin/env bash\nprintf "served-spec lock is STALE: fixture\\n" >&2\nexit 1\n' \
+  > "$REPO/scripts/ci/served-spec-lock.sh"
 chmod +x "$REPO"/scripts/ci/*.sh "$REPO"/scripts/ci/tests/*.sh
 
 # The fixture decides the closure the gate sees.
@@ -60,11 +83,12 @@ EOF
 chmod +x "$REPO/scripts/ci/affected.sh"
 
 # cargo (fmt/metadata) never compiles. The metadata answer names two packages: `demo-pkg` for the
-# gate runs, and `conveyor-actions`, which the script's own --self-test resolves (#1744).
+# gate runs (with its lib and integration-test targets, so check 2 can narrow to a target), and
+# `conveyor-actions`, which the script's own --self-test resolves (#1744).
 cat > "$BIN/cargo" <<EOF
 #!/usr/bin/env bash
 case "\${1:-}" in
-  metadata) echo '{"packages":[{"name":"demo-pkg","manifest_path":"$REPO/crates/demo/Cargo.toml"},{"name":"conveyor-actions","manifest_path":"$REPO/crates/conveyor-actions/Cargo.toml"}]}' ;;
+  metadata) printf '{"packages":[{"name":"demo-pkg","manifest_path":"$REPO/crates/demo/Cargo.toml","targets":[{"name":"demo","kind":["lib"],"src_path":"$REPO/crates/demo/src/lib.rs"},{"name":"value","kind":["test"],"src_path":"$REPO/crates/demo/tests/value.rs"}]},{"name":"conveyor-actions","manifest_path":"$REPO/crates/conveyor-actions/Cargo.toml"}]}\n' ;;
 esac
 exit 0
 EOF
@@ -103,16 +127,17 @@ chmod +x "$BIN/cargo" "$BIN/cargo-guard"
 git -C "$REPO" init -q -b main
 git -C "$REPO" config user.email fixture@example.invalid
 git -C "$REPO" config user.name fixture
-printf 'pub fn count() -> usize { 8 }\n' > "$REPO/crates/demo/src/lib.rs"
-printf 'assert_eq!(count(), 8);\n' > "$REPO/crates/demo/tests/value.rs"
+printf 'pub const MAX_CALLS: usize = 12;\npub fn count() -> usize { 8 }\n' > "$REPO/crates/demo/src/lib.rs"
+printf 'assert_eq!(MAX_CALLS, 12);\nassert_eq!(count(), 8);\n' > "$REPO/crates/demo/tests/value.rs"
+printf 'const RESERVED_GAPS: [i64; 3] = [6, 84, 87];\n' > "$REPO/crates/demo/tests/s07_schema.rs"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m base
 git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse main)"
 git -C "$REPO" checkout -q -b issue
 # The measured shape: a bare source literal and a bare expected literal move together; neither
 # removed line is a `const`, so check 2 selects nothing and only the package run can see it.
-printf 'pub fn count() -> usize { 14 }\n' > "$REPO/crates/demo/src/lib.rs"
-printf 'assert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
+printf 'pub const MAX_CALLS: usize = 12;\npub fn count() -> usize { 14 }\n' > "$REPO/crates/demo/src/lib.rs"
+printf 'assert_eq!(MAX_CALLS, 12);\nassert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m head
 
@@ -127,21 +152,23 @@ git -C "$REPO" commit -q -m head
 # reads a route it is not testing (measured on #1957's merge group, 2026-12-09).
 run_gate() { # $1 = the affected closure the stub returns
   printf '%s\n' "$1" > "$SB/affected.txt"
-  rm -f "$SB/test-invocations"
+  rm -f "$SB/test-invocations" "$SB/clippy-invocations" "$SB/design-pack-invocations"
   ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
       -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
+      GATE_LOCAL_NEXTEST=0 \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
-      TEST_DATABASE_URL="postgres://fixture/db" \
+      TEST_DATABASE_URL="postgres://fixture/db" REDIS_URL="redis://fixture/redis" \
       bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
 
 run_gate_no_db() { # as run_gate, with no test Postgres in the environment
   printf '%s\n' "$1" > "$SB/affected.txt"
-  rm -f "$SB/test-invocations"
+  rm -f "$SB/test-invocations" "$SB/design-pack-invocations"
   ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
       -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
+      GATE_LOCAL_NEXTEST=0 \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
-      env -u TEST_DATABASE_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
+      env -u TEST_DATABASE_URL -u REDIS_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
 
 if [ "$MODE" = all ]; then
@@ -249,6 +276,28 @@ grep -Fxq 'check 1: skipped — the diff changes no Rust source, manifest or bui
 [ ! -s "$SB/test-invocations" ] \
   && ok "a hooks-only diff runs no package test target" \
   || bad "a hooks-only diff must run no package test target"
+
+# 2e. An acceptance-manifest-only diff has no Rust surface either: acceptance/programme/*.toml is
+# declarative verifier data, mapped by affected.py to no package and read by no crate. Counting
+# it as Rust surface made a docs+manifest diff demand the test Postgres and compile locally.
+git -C "$REPO" checkout -q main
+git -C "$REPO" checkout -q -b acceptance-only
+mkdir -p "$REPO/acceptance/programme"
+printf '[project]\nkey = "S00"\n' > "$REPO/acceptance/programme/S00.toml"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m acceptance-only
+rm -f "$SB/clippy-invocations"
+if run_gate "demo-pkg"; then ok "an acceptance-only diff passes the gate"; else
+  bad "an acceptance-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -Fxq 'check 1: skipped — the diff changes no Rust source, manifest or build input (RUST_SURFACE empty)' "$SB/out.log" \
+  && ok "check 1 treats an acceptance-only diff as no Rust surface" \
+  || bad "check 1 must treat acceptance/ as non-Rust data (RUST_SURFACE empty)"
+[ ! -s "$SB/clippy-invocations" ] \
+  && ok "an acceptance-only diff runs no clippy" \
+  || bad "an acceptance-only diff must run no clippy"
+[ ! -s "$SB/test-invocations" ] \
+  && ok "an acceptance-only diff runs no package test target" \
+  || bad "an acceptance-only diff must run no package test target"
 fi
 
 # 3. a docs-only diff runs no test target.
@@ -266,6 +315,26 @@ grep -q 'check 2b: no Rust package is affected' "$SB/out.log" \
 [ ! -s "$SB/test-invocations" ] \
   && ok "no package test target runs on a docs-only diff" \
   || bad "a docs-only diff must run no package test target"
+# check 1b (#3464): a diff with no design input skips by name and runs no design-pack command.
+grep -Fxq 'check 1b: skipped — the diff has no design input' "$SB/out.log" \
+  && ok "check 1b names the skip on a non-design diff" \
+  || bad "check 1b must print the named skip line on a non-design diff"
+[ ! -s "$SB/design-pack-invocations" ] \
+  && ok "a non-design diff runs no design-pack data command" \
+  || bad "a non-design diff must run no design-pack data command"
+
+# 3a. a design-touching diff runs design-pack --data with the snapshot pinned to the base (#3464).
+git -C "$REPO" checkout -q -b design-diff origin/main
+dbase="$(git -C "$REPO" rev-parse origin/main)"
+mkdir -p "$REPO/docs/design/data"
+printf '{}\n' > "$REPO/docs/design/data/fixture.json"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m design-diff
+if run_gate ""; then ok "a design-touching diff passes the gate"; else
+  bad "a design-touching diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -q -- "--data PACK_DATA_PIN=1 PACK_BASE_SHA=$dbase" "$SB/design-pack-invocations" 2>/dev/null \
+  && ok "check 1b runs design-pack --data pinned to the base commit (PACK_DATA_PIN=1, PACK_BASE_SHA)" \
+  || bad "check 1b must run design-pack --data with PACK_DATA_PIN=1 and PACK_BASE_SHA=$dbase (got: $(cat "$SB/design-pack-invocations" 2>/dev/null))"
 
 # 3b. a published migration edited in place is refused; only a restore of its first-published
 # bytes, or a new migration, passes (#2070). The live ledger holds every applied migration's
@@ -344,6 +413,159 @@ grep -q 'gate-affected: OK' "$SB/out.log" \
   && bad "CISCRIPT.3 a failed closure must not print gate-affected: OK" \
   || ok "CISCRIPT.3 a failed closure does not stamp the gate OK"
 rm -f "$SB/affected_fail"
+
+# 3d. fail fast: a stale served-spec lock refuses at check 1c, BEFORE clippy and the test suite.
+# 2026-12-20: #3149 failed check 1c at 15235 s because the script kept running check 2b's suite.
+# @verify=gate-fail-fast
+git -C "$REPO" checkout -q -b spec-stale origin/main
+mkdir -p "$REPO/crates/api/src"
+printf 'pub fn changed_spec() {}\n' > "$REPO/crates/api/src/lib.rs"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m spec-stale
+if run_gate "demo-pkg"; then
+  bad "gate-fail-fast a stale served-spec lock must refuse the gate"
+else
+  ok "gate-fail-fast a stale served-spec lock refuses the gate"
+fi
+grep -q 'FAILED check: check 1c: served-spec-lock' "$SB/out.log" \
+  && ok "gate-fail-fast the stale lock failure names check 1c" \
+  || bad "gate-fail-fast check 1c failure must name itself"
+grep -q 'gate-affected: REFUSED — failing: check 1c: served-spec-lock' "$SB/out.log" \
+  && ok "gate-fail-fast the refusal line names check 1c" \
+  || bad "gate-fail-fast refusal line must name check 1c"
+grep -q 'served-spec.lock.json is stale' "$SB/out.log" \
+  && ok "gate-fail-fast the refusal tells the author how to regenerate the lock" \
+  || bad "gate-fail-fast the stale-lock refusal must name the regenerated lock"
+[ ! -s "$SB/clippy-invocations" ] \
+  && ok "gate-fail-fast a stale lock stops before clippy" \
+  || bad "gate-fail-fast a stale lock must not run clippy"
+[ ! -s "$SB/test-invocations" ] \
+  && ok "gate-fail-fast a stale lock stops before checks 2 and 2b" \
+  || bad "gate-fail-fast a stale lock must not run the test suite"
+if grep -q 'check 2b:' "$SB/out.log"; then
+  bad "gate-fail-fast a stale lock must not reach check 2b"
+else
+  ok "gate-fail-fast a stale lock never reaches check 2b"
+fi
+
+# 3d2. a test-only diff inside a served-spec crate does not trigger check 1c (#3332): the
+# served-spec lock writer is never invoked (it fails in this fixture) and the skip line is
+# printed; real src changes above still run it.
+# @verify=gate-spec-test-only
+git -C "$REPO" checkout -q -b spec-test-only origin/main
+mkdir -p "$REPO/crates/actions/tests" "$REPO/crates/api/tests" "$REPO/crates/api/src/tests"
+printf '#[test] fn fixture() {}\n' > "$REPO/crates/actions/tests/fixture.rs"
+printf '#[test] fn fixture() {}\n' > "$REPO/crates/api/tests/fixture.rs"
+printf 'pub fn helper() {}\n' > "$REPO/crates/api/src/tests/helpers.rs"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m spec-test-only
+spec_test_only_ok=1
+if run_gate "demo-pkg"; then
+  ok "gate-spec-test-only a test-only served-spec diff passes the gate"
+else
+  bad "gate-spec-test-only a test-only served-spec diff must pass (see $SB/out.log)"; cat "$SB/out.log"
+  spec_test_only_ok=0
+fi
+grep -Fxq 'check 1c: skipped — the diff changes no served-spec source' "$SB/out.log" \
+  && ok "gate-spec-test-only check 1c skips a test-only served-spec diff" \
+  || { bad "gate-spec-test-only check 1c must print the skip line for test-only files"; spec_test_only_ok=0; }
+if grep -q 'served-spec lock is STALE: fixture' "$SB/out.log"; then
+  bad "gate-spec-test-only the served-spec lock writer must not run for test-only files"
+  spec_test_only_ok=0
+else
+  ok "gate-spec-test-only the served-spec lock writer did not run for test-only files"
+fi
+if [ "$spec_test_only_ok" -eq 1 ]; then
+  echo "ok: GATEFIX.14.3 check 1c is skipped for tests-only paths in a served-spec crate and the lock writer never runs"
+else
+  echo "FAIL: GATEFIX.14.3 check 1c was not skipped for tests-only paths as the scenario requires"
+  fail=1
+fi
+
+# 3e. check 2 narrows a changed constant to the matched test target, not the closure: the
+# changed-constant run invokes `cargo test -p demo-pkg --test value`, not the whole package set.
+# @verify=gate-matched-target
+git -C "$REPO" checkout -q -b const-change origin/main
+printf 'pub const MAX_CALLS: usize = 24;\npub fn count() -> usize { 8 }\n' > "$REPO/crates/demo/src/lib.rs"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m const-change
+if run_gate "demo-pkg"; then
+  ok "gate-matched-target a changed constant with a matching test passes when the test passes"
+else
+  bad "gate-matched-target the changed-constant run must pass (see $SB/out.log)"; cat "$SB/out.log"
+fi
+grep -q 'check 2: changed constants: MAX_CALLS 12' "$SB/out.log" \
+  && ok "gate-matched-target check 2 extracts the changed constant's old value" \
+  || bad "gate-matched-target check 2 must extract MAX_CALLS 12"
+grep -qx -e '-p demo-pkg --test value -- --test-threads=1' "$SB/test-invocations" 2>/dev/null \
+  && ok "gate-matched-target check 2 runs only the matched test target" \
+  || bad "gate-matched-target check 2 must run -p demo-pkg --test value (got: $(cat "$SB/test-invocations" 2>/dev/null))"
+grep -q 'route: test -p demo-pkg --test value -- --test-threads=1' "$SB/out.log" \
+  && ok "gate-matched-target the narrowed check 2 route is named in the log" \
+  || bad "gate-matched-target the narrowed check 2 route must be named"
+
+# 3f. an array literal that grows keeps its old numbers: no changed constant, no check 2 run.
+# @verify=gate-array-literal
+git -C "$REPO" checkout -q -b arr-change origin/main
+printf 'const RESERVED_GAPS: [i64; 4] = [6, 84, 87, 234];\n' > "$REPO/crates/demo/tests/s07_schema.rs"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m arr-change
+if run_gate "demo-pkg"; then
+  ok "gate-array-literal an array-literal growth passes the gate"
+else
+  bad "gate-array-literal an array-literal growth must pass (see $SB/out.log)"; cat "$SB/out.log"
+fi
+grep -q 'check 2: no changed numeric constant' "$SB/out.log" \
+  && ok "gate-array-literal an array-literal growth does not select check 2" \
+  || bad "gate-array-literal an array-literal growth must not trip check 2"
+
+# 3g. a branch behind origin/main whose merge is clean passes check 1a (#3464).
+# @verify=GATEAFF.3
+git -C "$REPO" checkout -q -b behind-clean origin/main
+printf '# behind but clean\n' > "$REPO/behind-clean.md"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m behind-clean
+git -C "$REPO" checkout -q -b main-ahead origin/main
+printf '# main ahead\n' > "$REPO/main-ahead.md"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m main-ahead
+git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse main-ahead)"
+git -C "$REPO" checkout -q behind-clean
+if run_gate ""; then
+  ok "GATEAFF.3 a behind-but-clean branch passes check 1a"
+else
+  bad "GATEAFF.3 a behind-but-clean branch must pass (see $SB/out.log)"; cat "$SB/out.log"
+fi
+grep -q 'check 1a: merge is clean' "$SB/out.log" \
+  && ok "GATEAFF.3 check 1a reports the merge is clean" \
+  || bad "GATEAFF.3 check 1a must report the merge is clean"
+grep -q 'REFUSED check 1a' "$SB/out.log" \
+  && bad "GATEAFF.3 a clean behind merge must not refuse check 1a" \
+  || ok "GATEAFF.3 a clean behind merge is not refused"
+
+# 3h. a branch whose merge with origin/main conflicts is still refused with the path named (#3464).
+# @verify=GATEAFF.4
+git -C "$REPO" checkout -q -b conflict-branch origin/main
+printf 'base\nbranch change\n' > "$REPO/conflict.txt"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m branch-side
+git -C "$REPO" checkout -q -b conflict-main origin/main
+printf 'base\nmain change\n' > "$REPO/conflict.txt"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m main-side
+git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse conflict-main)"
+git -C "$REPO" checkout -q conflict-branch
+if run_gate ""; then
+  bad "GATEAFF.4 a conflicting merge must be refused"
+else
+  ok "GATEAFF.4 a conflicting merge is refused check 1a"
+fi
+grep -q 'REFUSED check 1a' "$SB/out.log" \
+  && ok "GATEAFF.4 check 1a names the refusal" \
+  || bad "GATEAFF.4 check 1a must refuse the conflict"
+grep -q 'conflict.txt' "$SB/out.log" \
+  && ok "GATEAFF.4 check 1a names the conflicted path" \
+  || bad "GATEAFF.4 check 1a must name the conflicted path"
 
 # 4. the edited script's own self-test stays green (#1744).
 # @verify=GATEAFFECTED.3

@@ -47,10 +47,10 @@ pub enum AnnotationStoreError {
 pub struct AnnotationRecord {
     /// The row id.
     pub id: Uuid,
-    /// The run the annotated stage belongs to.
-    pub run_id: Uuid,
-    /// The annotated run stage (`run_step`).
-    pub run_step_id: Uuid,
+    /// The run the annotated stage belongs to; `None` once `run.prune` detaches the row.
+    pub run_id: Option<Uuid>,
+    /// The annotated run stage (`run_step`); `None` once `run.prune` detaches the row.
+    pub run_step_id: Option<Uuid>,
     /// The author.
     pub author_id: Uuid,
     /// The annotation text.
@@ -74,8 +74,8 @@ pub struct AnnotationRecord {
 #[derive(Debug, sqlx::FromRow)]
 struct AnnotationRow {
     id: Uuid,
-    run_id: Uuid,
-    run_step_id: Uuid,
+    run_id: Option<Uuid>,
+    run_step_id: Option<Uuid>,
     author_id: Uuid,
     body: String,
     timecode_ms: Option<i64>,

@@ -12,14 +12,26 @@
 #   2. the teardown kills the survivor — the step's effect;
 #   3. a sweep with nothing to kill exits 0 — the step never reds a green job;
 #   4. the workflow's LAST design-pack step is `if: always()` and runs the script — the wiring.
-# It refuses to run if the box already has a matching process: the sweep is deliberately broad
-# on an ephemeral runner and must never kill another session's browser here.
+# The teardown scopes its class matches to the run's own root (DESIGN_PACK_ROOT / browser root),
+# so another session's process of the same class must never be listed or killed here: the test
+# plants a FOREIGN checker and browser decoy and asserts they stay unseen and alive throughout.
 #
 # @verify=dp-teardown.1 — a setsid survivor outlives the worker-group kill; the teardown kills it.
 # @verify=dp-teardown.2 — no match: the teardown kills nothing and exits 0.
 # @verify=dp-teardown.3 — the job's last step carries `if: always()` and runs the teardown.
 # @verify=dp-teardown.4 — the surfaces step runs the teardown in its own shell before it exits.
+# @verify=GATEFIX.5.1 — foreign checkers and browsers of the same class are never listed or killed
+# @verify=GATEFIX.5.2 — a sweep with nothing owned to kill exits 0
+#
+# Usage: bash scripts/ci/tests/design_pack_teardown.sh [GATEFIX.5.1|GATEFIX.5.2]
 set -uo pipefail
+
+WANT="${1:-}"
+case "$WANT" in
+  ""|GATEFIX.5.1|GATEFIX.5.2) ;;
+  *) echo "design_pack_teardown: unknown argument: $WANT" >&2; exit 2 ;;
+esac
+want() { [ -z "$WANT" ] || [ "$WANT" = "$1" ]; }
 
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT" || exit 1
@@ -30,16 +42,20 @@ chk() {
 }
 
 TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/design-pack-teardown.XXXXXX")"
+FOREIGN_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/design-pack-foreign.XXXXXX")"
 BROWSER_ROOT="$TMP_ROOT/browsers"
 mkdir -p "$BROWSER_ROOT"
+# The teardown scopes its matches to the caller's root: this test plays that caller.
+export DESIGN_PACK_ROOT="$TMP_ROOT"
 export DESIGN_PACK_BROWSER_ROOT="$BROWSER_ROOT"
-pidfiles=("$TMP_ROOT/checker.pid" "$TMP_ROOT/browser.pid")
+pidfiles=("$TMP_ROOT/checker.pid" "$TMP_ROOT/browser.pid" \
+          "$TMP_ROOT/foreign_checker.pid" "$TMP_ROOT/foreign_browser.pid")
 cleanup() {
   local f
   for f in "${pidfiles[@]}"; do
     [ -s "$f" ] && kill -KILL "$(cat "$f")" 2>/dev/null || true
   done
-  rm -rf "$TMP_ROOT"
+  rm -rf "$TMP_ROOT" "$FOREIGN_ROOT"
 }
 trap cleanup EXIT
 
@@ -76,19 +92,54 @@ wait_dead() {
   return 1
 }
 
-# The sweep is broad on an ephemeral runner; it must never touch another live session here.
-pre="$(bash "$TEARDOWN" --list 2>/dev/null)"
-chk "no checker or browser of this class is alive before the test" "$pre" ""
+# A FOREIGN session's checker and browser of the SAME two classes, carrying a different tmp root
+# and cwd. The teardown must never list or kill them.
+FOREIGN_CHECKER_ARGV0="node $FOREIGN_ROOT/docs/design/scripts/check-foreign.cjs"
+FOREIGN_BROWSER_ARGV0="$FOREIGN_ROOT/browsers/playwright_chromiumdev_profile-foreign"
+(
+  cd "$FOREIGN_ROOT" || exit 1
+  start_detached "$FOREIGN_CHECKER_ARGV0" "$TMP_ROOT/foreign_checker.pid"
+  start_detached "$FOREIGN_BROWSER_ARGV0" "$TMP_ROOT/foreign_browser.pid"
+) >/dev/null 2>&1 &
+fworker=$!
+wait "$fworker" 2>/dev/null || true
+foreign_checker="$(cat "$TMP_ROOT/foreign_checker.pid" 2>/dev/null || true)"
+foreign_browser="$(cat "$TMP_ROOT/foreign_browser.pid" 2>/dev/null || true)"
+chk "the foreign checker decoy was started" "$([ -n "$foreign_checker" ] && echo yes)" "yes"
+chk "the foreign browser decoy was started" "$([ -n "$foreign_browser" ] && echo yes)" "yes"
+chk "the foreign checker decoy is alive before the test" \
+  "$(kill -0 "$foreign_checker" 2>/dev/null && echo alive || echo dead)" "alive"
+chk "the foreign browser decoy is alive before the test" \
+  "$(kill -0 "$foreign_browser" 2>/dev/null && echo alive || echo dead)" "alive"
 
-# dp-teardown.2: nothing to kill is a clean, silent no-op.
+# The sweep is scoped to our root; it must not see the foreign decoys of the same class.
+pre="$(bash "$TEARDOWN" --list 2>/dev/null)"
+chk "no checker or browser owned by our root is alive before the test" "$pre" ""
+
+if want GATEFIX.5.2; then
+pre52="$fail"
+# dp-teardown.2: nothing to kill is a clean, silent no-op — even with foreign decoys alive.
 out="$(DESIGN_PACK_TEARDOWN_FORCE=1 bash "$TEARDOWN" 2>&1)"; rc=$?
 chk "a sweep with nothing to kill exits 0" "$rc" "0"
 chk "a sweep with nothing to kill says so" \
   "$(printf '%s\n' "$out" | grep -c 'no surviving checker or browser' || true)" "1"
+chk "the foreign checker decoy survives a sweep with nothing of ours to kill" \
+  "$(kill -0 "$foreign_checker" 2>/dev/null && echo alive || echo dead)" "alive"
+chk "the foreign browser decoy survives a sweep with nothing of ours to kill" \
+  "$(kill -0 "$foreign_browser" 2>/dev/null && echo alive || echo dead)" "alive"
+if [ "$fail" = "$pre52" ] && [ "$pre52" = 0 ]; then
+  echo "ok: GATEFIX.5.2 a sweep with nothing owned to kill exits 0 and leaves foreign decoys alive"
+else
+  echo "FAIL: GATEFIX.5.2 a sweep with nothing owned to kill must exit 0 and leave foreign decoys alive"
+fi
+fi
 
+if want GATEFIX.5.1; then
+pre51="$fail"
 # dp-teardown.1: two detached survivors — one checker-class, one browser-class — started inside
 # a worker process group, then the reaper's own act: TERM the worker's group. Both must survive.
-CHECKER_ARGV0="node docs/design/scripts/check-teardown-fixture.cjs"
+# Their argv carries this run's TMP_ROOT so the teardown owns them.
+CHECKER_ARGV0="node $TMP_ROOT/docs/design/scripts/check-teardown-fixture.cjs"
 BROWSER_ARGV0="$BROWSER_ROOT/playwright_chromiumdev_profile-fixture"
 set -m
 (
@@ -109,17 +160,38 @@ chk "the checker survivor outlives the worker process-group kill" \
 chk "the browser survivor outlives the worker process-group kill" \
   "$(kill -0 "$browser" 2>/dev/null && echo alive || echo dead)" "alive"
 
+listed="$(bash "$TEARDOWN" --list 2>/dev/null)"
+chk "the list shows our checker survivor" \
+  "$(printf '%s\n' "$listed" | grep -c "^$checker " || true)" "1"
+chk "the list shows our browser survivor" \
+  "$(printf '%s\n' "$listed" | grep -c "^$browser " || true)" "1"
+chk "the list hides the foreign checker decoy" \
+  "$(printf '%s\n' "$listed" | grep -c "^$foreign_checker " || true)" "0"
+chk "the list hides the foreign browser decoy" \
+  "$(printf '%s\n' "$listed" | grep -c "^$foreign_browser " || true)" "0"
+
 DESIGN_PACK_TEARDOWN_FORCE=1 bash "$TEARDOWN" >/dev/null 2>&1; rc=$?
 chk "the teardown exits 0" "$rc" "0"
 chk "the teardown kills the detached checker survivor" \
   "$(wait_dead "$checker" && echo dead || echo alive)" "dead"
 chk "the teardown kills the detached browser survivor" \
   "$(wait_dead "$browser" && echo dead || echo alive)" "dead"
+chk "the foreign checker decoy survives the sweep" \
+  "$(kill -0 "$foreign_checker" 2>/dev/null && echo alive || echo dead)" "alive"
+chk "the foreign browser decoy survives the sweep" \
+  "$(kill -0 "$foreign_browser" 2>/dev/null && echo alive || echo dead)" "alive"
+if [ "$fail" = "$pre51" ] && [ "$pre51" = 0 ]; then
+  echo "ok: GATEFIX.5.1 foreign checkers and browsers of the same class are never listed or killed; only this run's survivors are listed and killed"
+else
+  echo "FAIL: GATEFIX.5.1 owned survivors were not isolated from foreign decoys"
+fi
+fi
 
+if [ -z "$WANT" ]; then
 # dp-teardown.3: the wiring. The LAST step of the design-pack job always runs the teardown.
 wf=.github/workflows/ci-public.yml
-job="$(awk '/^  design-pack:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$wf")"
-chk "the design-pack job was found" "$([ -n "$job" ] && echo yes)" "yes"
+job="$(awk '/^  design-surfaces:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$wf")"
+chk "the design-surfaces job was found" "$([ -n "$job" ] && echo yes)" "yes"
 chk "the job's last step is the teardown" \
   "$(printf '%s\n' "$job" | grep -E '^      - name:' | tail -1)" \
   "      - name: kill a surviving surface checker and its detached browser"
@@ -141,6 +213,8 @@ chk "the surfaces step always runs the teardown in the same shell" \
   "$(printf '%s\n' "$surfaces" | grep -cxF '          bash scripts/ci/design-pack-teardown.sh || true' || true)" "1"
 chk "the surfaces step exits with the captured code" \
   "$(printf '%s\n' "$surfaces" | grep -cxF '          exit "$rc"' || true)" "1"
+
+fi
 
 echo "design_pack_teardown test: passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]

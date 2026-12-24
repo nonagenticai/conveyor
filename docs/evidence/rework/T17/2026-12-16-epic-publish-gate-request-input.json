@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+  "target": "document/01a2805f-9931-719e-ac7d-0f419cd11cd3",
+  "proposed_input": {
+    "id": "01a2805f-9931-719e-ac7d-0f419cd11cd3",
+    "publish": true
+  },
+  "description": "Publish the T17 epic output 01a2805f-9931-719e-ac7d-0f419cd11cd3 composed from the live record for audit issue #2897."
+}

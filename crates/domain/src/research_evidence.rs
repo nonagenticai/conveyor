@@ -21,7 +21,7 @@ pub struct RepoSnapshotIn {
     /// The branch to pin.
     #[serde(rename = "ref")]
     pub ref_name: String,
-    /// Exact paths or trailing-`*` prefixes; empty means [`RESEARCH_PATHS`].
+    /// Exact paths or trailing-`*` prefixes matched inside the research allow-list (`docs/`); empty means [`RESEARCH_PATHS`].
     #[serde(default)]
     pub paths: Vec<String>,
 }
@@ -34,7 +34,7 @@ pub struct RepoReadIn {
     pub repo: String,
     /// The commit SHA to read at; a branch is never accepted as the pin.
     pub commit: String,
-    /// A path under `docs/blog/`.
+    /// A safely relative path under the research allow-list (`docs/`).
     pub path: String,
 }
 

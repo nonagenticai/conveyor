@@ -1,0 +1,43 @@
+== read: documents.get ==
+{
+  "body": "## Metadata\n\n- Artefact: Technology Standards Catalog \u2014 S03 Domain and schema (Phase D)\n- Phase: d\n- Kind: catalog\n- Purpose: The standards S03's schema and store primitives fix for every later slice.\n- Scope: Postgres 18 and RLS, the migration set, the partial-index guarantee, time and position types, the `_tx` convention and the error vocabulary.\n\n## Entries\n\n- **PostgreSQL / 18 with ENABLE and FORCE row-level security** - {\"usage\": \"every domain table carries tenant_id, ENABLE and FORCE ROW LEVEL SECURITY, and the tenant_isolation policy on app_current_tenant(); 14/14 in migrations/0002_domain.sql\"}\n- **Enumeration storage / text + CHECK, never CREATE TYPE** - {\"usage\": \"ALTER TYPE \\u2026 ADD VALUE cannot share a transaction with an index on the new label, and each migration file is one transaction (data-arch \\u00a71.8); the file has zero CREATE TYPE\"}\n- **Concurrency guarantee / a partial unique index, never check-then-insert** - {\"usage\": \"uq_appr_pending and uq_run_live are the guarantee; 23505 maps to a stable conflict; a refused decision writes no row\"}\n- **Time / timestamptz in UTC; lease tests in SQL** - {\"usage\": \"every lease test is `lease_expires_at < now()` in SQL, never a Rust clock (plan trap 6); claim TTL is a store parameter, DEFAULT_CLAIM_TTL 900 s (S3-D5)\"}\n- **Position / numeric midpoint, never double precision** - {\"usage\": \"(a+b)/2 between neighbours and max+1024 on append; Planka's double precision loses precision after ~50 halvings; a move writes list_id, prev_list_id, list_changed_at and position in one statement (plan trap 2)\"}\n- **Store convention / `_tx` functions taking TenantId and a connection** - {\"usage\": \"every store function takes TenantId and a PgConnection, never a pool; the caller owns the transaction; the stratum of tenant scope is begin_scoped\"}\n- **Migration set / forward-only, numbered, embedded, no IF NOT EXISTS** - {\"usage\": \"store/src/migrate.rs asserts [(1,\\\"platform\\\"),(2,\\\"domain\\\")]; a file outside the embedded set is a silent no-op (plan trap 9); no IF NOT EXISTS masks failure as a no-op\"}\n- **Error vocabulary / stable refusals at the action boundary** - {\"usage\": \"409 card-move-not-allowed for a refused matrix move; a stale version is refused; ApprovalConflict from 23505; the domain errors are typed in crates/domain and mapped once in the store\"}\n- **Rust domain crate / total functions, no I/O** - {\"usage\": \"crates/domain depends on serde, uuid, time and thiserror only \\u2014 no sqlx, tokio or axum; the machines are pure and the store carries the SQL\"}\n- **Verification / real Postgres, then the hosted preflight** - {\"usage\": \"crates/store/tests run against real Postgres 18 on the plan's port 5439 (never 5432, never 8000); the compile/test verdict is preflight.yml; the local gate is cargo fmt --all -- --check and cargo metadata --locked --format-version 1\"}\n\n## Links\n\nThe Technology Standards Catalog fixes the standards S03's schema and store primitives impose on every later slice. It depends on the Data Entity/Data Component Catalog `01a20243-56a8-7605-ba48-01048b685c61` and derives from the S03 slice plan `docs/plans/slices/S03-domain-schema.md` and `docs/plans/02-DATA-ARCHITECTURE.md` \u00a71. It realises the Requirements Catalog `01a20210-cab7-71e6-b75b-552aa081715f` requirements R5, R6 and R8 on the technology side, sits in the S03 artefact index `01a2758c-7f9c-70d2-8fa9-95906c9fab95`, and traces to contracts `01a20061-bd73-7a89-b08c-bd8b867eb061` and `01a20063-3a7d-7e67-a437-2e0884f6c46a`; the approved Solution Concept Diagram `01a23aa4-b608-7628-b864-29898587924a` shows the components these standards govern.\n\n## Document\n\nThis document is the artefact document of the approved Technology Standards Catalog row `01a20247-100c-7dae-ae0b-449bd57b13da` (artifact_kind catalog, version 3, phase d, plateau hld, project S03, project id `01a1d039-0d28-743b-86c7-0d0698ed69c1`), whose live `document_id` is this output `01a20247-2027-71af-a747-b86ecca63e79`. It records the PostgreSQL, enumeration, partial-index, time, position, store, migration, error, domain-crate and verification standards the S03 schema and tests fix, while the live estate note that PostgreSQL 18 was later removed in favour of PostgreSQL 19 remains an owner-level change outside this authored phase D record. The S03 artefact index `01a2758c-7f9c-70d2-8fa9-95906c9fab95` is the project's index.\n",
+  "card_id": null,
+  "category": "architecture-artifact-instance",
+  "content_hash": "b98dfbd2f5eb6f8a0601411f55a3a4fda7f365cd8331bd4f022d564a8c4c8762",
+  "content_type": "text/markdown",
+  "created_at": "2026-12-15T18:38:38.601511Z",
+  "created_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "created_by_name": "georgiedekker",
+  "external_ref": null,
+  "id": "01a27aff-de62-7333-82c8-0f86236d37ca",
+  "kind": "document",
+  "meta": {
+    "category": "architecture-artifact-instance",
+    "content_type": "text/markdown",
+    "gate": "01a27aff-fd2d-77e5-849f-6142b3af83ac",
+    "reauthor_of": {
+      "category": "architecture-artifact-instance",
+      "claim_id": "output:01a20247-2027-71af-a747-b86ecca63e79",
+      "document_id": "01a20247-2027-71af-a747-b86ecca63e79",
+      "sha256": "b98dfbd2f5eb6f8a0601411f55a3a4fda7f365cd8331bd4f022d564a8c4c8762"
+    },
+    "sha256": "b98dfbd2f5eb6f8a0601411f55a3a4fda7f365cd8331bd4f022d564a8c4c8762",
+    "size_bytes": 4384,
+    "unit": "S03"
+  },
+  "parent_document_id": null,
+  "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+  "publish_requested_at": null,
+  "publishable": true,
+  "published_at": "2026-12-15T18:42:36.160694Z",
+  "published_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "published_by_name": "georgiedekker",
+  "size_bytes": 4384,
+  "status": "active",
+  "title": "Technology Standards Catalog \u2014 S03 Domain and schema (Phase D) - artifact document (2026-11-22)",
+  "unit": "S03",
+  "updated_at": "2026-12-15T18:42:36.160694Z",
+  "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "updated_by_name": "FR Test",
+  "version": 1
+}

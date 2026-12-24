@@ -23,6 +23,7 @@
   --nav: #1C1E19;
   --nav-muted: #B9B5A6;
   --shadow: 0 5px 22px #1C1E1906;
+  --chat-rail: 380px;
   --ds-sans: "IBM Plex Sans", system-ui, sans-serif;
   --ds-mono: "IBM Plex Mono", monospace;
   color-scheme: light;
@@ -107,7 +108,7 @@ svg.icon {
 /* ── shell frame (studio.css:186-415) ─────────────────────────────────── */
 .app {
   display: grid;
-  grid-template-columns: 214px minmax(0, 1fr);
+  grid-template-columns: 214px minmax(0, 1fr) var(--chat-rail, 380px);
   min-height: 100dvh;
 }
 .sidebar {
@@ -246,6 +247,352 @@ svg.icon {
   display: flex;
   flex-direction: column;
 }
+
+/* ── the persistent chat rail (SPEC_V2 §6.9, §10.5.6) ──────────────────── */
+.chat-rail {
+  grid-column: 3;
+  min-width: 0;
+  min-height: 0;
+  height: 100dvh;
+  position: sticky;
+  top: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+}
+.chat-rail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.chat-rail-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.chat-subject {
+  font-size: 11px;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.chat-rail-close {
+  display: none;
+}
+.icon-button.rail-toggle {
+  display: none;
+}
+.rail-scrim {
+  position: fixed;
+  inset: 0;
+  background: #14170F66;
+  z-index: 44;
+}
+.chat-new,
+.chat-conversations,
+.chat-thread {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  min-width: 0;
+}
+.chat-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+.chat-field select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.chat-bind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.chat-list-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  padding: 7px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+.chat-list-item:hover {
+  background: var(--sunk);
+}
+.chat-list-item.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.chat-list-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-list-meta {
+  font-size: 10px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.chat-rail .composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.chat-rail .composer textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 8px;
+  font: 13px/1.45 var(--sans);
+}
+.chat-rail .callout {
+  padding: 10px 12px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.chat-rail .callout p {
+  margin: 0 0 6px;
+}
+.turns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.turn {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.turn.user {
+  background: var(--sunk);
+}
+.turn.assistant {
+  background: var(--panel);
+}
+.turn .th {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 10px;
+}
+.turn p {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* ── the canvas host and the A2UI Basic Catalog surface ─────────────────── */
+.canvas-surface {
+  max-width: 1120px;
+  margin: 0 auto;
+  min-width: 0;
+}
+.canvas-surface-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.canvas-surface-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.canvas-error {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+.a2ui-surface {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+.a2ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.a2ui-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.a2ui-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.a2ui-list-horizontal {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.a2ui-card {
+  display: block;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+.a2ui-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.a2ui-h1 {
+  font-size: 22px;
+  font-weight: 600;
+}
+.a2ui-h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.a2ui-h3 {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.a2ui-caption {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.a2ui-tablist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.a2ui-tab {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.a2ui-tab[aria-selected="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.a2ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  min-width: 0;
+}
+.a2ui-field-label {
+  color: var(--muted);
+  font-size: 11px;
+}
+.a2ui-input,
+.a2ui-field input,
+.a2ui-field select,
+.a2ui-field textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 7px 8px;
+  font: 13px/1.4 var(--sans);
+}
+.a2ui-button {
+  align-self: flex-start;
+}
+.a2ui-divider {
+  border: 0;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  margin: 4px 0;
+}
+.a2ui-divider-vertical {
+  border-top: 0;
+  border-left: 1px solid var(--line);
+  width: 1px;
+  align-self: stretch;
+}
+.a2ui-modal-content {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--panel);
+}
+.a2ui-error {
+  margin: 4px 0;
+}
+.a2ui-choice-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.a2ui-image,
+.a2ui-video {
+  max-width: 100%;
+  height: auto;
+}
 .topbar {
   height: 63px;
   border-bottom: 1px solid var(--line);
@@ -336,6 +683,14 @@ kbd {
 main.content {
   flex: 1;
   min-width: 0;
+  /* The middle column is narrower beside the chat rail; wide tables scroll inside the
+     canvas instead of painting under the rail and stealing their buttons' clicks. */
+  overflow-x: auto;
+}
+/* A hydrated surface replaces the destination visually, while the router keeps the route
+   mounted at a stable position so browser history and navigation complete normally. */
+main.content:has(> .canvas-overlay) > :not(.canvas-overlay) {
+  display: none;
 }
 
 /* The page frame lives in the generated studio.css, scoped to `[data-ds="studio"].page`;
@@ -411,7 +766,7 @@ main.content {
 /* ── 1250px shell rules (studio.css:2131-2189) ─────────────────────────── */
 @media (max-width: 1250px) {
   .app {
-    grid-template-columns: 188px minmax(0, 1fr);
+    grid-template-columns: 188px minmax(0, 1fr) var(--chat-rail, 380px);
   }
   .sidebar {
     width: 188px;
@@ -441,8 +796,51 @@ main.content {
   }
 }
 
-/* ── 760px shell rules (studio.css:2275-2327, 2395-2405, 2523-2525) ────── */
-@media (max-width: 760px) {
+/* ── 1100px: the chat rail becomes a toggleable drawer (SPEC_V2 §6.9) ──── */
+@media (max-width: 1100px) {
+  .app {
+    grid-template-columns: 188px minmax(0, 1fr);
+  }
+  .chat-rail {
+    display: none;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(var(--chat-rail, 380px), 100vw);
+    height: 100dvh;
+    z-index: 45;
+  }
+  .rail-open .chat-rail {
+    display: flex;
+  }
+  .chat-rail-close {
+    display: inline-flex;
+  }
+  .icon-button.rail-toggle {
+    display: inline-flex;
+    position: fixed;
+    right: 16px;
+    bottom: 64px;
+    z-index: 36;
+    width: auto;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+    font-size: 12px;
+  }
+}
+@media (min-width: 1101px) {
+  .rail-scrim {
+    display: none;
+  }
+}
+
+/* ── 900px: single column — the sidebar collapses to its off-canvas drawer ── */
+@media (max-width: 900px) {
   .app {
     display: block;
   }
@@ -464,13 +862,18 @@ main.content {
   .shell {
     min-height: 100dvh;
   }
+  .mobile-menu {
+    display: inline-flex;
+  }
+}
+
+/* ── 760px shell rules (studio.css:2275-2327, 2395-2405, 2523-2525; the off-canvas
+      sidebar/scrim rules are shared with the 900px block above) ─────────── */
+@media (max-width: 760px) {
   .topbar {
     height: 56px;
     padding: 0 15px;
     gap: 10px;
-  }
-  .mobile-menu {
-    display: inline-flex;
   }
   .breadcrumb .tenant-mark,
   .breadcrumb .slash,
@@ -587,13 +990,16 @@ main.content > .page {
 .topbar,
 .statusbar,
 .nav-scrim,
+.chat-rail,
+.canvas-surface,
 [data-ds="studio"] {
   --sans: var(--ds-sans);
   --mono: var(--ds-mono);
 }
 .sidebar,
 .topbar,
-.statusbar {
+.statusbar,
+.chat-rail {
   font-family: var(--sans);
 }
 

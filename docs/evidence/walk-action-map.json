@@ -202,6 +202,7 @@
       "actions": [
         "job_bindings.create",
         "job_bindings.list",
+        "job_bindings.resolve",
         "job_catalogue.list",
         "job_releases.list",
         "job_releases.publish",
@@ -397,6 +398,7 @@
       "actions": [
         "authoring.assets",
         "authoring.draft",
+        "authoring.draft_catalogue",
         "authoring.intake",
         "authoring.intakes",
         "authoring.publish",
@@ -453,6 +455,7 @@
         "approval_policies.list",
         "approval_policies.set",
         "approvals.decide",
+        "approvals.escalate",
         "approvals.list",
         "approvals.request"
       ]
@@ -533,10 +536,12 @@
         "analyse.app",
         "analyse.assess",
         "analyse.brand",
+        "analyse.brand_extract",
         "analyse.compare",
         "analyse.content",
         "analyse.extract_frames",
         "analyse.fixes_rank",
+        "analyse.icp",
         "analyse.inspect",
         "analyse.report",
         "analyse.report_pdf",
@@ -815,6 +820,7 @@
       "actions": [
         "coding_capabilities.get",
         "coding_github.call",
+        "coding_jobs.artifacts",
         "coding_jobs.cancel",
         "coding_jobs.create",
         "coding_jobs.events",
@@ -934,6 +940,8 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "dev.gate_set_get",
+        "dev.gate_set_set",
         "dev.implement",
         "dev.merge",
         "dev.open",
@@ -950,13 +958,17 @@
         "development_projects.change_judging_surface",
         "development_projects.charter",
         "development_projects.close",
+        "development_projects.deploy",
         "development_projects.deploy_gate",
         "development_projects.get",
+        "development_projects.github_state",
         "development_projects.list",
+        "development_projects.live_verify",
         "development_projects.merge_gate",
         "development_projects.record_step",
         "development_projects.review_gate",
-        "development_projects.rollback"
+        "development_projects.rollback",
+        "development_projects.sync_github"
       ]
     },
     {
@@ -987,6 +999,7 @@
         "documents.report",
         "documents.request_publish",
         "documents.return",
+        "documents.store_artifact",
         "documents.revision_get",
         "documents.revision_list",
         "documents.revision_restore",
@@ -1497,24 +1510,25 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
-        "ops.ci_status",
         "ops.dependency_health",
-        "ops.deployments",
-        "ops.events",
-        "ops.flag_flip",
-        "ops.flux_status",
+        "ops.git_ci_status",
         "ops.host_logs",
         "ops.host_metrics",
         "ops.host_restart_unit",
         "ops.incident",
-        "ops.logs",
+        "ops.k8s_deployments",
+        "ops.k8s_events",
+        "ops.k8s_flag_flip",
+        "ops.k8s_flux_status",
+        "ops.k8s_logs",
+        "ops.k8s_pods",
+        "ops.k8s_restart",
+        "ops.k8s_rollback",
+        "ops.k8s_scale",
+        "ops.metrics",
         "ops.mitigate",
-        "ops.pods",
         "ops.postmortem",
         "ops.resolve",
-        "ops.restart",
-        "ops.rollback",
-        "ops.scale",
         "ops.stack",
         "ops.triage"
       ]
@@ -1564,6 +1578,7 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "pm.baseline",
         "pm.charter",
         "pm.close",
         "pm.get",
@@ -1715,8 +1730,19 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "prompt_budgets.report",
+        "prompt_findings.apply"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
         "prompt_recipes.activate",
         "prompt_recipes.create",
+        "prompt_recipes.diff",
+        "prompt_recipes.discard",
         "prompt_recipes.get",
         "prompt_recipes.retire"
       ]
@@ -2242,29 +2268,40 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "youtube.caption",
         "youtube.client_get",
         "youtube.client_set",
         "youtube.connect",
         "youtube.consent_url",
         "youtube.disconnect",
+        "youtube.playlist_add",
         "youtube.privacy",
         "youtube.retract",
         "youtube.status",
+        "youtube.thumbnail",
         "youtube.token_import",
-        "youtube.upload"
+        "youtube.upload",
+        "youtube.video_status",
+        "youtube.video_update"
       ]
     },
     {
       "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
       "step": "I click \".button\"",
-      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette, including the narration/audiobook actions and the three site tools with no dedicated destination sheet yet",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette, including the narration/audiobook actions, the two master-data reads, the three site tools and the four runs lineage tools with no dedicated destination sheet yet",
       "actions": [
         "audiobook.direction",
         "audiobook.reroll",
+        "data.crosswalk_get",
+        "data.master_list",
         "narration.phrases_create",
         "narration.phrases_list",
         "narration.pronunciation_accept",
         "narration.pronunciation_propose",
+        "runs.ancestors",
+        "runs.checkpoints_edit",
+        "runs.checkpoints_get",
+        "runs.restart_plan",
         "site.plan",
         "site.publish",
         "site.verify"

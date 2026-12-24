@@ -1,14 +1,14 @@
 import { expect, test } from "./fixture";
 
 import {
-  answerWaiverPrompt,
   archiveTarget,
+  confirmWithWaiver,
   createBoardCard,
   decideAsReviewer,
-  FIXTURE_EVIDENCE_WAIVER,
   invoke,
   isDevAuth,
   pendingGateFor,
+  recordGateRequests,
   setApprovalPolicy,
   submitUntil,
 } from "./helpers";
@@ -155,12 +155,24 @@ test("one page: the board index reads its projects without per-project detail re
     if (/^\/api\/projects\/[^/]+$/.test(path)) detailRequests.push(path);
   });
 
+  const listReady = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      new URL(response.url()).pathname === "/api/projects" &&
+      new URL(response.url()).searchParams.get("include") === "boards",
+  );
   await page.goto("/boards");
+  await listReady;
   await expect(page.locator(".project").first()).toBeVisible();
   // The boards come with the page; a project with none would still render, so assert one.
   await expect(page.locator(".project .board-link").first()).toBeVisible();
-  // Let any trailing detail reads (if the screen still made them) land.
-  await page.waitForTimeout(500);
+  // The index's other boot read (the project-type picker) has also resolved, so the initial
+  // render is complete rather than mid-load. A screen that read project details would have
+  // issued them from this render; settle one rendering frame before asserting none was made.
+  await expect(page.getByLabel("Project type")).toBeEnabled();
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+  );
   expect(detailRequests).toEqual([]);
 });
 
@@ -173,10 +185,9 @@ test("a project, its card, an edit and an archive round-trip through the UI", as
   const cardName = `Playwright card ${stamp}`;
 
   // #285: archiving is destructive and runs only behind a gate. §5.4 makes the requester's
-  // exclusion an invariant, so the gate is decided by the seed's second principal, and the
-  // console's §5.4 bridge records the fixture waiver reason for the evidence-less gate.
+  // exclusion an invariant, so the gate is decided by the seed's second principal, and each
+  // archive confirms the explicit audited waiver in the evidence dialog.
   await setApprovalPolicy(request, "cards.archive", "required");
-  answerWaiverPrompt(page, [FIXTURE_EVIDENCE_WAIVER]);
 
   await page.goto("/boards");
   await expect(page.getByRole("heading", { name: "Board", exact: true })).toBeVisible();
@@ -268,11 +279,13 @@ test("a project, its card, an edit and an archive round-trip through the UI", as
   // The first click asks for the gate; the requester cannot decide it, so a distinct approver
   // does, and the requester's retry spends that approval.
   await edited.getByRole("button", { name: "Archive" }).click();
+  await confirmWithWaiver(page);
   await expect(page.locator(".toast")).toContainText("Waiting for approval");
   test.skip(!isDevAuth(), "the deployed suite has one principal, so nobody else can decide");
   const gate = await pendingGateFor(request, archiveTarget(editedRow!.id));
   await decideAsReviewer(request, "approvals.decide", gate.id);
   await edited.getByRole("button", { name: "Archive" }).click();
+  await confirmWithWaiver(page);
   // Prove the archive on the board's own read before the screen: the destructive path's
   // refetch can be delayed past the default auto-wait under the full suite.
   await expect
@@ -394,10 +407,9 @@ test("a label, a lane and an unarchive round-trip through the UI", async ({ page
   const stamp = Date.now();
   const title = `e2e authoring ${stamp}`;
   const fixture = await createBoardCard(request, title);
-  // The archive below is a real gate: the requester cannot decide it, and the fixture gate
-  // records the §5.4 waiver reason because the row, not a document, is its subject.
+  // The archive below is a real gate: the requester cannot decide it, and the evidence dialog
+  // records the explicit audited waiver reason because the row, not a document, is its subject.
   await setApprovalPolicy(request, "cards.archive", "required");
-  answerWaiverPrompt(page, [FIXTURE_EVIDENCE_WAIVER]);
 
   await page.goto(`/board/${fixture.boardId}`);
   // The screen's heading is the board's name, not the project's; the fixture's card is the mark.
@@ -473,11 +485,13 @@ test("a label, a lane and an unarchive round-trip through the UI", async ({ page
   const card = page.locator(".card", { hasText: featureName });
   // The first click asks for the gate; a distinct approver decides it, then the retry archives.
   await card.getByRole("button", { name: "Archive" }).click();
+  await confirmWithWaiver(page);
   await expect(page.locator(".toast")).toContainText("Waiting for approval");
   test.skip(!isDevAuth(), "the deployed suite has one principal, so nobody else can decide");
   const gate = await pendingGateFor(request, archiveTarget(feature.id));
   await decideAsReviewer(request, "approvals.decide", gate.id);
   await card.getByRole("button", { name: "Archive" }).click();
+  await confirmWithWaiver(page);
   // Prove the write on the card's own row before reading the screen (#733, the #512 family):
   // under the full suite the panel's refetch can outlast a DOM wait.
   await expect
@@ -514,25 +528,80 @@ test("a refetch during a drag does not replace the card and the drop still moves
   const title = `e2e drag refetch ${Date.now()}`;
   const fixture = await createBoardCard(request, title);
 
+  // Hold the board's SSE stream so the connection's own replay cannot refetch between setting
+  // the marker and starting the gesture (the race that lost the marker under suite load). The
+  // frame is released only after dragstart, where the deferral must hold it.
+  let streams = 0;
+  let releaseFrame!: () => void;
+  const frameGate = new Promise<void>((resolve) => {
+    releaseFrame = resolve;
+  });
+  await page.route("**/api/events*", async (route) => {
+    const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
+    if (!topics.includes(`board:${fixture.boardId}`)) return route.fallback();
+    streams += 1;
+    if (streams === 1) {
+      await frameGate;
+      return route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body:
+          'id: 1\nevent: stream.live\ndata: {"last_event_id":0}\n\n' +
+          "id: 2\nevent: card.created\ndata: {}\n\n",
+      });
+    }
+    return route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "overloaded",
+        title: "Service Unavailable",
+        status: 503,
+        detail: "event stream temporarily overloaded",
+      }),
+    });
+  });
+
+  let boardReads = 0;
+  page.on("request", (req) => {
+    if (
+      req.method() === "GET" &&
+      new URL(req.url()).pathname === `/api/boards/${fixture.boardId}`
+    ) {
+      boardReads += 1;
+    }
+  });
+
   await page.goto(`/board/${fixture.boardId}`);
   const card = page.locator(".card", { hasText: title });
   await expect(card).toBeVisible();
+  await expect.poll(() => streams).toBe(1);
 
-  // The marker survives only if the node is not rebuilt by the refetch.
-  await card.evaluate((element) => element.setAttribute("data-drag-probe", "kept"));
-  await card.dispatchEvent("dragstart");
+  // The marker survives only if the node is not rebuilt by the refetch. Set the marker and
+  // start the drag in one page task: the board's SSE subscription sends an initial `resync`
+  // that refetches the lanes, and under suite load that refetch can land between two Playwright
+  // round-trips (measured on #3265: evaluate at 31.559, resync refetch completed 31.569,
+  // dispatchEvent resolved the rebuilt node at 31.645). Once dragstart has set the drag signal,
+  // the refetch is deferred instead of rebuilding the card.
+  await card.evaluate((element) => {
+    element.setAttribute("data-drag-probe", "kept");
+    element.dispatchEvent(new Event("dragstart", { bubbles: true, cancelable: true }));
+  });
 
   // A second card's creation emits `card.created`; the board's SSE handler would refetch. The
-  // fix defers that refetch while the gesture is in flight. Give the event a generous window to
-  // land: without the fix the refetch is a fast same-origin GET and rebuilds the node well
-  // inside it.
+  // fix defers that refetch while the gesture is in flight.
   await invoke(request, "cards.create", {
     board_id: fixture.boardId,
     list_id: fixture.intake.id,
     name: `${title} second`,
     card_type_code: "bug",
   });
-  await page.waitForTimeout(1500);
+  const readsBefore = boardReads;
+  releaseFrame();
+  // The finite first stream ends only after the frame was handed to the board's SSE handler;
+  // the reconnect is the proof that happened while the drag was still in flight.
+  await expect.poll(() => streams).toBeGreaterThanOrEqual(2);
+  expect(boardReads, "no board refetch while the drag is in flight").toBe(readsBefore);
 
   // The dragged node survived the board event; without the deferral it is rebuilt and the
   // marker is gone. This is the deterministic form of the pointer-drag flake measured
@@ -557,26 +626,68 @@ test("a refetch during a drag does not replace the card and the drop still moves
 test("a cancelled drag posts nothing and clears the signal", async ({ page, request }) => {
   const title = `e2e drag cancel ${Date.now()}`;
   const fixture = await createBoardCard(request, title);
+  const boardTopic = `board:${fixture.boardId}`;
 
-  await page.goto(`/board/${fixture.boardId}`);
-  const card = page.locator(".card", { hasText: title });
-  await expect(card).toBeVisible();
-
-  const moves: string[] = [];
-  page.on("request", (request) => {
-    if (
-      request.method() === "POST" &&
-      new URL(request.url()).pathname === "/api/actions/cards.move/invocations"
-    ) {
-      moves.push(request.url());
-    }
+  // Hold the board's SSE stream for the gesture: an SSE-triggered refetch would otherwise
+  // satisfy the cards read below. With the stream held, the only refetch that can happen is
+  // `dragend`'s own, so the barrier proves the cancelled gesture cleared the signal.
+  let releaseStream!: () => void;
+  const streamGate = new Promise<void>((resolve) => {
+    releaseStream = resolve;
+  });
+  const heldStreams: Promise<void>[] = [];
+  await page.route("**/api/events*", (route) => {
+    const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
+    if (!topics.includes(boardTopic)) return route.fallback();
+    const held = streamGate.then(() =>
+      route.fulfill({ status: 200, contentType: "text/event-stream", body: "" }),
+    );
+    heldStreams.push(held.then(() => undefined, () => undefined));
+    return held;
   });
 
-  await card.dispatchEvent("dragstart");
-  await card.dispatchEvent("dragend");
-  await page.locator(".lane", { hasText: "Active" }).dispatchEvent("drop");
-  await page.waitForTimeout(600);
-  expect(moves, "a cancelled drag posts no cards.move").toEqual([]);
+  try {
+    await page.goto(`/board/${fixture.boardId}`);
+    const card = page.locator(".card", { hasText: title });
+    await expect(card).toBeVisible();
+
+    const moves: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === "/api/actions/cards.move/invocations"
+      ) {
+        moves.push(request.url());
+      }
+    });
+
+    await card.dispatchEvent("dragstart");
+    // `dragend` clears the drag signal and refetches the board; the refetch's cards read is the
+    // deterministic barrier that the cancelled gesture was handled. The drop is dispatched
+    // before awaiting it so the drop runs against the cleared signal.
+    const refetched = page.waitForResponse(
+      (response) =>
+        response.request().method() === "GET" &&
+        new URL(response.url()).pathname === `/api/boards/${fixture.boardId}/cards`,
+      { timeout: 15_000 },
+    );
+    await card.dispatchEvent("dragend");
+    await page.locator(".lane", { hasText: "Active" }).dispatchEvent("drop");
+    const afterRefetch = await refetched;
+    await afterRefetch.finished();
+    // One page task turn for any work spawned by the drop handler before asserting it sent no
+    // `cards.move`: the refetch has already settled and nothing may be in flight.
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    expect(moves, "a cancelled drag posts no cards.move").toEqual([]);
+  } finally {
+    releaseStream();
+    // Let every held handler finish its fulfill before unrouting, or Playwright disposes the
+    // route first and the fulfill rejects with "Route is already handled!".
+    await Promise.all(heldStreams);
+    await page.unroute("**/api/events*");
+  }
 
   // The card is still in its intake lane.
   const view = await request
@@ -586,4 +697,191 @@ test("a cancelled drag posts nothing and clears the signal", async ({ page, requ
     (entry: { id: string }) => entry.id === fixture.card.id,
   ) as { list_id?: string } | undefined;
   expect(row?.list_id).toBe(fixture.intake.id);
+});
+
+// An SSE event that lands while the archive evidence dialog is open is deferred (a refetch
+// would rebuild the card tiles and unmount the dialog). Cancelling the dialog must catch up the
+// dropped event instead of leaving the board stale until another event or action.
+test("cancelling the archive dialog catches up an event deferred while it was open", async ({
+  page,
+  request,
+}) => {
+  const title = `e2e dialog refetch ${Date.now()}`;
+  const fixture = await createBoardCard(request, title);
+
+  // Double the board's SSE stream so the frame's arrival is deterministic: the first response
+  // carries `card.created` and ends, so the client's reconnect proves the handler already ran.
+  // Later reconnects get a transient 503 and stay on the route double.
+  let streams = 0;
+  let releaseFrame!: () => void;
+  const frameGate = new Promise<void>((resolve) => {
+    releaseFrame = resolve;
+  });
+  await page.route("**/api/events*", async (route) => {
+    const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
+    if (!topics.includes(`board:${fixture.boardId}`)) return route.fallback();
+    streams += 1;
+    if (streams === 1) {
+      await frameGate;
+      return route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body:
+          'id: 1\nevent: stream.live\ndata: {"last_event_id":0}\n\n' +
+          "id: 2\nevent: card.created\ndata: {}\n\n",
+      });
+    }
+    return route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "overloaded",
+        title: "Service Unavailable",
+        status: 503,
+        detail: "event stream temporarily overloaded",
+      }),
+    });
+  });
+
+  let boardReads = 0;
+  page.on("request", (req) => {
+    if (
+      req.method() === "GET" &&
+      new URL(req.url()).pathname === `/api/boards/${fixture.boardId}`
+    ) {
+      boardReads += 1;
+    }
+  });
+
+  await page.goto(`/board/${fixture.boardId}`);
+  const card = page.locator(".card", { hasText: title });
+  await expect(card).toBeVisible();
+  await expect.poll(() => streams).toBe(1);
+
+  await card.getByRole("button", { name: "Archive" }).click();
+  const dialog = page.getByTestId("evidence-dialog");
+  await expect(dialog).toBeVisible();
+
+  // The second card is on the server before the dropped event is delivered; only a refetch
+  // after the cancelled dialog brings it onto the board.
+  const secondTitle = `${title} second`;
+  await invoke(request, "cards.create", {
+    board_id: fixture.boardId,
+    list_id: fixture.intake.id,
+    name: secondTitle,
+    card_type_code: "bug",
+  });
+
+  const readsBefore = boardReads;
+  releaseFrame();
+  // The finite first stream ends only after the frame was handed to the board's SSE handler;
+  // the reconnect is the proof that happened while the dialog was still open.
+  await expect.poll(() => streams).toBeGreaterThanOrEqual(2);
+  expect(boardReads, "no board refetch while the dialog is open").toBe(readsBefore);
+
+  await dialog.getByTestId("evidence-cancel").click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => boardReads, { timeout: 30_000 }).toBeGreaterThan(readsBefore);
+  await expect(page.locator(".card", { hasText: secondTitle })).toBeVisible({
+    timeout: 30_000,
+  });
+});
+
+test("clearing_a_custom_field_opens_the_typed_evidence_dialog_and_carries_the_waiver", async ({
+  page,
+  request,
+}) => {
+  const stamp = Date.now();
+  const title = `e2e custom field ${stamp}`;
+  const fixture = await createBoardCard(request, title);
+  const fieldName = `field_${stamp}`;
+  const field = await invoke<{ id: string }>(request, "custom_fields.create", {
+    board_id: fixture.boardId,
+    name: fieldName,
+    kind: "text",
+  });
+  await invoke(request, "custom_fields.set_value", {
+    card_id: fixture.card.id,
+    custom_field_id: field.id,
+    content: "old value",
+  });
+  const reason = "e2e: clearing the field value is the gate subject";
+  const gates = recordGateRequests(page);
+
+  // Hold the board's SSE stream so its initial replay cannot refetch before the row is
+  // interacted with, then release it once with `resync` to force the replay refetch that used
+  // to rebuild the FieldRow and drop the chosen field and typed value mid-interaction.
+  let streams = 0;
+  let releaseFrame!: () => void;
+  const frameGate = new Promise<void>((resolve) => {
+    releaseFrame = resolve;
+  });
+  await page.route("**/api/events*", async (route) => {
+    const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
+    if (!topics.includes(`board:${fixture.boardId}`)) return route.fallback();
+    streams += 1;
+    if (streams === 1) {
+      await frameGate;
+      return route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body:
+          'id: 1\nevent: stream.live\ndata: {"last_event_id":0}\n\n' +
+          "id: 2\nevent: resync\ndata: {}\n\n",
+      });
+    }
+    return route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "overloaded",
+        title: "Service Unavailable",
+        status: 503,
+        detail: "event stream temporarily overloaded",
+      }),
+    });
+  });
+
+  await page.goto(`/board/${fixture.boardId}`);
+  const row = page
+    .locator("div.formrow", { hasText: title })
+    .filter({ has: page.getByRole("button", { name: "Clear" }) });
+  await expect(row).toBeVisible();
+  await expect.poll(() => streams).toBe(1);
+  await row.locator("select").selectOption(field.id);
+  await row.locator("input").fill("replacement value");
+
+  const refetched = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      new URL(response.url()).pathname === `/api/boards/${fixture.boardId}`,
+    { timeout: 30_000 },
+  );
+  releaseFrame();
+  // The finite first stream ends only after the frame was handed to the board's SSE handler;
+  // the reconnect is the proof that happened.
+  await expect.poll(() => streams).toBeGreaterThanOrEqual(2);
+  const refetchedResponse = await refetched;
+  expect(refetchedResponse.ok()).toBe(true);
+  await refetchedResponse.finished();
+
+  // The replay refetch rebuilt the row; the chosen field and typed value must survive the
+  // remount instead of silently resetting.
+  await expect(row.locator("select")).toHaveValue(field.id);
+  await expect(row.locator("input")).toHaveValue("replacement value");
+
+  await row.getByRole("button", { name: "Clear" }).click();
+  const dialog = page.getByTestId("evidence-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId("evidence-picker")).toBeVisible();
+  await confirmWithWaiver(page, reason);
+
+  await expect.poll(() => gates.length).toBeGreaterThan(0);
+  const gateInput = gates[gates.length - 1].input;
+  expect(gateInput.gate).toBe("custom_fields.clear_value");
+  expect(gateInput.input).toMatchObject({
+    card_id: fixture.card.id,
+    custom_field_id: field.id,
+  });
+  expect(gateInput.evidence_waiver_reason).toBe(reason);
 });

@@ -1,0 +1,7 @@
+{
+  "id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
+  "reason": "T12's four recorded open acceptance items were measured on the recorded evidence (issue #3132): P7's live half exercised 2026-12-04 to 2026-12-06 is discharged; the conveyor-side 429 tool_budget_exceeded spend-gate refusal and the ADR 0032 budget binding are discharged. Two items remain open: the T12.P2.1 rollback receipt omits the command run and the production rollback through the deployment repository and GitOps remains GATED (carried by #3136), and the T12 benefit clause has no recorded acceptance verdict \u2014 the B-LOOP baseline is withdrawn, post 34.51 h against the 15 h target, benefit row draft (carried by #3134). T12 is reopened, active, until both remaining items are discharged.",
+  "decision_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+  "cost": "one acceptance record unit (#3132); no scope or delivery change",
+  "scope": "T12 acceptance record only: close-or-reopen decision on the four recorded open items; the delivered loop capability and the T12.P1.1/P2.1/P3.2 live exercises stand"
+}

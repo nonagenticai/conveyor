@@ -152,8 +152,19 @@ fn no_handler_calls_a_service_directly() {
     //     `harness_unavailable` refusal recorded against the bundle digest, and cannot be a
     //     `HandlerRef::External` passthrough because it writes the publish event in the same
     //     transaction. Same shape as `run_gate.rs`. Added 2026-12-15.
+    //   * `artifact_store.rs` — #3061's `documents.store_artifact`: fetches the coding artifact
+    //     bytes, verifies `sha256(bytes)` against the terminal result manifest before parsing or
+    //     storing them, and writes the unchanged JSON through `create_from_bytes` — a composition
+    //     no `HandlerRef::External` passthrough can express (re-serialising JSON changes the
+    //     digest). Bounded 60 s timeout, opens the sealed `coding.token` bearer, caps at 10 MiB.
+    //     Added 2026-12-18.
+    //   * `github_app.rs` — #2971's GitHub App credential transport used by `github.rs` / `blog.publish`:
+    //     the App JWT sign and installation-token mint (with its own bounded timeout, cache and
+    //     fail-closed error mapping) cannot be an engine `HandlerRef::External` passthrough because
+    //     the App key is a sealed repository credential and the token is minted per call. Same shape
+    //     as `github.rs`. Added 2026-12-17.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 24] = [
+    const ALLOWED: [&str; 26] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -161,6 +172,7 @@ fn no_handler_calls_a_service_directly() {
         "strata.rs",
         "webhook.rs",
         "github.rs",
+        "github_app.rs",
         "youtube.rs",
         "compose.rs",
         "probe.rs",
@@ -178,6 +190,7 @@ fn no_handler_calls_a_service_directly() {
         "email.rs",
         "environment.rs",
         "page_spec.rs",
+        "artifact_store.rs",
     ];
 
     let mut offenders = Vec::new();
@@ -282,6 +295,8 @@ fn the_displays_are_read_only_and_carry_a_timeout() {
 /// by `crates/actions/tests/external_paths.rs` (#2594).
 ///
 /// It would have caught `retrieval.query` declaring `/query` against a service that serves `/api/query`.
+///
+/// @verify=JEVT2I.P3.2 — the new `jeveration` service declares its measured `/v1` prefix.
 #[test]
 fn every_external_action_declares_its_services_path_prefix() {
     //   service              prefix   measured from
@@ -298,9 +313,12 @@ fn every_external_action_declares_its_services_path_prefix() {
     // are internal reads now, so no external path reaches those services. SPEC §12 T11's
     // reconciliation re-adds billing as a **Rust shim** destination (`billing_shim`), never the
     // Python billing service directly (owner decision 2026-11-24).
-    const PREFIXES: [(&str, &str); 15] = [
+    const PREFIXES: [(&str, &str); 18] = [
         ("fixtures", ""),
         ("image_gen", ""),
+        // The Jeveration host's bridge mounts its text-to-image route bare under /v1:
+        // POST /v1/text-to-image (crates/actions/src/integrations/jeveration.rs).
+        ("jeveration", "/v1"),
         // #1746: the SVG host mounts its one route bare — POST /api/svg on the service root.
         ("unlimited_svg", ""),
         ("coding", "/api"),
@@ -323,6 +341,11 @@ fn every_external_action_declares_its_services_path_prefix() {
         // #1743: the discovery binary mounts /api/discovery/sources, /search, /papers/* and
         // /snowball (apps/research/src/discovery/router.rs).
         ("discovery", "/api"),
+        // #2484: the tenant-registered vision and OCR endpoints are OpenAI-shaped — the vision
+        // action posts /v1/chat/completions and the OCR action posts /v1/ocr (crates/actions/src/
+        // analysis/{vision,ocr}.rs); the tenant's row supplies the service root.
+        ("vlm", "/v1"),
+        ("ocr", "/v1"),
     ];
 
     let mut seen: BTreeSet<&str> = BTreeSet::new();

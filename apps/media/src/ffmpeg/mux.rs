@@ -40,7 +40,12 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
+use super::compile::{master_filter, measure_loudness};
 use crate::common::{CapabilityError, Config, process};
+
+/// The narration master target, matching the compile leg's loudness contract (U4.P3.2).
+const MASTER_LUFS: f64 = -14.0;
+const MASTER_TRUE_PEAK: f64 = -1.0;
 
 /// The kind slug this module implements.
 pub const KIND: &str = "media.mux_video";
@@ -81,7 +86,9 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
         &plan.video.display().to_string(),
     ]);
     let mut next_input = 1usize;
+    let mut narration_master = None;
     let audio_input = if let Some(audio) = &plan.audio {
+        narration_master = measure_loudness(audio).await?;
         args.push("-i".to_owned());
         args.push(audio.display().to_string());
         let index = next_input;
@@ -107,6 +114,10 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
         args.push(format!("{audio_index}:a:0"));
         args.push("-c:v".to_owned());
         args.push("copy".to_owned());
+        if let Some(filter) = narration_filter(&plan, narration_master.as_ref()) {
+            args.push("-af".to_owned());
+            args.push(filter);
+        }
         args.extend(audio_args.iter().map(|argument| (*argument).to_owned()));
         args.push("-shortest".to_owned());
     } else {
@@ -161,6 +172,25 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
     }))
 }
 
+/// The audio filter for the narration master: the measured loudnorm pass at the request's own
+/// loudness contract, the dynamic loudnorm fallback when no measurement was available, or no
+/// filter for silence (a silent narration must not receive an infinite measured gain).
+fn narration_filter(
+    plan: &Plan,
+    measured: Option<&crate::ffmpeg::compile::Loudness>,
+) -> Option<String> {
+    let master_lufs = plan.loudness_lufs.unwrap_or(MASTER_LUFS);
+    let true_peak_db = plan.true_peak_db.unwrap_or(MASTER_TRUE_PEAK);
+    match measured {
+        Some(measured) if measured.is_silent() => None,
+        Some(measured) => Some(master_filter(master_lufs, true_peak_db, measured)),
+        None if plan.loudness_lufs.is_some() || plan.true_peak_db.is_some() => {
+            Some(format!("loudnorm=I={master_lufs}:TP={true_peak_db}:LRA=11"))
+        }
+        None => None,
+    }
+}
+
 /// One parsed request.
 struct Plan {
     video: PathBuf,
@@ -168,6 +198,8 @@ struct Plan {
     subtitle: Option<PathBuf>,
     subtitle_language: Option<String>,
     name: String,
+    loudness_lufs: Option<f64>,
+    true_peak_db: Option<f64>,
 }
 
 impl Plan {
@@ -177,7 +209,8 @@ impl Plan {
             .ok_or_else(|| CapabilityError::Invalid("params must be a JSON object".to_string()))?;
         for key in map.keys() {
             match key.as_str() {
-                "video_url" | "audio_url" | "subtitle_url" | "subtitle_language" | "name" => {}
+                "video_url" | "audio_url" | "subtitle_url" | "subtitle_language" | "name"
+                | "loudness_lufs" | "true_peak_db" => {}
                 other => {
                     return Err(CapabilityError::Invalid(format!(
                         "unknown parameter {other:?}"
@@ -204,6 +237,29 @@ impl Plan {
                 "subtitle_language requires subtitle_url".to_string(),
             ));
         }
+        let loudness_lufs = optional_number(map, "loudness_lufs")?;
+        if let Some(value) = loudness_lufs
+            && (!(-70.0..=-5.0).contains(&value))
+        {
+            return Err(CapabilityError::Invalid(
+                "loudness_lufs must be in [-70, -5] LUFS".to_string(),
+            ));
+        }
+        let true_peak_db = optional_number(map, "true_peak_db")?;
+        if let Some(value) = true_peak_db
+            && !(-9.0..=0.0).contains(&value)
+        {
+            return Err(CapabilityError::Invalid(
+                "true_peak_db must be in [-9, 0] dBTP".to_string(),
+            ));
+        }
+        if let (Some(loudness_lufs), Some(true_peak_db)) = (loudness_lufs, true_peak_db)
+            && true_peak_db <= loudness_lufs
+        {
+            return Err(CapabilityError::Invalid(
+                "true_peak_db must be above loudness_lufs".to_string(),
+            ));
+        }
         Ok(Self {
             video: process::resolve_input(work_dir, video)?,
             audio: match audio {
@@ -216,7 +272,20 @@ impl Plan {
             },
             subtitle_language,
             name,
+            loudness_lufs,
+            true_peak_db,
         })
+    }
+}
+
+fn optional_number(map: &Map<String, Value>, key: &str) -> Result<Option<f64>, CapabilityError> {
+    match map.get(key).filter(|value| !value.is_null()) {
+        None => Ok(None),
+        Some(value) => value
+            .as_f64()
+            .filter(|number| number.is_finite())
+            .map(Some)
+            .ok_or_else(|| CapabilityError::Invalid(format!("{key} must be a finite number"))),
     }
 }
 
@@ -446,6 +515,48 @@ mod tests {
         assert!(error.to_string().contains("bare file name"), "{error}");
     }
 
+    #[test]
+    fn narration_master_uses_the_requested_loudness_contract() {
+        let plan = Plan {
+            video: PathBuf::from("film.mp4"),
+            audio: Some(PathBuf::from("voice.wav")),
+            subtitle: None,
+            subtitle_language: None,
+            name: "out.mp4".to_owned(),
+            loudness_lufs: Some(-18.0),
+            true_peak_db: Some(-2.0),
+        };
+        let measured = crate::ffmpeg::compile::Loudness {
+            input_i: "-21.75".to_owned(),
+            input_tp: "-4.50".to_owned(),
+            input_lra: "5.00".to_owned(),
+            input_thresh: "-31.75".to_owned(),
+            target_offset: "0.10".to_owned(),
+        };
+        let filter = narration_filter(&plan, Some(&measured)).expect("a measured filter");
+        assert!(filter.contains("loudnorm=I=-18:TP=-2:LRA=11"), "{filter}");
+        assert!(
+            !filter.contains("I=-14"),
+            "the default target is not hardcoded: {filter}"
+        );
+        assert!(
+            !filter.contains("TP=-1"),
+            "the default true peak is not hardcoded: {filter}"
+        );
+
+        let silent = crate::ffmpeg::compile::Loudness {
+            input_i: "-inf".to_owned(),
+            input_tp: "-inf".to_owned(),
+            input_lra: "0.00".to_owned(),
+            input_thresh: "-70.00".to_owned(),
+            target_offset: "inf".to_owned(),
+        };
+        assert!(
+            narration_filter(&plan, Some(&silent)).is_none(),
+            "a silent narration gets no loudnorm gain"
+        );
+    }
+
     #[tokio::test]
     async fn a_narration_track_is_muxed_onto_the_video() {
         if !(process::available("ffmpeg") && process::available("ffprobe")) {
@@ -589,6 +700,43 @@ mod tests {
         assert!(
             (measured - 1.0).abs() < 0.2,
             "the mux is {measured}s, expected ~1.0s"
+        );
+    }
+
+    #[tokio::test]
+    async fn mux_masters_narration_to_minus_fourteen_lufs() {
+        if !(process::available("ffmpeg") && process::available("ffprobe")) {
+            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
+            return;
+        }
+        let config = scratch("masters");
+        let inputs = config.work_dir.join("inputs");
+        colour_clip(&inputs, "film.mp4").await;
+        narration_wav(&inputs, "voice.wav").await;
+        mux(
+            &json!({
+                "video_url": "inputs/film.mp4",
+                "audio_url": "inputs/voice.wav",
+                "name": "mastered.mp4"
+            }),
+            &config,
+        )
+        .await
+        .expect("the narration muxes");
+        let output = config.out_dir.join("mastered.mp4");
+        let measured = measure_loudness(&output)
+            .await
+            .expect("loudness measures")
+            .expect("the output carries audio");
+        let integrated: f64 = measured.input_i.parse().expect("input_i is a number");
+        let peak: f64 = measured.input_tp.parse().expect("input_tp is a number");
+        assert!(
+            (integrated - (-14.0)).abs() <= 0.5,
+            "integrated loudness {integrated} LUFS is not -14 ± 0.5"
+        );
+        assert!(
+            peak <= -0.5,
+            "true peak {peak} dBTP exceeds the -1 dBTP target by more than AAC overshoot"
         );
     }
 }

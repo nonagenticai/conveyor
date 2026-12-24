@@ -10,7 +10,8 @@ Modes:
   --definition   the four definition documents exist, carry the common metadata and their
                  required headings with substantive bodies, and cite measured state
   --continuity   the ownership decision and adoption list are recorded, all adopted issues are
-                 named, and no umbrella merqi row is claimed
+                 named, the CONTENT row is registered with its required meta, channel-specific
+                 rows remain on their owners, and no umbrella merqi row is claimed
   --issue-map    the issue map names at most five work packages covering every frozen unit,
                  with an acyclic dependency graph, a split rationale and the adopted issues
   --issues       every draft work-package body passes the unit issue contract preview, is
@@ -52,6 +53,7 @@ VERIFICATION = PACK / "verification.md"
 ARCH = ROOT / "docs" / "architecture" / "content"
 MANIFEST = ARCH / "manifest.json"
 BPMN_DIR = ARCH / "processes"
+DEFAULT_TRANCHE_TABLE = ROOT / "scripts" / "ci" / "tests" / "fixtures" / "tranches.json"
 
 META_FIELDS = (
     "Status",
@@ -249,14 +251,69 @@ def check_continuity(gaps: Gaps) -> None:
     if missing:
         gaps.add("continuity", f"the adoption list is missing issues {missing}")
     seed = ROOT / "seed" / "programme.json"
-    if seed.is_file():
+    if not seed.is_file():
+        gaps.add("continuity", "seed/programme.json is missing")
+    else:
         programme = json.loads(read(seed))
-        keys = {p.get("key") for p in programme.get("projects") or []}
-        if "CONTENT" in keys:
-            gaps.add(
-                "continuity",
-                "seed/programme.json carries a CONTENT row although this design lane defers registration",
-            )
+        rows = {
+            p.get("key"): p
+            for p in programme.get("projects") or []
+            if isinstance(p, dict) and p.get("key")
+        }
+        keys = set(rows)
+        if "CONTENT" not in rows:
+            gaps.add("continuity", "seed/programme.json lacks the registered CONTENT row")
+        else:
+            meta = rows["CONTENT"].get("meta") or {}
+            if meta.get("plan") != "docs/plans/content-production.md":
+                gaps.add(
+                    "continuity",
+                    "the CONTENT row's meta.plan is not docs/plans/content-production.md",
+                )
+            if not meta.get("track"):
+                gaps.add("continuity", "the CONTENT row carries no meta.track")
+            if meta.get("tranche") != 15:
+                gaps.add("continuity", "the CONTENT row is not registered at tranche 15")
+            if meta.get("adm_phase") != "A":
+                gaps.add("continuity", "the CONTENT row's meta.adm_phase is not A")
+            if meta.get("measured_status") != "proposed":
+                gaps.add("continuity", "the CONTENT row's meta.measured_status is not proposed")
+            if meta.get("plan_status") != "planned":
+                gaps.add("continuity", "the CONTENT row's meta.plan_status is not planned")
+            if not isinstance(meta.get("depends_on"), list):
+                gaps.add("continuity", "the CONTENT row's meta.depends_on is not a list")
+            issues = meta.get("issues")
+            if not isinstance(issues, list) or not issues or not all(
+                isinstance(number, int) for number in issues
+            ):
+                gaps.add("continuity", "the CONTENT row names no open first unit in meta.issues")
+            outputs = meta.get("expected_outputs")
+            if not isinstance(outputs, list) or not outputs:
+                gaps.add("continuity", "the CONTENT row declares no meta.expected_outputs")
+            gate = meta.get("gate")
+            if not isinstance(gate, str) or not gate.strip():
+                gaps.add("continuity", "the CONTENT row declares no meta.gate")
+        umbrella = sorted(key for key in keys if key.upper().startswith("MERQI"))
+        if umbrella:
+            gaps.add("continuity", f"seed/programme.json carries an umbrella merqi row: {umbrella}")
+        for key in ("W1", "BLOG-PROGRAMME", "M5A", "M5T", "M5V", "M4", "M8"):
+            if key not in rows:
+                gaps.add(
+                    "continuity",
+                    f"channel-specific row {key} is missing from seed/programme.json",
+                )
+    definition = ROOT / "seed" / "programme-definition.json"
+    if not definition.is_file():
+        gaps.add("continuity", "seed/programme-definition.json is missing")
+    else:
+        document = json.loads(read(definition))
+        if "CONTENT" not in (document.get("projects") or {}):
+            gaps.add("continuity", "seed/programme-definition.json lacks CONTENT metadata")
+        tranche15 = next(
+            (t for t in document.get("tranches") or [] if t.get("number") == 15), None
+        )
+        if tranche15 is None or "CONTENT" not in str(tranche15.get("exit") or ""):
+            gaps.add("continuity", "the tranche-15 exit does not name CONTENT")
     if not ISSUE_MAP.is_file():
         gaps.add("continuity", f"{ISSUE_MAP.relative_to(ROOT)} is missing")
 
@@ -362,7 +419,7 @@ def check_issue_map(gaps: Gaps) -> list[dict]:
     return wps
 
 
-def body_scenarios(gaps: Gaps) -> dict[str, list[str]]:
+def body_scenarios(gaps: Gaps, tranche_table: Path | None = None) -> dict[str, list[str]]:
     bodies = sorted(ISSUES.glob("*.md"))
     if not bodies:
         gaps.add("issues", "no draft issue bodies found")
@@ -370,12 +427,23 @@ def body_scenarios(gaps: Gaps) -> dict[str, list[str]]:
     seen: dict[str, str] = {}
     by_body: dict[str, list[str]] = {}
     board = ROOT / "scripts" / "ci" / "board.py"
+    table = tranche_table or DEFAULT_TRANCHE_TABLE
+    if not table.is_absolute():
+        table = ROOT / table
     for body in bodies:
         rel = body.relative_to(ROOT).as_posix()
         if body.stat().st_size < 4000:
             gaps.add("issues", f"{rel}: body is too short to be a complete contract brief")
         proc = subprocess.run(
-            [sys.executable, "-I", str(board), "--contract-body", str(body)],
+            [
+                sys.executable,
+                "-I",
+                str(board),
+                "--contract-body",
+                str(body),
+                "--tranche-table",
+                str(table),
+            ],
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -765,6 +833,11 @@ def main() -> int:
     parser.add_argument("--traceability", action="store_true")
     parser.add_argument("--verification", action="store_true")
     parser.add_argument("--bpmn", action="store_true")
+    parser.add_argument(
+        "--tranche-table",
+        default=None,
+        help="tranche table used by --issues (default: scripts/ci/tests/fixtures/tranches.json)",
+    )
     args = parser.parse_args()
     modes = [args.definition, args.continuity, args.issue_map, args.issues, args.traceability,
              args.verification, args.bpmn]
@@ -779,7 +852,9 @@ def main() -> int:
     if all_modes or args.issue_map:
         wps = check_issue_map(gaps)
     if all_modes or args.issues:
-        bodies = body_scenarios(gaps)
+        bodies = body_scenarios(
+            gaps, Path(args.tranche_table) if args.tranche_table else None
+        )
     if all_modes or args.traceability:
         if not wps and ISSUE_MAP.is_file():
             wps = work_packages(read(ISSUE_MAP))

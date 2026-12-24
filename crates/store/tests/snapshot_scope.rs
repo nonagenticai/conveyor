@@ -6,8 +6,7 @@
 //! boards, cards, runs, approvals or comments may reach the public payload. This suite makes the
 //! pack's data agree with that boundary.
 
-#[path = "../../../apps/server/tests/common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_domain::{ListKind, TenantId};
 use conveyor_store as store;
@@ -256,7 +255,7 @@ async fn fixture() -> (common::TestDb, Fixture) {
                 dor: serde_json::json!({
                     "independent": {"met": true, "evidence": "no dependency"},
                     "negotiable": {"met": true, "evidence": "the layout settles at delivery"},
-                    "valuable": {"met": true, "evidence": "the gap is the missing panel"},
+                    "valuable": {"met": true, "evidence": "the gap is the missing panel; the story's so-that names the benefit"},
                     "estimable": {"met": true, "evidence": "the baseline and files are named"},
                     "small": {"met": true, "evidence": "one card, one projection"},
                     "testable": {"met": true, "evidence": "@verify=SPEC.1"},

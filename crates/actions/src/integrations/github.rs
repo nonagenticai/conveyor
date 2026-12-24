@@ -22,16 +22,39 @@
 
 use std::time::Duration;
 
+use std::sync::Arc;
+
 use base64::Engine as _;
+use chrono::{DateTime, Utc};
 use reqwest::{Client, Method, Response, StatusCode};
 use serde_json::{Value, json};
 use sha1::{Digest as _, Sha1};
+use tokio::sync::Mutex;
+
+use crate::integrations::github_app::{GitHubApp, GitHubCredential, parse_credential};
 
 /// The public API root. Tests point this at a local stub.
 pub const DEFAULT_API: &str = "https://api.github.com";
 
 /// The per-call timeout. A blob upload is small; a hung GitHub must not hold a job for minutes.
 pub const DEFAULT_TIMEOUT_MS: u64 = 60_000;
+
+/// The API base from `CONVEYOR_GITHUB_API_BASE` (tests) or the public API.
+fn api_base_from_env() -> String {
+    std::env::var("CONVEYOR_GITHUB_API_BASE")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| DEFAULT_API.to_owned())
+}
+
+/// Normalise and validate an API base.
+fn normalize_api(api: &str) -> Result<String, GitHubError> {
+    let api = api.trim().trim_end_matches('/').to_owned();
+    if !(api.starts_with("http://") || api.starts_with("https://")) {
+        return Err(GitHubError::Unavailable);
+    }
+    Ok(api)
+}
 
 /// A repository the caller named by URL.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -139,9 +162,12 @@ pub struct PullSummary {
     /// The head ref, so an adopted PR still reports its branch.
     #[serde(default)]
     pub head: PullHead,
+    /// The base ref, so an adopted PR is only adopted for the same base branch.
+    #[serde(default)]
+    pub base: PullHead,
 }
 
-/// The `head` block of a pull request.
+/// The `head` or `base` block of a pull request.
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct PullHead {
     /// The branch name.
@@ -150,6 +176,9 @@ pub struct PullHead {
     /// The head commit the PR's checks run on.
     #[serde(default)]
     pub sha: String,
+    /// The `owner:branch` label GitHub carries for the same-repo owner check.
+    #[serde(default)]
+    pub label: String,
 }
 
 /// One pull request as `get_pull` reads it: the state B07 verifies before reporting a publish.
@@ -172,6 +201,9 @@ pub struct PullStatus {
     /// The head branch and its SHA.
     #[serde(default)]
     pub head: PullHead,
+    /// The base branch the PR targets.
+    #[serde(default)]
+    pub base: PullHead,
     /// Its browser URL.
     pub html_url: String,
 }
@@ -251,6 +283,105 @@ struct CheckRunsPage {
     check_runs: Vec<CheckRun>,
 }
 
+/// One issue fact as the GitHub channel sync reads it (`GET /repos/{o}/{r}/issues`; conveyor#3177).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct IssueInfo {
+    /// GitHub's numeric issue id.
+    pub id: u64,
+    /// The issue number within the repository.
+    pub number: u64,
+    /// The issue title.
+    pub title: String,
+    /// `open` or `closed`.
+    pub state: String,
+    /// The issue's browser URL.
+    pub html_url: String,
+}
+
+/// One branch fact: the branch name and the commit SHA its head points at (conveyor#3177).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BranchInfo {
+    /// The branch name.
+    pub name: String,
+    /// The commit SHA at the branch head.
+    pub head_sha: String,
+}
+
+/// One pull-request fact as the GitHub channel sync reads it (conveyor#3177).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PullRequestInfo {
+    /// GitHub's numeric pull request id.
+    pub id: u64,
+    /// The pull request number within the repository.
+    pub number: u64,
+    /// The pull request title.
+    pub title: String,
+    /// The pull request body.
+    pub body: String,
+    /// `open` or `closed`.
+    pub state: String,
+    /// The head branch name.
+    pub head_ref: String,
+    /// The head commit SHA.
+    pub head_sha: String,
+    /// The base branch name.
+    pub base_ref: String,
+    /// Whether the pull request has been merged.
+    pub merged: bool,
+    /// When it was merged, when it was.
+    pub merged_at: Option<DateTime<Utc>>,
+    /// GitHub's merge commit SHA, when merged.
+    pub merge_commit_sha: Option<String>,
+    /// The pull request's browser URL.
+    pub html_url: String,
+}
+
+/// One check-run fact with GitHub's own id and the pull requests it ran for (conveyor#3177).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CheckRunInfo {
+    /// GitHub's numeric check-run id.
+    pub id: u64,
+    /// The check's name.
+    pub name: String,
+    /// `queued | in_progress | completed | …`.
+    pub status: String,
+    /// `success | failure | neutral | …`; `None` until the run completes.
+    pub conclusion: Option<String>,
+    /// The commit SHA the check ran on.
+    pub head_sha: String,
+    /// The pull request numbers GitHub attaches to the check.
+    pub pull_numbers: Vec<u64>,
+}
+
+/// One repository's metadata, as the public-link contract reads it.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct RepoMetadata {
+    /// Whether the repository is private.
+    #[serde(default)]
+    pub private: bool,
+    /// Whether the repository is a fork.
+    #[serde(default)]
+    pub fork: bool,
+    /// The SPDX licence identifier, when GitHub reports one.
+    #[serde(default)]
+    pub license: Option<String>,
+    /// The repository's default branch.
+    #[serde(default)]
+    pub default_branch: String,
+    /// The repository browser URL.
+    #[serde(default)]
+    pub html_url: String,
+}
+
+/// The merge-queue entry an `enqueuePullRequest` mutation returned.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MergeQueueEntry {
+    /// The queue position, when GitHub reports one.
+    pub position: Option<u64>,
+    /// The queue state (`QUEUED`, …).
+    pub state: String,
+}
+
 /// Why a GitHub call did not produce what the caller needed.
 #[derive(Debug, thiserror::Error)]
 pub enum GitHubError {
@@ -274,6 +405,10 @@ pub enum GitHubError {
         /// What was missing (`repository`, `branch`, `commit`, …).
         what: &'static str,
     },
+    /// The sealed credential is malformed or does not match the repository's installation.
+    /// The message never contains key or token material.
+    #[error("the GitHub credential is invalid: {0}")]
+    Credential(String),
     /// 422 — GitHub rejected the document (a branch collision, a bad tree, …).
     #[error("GitHub rejected the request: {status} {body}")]
     Validation {
@@ -298,12 +433,22 @@ impl GitHubError {
     }
 }
 
+/// How the transport authenticates: a raw bearer token (PAT) or a GitHub App that mints
+/// installation tokens.
+#[derive(Clone)]
+enum TokenSource {
+    Static(String),
+    App(GitHubApp),
+}
+
 /// The GitHub client.
 #[derive(Clone)]
 pub struct GitHub {
     client: Client,
     api: String,
-    token: String,
+    source: TokenSource,
+    /// Cached identity (`login`, numeric id) for this credential. Shared by clones.
+    identity: Arc<Mutex<Option<(String, u64)>>>,
 }
 
 impl std::fmt::Debug for GitHub {
@@ -318,11 +463,14 @@ impl std::fmt::Debug for GitHub {
 impl GitHub {
     /// Build from `CONVEYOR_GITHUB_API_BASE` (tests) or the public API, with an explicit token.
     pub fn new(token: impl Into<String>) -> Result<Self, GitHubError> {
-        let api = std::env::var("CONVEYOR_GITHUB_API_BASE")
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-            .unwrap_or_else(|| DEFAULT_API.to_owned());
+        let api = api_base_from_env();
         Self::with_api(token, &api)
+    }
+
+    /// Build from the environment with a sealed credential in either shape (PAT or App JSON).
+    pub fn new_credential(credential: impl AsRef<str>) -> Result<Self, GitHubError> {
+        let api = api_base_from_env();
+        Self::with_credential(credential.as_ref(), &api, None)
     }
 
     /// Build against a named API base. The test stub uses this.
@@ -331,27 +479,126 @@ impl GitHub {
         if token.trim().is_empty() {
             return Err(GitHubError::Unavailable);
         }
-        let api = api.trim().trim_end_matches('/').to_owned();
-        if !(api.starts_with("http://") || api.starts_with("https://")) {
-            return Err(GitHubError::Unavailable);
-        }
+        let api = normalize_api(api)?;
+        Self::build_client(api, TokenSource::Static(token))
+    }
+
+    /// Build against a named API base from a sealed credential: a raw bearer token or the JSON
+    /// App credential. When `installation_ref` is non-empty it must match the credential's
+    /// `installation_id`; a mismatch is refused.
+    ///
+    /// # Errors
+    ///
+    /// [`GitHubError::Unavailable`] for a blank credential or a non-http(s) API base,
+    /// [`GitHubError::Credential`] for a malformed or mismatched App credential, and
+    /// [`GitHubError::Transport`] when the HTTP client cannot be built.
+    pub fn with_credential(
+        credential: &str,
+        api: &str,
+        installation_ref: Option<&str>,
+    ) -> Result<Self, GitHubError> {
+        let parsed = parse_credential(credential, installation_ref)?;
+        let api = normalize_api(api)?;
+        let source = match parsed {
+            GitHubCredential::Token(token) => TokenSource::Static(token),
+            GitHubCredential::App(credential) => {
+                TokenSource::App(GitHubApp::from_credential(&credential, &api)?)
+            }
+        };
+        Self::build_client(api, source)
+    }
+
+    fn build_client(api: String, source: TokenSource) -> Result<Self, GitHubError> {
         let client = Client::builder()
             .timeout(Duration::from_millis(DEFAULT_TIMEOUT_MS))
             .build()
             .map_err(|error| GitHubError::Transport(error.to_string()))?;
-        Ok(Self { client, api, token })
+        Ok(Self {
+            client,
+            api,
+            source,
+            identity: Arc::new(Mutex::new(None)),
+        })
     }
 
-    fn request(&self, method: Method, path: &str) -> reqwest::RequestBuilder {
+    fn authed_request(&self, method: Method, path: &str, bearer: &str) -> reqwest::RequestBuilder {
         self.client
             .request(method, format!("{}{}", self.api, path))
-            .header("Authorization", format!("Bearer {}", self.token))
+            .header("Authorization", format!("Bearer {bearer}"))
             .header("Accept", "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28")
             .header("User-Agent", "conveyor-publish")
     }
 
+    fn api_request(
+        &self,
+        method: Method,
+        path: &str,
+        bearer: &str,
+        body: Option<&Value>,
+    ) -> reqwest::RequestBuilder {
+        let request = self.authed_request(method, path, bearer);
+        match body {
+            Some(body) => request.json(body),
+            None => request,
+        }
+    }
+
     async fn send(
+        &self,
+        method: Method,
+        path: &str,
+        what: &'static str,
+    ) -> Result<Value, GitHubError> {
+        self.send_body(method, path, None, what).await
+    }
+
+    async fn send_json(
+        &self,
+        method: Method,
+        path: &str,
+        body: &Value,
+        what: &'static str,
+    ) -> Result<Value, GitHubError> {
+        self.send_body(method, path, Some(body), what).await
+    }
+
+    /// Send one API request with the credential's bearer. An App request whose installation
+    /// token GitHub rejects with 401 invalidates that cached token, mints one fresh installation
+    /// token and retries the original request once; a second 401 on the fresh token is surfaced
+    /// and never retried again. A raw PAT is neither invalidated nor retried.
+    async fn send_body(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<&Value>,
+        what: &'static str,
+    ) -> Result<Value, GitHubError> {
+        match &self.source {
+            TokenSource::Static(token) => {
+                let request = self.api_request(method, path, token, body);
+                self.send_request(request, what).await
+            }
+            TokenSource::App(app) => {
+                let bearer = app.installation_token().await?;
+                let request = self.api_request(method.clone(), path, &bearer, body);
+                match self.send_request(request, what).await {
+                    Err(GitHubError::Unauthorized) => {
+                        let fresh = app.refresh_token(&bearer).await?;
+                        let request = self.api_request(method, path, &fresh, body);
+                        let result = self.send_request(request, what).await;
+                        if matches!(result, Err(GitHubError::Unauthorized)) {
+                            app.invalidate_token(&fresh).await;
+                        }
+                        result
+                    }
+                    other => other,
+                }
+            }
+        }
+    }
+
+    async fn send_request(
         &self,
         request: reqwest::RequestBuilder,
         what: &'static str,
@@ -365,6 +612,9 @@ impl GitHub {
 
     async fn check(&self, response: Response, what: &'static str) -> Result<Value, GitHubError> {
         let status = response.status();
+        if status == StatusCode::NO_CONTENT {
+            return Ok(Value::Null);
+        }
         if status.is_success() {
             return response
                 .json::<Value>()
@@ -397,12 +647,26 @@ impl GitHub {
         })
     }
 
-    /// The token's own user: `login` and numeric `id`. The publish commit is attributed to this
-    /// identity by the GitHub API, so its DCO trailer has to name the same account.
+    /// The credential's own identity: `login` and numeric `id`. The publish commit is attributed
+    /// to this identity by the GitHub API, so its DCO trailer has to name the same account.
+    ///
+    /// A raw token asks `GET /user`; a GitHub App never calls `/user` (installation tokens are
+    /// refused there): it reads `GET /app` with the App JWT for the slug and the public
+    /// `GET /users/{slug}[bot]` for the bot's numeric id. The answer is cached per client.
     pub async fn user_identity(&self) -> Result<(String, u64), GitHubError> {
-        let value = self
-            .send(self.request(Method::GET, "/user"), "user")
-            .await?;
+        if let Some(identity) = self.identity.lock().await.as_ref() {
+            return Ok(identity.clone());
+        }
+        let identity = match &self.source {
+            TokenSource::Static(_) => self.user_identity_from_user().await?,
+            TokenSource::App(app) => self.user_identity_from_app(app).await?,
+        };
+        *self.identity.lock().await = Some(identity.clone());
+        Ok(identity)
+    }
+
+    async fn user_identity_from_user(&self) -> Result<(String, u64), GitHubError> {
+        let value = self.send(Method::GET, "/user", "user").await?;
         let login = value
             .get("login")
             .and_then(Value::as_str)
@@ -414,16 +678,42 @@ impl GitHub {
         Ok((login.to_owned(), id))
     }
 
+    async fn user_identity_from_app(&self, app: &GitHubApp) -> Result<(String, u64), GitHubError> {
+        let jwt = app.jwt().map_err(GitHubError::Credential)?;
+        let request = self.authed_request(Method::GET, "/app", &jwt);
+        let value = self.send_request(request, "app").await?;
+        let slug = value
+            .get("slug")
+            .and_then(Value::as_str)
+            .filter(|slug| !slug.is_empty())
+            .ok_or_else(|| GitHubError::Protocol("the App has no slug".to_owned()))?;
+        let login = format!("{slug}[bot]");
+        // GitHub's bot user is public: read it without sending any credential.
+        let url = format!("{}/users/{}", self.api, encode_component(&login));
+        let response = self
+            .client
+            .get(&url)
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .header("User-Agent", "conveyor-publish")
+            .send()
+            .await
+            .map_err(|error| GitHubError::Transport(error.to_string()))?;
+        let value = self.check(response, "user").await?;
+        let id = value.get("id").and_then(Value::as_u64).ok_or_else(|| {
+            GitHubError::Protocol("the App bot user has no numeric id".to_owned())
+        })?;
+        Ok((login, id))
+    }
+
     /// The commit SHA a branch points at.
     pub async fn branch_head(&self, repo: &RepoRef, branch: &str) -> Result<String, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/git/ref/heads/{}",
-                        repo.owner, repo.name, branch
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/git/ref/heads/{}",
+                    repo.owner, repo.name, branch
                 ),
                 "branch",
             )
@@ -439,10 +729,8 @@ impl GitHub {
     pub async fn commit_tree(&self, repo: &RepoRef, commit: &str) -> Result<String, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!("/repos/{}/{}/git/commits/{}", repo.owner, repo.name, commit),
-                ),
+                Method::GET,
+                &format!("/repos/{}/{}/git/commits/{}", repo.owner, repo.name, commit),
                 "commit",
             )
             .await?;
@@ -457,12 +745,10 @@ impl GitHub {
     pub async fn tree(&self, repo: &RepoRef, tree: &str) -> Result<Vec<TreeEntry>, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/git/trees/{}?recursive=1",
-                        repo.owner, repo.name, tree
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/git/trees/{}?recursive=1",
+                    repo.owner, repo.name, tree
                 ),
                 "tree",
             )
@@ -496,12 +782,10 @@ impl GitHub {
             "encoding": "base64",
         });
         let value = self
-            .send(
-                self.request(
-                    Method::POST,
-                    &format!("/repos/{}/{}/git/blobs", repo.owner, repo.name),
-                )
-                .json(&body),
+            .send_json(
+                Method::POST,
+                &format!("/repos/{}/{}/git/blobs", repo.owner, repo.name),
+                &body,
                 "blob",
             )
             .await?;
@@ -532,12 +816,10 @@ impl GitHub {
             .collect();
         let body = json!({ "base_tree": base_tree, "tree": tree });
         let value = self
-            .send(
-                self.request(
-                    Method::POST,
-                    &format!("/repos/{}/{}/git/trees", repo.owner, repo.name),
-                )
-                .json(&body),
+            .send_json(
+                Method::POST,
+                &format!("/repos/{}/{}/git/trees", repo.owner, repo.name),
+                &body,
                 "tree",
             )
             .await?;
@@ -558,12 +840,10 @@ impl GitHub {
     ) -> Result<String, GitHubError> {
         let body = json!({ "message": message, "tree": tree, "parents": parents });
         let value = self
-            .send(
-                self.request(
-                    Method::POST,
-                    &format!("/repos/{}/{}/git/commits", repo.owner, repo.name),
-                )
-                .json(&body),
+            .send_json(
+                Method::POST,
+                &format!("/repos/{}/{}/git/commits", repo.owner, repo.name),
+                &body,
                 "commit",
             )
             .await?;
@@ -582,12 +862,10 @@ impl GitHub {
         sha: &str,
     ) -> Result<(), GitHubError> {
         let body = json!({ "ref": format!("refs/heads/{branch}"), "sha": sha });
-        self.send(
-            self.request(
-                Method::POST,
-                &format!("/repos/{}/{}/git/refs", repo.owner, repo.name),
-            )
-            .json(&body),
+        self.send_json(
+            Method::POST,
+            &format!("/repos/{}/{}/git/refs", repo.owner, repo.name),
+            &body,
             "ref",
         )
         .await
@@ -605,12 +883,10 @@ impl GitHub {
     ) -> Result<Pull, GitHubError> {
         let payload = json!({ "title": title, "body": body, "head": head, "base": base });
         let value = self
-            .send(
-                self.request(
-                    Method::POST,
-                    &format!("/repos/{}/{}/pulls", repo.owner, repo.name),
-                )
-                .json(&payload),
+            .send_json(
+                Method::POST,
+                &format!("/repos/{}/{}/pulls", repo.owner, repo.name),
+                &payload,
                 "pull request",
             )
             .await?;
@@ -628,24 +904,69 @@ impl GitHub {
 
     /// The repository's open pull requests (the publish's adoption check, #1158).
     ///
-    /// One page of 100 is enough: the lookup exists to find the pack PR an earlier attempt
-    /// opened — matched by the snapshot sha in its body — and never to page a large queue.
+    /// Pages of 100 are walked (bounded) rather than reading only the first page, so a busy
+    /// repository cannot hide the PR an earlier attempt opened.
     pub async fn list_pulls(&self, repo: &RepoRef) -> Result<Vec<PullSummary>, GitHubError> {
-        let value = self
-            .send(
-                self.request(
+        let mut out: Vec<PullSummary> = Vec::new();
+        for page in 1..=20u32 {
+            let value = self
+                .send(
                     Method::GET,
                     &format!(
-                        "/repos/{}/{}/pulls?state=open&per_page=100",
+                        "/repos/{}/{}/pulls?state=open&per_page=100&page={page}",
                         repo.owner, repo.name
                     ),
-                ),
-                "pull requests",
-            )
-            .await?;
-        serde_json::from_value(value).map_err(|error| {
-            GitHubError::Protocol(format!("the open pull list is not readable: {error}"))
-        })
+                    "pull requests",
+                )
+                .await?;
+            let rows: Vec<PullSummary> = serde_json::from_value(value).map_err(|error| {
+                GitHubError::Protocol(format!("the open pull list is not readable: {error}"))
+            })?;
+            let count = rows.len();
+            out.extend(rows);
+            if count < 100 {
+                return Ok(out);
+            }
+        }
+        Err(GitHubError::Protocol(
+            "the open pull list exceeded 20 pages of 100".to_owned(),
+        ))
+    }
+
+    /// The repository's open pull requests whose head matches `owner:branch` (same-repo only,
+    /// never a fork with the same branch name), paginated and bounded.
+    pub async fn list_pulls_for_branch(
+        &self,
+        repo: &RepoRef,
+        branch: &str,
+    ) -> Result<Vec<PullSummary>, GitHubError> {
+        let mut out: Vec<PullSummary> = Vec::new();
+        for page in 1..=10u32 {
+            let value = self
+                .send(
+                    Method::GET,
+                    &format!(
+                        "/repos/{}/{}/pulls?state=open&head={}:{}&per_page=100&page={page}",
+                        repo.owner,
+                        repo.name,
+                        encode_component(&repo.owner),
+                        encode_component(branch)
+                    ),
+                    "pull requests",
+                )
+                .await?;
+            let rows: Vec<PullSummary> = serde_json::from_value(value).map_err(|error| {
+                GitHubError::Protocol(format!("the branch pull list is not readable: {error}"))
+            })?;
+            let count = rows.len();
+            out.extend(rows);
+            if count < 100 {
+                return Ok(out);
+            }
+        }
+        Err(GitHubError::Protocol(
+            "the branch pull list exceeded 10 pages of 100".to_owned(),
+        ))
     }
 
     /// Read one pull request: its state, head SHA and merge flags.
@@ -655,16 +976,192 @@ impl GitHub {
     pub async fn get_pull(&self, repo: &RepoRef, number: u64) -> Result<PullStatus, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!("/repos/{}/{}/pulls/{number}", repo.owner, repo.name),
-                ),
+                Method::GET,
+                &format!("/repos/{}/{}/pulls/{number}", repo.owner, repo.name),
                 "pull request",
             )
             .await?;
         serde_json::from_value(value).map_err(|error| {
             GitHubError::Protocol(format!("the pull request is not readable: {error}"))
         })
+    }
+
+    /// Move an existing branch ref to `sha` without force (`force: false`). A non-fast-forward
+    /// update is answered as [`GitHubError::Validation`] with status 422 and never retried here.
+    pub async fn update_ref(
+        &self,
+        repo: &RepoRef,
+        branch: &str,
+        sha: &str,
+    ) -> Result<(), GitHubError> {
+        let body = json!({ "sha": sha, "force": false });
+        self.send_json(
+            Method::PATCH,
+            &format!(
+                "/repos/{}/{}/git/refs/heads/{}",
+                repo.owner, repo.name, branch
+            ),
+            &body,
+            "ref",
+        )
+        .await
+        .map(|_| ())
+    }
+
+    /// Delete one branch ref (`DELETE /repos/{o}/{r}/git/refs/heads/{branch}`).
+    pub async fn delete_ref(&self, repo: &RepoRef, branch: &str) -> Result<(), GitHubError> {
+        self.send(
+            Method::DELETE,
+            &format!(
+                "/repos/{}/{}/git/refs/heads/{}",
+                repo.owner, repo.name, branch
+            ),
+            "ref",
+        )
+        .await
+        .map(|_| ())
+    }
+
+    /// Read one repository's metadata (`GET /repos/{o}/{r}`).
+    pub async fn repository_metadata(&self, repo: &RepoRef) -> Result<RepoMetadata, GitHubError> {
+        let value = self
+            .send(
+                Method::GET,
+                &format!("/repos/{}/{}", repo.owner, repo.name),
+                "repository",
+            )
+            .await?;
+        let license = value
+            .pointer("/license/spdx_id")
+            .and_then(Value::as_str)
+            .filter(|value| !value.trim().is_empty())
+            .map(str::to_owned);
+        Ok(RepoMetadata {
+            private: value
+                .get("private")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            fork: value.get("fork").and_then(Value::as_bool).unwrap_or(false),
+            license,
+            default_branch: value
+                .get("default_branch")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned(),
+            html_url: value
+                .get("html_url")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned(),
+        })
+    }
+
+    /// Enqueue a pull request on GitHub's merge queue (`enqueuePullRequest` GraphQL mutation).
+    /// The head SHA is verified against the pull request's current head so a stale entry never
+    /// queues a different commit. This action is never automatic; its caller owns the gate.
+    pub async fn enqueue_pull(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+        expected_head_sha: &str,
+    ) -> Result<MergeQueueEntry, GitHubError> {
+        let query = "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){id state headRefOid}}}";
+        let read_body = json!({
+            "query": query,
+            "variables": {
+                "owner": repo.owner,
+                "name": repo.name,
+                "number": number,
+            }
+        });
+        let read = self
+            .send_json(Method::POST, "/graphql", &read_body, "graphql")
+            .await?;
+        if let Some(errors) = read.get("errors").and_then(Value::as_array)
+            && !errors.is_empty()
+        {
+            return Err(GitHubError::Protocol(format!(
+                "the merge-queue pull lookup failed: {errors:?}"
+            )));
+        }
+        let pull = read
+            .pointer("/data/repository/pullRequest")
+            .ok_or_else(|| {
+                GitHubError::Protocol("the pull lookup returned no pullRequest".to_owned())
+            })?;
+        let id = pull
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| GitHubError::Protocol("the pull request has no node id".to_owned()))?;
+        let state = pull
+            .get("state")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if state != "OPEN" {
+            return Err(GitHubError::Validation {
+                status: 409,
+                body: format!("pull request #{number} is {state}, not OPEN"),
+            });
+        }
+        let head = pull
+            .get("headRefOid")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if !expected_head_sha.is_empty() && head != expected_head_sha {
+            return Err(GitHubError::Validation {
+                status: 409,
+                body: format!(
+                    "pull request #{number} head is {head}, not the expected {expected_head_sha}"
+                ),
+            });
+        }
+        let mutation = "mutation($pullRequestId:ID!){enqueuePullRequest(input:{pullRequestId:$pullRequestId}){mergeQueueEntry{position state}}}";
+        let queued_body = json!({
+            "query": mutation,
+            "variables": { "pullRequestId": id }
+        });
+        let queued = self
+            .send_json(Method::POST, "/graphql", &queued_body, "graphql")
+            .await?;
+        if let Some(errors) = queued.get("errors").and_then(Value::as_array)
+            && !errors.is_empty()
+        {
+            return Err(GitHubError::Validation {
+                status: 409,
+                body: format!("the merge queue refused the entry: {errors:?}"),
+            });
+        }
+        let entry = queued
+            .pointer("/data/enqueuePullRequest/mergeQueueEntry")
+            .ok_or_else(|| {
+                GitHubError::Protocol("the enqueue mutation returned no mergeQueueEntry".to_owned())
+            })?;
+        Ok(MergeQueueEntry {
+            position: entry.get("position").and_then(Value::as_u64),
+            state: entry
+                .get("state")
+                .and_then(Value::as_str)
+                .unwrap_or("QUEUED")
+                .to_owned(),
+        })
+    }
+
+    /// The merge commit SHA of the merged pull request `number` (#3369).
+    ///
+    /// `None` when the PR is not merged or GitHub reports no merge commit — an open PR's
+    /// `merge_commit_sha` is a test-merge commit, not a merge, so it is never returned. A PR
+    /// that does not exist is [`GitHubError::NotFound`].
+    pub async fn merged_pull_commit(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+    ) -> Result<Option<String>, GitHubError> {
+        let pull = self.get_pull(repo, number).await?;
+        if !pull.merged {
+            return Ok(None);
+        }
+        Ok(pull.merge_commit_sha.filter(|sha| !sha.trim().is_empty()))
     }
 
     /// Every check run on `sha`.
@@ -677,12 +1174,10 @@ impl GitHub {
     ) -> Result<Vec<CheckRun>, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/commits/{sha}/check-runs?per_page=100",
-                        repo.owner, repo.name
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/commits/{sha}/check-runs?per_page=100",
+                    repo.owner, repo.name
                 ),
                 "check runs",
             )
@@ -691,6 +1186,228 @@ impl GitHub {
             GitHubError::Protocol(format!("the check-run list is not readable: {error}"))
         })?;
         Ok(page.check_runs)
+    }
+
+    /// Every issue of the repository, excluding pull requests (the issues endpoint lists both;
+    /// conveyor#3177). One page of 100, matching `branches` and `pulls_all`.
+    pub async fn issues(&self, repo: &RepoRef) -> Result<Vec<IssueInfo>, GitHubError> {
+        let value = self
+            .send(
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/issues?state=all&per_page=100",
+                    repo.owner, repo.name
+                ),
+                "issues",
+            )
+            .await?;
+        #[derive(serde::Deserialize)]
+        struct Row {
+            id: u64,
+            number: u64,
+            #[serde(default)]
+            title: String,
+            #[serde(default)]
+            state: String,
+            #[serde(default)]
+            html_url: String,
+            #[serde(default)]
+            pull_request: Option<Value>,
+        }
+        let rows: Vec<Row> = serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the issue list is not readable: {error}"))
+        })?;
+        Ok(rows
+            .into_iter()
+            .filter(|row| row.pull_request.is_none())
+            .map(|row| IssueInfo {
+                id: row.id,
+                number: row.number,
+                title: row.title,
+                state: row.state,
+                html_url: row.html_url,
+            })
+            .collect())
+    }
+
+    /// Every branch of the repository with its head commit SHA (conveyor#3177).
+    pub async fn branches_with_heads(
+        &self,
+        repo: &RepoRef,
+    ) -> Result<Vec<BranchInfo>, GitHubError> {
+        let value = self
+            .send(
+                Method::GET,
+                &format!("/repos/{}/{}/branches?per_page=100", repo.owner, repo.name),
+                "branches",
+            )
+            .await?;
+        #[derive(Default, serde::Deserialize)]
+        struct Commit {
+            #[serde(default)]
+            sha: String,
+        }
+        #[derive(serde::Deserialize)]
+        struct Row {
+            name: String,
+            #[serde(default)]
+            commit: Commit,
+        }
+        let rows: Vec<Row> = serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the branch list is not readable: {error}"))
+        })?;
+        Ok(rows
+            .into_iter()
+            .map(|row| BranchInfo {
+                name: row.name,
+                head_sha: row.commit.sha,
+            })
+            .collect())
+    }
+
+    /// Every pull request of the repository in any state with its head, base and merge facts
+    /// (conveyor#3177). One page of 100.
+    pub async fn pull_requests(&self, repo: &RepoRef) -> Result<Vec<PullRequestInfo>, GitHubError> {
+        let value = self
+            .send(
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/pulls?state=all&per_page=100",
+                    repo.owner, repo.name
+                ),
+                "pull requests",
+            )
+            .await?;
+        #[derive(Default, serde::Deserialize)]
+        struct Ref {
+            #[serde(default, rename = "ref")]
+            ref_name: String,
+            #[serde(default)]
+            sha: String,
+        }
+        #[derive(serde::Deserialize)]
+        struct Row {
+            #[serde(default)]
+            id: u64,
+            number: u64,
+            #[serde(default)]
+            title: String,
+            #[serde(default)]
+            body: Option<String>,
+            #[serde(default)]
+            state: String,
+            #[serde(default)]
+            head: Ref,
+            #[serde(default)]
+            base: Ref,
+            #[serde(default)]
+            merged: bool,
+            #[serde(default)]
+            merged_at: Option<String>,
+            #[serde(default)]
+            merge_commit_sha: Option<String>,
+            #[serde(default)]
+            html_url: String,
+        }
+        let rows: Vec<Row> = serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the pull list is not readable: {error}"))
+        })?;
+        let mut pulls = Vec::with_capacity(rows.len());
+        for row in rows {
+            let merged_at = match row.merged_at.as_deref().filter(|raw| !raw.is_empty()) {
+                None => None,
+                Some(raw) => Some(
+                    DateTime::parse_from_rfc3339(raw)
+                        .map_err(|error| {
+                            GitHubError::Protocol(format!(
+                                "the pull merged_at {raw:?} is not RFC 3339: {error}"
+                            ))
+                        })?
+                        .with_timezone(&Utc),
+                ),
+            };
+            let merged = row.merged || merged_at.is_some();
+            pulls.push(PullRequestInfo {
+                id: row.id,
+                number: row.number,
+                title: row.title,
+                body: row.body.unwrap_or_default(),
+                state: row.state,
+                head_ref: row.head.ref_name,
+                head_sha: row.head.sha,
+                base_ref: row.base.ref_name,
+                merged,
+                merged_at,
+                merge_commit_sha: row.merge_commit_sha.filter(|sha| !sha.trim().is_empty()),
+                html_url: row.html_url,
+            });
+        }
+        Ok(pulls)
+    }
+
+    /// Every check run on `sha` with GitHub's own check-run id and attached pull numbers
+    /// (conveyor#3177).
+    pub async fn check_runs_for(
+        &self,
+        repo: &RepoRef,
+        sha: &str,
+    ) -> Result<Vec<CheckRunInfo>, GitHubError> {
+        if sha.is_empty() || sha.contains('/') {
+            return Err(GitHubError::Protocol(
+                "a commit sha is a non-empty path segment".to_owned(),
+            ));
+        }
+        let value = self
+            .send(
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/commits/{sha}/check-runs?per_page=100",
+                    repo.owner, repo.name
+                ),
+                "check runs",
+            )
+            .await?;
+        #[derive(serde::Deserialize)]
+        struct PullRef {
+            number: u64,
+        }
+        #[derive(serde::Deserialize)]
+        struct Row {
+            id: u64,
+            #[serde(default)]
+            name: String,
+            #[serde(default)]
+            status: String,
+            #[serde(default)]
+            conclusion: Option<String>,
+            #[serde(default)]
+            head_sha: String,
+            #[serde(default)]
+            pull_requests: Vec<PullRef>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Page {
+            check_runs: Vec<Row>,
+        }
+        let page: Page = serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the check-run list is not readable: {error}"))
+        })?;
+        Ok(page
+            .check_runs
+            .into_iter()
+            .map(|row| CheckRunInfo {
+                id: row.id,
+                name: row.name,
+                status: row.status,
+                conclusion: row.conclusion,
+                head_sha: row.head_sha,
+                pull_numbers: row
+                    .pull_requests
+                    .into_iter()
+                    .map(|pull| pull.number)
+                    .collect(),
+            })
+            .collect())
     }
 
     /// One workflow run by id (#1480). A run that does not exist is [`GitHubError::NotFound`].
@@ -702,12 +1419,10 @@ impl GitHub {
         }
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/actions/runs/{}",
-                        repo.owner, repo.name, run_id
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/actions/runs/{}",
+                    repo.owner, repo.name, run_id
                 ),
                 "run",
             )
@@ -750,12 +1465,10 @@ impl GitHub {
         }
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/compare/{}...{}",
-                        repo.owner, repo.name, base, head
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/compare/{}...{}",
+                    repo.owner, repo.name, base, head
                 ),
                 "compare",
             )
@@ -775,10 +1488,8 @@ impl GitHub {
     pub async fn branches(&self, repo: &RepoRef) -> Result<Vec<String>, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!("/repos/{}/{}/branches?per_page=100", repo.owner, repo.name),
-                ),
+                Method::GET,
+                &format!("/repos/{}/{}/branches?per_page=100", repo.owner, repo.name),
                 "branches",
             )
             .await?;
@@ -799,12 +1510,10 @@ impl GitHub {
     pub async fn pulls_all(&self, repo: &RepoRef) -> Result<Vec<PullSearchRow>, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/pulls?state=all&per_page=100",
-                        repo.owner, repo.name
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/pulls?state=all&per_page=100",
+                    repo.owner, repo.name
                 ),
                 "pull requests",
             )
@@ -853,10 +1562,8 @@ impl GitHub {
         let q = format!("repo:{}/{} {}", repo.owner, repo.name, query.trim());
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!("/search/commits?q={}&per_page=100", encode_component(&q)),
-                ),
+                Method::GET,
+                &format!("/search/commits?q={}&per_page=100", encode_component(&q)),
                 "commit search",
             )
             .await?;
@@ -923,7 +1630,7 @@ impl GitHub {
             url.push_str("?ref=");
             url.push_str(&encode_component(reference));
         }
-        let value = self.send(self.request(Method::GET, &url), "file").await?;
+        let value = self.send(Method::GET, &url, "file").await?;
         if value.get("type").and_then(Value::as_str) != Some("file") {
             return Err(GitHubError::NotFound { what: "file" });
         }
@@ -978,14 +1685,12 @@ impl GitHub {
         }
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/git/blobs/{}",
-                        repo.owner,
-                        repo.name,
-                        encode_component(sha)
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/git/blobs/{}",
+                    repo.owner,
+                    repo.name,
+                    encode_component(sha)
                 ),
                 "blob",
             )
@@ -1017,10 +1722,8 @@ impl GitHub {
     pub async fn pull(&self, repo: &RepoRef, number: u64) -> Result<PullState, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!("/repos/{}/{}/pulls/{}", repo.owner, repo.name, number),
-                ),
+                Method::GET,
+                &format!("/repos/{}/{}/pulls/{}", repo.owner, repo.name, number),
                 "pull request",
             )
             .await?;
@@ -1059,14 +1762,12 @@ impl GitHub {
     pub async fn commit_sha(&self, repo: &RepoRef, reference: &str) -> Result<String, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/commits/{}",
-                        repo.owner,
-                        repo.name,
-                        encode_component(reference)
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/commits/{}",
+                    repo.owner,
+                    repo.name,
+                    encode_component(reference)
                 ),
                 "commit",
             )

@@ -117,6 +117,51 @@ test("at 1280px the sidebar is the design pack's 214px rail", async ({ page }) =
   expect(Math.round(box!.width)).toBe(214);
 });
 
+// SPEC_V2 §6.9 / §10.5.1 — the shell has three regions: left nav, canvas in the middle and the
+// persistent chat rail on the right at desktop width.
+test("at 1280px the chat rail is persistent beside the canvas", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await expect(page.locator(".sidebar")).toBeVisible();
+  const rail = page.getByTestId("chat-rail");
+  await expect(rail).toBeVisible();
+  const railBox = await rail.boundingBox();
+  expect(railBox).not.toBeNull();
+  expect(Math.round(railBox!.width)).toBe(380);
+  const mainBox = await page.locator("#main").boundingBox();
+  expect(mainBox).not.toBeNull();
+  // The canvas sits to the left of the rail and to the right of the 214px nav.
+  expect(mainBox!.x).toBeGreaterThanOrEqual(214);
+  expect(mainBox!.x + mainBox!.width).toBeLessThanOrEqual(railBox!.x + 1);
+  await expect(page.getByTestId("chat-rail-toggle")).not.toBeVisible();
+});
+
+// SPEC_V2 §6.9 / §10.5.6 — below 1100px the rail is a toggleable drawer; at 390px it opens
+// from the toggle and closes again, with no horizontal page scroll.
+test("at 390px the chat rail is a drawer opened by its toggle", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const rail = page.getByTestId("chat-rail");
+  await expect(rail).not.toBeVisible();
+
+  const toggle = page.getByTestId("chat-rail-toggle");
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(rail).toBeVisible();
+  const box = await rail.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390 + 1);
+
+  await page.getByTestId("chat-rail-close").click();
+  await expect(rail).not.toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test("a signed-out V2 route gets the sign-in gate", async ({ browser, baseURL }) => {
   const context = await browser.newContext({
     baseURL,

@@ -1,0 +1,106 @@
+{
+  "items": [
+    {
+      "approval_id": "01a23d05-5296-7199-825a-8300a0f0b9c3",
+      "approved_at": "2026-12-03T17:48:14.684559Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "The gate is the plan's §9 acceptance: a step whose recipe requires `procedure` and whose run has none fails by name before a model call; the same recipe and the same facts compile byte-identically, with hash equality as the test; changing a card changes the hash and changing an unrelated tenant's card does not; an over-budget section refuses with the measured size and never truncates, with `budget = measured` compiling and `measured - 1` refusing; and the prompt audit names the compiled text it audited by `(prompt_ref, prompt_sha256)`. Each build step adds its own named suites and receipt in §10–§23, and `acceptance/programme/S21.toml` is the manifest that carries the project-level acceptance.",
+        "assignment": "The architecture work assigns S21 the compiled prompt as a product surface: a recipe with authored sections and budgets, a selector that chooses concrete sources per run, a pure compiler that renders them in trust order and hashes the text, an `internal_agent` executor that dispatches on the release anatomy and holds a closed tool grant, an L1 laya gate that makes its own call and records the exchange it verified, an L3 human gate that applies a draft, memory that carries the run's prior steps and the card's handoff note, and a release that compiles its knowledge layers or refuses. The statement is retrospective: it describes the assignment the plan set and the state the 2026-11-28 snapshot carries.",
+        "contract": "The contract commits to one compiler: `conveyor_domain::prompt::compile` renders every source, and `compile_for_run` resolves facts, memory and knowledge targets in one transaction, commits, then calls the one retrieval path with no transaction open. The compiled text is never stored; the provenance is the recipe pin (`prompt_ref`, `prompt_version`) and the SHA-256, which the `inference_call` row and the audit finding both carry. The executor is the one dispatch point keyed by `ExecutorKind`, the release snapshot is the execution authority and the live `capability_agent` row is the outer ceiling, and the model's surface is `bound_tools(run) ∩ enabled(grants) ∩ effect ≤ min(grant.max_side_effect, binding.effect_ceiling)`. The apply path is one `pub(crate)` helper shared with the resume worker, and `documents.update` stays closed to generated drafts.",
+        "responsibilities": "The programme architect authors this retrospective set under the standing delegation; the Architecture Board reviews the Phase A–D artefacts and the statement; the SRO is accountable for the capability and the tranche outcome; a tenant admin holds `prompts:write` and `jobs:write` to author recipes and release anatomy; the internal agent receives only the sources the selector chose and the tools the grant enables; and a person holding the approval decides the L3 gate, because the approval writer enforces `decided_by_kind = human`. The session that authored this pack is not the accepting role, so the separation of duties holds.",
+        "retrospective": "This statement is authored on 2026-11-28 for the tranche-9 rework. No contemporaneous statement of architecture work exists in the snapshot: the delivery was recorded in the slice plan, its eleven build records and the receipts `docs/evidence/S21-*.md`, and the project row stays active once the factory's reopen step returns it to the state its manifest pins (the readiness record carries it closed). The statement therefore records the terms the plan set, the decisions the records close (budgets in characters, the role from the binding, the plan projection on demand, park by default) and the open questions the plan leaves, rather than implying a ceremonial review that never happened.",
+        "scope": "In scope are the five tables and the migrations that add them (0030, 0031, 0032, 0062, 0071, 0074), the actions `prompt_recipes.create|list|get|activate|retire`, `cards.assign`, `ladder.prepare`, `laya.classify`, `ladder.evaluate`, `decision_options.*` and `organisation_layers.set|list`, the `prompts:read` and `prompts:write` scopes, and the prompt, memory, knowledge and executor modules across eleven build steps. Out of scope are a second prompt compiler or PDDL as storage (§6), the executor budget mechanism `v1-p75-1` (the #526 lane's), an external runtime, any UI, parent-run memory in a child's prompt, a claim/renew/release verb, and the programme record itself, which is #526's lane."
+      },
+      "enacting_actions": [],
+      "id": "01a23d05-48e6-7001-bfc1-a32c176646eb",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work — S21 Message Construction (retrospective, 2026-11-28)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a23d05-03ee-7ea5-9b10-5c8ae55d0374",
+      "approved_at": "2026-12-03T17:47:55.287595Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_at": "2026-11-28",
+        "approval": "The contract is approved under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The approving role is the Architecture Board and the accepting role is the SRO; the session that authored this pack is neither, so the record must carry the approver's own decision rather than an inference from silence. The project stays active, and this contract does not close it.",
+        "commitments": "S21 delivers message construction as product rows: the five tables and their migrations; the recipe, handoff, ladder, option and organisation-layer actions; the prompt, memory, knowledge and executor modules; and eleven build steps whose suites and receipts the plan names. It commits to one compiler for every source, one retrieval path outside any transaction, one executor dispatch point over a typed release anatomy, the compiled text never stored, budgets measured in characters with a refusal at the boundary, memory selection with its ids inside the hash, and a generated draft applying only through a decision that names it.",
+        "compliance": "Compliance is demonstrated by `acceptance/programme/S21.toml` and the plan's §9 acceptance: a required source refusing by name before a model call, byte-identical compile on equal facts, the card's hash independence across tenants, the measured over-budget refusal, and the audit naming `(prompt_ref, prompt_sha256)`, with the pair itself still a design claim: no suite in the tree at 2026-11-28 asserts it (`crates/actions/tests/prompt_audits.rs` asserts `prompt_ref` only). Each build step adds its named suites — prompt_compile, prompt_catalogue, prompt_recipes, prompt_memory, prompt_knowledge, memory, executor_runtime, internal_agent_runtime, draft_apply, card_binding, run_memory, card_handoff, decision_ladder and organisation — with its receipt. The plan records the commands in their historical rbuild form; since the owner direction of 2026-11-20 the compile and lint verdict comes from the GitHub-hosted preflight and the PR's CI, and a filtered test is listed by exact name before it is run.",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "`acceptance/programme/S21.toml` is the manifest of record: it carries the project's record checks and acceptance evidence and declares no closure checks, which is why the project stays active.",
+        "retrospective": "This contract is authored retrospectively for the tranche-9 rework. The build carried no contemporaneous contract in the snapshot, so the commitments are read from the slice plan and the record at the 2026-11-28 snapshot and are not presented as an agreement made before the build."
+      },
+      "enacting_actions": [],
+      "id": "01a23d04-fb47-76c0-9083-d22ffda38e94",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Delivery Contract — S21 Message Construction (retrospective, 2026-11-28)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a22b3b-da00-7c0f-a643-772719008124",
+      "approved_at": "2026-11-30T06:54:36.350390Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_at": "2026-11-28",
+        "approval": "The contract is approved under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The approving role is the Architecture Board and the accepting role is the SRO; the session that authored this pack is neither, so the record must carry the approver's own decision rather than an inference from silence. The project stays active, and this contract does not close it.",
+        "commitments": "S21 delivers message construction as product rows: the five tables and their migrations; the recipe, handoff, ladder, option and organisation-layer actions; the prompt, memory, knowledge and executor modules; and eleven build steps whose suites and receipts the plan names. It commits to one compiler for every source, one retrieval path outside any transaction, one executor dispatch point over a typed release anatomy, the compiled text never stored, budgets measured in characters with a refusal at the boundary, memory selection with its ids inside the hash, and a generated draft applying only through a decision that names it.",
+        "compliance": "Compliance is demonstrated by `acceptance/programme/S21.toml` and the plan's §9 acceptance: a required source refusing by name before a model call, byte-identical compile on equal facts, the card's hash independence across tenants, the measured over-budget refusal, and the audit naming `(prompt_ref, prompt_sha256)`, with the pair itself still a design claim: no suite in the tree at 2026-11-28 asserts it (`crates/actions/tests/prompt_audits.rs` asserts `prompt_ref` only). Each build step adds its named suites — prompt_compile, prompt_catalogue, prompt_recipes, prompt_memory, prompt_knowledge, memory, executor_runtime, internal_agent_runtime, draft_apply, card_binding, run_memory, card_handoff, decision_ladder and organisation — with its receipt. The plan records the commands in their historical rbuild form; since the owner direction of 2026-11-20 the compile and lint verdict comes from the GitHub-hosted preflight and the PR's CI, and a filtered test is listed by exact name before it is run.",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "`acceptance/programme/S21.toml` is the manifest of record: it carries the project's record checks and acceptance evidence and declares no closure checks, which is why the project stays active.",
+        "retrospective": "This contract is authored retrospectively for the tranche-9 rework. The build carried no contemporaneous contract in the snapshot, so the commitments are read from the slice plan and the record at the 2026-11-28 snapshot and are not presented as an agreement made before the build."
+      },
+      "enacting_actions": [],
+      "id": "01a22b3b-ca3d-7d00-b894-d84a4c439d6a",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requester_unknown": false,
+      "status": "superseded",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Delivery Contract — S21 Message Construction (retrospective, 2026-11-28)",
+      "version": 3
+    },
+    {
+      "approval_id": "01a22b37-efea-76f0-946b-027877b4ff8a",
+      "approved_at": "2026-11-30T06:50:19.153418Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "The gate is the plan's §9 acceptance: a step whose recipe requires `procedure` and whose run has none fails by name before a model call; the same recipe and the same facts compile byte-identically, with hash equality as the test; changing a card changes the hash and changing an unrelated tenant's card does not; an over-budget section refuses with the measured size and never truncates, with `budget = measured` compiling and `measured - 1` refusing; and the prompt audit names the compiled text it audited by `(prompt_ref, prompt_sha256)`. Each build step adds its own named suites and receipt in §10–§23, and `acceptance/programme/S21.toml` is the manifest that carries the project-level acceptance.",
+        "assignment": "The architecture work assigns S21 the compiled prompt as a product surface: a recipe with authored sections and budgets, a selector that chooses concrete sources per run, a pure compiler that renders them in trust order and hashes the text, an `internal_agent` executor that dispatches on the release anatomy and holds a closed tool grant, an L1 laya gate that makes its own call and records the exchange it verified, an L3 human gate that applies a draft, memory that carries the run's prior steps and the card's handoff note, and a release that compiles its knowledge layers or refuses. The statement is retrospective: it describes the assignment the plan set and the state the 2026-11-28 snapshot carries.",
+        "contract": "The contract commits to one compiler: `conveyor_domain::prompt::compile` renders every source, and `compile_for_run` resolves facts, memory and knowledge targets in one transaction, commits, then calls the one retrieval path with no transaction open. The compiled text is never stored; the provenance is the recipe pin (`prompt_ref`, `prompt_version`) and the SHA-256, which the `inference_call` row and the audit finding both carry. The executor is the one dispatch point keyed by `ExecutorKind`, the release snapshot is the execution authority and the live `capability_agent` row is the outer ceiling, and the model's surface is `bound_tools(run) ∩ enabled(grants) ∩ effect ≤ min(grant.max_side_effect, binding.effect_ceiling)`. The apply path is one `pub(crate)` helper shared with the resume worker, and `documents.update` stays closed to generated drafts.",
+        "responsibilities": "The programme architect authors this retrospective set under the standing delegation; the Architecture Board reviews the Phase A–D artefacts and the statement; the SRO is accountable for the capability and the tranche outcome; a tenant admin holds `prompts:write` and `jobs:write` to author recipes and release anatomy; the internal agent receives only the sources the selector chose and the tools the grant enables; and a person holding the approval decides the L3 gate, because the approval writer enforces `decided_by_kind = human`. The session that authored this pack is not the accepting role, so the separation of duties holds.",
+        "retrospective": "This statement is authored on 2026-11-28 for the tranche-9 rework. No contemporaneous statement of architecture work exists in the snapshot: the delivery was recorded in the slice plan, its eleven build records and the receipts `docs/evidence/S21-*.md`, and the project row stays active once the factory's reopen step returns it to the state its manifest pins (the readiness record carries it closed). The statement therefore records the terms the plan set, the decisions the records close (budgets in characters, the role from the binding, the plan projection on demand, park by default) and the open questions the plan leaves, rather than implying a ceremonial review that never happened.",
+        "scope": "In scope are the five tables and the migrations that add them (0030, 0031, 0032, 0062, 0071, 0074), the actions `prompt_recipes.create|list|get|activate|retire`, `cards.assign`, `ladder.prepare`, `laya.classify`, `ladder.evaluate`, `decision_options.*` and `organisation_layers.set|list`, the `prompts:read` and `prompts:write` scopes, and the prompt, memory, knowledge and executor modules across eleven build steps. Out of scope are a second prompt compiler or PDDL as storage (§6), the executor budget mechanism `v1-p75-1` (the #526 lane's), an external runtime, any UI, parent-run memory in a child's prompt, a claim/renew/release verb, and the programme record itself, which is #526's lane."
+      },
+      "enacting_actions": [],
+      "id": "01a22b37-e24a-7847-8c1c-e9a7bffdb1fe",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requester_unknown": false,
+      "status": "superseded",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work — S21 Message Construction (retrospective, 2026-11-28)",
+      "version": 3
+    }
+  ]
+}

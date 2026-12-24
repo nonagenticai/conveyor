@@ -1,6 +1,6 @@
 //! S16 — `inference_calls.list` and `inference_usage.report` over a seeded ledger.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 
@@ -143,6 +143,7 @@ async fn a_refused_rows_status_and_cause_are_listed() {
             prompt_ref: None,
             prompt_version: None,
             prompt_sha256: None,
+            call_role: None,
             model: "local-llm",
             latency_ms: 12,
             outcome: "refused",

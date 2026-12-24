@@ -135,10 +135,16 @@ async function exerciseControls(page) {
     if (!candidate) break;
     attempted.add(candidate.key);
     const seen = [];
+    const calledActions = new Set();
     const onResponse = (response) => {
       if (response.url().includes("/api/")) seen.push(response.status());
     };
+    const onRequest = (request) => {
+      const match = String(request.url()).match(/\/api\/actions\/([^/?#]+)\/invocations/);
+      if (match) calledActions.add(decodeURIComponent(match[1]));
+    };
     page.on("response", onResponse);
+    page.on("request", onRequest);
     let threw = null;
     // The page may re-render while we click (async loads). A detached or intercepted element is a
     // probe race, not a screen defect: re-find the first visible control of the same kind and
@@ -157,8 +163,16 @@ async function exerciseControls(page) {
         break;
       }
       try {
+        // #2998: wait for the control's API response before ending the click observation. The
+        // fixed 700 ms window missed slower actions (architecture.contracts_list, programmes.list
+        // and others answered after the listener was removed, leaving a 2xx control recorded with
+        // no status). A response settles the click; a client-only control falls back after 5 s.
+        const responseWait = page
+          .waitForResponse((response) => response.url().includes("/api/"), { timeout: 5000 })
+          .catch(() => null);
         await element.click({ timeout: 3000 });
-        await page.waitForTimeout(700);
+        await responseWait;
+        await page.waitForTimeout(150);
         threw = null;
         break;
       } catch (error) {
@@ -168,11 +182,15 @@ async function exerciseControls(page) {
     }
     await dismissDialogs(page);
     page.off("response", onResponse);
+    page.off("request", onRequest);
     const ok = seen.filter((status) => status >= 200 && status < 300).length;
     const bad = seen.filter((status) => status >= 400).length;
     apiCalls += seen.length;
     apiOk += ok;
-    const actions = actionsOf(candidate.kind);
+    // #2597: record the action(s) the click actually invoked when the request URL names them;
+    // the static inventory mapping remains the fallback for a control that answers locally.
+    const intendedActions = actionsOf(candidate.kind);
+    const actions = calledActions.size ? [...calledActions].sort() : intendedActions;
     if (threw) {
       failures.push({ control: candidate.kind, label: candidate.label, actions, error: threw });
     } else if (bad) {
@@ -199,14 +217,17 @@ async function exerciseControls(page) {
 async function signIn(page) {
   // `load`, then the console's own chip: the chip is inserted by console.js after it fetches
   // /config.json, so it is the one stable sign-in control (measured 2026-12-10).
-  await page.goto(`${BASE}/design/studio.html`, { waitUntil: "load", timeout: 60000 });
-  await page.waitForSelector("#console-chip", { timeout: 30000 });
+  // #2998: studio.html loads data/snapshot.js (~21 MB) synchronously before `load`; measured
+  // 2026-12-17 at ~200 KB/s over the tailnet, the 60 s goto timed out and overwrote a good probe
+  // with a signed-out record. Allow the full snapshot download and the console chip to settle.
+  await page.goto(`${BASE}/design/studio.html`, { waitUntil: "load", timeout: 180000 });
+  await page.waitForSelector("#console-chip", { timeout: 60000 });
   await page.click("#console-chip");
-  await page.waitForURL(/auth\.nonagentic\.ai/, { timeout: 20000 });
+  await page.waitForURL(/auth\.nonagentic\.ai/, { timeout: 30000 });
   await page.fill("#username", USERNAME);
   await page.fill("#password", password);
   await Promise.all([
-    page.waitForURL(/conveyor\.nonagentic\.ai\/design\//, { timeout: 30000 }),
+    page.waitForURL(/conveyor\.nonagentic\.ai\/design\//, { timeout: 60000 }),
     page.click("#kc-login"),
   ]);
   await page.waitForTimeout(3000);

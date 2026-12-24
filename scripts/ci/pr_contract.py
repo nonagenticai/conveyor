@@ -74,6 +74,50 @@ import issue_contract as contract
 # an issue created before this date is checked by nothing retroactively.
 CONTRACT_SINCE = dt.date(2026, 12, 2)
 
+# The rendered programme snapshot the Programme Tranche check resolves against (conveyor#3328):
+# the same default source `board.py --contract` reads, so both doors refuse an unauthorised
+# tranche alike. `--tranche-table` overrides it for fixtures.
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_TRANCHE_SOURCE = "docs/design/data/msp.json"
+
+
+def load_tranche_table(path: Path) -> tuple[dict | None, str | None]:
+    """Read the rendered programme snapshot or a bare tranche array into the parser's table.
+
+    Returns `(table, None)` on success and `(None, reason)` on any read, parse or shape error
+    so the contract gap fails closed naming the source.
+    """
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError as error:
+        return None, error.strerror or str(error)
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as error:
+        return None, f"invalid JSON: {error.msg}"
+    if isinstance(data, list):
+        data = {"tranches": data}
+    if not isinstance(data, dict):
+        return None, "not a JSON object or array of tranches"
+    tranches = data.get("tranches")
+    if not isinstance(tranches, list):
+        return None, "no `tranches` array"
+    reviews = data.get("tranche_reviews", [])
+    if reviews is None:
+        reviews = []
+    if not isinstance(reviews, list):
+        return None, "`tranche_reviews` is not an array"
+    reconciliation = data.get("tranche_reconciliation", [])
+    if reconciliation is None:
+        reconciliation = []
+    if not isinstance(reconciliation, list):
+        return None, "`tranche_reconciliation` is not an array"
+    return {
+        "tranches": tranches,
+        "tranche_reviews": reviews,
+        "tranche_reconciliation": reconciliation,
+    }, None
+
 # The already-ready rule at the merge gate (#2472): a unit whose Definition of Ready still has
 # gaps cannot land, whatever happened at its claim. Forward-only from the day after the unit
 # that adds it merges, so a lane already in flight is never reddened by a rule it predates.
@@ -797,6 +841,12 @@ def main(argv: list[str] | None = None) -> int:
         metavar="PATH",
         help="offline recorded-run fixture: {run_id: conclusion} or [{id, conclusion}]",
     )
+    parser.add_argument(
+        "--tranche-table",
+        metavar="PATH",
+        help="rendered programme snapshot for the Programme Tranche check "
+        f"(default {DEFAULT_TRANCHE_SOURCE})",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -873,6 +923,11 @@ def main(argv: list[str] | None = None) -> int:
             if created >= contract.PRODUCED_GATE_SINCE
             else None
         )
+        tranche_source = args.tranche_table or DEFAULT_TRANCHE_SOURCE
+        tranche_path = Path(tranche_source)
+        if not tranche_path.is_absolute() and not args.tranche_table:
+            tranche_path = ROOT / DEFAULT_TRANCHE_SOURCE
+        tranche_table, tranche_error = load_tranche_table(tranche_path)
         dor_gaps = [
             f"`unit_dor_unmet`: {gap}"
             for gap in contract.contract_gaps(
@@ -880,7 +935,11 @@ def main(argv: list[str] | None = None) -> int:
                 require_invest=True,
                 require_story=True,
                 require_produced_gates=created >= contract.PRODUCED_GATE_SINCE,
+                strict_programme_values=created >= contract.PROGRAMME_VALUES_SINCE,
                 issue_state=produced_state,
+                tranche_table=tranche_table,
+                tranche_source=tranche_source,
+                tranche_error=tranche_error,
             )
         ]
     gaps = dor_gaps + contract_gaps(

@@ -9,21 +9,36 @@
 //! (`inference_router/src/observability/metrics.py`) so the two services scrape identically.
 
 use std::sync::OnceLock;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use ::metrics::{counter, gauge, histogram};
 use axum::Router;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use metrics_exporter_prometheus::{PrometheusBuilder, PrometheusHandle};
+use metrics_exporter_prometheus::{Matcher, PrometheusBuilder, PrometheusHandle};
+
+/// Bucket boundaries for the Laya latency histograms. The exporter defaults `histogram!`
+/// instruments to rolling summaries unless buckets are configured; the alerts and dashboards
+/// address `_bucket` / `histogram_quantile`, so these two families are real Prometheus
+/// histograms. Latencies are seconds and the gate budget is single-digit seconds.
+const LAYA_LATENCY_BUCKETS: [f64; 10] = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0];
 
 /// The process-wide recorder. `install_recorder` may run once per process; tests that build
 /// several routers reuse the same registry.
 fn handle() -> &'static PrometheusHandle {
     static HANDLE: OnceLock<PrometheusHandle> = OnceLock::new();
     HANDLE.get_or_init(|| {
-        PrometheusBuilder::new()
+        let mut builder = PrometheusBuilder::new();
+        for family in [
+            "inference_router_laya_gate_latency_seconds",
+            "inference_router_laya_shadow_duration_seconds",
+        ] {
+            builder = builder
+                .set_buckets_for_metric(Matcher::Full(family.to_owned()), &LAYA_LATENCY_BUCKETS)
+                .expect("Laya latency histogram buckets are valid");
+        }
+        builder
             .install_recorder()
             .expect("installing the Prometheus recorder once per process")
     })
@@ -48,6 +63,36 @@ pub const FAMILIES: [&str; 15] = [
     "inference_router_license_introspection_total",
     "inference_router_license_introspection_by_caller_total",
     "inference_router_inference_call_write_failed_total",
+];
+
+/// Every Laya alert/dashboard family materialised by `preseed`. A family that is absent from a
+/// scrape and one that is legitimately zero are indistinguishable to an alert expression, so all
+/// closed-set series are exposed at boot and the gauges start at a sensible zero (the updater
+/// freshness timestamp starts at boot time so it ages honestly until the first successful pass).
+pub const LAYA_FAMILIES: [&str; 23] = [
+    "inference_router_laya_shadow_total",
+    "inference_router_laya_shadow_errors_total",
+    "inference_router_laya_shadow_duration_seconds",
+    "inference_router_laya_shadow_tools_total",
+    "inference_router_laya_abstain_total",
+    "inference_router_laya_gate_decisions_total",
+    "inference_router_laya_gate_latency_seconds",
+    "inference_router_laya_breaker_transitions_total",
+    "inference_router_laya_breaker_open",
+    "inference_router_laya_policy_version",
+    "inference_router_laya_policy_threshold",
+    "inference_router_laya_policy_default_version",
+    "inference_router_laya_policy_default_enabled",
+    "inference_router_laya_judge_backlog",
+    "inference_router_laya_judge_oldest_pending_seconds",
+    "inference_router_laya_updater_last_success_timestamp_seconds",
+    "inference_router_laya_updater_runs_total",
+    "inference_router_laya_state_truncated_total",
+    "inference_router_laya_quality_samples_total",
+    "inference_router_laya_judge_total",
+    "inference_router_laya_quality_floor_breaches_total",
+    "inference_router_laya_holdout_requests_total",
+    "inference_router_laya_purged_rows_total",
 ];
 
 /// The bounded `caller` label range — copied verbatim from the reference's `_ALLOWED_CALLERS`.
@@ -447,6 +492,8 @@ pub fn preseed(providers: &[String]) {
         .increment(0);
     }
 
+    preseed_laya();
+
     for outcome in ["absent", "self", "honoured", "unvouched", "invalid"] {
         counter!("inference_router_effective_tenant_total", "outcome" => outcome).increment(0);
     }
@@ -508,6 +555,255 @@ pub fn preseed(providers: &[String]) {
     }
 }
 
+/// Pre-seed every Laya family with its closed-set labels at zero. Histograms are registered by
+/// naming them without recording a sample: the exporter then emits zero buckets/count/sum and no
+/// synthetic observation inflates the count. Model-labelled families use the bounded `unknown`
+/// placeholder until a real configured/reported model appears; the pod/version labels match the
+/// production series.
+fn preseed_laya() {
+    const CLASSES: [&str; 3] = ["tool_free_short", "tool_free_long", "tool_bearing"];
+    let model = laya_model_label("");
+    let pod = laya_pod_label().to_owned();
+    let version = laya_version_label().to_owned();
+
+    for outcome in [
+        "mode_off",
+        "disabled",
+        "tools",
+        "no_text",
+        "sampled_out",
+        "saturated",
+        "saturated_wait",
+        "no_ledger",
+        "sampled",
+        "started",
+        "ok",
+        "abstain",
+        "error",
+        "write_failed",
+    ] {
+        counter!(
+            "inference_router_laya_shadow_total",
+            "outcome" => outcome,
+            "model" => model.clone(),
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+    }
+    for reason in [
+        "no_token",
+        "timeout",
+        "connect",
+        "http_4xx",
+        "http_5xx",
+        "http_other",
+        "invalid_body",
+        "invalid_choice",
+        "breaker_open",
+        "saturated",
+    ] {
+        counter!(
+            "inference_router_laya_shadow_errors_total",
+            "reason" => reason,
+            "model" => model.clone(),
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+    }
+    for outcome in ["ok", "error"] {
+        let _ = histogram!(
+            "inference_router_laya_shadow_duration_seconds",
+            "outcome" => outcome,
+            "model" => model.clone(),
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        );
+    }
+    for bucket in ["0", "1", "2-4", "5-9", "10+"] {
+        counter!(
+            "inference_router_laya_shadow_tools_total",
+            "tool_bucket" => bucket,
+            "model" => model.clone(),
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+    }
+    for reason in ["top_probability", "margin"] {
+        counter!(
+            "inference_router_laya_abstain_total",
+            "reason" => reason,
+            "model" => model.clone(),
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+    }
+
+    let gate_decisions: [(&str, &[&str]); 3] = [
+        ("route_small", &["both_agree_above_threshold"]),
+        (
+            "stay_normal",
+            &[
+                "pinned",
+                "policy_refused",
+                "holdout",
+                "no_text",
+                "prompt_too_large",
+                "max_tokens_missing",
+                "max_tokens_too_large",
+                "laya_latency_outlier",
+                "breaker_open",
+                "mode_not_enforce",
+                "no_answer",
+                "small_safe_not_small",
+                "corroborating_not_safe",
+                "small_safe_below_threshold",
+                "corroborating_below_threshold",
+                "margin_below_threshold",
+                "truncated_not_allowed",
+                "negative_net_benefit",
+            ],
+        ),
+        (
+            "fallback",
+            &[
+                "no_token",
+                "timeout",
+                "connect",
+                "http_4xx",
+                "http_5xx",
+                "http_other",
+                "invalid_body",
+                "invalid_choice",
+                "breaker_open",
+                "saturated",
+            ],
+        ),
+    ];
+    for class in CLASSES {
+        for (decision, reasons) in gate_decisions {
+            for reason in reasons {
+                counter!(
+                    "inference_router_laya_gate_decisions_total",
+                    "decision" => decision,
+                    "reason" => *reason,
+                    "traffic_class" => class,
+                    "pod" => pod.clone(),
+                    "version" => version.clone()
+                )
+                .increment(0);
+            }
+        }
+        let _ = histogram!(
+            "inference_router_laya_gate_latency_seconds",
+            "traffic_class" => class
+        );
+        counter!(
+            "inference_router_laya_state_truncated_total",
+            "traffic_class" => class,
+            "truncated" => "true",
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+        counter!(
+            "inference_router_laya_state_truncated_total",
+            "traffic_class" => class,
+            "truncated" => "false",
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+        counter!(
+            "inference_router_laya_quality_floor_breaches_total",
+            "traffic_class" => class,
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+        counter!(
+            "inference_router_laya_holdout_requests_total",
+            "traffic_class" => class,
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+        gauge!(
+            "inference_router_laya_policy_version",
+            "traffic_class" => class
+        )
+        .set(0.0);
+        for question in ["small_safe", "corroborating"] {
+            gauge!(
+                "inference_router_laya_policy_threshold",
+                "traffic_class" => class,
+                "question" => question
+            )
+            .set(0.0);
+        }
+        gauge!(
+            "inference_router_laya_policy_default_version",
+            "traffic_class" => class
+        )
+        .set(0.0);
+        gauge!(
+            "inference_router_laya_policy_default_enabled",
+            "traffic_class" => class
+        )
+        .set(0.0);
+    }
+
+    for state in ["open", "half_open", "closed"] {
+        counter!(
+            "inference_router_laya_breaker_transitions_total",
+            "state" => state
+        )
+        .increment(0);
+    }
+    set_laya_breaker_open(false);
+    set_laya_judge_backlog(0, 0.0);
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0);
+    set_laya_updater_last_success(now);
+    for outcome in ["ok", "error", "lease_busy"] {
+        counter!(
+            "inference_router_laya_updater_runs_total",
+            "outcome" => outcome
+        )
+        .increment(0);
+    }
+    for outcome in ["ok", "error"] {
+        counter!(
+            "inference_router_laya_judge_total",
+            "outcome" => outcome,
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+    }
+    for arm in ["candidate", "control"] {
+        counter!(
+            "inference_router_laya_quality_samples_total",
+            "arm" => arm,
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+    }
+    for table in ["shadow", "quality"] {
+        counter!(
+            "inference_router_laya_purged_rows_total",
+            "table" => table
+        )
+        .increment(0);
+    }
+}
+
 /// `GET /metrics`. Always 200: the scrape must answer even when the database does not.
 pub async fn metrics() -> Response {
     (
@@ -543,8 +839,10 @@ pub fn record_unrouted(reason: &'static str) {
 //
 // These families explain where a request spends its time and which stage dropped a shadow
 // observation. They are deliberately NOT members of [`FAMILIES`] and are never pre-seeded: a
-// synthetic zero observation on a histogram would make its count lie. Every label value is a
-// closed set chosen by the router — never a tenant, model, request hash, URL or body.
+// synthetic zero observation on a histogram would make its count lie. (The Laya alert families
+// are registered at zero by `preseed_laya` WITHOUT recording an observation, so their histogram
+// counts stay honestly zero.) Every label value is a closed set chosen by the router — never a
+// tenant, model, request hash, URL or body.
 
 /// Observe one provider concurrency-slot acquisition.
 ///
@@ -623,15 +921,89 @@ pub fn record_cost_write(outcome: &str, elapsed: Duration) {
     .record(elapsed.as_secs_f64());
 }
 
+/// The pod identity on the Laya metric series: `HOSTNAME` (the kubelet-set pod name) when it is
+/// a bounded token, else `unknown`/`other`. Read once per process.
+fn laya_pod_label() -> &'static str {
+    static POD: OnceLock<String> = OnceLock::new();
+    POD.get_or_init(|| {
+        let raw = std::env::var("HOSTNAME").unwrap_or_default();
+        bounded_instance_label(raw.trim(), 128)
+    })
+}
+
+/// The build/version on the Laya metric series: the image-stamped `CONVEYOR_GIT_SHA` when
+/// present, else the crate version. Read once per process.
+fn laya_version_label() -> &'static str {
+    static VERSION: OnceLock<String> = OnceLock::new();
+    VERSION.get_or_init(|| {
+        let raw = std::env::var("CONVEYOR_GIT_SHA").unwrap_or_default();
+        let raw = raw.trim();
+        if raw.is_empty() {
+            bounded_instance_label(env!("CARGO_PKG_VERSION"), 64)
+        } else {
+            bounded_instance_label(raw, 64)
+        }
+    })
+}
+
+/// Bound an instance/build label to `[A-Za-z0-9._-]` of at most `max` characters; empty is
+/// `unknown` and anything else is `other`, so an unbounded environment value cannot fan out the
+/// label set.
+fn bounded_instance_label(raw: &str, max: usize) -> String {
+    if raw.is_empty() {
+        return LABEL_UNKNOWN.to_owned();
+    }
+    if raw.len() > max
+        || !raw
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+    {
+        return LABEL_OTHER.to_owned();
+    }
+    raw.to_owned()
+}
+
+/// Normalise a Laya model name onto a bounded `model` label: trimmed non-empty ≤ 64 chars of
+/// `[A-Za-z0-9._:-]`, else `unknown` (empty) or `other`.
+pub fn laya_model_label(raw: &str) -> String {
+    let value = raw.trim();
+    if value.is_empty() {
+        return LABEL_UNKNOWN.to_owned();
+    }
+    if value.len() > 64
+        || !value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | ':'))
+    {
+        return LABEL_OTHER.to_owned();
+    }
+    value.to_owned()
+}
+
+/// The bounded tool-count bucket for the tool-bearing shadow metric.
+pub fn tool_count_bucket(count: usize) -> &'static str {
+    match count {
+        0 => "0",
+        1 => "1",
+        2..=4 => "2-4",
+        5..=9 => "5-9",
+        _ => "10+",
+    }
+}
+
 /// Count one Laya shadow decision or outcome.
 ///
 /// `outcome` is the bounded set: the early drop reasons `mode_off`, `disabled`, `tools`,
-/// `no_text`, `sampled_out`, `saturated`, `no_ledger`; the progress markers `sampled`, `started`;
-/// and the terminal outcomes `ok`, `error`, `write_failed`.
-pub fn record_laya_shadow(outcome: &str) {
+/// `no_text`, `sampled_out`, `saturated`, `saturated_wait`, `no_ledger`; the progress markers
+/// `sampled`, `started`; and the terminal outcomes `ok`, `abstain`, `error`, `write_failed`.
+/// `model` is the Laya model (the answer's reported model, or the configured one for a drop).
+pub fn record_laya_shadow(outcome: &str, model: &str) {
     counter!(
         "inference_router_laya_shadow_total",
-        "outcome" => outcome.to_owned()
+        "outcome" => outcome.to_owned(),
+        "model" => laya_model_label(model),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
     )
     .increment(1);
 }
@@ -640,21 +1012,94 @@ pub fn record_laya_shadow(outcome: &str) {
 ///
 /// `reason` comes from [`crate::laya::LayaError::coverage_class`] — HTTP statuses collapse to
 /// `http_4xx` / `http_5xx` / `http_other`, so a status code never fans out the label set.
-pub fn record_laya_shadow_error(reason: &str) {
+pub fn record_laya_shadow_error(reason: &str, model: &str) {
     counter!(
         "inference_router_laya_shadow_errors_total",
-        "reason" => reason.to_owned()
+        "reason" => reason.to_owned(),
+        "model" => laya_model_label(model),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
     )
     .increment(1);
 }
 
 /// Observe one Laya classification's latency, split by `outcome` (`ok` or `error`).
-pub fn record_laya_shadow_latency(outcome: &str, elapsed: Duration) {
+pub fn record_laya_shadow_latency(outcome: &str, elapsed: Duration, model: &str) {
     histogram!(
         "inference_router_laya_shadow_duration_seconds",
+        "outcome" => outcome.to_owned(),
+        "model" => laya_model_label(model),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
+    )
+    .record(elapsed.as_secs_f64());
+}
+
+// ── guarded deterministic-hint enforce canary ────────────────────────────────────────────────
+//
+// Operational families, never pre-seeded: provider names come from the catalog and every other
+// label is a closed set (reason/outcome/fallback boolean), never a tenant or request value.
+
+/// Count one canary dispatch attempt for `provider` (the provider the canary chose to call).
+pub fn record_hint_canary_attempt(provider: &str) {
+    counter!(
+        "inference_router_hint_canary_attempts_total",
+        "provider" => provider.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one completion served through the canary path, with whether the serving provider
+/// answered only after falling back from the canary provider.
+pub fn record_hint_canary_served(provider: &str, fallback: bool) {
+    let fallback = if fallback { "true" } else { "false" }.to_owned();
+    counter!(
+        "inference_router_hint_canary_served_total",
+        "provider" => provider.to_owned(),
+        "fallback" => fallback
+    )
+    .increment(1);
+}
+
+/// Count one fallback from the canary provider `from` to the provider `to` that served instead.
+pub fn record_hint_canary_fallback(from: &str, to: &str) {
+    counter!(
+        "inference_router_hint_canary_fallbacks_total",
+        "from" => from.to_owned(),
+        "to" => to.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one canary-path error under its bounded classification.
+pub fn record_hint_canary_error(provider: &str, reason: &str) {
+    counter!(
+        "inference_router_hint_canary_errors_total",
+        "provider" => provider.to_owned(),
+        "reason" => reason.to_owned()
+    )
+    .increment(1);
+}
+
+/// Observe one canary-path attempt's wall clock; `outcome` is `ok` | `error` | `empty` |
+/// `empty_result`. The provider label lets the scrape compute p50/p95 per provider.
+pub fn record_hint_canary_latency(provider: &str, outcome: &str, elapsed: Duration) {
+    histogram!(
+        "inference_router_hint_canary_latency_seconds",
+        "provider" => provider.to_owned(),
         "outcome" => outcome.to_owned()
     )
     .record(elapsed.as_secs_f64());
+}
+
+/// Count one request the guard refused from entering the canary, keyed by the bounded guard
+/// reason (`route_hint::CanarySkip::as_str` or a router-side availability reason).
+pub fn record_hint_canary_skipped(reason: &str) {
+    counter!(
+        "inference_router_hint_canary_skipped_total",
+        "reason" => reason.to_owned()
+    )
+    .increment(1);
 }
 
 /// Count one catalog reload outcome (`applied`, `unchanged`, `rejected`).
@@ -707,11 +1152,193 @@ pub fn record_budget_breaker(state: &str) {
     .increment(1);
 }
 
-/// Count a Laya observation abstained for `reason` (`top_probability` / `margin`).
-pub fn record_laya_abstain(reason: &str) {
+/// Count a Laya observation abstained for `reason` (`top_probability` / `margin` / `tools`).
+pub fn record_laya_abstain(reason: &str, model: &str) {
     counter!(
         "inference_router_laya_abstain_total",
-        "reason" => reason.to_owned()
+        "reason" => reason.to_owned(),
+        "model" => laya_model_label(model),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
     )
     .increment(1);
+}
+
+/// Count one tool-bearing shadow observation by bounded tool-count bucket.
+pub fn record_laya_tools(count: usize, model: &str) {
+    counter!(
+        "inference_router_laya_shadow_tools_total",
+        "tool_bucket" => tool_count_bucket(count).to_owned(),
+        "model" => laya_model_label(model),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one Laya gate decision, keyed by the closed decision/reason vocabulary and class.
+pub fn record_laya_gate_decision(decision: &str, reason: &str, traffic_class: &str) {
+    counter!(
+        "inference_router_laya_gate_decisions_total",
+        "decision" => decision.to_owned(),
+        "reason" => reason.to_owned(),
+        "traffic_class" => traffic_class.to_owned(),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
+    )
+    .increment(1);
+}
+
+/// Observe the synchronous Laya gate call duration, on both ok and error paths.
+pub fn record_laya_gate_latency(traffic_class: &str, elapsed: Duration) {
+    histogram!(
+        "inference_router_laya_gate_latency_seconds",
+        "traffic_class" => traffic_class.to_owned()
+    )
+    .record(elapsed.as_secs_f64());
+}
+
+/// Count a Laya breaker state transition (`open`, `half_open`, `closed`).
+pub fn record_laya_breaker(state: &str) {
+    counter!(
+        "inference_router_laya_breaker_transitions_total",
+        "state" => state.to_owned()
+    )
+    .increment(1);
+}
+
+/// Publish whether the Laya breaker currently blocks synchronous calls.
+pub fn set_laya_breaker_open(open: bool) {
+    gauge!("inference_router_laya_breaker_open").set(if open { 1.0 } else { 0.0 });
+}
+
+/// Publish one tenant-agnostic Laya policy snapshot for a traffic class.
+///
+/// `version` is the highest policy version across the default row and every tenant override
+/// for this class. `small_safe_threshold` / `corroborating_threshold` come from one chosen
+/// representative: the default row when present, else the highest-version tenant override
+/// (ties broken by tenant id). `default_version` is 0 and `default_enabled` false when no
+/// default row exists. A single snapshot call per class replaces the old per-row writes whose
+/// last tenant won.
+pub fn publish_laya_policy_snapshot(
+    traffic_class: &str,
+    version: i64,
+    default_version: i64,
+    default_enabled: bool,
+    small_safe_threshold: f64,
+    corroborating_threshold: f64,
+) {
+    gauge!(
+        "inference_router_laya_policy_version",
+        "traffic_class" => traffic_class.to_owned()
+    )
+    .set(version as f64);
+    gauge!(
+        "inference_router_laya_policy_threshold",
+        "traffic_class" => traffic_class.to_owned(),
+        "question" => "small_safe".to_owned()
+    )
+    .set(small_safe_threshold);
+    gauge!(
+        "inference_router_laya_policy_threshold",
+        "traffic_class" => traffic_class.to_owned(),
+        "question" => "corroborating".to_owned()
+    )
+    .set(corroborating_threshold);
+    gauge!(
+        "inference_router_laya_policy_default_version",
+        "traffic_class" => traffic_class.to_owned()
+    )
+    .set(default_version as f64);
+    gauge!(
+        "inference_router_laya_policy_default_enabled",
+        "traffic_class" => traffic_class.to_owned()
+    )
+    .set(if default_enabled { 1.0 } else { 0.0 });
+}
+
+/// Publish the DB-derived Laya judge backlog and age of the oldest pending sample.
+pub fn set_laya_judge_backlog(pending: i64, oldest_seconds: f64) {
+    gauge!("inference_router_laya_judge_backlog").set(pending.max(0) as f64);
+    gauge!("inference_router_laya_judge_oldest_pending_seconds").set(oldest_seconds.max(0.0));
+}
+
+/// Publish the Unix timestamp of the last successful policy-updater pass.
+pub fn set_laya_updater_last_success(unix_seconds: u64) {
+    gauge!("inference_router_laya_updater_last_success_timestamp_seconds").set(unix_seconds as f64);
+}
+
+/// Count one policy-updater run by bounded outcome.
+pub fn record_laya_updater_run(outcome: &str) {
+    counter!(
+        "inference_router_laya_updater_runs_total",
+        "outcome" => outcome.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one shadow state by truncation flag and traffic class.
+pub fn record_laya_state_truncated(traffic_class: &str, truncated: bool) {
+    counter!(
+        "inference_router_laya_state_truncated_total",
+        "traffic_class" => traffic_class.to_owned(),
+        "truncated" => if truncated { "true" } else { "false" }.to_owned(),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one quality sample by arm (`candidate` or `control`).
+pub fn record_laya_quality_sample(arm: &str) {
+    counter!(
+        "inference_router_laya_quality_samples_total",
+        "arm" => arm.to_owned(),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one asynchronous judge outcome (`ok` or `error`).
+pub fn record_laya_judge(outcome: &str) {
+    counter!(
+        "inference_router_laya_judge_total",
+        "outcome" => outcome.to_owned(),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one quality-floor backoff by traffic class.
+pub fn record_laya_quality_floor_breach(traffic_class: &str) {
+    counter!(
+        "inference_router_laya_quality_floor_breaches_total",
+        "traffic_class" => traffic_class.to_owned(),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one deterministic holdout selection by traffic class.
+pub fn record_laya_holdout(traffic_class: &str) {
+    counter!(
+        "inference_router_laya_holdout_requests_total",
+        "traffic_class" => traffic_class.to_owned(),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
+    )
+    .increment(1);
+}
+
+/// Count retention-purged rows by table (`shadow` or `quality`). Always increments, so a zero
+/// purge is visible on the scrape rather than looking like an unrecorded family.
+pub fn record_laya_purged(table: &str, count: u64) {
+    counter!(
+        "inference_router_laya_purged_rows_total",
+        "table" => table.to_owned()
+    )
+    .increment(count);
 }

@@ -111,8 +111,9 @@ fn every_content_project_type_is_a_catalogue_row() {
 // ---------------------------------------------------------------------------
 // FAB.P2 — every M1 stage definition is exactly one row keyed (blueprint, stage).
 
-/// The M1 stage inventory: `PR-P18`..`PR-P157`, 140 rows.
-const M1_STAGE_ROWS: usize = 140;
+/// The M1 stage inventory (`PR-P18`..`PR-P157`, 140 rows) plus the demo-film integration
+/// stage rows `PR-P184` (`demo_video/demo_film`) and `PR-P185` (`demo_video/package`), 142 rows.
+const M1_STAGE_ROWS: usize = 142;
 
 fn committed_stage_rows() -> Vec<Value> {
     let root = env!("CARGO_MANIFEST_DIR");
@@ -147,7 +148,7 @@ fn validate_stage_rows(rows: &[Value]) -> Result<(), String> {
 
 /// @verify=FAB.P2.1
 ///
-/// The 140 M1 stage definitions exist exactly once each, keyed `(blueprint, stage)`, and every
+/// The 142 stage definitions exist exactly once each, keyed `(blueprint, stage)`, and every
 /// action a row names is one the registry actually serves.
 #[test]
 fn every_m1_stage_row_exists_once() {
@@ -155,7 +156,7 @@ fn every_m1_stage_row_exists_once() {
     assert_eq!(
         rows.len(),
         M1_STAGE_ROWS,
-        "the M1 inventory has {M1_STAGE_ROWS} stage rows"
+        "the stage inventory has {M1_STAGE_ROWS} stage rows"
     );
 
     let ids: BTreeSet<String> = rows
@@ -167,10 +168,13 @@ fn every_m1_stage_row_exists_once() {
                 .to_owned()
         })
         .collect();
-    let expected: BTreeSet<String> = (18..=157).map(|n| format!("PR-P{n}")).collect();
+    let expected: BTreeSet<String> = (18..=157)
+        .chain([184, 185])
+        .map(|n| format!("PR-P{n}"))
+        .collect();
     assert_eq!(
         ids, expected,
-        "ids must be exactly PR-P18..PR-P157, each once"
+        "ids must be exactly PR-P18..PR-P157 plus PR-P184 and PR-P185, each once"
     );
 
     let mut seen: BTreeMap<(&str, &str), &str> = BTreeMap::new();

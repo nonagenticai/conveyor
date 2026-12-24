@@ -6,7 +6,7 @@
 //! another draft, a mismatched prompt hash, a pending approval and a service actor's
 //! `rung=human` all fail; the matching L1 and L3 decisions apply.
 
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
@@ -21,14 +21,14 @@ async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
         .await
         .expect("the catalogue seed");
     let running = support::Running::start(&pg).await;
-    // `ladder.precheck` authenticates with the tenant's sealed `laya.token`.
+    // `ladder.precheck` authenticates with the tenant's sealed `decision_model.token`.
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scoped tx");
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "laya.token",
+        "decision_model.token",
         b"test-laya-token",
         "tenant",
     )

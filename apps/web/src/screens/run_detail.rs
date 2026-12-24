@@ -72,7 +72,78 @@ struct Detail {
     presence: Option<Result<Vec<PresenceItem>, ApiError>>,
 }
 
-fn load<F>(ctx: AppCtx, run_id: F) -> LocalResource<Result<Detail, ApiError>>
+/// A settled `runs.get` read paired with the run id it answers. The cache above the resource
+/// keeps this value on screen while a refetch is in flight, and rejects a previous run's value
+/// after a route change.
+type CachedDetail = (String, Result<Detail, ApiError>);
+
+/// The review-inbox read paired with the run id it was filtered for.
+type ReviewRead = (String, Result<Vec<RunReviewItem>, ApiError>);
+
+/// The nudge form state, lifted above the resource-driven body and keyed by run id, so an SSE
+/// refresh that replaces the run snapshot never discards an open form or its typed message.
+#[derive(Clone, Debug, Default)]
+struct NudgeForm {
+    run_id: String,
+    open: bool,
+    message: String,
+    busy: bool,
+}
+
+impl NudgeForm {
+    fn for_run(&self, run_id: &str) -> Self {
+        if self.run_id == run_id {
+            self.clone()
+        } else {
+            Self {
+                run_id: run_id.to_owned(),
+                ..Self::default()
+            }
+        }
+    }
+
+    fn ensure(&mut self, run_id: &str) {
+        if self.run_id != run_id {
+            *self = Self {
+                run_id: run_id.to_owned(),
+                ..Self::default()
+            };
+        }
+    }
+}
+
+/// The review request/dismiss form state, lifted and keyed by run id for the same reason.
+#[derive(Clone, Debug, Default)]
+struct ReviewForm {
+    run_id: String,
+    reason: String,
+    notice: Option<String>,
+    busy: bool,
+}
+
+impl ReviewForm {
+    fn for_run(&self, run_id: &str) -> Self {
+        if self.run_id == run_id {
+            self.clone()
+        } else {
+            Self {
+                run_id: run_id.to_owned(),
+                ..Self::default()
+            }
+        }
+    }
+
+    fn ensure(&mut self, run_id: &str) {
+        if self.run_id != run_id {
+            *self = Self {
+                run_id: run_id.to_owned(),
+                ..Self::default()
+            };
+        }
+    }
+}
+
+fn load<F>(ctx: AppCtx, run_id: F) -> LocalResource<CachedDetail>
 where
     F: Fn() -> String + 'static,
 {
@@ -83,46 +154,51 @@ where
         let has_presence = ctx.has_action("presence.list");
         let client = ctx.client();
         async move {
-            if id.is_empty() {
-                return Err(ApiError::NotFound("no run in the route".to_owned()));
-            }
-            let run: RunGet = serde_json::from_value(
-                client
-                    .invoke("runs.get", json!({"id": id}), InvokeOptions::default())
-                    .await?
-                    .output,
-            )
-            .map_err(|error| ApiError::Network(format!("run: {error}")))?;
-            let card_name = match run.run.card_id.clone() {
-                Some(card_id) => match client.get(&format!("/api/cards/{card_id}")).await {
-                    Ok(value) => serde_json::from_value::<CardView>(value)
-                        .ok()
-                        .map(|view| view.card.name),
-                    // A card that no longer resolves must not fail the whole run view.
-                    Err(_) => None,
-                },
-                None => None,
-            };
-            // Presence is a tenant-wide read (P1 §1); the screen filters to its own run. A
-            // refusal is named on the presence line and never blanks the run.
-            let presence = if has_presence {
-                Some(
-                    match client
-                        .invoke("presence.list", json!({}), InvokeOptions::default())
-                        .await
-                    {
-                        Ok(invocation) => parse_presence(invocation.output),
-                        Err(error) => Err(error),
-                    },
+            let requested = id.clone();
+            let outcome = async move {
+                if id.is_empty() {
+                    return Err(ApiError::NotFound("no run in the route".to_owned()));
+                }
+                let run: RunGet = serde_json::from_value(
+                    client
+                        .invoke("runs.get", json!({"id": id}), InvokeOptions::default())
+                        .await?
+                        .output,
                 )
-            } else {
-                None
-            };
-            Ok(Detail {
-                run,
-                card_name,
-                presence,
-            })
+                .map_err(|error| ApiError::Network(format!("run: {error}")))?;
+                let card_name = match run.run.card_id.clone() {
+                    Some(card_id) => match client.get(&format!("/api/cards/{card_id}")).await {
+                        Ok(value) => serde_json::from_value::<CardView>(value)
+                            .ok()
+                            .map(|view| view.card.name),
+                        // A card that no longer resolves must not fail the whole run view.
+                        Err(_) => None,
+                    },
+                    None => None,
+                };
+                // Presence is a tenant-wide read (P1 §1); the screen filters to its own run. A
+                // refusal is named on the presence line and never blanks the run.
+                let presence = if has_presence {
+                    Some(
+                        match client
+                            .invoke("presence.list", json!({}), InvokeOptions::default())
+                            .await
+                        {
+                            Ok(invocation) => parse_presence(invocation.output),
+                            Err(error) => Err(error),
+                        },
+                    )
+                } else {
+                    None
+                };
+                Ok(Detail {
+                    run,
+                    card_name,
+                    presence,
+                })
+            }
+            .await;
+            (requested, outcome)
         }
     })
 }
@@ -191,13 +267,94 @@ pub fn RunDetail() -> impl IntoView {
     let params = use_params_map();
     let run_id = move || params.get().get("run_id").unwrap_or_default();
     let data = load(ctx, run_id);
-    let refresh = Callback::new(move |_| data.refetch());
     let notice = RwSignal::new(Option::<String>::None);
+
+    // Keep the last settled Detail on screen while a refetch is in flight (and never show a
+    // previous route's value): an SSE-driven refresh must not unmount RunBody or flash the
+    // initial loading text. A failed read still replaces the body with the error panel.
+    let shown = RwSignal::new(None::<CachedDetail>);
+    Effect::new(move |_| {
+        let current = run_id();
+        match data.get() {
+            Some((loaded_id, outcome)) if loaded_id == current => {
+                shown.set(Some((loaded_id, outcome)));
+            }
+            _ => {
+                if shown
+                    .get_untracked()
+                    .as_ref()
+                    .is_some_and(|(loaded_id, _)| loaded_id != &current)
+                {
+                    shown.set(None);
+                }
+            }
+        }
+    });
+
+    // Form state lives above the resource-driven body and is keyed by run id, so an SSE
+    // refresh that replaces the run snapshot keeps an open nudge form and the review draft.
+    let nudge = RwSignal::new(NudgeForm::default());
+    let review_form = RwSignal::new(ReviewForm::default());
+    let keyed_run = RwSignal::new(String::new());
+    Effect::new(move |_| {
+        let current = run_id();
+        if keyed_run.get_untracked() != current {
+            keyed_run.set(current.clone());
+            notice.set(None);
+            nudge.set(NudgeForm {
+                run_id: current.clone(),
+                ..NudgeForm::default()
+            });
+            review_form.set(ReviewForm {
+                run_id: current,
+                ..ReviewForm::default()
+            });
+        }
+    });
+
+    // The review inbox is read once per run here, not recreated on every RunBody replacement.
+    let review = LocalResource::new(move || {
+        // Every reactive input is read before the first await.
+        let _tenant = ctx.tenant.get();
+        let client = ctx.client();
+        let granted = ctx.has_action("review.inbox");
+        let id = run_id();
+        async move {
+            if id.is_empty() || !granted {
+                return (id, Ok(Vec::new()));
+            }
+            let outcome = match client
+                .invoke("review.inbox", json!({}), InvokeOptions::default())
+                .await
+            {
+                Ok(invocation) => review_items_from_output(invocation.output).map(|items| {
+                    items
+                        .into_iter()
+                        .filter(|item| item.run_id == id)
+                        .collect::<Vec<_>>()
+                }),
+                Err(error) => Err(error),
+            };
+            (id, outcome)
+        }
+    });
+
+    let refresh = Callback::new(move |_| {
+        data.refetch();
+        review.refetch();
+    });
 
     // The presence stream is the live state's source (P1 §2): a pointer frame re-reads the
     // projection, and this screen refetches when its own run moved. The controls never change
-    // their state optimistically.
+    // their state optimistically. A stream opened with no cursor replays history from seq 0, so
+    // pointers received before the server's `stream.live` boundary are historical and ignored;
+    // the boundary itself re-reads once to catch a transition between the first read and the
+    // stream's open. Post-live pointers, `resync` and the manual refresh still re-read.
     let subscription = RwSignal::new(None::<sse::Subscription>);
+    // This screen's own presence stream boundary, observable for the browser proof: false while
+    // the connection is replaying history, true once the server's `stream.live` frame has been
+    // processed. Reset when the tenant or run changes and the subscription is replaced.
+    let stream_live = RwSignal::new(false);
     Effect::new(move |_| {
         let _tenant = ctx.tenant.get();
         let Some(tenant) = ctx.active_tenant() else {
@@ -212,26 +369,34 @@ pub fn RunDetail() -> impl IntoView {
                 old.abort();
             }
         });
-        let target = data;
+        stream_live.set(false);
+        let mut live = false;
         match sse::subscribe(
             ctx.client(),
             format!("presence:{}", tenant.tenant_id),
             None,
             move |frame| match frame {
-                Ok(frame) if frame.event == "resync" => target.refetch(),
+                Ok(frame) if frame.event == "resync" => refresh.run(()),
+                Ok(frame) if frame.event == "stream.live" => {
+                    live = true;
+                    stream_live.set(true);
+                    refresh.run(());
+                }
                 Ok(frame)
-                    if frame.event.starts_with("presence") || frame.event.starts_with("run.") =>
+                    if live
+                        && (frame.event.starts_with("presence")
+                            || frame.event.starts_with("run.")) =>
                 {
                     // Only this run's pointer re-reads the screen. A pointer-less frame (another
-                    // tenant-wide transition) must not refetch: a refetch blanks the view and
-                    // would discard an open nudge form. The `resync` arm above covers drift.
+                    // tenant-wide transition) must not refetch: a refetch is not needed and the
+                    // `resync` arm above covers drift.
                     let pointer = frame
                         .data
                         .as_ref()
                         .and_then(|value| value.get("run_id"))
                         .and_then(Value::as_str);
                     if pointer == Some(id.as_str()) {
-                        target.refetch();
+                        refresh.run(());
                     }
                 }
                 _ => {}
@@ -251,6 +416,14 @@ pub fn RunDetail() -> impl IntoView {
 
     view! {
         <section class="screen">
+            <span
+                class="sr-only"
+                data-testid="run-stream-state"
+                data-stream=move || if stream_live.get() { "live" } else { "connecting" }
+            >
+                "Live updates: "
+                {move || if stream_live.get() { "live" } else { "connecting" }}
+            </span>
             {move || {
                 if run_id().is_empty() {
                     return view! { <p class="muted">"No run in the route."</p> }.into_any();
@@ -259,14 +432,26 @@ pub fn RunDetail() -> impl IntoView {
                     {move || notice.get().map(|message| view! {
                         <div class="callout warn" role="status"><p>{message}</p></div>
                     })}
-                    {move || match data.get() {
-                        None => view! { <p class="muted">"Reading the run…"</p> }.into_any(),
-                        Some(Err(error)) => view! {
-                            <ErrorPanel error=error on_retry=refresh/>
-                        }.into_any(),
-                        Some(Ok(body)) => view! {
-                            <RunBody data=body refresh=refresh notice=notice/>
-                        }.into_any(),
+                    {move || {
+                        let id = run_id();
+                        match shown.get() {
+                            Some((loaded_id, outcome)) if loaded_id == id => match outcome {
+                                Err(error) => view! {
+                                    <ErrorPanel error=error on_retry=refresh/>
+                                }.into_any(),
+                                Ok(body) => view! {
+                                    <RunBody
+                                        data=body
+                                        refresh=refresh
+                                        notice=notice
+                                        nudge=nudge
+                                        review_form=review_form
+                                        review=review
+                                    />
+                                }.into_any(),
+                            },
+                            _ => view! { <p class="muted">"Reading the run…"</p> }.into_any(),
+                        }
                     }}
                 }
                 .into_any()
@@ -276,7 +461,14 @@ pub fn RunDetail() -> impl IntoView {
 }
 
 #[component]
-fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>) -> impl IntoView {
+fn RunBody(
+    data: Detail,
+    refresh: Callback<()>,
+    notice: RwSignal<Option<String>>,
+    nudge: RwSignal<NudgeForm>,
+    review_form: RwSignal<ReviewForm>,
+    review: LocalResource<ReviewRead>,
+) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let run = data.run.run.clone();
     let steps = data.run.steps.clone();
@@ -293,31 +485,15 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
     // Review (P4.2, conveyor#2112): the run's own review state. `review.inbox` is tenant-wide,
     // so this screen filters to its own run. The request and dismiss controls are the existing
     // actions; a role without one is told which action it lacks, never shown a fixture row.
-    // The run id is a `StoredValue` so the render closures below capture a `Copy` handle.
-    let review_run = StoredValue::new(run.id.clone());
-    let review_reason = RwSignal::new(String::new());
-    let review_notice = RwSignal::new(Option::<String>::None);
-    let review_busy = RwSignal::new(false);
-    let review = LocalResource::new(move || {
-        // Every reactive input is read before the first await.
-        let _tenant = ctx.tenant.get();
-        let client = ctx.client();
-        let granted = ctx.has_action("review.inbox");
-        let id = review_run.get_value();
-        async move {
-            if !granted {
-                return Ok(Vec::<RunReviewItem>::new());
-            }
-            let invocation = client
-                .invoke("review.inbox", json!({}), InvokeOptions::default())
-                .await?;
-            Ok(review_items_from_output(invocation.output)?
-                .into_iter()
-                .filter(|item| item.run_id == id)
-                .collect::<Vec<_>>())
-        }
-    });
+    // The run id is a `StoredValue` so the render closures below capture a `Copy` handle; the
+    // resource and its form state live in RunDetail, keyed by run id.
+    let state_run = StoredValue::new(run.id.clone());
     let review_retry = Callback::new(move |_| review.refetch());
+    let review_reason =
+        move || review_form.with(|state| state.for_run(&state_run.get_value()).reason);
+    let review_notice =
+        move || review_form.with(|state| state.for_run(&state_run.get_value()).notice);
+    let review_busy = move || review_form.with(|state| state.for_run(&state_run.get_value()).busy);
 
     // One block per position, coloured by its latest attempt: a retry appends rows, and the
     // strip must show where the run is, not every attempt it survived.
@@ -373,31 +549,36 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
 
     // Nudge (P1 §4): one bounded steering message, applied by the executor at its next step or
     // tool boundary. The server is the judge of liveness and length; its refusal is the notice,
-    // and the run's own state moves only when the presence stream says so.
-    let nudge_open = RwSignal::new(false);
-    let nudge_message = RwSignal::new(String::new());
-    let nudge_busy = RwSignal::new(false);
+    // and the run's own state moves only when the presence stream says so. The form state lives
+    // in RunDetail keyed by run id, so a refresh that replaces this body keeps an open form.
+    let nudge_open = move || nudge.with(|state| state.for_run(&state_run.get_value()).open);
+    let nudge_message = move || nudge.with(|state| state.for_run(&state_run.get_value()).message);
+    let nudge_busy = move || nudge.with(|state| state.for_run(&state_run.get_value()).busy);
     let can_nudge = move || ctx.has_action("runs.nudge") && live;
-    // Copy captures only: the handler is rendered inside `<Show>`'s `Fn` children, so a
-    // captured `String` (non-Copy) would make the handler `FnOnce` and fail E0525.
-    let nudge_id = StoredValue::new(run.id.clone());
     let on_nudge = move |_| {
-        let id = nudge_id.get_value();
-        let message = nudge_message.get_untracked();
+        let id = state_run.get_value();
+        let message = nudge_message();
         let ctx = ctx;
-        nudge_busy.set(true);
+        nudge.update(|state| {
+            state.ensure(&id);
+            state.busy = true;
+        });
         leptos::task::spawn_local(async move {
             match ctx
                 .invoke(
                     "runs.nudge",
-                    json!({"run_id": id, "message": message}),
+                    json!({"run_id": id.clone(), "message": message}),
                     InvokeOptions::default(),
                 )
                 .await
             {
                 Ok(_) => {
-                    nudge_message.set(String::new());
-                    nudge_open.set(false);
+                    nudge.update(|state| {
+                        if state.run_id == id {
+                            state.message.clear();
+                            state.open = false;
+                        }
+                    });
                     notice.set(Some(
                         "Nudge accepted; it reaches the executor at its next step or tool boundary."
                             .to_owned(),
@@ -405,7 +586,11 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
                 }
                 Err(error) => notice.set(Some(error.to_string())),
             }
-            nudge_busy.set(false);
+            nudge.update(|state| {
+                if state.run_id == id {
+                    state.busy = false;
+                }
+            });
         });
     };
 
@@ -459,7 +644,13 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
             {can_nudge().then(|| view! {
                 <button
                     class="btn small"
-                    on:click=move |_| nudge_open.update(|open| *open = !*open)
+                    on:click=move |_| {
+                        let id = state_run.get_value();
+                        nudge.update(|state| {
+                            state.ensure(&id);
+                            state.open = !state.open;
+                        });
+                    }
                 >"Nudge"</button>
             })}
             <button class="btn small" on:click=move |_| refresh.run(())>"Refresh"</button>
@@ -485,41 +676,54 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
                         <span>"Review"</span>
                         <span class="muted">"review.request · review.dismiss"</span>
                     </div>
-                    {move || review_notice.get().map(|message| view! {
+                    {move || review_notice().map(|message| view! {
                         <p class="notice" role="alert" data-testid="run-review-notice">{message}</p>
                     })}
                     {move || {
                         let can_request = ctx.has_action("review.request");
                         let can_dismiss = ctx.has_action("review.dismiss");
-                        let request_id = review_run.get_value();
                         let on_request = {
                             let ctx = ctx;
                             move |_| {
-                                if review_busy.get_untracked() {
+                                let id = state_run.get_value();
+                                if review_form.with(|state| state.for_run(&id).busy) {
                                     return;
                                 }
-                                let id = request_id.clone();
-                                review_busy.set(true);
-                                review_notice.set(None);
+                                review_form.update(|state| {
+                                    state.ensure(&id);
+                                    state.busy = true;
+                                    state.notice = None;
+                                });
                                 leptos::task::spawn_local(async move {
-                                    match ctx
+                                    let outcome = ctx
                                         .invoke(
                                             "review.request",
-                                            json!({ "run_id": id }),
+                                            json!({ "run_id": id.clone() }),
                                             InvokeOptions::default(),
                                         )
-                                        .await
-                                    {
+                                        .await;
+                                    match outcome {
                                         Ok(_) => {
-                                            review_notice.set(Some(
-                                                "Review requested. This run is in the tenant review queue."
-                                                    .to_owned(),
-                                            ));
+                                            review_form.update(|state| {
+                                                if state.run_id == id {
+                                                    state.notice = Some(
+                                                        "Review requested. This run is in the tenant review queue."
+                                                            .to_owned(),
+                                                    );
+                                                    state.busy = false;
+                                                }
+                                            });
                                             review.refetch();
                                         }
-                                        Err(error) => review_notice.set(Some(error.to_string())),
+                                        Err(error) => {
+                                            review_form.update(|state| {
+                                                if state.run_id == id {
+                                                    state.notice = Some(error.to_string());
+                                                    state.busy = false;
+                                                }
+                                            });
+                                        }
                                     }
-                                    review_busy.set(false);
                                 });
                             }
                         };
@@ -528,11 +732,15 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
                                 <p class="muted">"Reading this run's review state…"</p>
                             }
                             .into_any(),
-                            Some(Err(error)) => view! {
+                            Some((loaded_id, _)) if loaded_id != state_run.get_value() => view! {
+                                <p class="muted">"Reading this run's review state…"</p>
+                            }
+                            .into_any(),
+                            Some((_, Err(error))) => view! {
                                 <ErrorPanel error=error on_retry=review_retry/>
                             }
                             .into_any(),
-                            Some(Ok(items)) => match items.into_iter().next() {
+                            Some((_, Ok(items))) => match items.into_iter().next() {
                                 None => view! {
                                     <p class="muted" data-testid="run-review-empty">
                                         "No review requested for this run."
@@ -542,7 +750,7 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
                                             <button
                                                 class="btn small"
                                                 data-testid="run-review-request"
-                                                disabled=move || review_busy.get()
+                                                disabled=move || review_busy()
                                                 on:click=on_request
                                             >
                                                 "Request review"
@@ -566,43 +774,63 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
                                     let on_dismiss = {
                                         let ctx = ctx;
                                         move |_| {
-                                            if review_busy.get_untracked() {
+                                            let id = state_run.get_value();
+                                            if review_form.with(|state| state.for_run(&id).busy) {
                                                 return;
                                             }
-                                            let reason_text =
-                                                review_reason.get_untracked().trim().to_owned();
+                                            let reason_text = review_form
+                                                .with(|state| state.for_run(&id).reason)
+                                                .trim()
+                                                .to_owned();
                                             if reason_text.is_empty() {
-                                                review_notice.set(Some(
-                                                    "A reason is required to dismiss a review item."
-                                                        .to_owned(),
-                                                ));
+                                                review_form.update(|state| {
+                                                    state.ensure(&id);
+                                                    state.notice = Some(
+                                                        "A reason is required to dismiss a review item."
+                                                            .to_owned(),
+                                                    );
+                                                });
                                                 return;
                                             }
-                                            let id = item_id.clone();
-                                            review_busy.set(true);
-                                            review_notice.set(None);
+                                            let dismiss_id = id.clone();
+                                            let item_id = item_id.clone();
+                                            review_form.update(|state| {
+                                                state.ensure(&id);
+                                                state.busy = true;
+                                                state.notice = None;
+                                            });
                                             leptos::task::spawn_local(async move {
                                                 match ctx
                                                     .invoke(
                                                         "review.dismiss",
-                                                        json!({ "item_id": id, "reason": reason_text }),
+                                                        json!({ "item_id": item_id, "reason": reason_text }),
                                                         InvokeOptions::default(),
                                                     )
                                                     .await
                                                 {
                                                     Ok(_) => {
-                                                        review_notice.set(Some(
-                                                            "Dismissed. The item left the open review queue."
-                                                                .to_owned(),
-                                                        ));
-                                                        review_reason.set(String::new());
+                                                        review_form.update(|state| {
+                                                            if state.run_id == dismiss_id {
+                                                                state.notice = Some(
+                                                                    "Dismissed. The item left the open review queue."
+                                                                        .to_owned(),
+                                                                );
+                                                                state.reason.clear();
+                                                                state.busy = false;
+                                                            }
+                                                        });
                                                         review.refetch();
                                                     }
                                                     Err(error) => {
-                                                        review_notice.set(Some(error.to_string()))
+                                                        review_form.update(|state| {
+                                                            if state.run_id == dismiss_id {
+                                                                state.notice =
+                                                                    Some(error.to_string());
+                                                                state.busy = false;
+                                                            }
+                                                        });
                                                     }
                                                 }
-                                                review_busy.set(false);
                                             });
                                         }
                                     };
@@ -625,14 +853,20 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
                                                         aria-label="Dismissal reason"
                                                         placeholder="Why is this review dismissed?"
                                                         data-testid="run-review-reason"
-                                                        prop:value=move || review_reason.get()
-                                                        on:input=move |event| review_reason
-                                                            .set(event_target_value(&event))
+                                                        prop:value=move || review_reason()
+                                                        on:input=move |event| {
+                                                            let id = state_run.get_value();
+                                                            let value = event_target_value(&event);
+                                                            review_form.update(|state| {
+                                                                state.ensure(&id);
+                                                                state.reason = value;
+                                                            });
+                                                        }
                                                     />
                                                     <button
                                                         class="btn small"
                                                         data-testid="run-review-dismiss"
-                                                        disabled=move || review_busy.get()
+                                                        disabled=move || review_busy()
                                                         on:click=on_dismiss
                                                     >
                                                         "Dismiss"
@@ -660,7 +894,7 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
         }}
 
         {can_nudge().then(|| view! {
-            <Show when=move || nudge_open.get()>
+            <Show when=move || nudge_open()>
                 <section class="panel" data-testid="run-nudge">
                     <div class="ph">
                         <span>"Nudge this run"</span>
@@ -671,8 +905,15 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
                         <textarea
                             rows="2"
                             placeholder="One message, up to 2,000 characters; applied at the next step or tool boundary"
-                            prop:value=move || nudge_message.get()
-                            on:input=move |event| nudge_message.set(event_target_value(&event))
+                            prop:value=move || nudge_message()
+                            on:input=move |event| {
+                                let id = state_run.get_value();
+                                let value = event_target_value(&event);
+                                nudge.update(|state| {
+                                    state.ensure(&id);
+                                    state.message = value;
+                                });
+                            }
                         ></textarea>
                     </label>
                     <p class="muted">
@@ -681,10 +922,10 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
                     </p>
                     <button
                         class="btn small"
-                        disabled=move || nudge_busy.get()
+                        disabled=move || nudge_busy()
                         on:click=on_nudge
                     >
-                        {move || if nudge_busy.get() { "Sending…" } else { "Nudge run" }}
+                        {move || if nudge_busy() { "Sending…" } else { "Nudge run" }}
                     </button>
                 </section>
             </Show>
@@ -975,8 +1216,8 @@ fn minutes_since(start: chrono::DateTime<chrono::Utc>) -> String {
     minutes_between(start, chrono::Utc::now())
 }
 
-/// Explain context on the run: what `runs.get` recorded, and the named gate for the compiled
-/// manifest detail no read provides yet (issue #2671 adds `runs.context_get`).
+/// Explain context on the run: what `runs.get` recorded, and the `runs.context_get` read gated
+/// only when that action is absent from the role's manifest.
 #[component]
 fn RunContextPanel(run: RunOut, steps: Vec<RunStep>) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
@@ -994,7 +1235,7 @@ fn RunContextPanel(run: RunOut, steps: Vec<RunStep>) -> impl IntoView {
             client
                 .invoke(
                     "runs.context_get",
-                    json!({ "run_id": id }),
+                    json!({ "id": id }),
                     InvokeOptions::default(),
                 )
                 .await
@@ -1072,7 +1313,7 @@ fn RunContextPanel(run: RunOut, steps: Vec<RunStep>) -> impl IntoView {
             {move || if !has_manifest {
                 view! {
                     <p class="muted" role="note" data-testid="run-context-gate">
-                        "Retrieved, selected, excluded and truncated context entries with their reasons are not recorded by this build: runs.context_get is not in this action manifest (issue #2671). No entries are invented here."
+                        "runs.context_get is not in this role's manifest; the retrieved, selected, excluded and truncated context entries are unavailable for this role. No entries are invented here."
                     </p>
                 }.into_any()
             } else {

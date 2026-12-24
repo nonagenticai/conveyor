@@ -1,10 +1,12 @@
 #![forbid(unsafe_code)]
 //! The **default process catalogue** (`seed/processes/**`, SPEC D29/D30): parse, validate, apply.
 //!
-//! The catalogue is *content*, not behaviour: the 288-process default (72 card types × the four
+//! The catalogue is *content*, not behaviour: the 292-process default (73 card types × the four
 //! list stages) plus the named `cap.*`/`ask_fr`/`kata.open` processes. A tenant may override or
-//! design its own (D29), so the loader never revisits a key that is already published — it only
-//! fills the gaps a fresh tenant has.
+//! design its own (D29), so [`apply_all`] never revisits a key that is already published — it only
+//! fills the gaps a fresh tenant has. [`reconcile_all`] is the explicit operator path that
+//! publishes a new version when a seed workflow or process definition differs from the published
+//! one, leaving unchanged keys untouched.
 //!
 //! # The documents
 //!
@@ -16,9 +18,11 @@
 //!   phase DAG per project type, validated against the published process keys, the tenant's
 //!   capabilities, that project type's `meta.phases` and the `milestone_kind` codes.
 //!
-//! All are embedded at compile time with [`include_dir`], so a deployment carries the catalogue
-//! even when `seed/` is absent from the image — the same rule `seed/catalogue.json` and
-//! `seed/capability.json` already follow.
+//! The catalogue is **runtime content**, never embedded at compile time. [`catalogue_dir`]
+//! resolves the directory in order: `CONVEYOR_CATALOGUE_DIR`, `CONVEYOR_RECORD_ROOT/seed/processes`,
+//! `./seed/processes`, `/srv/repo/seed/processes` (the image copies `seed/` there), then the
+//! crate-relative dev/test fallback; [`catalogue_from`] reads an explicit directory. A missing
+//! directory or unreadable file is a typed [`ProcessSeedError`].
 //!
 //! # Validation (`parse_*`)
 //!
@@ -47,13 +51,23 @@
 //! 4. each SOP is skipped when published, else created as a draft and published;
 //! 5. each process is skipped when published, else created as a draft, given its steps (the SOP,
 //!    agent and capability keys resolved to uuids) and published.
+//!
+//! # Reconcile (`reconcile_all`)
+//!
+//! Same transaction and look-up-first install, plus a versioned update for a published workflow
+//! or process whose seed-owned definition differs from the seed. Comparison uses canonical JSON
+//! (object-key order and workflow edge order are ignored). A changed key gets one new published
+//! version and the prior version is retired; an unchanged key or a second run creates no version.
+//! A key with an unpublished draft in the way is refused rather than overwritten.
 
 use std::collections::{HashMap, HashSet};
+use std::ffi::OsStr;
+use std::path::{Path, PathBuf};
 
+use conveyor_domain::compare::canonical_json;
 use conveyor_domain::process::StepInput;
 use conveyor_domain::process_map::{MapDoc, MapError, MapFacts};
 use conveyor_domain::{CatalogueKind, Code, CodeError, TenantId};
-use include_dir::{Dir, include_dir};
 use serde::Deserialize;
 use serde_json::Value;
 use sqlx::{PgConnection, PgPool};
@@ -71,6 +85,48 @@ struct RoleAgentsFile {
     role_text: HashMap<String, String>,
 }
 
+/// The committed executable bindings for the produce-family stage rows and the composed
+/// procedures (`seed/content-produce-procedures.json`). The same file the content-procedure
+/// tests read; embedding it means a deployment carries the rows even when `seed/` is absent.
+const CONTENT_PROCEDURES: &str = include_str!("../../../seed/content-produce-procedures.json");
+
+/// The catalogue-relative path named in a parse error.
+const CONTENT_PROCEDURES_FILE: &str = "seed/content-produce-procedures.json";
+
+/// The parsed content-procedure seed: the stage rows plus the composed procedures.
+#[derive(Debug, Default, Deserialize)]
+struct ContentProcedureFile {
+    #[serde(default)]
+    stages: Vec<ContentProcedureRow>,
+    #[serde(default)]
+    procedures: Vec<ContentProcedureRow>,
+}
+
+/// One stage binding or composed procedure row.
+#[derive(Debug, Deserialize)]
+struct ContentProcedureRow {
+    key: String,
+    title: String,
+    #[serde(default)]
+    description: String,
+    #[serde(default)]
+    steps: Vec<ContentProcedureStep>,
+}
+
+/// One executable step in a content-procedure row.
+#[derive(Debug, Deserialize)]
+struct ContentProcedureStep {
+    action: String,
+    #[serde(default = "empty_object")]
+    inspection: Value,
+    #[serde(default = "empty_array")]
+    acceptance_criteria: Value,
+    #[serde(default = "empty_array")]
+    outputs: Value,
+    #[serde(default = "empty_object")]
+    input_template: Value,
+}
+
 /// The embedded role texts, parsed once. A malformed file is a build-time seed defect, not a
 /// tenant's: the seeder refuses loudly rather than creating an agent with no role.
 fn role_texts() -> &'static HashMap<String, String> {
@@ -86,14 +142,18 @@ use crate::begin_scoped;
 use crate::capability::{self, CapabilityStoreError};
 use crate::catalogue::{self, CatalogueStoreError};
 use crate::procedure::{self, NewSop, SopStoreError};
-use crate::process::{self, NewProcess, ProcessStoreError};
+use crate::process::{self, DraftPatch, NewProcess, ProcessStoreError};
 use crate::process_map::{self, MapStoreError, NewMap};
 use crate::seed::{SeedError, catalogue_export};
 use crate::workflow::WorkflowStoreError;
 use crate::workflow::workflow::{self as workflow_store, NewWorkflow};
 
-/// `seed/processes/` itself — embedded at compile time (the loader is the only reader).
-static CATALOGUE_DIR: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/../../seed/processes");
+/// Environment variable naming the process catalogue directory directly.
+pub const CATALOGUE_DIR_ENV: &str = "CONVEYOR_CATALOGUE_DIR";
+/// Environment variable naming the record/repository root; `seed/processes` is used under it.
+pub const RECORD_ROOT_ENV: &str = "CONVEYOR_RECORD_ROOT";
+/// The image's record root (`Dockerfile` copies `seed/` to `/srv/repo/seed`).
+pub const IMAGE_RECORD_ROOT: &str = "/srv/repo";
 
 /// The four list stages a type file must cover, in ladder order.
 pub const LIST_STAGES: [&str; 4] = ["ready", "doing", "qa", "done"];
@@ -180,7 +240,7 @@ pub struct SopSpec {
 pub struct StepSpec {
     /// 1-based order; must be contiguous `1..=n` across the process.
     pub position: i32,
-    /// `agent | computed | gate | call`; absent = inferred by the store.
+    /// `agent | computed | gate | call | wait`; absent = inferred by the store.
     #[serde(default)]
     pub kind: Option<String>,
     /// `process_agent | tool_agent | system | human`; absent = the kind's default.
@@ -262,7 +322,7 @@ struct Document {
 /// One parsed and validated `types/<card_type>.yaml`.
 #[derive(Clone, Debug)]
 pub struct TypeFile {
-    /// The embedded path (`types/<card_type>.yaml`), as the error messages name it.
+    /// The catalogue-relative path (`types/<card_type>.yaml`), as the error messages name it.
     pub file: String,
     /// The catalogue card-type code the four processes belong to.
     pub card_type: String,
@@ -281,7 +341,7 @@ pub struct TypeFile {
 /// One parsed and validated `named.yaml`.
 #[derive(Clone, Debug)]
 pub struct NamedFile {
-    /// The embedded path (`named.yaml`).
+    /// The catalogue-relative path (`named.yaml`).
     pub file: String,
     /// A default capability for the file's agents and processes.
     pub capability: Option<String>,
@@ -339,7 +399,7 @@ struct WorkflowsDocument {
     workflows: Vec<WorkflowSpec>,
 }
 
-/// The whole embedded catalogue, parsed and validated.
+/// The whole parsed catalogue, validated.
 #[derive(Clone, Debug, Default)]
 pub struct ProcessCatalogue {
     /// The `types/*.yaml` documents, in path order.
@@ -358,35 +418,52 @@ pub struct ProcessCatalogue {
 ///
 /// Every validation error names the `file` it came from and, where the violation is inside a
 /// process, the `process` key and the `step` position — a message that says only "bad YAML" sends
-/// its reader back to a 288-file haystack.
+/// its reader back to a 292-file haystack.
 #[derive(Debug, thiserror::Error)]
 pub enum ProcessSeedError {
+    /// No runtime process catalogue directory existed at any resolved candidate path.
+    #[error("process catalogue directory not found; searched: {searched:?}")]
+    CatalogueDirMissing {
+        /// Every candidate path that was checked, in resolution order.
+        searched: Vec<PathBuf>,
+    },
+
+    /// A catalogue file or directory could not be read from disk.
+    #[error("seed file {file}: {source}")]
+    Read {
+        /// The catalogue-relative file path (or the directory that could not be listed).
+        file: String,
+        /// The underlying filesystem error.
+        #[source]
+        source: std::io::Error,
+    },
+
     /// The file is not valid YAML, or does not match the documented schema.
     #[error("seed file {file}: {source}")]
     Parse {
-        /// The embedded path.
+        /// The catalogue-relative file path.
         file: String,
         /// The YAML error.
         #[source]
         source: Box<serde_saphyr::Error>,
     },
 
-    /// An embedded file is not UTF-8 (a build-time constant, so this is a packaging error).
-    #[error("seed file {file}: the embedded file is not valid UTF-8")]
+    /// A catalogue file is not valid UTF-8.
+    #[error("seed file {file}: the file is not valid UTF-8")]
     NotUtf8 {
-        /// The embedded path.
+        /// The catalogue-relative file path.
         file: String,
     },
 
     /// A type file does not declare the card type its processes belong to.
     #[error("seed file {file}: a type file must name its card_type")]
     MissingCardTypeName {
-        /// The embedded path.
+        /// The catalogue-relative file path.
         file: String,
     },
 
-    /// A caller asked for a card type no embedded type file declares.
-    #[error("no embedded seed file declares card type {card_type:?}")]
+    /// A caller asked for a card type no catalogue type file declares.
+    #[error("no seed file declares card type {card_type:?}")]
     UnknownCardType {
         /// The requested code.
         card_type: String,
@@ -395,7 +472,7 @@ pub enum ProcessSeedError {
     /// `maps.yaml` declares a schema version this loader does not implement.
     #[error("seed file {file}: maps version {version} is not supported (expected 1)")]
     UnsupportedMapsVersion {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The declared version.
         version: u32,
@@ -404,7 +481,7 @@ pub enum ProcessSeedError {
     /// A `workflows/*.yaml` file declares a schema version this loader does not implement.
     #[error("seed file {file}: workflows version {version} is not supported (expected 1)")]
     UnsupportedWorkflowsVersion {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The declared version.
         version: u32,
@@ -413,7 +490,7 @@ pub enum ProcessSeedError {
     /// A workflow's definition is not the `{schema, nodes, edges}` document the engine runs.
     #[error("seed file {file}: workflow {key:?}: {detail}")]
     BadWorkflowDefinition {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The workflow key.
         key: String,
@@ -424,7 +501,7 @@ pub enum ProcessSeedError {
     /// The workflow store refused a row the loader wrote.
     #[error("seed file {file}: workflow {key:?}: {source}")]
     Workflow {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The workflow key.
         key: String,
@@ -435,7 +512,7 @@ pub enum ProcessSeedError {
     /// Two `workflows/*.yaml` entries share a key — keys are tenant-unique.
     #[error("seed file {file}: workflow key {key:?} is defined twice")]
     DuplicateWorkflow {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The repeated key.
         key: String,
@@ -445,7 +522,7 @@ pub enum ProcessSeedError {
     /// knows how to run. The same rule `validate_publish` applies, caught at parse time.
     #[error("seed file {file}: process {process:?} step {step}: {detail}")]
     BadStepShape {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -462,7 +539,7 @@ pub enum ProcessSeedError {
          process nor a published workflow"
     )]
     UnknownCallTarget {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -475,7 +552,7 @@ pub enum ProcessSeedError {
     /// Two maps in `maps.yaml` share a key — keys are tenant-unique.
     #[error("seed file {file}: map key {map:?} is defined twice")]
     DuplicateMap {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The repeated key.
         map: String,
@@ -484,7 +561,7 @@ pub enum ProcessSeedError {
     /// A map names a `project_type` the catalogue code type refuses.
     #[error("seed file {file}: process map {map:?}: project type {project_type:?}: {source}")]
     InvalidMapProjectType {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The map key.
         map: String,
@@ -501,7 +578,7 @@ pub enum ProcessSeedError {
          this tenant (run `migrate --seed`)"
     )]
     MissingProjectType {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The map key.
         map: String,
@@ -512,7 +589,7 @@ pub enum ProcessSeedError {
     /// A map document fails the domain validator — never relaxed, never partially applied.
     #[error("seed file {file}: process map {map:?} does not validate: {errors:?}")]
     InvalidMap {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The map key.
         map: String,
@@ -523,7 +600,7 @@ pub enum ProcessSeedError {
     /// The map document could not be rendered to the stored `jsonb`.
     #[error("seed file {file}: process map {map:?}: {source}")]
     MapDefinition {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The map key.
         map: String,
@@ -535,7 +612,7 @@ pub enum ProcessSeedError {
     /// The process-map store refused a read or write.
     #[error("seed file {file}: process map {map:?}: {source}")]
     ProcessMap {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The map key.
         map: String,
@@ -551,7 +628,7 @@ pub enum ProcessSeedError {
     /// A process (or the file itself) names no capability to hang the agent off.
     #[error("seed file {file}: {owner} names no capability and the file declares none")]
     MissingCapabilityName {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// What is missing the capability (`the type file`, `process "x"`, `agent "y"`).
         owner: String,
@@ -563,7 +640,7 @@ pub enum ProcessSeedError {
          missing {missing:?}"
     )]
     MissingListStage {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The stages with no process.
         missing: Vec<String>,
@@ -572,7 +649,7 @@ pub enum ProcessSeedError {
     /// A process names a `list` outside the four catalogue stages.
     #[error("seed file {file}: process {process:?} names unknown list stage {list:?}")]
     UnknownListStage {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -583,7 +660,7 @@ pub enum ProcessSeedError {
     /// Two processes in one file drive the same list stage.
     #[error("seed file {file}: process {process:?} repeats list stage {list:?}")]
     DuplicateList {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The second process key for the stage.
         process: String,
@@ -594,7 +671,7 @@ pub enum ProcessSeedError {
     /// Two processes in one file share a key.
     #[error("seed file {file}: process key {process:?} is defined twice")]
     DuplicateProcess {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The repeated key.
         process: String,
@@ -603,7 +680,7 @@ pub enum ProcessSeedError {
     /// Two SOPs in one file share a key — the second would be silently skipped at apply.
     #[error("seed file {file}: SOP key {sop:?} is defined twice")]
     DuplicateSop {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The repeated key.
         sop: String,
@@ -612,7 +689,7 @@ pub enum ProcessSeedError {
     /// Two agents in one file share a key — the second would be silently skipped at apply.
     #[error("seed file {file}: agent key {agent:?} is defined twice")]
     DuplicateAgent {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The repeated key.
         agent: String,
@@ -623,7 +700,7 @@ pub enum ProcessSeedError {
         "seed file {file}: process {process:?} step {step}: SOP {sop:?} is not defined in this file"
     )]
     UnknownSop {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -639,7 +716,7 @@ pub enum ProcessSeedError {
          in this file"
     )]
     UnknownAgent {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -655,7 +732,7 @@ pub enum ProcessSeedError {
          found {actual:?}"
     )]
     PositionsNotContiguous {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -670,7 +747,7 @@ pub enum ProcessSeedError {
         "seed file {file}: capability {code:?} does not exist in this tenant (run `migrate --seed`)"
     )]
     MissingCapability {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The capability code.
         code: String,
@@ -679,7 +756,7 @@ pub enum ProcessSeedError {
     /// A step names an SOP that is not published in the tenant when the process is written.
     #[error("seed file {file}: process {process:?} step {step}: SOP {sop:?} is not published")]
     MissingSop {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -694,7 +771,7 @@ pub enum ProcessSeedError {
         "seed file {file}: process {process:?} step {step}: process agent {agent:?} is missing"
     )]
     MissingProcessAgent {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -707,7 +784,7 @@ pub enum ProcessSeedError {
     /// The procedure store refused an SOP write.
     #[error("seed file {file}: SOP {sop:?}: {source}")]
     Procedure {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The SOP key.
         sop: String,
@@ -719,7 +796,7 @@ pub enum ProcessSeedError {
     /// The process store refused a process write.
     #[error("seed file {file}: process {process:?}: {source}")]
     Process {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -736,13 +813,37 @@ pub enum ProcessSeedError {
     #[error("seed/processes needs the catalogue export for its card-type labels: {0}")]
     Catalogue(#[from] SeedError),
 
+    /// The embedded `seed/content-produce-procedures.json` could not be parsed.
+    #[error("seed file {file}: {source}")]
+    ContentProcedures {
+        /// The catalogue-relative path.
+        file: String,
+        /// The JSON parse error.
+        #[source]
+        source: serde_json::Error,
+    },
+
+    /// A published definition differs from the seed but an unpublished draft is in the way.
+    #[error(
+        "seed file {file}: {kind} {key:?} has an unpublished draft; resolve it before reconciling"
+    )]
+    DraftInWay {
+        /// The catalogue-relative path.
+        file: String,
+        /// `workflow` or `process`.
+        kind: String,
+        /// The workflow or process key.
+        key: String,
+    },
+
     /// The database refused a statement the loader issues itself.
     #[error("seed/processes: {0}")]
     Database(#[from] sqlx::Error),
 }
 
-/// What one [`apply_all`] created. Every field counts **inserted** rows, so a second run returns
-/// the all-zero default — that is the idempotency assertion.
+/// What one [`apply_all`] or [`reconcile_all`] created. Every field counts **inserted** rows
+/// (including a new version row published by reconcile), so a second run returns the all-zero
+/// default — that is the idempotency assertion.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SeedCounts {
     /// `card_type` rows created.
@@ -779,6 +880,22 @@ fn empty_object() -> Value {
 
 fn empty_array() -> Value {
     Value::Array(Vec::new())
+}
+
+/// Parse the embedded content-procedure bindings in their shipped order: stages first, then the
+/// composed procedures. A duplicate key (the seed carries `merqi.demo_video.script_doctor` in
+/// both) is applied once because every write is look-up-first.
+fn content_procedures() -> Result<Vec<ContentProcedureRow>, ProcessSeedError> {
+    let parsed: ContentProcedureFile =
+        serde_json::from_str(CONTENT_PROCEDURES).map_err(|source| {
+            ProcessSeedError::ContentProcedures {
+                file: CONTENT_PROCEDURES_FILE.to_owned(),
+                source,
+            }
+        })?;
+    let mut rows = parsed.stages;
+    rows.extend(parsed.procedures);
+    Ok(rows)
 }
 
 /// The agents a document defines: the singular `agent:` plus any `agents:` entries.
@@ -1006,6 +1123,20 @@ fn step_shape_detail(step: &StepSpec) -> Option<String> {
                 return Some("a call step names no action and no gate_kind".to_owned());
             }
         }
+        "wait" => {
+            if action.is_empty() {
+                return Some("a wait step must name its poll action".to_owned());
+            }
+            if action == conveyor_domain::process::AGENT_STEP_ACTION {
+                return Some(format!(
+                    "`{}` is the agent step's primitive; a wait step cannot name it",
+                    conveyor_domain::process::AGENT_STEP_ACTION
+                ));
+            }
+            if step.gate_kind.is_some() || step.child_process_key.is_some() {
+                return Some("a wait step names no gate_kind and no child_process_key".to_owned());
+            }
+        }
         other => return Some(format!("unknown step kind {other:?}")),
     }
     None
@@ -1203,60 +1334,120 @@ fn check_workflow_definition(
     Ok(())
 }
 
-/// The embedded catalogue, parsed and validated. An empty catalogue is not an error — a tenant
-/// with no `seed/processes` content simply has nothing to apply.
-pub fn catalogue() -> Result<ProcessCatalogue, ProcessSeedError> {
-    let mut types: Vec<_> = match CATALOGUE_DIR.get_dir("types") {
-        Some(directory) => directory.files().collect(),
-        None => Vec::new(),
-    };
-    types.sort_by(|left, right| left.path().cmp(right.path()));
+/// The runtime catalogue directory candidates, in resolution order.
+///
+/// 1. `CONVEYOR_CATALOGUE_DIR` (explicit override),
+/// 2. `CONVEYOR_RECORD_ROOT/seed/processes`,
+/// 3. `<working_dir>/seed/processes` (the repository checkout's `./seed/processes`),
+/// 4. `/srv/repo/seed/processes` (the image's copied seed tree),
+/// 5. the optional dev/test fallback (`CARGO_MANIFEST_DIR/../../seed/processes`).
+pub fn catalogue_dir_candidates(
+    configured: Option<&Path>,
+    record_root: Option<&Path>,
+    working_dir: &Path,
+    dev_fallback: Option<&Path>,
+) -> Vec<PathBuf> {
+    let mut candidates = Vec::new();
+    if let Some(path) = configured {
+        candidates.push(path.to_path_buf());
+    }
+    if let Some(root) = record_root {
+        candidates.push(root.join("seed").join("processes"));
+    }
+    candidates.push(working_dir.join("seed").join("processes"));
+    candidates.push(Path::new(IMAGE_RECORD_ROOT).join("seed").join("processes"));
+    if let Some(path) = dev_fallback {
+        candidates.push(path.to_path_buf());
+    }
+    candidates
+}
 
-    let mut parsed = Vec::with_capacity(types.len());
-    for file in types {
-        let path = path_of(file.path());
-        let yaml = file
-            .contents_utf8()
-            .ok_or_else(|| ProcessSeedError::NotUtf8 { file: path.clone() })?;
-        parsed.push(parse_type_file(&path, yaml)?);
+/// Return the first candidate that is a directory, or a typed error listing every path tried.
+pub fn resolve_catalogue_dir(
+    configured: Option<&Path>,
+    record_root: Option<&Path>,
+    working_dir: &Path,
+    dev_fallback: Option<&Path>,
+) -> Result<PathBuf, ProcessSeedError> {
+    let searched = catalogue_dir_candidates(configured, record_root, working_dir, dev_fallback);
+    match searched.iter().find(|candidate| candidate.is_dir()) {
+        Some(found) => Ok(found.clone()),
+        None => Err(ProcessSeedError::CatalogueDirMissing { searched }),
+    }
+}
+
+/// Resolve the process catalogue directory from the runtime environment.
+///
+/// Reads `CONVEYOR_CATALOGUE_DIR` and `CONVEYOR_RECORD_ROOT`; the compile-time
+/// `CARGO_MANIFEST_DIR/../../seed/processes` path is a development/test fallback only (its
+/// content is still read from disk at runtime, never embedded) and is omitted from release
+/// builds.
+pub fn catalogue_dir() -> Result<PathBuf, ProcessSeedError> {
+    let configured = env_path(CATALOGUE_DIR_ENV);
+    let record_root = env_path(RECORD_ROOT_ENV);
+    let working_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    #[cfg(any(test, debug_assertions))]
+    let dev_fallback = Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../seed/processes"));
+    #[cfg(not(any(test, debug_assertions)))]
+    let dev_fallback: Option<PathBuf> = None;
+    resolve_catalogue_dir(
+        configured.as_deref(),
+        record_root.as_deref(),
+        &working_dir,
+        dev_fallback.as_deref(),
+    )
+}
+
+fn env_path(name: &str) -> Option<PathBuf> {
+    std::env::var_os(name)
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+}
+
+/// Read the process catalogue from the resolved runtime directory.
+pub fn catalogue() -> Result<ProcessCatalogue, ProcessSeedError> {
+    let dir = catalogue_dir()?;
+    catalogue_from(&dir)
+}
+
+/// Read the process catalogue from an explicit directory: sorted `types/*.yaml`, optional
+/// `named.yaml` and `maps.yaml`, and sorted `workflows/*.yaml`. A missing directory or unreadable
+/// file returns a typed [`ProcessSeedError`]; an empty directory yields an empty catalogue.
+pub fn catalogue_from(root: &Path) -> Result<ProcessCatalogue, ProcessSeedError> {
+    if !root.is_dir() {
+        return Err(ProcessSeedError::CatalogueDirMissing {
+            searched: vec![root.to_path_buf()],
+        });
     }
 
-    let named = match CATALOGUE_DIR.get_file("named.yaml") {
-        Some(file) => {
-            let path = path_of(file.path());
-            let yaml = file
-                .contents_utf8()
-                .ok_or_else(|| ProcessSeedError::NotUtf8 { file: path.clone() })?;
-            Some(parse_named_file(&path, yaml)?)
+    let mut parsed = Vec::new();
+    for (relative, path) in yaml_files_in(root, "types")? {
+        let yaml = read_catalogue_file(&path, &relative)?;
+        parsed.push(parse_type_file(&relative, &yaml)?);
+    }
+
+    let named = match optional_file(root, "named.yaml") {
+        Some((relative, path)) => {
+            let yaml = read_catalogue_file(&path, &relative)?;
+            Some(parse_named_file(&relative, &yaml)?)
         }
         None => None,
     };
 
-    let maps = match CATALOGUE_DIR.get_file("maps.yaml") {
-        Some(file) => {
-            let path = path_of(file.path());
-            let yaml = file
-                .contents_utf8()
-                .ok_or_else(|| ProcessSeedError::NotUtf8 { file: path.clone() })?;
-            parse_maps_file(&path, yaml)?
+    let maps = match optional_file(root, "maps.yaml") {
+        Some((relative, path)) => {
+            let yaml = read_catalogue_file(&path, &relative)?;
+            parse_maps_file(&relative, &yaml)?
         }
         None => Vec::new(),
     };
 
     // One file per family is enough, but a directory lets a catalogue grow a family at a time
     // without every addition rewriting one large file. Path order keeps the apply deterministic.
-    let mut workflow_files: Vec<_> = match CATALOGUE_DIR.get_dir("workflows") {
-        Some(directory) => directory.files().collect(),
-        None => Vec::new(),
-    };
-    workflow_files.sort_by(|left, right| left.path().cmp(right.path()));
     let mut workflows = Vec::new();
-    for file in workflow_files {
-        let path = path_of(file.path());
-        let yaml = file
-            .contents_utf8()
-            .ok_or_else(|| ProcessSeedError::NotUtf8 { file: path.clone() })?;
-        workflows.extend(parse_workflows_file(&path, yaml)?);
+    for (relative, path) in yaml_files_in(root, "workflows")? {
+        let yaml = read_catalogue_file(&path, &relative)?;
+        workflows.extend(parse_workflows_file(&relative, &yaml)?);
     }
 
     let catalogue = ProcessCatalogue {
@@ -1267,6 +1458,60 @@ pub fn catalogue() -> Result<ProcessCatalogue, ProcessSeedError> {
     };
     check_catalogue_uniqueness(&catalogue)?;
     Ok(catalogue)
+}
+
+/// The `.yaml` files directly under `root/<subdir>`, sorted by their catalogue-relative path.
+/// A missing subdirectory is empty (a catalogue may grow a family later); a read error is typed.
+fn yaml_files_in(root: &Path, subdir: &str) -> Result<Vec<(String, PathBuf)>, ProcessSeedError> {
+    let directory = root.join(subdir);
+    if !directory.exists() {
+        return Ok(Vec::new());
+    }
+    if !directory.is_dir() {
+        return Err(ProcessSeedError::Read {
+            file: format!("{subdir}/"),
+            source: std::io::Error::new(
+                std::io::ErrorKind::NotADirectory,
+                format!("{} is not a directory", directory.display()),
+            ),
+        });
+    }
+    let entries = std::fs::read_dir(&directory).map_err(|source| ProcessSeedError::Read {
+        file: format!("{subdir}/"),
+        source,
+    })?;
+    let mut files = Vec::new();
+    for entry in entries {
+        let entry = entry.map_err(|source| ProcessSeedError::Read {
+            file: format!("{subdir}/"),
+            source,
+        })?;
+        let path = entry.path();
+        if path.extension() != Some(OsStr::new("yaml")) || !path.is_file() {
+            continue;
+        }
+        let Some(name) = path.file_name().and_then(OsStr::to_str) else {
+            continue;
+        };
+        files.push((format!("{subdir}/{name}"), path));
+    }
+    files.sort_by(|left, right| left.0.cmp(&right.0));
+    Ok(files)
+}
+
+fn optional_file(root: &Path, name: &str) -> Option<(String, PathBuf)> {
+    let path = root.join(name);
+    path.is_file().then(|| (name.to_owned(), path))
+}
+
+fn read_catalogue_file(path: &Path, relative: &str) -> Result<String, ProcessSeedError> {
+    let bytes = std::fs::read(path).map_err(|source| ProcessSeedError::Read {
+        file: relative.to_owned(),
+        source,
+    })?;
+    String::from_utf8(bytes).map_err(|_| ProcessSeedError::NotUtf8 {
+        file: relative.to_owned(),
+    })
 }
 
 /// SOP, agent and process keys are tenant-unique, so a key defined by two files would be applied
@@ -1348,15 +1593,22 @@ fn record_processes(
     Ok(())
 }
 
-fn path_of(path: &std::path::Path) -> String {
-    path.to_string_lossy().into_owned()
-}
-
 // ── apply ────────────────────────────────────────────────────────────────────────────────────
 
-/// The rows resolved during one [`apply_all`], cached so a 288-process catalogue does not issue a
-/// look-up per step.
+/// How the catalogue treats a key that already has a published version.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ApplyMode {
+    /// Leave every published key untouched (the install path and the default).
+    SkipPublished,
+    /// Publish a new version only when the seed-owned definition differs from the published one.
+    ReconcilePublished,
+}
+
+/// The rows resolved during one [`apply_all`] / [`reconcile_all`], cached so a 292-process
+/// catalogue does not issue a look-up per step.
 struct State {
+    /// Whether published workflows and processes are skipped or reconciled.
+    mode: ApplyMode,
     /// The card-type labels from `seed/catalogue.json`.
     labels: HashMap<String, String>,
     /// Capability code → id.
@@ -1418,11 +1670,78 @@ pub async fn has_capability(pool: &PgPool, tenant: TenantId) -> Result<bool, sql
     Ok(present)
 }
 
-/// Apply the embedded catalogue to one tenant: one transaction, look-up-first, published keys
+/// Failures while reconciling a tenant's stale `capability_agent.model_ref` rows.
+#[derive(Debug, thiserror::Error)]
+pub enum ReconcileError {
+    /// The database refused the update.
+    #[error("database: {0}")]
+    Database(#[from] sqlx::Error),
+    /// The canonical target alias is not part of the served set.
+    #[error("the canonical model {0:?} is not a served alias")]
+    CanonicalUnserved(String),
+}
+
+/// Rewrite this tenant's agents that name an unserved model alias to `canonical`.
+///
+/// Tenant-scoped by both the explicit predicate and the RLS transaction; another tenant's rows
+/// are never touched. Idempotent: a second run matches zero rows and returns `0`.
+pub async fn reconcile_agent_models(
+    pool: &PgPool,
+    tenant: TenantId,
+    served: &[String],
+    canonical: &str,
+) -> Result<u64, ReconcileError> {
+    if !served.iter().any(|alias| alias == canonical) {
+        return Err(ReconcileError::CanonicalUnserved(canonical.to_owned()));
+    }
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let updated = sqlx::query(
+        "UPDATE capability_agent
+            SET model_ref = $2, version = version + 1, updated_at = now()
+          WHERE tenant_id = $1
+            AND NOT (model_ref = ANY($3))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(canonical)
+    .bind(served.to_vec())
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    tx.commit().await?;
+    Ok(updated)
+}
+
+/// Apply the runtime catalogue to one tenant: one transaction, look-up-first, published keys
 /// untouched. A second run returns the all-zero [`SeedCounts`] and creates no version 2.
 pub async fn apply_all(pool: &PgPool, tenant: TenantId) -> Result<SeedCounts, ProcessSeedError> {
+    apply_catalogue(pool, tenant, ApplyMode::SkipPublished).await
+}
+
+/// Apply the runtime catalogue and reconcile published seed workflows and processes.
+///
+/// Missing rows are installed as [`apply_all`] installs them. A published workflow or process
+/// whose seed-owned definition differs from the seed gets one new published version
+/// (the prior version is retired); an unchanged key is untouched. Tenant-scoped by the same
+/// scoped transaction and idempotent: a second run returns the all-zero [`SeedCounts`].
+///
+/// ⚠️ This is an intentional destructive seed-owned overwrite: the comparison cannot distinguish
+/// a tenant edit to a seed key from a stale seed, so tenant customization of a seed key is
+/// replaced by the seed definition and is not preserved (an unpublished draft is refused).
+pub async fn reconcile_all(
+    pool: &PgPool,
+    tenant: TenantId,
+) -> Result<SeedCounts, ProcessSeedError> {
+    apply_catalogue(pool, tenant, ApplyMode::ReconcilePublished).await
+}
+
+async fn apply_catalogue(
+    pool: &PgPool,
+    tenant: TenantId,
+    mode: ApplyMode,
+) -> Result<SeedCounts, ProcessSeedError> {
     let catalogue = catalogue()?;
     let mut state = State {
+        mode,
         labels: card_type_labels()?,
         capabilities: HashMap::new(),
         agents: HashMap::new(),
@@ -1447,13 +1766,138 @@ pub async fn apply_all(pool: &PgPool, tenant: TenantId) -> Result<SeedCounts, Pr
         apply_named_file(&mut tx, tenant, named, &mut state).await?;
     }
     apply_maps(&mut tx, tenant, "maps.yaml", &catalogue.maps, &mut state).await?;
+    apply_content_procedures_tx(&mut tx, tenant, &mut state).await?;
     tx.commit().await?;
     Ok(state.counts)
 }
 
-/// Apply ONE embedded type file to one tenant.
+/// Apply the embedded content-procedure bindings (`seed/content-produce-procedures.json`) to one
+/// tenant. Each stage or composed procedure becomes a published SOP family and a matching
+/// published process: the first step's SOP carries the row key (the procedure key a workflow
+/// procedure node names); a multi-step row's later SOPs use `<key>.sop<n>`. Look-up-first, so a
+/// second apply inserts nothing.
+async fn apply_content_procedures_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    state: &mut State,
+) -> Result<(), ProcessSeedError> {
+    for row in content_procedures()? {
+        if row.steps.is_empty() {
+            return Err(ProcessSeedError::BadStepShape {
+                file: CONTENT_PROCEDURES_FILE.to_owned(),
+                process: row.key,
+                step: 1,
+                detail: "a content procedure row must carry at least one step".to_owned(),
+            });
+        }
+        let published = process::published_by_key_tx(conn, tenant, &row.key)
+            .await
+            .map_err(|source| ProcessSeedError::Process {
+                file: CONTENT_PROCEDURES_FILE.to_owned(),
+                process: row.key.clone(),
+                source,
+            })?;
+        if published.is_some() {
+            continue;
+        }
+
+        let mut sops = Vec::with_capacity(row.steps.len());
+        let mut steps = Vec::with_capacity(row.steps.len());
+        for (index, step) in row.steps.iter().enumerate() {
+            let sop_key = if index == 0 {
+                row.key.clone()
+            } else {
+                format!("{}.sop{}", row.key, index + 1)
+            };
+            let title = if index == 0 {
+                row.title.clone()
+            } else {
+                format!("{} (step {})", row.title, index + 1)
+            };
+            let outputs: Vec<String> = step
+                .outputs
+                .as_array()
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_owned)
+                        .collect()
+                })
+                .unwrap_or_default();
+            sops.push(SopSpec {
+                key: sop_key.clone(),
+                title,
+                description: row.description.clone(),
+                definition_of_ready: empty_object(),
+                definition_of_done: empty_object(),
+                acceptance_criteria: step.acceptance_criteria.clone(),
+                inspection: step.inspection.clone(),
+                outputs: step.outputs.clone(),
+            });
+            steps.push(StepSpec {
+                position: i32::try_from(index + 1).unwrap_or(i32::MAX),
+                kind: Some("computed".to_owned()),
+                actor: None,
+                action: step.action.clone(),
+                process_agent: None,
+                sop: sop_key,
+                gate_kind: None,
+                child_process_key: None,
+                on_result: None,
+                max_attempts: None,
+                input_template: step.input_template.clone(),
+                outputs,
+            });
+        }
+        ensure_sops(conn, tenant, CONTENT_PROCEDURES_FILE, &sops, state).await?;
+        let outputs = steps
+            .last()
+            .map(|step| step.outputs.clone())
+            .unwrap_or_default();
+        let process = ProcessSpec {
+            key: row.key,
+            list: None,
+            title: row.title,
+            description: row.description,
+            capability: None,
+            outputs,
+            steps,
+        };
+        let context = FileContext {
+            file: CONTENT_PROCEDURES_FILE,
+            capability: None,
+            card_type_id: None,
+            outputs: &[],
+        };
+        apply_process(conn, tenant, &context, &process, state).await?;
+    }
+    Ok(())
+}
+
+/// Apply the embedded content-procedure bindings alone. The tenant-wide install calls the same
+/// transaction from [`apply_all`].
+pub async fn apply_content_procedures(
+    pool: &PgPool,
+    tenant: TenantId,
+) -> Result<SeedCounts, ProcessSeedError> {
+    let mut state = State {
+        mode: ApplyMode::SkipPublished,
+        labels: HashMap::new(),
+        capabilities: HashMap::new(),
+        agents: HashMap::new(),
+        sops: HashMap::new(),
+        counts: SeedCounts::default(),
+    };
+    let mut tx = begin_scoped(pool, tenant).await?;
+    apply_content_procedures_tx(&mut tx, tenant, &mut state).await?;
+    tx.commit().await?;
+    Ok(state.counts)
+}
+
+/// Apply ONE type file from the runtime catalogue to one tenant.
 ///
-/// The shared dev fixture needs the start card's process without importing the whole 288;
+/// The shared dev fixture needs the start card's process without importing the whole 292;
 /// `seed::catalogue` (this crate) calls this for `project_start_request_analysis`. The file is
 /// found by its declared `card_type`, so a caller never names a path.
 pub async fn apply_type(
@@ -1470,6 +1914,7 @@ pub async fn apply_type(
             card_type: card_type.to_owned(),
         })?;
     let mut state = State {
+        mode: ApplyMode::SkipPublished,
         labels: card_type_labels()?,
         capabilities: HashMap::new(),
         agents: HashMap::new(),
@@ -1720,7 +2165,134 @@ async fn ensure_sops(
     Ok(())
 }
 
-/// Skip a published process, else create the draft, insert the resolved steps and publish it.
+/// The seed-owned snapshot of one process for the reconcile comparison.
+///
+/// Object-key order is canonicalised by [`canonical_json`]; steps are already position-ordered and
+/// only the fields the seed owns are included, so derivation fields written by other paths do not
+/// cause churn.
+fn process_snapshot(
+    title: &str,
+    description: &str,
+    card_type_id: Option<Uuid>,
+    list_kind: Option<&str>,
+    outputs: &[String],
+    capability_id: Option<Uuid>,
+    inputs: &[StepInput],
+) -> Value {
+    let steps: Vec<Value> = inputs
+        .iter()
+        .enumerate()
+        .map(|(index, step)| step_input_snapshot(index as i32 + 1, step))
+        .collect();
+    serde_json::json!({
+        "title": title,
+        "description": description,
+        "card_type_id": card_type_id,
+        "list_kind": list_kind,
+        "outputs": outputs,
+        "capability_id": capability_id,
+        "steps": steps,
+    })
+}
+
+/// One expected step, normalised exactly as `process::insert_steps_tx` stores it.
+fn step_input_snapshot(position: i32, step: &StepInput) -> Value {
+    let action = Some(step.action.as_str())
+        .filter(|action| !action.trim().is_empty())
+        .map(str::to_owned);
+    let parsed_kind = step.kind();
+    let kind = match step.kind.as_deref() {
+        Some(text) => text.to_owned(),
+        None => parsed_kind
+            .map(|kind| kind.as_str())
+            .unwrap_or("computed")
+            .to_owned(),
+    };
+    let actor = match step.actor.as_deref() {
+        Some(text) => text.to_owned(),
+        None => parsed_kind
+            .and_then(|kind| step.actor(kind))
+            .map(|actor| actor.as_str())
+            .unwrap_or("system")
+            .to_owned(),
+    };
+    serde_json::json!({
+        "position": position,
+        "kind": kind,
+        "actor": actor,
+        "action": action,
+        "capability_id": step.capability_id,
+        "process_agent_id": step.process_agent_id,
+        "procedure_id": step.procedure_id,
+        "child_process_key": step.child_process_key,
+        "input_template": step.input_template,
+        "gate_kind": step.gate_kind,
+        "on_result": step.on_result.clone().unwrap_or_else(|| "fail".to_owned()),
+        "max_attempts": step.max_attempts.unwrap_or(1),
+        "outputs": step.outputs,
+    })
+}
+
+/// The published process version's snapshot, in the same shape as [`process_snapshot`].
+fn published_process_snapshot(
+    record: &process::ProcessRecord,
+    steps: &[process::ProcessStepRecord],
+) -> Value {
+    let steps: Vec<Value> = steps
+        .iter()
+        .map(|step| {
+            serde_json::json!({
+                "position": step.position,
+                "kind": step.kind,
+                "actor": step.actor,
+                "action": step.action,
+                "capability_id": step.capability_id,
+                "process_agent_id": step.process_agent_id,
+                "procedure_id": step.procedure_id,
+                "child_process_key": step.child_process_key,
+                "input_template": step.input_template,
+                "gate_kind": step.gate_kind,
+                "on_result": step.on_result,
+                "max_attempts": step.max_attempts,
+                "outputs": step.outputs,
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "title": record.title,
+        "description": record.description,
+        "card_type_id": record.card_type_id,
+        "list_kind": record.list_kind,
+        "outputs": record.outputs,
+        "capability_id": record.capability_id,
+        "steps": steps,
+    })
+}
+
+/// Canonical form of a workflow definition: object keys are sorted and edges are sorted by their
+/// canonical rendering (edge order is not semantic), while node order is preserved because it is
+/// the engine's deterministic ready-node tie-break.
+fn normalize_workflow_definition(definition: &Value) -> Value {
+    let mut normalized = definition.clone();
+    if let Some(object) = normalized.as_object_mut()
+        && let Some(Value::Array(edges)) = object.get_mut("edges")
+    {
+        edges.sort_by_cached_key(canonical_json);
+    }
+    normalized
+}
+
+/// The seed-owned comparison form of a workflow: title plus its canonically ordered definition.
+fn workflow_snapshot(title: &str, definition: &Value) -> String {
+    canonical_json(&serde_json::json!({
+        "title": title.trim(),
+        "definition": normalize_workflow_definition(definition),
+    }))
+}
+
+/// Apply one process: install a missing key, or — in reconcile mode — publish a new version when
+/// the seed-owned definition differs from the published one. An unchanged key is untouched, and
+/// an unpublished draft in the way is refused rather than overwritten.
 async fn apply_process(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1735,7 +2307,7 @@ async fn apply_process(
             process: process.key.clone(),
             source,
         })?;
-    if published.is_some() {
+    if published.is_some() && state.mode == ApplyMode::SkipPublished {
         return Ok(());
     }
 
@@ -1848,35 +2420,133 @@ async fn apply_process(
         }
     }
 
-    let draft = process::create_draft_tx(
-        conn,
-        tenant,
-        &NewProcess {
-            key: process.key.clone(),
-            title: process.title.clone(),
-            description: process.description.clone(),
-            card_type_id: context.card_type_id,
-            list_kind: process.list.clone(),
-            project_type_id: None,
-            outputs: serde_json::json!(outputs),
-            capability_id: process_capability_id,
-            owner_user_id: None,
-        },
-    )
-    .await
-    .map_err(|source| ProcessSeedError::Process {
-        file: context.file.to_owned(),
-        process: process.key.clone(),
-        source,
-    })?;
-    process::insert_steps_tx(conn, tenant, draft.id, &inputs, None)
-        .await
-        .map_err(|source| ProcessSeedError::Process {
-            file: context.file.to_owned(),
-            process: process.key.clone(),
-            source,
-        })?;
-    process::publish_tx(conn, tenant, draft.id, None)
+    let draft_id = match &published {
+        None => {
+            let draft_exists: bool = sqlx::query_scalar(
+                "SELECT EXISTS (
+                    SELECT 1 FROM process
+                     WHERE tenant_id = $1 AND key = $2 AND status = 'draft')",
+            )
+            .bind(tenant.as_uuid())
+            .bind(&process.key)
+            .fetch_one(&mut *conn)
+            .await?;
+            if draft_exists {
+                return Err(ProcessSeedError::DraftInWay {
+                    file: context.file.to_owned(),
+                    kind: "process".to_owned(),
+                    key: process.key.clone(),
+                });
+            }
+            let draft = process::create_draft_tx(
+                conn,
+                tenant,
+                &NewProcess {
+                    key: process.key.clone(),
+                    title: process.title.clone(),
+                    description: process.description.clone(),
+                    card_type_id: context.card_type_id,
+                    list_kind: process.list.clone(),
+                    project_type_id: None,
+                    outputs: serde_json::json!(outputs),
+                    capability_id: process_capability_id,
+                    owner_user_id: None,
+                },
+            )
+            .await
+            .map_err(|source| ProcessSeedError::Process {
+                file: context.file.to_owned(),
+                process: process.key.clone(),
+                source,
+            })?;
+            process::insert_steps_tx(conn, tenant, draft.id, &inputs, None)
+                .await
+                .map_err(|source| ProcessSeedError::Process {
+                    file: context.file.to_owned(),
+                    process: process.key.clone(),
+                    source,
+                })?;
+            draft.id
+        }
+        Some(existing) => {
+            let existing_steps = process::list_steps_tx(conn, tenant, existing.id)
+                .await
+                .map_err(|source| ProcessSeedError::Process {
+                    file: context.file.to_owned(),
+                    process: process.key.clone(),
+                    source,
+                })?;
+            let desired = process_snapshot(
+                &process.title,
+                &process.description,
+                context.card_type_id,
+                process.list.as_deref(),
+                outputs,
+                process_capability_id,
+                &inputs,
+            );
+            let current = published_process_snapshot(existing, &existing_steps);
+            if canonical_json(&desired) == canonical_json(&current) {
+                return Ok(());
+            }
+            let draft_exists: bool = sqlx::query_scalar(
+                "SELECT EXISTS (
+                    SELECT 1 FROM process
+                     WHERE tenant_id = $1 AND key = $2 AND status = 'draft')",
+            )
+            .bind(tenant.as_uuid())
+            .bind(&process.key)
+            .fetch_one(&mut *conn)
+            .await?;
+            if draft_exists {
+                return Err(ProcessSeedError::DraftInWay {
+                    file: context.file.to_owned(),
+                    kind: "process".to_owned(),
+                    key: process.key.clone(),
+                });
+            }
+            let draft = process::fork_version_tx(conn, tenant, existing.id, None)
+                .await
+                .map_err(|source| ProcessSeedError::Process {
+                    file: context.file.to_owned(),
+                    process: process.key.clone(),
+                    source,
+                })?;
+            sqlx::query(
+                "UPDATE process
+                    SET outputs = $3, capability_id = $4, list_kind = $5
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(draft.id)
+            .bind(serde_json::json!(outputs))
+            .bind(process_capability_id)
+            .bind(process.list.as_deref())
+            .execute(&mut *conn)
+            .await?;
+            process::update_draft_tx(
+                conn,
+                tenant,
+                draft.id,
+                &DraftPatch {
+                    expected: None,
+                    title: Some(&process.title),
+                    description: Some(&process.description),
+                    card_type_id: Some(context.card_type_id),
+                    steps: Some(&inputs),
+                    routings: None,
+                },
+            )
+            .await
+            .map_err(|source| ProcessSeedError::Process {
+                file: context.file.to_owned(),
+                process: process.key.clone(),
+                source,
+            })?;
+            draft.id
+        }
+    };
+    process::publish_tx(conn, tenant, draft_id, None)
         .await
         .map_err(|source| ProcessSeedError::Process {
             file: context.file.to_owned(),
@@ -1887,13 +2557,14 @@ async fn apply_process(
     Ok(())
 }
 
-/// Apply `workflows/*.yaml`: skip a key the tenant already published, then create and publish
-/// version 1 of each sequence.
+/// Apply `workflows/*.yaml`: install a missing key, or — in reconcile mode — publish a new version
+/// when the seed-owned title or definition differs from the published one.
 ///
-/// The same contract the rest of the catalogue keeps: a published key is never overwritten, so a
-/// tenant's later edit through `workflows.*` survives a re-install, and a second run inserts
-/// nothing. Publishing here freezes the revision the run engine reads, which is what makes the
-/// sequence addressable by a `call` step.
+/// The default install contract keeps a published key untouched, so a tenant's later edit through
+/// `workflows.*` survives a re-install and a second run inserts nothing. Reconcile compares
+/// canonically (object-key order and edge order ignored), retires the prior published version via
+/// `publish_tx`, and refuses rather than overwrite an unpublished draft. Publishing freezes the
+/// revision the run engine reads, which is what makes the sequence addressable by a `call` step.
 async fn apply_workflows(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1904,10 +2575,52 @@ async fn apply_workflows(
     if workflows.is_empty() {
         return Ok(());
     }
-    let published = workflow_store::published_keys_tx(conn, tenant).await?;
     for spec in workflows {
-        if published.contains(&spec.key) {
+        workflow_store::lock_key_tx(conn, tenant, &spec.key)
+            .await
+            .map_err(|source| ProcessSeedError::Workflow {
+                file: file.to_owned(),
+                key: spec.key.clone(),
+                source,
+            })?;
+        let published = match workflow_store::get_published_by_key_tx(conn, tenant, &spec.key).await
+        {
+            Ok(record) => Some(record),
+            Err(WorkflowStoreError::NotFound) => None,
+            Err(source) => {
+                return Err(ProcessSeedError::Workflow {
+                    file: file.to_owned(),
+                    key: spec.key.clone(),
+                    source,
+                });
+            }
+        };
+        let create = match &published {
+            None => true,
+            Some(_) if state.mode == ApplyMode::SkipPublished => false,
+            Some(record) => {
+                workflow_snapshot(&record.title, &record.definition)
+                    != workflow_snapshot(&spec.title, &spec.definition)
+            }
+        };
+        if !create {
             continue;
+        }
+        let draft_exists: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT 1 FROM workflow
+                 WHERE tenant_id = $1 AND key = $2 AND status = 'draft')",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&spec.key)
+        .fetch_one(&mut *conn)
+        .await?;
+        if draft_exists {
+            return Err(ProcessSeedError::DraftInWay {
+                file: file.to_owned(),
+                kind: "workflow".to_owned(),
+                key: spec.key.clone(),
+            });
         }
         let draft = workflow_store::create_draft_tx(
             conn,

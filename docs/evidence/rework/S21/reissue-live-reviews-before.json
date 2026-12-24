@@ -1,0 +1,42 @@
+{
+  "items": [
+    {
+      "contract_id": "01a22b3b-ca3d-7d00-b894-d84a4c439d6a",
+      "evidence": {
+        "audit_suite": "no audit suite in the tree at 2026-11-28",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "gate": "the plan's §9 acceptance: a required procedure with no source fails by name before a model call; the same recipe and facts compile byte-identically; a card change moves the hash and another tenant's card does not; an over-budget section refuses with its measured size and never truncates; the prompt audit names the compiled text by (prompt_ref, prompt_sha256).",
+        "manifest": "acceptance/programme/S21.toml",
+        "plan": "docs/plans/slices/S21-message-construction.md",
+        "sha": "c105ae74ea8d24797936ce4a8b874f9932a54b58"
+      },
+      "findings": "This retrospective Phase-G review records the level compliant for the record set this pack supplies at the 2026-11-28 snapshot under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The derived register's measured set for S21 on the rebuilt record is 5 open packages: the P0 project_in_unauthorised_tranche:S21 — P0 because the production-derived record carries the project closed inside an unauthorised tranche — and the P1s closed_without_closure_review:S21, closure_outputs_undeclared:S21, unpublished_declared_output:S21 and mandatory_artefacts:S21. The pack answers unpublished_declared_output and mandatory_artefacts; closed_without_closure_review and closure_outputs_undeclared exist only because the record carries S21 closed without declared outputs, and clear when the factory's first act reopens the project (rework-project.py step 1) before any content act; project_in_unauthorised_tranche is not a content pack's to discharge — it clears only on the sponsoring group's or the programme owner's authorisation of the tranche. S21 ends active because its manifest pins it active: acceptance/programme/S21.toml declares the record checks and no closure checks, so this review does not close the project. The pack does not claim the product's build gate has been re-run at this snapshot; the manifest is the acceptance and the build lane's preflight was the compile verdict.",
+      "id": "01a22b3e-1d4a-76c7-82ad-50aa57b6d3d3",
+      "level": "compliant",
+      "outcome": null,
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "reviewed_at": "2026-11-30T06:57:00.410217Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "version": 1
+    },
+    {
+      "contract_id": "01a23d04-fb47-76c0-9083-d22ffda38e94",
+      "evidence": {
+        "audit_suite": "no audit suite in the tree at 2026-11-28",
+        "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+        "gate": "the plan's §9 acceptance: a required procedure with no source fails by name before a model call; the same recipe and facts compile byte-identically; a card change moves the hash and another tenant's card does not; an over-budget section refuses with its measured size and never truncates; the prompt audit names the compiled text by (prompt_ref, prompt_sha256).",
+        "manifest": "acceptance/programme/S21.toml",
+        "plan": "docs/plans/slices/S21-message-construction.md",
+        "sha": "c105ae74ea8d24797936ce4a8b874f9932a54b58"
+      },
+      "findings": "This Phase-G review is recorded against the live delivery contract 01a23d04-fb47-76c0-9083-d22ffda38e94 (v2), created live by the 2026-12-03 standards campaign in place of the superseded contract 01a22b3b-ca3d-7d00-b894-d84a4c439d6a that the prior review assessed. The delivered content, the evidence and the level are unchanged: this row re-records the same verdict on the live contract; the prior review remains on the superseded row. This retrospective Phase-G review records the level compliant for the record set this pack supplies at the 2026-11-28 snapshot under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The derived register's measured set for S21 on the rebuilt record is 5 open packages: the P0 project_in_unauthorised_tranche:S21 — P0 because the production-derived record carries the project closed inside an unauthorised tranche — and the P1s closed_without_closure_review:S21, closure_outputs_undeclared:S21, unpublished_declared_output:S21 and mandatory_artefacts:S21. The pack answers unpublished_declared_output and mandatory_artefacts; closed_without_closure_review and closure_outputs_undeclared exist only because the record carries S21 closed without declared outputs, and clear when the factory's first act reopens the project (rework-project.py step 1) before any content act; project_in_unauthorised_tranche is not a content pack's to discharge — it clears only on the sponsoring group's or the programme owner's authorisation of the tranche. S21 ends active because its manifest pins it active: acceptance/programme/S21.toml declares the record checks and no closure checks, so this review does not close the project. The pack does not claim the product's build gate has been re-run at this snapshot; the manifest is the acceptance and the build lane's preflight was the compile verdict.",
+      "id": "01a23fc6-e9e6-7f50-a4ec-93d1f7c8aea4",
+      "level": "compliant",
+      "outcome": null,
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "reviewed_at": "2026-12-04T06:38:50.306151Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "version": 1
+    }
+  ]
+}

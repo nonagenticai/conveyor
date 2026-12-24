@@ -17,17 +17,19 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
   CI budget is **2 full runs per issue**: the PR's full CI and its merge, plus at most one fix run
   after a red; preflight dispatches are the compile loop and are not counted.
 - Work in `.worktrees/issue-<n>`; never commit in this shared root checkout.
-- Install the checked-in git hooks once per clone: `python3 scripts/install-hooks.sh` sets
-  `core.hooksPath=.githooks`. `.githooks/pre-commit` runs `scripts/ci/early-gate.sh` (~2–3 s
-  offline static checks: shell/Python syntax, actionlint when installed, the merge_proven,
-  commit_msg_signoff and board fixtures), `.githooks/commit-msg` enforces the `Signed-off-by:`
-  trailer, and `.githooks/pre-push` chains the shared pre-push hook. A push to `issue/**`,
+- Install the checked-in git hooks once per clone: `bash scripts/install-hooks.sh` sets
+  `core.hooksPath=.githooks`. `.githooks/pre-commit` runs `scripts/ci/early-gate.sh` (offline
+  static checks that take several seconds; the wall time varies with machine load — shell/Python
+  syntax, actionlint when installed, the merge_proven, commit_msg_signoff and board fixtures),
+  `.githooks/commit-msg` enforces the `Signed-off-by:` trailer, and `.githooks/pre-push` chains
+  the shared pre-push hook. A push to `issue/**`,
   `lane/**` or `slice/**` automatically runs `preflight.yml` — the free compile/lint loop (no
   required status); the PR suite (`ci-public.yml`) runs on `pull_request`, `merge_group` and
   `push: main` only.
 - The repo-level `PreToolUse` guards are registered in `.claude/settings.json` (nine):
   `block-shared-root-commit.py` (no `git commit` in the shared root), `block-unissued-pr.py`
-  (issue head + `Closes #<n>` + the four delivery headings), `block-over-cap-lane.py` (WIP cap
+  (issue head + `Closes #<n>` + the four delivery headings + no claim commit for an issue the body
+  does not close), `block-over-cap-lane.py` (WIP cap
   fifty, `WIP_OVERRIDE`), `block-unready-claim.py` (DoR gate, `DOR_OVERRIDE`),
   `block-unsigned-commit.py` (no unsigned commit; DCO is step `id: dco` in `policy`, required
   through `checks`), `block-unfinished-push.py` (no `wip`/`fixup!`/unmerged index push,

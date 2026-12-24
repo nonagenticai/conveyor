@@ -1,3 +1,5 @@
+> Live issue: #2943 — the live GitHub issue body is authoritative; this file preserves the design baseline.
+
 ## Goal
 Land the figure and asset renderers, the figure plan and figure check, and the deterministic copy, evidence and SEO/a11y checks, and prove the blog and multimedia boundaries unchanged, so every content piece is renderable with provenance and blocked by deterministic findings.
 
@@ -9,7 +11,7 @@ Land the figure and asset renderers, the figure plan and figure check, and the d
 ## Programme
 | Field | Value |
 |---|---|
-| Tranche | 15 (registered by WP1; design #2914) |
+| Tranche | 15 (design #2914 / PR #2927; WP1 registers the CONTENT row) |
 | Brief | `docs/plans/inception/CONTENT/00-project-brief.md` and `docs/plans/content-production.md` |
 | ADM phase/plateau | A · PSA/HLD — adds Mermaid and HTML renders, chart-from-ledger, figure plan and deterministic checks (AD6, AD11) |
 | Benefits | enabling — closes the gap that no figure provenance, chart-from-ledger renderer or deterministic content checks exist; enables CONTENT.4, CONTENT.5 and CONTENT.11 |
@@ -26,25 +28,25 @@ Land the figure and asset renderers, the figure plan and figure check, and the d
 ## References
 | Kind | Reference | Resolves at |
 |---|---|---|
-| Plan | `docs/plans/content-production.md` § Target design § Figures and assets | design PR #2914 (to merge) |
-| Architecture | `docs/plans/inception/CONTENT/02-architecture-design.md` § Aggregates, tables and actions | design PR #2914 (to merge) |
-| Register | `docs/architecture/content/manifest.json` | design PR #2914 (to merge) |
-| Issue map | `docs/plans/content-production/issue-map.md` | design PR #2914 (to merge) |
-| Action | `media.render_html`, `media.generate_svg`, `media.generate_image`, `decks.render`, `produce.still`, `produce.speech`, `analyse.site` | main@5a1b6912f2 (`docs/design/data/actions.json`) |
-| Code | `crates/actions/src/media.rs`, `crates/render`, `crates/blog/src/figure.rs` | main@5a1b6912f2 |
-| Code | `crates/actions/src/blog/mod.rs` (38 `blog.*` actions) | main@5a1b6912f2 |
-| Table | `migrations/0167_blog_evidence.sql` (five typed blog tables) | main@5a1b6912f2 |
-| Workflow | `seed/processes/workflows/catalogue.yaml` (`blog.research`, `blog.divergent_authoring`, `blog.review`) | main@5a1b6912f2 |
-| Register | `docs/architecture/blog-programme/manifest.json` | main@5a1b6912f2 |
-| Test | `crates/actions/tests/blog_publish.rs::one_pr_no_merge` | main@5a1b6912f2 |
-| Test | `crates/actions/tests/blog_review.rs::b06_3_failed_review_is_counted_as_rework` | main@5a1b6912f2 |
+| Plan | `docs/plans/content-production.md` § Target design § Figures and assets | main@ea4b8d2f7b (design PR #2927 merged) |
+| Architecture | `docs/plans/inception/CONTENT/02-architecture-design.md` § Aggregates, tables and actions | main@ea4b8d2f7b (design PR #2927 merged) |
+| Register | `docs/architecture/content/manifest.json` | main@ea4b8d2f7b (design PR #2927 merged) |
+| Issue map | `docs/plans/content-production/issue-map.md` | main@ea4b8d2f7b (design PR #2927 merged) |
+| Action | `media.render_html`, `media.generate_svg`, `media.generate_image`, `decks.render`, `produce.still`, `produce.speech`, `analyse.site` | main@ea4b8d2f7b (`docs/design/data/actions.json`) |
+| Code | `crates/actions/src/media.rs`, `crates/render`, `crates/blog/src/figure.rs` | main@ea4b8d2f7b |
+| Code | `crates/actions/src/blog/mod.rs` (38 `blog.*` actions) | main@ea4b8d2f7b |
+| Table | `migrations/0167_blog_evidence.sql` (five typed blog tables) | main@ea4b8d2f7b |
+| Workflow | `seed/processes/workflows/catalogue.yaml` (`blog.research`, `blog.divergent_authoring`, `blog.review`) | main@ea4b8d2f7b |
+| Register | `docs/architecture/blog-programme/manifest.json` | main@ea4b8d2f7b |
+| Test | `crates/actions/tests/blog_publish.rs::one_pr_no_merge` | main@ea4b8d2f7b |
+| Test | `crates/actions/tests/blog_review.rs::b06_3_failed_review_is_counted_as_rework` | main@ea4b8d2f7b |
 | Test | `crates/actions/tests/media_content_render.rs::mermaid_and_html_render_extensions`, `content_figures.rs::provenance_freshness_svg_safety`, `content_checks.rs::copy_evidence_seo_link`, `content_multimedia_assets.rs::shared_asset_plan_and_checks` | to create (this WP) |
 | Issue | #2914, #1290, #2742, #2484 | open |
 | Issue | #2574 | closed |
 
 ## Baseline
-- Code: `main@5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64`, measured 2026-12-16.
-- Design docs resolve at design PR #2914 (to merge); re-pin this baseline and the doc blob shas to the design merge sha when this issue is created after #2914 merges.
+- Code: `main@ea4b8d2f7b13cbe41121376be05b175c78f43eb6`, measured 2026-12-16.
+- Design docs resolve at main@ea4b8d2f7b (design PR #2927 merged); re-pin this baseline and the doc blob shas to the design merge sha when this issue is created after #2914 merges.
 
 ## Current state (measured)
 | Part | State | Evidence |
@@ -161,24 +163,24 @@ Feature: stills, audio and decks share the asset plan and the blog programme sta
 ```
 
 Verify: `crates/actions/tests/content_multimedia_assets.rs::shared_asset_plan_and_checks` — contentwp2.6 (to create in this WP)
-Verify: `crates/actions/tests/blog_publish.rs::one_pr_no_merge` — contentwp2.7 (exists at `main@5a1b6912f2`)
-Verify: `crates/actions/tests/blog_review.rs::b06_3_failed_review_is_counted_as_rework` — contentwp2.8 (exists at `main@5a1b6912f2`)
+Verify: `crates/actions/tests/blog_publish.rs::one_pr_no_merge` — contentwp2.7 (exists at `main@ea4b8d2f7b`)
+Verify: `crates/actions/tests/blog_review.rs::b06_3_failed_review_is_counted_as_rework` — contentwp2.8 (exists at `main@ea4b8d2f7b`)
 
 ## Dependencies
 | Relation | Issue | Why (source) | State |
 |---|---|---|---|
-| related | #2914 | design issue defining CONTENT and the issue map; build starts only after the design PR merges | open |
-| related | #1290 | programme backlog rollup; this issue is linked as a sub-issue of the resolved rollup at creation | open |
+| related | #2914 | design issue defining CONTENT and the issue map; closed by merged design PR #2927 | closed |
+| related | #1290 | programme backlog rollup (at its 100-sub-issue limit); the live CONTENT rollup is the parent | open |
 | related | #2742 | decks theme tokens and Office export are owned by #2742; adopted by the multimedia channel, not duplicated (plan Dependencies) | open |
 | related | #2484 | analyse VLM/OCR actions are referenced as content-analysis reuse; not duplicated (plan Dependencies) | open |
 
-WP2 depends on WP1 on the issue map; no numeric `blocked-by` is claimed in this draft, and numeric ids are filled from the created issue numbers at creation after design PR #2914 merges. Shared registry files (`docs/design/data/actions.json`, `served-spec.lock.json`, registry/parity tests) are sequenced through WP1 then WP2; no parallel issue is opened for the same files.
+Live issue #2943 is blocked by WP1 #2941. Shared registry files (`docs/design/data/actions.json`, `served-spec.lock.json`, registry/parity tests) are sequenced through WP1 then WP2; no parallel issue is opened for the same files.
 
 ## Definition of ready
 - [ ] **Independent** — no `blocked-by`; lands new `crates/actions/src/content/` figure and check modules, the `crates/actions/src/media.rs` renderer extension and the new tests `media_content_render.rs`, `content_figures.rs`, `content_checks.rs` and `content_multimedia_assets.rs`; shares no files with WP3–WP5 and is sequenced after WP1 only on the shared registry files.
 - [ ] **Negotiable** — the outcome fixed is Mermaid and extended HTML renders, chart-from-ledger, figure plan and check, deterministic checks and the blog/multimedia boundaries; rule-catalogue internals and renderer helper layout are settled at delivery.
 - [ ] **Valuable** — closes the named gaps that no figure provenance or freshness check, no chart-from-ledger renderer and no deterministic copy, evidence or SEO/a11y check exists (R7, R8, R15, R18; CONTENT.4, CONTENT.5, CONTENT.11).
-- [ ] **Estimable** — baseline `main@5a1b6912f2` measured 2026-12-16; files named: `crates/actions/src/media.rs`, new `crates/actions/src/content/` figure and check modules, `crates/render`, `crates/blog/src/figure.rs` pattern only, `docs/design/data/actions.json`, `served-spec.lock.json` and the four test files.
+- [ ] **Estimable** — baseline `main@ea4b8d2f7b` measured 2026-12-16; files named: `crates/actions/src/media.rs`, new `crates/actions/src/content/` figure and check modules, `crates/render`, `crates/blog/src/figure.rs` pattern only, `docs/design/data/actions.json`, `served-spec.lock.json` and the four test files.
 - [ ] **Small** — one issue, one branch, one PR for the five absorbed units (U5, U6, U7, CA4, CA5).
 - [ ] **Testable** — eight scenarios `contentwp2.1`–`contentwp2.8`, each with a `Verify:` route: planned `media_content_render.rs`, `content_figures.rs`, `content_checks.rs` and `content_multimedia_assets.rs` targets plus existing `blog_publish.rs::one_pr_no_merge` and `blog_review.rs::b06_3_failed_review_is_counted_as_rework`.
 

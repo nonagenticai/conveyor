@@ -9,7 +9,7 @@
 //! the tenant's sealed `licence.token`, and a gate refusal must be a typed conveyor refusal rather
 //! than a passthrough 503/401.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -226,11 +226,12 @@ fn request(action: &str, user_id: Uuid, input: Value) -> InvokeRequest {
             run_step_id: None,
             conversation_turn_id: None,
             eval_run_id: None,
-            prompt_ref: Some("agent:audio".to_owned()),
-            prompt_version: None,
+            prompt_ref: Some("agent@1".to_owned()),
+            prompt_version: Some("1".to_owned()),
             prompt_sha256: None,
             correlation_id: Some("corr-audio".to_owned()),
             benchmark_case_id: None,
+            call_role: Some("subject".to_owned()),
         }),
     }
 }
@@ -243,7 +244,7 @@ async fn speech_writes_one_object() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     seal_licence_token(&pg, &seeded).await;
     let (base, hits, accept, headers_seen) = stub_speech_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &base, None).await;
 
     let outcome = invoke(
         &pg.runtime,
@@ -337,7 +338,7 @@ async fn speech_without_an_endpoint_refuses() {
     // A reachable stub, but the action is pointed nowhere: the engine must refuse rather than
     // guess the host the stub is running on.
     let _ = base;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", "");
+    support::unset_env("CONVEYOR_EXTERNAL_TTS_URL");
 
     let error = invoke(
         &pg.runtime,
@@ -382,7 +383,7 @@ async fn transcribe_stores_a_transcript() {
         .to_owned();
 
     let (base, hits, uploaded, headers_seen) = stub_transcription_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "asr", &base, None).await;
 
     let outcome = invoke(
         &pg.runtime,
@@ -469,7 +470,7 @@ async fn an_unknown_document_refuses() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     seal_licence_token(&pg, &seeded).await;
     let (base, hits, _, _) = stub_transcription_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "asr", &base, None).await;
 
     let error = invoke(
         &pg.runtime,
@@ -495,7 +496,7 @@ async fn an_unsealed_tenant_is_refused_before_the_call() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (base, hits, _, _) = stub_speech_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &base, None).await;
 
     let error = invoke(
         &pg.runtime,
@@ -507,7 +508,7 @@ async fn an_unsealed_tenant_is_refused_before_the_call() {
     .expect_err("an unsealed licence must refuse");
 
     assert_eq!(error.status, 503, "{}", error.detail);
-    assert_eq!(error.code, "action-service-unconfigured");
+    assert_eq!(error.code, "unconfigured");
     assert!(
         error.detail.contains("licence.token"),
         "the refusal names the credential: {}",
@@ -538,7 +539,7 @@ async fn a_speech_licence_refusal_is_typed() {
         }),
     )
     .await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &base, None).await;
 
     let error = invoke(
         &pg.runtime,
@@ -616,7 +617,7 @@ async fn a_transcription_licence_refusal_is_typed() {
         }),
     )
     .await;
-    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "asr", &base, None).await;
 
     let error = invoke(
         &pg.runtime,

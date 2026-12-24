@@ -28,6 +28,7 @@ use std::collections::HashSet;
 use gherkin::{Feature, GherkinEnv, StepType};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 /// The six INVEST criteria, lowercase, in the order the specification lists them.
@@ -88,6 +89,50 @@ pub struct Scenario {
     /// The scenario's steps in order, each with its docstring and data table.
     #[serde(default)]
     pub steps: Vec<ScenarioStep>,
+}
+
+/// The SHA-256 of the story clauses, canonical JSON, lower-case hex.
+pub fn story_sha256(persona: &str, action: &str, benefit: &str) -> String {
+    crate::compare::content_hash(&serde_json::json!({
+        "persona": persona,
+        "action": action,
+        "benefit": benefit,
+    }))
+}
+
+/// The SHA-256 of the authored feature text's UTF-8 bytes, lower-case hex.
+pub fn feature_sha256(feature: &str) -> String {
+    let digest = Sha256::digest(feature.as_bytes());
+    let mut encoded = String::with_capacity(64);
+    for byte in digest {
+        use std::fmt::Write as _;
+        let _ = write!(encoded, "{byte:02x}");
+    }
+    encoded
+}
+
+/// The SHA-256 of the canonical INVEST Definition-of-Ready document, lower-case hex.
+pub fn dor_sha256(dor: &Value) -> String {
+    crate::compare::content_hash(dor)
+}
+
+/// The pinned work-package spec digest: SHA-256 over the story, feature and DoR digests.
+///
+/// This is the digest a Lean scenario-contract certificate pins (`spec_sha256`). Editing any
+/// part of the stored spec changes it, so a proof against the old spec is stale rather than
+/// silently accepted against the edited card.
+pub fn spec_sha256(
+    persona: &str,
+    action: &str,
+    benefit: &str,
+    feature: &str,
+    dor: &Value,
+) -> String {
+    crate::compare::content_hash(&serde_json::json!({
+        "story_sha256": story_sha256(persona, action, benefit),
+        "feature_sha256": feature_sha256(feature),
+        "dor_sha256": dor_sha256(dor),
+    }))
 }
 
 /// One derived Definition-of-Done row: exactly one per scenario.
@@ -266,8 +311,23 @@ pub fn parse_feature(feature: &str) -> Result<Vec<Scenario>, SpecError> {
 /// Every one of [`DOR_CRITERIA`] must be present, an object `{met: bool, evidence: String}`,
 /// with non-blank evidence. Returns `Ok(true)` only when all six are `met`; a criterion that is
 /// `met: false` yields `Ok(false)` (the gate refuses), while an absent or malformed criterion —
-/// including blank evidence — is [`SpecError::DorUnmet`]. Extra keys are ignored: a card type
-/// may add criteria and never remove one.
+/// including blank evidence — is [`SpecError::DorUnmet`].
+///
+/// **The rule evidence is checked, not the caller's `met` boolean** (SPEC_V2 §5.8). A criterion
+/// whose evidence contradicts its rule is refused naming the criterion, whether or not the
+/// caller wrote `met: true`:
+///
+/// * `independent` carries the no-open-blocked-by rule: a structured `blocked_by` must be
+///   empty (or hold only closed/done/resolved/cancelled entries), and a prose evidence that
+///   names an un-negated `blocked-by` is refused; evidence that carries neither a structured
+///   `blocked_by` nor a no-blocker statement is refused as no rule evidence;
+/// * `valuable` names a benefit: a structured `benefit` (when present) must be non-blank, and
+///   prose evidence must name the benefit (or the story's `so that`) and not negate it;
+/// * `estimable` names the baseline and every file: structured `baseline` must be non-blank
+///   and structured `files` a non-empty list of non-blank names, or prose evidence must name
+///   both a baseline and files (and not negate either).
+///
+/// Extra keys are ignored: a card type may add criteria and never remove one.
 pub fn readiness(dor: &Value) -> Result<bool, SpecError> {
     let object = dor.as_object().ok_or_else(|| {
         SpecError::DorUnmet("the definition of ready must be an object".to_owned())
@@ -285,28 +345,211 @@ pub fn readiness(dor: &Value) -> Result<bool, SpecError> {
                 "criterion '{criterion}' must carry a boolean 'met'"
             ))
         })?;
-        let evidenced = entry
-            .get("evidence")
-            .and_then(Value::as_str)
-            .is_some_and(|evidence| !evidence.trim().is_empty());
-        if !evidenced {
+        let evidence = entry.get("evidence").and_then(Value::as_str).unwrap_or("");
+        if evidence.trim().is_empty() {
             return Err(SpecError::DorUnmet(format!(
                 "criterion '{criterion}' has no evidence"
             )));
+        }
+        match criterion {
+            "independent" => check_independent_evidence(criterion, entry, evidence)?,
+            "valuable" => check_valuable_evidence(criterion, entry, evidence)?,
+            "estimable" => check_estimable_evidence(criterion, entry, evidence)?,
+            _ => {}
         }
         ready &= met;
     }
     Ok(ready)
 }
 
+/// The `independent` rule: no open blocked-by (SPEC_V2 §5.8).
+fn check_independent_evidence(
+    criterion: &str,
+    entry: &serde_json::Map<String, Value>,
+    evidence: &str,
+) -> Result<(), SpecError> {
+    if let Some(blocked) = entry.get("blocked_by") {
+        let open = match blocked {
+            Value::Null => None,
+            Value::Array(items) => items
+                .iter()
+                .find(|item| blocked_item_is_open(item))
+                .map(|item| item.to_string()),
+            Value::String(text) => {
+                let trimmed = text.trim();
+                if trimmed.is_empty()
+                    || matches!(
+                        trimmed.to_lowercase().as_str(),
+                        "none" | "no" | "none open" | "[]" | "no blocked-by"
+                    )
+                {
+                    None
+                } else {
+                    Some(trimmed.to_owned())
+                }
+            }
+            Value::Bool(true) => Some("true".to_owned()),
+            _ => None,
+        };
+        if let Some(item) = open {
+            return Err(SpecError::DorUnmet(format!(
+                "criterion '{criterion}' names an open blocked-by: {item}"
+            )));
+        }
+    }
+    let lower = evidence.to_lowercase();
+    let negated = lower.contains("no blocked")
+        || lower.contains("no open blocked")
+        || lower.contains("unblocked")
+        || lower.contains("no dependency")
+        || lower.contains("blocked_by: []")
+        || lower.contains("none");
+    let names_blocked = lower.contains("blocked-by")
+        || lower.contains("blocked by")
+        || lower.contains("blocked_by");
+    if names_blocked && !negated {
+        return Err(SpecError::DorUnmet(format!(
+            "criterion '{criterion}' names an open blocked-by: {evidence}"
+        )));
+    }
+    if !entry.contains_key("blocked_by") && !negated {
+        return Err(SpecError::DorUnmet(format!(
+            "criterion '{criterion}' carries no no-open-blocked-by rule evidence"
+        )));
+    }
+    Ok(())
+}
+
+fn blocked_item_is_open(item: &Value) -> bool {
+    match item {
+        Value::Null => false,
+        Value::Object(map) => {
+            let closed_status = map
+                .get("status")
+                .and_then(Value::as_str)
+                .map(|status| {
+                    matches!(
+                        status.trim().to_lowercase().as_str(),
+                        "closed" | "done" | "resolved" | "cancelled" | "canceled"
+                    )
+                })
+                .unwrap_or(false);
+            let open_flag = map.get("open").and_then(Value::as_bool);
+            !(closed_status || open_flag == Some(false))
+        }
+        Value::String(text) => !matches!(
+            text.trim().to_lowercase().as_str(),
+            "" | "none" | "closed" | "done" | "resolved" | "cancelled" | "canceled"
+        ),
+        Value::Bool(flag) => *flag,
+        _ => true,
+    }
+}
+
+/// The `valuable` rule: the story's `so that` names a benefit or a named gap.
+fn check_valuable_evidence(
+    criterion: &str,
+    entry: &serde_json::Map<String, Value>,
+    evidence: &str,
+) -> Result<(), SpecError> {
+    let mut structured_benefit = false;
+    if let Some(benefit) = entry.get("benefit") {
+        let blank = match benefit {
+            Value::Null => true,
+            Value::String(text) => text.trim().is_empty(),
+            Value::Array(items) => items.is_empty(),
+            Value::Object(map) => map.is_empty(),
+            _ => false,
+        };
+        if blank {
+            return Err(SpecError::DorUnmet(format!(
+                "criterion '{criterion}' names no benefit"
+            )));
+        }
+        structured_benefit = true;
+    }
+    let lower = evidence.to_lowercase();
+    if lower.contains("no benefit") || lower.contains("without benefit") {
+        return Err(SpecError::DorUnmet(format!(
+            "criterion '{criterion}' names no benefit"
+        )));
+    }
+    let names_benefit =
+        lower.contains("benefit") || lower.contains("so-that") || lower.contains("so that");
+    if !structured_benefit && !names_benefit {
+        return Err(SpecError::DorUnmet(format!(
+            "criterion '{criterion}' names no benefit"
+        )));
+    }
+    Ok(())
+}
+
+/// The `estimable` rule: the baseline and every file are named.
+fn check_estimable_evidence(
+    criterion: &str,
+    entry: &serde_json::Map<String, Value>,
+    evidence: &str,
+) -> Result<(), SpecError> {
+    let structured_baseline = entry.get("baseline");
+    let structured_files = entry.get("files");
+    if structured_baseline.is_some() || structured_files.is_some() {
+        let baseline_ok = structured_baseline.is_some_and(|baseline| match baseline {
+            Value::Null => false,
+            Value::String(text) => !text.trim().is_empty(),
+            Value::Array(items) => !items.is_empty(),
+            Value::Object(map) => !map.is_empty(),
+            _ => true,
+        });
+        if !baseline_ok {
+            return Err(SpecError::DorUnmet(format!(
+                "criterion '{criterion}' names no baseline"
+            )));
+        }
+        let files_ok = structured_files.is_some_and(|files| match files {
+            Value::Array(items) => {
+                !items.is_empty()
+                    && items.iter().all(|item| match item {
+                        Value::String(name) => !name.trim().is_empty(),
+                        _ => false,
+                    })
+            }
+            Value::String(name) => !name.trim().is_empty(),
+            _ => false,
+        });
+        if !files_ok {
+            return Err(SpecError::DorUnmet(format!(
+                "criterion '{criterion}' names no files"
+            )));
+        }
+        return Ok(());
+    }
+    let lower = evidence.to_lowercase();
+    if lower.contains("no baseline")
+        || lower.contains("no file")
+        || lower.contains("without baseline")
+        || lower.contains("without file")
+    {
+        return Err(SpecError::DorUnmet(format!(
+            "criterion '{criterion}' names no baseline or files: {evidence}"
+        )));
+    }
+    if !lower.contains("baseline") || !lower.contains("file") {
+        return Err(SpecError::DorUnmet(format!(
+            "criterion '{criterion}' names no baseline or files: {evidence}"
+        )));
+    }
+    Ok(())
+}
+
 /// Derive one Definition-of-Done row per scenario from the `card_done` gate's evidence.
 ///
 /// A row is verified when at least one evidence object names it — by its key in `scenario` or
-/// `scenario_id`, or by the `@verify` id the scenario is tagged with — and carries a `run_id`
-/// or `step_id`. Both are authored identities: the key is the name slug (SPEC_V2:673) and the
-/// `@verify` id is the author's citation. Only those objects are included: an object that names
-/// the scenario without a run or step verifies nothing ("a step that verifies nothing is not
-/// evidence"), and evidence for any other scenario is never attached to this row.
+/// `scenario_id`, or by the `@verify` id the scenario is tagged with — and carries a `run_id`,
+/// a `step_id` or a `proof_id`. Both are authored identities: the key is the name slug
+/// (SPEC_V2:673) and the `@verify` id is the author's citation. Only those objects are included:
+/// an object that names the scenario without a run, step or certificate verifies nothing ("a
+/// step that verifies nothing is not evidence"), and evidence for any other scenario is never
+/// attached to this row.
 pub fn dod(scenarios: &[Scenario], evidence: &[Value]) -> Vec<DodRow> {
     scenarios
         .iter()
@@ -535,12 +778,12 @@ fn names_scenario(item: &Value, key: &str, verify: &str) -> bool {
     })
 }
 
-/// Whether an evidence object carries a non-blank `run_id` or `step_id`.
+/// Whether an evidence object carries a non-blank `run_id`, `step_id` or `proof_id`.
 fn carries_verification(item: &Value) -> bool {
     let Some(object) = item.as_object() else {
         return false;
     };
-    ["run_id", "step_id"].iter().any(|field| {
+    ["run_id", "step_id", "proof_id"].iter().any(|field| {
         object.get(*field).is_some_and(|id| match id {
             Value::String(text) => !text.trim().is_empty(),
             Value::Number(_) => true,
@@ -763,6 +1006,101 @@ mod tests {
     }
 
     #[test]
+    fn an_invest_criterion_marked_met_without_its_rule_evidence_is_refused() {
+        // `met: true` with non-blank prose is not enough: the rule behind the criterion is
+        // checked and the refusal names the criterion (SPEC_V2 §5.8).
+        let mut blocked = ready_dor();
+        blocked["independent"] = json!({
+            "met": true,
+            "evidence": "blocked-by #123 on the store slice (open)"
+        });
+        assert!(matches!(
+            readiness(&blocked),
+            Err(SpecError::DorUnmet(message))
+                if message.contains("independent") && message.contains("blocked-by")
+        ));
+
+        let mut structured_blocked = ready_dor();
+        structured_blocked["independent"] = json!({
+            "met": true,
+            "evidence": "the store slice must land first",
+            "blocked_by": [{"id": "#123", "status": "open"}]
+        });
+        assert!(matches!(
+            readiness(&structured_blocked),
+            Err(SpecError::DorUnmet(message))
+                if message.contains("independent") && message.contains("open blocked-by")
+        ));
+
+        // A closed blocker is not an open one.
+        let mut closed_blocked = ready_dor();
+        closed_blocked["independent"] = json!({
+            "met": true,
+            "evidence": "one blocker, already merged",
+            "blocked_by": [{"id": "#123", "status": "closed"}]
+        });
+        assert_eq!(readiness(&closed_blocked), Ok(true));
+
+        let mut no_baseline = ready_dor();
+        no_baseline["estimable"] = json!({
+            "met": true,
+            "evidence": "the work looks sizeable"
+        });
+        assert!(matches!(
+            readiness(&no_baseline),
+            Err(SpecError::DorUnmet(message))
+                if message.contains("estimable") && message.contains("baseline")
+        ));
+
+        let mut baseline_only = ready_dor();
+        baseline_only["estimable"] = json!({
+            "met": true,
+            "evidence": "the baseline is named"
+        });
+        assert!(matches!(
+            readiness(&baseline_only),
+            Err(SpecError::DorUnmet(message))
+                if message.contains("estimable") && message.contains("files")
+        ));
+
+        let mut structured_no_files = ready_dor();
+        structured_no_files["estimable"] = json!({
+            "met": true,
+            "evidence": "baseline named",
+            "baseline": "baseline-17",
+            "files": []
+        });
+        assert!(matches!(
+            readiness(&structured_no_files),
+            Err(SpecError::DorUnmet(message))
+                if message.contains("estimable") && message.contains("files")
+        ));
+
+        let mut no_benefit = ready_dor();
+        no_benefit["valuable"] = json!({
+            "met": true,
+            "evidence": "this is clearly worthwhile"
+        });
+        assert!(matches!(
+            readiness(&no_benefit),
+            Err(SpecError::DorUnmet(message))
+                if message.contains("valuable") && message.contains("benefit")
+        ));
+
+        let mut blank_benefit = ready_dor();
+        blank_benefit["valuable"] = json!({
+            "met": true,
+            "evidence": "the story benefits the team",
+            "benefit": "   "
+        });
+        assert!(matches!(
+            readiness(&blank_benefit),
+            Err(SpecError::DorUnmet(message))
+                if message.contains("valuable") && message.contains("benefit")
+        ));
+    }
+
+    #[test]
     fn the_dod_is_one_row_per_scenario_with_only_its_evidence() {
         let scenarios = validate(&input()).expect("a valid spec");
         let evidence = vec![
@@ -791,6 +1129,29 @@ mod tests {
         assert!(
             none.iter()
                 .all(|row| !row.verified && row.evidence.is_empty())
+        );
+    }
+
+    #[test]
+    fn a_proof_id_verifies_a_scenario_and_the_digests_are_stable() {
+        let scenarios = validate(&input()).expect("a valid spec");
+        let evidence = vec![json!({"scenario": "one-spec-per-card", "proof_id": "p-1"})];
+        let rows = dod(&scenarios, &evidence);
+        assert!(rows[0].verified);
+        assert_eq!(rows[0].evidence.len(), 1);
+
+        let story = story_sha256("a", "b", "c");
+        let feature = feature_sha256(FEATURE);
+        let dor = dor_sha256(&ready_dor());
+        let pinned = spec_sha256("a", "b", "c", FEATURE, &ready_dor());
+        assert_eq!(story.len(), 64);
+        assert_eq!(feature.len(), 64);
+        assert_eq!(dor.len(), 64);
+        assert_eq!(pinned.len(), 64);
+        assert_eq!(pinned, spec_sha256("a", "b", "c", FEATURE, &ready_dor()));
+        assert_ne!(
+            pinned,
+            spec_sha256("a", "b", "c", &format!("{FEATURE}\n"), &ready_dor())
         );
     }
 }

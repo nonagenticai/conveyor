@@ -97,6 +97,10 @@ If you cannot produce a patch, answer with the single word NONE.";
 const BASELINE_TIMEOUT_MS: i64 = 1_200_000;
 /// The source fetch is bounded, so a huge list of files cannot become the prompt.
 const MAX_SOURCE_FILES: usize = 8;
+/// The baseline prompt legitimately carries up to [`MAX_SOURCE_BYTES`] of source per file; the
+/// default 60,000-character agent context budget would refuse it with `agent.context_budget`.
+/// Raise the direct-path budget to the contract ceiling so the bounded excerpt reaches the model.
+const BASELINE_MAX_PROMPT_CHARS: usize = 200_000;
 /// The per-file excerpt bound: a larger file is carried as its head and tail around a marker,
 /// never refused.
 const MAX_SOURCE_BYTES: usize = 64 * 1024;
@@ -839,6 +843,7 @@ async fn produce_baseline(
         "tools": [],
         "max_turns": 1,
         "timeout_ms": BASELINE_TIMEOUT_MS,
+        "context_budget": { "max_prompt_chars": BASELINE_MAX_PROMPT_CHARS },
     });
     let outcome = run_step(
         pool,

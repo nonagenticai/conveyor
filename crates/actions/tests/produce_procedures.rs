@@ -10,7 +10,7 @@
 //! the speech host by the same stub's `/api/tts/synthesize` route. Service URLs are process-global,
 //! so every test in this binary holds [`SERIAL`].
 
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 
@@ -34,7 +34,7 @@ fn text(value: &Value, field: &str) -> String {
         .to_owned()
 }
 
-/// The committed executable binding for the 116 produce-family and folded flow stage rows.
+/// The committed executable binding for the 118 produce-family and folded flow stage rows.
 fn content() -> Value {
     let root = env!("CARGO_MANIFEST_DIR");
     let path = format!("{root}/../../seed/content-produce-procedures.json");
@@ -94,11 +94,8 @@ impl Stub {
         }
     }
 
-    /// Point every service the produce family calls at this one stub.
-    fn configure(&self) {
-        support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &self.base);
-        support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &self.base);
-    }
+    /// The stub was started; the fixture registers its canonical service rows separately.
+    fn configure(&self) {}
 
     fn calls(&self) -> Vec<String> {
         self.state.calls.lock().expect("calls").clone()
@@ -240,6 +237,13 @@ impl Fixture {
         self.running
             .invoke(action, TOKEN, input, None, None, None)
             .await
+    }
+
+    /// Point the tenant's canonical `llm_medium` and `tts` rows at the test stub.
+    async fn register_services(&self, base: &str) {
+        support::register_service_endpoint(&self.pg, self.seeded.tenant, "llm_medium", base, None)
+            .await;
+        support::register_service_endpoint(&self.pg, self.seeded.tenant, "tts", base, None).await;
     }
 
     /// Seal one tenant secret the actions under test open.
@@ -528,6 +532,7 @@ async fn the_authoring_procedure_runs_brief_script_storyboard() {
     let fixture = Fixture::new().await;
     let stub = Stub::start(COMPLETE_BRIEF).await;
     stub.configure();
+    fixture.register_services(&stub.base).await;
     fixture
         .publish_process(&composed_procedure("merqi.produce.authoring"))
         .await;
@@ -594,12 +599,21 @@ async fn the_authoring_procedure_runs_brief_script_storyboard() {
 async fn a_qc_fail_verdict_fails_the_run() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
-    fixture.seal("laya.token", b"test-laya-token").await;
+    fixture
+        .seal("decision_model.token", b"test-laya-token")
+        .await;
     let laya = support::LayaStub::start(json!({
         "answers": {"accept": {"choice": "reject", "reason": "the rendered media is below the floor"}}
     }))
     .await;
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
+    support::register_service_endpoint(
+        &fixture.pg,
+        fixture.seeded.tenant,
+        "decision_model",
+        &laya.base,
+        None,
+    )
+    .await;
 
     fixture
         .publish_process(&composed_procedure("merqi.produce.final_critique_gate"))
@@ -672,6 +686,7 @@ async fn the_growth_bundle_stage_stores_its_snippet_document() {
     let fixture = Fixture::new().await;
     let stub = Stub::start(COMPLETE_BRIEF).await;
     stub.configure();
+    fixture.register_services(&stub.base).await;
     fixture
         .publish_process(&composed_procedure("merqi.produce.growth_bundle"))
         .await;
@@ -778,6 +793,7 @@ async fn the_narrative_row_calls_produce_speech() {
     fixture.seal("licence.token", b"test-licence-token").await;
     let stub = Stub::start(COMPLETE_BRIEF).await;
     stub.configure();
+    fixture.register_services(&stub.base).await;
     fixture
         .publish_process(&composed_procedure("merqi.process.narrative"))
         .await;
@@ -847,14 +863,15 @@ async fn every_production_family_reaches_an_authoring_procedure() {
     let names = conveyor_actions::registry().names();
     let served: std::collections::BTreeSet<&str> = names.iter().copied().collect();
 
-    // All 116 stage rows exist once and name a registered action, and each has executable steps.
+    // All 118 stage rows exist once and name a registered action, and each has executable steps.
     // The original M1 produce family is 24 rows; the folded units add #2481's seven, #2478's 28,
-    // #2479's nine, #2483's one, #2482's eighteen, #2480's eleven and #2477's eighteen rows.
+    // #2479's nine, #2483's one, #2482's eighteen, #2480's eleven and #2477's eighteen rows, and
+    // the demo-film integration adds the demo_film stage and the demo-package assembly process.
     let stages = document["stages"].as_array().expect("stages");
     assert_eq!(
         stages.len(),
-        116,
-        "the M1 produce family plus the #2481, #2478, #2479, #2483, #2482, #2480 and #2477 stage rows is 116 rows"
+        118,
+        "the M1 produce family plus the #2481, #2478, #2479, #2483, #2482, #2480 and #2477 stage rows plus the demo-film stage and demo-package process binding is 118 rows"
     );
     let mut ids = std::collections::BTreeSet::new();
     for stage in stages {
@@ -929,7 +946,7 @@ async fn every_production_family_reaches_an_authoring_procedure() {
         }
     }
 
-    // Every one of the 116 rows is storable as a published process through the existing API: the
+    // Every one of the 118 rows is storable as a published process through the existing API: the
     // content is the seed, the database rows are what the run engine executes.
     let fixture = Fixture::new().await;
     for stage in stages {
@@ -950,7 +967,7 @@ async fn every_production_family_reaches_an_authoring_procedure() {
     .await
     .expect("the published procedure count");
     assert_eq!(
-        published, 116,
+        published, 118,
         "every stage row is one published database-resident procedure"
     );
 }

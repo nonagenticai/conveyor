@@ -19,8 +19,7 @@
 //!
 //! `rbuild -- test -p conveyor-api --test computed_set`.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::process::StepInput;
 use conveyor_store::begin_scoped;
@@ -90,7 +89,7 @@ async fn start_card_type(pg: &support::Pg, tenant: conveyor_domain::TenantId) ->
 }
 
 /// Create and publish one process with a single legal computed step, through the store (the way
-/// the S13 seed publishes the 288-process catalogue; no action publishes a default process yet).
+/// the S13 seed publishes the 292-process catalogue; no action publishes a default process yet).
 async fn published_process(
     pg: &support::Pg,
     tenant: conveyor_domain::TenantId,

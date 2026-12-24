@@ -16,7 +16,7 @@
 //! - **the guardrail holds.** A cheaper round that drops quality below the floor is reverted
 //!   `hold_broken`, however much money it saved.
 
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::eval::RunStatus;
@@ -290,6 +290,7 @@ async fn fill_run(
                 prompt_ref: Some("eval:completions.create"),
                 prompt_version: None,
                 prompt_sha256: None,
+                call_role: None,
                 model: "stub-model",
                 served_model: None,
                 usage: Some(Usage {
@@ -341,6 +342,7 @@ async fn ledger_call(
             prompt_ref: Some(prompt_ref),
             prompt_version: None,
             prompt_sha256: None,
+            call_role: None,
             model: "stub-model",
             served_model: None,
             usage: Some(Usage {

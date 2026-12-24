@@ -5,7 +5,7 @@
 //! It is a separate test binary on purpose — the register is process-global, and a refusal
 //! recorded here must not leak into the clean-estate assertions of the other binary.
 
-mod common;
+use crate::common;
 
 use axum::body::Body;
 use axum::http::Request;
@@ -62,8 +62,8 @@ fn samples<'a>(text: &'a str, family: &str) -> Vec<&'a str> {
 
 async fn insert_tenant(pool: &PgPool, id: Uuid, name: &str) {
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-         VALUES ($1, $2, now(), 'owner-r', 'local_allowed')",
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, $2, now(), 'owner-r')",
     )
     .bind(id)
     .bind(name)

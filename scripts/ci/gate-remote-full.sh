@@ -89,7 +89,37 @@ provision_one() {
 set -uo pipefail
 REPO_NAME="$1"
 BL_VERSION="$2"
-export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+# Gate host PATH/PYTHON3: m4's /opt/homebrew/bin/ffmpeg (9.1) has no libass `subtitles`/`drawtext`
+# so gate check 2b needs /opt/homebrew/opt/ffmpeg-full/bin first; /opt/homebrew/bin/python3 can be
+# a dangling symlink, so resolve an interpreter that actually runs.
+gate_init_env() {
+  local _gate_path="" _gate_dir _gate_py _gate_py_path
+  for _gate_dir in "$HOME/.cargo/bin" \
+                   /opt/homebrew/opt/ffmpeg-full/bin \
+                   /opt/homebrew/bin \
+                   /usr/local/bin /usr/bin /bin /usr/sbin /sbin; do
+    [ -x "$_gate_dir" ] || continue
+    case "$_gate_dir" in
+      /opt/homebrew/opt/ffmpeg-full/bin) [ -x "$_gate_dir/ffmpeg" ] || continue ;;
+    esac
+    _gate_path="${_gate_path:+$_gate_path:}$_gate_dir"
+  done
+  export PATH="$_gate_path"
+
+  PYTHON3=""
+  _gate_py_path="$(command -v python3 2>/dev/null || true)"
+  for _gate_py in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3 "$_gate_py_path"; do
+    [ -n "$_gate_py" ] || continue
+    if [ -x "$_gate_py" ] && "$_gate_py" -c 'import sys' >/dev/null 2>&1; then
+      PYTHON3="$_gate_py"
+      break
+    fi
+  done
+  if [ -n "$PYTHON3" ]; then
+    export PYTHON3
+  fi
+}
+gate_init_env
 mkdir -p "$HOME/gate/logs" "$HOME/gate/$REPO_NAME" || exit 1
 if [ ! -d "$HOME/gate/$REPO_NAME/.git" ]; then
   git -C "$HOME/gate/$REPO_NAME" init -q || exit 1
@@ -212,7 +242,14 @@ refspecs=(
   "+$BASE_SHA:refs/gate/base"
   "+$MAIN_SHA:refs/gate/main"
 )
-DPL="$(git rev-parse --verify --quiet refs/heads/design-pack-live^{commit} 2>/dev/null || git rev-parse --verify --quiet refs/remotes/origin/design-pack-live^{commit} 2>/dev/null || true)"
+# The gate host's design-pack check (check 1b) reads refs/heads/design-pack-live. A shared
+# checkout's local branch can be stale (built from an old main), so refresh the origin
+# remote-tracking ref best-effort and prefer it: the origin tip is what the design pack is
+# published from. A stale local branch must never win over origin; fall back to it only when
+# origin has no design-pack-live ref, and push no pack ref at all when neither resolves.
+# The fetch is best-effort and quiet: offline or no origin must never fail the wrapper.
+git fetch -q origin "+refs/heads/design-pack-live:refs/remotes/origin/design-pack-live" 2>/dev/null || true
+DPL="$(git rev-parse --verify --quiet refs/remotes/origin/design-pack-live^{commit} 2>/dev/null || git rev-parse --verify --quiet refs/heads/design-pack-live^{commit} 2>/dev/null || true)"
 if [ -n "$DPL" ]; then
   refspecs+=("+$DPL:refs/heads/design-pack-live")
 fi

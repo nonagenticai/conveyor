@@ -30,14 +30,14 @@ use uuid::Uuid;
 
 use crate::board::CARD_DONE_GATE;
 use crate::board::events::{self, RawEvent};
-use crate::invoke::{ActionError, HandlerCtx};
+use crate::invoke::{ActionError, Authority, HandlerCtx, InvokeRequest};
 use crate::views::{EmptyIn, Page};
 
 use super::views::{
-    ApprovalDecideIn, ApprovalDecisionOut, ApprovalListIn, ApprovalOut, ApprovalRequestIn,
-    GateKindOut, ScenarioEvidenceIn,
+    ApprovalDecideIn, ApprovalDecisionOut, ApprovalEscalateIn, ApprovalListIn, ApprovalOut,
+    ApprovalRequestIn, GateKindOut, ScenarioEvidenceIn,
 };
-use super::{approval_error, invalid, store_error};
+use super::{approval_error, invalid, parent_error, store_error};
 
 /// `approval.approved` (S06 §5.6) — the gate reached its quorum.
 pub const APPROVAL_APPROVED: &str = "approval.approved";
@@ -153,9 +153,10 @@ async fn approvals_decide(
     };
     // The transport is DERIVED from the authenticated authority, never from the input
     // (S06 decision 8, extended by S06d). `ctx.channel` is `Some` only for a machine connector;
-    // a human session records `web`, and the engine records `internal`. The sender reference is
-    // audit evidence (which chat member pressed approve), never an authorization input.
-    let via = match &ctx.channel {
+    // a human session's named surface (MCP/Telegram) rides `ctx.surface`, while a plain web
+    // session records `web` and the engine records `internal`. The sender reference is audit
+    // evidence (which chat member pressed approve), never an authorization input.
+    let via = match ctx.channel.as_ref().or(ctx.surface.as_ref()) {
         Some(channel) => {
             let mut via = serde_json::json!({ "channel": channel.kind() });
             if let Some(sender) = channel.sender_ref() {
@@ -193,10 +194,15 @@ async fn approvals_decide(
     };
 
     // The eval gate's second door (W1): a human may decide it only with `evals:approve`.
-    // The store writer enforces this for every path, including this one.
+    // The store writer enforces this for every path, including this one. A human session on
+    // the `/mcp` surface is not a machine channel (`ctx.channel` is None), so role authorization
+    // applies unchanged.
     let eval_authorized = ctx.channel.is_none()
         && ctx.actor_kind == "user"
         && ctx.holds_scope(crate::spec::Scope::EvalsApprove);
+    // The work-package close chain's laya rung is evaluated over the stored BDD spec and the
+    // gate's evidence through the real three-call ladder path, before the decision is written.
+    ensure_card_done_laya_evaluated(&mut *tx, &ctx, input.approval_id).await?;
     let approval = store::approval::record_decision_tx(
         &mut *tx,
         ctx.tenant,
@@ -206,6 +212,44 @@ async fn approvals_decide(
     )
     .await
     .map_err(|error| decide_error(error, "approvals.decide"))?;
+
+    // D91: a project-request clarification is a question and therefore an approval (§6.6 rule
+    // 3). When it resolves as an approve decision, the recorded answer updates the request in
+    // this same transaction; a refused answer rolls the whole decision back rather than
+    // committing a gate whose answer changed nothing. Only the resolving approve applies: a
+    // reject leaves the request unchanged, a pending quorum applies nothing, and a repeated
+    // decide is refused by `record_decision_tx` (NotPending / AlreadyDecided) before reaching
+    // here, so no replay can apply twice.
+    if approval.status == ApprovalStatus::Approved
+        && approval.kind == store::project_request::CLARIFY_KIND
+        && kind.stored() == DecisionKind::Approve
+    {
+        store::project_request::apply_project_request_clarification_tx(
+            &mut *tx,
+            ctx.tenant,
+            approval.id,
+        )
+        .await
+        .map_err(|error| project_request_error(error, "approvals.decide"))?;
+    }
+
+    // #3353 P2: an authoring question is a question and therefore an approval (§6.6 rule 3).
+    // When the `authoring.question` gate resolves as an approve decision, the answer recorded on
+    // the decision updates the `authoring_question` row in this same transaction, so a refused
+    // answer rolls the decision back instead of committing an answer that changed nothing.
+    if approval.status == ApprovalStatus::Approved
+        && approval.kind == store::authoring::questions::QUESTION_GATE
+        && kind.stored() == DecisionKind::Approve
+    {
+        store::authoring::questions::apply_question_answer_for_approval_tx(
+            &mut *tx,
+            ctx.tenant,
+            approval.id,
+            ctx.actor_id,
+        )
+        .await
+        .map_err(|error| crate::authoring::authoring_error(error, "approvals.decide"))?;
+    }
 
     // T3: an approved PM gate moves the row it names — the charter, the baseline or the change
     // request — and leaves a trace edge from each typed evidence item to the project. The
@@ -302,7 +346,7 @@ async fn approvals_decide(
                             ActionError::internal()
                         })?;
                     }
-                    cancel_run_for_rejection(&mut *tx, &ctx, run_id).await?;
+                    cancel_run_for_rejection(&mut *tx, &ctx, run_id, approval.id).await?;
                 }
                 _ => {}
             }
@@ -410,7 +454,7 @@ async fn approvals_decide(
                     }
                 }
                 ApprovalStatus::Rejected => {
-                    cancel_run_for_rejection(&mut *tx, &ctx, run_id).await?;
+                    cancel_run_for_rejection(&mut *tx, &ctx, run_id, approval.id).await?;
                 }
                 _ => {}
             }
@@ -420,7 +464,7 @@ async fn approvals_decide(
                     settle_run(&mut *tx, ctx.tenant, run_id, RunStatus::Running).await?;
                 }
                 ApprovalStatus::Rejected => {
-                    cancel_run_for_rejection(&mut *tx, &ctx, run_id).await?;
+                    cancel_run_for_rejection(&mut *tx, &ctx, run_id, approval.id).await?;
                 }
                 _ => {}
             }
@@ -506,6 +550,29 @@ async fn approvals_list(
     })
 }
 
+/// The required-decisions floor declared by a project's effective policy configuration
+/// (`values.policy.required_decisions` or `values.policy.<gate>.required_decisions`).
+fn policy_floor_from_config(document: &Value, gate: &str) -> Option<u16> {
+    let policy = document.get("values")?.get("policy")?;
+    let parse = |value: &Value| {
+        value
+            .as_u64()
+            .or_else(|| value.get("required_decisions").and_then(Value::as_u64))
+    };
+    let mut candidates = Vec::new();
+    if let Some(count) = parse(policy) {
+        candidates.push(count);
+    }
+    if let Some(count) = policy.get(gate).and_then(parse) {
+        candidates.push(count);
+    }
+    candidates
+        .into_iter()
+        .filter_map(|count| u16::try_from(count).ok())
+        .filter(|count| (1..=255).contains(count))
+        .max()
+}
+
 /// Pose a question for a human to decide (S06b §5).
 ///
 /// The agent's only path to a person. This cannot be `open_gate_tx`: that primitive requires a
@@ -544,6 +611,7 @@ async fn approvals_request(
     if kind.is_empty() {
         return Err(invalid("kind", "missing", "a gate kind is required"));
     }
+    let card_id = input.card_id;
     // The tenant's policy row is the quorum FLOOR (SPEC_V2 §5.4, §6.7). `pm::open_gate` applies
     // the same rule to the project gates; `approvals.request` is the other door that opens a
     // named gate, and it must not become the way the stored floor is bypassed. An unreadable row
@@ -560,6 +628,23 @@ async fn approvals_request(
             return Err(ActionError::internal());
         }
     };
+    // SPEC_V2 §5.1: a project's effective configuration inherits its programme's
+    // `approval_policy_defaults` (`values.policy`); the resolved floor can only strengthen
+    // the tenant's stored gate policy, never lower it.
+    let effective_floor = match input.project_id {
+        Some(project_id) => store::portfolio::policy_effective_config_tx(
+            &mut *tx, ctx.tenant, project_id,
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "approvals.request: resolve the effective policy config");
+            ActionError::internal()
+        })?
+        .as_ref()
+        .and_then(|document| policy_floor_from_config(document, gate)),
+        None => None,
+    };
+    let floor = effective_floor.map_or(floor, |extra| floor.max(extra));
     // ⛔ A caller may raise the quorum, never lower the tenant's floor.
     let required_decisions = input.required_decisions.unwrap_or(floor).max(floor);
     // The same bound the process gate parser applies (`process/step.rs`): a quorum above 255
@@ -801,7 +886,7 @@ async fn approvals_request(
 
     let new = store::approval::NewApproval {
         run_id: input.run_id,
-        card_id: input.card_id,
+        card_id,
         project_id: input.project_id,
         gate: gate.to_owned(),
         kind: kind.to_owned(),
@@ -825,15 +910,583 @@ async fn approvals_request(
             tracing::error!(approval = %approval.id, "the gate just inserted is absent");
             ActionError::internal()
         })?;
+    // The work-package close chain's human request is multicast to every eligible surface and
+    // the laya rung is evaluated over the stored BDD spec and evidence through the real ladder
+    // path. One human approval state exists — this approval row; each channel gets a message +
+    // delivery ledger row (and its interaction_dispatch idempotency key), never a second
+    // approval.
+    if gate == CARD_DONE_GATE
+        && let Some(card_id) = card_id
+        && store::work_package_spec::is_work_package_card_tx(&mut *tx, ctx.tenant, card_id)
+            .await
+            .map_err(|error| store_error(error, "approvals.request"))?
+    {
+        multicast_card_done_request_tx(&mut *tx, ctx.tenant, &record).await?;
+        ensure_card_done_laya_evaluated(&mut *tx, &ctx, approval.id).await?;
+    }
     Ok(approval_out(&record))
+}
+
+/// Escalate a pending approval by opening a linked escalation approval.
+///
+/// The source approval is never decided or mutated: the escalation is a NEW pending approval
+/// whose `meta` names the source approval (`source_approval_id`, `source_gate`) and the
+/// `reason`, and whose parents mirror the source so it appears in the same project, card or run
+/// lists. There is one decision store — a person answers either gate through `approvals.decide`.
+/// An unknown approval is refused `404 approval_not_found`; a terminal one is refused
+/// `409 approval_not_pending`.
+#[crate::action(
+    name = "approvals.escalate",
+    version = 1,
+    kind = "internal",
+    scopes = ["approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn approvals_escalate(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ApprovalEscalateIn,
+) -> Result<ApprovalOut, ActionError> {
+    let reason = input.reason.trim();
+    if reason.is_empty() {
+        return Err(invalid(
+            "reason",
+            "missing",
+            "an escalation reason is required",
+        ));
+    }
+    let source = store::approval::get_approval_tx(&mut *tx, ctx.tenant, input.approval_id)
+        .await
+        .map_err(|error| approval_error(error, "approvals.escalate"))?
+        .ok_or_else(|| {
+            ActionError::new(
+                404,
+                "approval_not_found",
+                format!("no approval {} in this tenant", input.approval_id),
+            )
+        })?;
+    if source.approval.status != ApprovalStatus::Pending {
+        return Err(ActionError::new(
+            409,
+            "approval_not_pending",
+            format!(
+                "approval {} is {}; only a pending approval can be escalated",
+                input.approval_id,
+                source.approval.status.as_str()
+            ),
+        ));
+    }
+    let mut meta = serde_json::Map::new();
+    meta.insert(
+        "source_approval_id".to_owned(),
+        Value::String(source.approval.id.to_string()),
+    );
+    meta.insert(
+        "source_gate".to_owned(),
+        Value::String(source.approval.gate.clone()),
+    );
+    meta.insert("reason".to_owned(), Value::String(reason.to_owned()));
+    meta.insert(
+        "description".to_owned(),
+        Value::String(format!(
+            "Escalation of approval {}: {reason}",
+            source.approval.id
+        )),
+    );
+    let new = store::approval::NewApproval {
+        run_id: source.approval.run_id,
+        card_id: source.approval.card_id,
+        project_id: source.approval.project_id,
+        eval_id: source.eval_id,
+        gate: format!("escalation:{}", source.approval.id),
+        kind: "escalation".to_owned(),
+        required_decisions: 1,
+        requested_by: Some(ctx.actor_id),
+        expires_at: None,
+        callback_url: None,
+        correlation_id: Some(source.approval.id),
+        meta: Value::Object(meta),
+    };
+    let escalation = store::approval::insert_approval_tx(&mut *tx, ctx.tenant, &new)
+        .await
+        .map_err(|error| approval_error(error, "approvals.escalate"))?;
+    let record = store::approval::get_approval_tx(&mut *tx, ctx.tenant, escalation.id)
+        .await
+        .map_err(|error| approval_error(error, "approvals.escalate"))?
+        .ok_or_else(|| {
+            tracing::error!(
+                approval = %escalation.id,
+                "the escalation gate just inserted is absent"
+            );
+            ActionError::internal()
+        })?;
+    Ok(approval_out(&record))
+}
+
+/// The message kind the interaction dispatcher uses for one human request.
+const INTERACTION_REQUESTED_KIND: &str = "interaction-requested";
+
+/// The decision kind and question a work-package close's laya rung asks.
+const CARD_DONE_LAYA_KIND: &str = "card_done";
+const CARD_DONE_LAYA_QUESTION: &str =
+    "Does this work package satisfy its BDD specification and evidence?";
+
+/// Evaluate the work-package `card_done` gate's laya rung over its stored BDD spec and evidence
+/// through the real three-call ladder path (`ladder.prepare` -> `laya.classify` ->
+/// `ladder.evaluate`). The digest binds the decision to the approval/spec/evidence document.
+///
+/// No evaluation is attempted when the gate is not a work-package `card_done`, has no spec, is
+/// not pending, already carries a bound laya decision, or the tenant has no `card_done` policy
+/// with a laya config. An unavailable laya call leaves the decision missing, which the close
+/// chain refuses; it does not make the request or decision handler succeed as if accepted.
+async fn ensure_card_done_laya_evaluated(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    approval_id: Uuid,
+) -> Result<(), ActionError> {
+    let Some(record) = store::approval::get_approval_tx(&mut *tx, ctx.tenant, approval_id)
+        .await
+        .map_err(|error| approval_error(error, "approvals.laya"))?
+    else {
+        return Ok(());
+    };
+    if record.approval.gate != CARD_DONE_GATE || record.approval.status != ApprovalStatus::Pending {
+        return Ok(());
+    }
+    let Some(card_id) = record.approval.card_id else {
+        return Ok(());
+    };
+    if !store::work_package_spec::is_work_package_card_tx(&mut *tx, ctx.tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.laya"))?
+    {
+        return Ok(());
+    }
+    let Some(basis) = store::approval::card_done_laya_basis_tx(&mut *tx, ctx.tenant, approval_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.laya"))?
+    else {
+        return Ok(());
+    };
+    if store::approval::card_done_laya_decided_tx(&mut *tx, ctx.tenant, approval_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.laya"))?
+    {
+        return Ok(());
+    }
+    let policy = store::ladder::effective_policy_tx(
+        &mut *tx,
+        ctx.tenant,
+        CARD_DONE_LAYA_KIND,
+        Some(CARD_DONE_GATE),
+    )
+    .await
+    .map_err(|error| match error {
+        store::ladder::LadderStoreError::Database(error) => store_error(error, "approvals.laya"),
+        other => {
+            tracing::warn!(%other, "approvals: card_done laya policy unreadable");
+            ActionError::internal()
+        }
+    })?;
+    let Some(policy) = policy else {
+        return Ok(());
+    };
+    let Some(laya_config) = policy.laya_config.as_ref() else {
+        return Ok(());
+    };
+    let timeout_ms = u64::try_from(laya_config.timeout_ms).ok();
+    let Some(pool) = ctx.pool.as_ref() else {
+        return Ok(());
+    };
+    let request_input = json!({
+        "kind": CARD_DONE_LAYA_KIND,
+        "gate": CARD_DONE_GATE,
+        "question": CARD_DONE_LAYA_QUESTION,
+        "input": basis.facts.clone(),
+    });
+    let prepared = crate::invoke::invoke(
+        pool,
+        crate::registry::registry(),
+        ctx.tenant,
+        InvokeRequest {
+            credential_alias: None,
+            action: "ladder.prepare".to_owned(),
+            input: request_input,
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: ctx.actor_id,
+            actor_kind: "service".to_owned(),
+            role: conveyor_auth::Role::KataExecutor,
+            policy: Default::default(),
+            authority: Authority::Internal,
+            request_id: Some(format!("approvals.laya:{approval_id}:prepare")),
+            trace_id: None,
+            depth: ctx.depth.saturating_add(1),
+            app_key: ctx.app_key.clone(),
+            usage: None,
+        },
+    )
+    .await;
+    let (request, request_hash) = match prepared {
+        Ok(outcome) if (200..300).contains(&outcome.status) => {
+            let output = outcome.body.get("output").cloned().unwrap_or(Value::Null);
+            let request = output.get("request").cloned();
+            let hash = output
+                .get("request_hash")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            match (request, hash) {
+                (Some(request), Some(hash)) => (request, hash),
+                _ => {
+                    tracing::warn!("approvals: ladder.prepare returned no card_done wire document");
+                    return Ok(());
+                }
+            }
+        }
+        Ok(outcome) => {
+            tracing::warn!(
+                status = outcome.status,
+                "approvals: ladder.prepare refused card_done"
+            );
+            return Ok(());
+        }
+        Err(error) => {
+            tracing::warn!(code = %error.code, "approvals: ladder.prepare failed for card_done");
+            return Ok(());
+        }
+    };
+    let classify_key = format!("card_done:{approval_id}:classify:{request_hash}");
+    let classify_request = InvokeRequest {
+        credential_alias: None,
+        action: "laya.classify".to_owned(),
+        input: request,
+        precondition: None,
+        idempotency_key: Some(classify_key.clone()),
+        approval_id: None,
+        actor_id: ctx.actor_id,
+        actor_kind: "service".to_owned(),
+        role: conveyor_auth::Role::KataExecutor,
+        policy: Default::default(),
+        authority: Authority::Internal,
+        request_id: Some(format!("approvals.laya:{approval_id}:classify")),
+        trace_id: None,
+        depth: ctx.depth.saturating_add(1),
+        app_key: ctx.app_key.clone(),
+        usage: None,
+    };
+    match crate::invoke::invoke_with_timeout(
+        pool,
+        crate::registry::registry(),
+        ctx.tenant,
+        classify_request,
+        timeout_ms,
+        ctx.build.clone(),
+        ctx.sources.clone(),
+    )
+    .await
+    {
+        Ok(outcome) if (200..300).contains(&outcome.status) => {}
+        Ok(outcome) => {
+            tracing::warn!(
+                status = outcome.status,
+                "approvals: laya.classify refused card_done"
+            );
+            return Ok(());
+        }
+        Err(error) => {
+            tracing::warn!(code = %error.code, status = error.status, "approvals: laya.classify unavailable for card_done");
+            return Ok(());
+        }
+    }
+    let evaluate_request = InvokeRequest {
+        credential_alias: None,
+        action: "ladder.evaluate".to_owned(),
+        input: json!({
+            "kind": CARD_DONE_LAYA_KIND,
+            "gate": CARD_DONE_GATE,
+            "card_id": card_id,
+            "question": CARD_DONE_LAYA_QUESTION,
+            "input": basis.facts.clone(),
+            "input_hash": basis.digest.clone(),
+            "laya_key": classify_key,
+            "meta": {
+                "approval_id": approval_id,
+                "gate": CARD_DONE_GATE,
+                "card_id": card_id,
+            },
+        }),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: ctx.actor_id,
+        actor_kind: "service".to_owned(),
+        role: conveyor_auth::Role::KataExecutor,
+        policy: Default::default(),
+        authority: Authority::Internal,
+        request_id: Some(format!("approvals.laya:{approval_id}:evaluate")),
+        trace_id: None,
+        depth: ctx.depth.saturating_add(1),
+        app_key: ctx.app_key.clone(),
+        usage: None,
+    };
+    match crate::invoke::invoke(
+        pool,
+        crate::registry::registry(),
+        ctx.tenant,
+        evaluate_request,
+    )
+    .await
+    {
+        Ok(outcome) if (200..300).contains(&outcome.status) => {}
+        Ok(outcome) => {
+            tracing::warn!(
+                status = outcome.status,
+                "approvals: ladder.evaluate refused card_done"
+            );
+        }
+        Err(error) => {
+            tracing::warn!(code = %error.code, status = error.status, "approvals: ladder.evaluate failed for card_done");
+        }
+    }
+    Ok(())
+}
+
+/// Multicast one pending work-package `card_done` gate to every eligible surface.
+///
+/// Reuses the S06d dispatcher's eligibility rules: machine connectors that can send and whose
+/// tenant grant set still permits `approvals.decide` get active bindings; human members whose
+/// role/policy holds `approvals:write` get their web inbox. A human who cannot decide this gate
+/// (the requester, the card's builder, or an excluded role holder) is skipped, and MCP is not
+/// pushed because its connector is sendless — card-scoped gates reach MCP through `tasks/get`.
+async fn multicast_card_done_request_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    record: &store::approval::ApprovalRecord,
+) -> Result<(), ActionError> {
+    let approval = &record.approval;
+    let requires_answer = record
+        .meta
+        .get("requires_answer")
+        .is_some_and(|value| value.as_bool() == Some(true) || value.as_str() == Some("true"));
+    let pending = store::interaction::PendingApproval {
+        id: approval.id,
+        gate: approval.gate.clone(),
+        kind: approval.kind.clone(),
+        eval_id: record.eval_id,
+        card_id: approval.card_id,
+        requested_by: record.requested_by,
+        description: record
+            .meta
+            .get("description")
+            .or_else(|| record.meta.get("ask"))
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        proposed_answer: record
+            .meta
+            .get("proposed_answer")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        requires_answer,
+    };
+    let body = store::interaction::interaction_text(&pending);
+    let bindings = store::channel::list_bindings_tx(&mut *conn, tenant)
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?;
+    let already: std::collections::HashSet<(String, String)> =
+        store::interaction::dispatched_recipients_tx(&mut *conn, tenant, approval.id)
+            .await
+            .map_err(|error| store_error(error, "approvals.request"))?
+            .into_iter()
+            .collect();
+    // Machine connectors: exactly the dispatcher's eligibility — can_send, an active binding,
+    // and a grant set whose `approvals:decide` is still permitted.
+    for spec in crate::channel::connectors::machine_kinds() {
+        if !spec.capabilities.can_send {
+            continue;
+        }
+        let overrides = store::rbac::channel_policy_tx(&mut *conn, tenant, spec.kind)
+            .await
+            .map_err(|error| store_error(error, "approvals.request"))?;
+        let authority = conveyor_auth::ChannelAuthority::new(spec.kind, None, overrides);
+        if !crate::registry::registry()
+            .get("approvals.decide")
+            .is_some_and(|decide| decide.permits_channel(&authority))
+        {
+            continue;
+        }
+        for binding in bindings
+            .iter()
+            .filter(|binding| binding.active && binding.channel_kind == spec.kind)
+        {
+            let recipient = format!("binding:{}", binding.id);
+            if already.contains(&(spec.kind.to_owned(), recipient.clone())) {
+                continue;
+            }
+            offer_card_done_request_tx(
+                &mut *conn,
+                tenant,
+                &pending,
+                &body,
+                spec.kind,
+                &recipient,
+                Some(binding.id),
+            )
+            .await?;
+        }
+    }
+    // Human web inboxes: active human members whose role/policy holds approvals:write, who
+    // are eligible to decide this card's gate.
+    let Some(card_id) = approval.card_id else {
+        return Ok(());
+    };
+    let web = store::interaction::web_recipients_tx(&mut *conn, tenant)
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?;
+    let role_policy: std::collections::HashMap<(String, String), bool> =
+        store::interaction::role_policy_tx(&mut *conn, tenant)
+            .await
+            .map_err(|error| store_error(error, "approvals.request"))?
+            .into_iter()
+            .map(|(role, scope, allowed)| ((role, scope), allowed))
+            .collect();
+    for user in web {
+        let Some(role) = conveyor_auth::Role::parse(&user.role) else {
+            continue;
+        };
+        let allowed = role_policy
+            .get(&(
+                role.as_str().to_owned(),
+                crate::spec::Scope::ApprovalsWrite.as_str().to_owned(),
+            ))
+            .copied()
+            .unwrap_or_else(|| crate::spec::Scope::ApprovalsWrite.granted_to(role));
+        if !allowed {
+            continue;
+        }
+        if !store::approval::card_done_human_eligible_tx(
+            &mut *conn,
+            tenant,
+            card_id,
+            user.user_id,
+            record.requested_by,
+        )
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?
+        {
+            continue;
+        }
+        let recipient = user.user_id.to_string();
+        if already.contains(&("web".to_owned(), recipient.clone())) {
+            continue;
+        }
+        offer_card_done_request_tx(&mut *conn, tenant, &pending, &body, "web", &recipient, None)
+            .await?;
+    }
+    Ok(())
+}
+
+/// Insert one channel offer's message, delivery, drain job and dispatch ledger row.
+///
+/// The offer runs under a savepoint: when `insert_dispatch_tx` reports the recipient was
+/// already dispatched (`false`), the message, delivery and job are rolled back so a losing
+/// racer leaves no orphan rows.
+#[allow(clippy::too_many_arguments)]
+pub async fn offer_card_done_request_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    pending: &store::interaction::PendingApproval,
+    body: &str,
+    channel_kind: &str,
+    recipient_ref: &str,
+    binding_id: Option<Uuid>,
+) -> Result<(), ActionError> {
+    let action = "approvals.request";
+    sqlx::query("SAVEPOINT conveyor_card_done_offer")
+        .execute(&mut *conn)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let message = store::delivery::insert_message_tx(
+        &mut *conn,
+        tenant,
+        &store::delivery::NewMessage {
+            channel_kind: channel_kind.to_owned(),
+            sender_id: None,
+            kind: INTERACTION_REQUESTED_KIND.to_owned(),
+            body: body.to_owned(),
+            meta: json!({
+                "approval_id": pending.id,
+                "gate": pending.gate,
+                "kind": pending.kind,
+                "binding_id": binding_id,
+            }),
+            correlation_id: Some(pending.id),
+        },
+    )
+    .await
+    .map_err(|error| request_delivery_error(error, action))?;
+    let inserted = store::delivery::insert_delivery_tx(
+        &mut *conn,
+        tenant,
+        &store::delivery::NewDelivery::new(message.id, channel_kind, recipient_ref),
+    )
+    .await
+    .map_err(|error| request_delivery_error(error, action))?;
+    store::delivery::enqueue_delivery_send_tx(&mut *conn, tenant, inserted.delivery.id, None)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let inserted_dispatch = store::interaction::insert_dispatch_tx(
+        &mut *conn,
+        tenant,
+        pending.id,
+        channel_kind,
+        recipient_ref,
+        binding_id,
+        message.id,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    if inserted_dispatch {
+        sqlx::query("RELEASE SAVEPOINT conveyor_card_done_offer")
+            .execute(&mut *conn)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    } else {
+        sqlx::query("ROLLBACK TO SAVEPOINT conveyor_card_done_offer")
+            .execute(&mut *conn)
+            .await
+            .map_err(|error| store_error(error, action))?;
+        sqlx::query("RELEASE SAVEPOINT conveyor_card_done_offer")
+            .execute(&mut *conn)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    }
+    Ok(())
+}
+
+/// Map a delivery-store failure on the multicast path.
+fn request_delivery_error(error: store::DeliveryStoreError, action: &str) -> ActionError {
+    match error {
+        store::DeliveryStoreError::Database(error) => store_error(error, action),
+        store::DeliveryStoreError::Parent(parent) => super::parent_error(parent, action),
+        other => {
+            tracing::error!(%other, action, "delivery store failure");
+            ActionError::internal()
+        }
+    }
 }
 
 /// Resolve `approvals.request`'s per-scenario evidence into the done gate's `meta.evidence` shape.
 ///
-/// Each item names an acceptance scenario of the gated card's spec and exactly one of a run or a
-/// step of **that same card**. Ownership is checked here, at request time, so a gate can never
-/// cite another card's run and only discover it at the `done` move; the refusal names the
-/// scenario. The returned objects are `{scenario, run_id}` or `{scenario, step_id}` — exactly what
+/// Each item names an acceptance scenario of the gated card's spec and exactly one of a run, a
+/// step or a verified Lean certificate of **that same card**. Ownership is checked here, at
+/// request time, so a gate can never cite another card's run or proof and only discover it at
+/// the `done` move; the refusal names the scenario. The returned objects are `{scenario,
+/// run_id}`, `{scenario, step_id}` or `{scenario, proof_id}` — exactly what
 /// [`crate::board::work_package_specs::verified_dod_tx`] verifies.
 async fn resolve_scenario_evidence(
     conn: &mut PgConnection,
@@ -845,13 +1498,13 @@ async fn resolve_scenario_evidence(
         return Ok(Vec::new());
     }
     // A scenario is a property of one card's spec, so the card is what anchors the evidence; a
-    // run or step alone would let the gate name a proof nobody can place.
+    // run, step or proof alone would let the gate name evidence nobody can place.
     let Some(card_id) = card_id else {
         return Err(invalid(
             "card_id",
             "missing",
-            "per-scenario evidence needs the gate's card_id; a run or step alone does not name \
-             the card whose scenario it proves",
+            "per-scenario evidence needs the gate's card_id; a run, step or proof alone does not \
+             name the card whose scenario it proves",
         ));
     };
     // SPEC_V2 §5.8: a citation may be the scenario key (the name slug) or the authored
@@ -881,6 +1534,13 @@ async fn resolve_scenario_evidence(
         },
     )
     .map_err(|error| crate::board::work_package_specs::unsupported_stored_spec(card_id, &error))?;
+    let pinned = conveyor_domain::work_package_spec::spec_sha256(
+        &spec.story_persona,
+        &spec.story_action,
+        &spec.story_benefit,
+        &spec.feature,
+        &spec.dor,
+    );
     let mut out = Vec::with_capacity(items.len());
     for item in items {
         let scenario = item.scenario.trim();
@@ -904,44 +1564,176 @@ async fn resolve_scenario_evidence(
                     ),
                 )
             })?;
-        let (run_id, step_id) = match (item.run_id, item.step_id) {
-            (Some(run_id), None) => (Some(run_id), None),
-            (None, Some(step_id)) => (None, Some(step_id)),
+        match (item.run_id, item.step_id, item.proof_id) {
+            (Some(run_id), None, None) => {
+                let owned = store::work_package_spec::evidence_on_card_tx(
+                    &mut *conn,
+                    tenant,
+                    card_id,
+                    &resolved.key,
+                    Some(run_id),
+                    None,
+                    None,
+                )
+                .await
+                .map_err(|error| store_error(error, "approvals.request"))?;
+                if !owned {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_not_live",
+                        format!(
+                            "scenario {scenario:?} names a run that is not this card's, or one \
+                             whose recorded keys do not carry it; only a run that verifies the \
+                             scenario is its evidence"
+                        ),
+                    ));
+                }
+                out.push(json!({ "scenario": resolved.key, "run_id": run_id }));
+            }
+            (None, Some(step_id), None) => {
+                let owned = store::work_package_spec::evidence_on_card_tx(
+                    &mut *conn,
+                    tenant,
+                    card_id,
+                    &resolved.key,
+                    None,
+                    Some(step_id),
+                    None,
+                )
+                .await
+                .map_err(|error| store_error(error, "approvals.request"))?;
+                if !owned {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_not_live",
+                        format!(
+                            "scenario {scenario:?} names a step that is not this card's, or one \
+                             whose recorded keys do not carry it; only a step that verifies the \
+                             scenario is its evidence"
+                        ),
+                    ));
+                }
+                out.push(json!({ "scenario": resolved.key, "step_id": step_id }));
+            }
+            (None, None, Some(proof_id)) => {
+                // Reuse the one Lean-proof resolver: tenant, verdict, pinned spec, intact
+                // certificate/facts digests and link-grade floor.
+                crate::pm::resolve_lean_proof(
+                    &mut *conn,
+                    tenant,
+                    proof_id,
+                    Some(&pinned),
+                    Some(&store::proof::LinkGrade::Assumed),
+                )
+                .await?;
+                let proof = store::proof::get_tx(&mut *conn, tenant, proof_id)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, %proof_id, "approvals.request: read proof");
+                        ActionError::internal()
+                    })?
+                    .ok_or_else(|| {
+                        ActionError::new(
+                            422,
+                            "gate_evidence_not_found",
+                            format!("no proof {proof_id} in this tenant"),
+                        )
+                    })?;
+                if proof.subject_type != "card" || proof.subject_id != card_id {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_proof_subject",
+                        format!(
+                            "proof {proof_id} is about {} {}, not this work-package card",
+                            proof.subject_type, proof.subject_id
+                        ),
+                    ));
+                }
+                // A scenario-contract certificate's producer records `assumed`; a rewritten
+                // link grade must not masquerade as a stronger link.
+                if store::proof::LinkGrade::parse(&proof.link_grade)
+                    != Some(store::proof::LinkGrade::Assumed)
+                {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_proof_link_grade",
+                        format!(
+                            "proof {proof_id} records link_grade {}; a scenario-contract \
+                             certificate records assumed",
+                            proof.link_grade
+                        ),
+                    ));
+                }
+                let facts: Value =
+                    serde_json::from_str(&proof.facts_canonical).map_err(|error| {
+                        tracing::error!(%error, %proof_id, "approvals.request: parse proof facts");
+                        ActionError::new(
+                            422,
+                            "gate_evidence_proof_facts",
+                            format!("proof {proof_id}: facts_canonical is not JSON"),
+                        )
+                    })?;
+                if facts.get("kind").and_then(Value::as_str)
+                    != Some(crate::proof::render::SCENARIO_CONTRACT_KIND)
+                {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_proof_subject",
+                        format!("proof {proof_id} is not a scenario-contract certificate"),
+                    ));
+                }
+                let covered = facts
+                    .get("scenarios")
+                    .and_then(Value::as_array)
+                    .is_some_and(|rows| {
+                        rows.iter().any(|row| {
+                            row.get("key").and_then(Value::as_str) == Some(resolved.key.as_str())
+                                || row.get("verify").and_then(Value::as_str)
+                                    == Some(resolved.verify.as_str())
+                        })
+                    });
+                if !covered {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_proof_scenario",
+                        format!(
+                            "proof {proof_id} does not certify scenario {scenario:?} of this \
+                             card's spec"
+                        ),
+                    ));
+                }
+                let owned = store::work_package_spec::evidence_on_card_tx(
+                    &mut *conn,
+                    tenant,
+                    card_id,
+                    &resolved.key,
+                    None,
+                    None,
+                    Some(proof_id),
+                )
+                .await
+                .map_err(|error| store_error(error, "approvals.request"))?;
+                if !owned {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_not_live",
+                        format!(
+                            "proof {proof_id} does not verify scenario {scenario:?} on this card"
+                        ),
+                    ));
+                }
+                out.push(json!({ "scenario": resolved.key, "proof_id": proof_id }));
+            }
             _ => {
                 return Err(invalid(
                     "scenario_evidence",
                     "invalid_value",
-                    format!("scenario {scenario:?} needs exactly one of run_id or step_id"),
+                    format!(
+                        "scenario {scenario:?} needs exactly one of run_id, step_id or proof_id"
+                    ),
                 ));
             }
-        };
-        let owned = store::work_package_spec::evidence_on_card_tx(
-            &mut *conn,
-            tenant,
-            card_id,
-            &resolved.key,
-            run_id,
-            step_id,
-        )
-        .await
-        .map_err(|error| store_error(error, "approvals.request"))?;
-        if !owned {
-            return Err(ActionError::new(
-                422,
-                "gate_evidence_not_live",
-                format!(
-                    "scenario {scenario:?} names a run or step that is not this card's, or \
-                     one whose recorded keys do not carry it; only a step that verifies the \
-                     scenario is its evidence"
-                ),
-            ));
         }
-        // The stored object names the resolved key, so the DoD projection matches it even when
-        // the caller cited the `@verify` id.
-        out.push(match run_id {
-            Some(run_id) => json!({ "scenario": resolved.key, "run_id": run_id }),
-            None => json!({ "scenario": resolved.key, "step_id": step_id }),
-        });
     }
     Ok(out)
 }
@@ -1145,7 +1937,7 @@ async fn step_proves_scenario(
 /// SPEC_V2 §11.4: `destructive` = approval + dry-run; the tenant policy's decision count is the
 /// only quorum (owner ruling 2026-12-04 removed the hard-coded two-human floor). The approval row is the
 /// control-plane primitive this crate already owns; this function is the one place a handler
-/// asks it, so `ops.restart`, `ops.scale` and `ops.rollback` cannot disagree about what an
+/// asks it, so `ops.k8s_restart`, `ops.k8s_scale` and `ops.k8s_rollback` cannot disagree about what an
 /// approval authorises. It runs in the caller's transaction and **before any cluster call**.
 /// A write action may declare its own `approval_target` and call this too (`tranches.review`,
 /// `kata.adopt`): the gate is then that action's rule, not §11.4's.
@@ -1243,15 +2035,57 @@ pub async fn require_approval_tx(
     Ok(id)
 }
 
+/// The execution-time half of SPEC_V2 §5.4 (TOGAF AP-03): the actor invoking a destructive
+/// action cannot be one of the approvers of the gate that authorises it.
+///
+/// `store::approval::record_decision_tx` already refuses the requester and the implementer as
+/// approvers; without this check an approver who is not the requester can decide the gate and
+/// then invoke the destructive action with its `approval_id`, both authorising and performing
+/// the effect. The check reads the gate's recorded approving decisions: a non-approver executor
+/// stays admitted, and a gate approved by distinct principals works as before (including the
+/// `required_decisions >= 2` quorum).
+///
+/// Scope: the destructive-action boundary (`enforce_destructive_gate` and the broker's
+/// destructive `tools.call` gate). Non-destructive approval_target gates (`kata.adopt`,
+/// `tranches.review`, `approval_policies.set`) and the autonomy-ceiling approval read in
+/// `invoke.rs` keep their existing separation checks and are not covered here.
+pub(crate) async fn refuse_approver_execution_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    action: &str,
+    approval_id: Uuid,
+) -> Result<(), ActionError> {
+    let decisions =
+        store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[approval_id])
+            .await
+            .map_err(|error| approval_error(error, action))?;
+    if decisions
+        .iter()
+        .any(|decision| decision.decision == "approve" && decision.approver_id == ctx.actor_id)
+    {
+        return Err(ActionError::new(
+            403,
+            "approver_cannot_execute",
+            format!(
+                "{action}: the actor who approved approval {approval_id} cannot invoke the \
+                 destructive action that approval gates (SPEC_V2 §5.4): the executor cannot be \
+                 an approver of the gate that judges its work; a different principal must \
+                 execute it"
+            ),
+        ));
+    }
+    Ok(())
+}
+
 /// The destructive ops actions that carry the dry-run predecessor rule.
 ///
 /// The four cluster writes and the incident mitigation wrapper. `ops.host_restart_unit` is a
 /// host-unit verb outside this set; the dry-run check does not apply to it.
 const OPS_CONTROLLED: &[&str] = &[
-    "ops.restart",
-    "ops.scale",
-    "ops.rollback",
-    "ops.flag_flip",
+    "ops.k8s_restart",
+    "ops.k8s_scale",
+    "ops.k8s_rollback",
+    "ops.k8s_flag_flip",
     "ops.mitigate",
 ];
 
@@ -1416,7 +2250,9 @@ pub async fn enforce_destructive_gate(
     if waived {
         return Ok(());
     }
-    require_approval_tx(tx, ctx, spec.static_name(), &target, ctx.approval_id).await?;
+    let approval_id =
+        require_approval_tx(tx, ctx, spec.static_name(), &target, ctx.approval_id).await?;
+    refuse_approver_execution_tx(tx, ctx, spec.static_name(), approval_id).await?;
     if OPS_CONTROLLED.contains(&spec.static_name()) {
         require_ops_dry_run_tx(tx, ctx, spec.static_name(), input).await?;
     }
@@ -1466,6 +2302,110 @@ fn decide_error(error: store::ApprovalStoreError, action: &str) -> ActionError {
             "a gate needs at least one decision",
         ),
         other => approval_error(other, action),
+    }
+}
+
+/// A project-request store failure on the clarification-apply path.
+///
+/// The apply runs inside `approvals.decide`'s transaction, so a malformed answer is a `422`
+/// naming the field, a missing request is a `404`, and every other failure refuses the
+/// decision instead of committing a gate whose answer changed nothing.
+fn project_request_error(
+    error: store::project_request::ProjectRequestStoreError,
+    action: &str,
+) -> ActionError {
+    use store::project_request::ProjectRequestStoreError as RequestError;
+    match error {
+        RequestError::NotFound => ActionError::resource_not_found("project request"),
+        RequestError::Promoted { scope, .. } => ActionError::new(
+            409,
+            "conflict",
+            format!("the project request was already promoted to {scope}"),
+        ),
+        RequestError::Stale { current } => ActionError::precondition(format!(
+            "{action}: the project request moved to version {current}"
+        )),
+        RequestError::Locked { status } => ActionError::new(
+            409,
+            "conflict",
+            format!("the project request is {status} and cannot be edited in its current status"),
+        ),
+        RequestError::Illegal { from, to } => ActionError::new(
+            409,
+            "conflict",
+            format!("cannot move the project request from {from} to {to}"),
+        ),
+        RequestError::NotAccepted { status, stage } => ActionError::new(
+            409,
+            "conflict",
+            format!(
+                "cannot promote the project request: expected status approved and stage \
+                 accepted, got status {status} and stage {stage}"
+            ),
+        ),
+        RequestError::DefinitionPending => ActionError::new(
+            409,
+            "definition_pending",
+            "the project request's definition approval is pending".to_owned(),
+        ),
+        RequestError::DefinitionNotApproved { status } => ActionError::new(
+            409,
+            "definition_not_approved",
+            format!("the project request's definition approval is {status}, not approved"),
+        ),
+        RequestError::UnknownStatus(status) => invalid(
+            "status",
+            "invalid_value",
+            format!("{status:?} is not one of draft, approved, rejected, promoted, expired"),
+        ),
+        RequestError::Invalid(issues) => ActionError::invalid_input(
+            issues
+                .into_iter()
+                .map(|issue| crate::spec::FieldError {
+                    field: issue.field,
+                    code: issue.code,
+                    detail: issue.detail,
+                })
+                .collect(),
+        ),
+        RequestError::Project(error) => match error {
+            store::project::ProjectStoreError::Parent(parent) => parent_error(parent, action),
+            store::project::ProjectStoreError::NotFound => {
+                ActionError::resource_not_found("project")
+            }
+            store::project::ProjectStoreError::Database(error) => store_error(error, action),
+            other => {
+                tracing::error!(%other, "clarification: project store failure");
+                ActionError::internal()
+            }
+        },
+        RequestError::Portfolio(error) => crate::portfolio::portfolio_error(error, action),
+        RequestError::Deliverable(error) => match error {
+            store::project_deliverable::DeliverableStoreError::Parent(parent) => {
+                parent_error(parent, action)
+            }
+            store::project_deliverable::DeliverableStoreError::NotFound => {
+                ActionError::resource_not_found("deliverable")
+            }
+            store::project_deliverable::DeliverableStoreError::NameConflict => ActionError::new(
+                409,
+                "conflict",
+                "this project already has a deliverable with this name",
+            ),
+            store::project_deliverable::DeliverableStoreError::CapReached { limit } => invalid(
+                "outputs",
+                "invalid_value",
+                format!("a project holds at most {limit} deliverables"),
+            ),
+            store::project_deliverable::DeliverableStoreError::VersionMismatch { .. } => {
+                ActionError::internal()
+            }
+            store::project_deliverable::DeliverableStoreError::Database(error) => {
+                store_error(error, action)
+            }
+        },
+        RequestError::Approval(error) => approval_error(error, action),
+        RequestError::Database(error) => store_error(error, action),
     }
 }
 
@@ -1544,7 +2484,11 @@ async fn settle_run(
 ) -> Result<bool, ActionError> {
     match store::run::transition_run_tx(conn, tenant, run_id, to).await {
         Ok(_) => Ok(true),
-        Err(store::RunStoreError::Illegal(_) | store::RunStoreError::NotFound) => Ok(false),
+        Err(
+            store::RunStoreError::Illegal(_)
+            | store::RunStoreError::RunAbandoned
+            | store::RunStoreError::NotFound,
+        ) => Ok(false),
         Err(error) => {
             tracing::error!(%error, "resolve the run behind a decided gate");
             Err(ActionError::internal())
@@ -1554,10 +2498,16 @@ async fn settle_run(
 
 /// A rejection withdraws the run: the gate was its only blocker and the domain has no
 /// `waiting_approval → failed` edge, so the run is cancelled and announced on its own topic.
+///
+/// An ask-linked run also gets its terminal failure answer (`approval.rejected`) in this same
+/// transaction; the write-back is keyed on the run id, so a notice written while parked remains
+/// and a duplicate decision can never add a second answer. A write-back failure rolls the
+/// rejection back rather than leaving a cancelled run with no answer.
 async fn cancel_run_for_rejection(
     conn: &mut PgConnection,
     ctx: &HandlerCtx,
     run_id: Uuid,
+    approval_id: Uuid,
 ) -> Result<(), ActionError> {
     if settle_run(conn, ctx.tenant, run_id, RunStatus::Cancelled).await? {
         emit_run_event(
@@ -1568,6 +2518,24 @@ async fn cancel_run_for_rejection(
             serde_json::json!({ "run_id": run_id, "reason": "approval rejected" }),
         )
         .await?;
+        crate::executor::write_back_ask_failure_tx(
+            conn,
+            ctx.tenant,
+            run_id,
+            "approval.rejected",
+            &format!("approval {approval_id} was rejected"),
+        )
+        .await
+        .map_err(|failure| {
+            tracing::error!(
+                run = %run_id,
+                approval = %approval_id,
+                error = %failure.detail,
+                retryable = failure.retryable,
+                "write back the rejected-approval failure answer"
+            );
+            ActionError::internal()
+        })?;
     }
     Ok(())
 }

@@ -47,6 +47,16 @@ pub struct CapabilitiesIn {}
 
 /// The browser kind — an HTML document to a PDF or a PNG.
 pub const RENDER_HTML: &str = "media.render_html";
+/// `media.render_mermaid` — Mermaid source to one static SVG document (CONTENT WP2, conveyor#2943).
+pub const RENDER_MERMAID: &str = "media.render_mermaid";
+/// The pinned `@mermaid-js/mermaid-cli` version installed in the browser image (AD6).
+pub const MERMAID_CLI_VERSION: &str = "11.4.2";
+/// The renderer name recorded on every Mermaid render and figure plan.
+pub const MERMAID_RENDERER_NAME: &str = "@mermaid-js/mermaid-cli";
+/// The default Mermaid SVG width when the source/SVG names none.
+pub const MERMAID_DEFAULT_WIDTH: u32 = 960;
+/// The default Mermaid SVG height when the source/SVG names none.
+pub const MERMAID_DEFAULT_HEIGHT: u32 = 600;
 /// Shots to one encoded video.
 pub const COMPILE_VIDEO: &str = "media.compile_video";
 /// Poster frames from a video.
@@ -124,12 +134,17 @@ pub const OTP_WAIT_MAX_MS: u64 = 600_000;
 /// it invisibly, so anything beyond this bound is refused with a field-scoped `wait_until` error.
 pub const WAIT_UNTIL_MAX_AHEAD_SECS: i64 = 7 * 24 * 60 * 60;
 
-/// Parse and validate the optional `wait_until` RFC 3339 timestamp.
+/// Parse and validate the optional `wait_until` RFC 3339 timestamp against an injected clock.
 ///
-/// Refuses a malformed timestamp, a time in the past, and a time more than
+/// Refuses a malformed timestamp, a time at or before `now`, and a time more than
 /// [`WAIT_UNTIL_MAX_AHEAD_SECS`] ahead; every refusal is field-scoped to `wait_until`.
-fn parse_wait_until(
+///
+/// This is the pure half of the action's `parse_wait_until` wrapper: production passes
+/// `Utc::now()`, while tests pass a mocked clock instant so the boundary and the scheduled window
+/// are deterministic.
+pub fn parse_wait_until_at(
     raw: Option<&str>,
+    now: chrono::DateTime<chrono::Utc>,
 ) -> Result<Option<chrono::DateTime<chrono::Utc>>, ActionError> {
     let Some(raw) = raw else {
         return Ok(None);
@@ -141,7 +156,6 @@ fn parse_wait_until(
         )
     })?;
     let at = parsed.with_timezone(&chrono::Utc);
-    let now = chrono::Utc::now();
     if at <= now {
         return Err(invalid("wait_until", "must be in the future"));
     }
@@ -149,6 +163,16 @@ fn parse_wait_until(
         return Err(invalid("wait_until", "must be at most 7 days ahead"));
     }
     Ok(Some(at))
+}
+
+/// Parse and validate the optional `wait_until` RFC 3339 timestamp against the real clock.
+///
+/// Refuses a malformed timestamp, a time in the past, and a time more than
+/// [`WAIT_UNTIL_MAX_AHEAD_SECS`] ahead; every refusal is field-scoped to `wait_until`.
+fn parse_wait_until(
+    raw: Option<&str>,
+) -> Result<Option<chrono::DateTime<chrono::Utc>>, ActionError> {
+    parse_wait_until_at(raw, chrono::Utc::now())
 }
 /// The secret scope of a job-transfer secret, distinct from tenant credentials.
 const SESSION_SECRET_SCOPE: &str = "job";
@@ -185,8 +209,9 @@ pub const GHERKIN_REPORT: &str = "report.json";
 /// `media.mux_video` lives in [`crate::media_mux`] because it was delivered alongside a
 /// concurrent edit of this file (#1802 P4); it is still one of this group's job kinds, so the
 /// probe's test names it here.
-pub const KINDS: [&str; 17] = [
+pub const KINDS: [&str; 18] = [
     RENDER_HTML,
+    RENDER_MERMAID,
     COMPILE_VIDEO,
     THUMBNAIL,
     CONCAT_AUDIO,
@@ -223,6 +248,11 @@ pub const GENERATE_SVG: &str = "media.generate_svg";
 /// row, and it spends the tenant's money.
 pub const GENERATE_VIDEO: &str = "media.generate_video";
 
+/// `media.jeveration_text_to_image` — the Jeveration model host's text-to-image capability,
+/// served directly like the image host's. No executor envelope, no job row: the engine calls the
+/// tenant-registered host and stores the PNG.
+pub const JEVERATION_TEXT_TO_IMAGE: &str = "media.jeveration_text_to_image";
+
 /// The capability kinds [`KINDS`] does not cover: declared here so the probe's test can name them.
 ///
 /// `media.transcribe` joins `media.generate_image`: both are served directly by an external model
@@ -230,18 +260,20 @@ pub const GENERATE_VIDEO: &str = "media.generate_video";
 /// store alone (#173). `media.generate_svg` is the third (#1746). `media.captions` is the fourth
 /// (#1819): the engine calls the ASR host, maps its segments onto the shot windows and stores the
 /// export — again no executor envelope and no job row. `media.generate_video` is the fifth
-/// (#1725 S10).
-pub const DIRECT_KINDS: [&str; 5] = [
+/// (#1725 S10). `media.jeveration_text_to_image` is the sixth.
+pub const DIRECT_KINDS: [&str; 6] = [
     GENERATE_IMAGE,
     "media.transcribe",
     GENERATE_SVG,
     crate::captions::ACTION,
     GENERATE_VIDEO,
+    JEVERATION_TEXT_TO_IMAGE,
 ];
 
 /// The kinds that produce an artefact. The other four only measure.
-pub const WRITE_KINDS: [&str; 13] = [
+pub const WRITE_KINDS: [&str; 14] = [
     RENDER_HTML,
+    RENDER_MERMAID,
     COMPILE_VIDEO,
     THUMBNAIL,
     CONCAT_AUDIO,
@@ -260,12 +292,14 @@ pub const WRITE_KINDS: [&str; 13] = [
 /// spending the tenant's money: `media.generate_deck` renders a PPTX and stores it as a document.
 ///
 /// [`DIRECT_KINDS`] are the direct kinds that call an external model host and therefore spend;
-/// these write alone. Both are listed by the probe because it reads the registry, not [`KINDS`].
-pub const STORED_KINDS: [&str; 4] = [
+/// these write alone. `media.verify_recording` (#2935) validates a recording and stores its
+/// findings. Both are listed by the probe because it reads the registry, not [`KINDS`].
+pub const STORED_KINDS: [&str; 5] = [
     crate::deck::GENERATE_DECK,
     crate::media_image::PREPARE_IMAGE,
     crate::produce::static_insert::CAPTURE_ACTION,
     crate::produce::static_insert::RENDER_ACTION,
+    crate::media_verify_recording::ACTION,
 ];
 
 /// `produce.demo_film` — the detached composed demo-film action (#2711 U2/P2). It spends the
@@ -294,6 +328,20 @@ fn invalid(field: &str, detail: impl Into<String>) -> ActionError {
     ActionError::invalid_input(vec![FieldError {
         field: field.to_owned(),
         code: "invalid_value".into(),
+        detail: detail.into(),
+    }])
+}
+
+/// The typed refusal code for a headed recording request, shared with the executor
+/// (`apps/media/src/browser/record.rs::code::HEADFUL`). Owner decision 2026-12-17 narrowed #2438
+/// to this typed refusal instead of implementing a window.
+const HEADFUL_REFUSAL: &str = "headful_not_supported";
+
+/// A field-scoped refusal carrying a stable typed code rather than the generic `invalid_value`.
+fn refused_field(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: field.to_owned(),
+        code: code.to_owned(),
         detail: detail.into(),
     }])
 }
@@ -499,6 +547,11 @@ struct Declared {
 fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
     let text = |field: &str| params.get(field).and_then(Value::as_str);
     match kind {
+        // browser/mermaid.rs writes `{name}.svg`, name `diagram`.
+        RENDER_MERMAID => vec![Declared {
+            name: format!("{}.svg", text("name").unwrap_or("diagram")),
+            content_type: "image/svg+xml",
+        }],
         // browser/render.rs:78 — `format!("{name}.{format}")`, name `render`, format `pdf`.
         RENDER_HTML => {
             let name = text("name").unwrap_or("render");
@@ -1263,7 +1316,8 @@ pub struct MediaCapabilityView {
 }
 
 /// The `media.record_browser` input fields the probe advertises (the #2438 capture options plus
-/// the scripted `steps` flow).
+/// the scripted `steps` flow). `headful` is listed because the schema names it; its only accepted
+/// value is `false`/absent — `true` is refused with the typed code `headful_not_supported`.
 const RECORD_BROWSER_INPUTS: [&str; 32] = [
     "documents",
     "session",
@@ -1297,6 +1351,22 @@ const RECORD_BROWSER_INPUTS: [&str; 32] = [
     "hide_css",
     "hide_selectors",
     "wait_until",
+];
+
+/// The `produce.demo_film` input fields the probe advertises: its top-level inputs plus the
+/// `output` contract members (geometry, encoder, caption mode and loudness target).
+const DEMO_FILM_INPUTS: [&str; 11] = [
+    "chapters",
+    "timeline_document",
+    "deck",
+    "output",
+    "width",
+    "height",
+    "fps",
+    "caption_mode",
+    "loudness_lufs",
+    "true_peak_db",
+    "subtitle_language",
 ];
 
 /// The `media.verify_selectors` input fields the probe advertises (#2745).
@@ -1344,6 +1414,11 @@ pub fn capabilities() -> MediaCapabilitiesOut {
                     .iter()
                     .map(|field| (*field).to_owned())
                     .collect()
+            } else if spec.name == DEMO_FILM_KIND {
+                DEMO_FILM_INPUTS
+                    .iter()
+                    .map(|field| (*field).to_owned())
+                    .collect()
             } else {
                 Vec::new()
             },
@@ -1380,14 +1455,28 @@ pub enum RenderFormat {
     Pdf,
 }
 
+/// One bounded clip rectangle for `media.render_html`.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderClipIn {
+    /// Left edge in CSS pixels.
+    pub x: f64,
+    /// Top edge in CSS pixels.
+    pub y: f64,
+    /// Width in CSS pixels.
+    pub width: f64,
+    /// Height in CSS pixels.
+    pub height: f64,
+}
+
 /// `media.render_html` input.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RenderHtmlIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// `pdf` (default) or `png`.
@@ -1411,6 +1500,18 @@ pub struct RenderHtmlIn {
     /// A document already in the job's work directory. Pass exactly one of `html` and `input`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input: Option<String>,
+    /// Device scale factor (1–3); defaults to 1.
+    #[serde(default, alias = "scale", skip_serializing_if = "Option::is_none")]
+    pub device_scale_factor: Option<f64>,
+    /// Capture the full scrollable page for a PNG.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub full_page: Option<bool>,
+    /// Clip the render to a bounded CSS-pixel rectangle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip: Option<RenderClipIn>,
+    /// Omit the page background (transparent PNG).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub omit_background: Option<bool>,
 }
 
 impl RenderHtmlIn {
@@ -1432,7 +1533,184 @@ impl RenderHtmlIn {
         if let Some(name) = &self.name {
             require_file_name("name", name)?;
         }
+        let width = self.width.unwrap_or(1280);
+        let height = self.height.unwrap_or(720);
+        let scale = self.device_scale_factor.unwrap_or(1.0);
+        let clip = self
+            .clip
+            .map(|clip| conveyor_media::browser::render::RenderClip {
+                x: clip.x,
+                y: clip.y,
+                width: clip.width,
+                height: clip.height,
+            });
+        if let Err(error) = conveyor_media::browser::render::validate_render_budget(
+            width,
+            height,
+            scale,
+            clip.as_ref(),
+        ) {
+            return Err(refused_field(error.field, error.code, error.detail));
+        }
         serde_json::to_value(self).map_err(|_| ActionError::internal())
+    }
+}
+
+// ── media.render_mermaid ─────────────────────────────────────────────────────────────────
+
+/// `media.render_mermaid` input: a stored Mermaid source document (or inline source) rendered to
+/// a static SVG with the pinned renderer version.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderMermaidIn {
+    /// Stored documents keyed by an input file name, when the source is named through `input`.
+    #[serde(default, skip_serializing)]
+    pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    /// A document already in the job's work directory naming the Mermaid source.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input: Option<String>,
+    /// The active document holding the Mermaid source text.
+    #[serde(
+        default,
+        alias = "document_id",
+        alias = "document",
+        alias = "source_document",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub source_document_id: Option<Uuid>,
+    /// Inline Mermaid source. Pass exactly one of `source` and `source_document_id`.
+    #[serde(default, alias = "mermaid", skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    /// The output file stem; defaults to `diagram` (writing `diagram.svg`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// Fallback width when the rendered SVG carries no measurable size; defaults to 960.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    /// Fallback height when the rendered SVG carries no measurable size; defaults to 600.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+    /// Must be false/absent: a media job has no egress. `true` is refused typed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allow_network: Option<bool>,
+}
+
+impl RenderMermaidIn {
+    async fn prepare(
+        self,
+        conn: &mut PgConnection,
+        tenant: conveyor_domain::TenantId,
+    ) -> Result<Value, ActionError> {
+        let action = RENDER_MERMAID;
+        if self.allow_network == Some(true) {
+            return Err(refused_field(
+                "allow_network",
+                "egress_not_permitted",
+                "media.render_mermaid renders offline; allow_network must be false",
+            ));
+        }
+        let mut source_document_id = self.source_document_id;
+        if self.source.is_none() && source_document_id.is_none() {
+            if let Some(input_name) = self.input.as_deref() {
+                let leaf = input_name.strip_prefix("inputs/").unwrap_or(input_name);
+                source_document_id = self.documents.as_ref().and_then(|documents| {
+                    documents
+                        .get(input_name)
+                        .or_else(|| documents.get(leaf))
+                        .copied()
+                });
+                if source_document_id.is_none() {
+                    return Err(invalid(
+                        "documents",
+                        "the input document is not declared in `documents`",
+                    ));
+                }
+            } else if let Some(documents) = self.documents.as_ref()
+                && documents.len() == 1
+            {
+                source_document_id = documents.values().next().copied();
+            }
+        }
+        let (source, source_document_id) = match (self.source, source_document_id) {
+            (Some(source), None) => (source, None),
+            (None, Some(document_id)) => {
+                let (_, bytes) = crate::content::common::document_bytes_tx(
+                    &mut *conn,
+                    tenant,
+                    document_id,
+                    action,
+                )
+                .await?;
+                let text = String::from_utf8(bytes).map_err(|_| {
+                    refused_field(
+                        "source_document_id",
+                        "not_text",
+                        "the Mermaid source document is not UTF-8 text",
+                    )
+                })?;
+                (text, Some(document_id))
+            }
+            (Some(_), Some(_)) => {
+                return Err(invalid(
+                    "source",
+                    "pass exactly one of source or source_document_id, not both",
+                ));
+            }
+            (None, None) => {
+                return Err(invalid(
+                    "source",
+                    "one of source or source_document_id is required",
+                ));
+            }
+        };
+        if source.trim().is_empty() {
+            return Err(refused_field(
+                "source",
+                "required",
+                "the Mermaid source is empty",
+            ));
+        }
+        if let Err(error) = conveyor_media::svg_safety::validate_mermaid_source(&source) {
+            return Err(refused_field("source", error.code, error.detail));
+        }
+        let width = self.width.unwrap_or(MERMAID_DEFAULT_WIDTH);
+        let height = self.height.unwrap_or(MERMAID_DEFAULT_HEIGHT);
+        for (field, value) in [("width", width), ("height", height)] {
+            if !(64..=4096).contains(&value) {
+                return Err(invalid(
+                    field,
+                    format!("{field} must be between 64 and 4096"),
+                ));
+            }
+        }
+        let name = self.name.unwrap_or_else(|| "diagram".to_owned());
+        require_file_name("name", &name)?;
+        let mut params = serde_json::Map::new();
+        params.insert(
+            "source_sha256".to_owned(),
+            serde_json::json!(sha256_hex(source.as_bytes())),
+        );
+        params.insert("source".to_owned(), serde_json::json!(source));
+        params.insert(
+            "renderer".to_owned(),
+            serde_json::json!(MERMAID_RENDERER_NAME),
+        );
+        params.insert(
+            "renderer_version".to_owned(),
+            serde_json::json!(MERMAID_CLI_VERSION),
+        );
+        params.insert("output_format".to_owned(), serde_json::json!("svg"));
+        params.insert("allow_network".to_owned(), serde_json::json!(false));
+        params.insert("width".to_owned(), serde_json::json!(width));
+        params.insert("height".to_owned(), serde_json::json!(height));
+        params.insert("name".to_owned(), serde_json::json!(name));
+        if let Some(document_id) = source_document_id {
+            params.insert(
+                "source_document_id".to_owned(),
+                serde_json::json!(document_id.to_string()),
+            );
+        }
+        Ok(Value::Object(params))
     }
 }
 
@@ -1454,10 +1732,12 @@ pub struct CompileShotIn {
     pub id: String,
     /// The shot's seconds on the timeline, in `(0, 3600]`.
     pub seconds: f64,
-    /// Footage in the job's work directory. At most one of `video_url` and `image_url`.
+    /// Footage in the job's work directory, e.g. `inputs/clip.mp4` for a document declared in
+    /// `documents` as `{"clip.mp4": <document id>}`. At most one of `video_url` and `image_url`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub video_url: Option<String>,
-    /// A still in the job's work directory. At most one of `video_url` and `image_url`.
+    /// A still in the job's work directory, e.g. `inputs/card.png` for a document declared in
+    /// `documents` as `{"card.png": <document id>}`. At most one of `video_url` and `image_url`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image_url: Option<String>,
     /// Seconds skipped at the head of the footage.
@@ -1563,10 +1843,10 @@ impl CompileShotIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CompileVideoIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The run whose attached attested music bed this compile carries. The bed is resolved from
@@ -1626,10 +1906,10 @@ impl CompileVideoIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ThumbnailIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The video in the job's work directory.
@@ -1678,10 +1958,10 @@ pub struct ConcatClipIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ConcatAudioIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The clips to join, in order; at least one, at most 10 000.
@@ -1735,10 +2015,10 @@ impl ConcatAudioIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ProbeVideoIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The file in the job's work directory to probe.
@@ -1758,10 +2038,10 @@ impl ProbeVideoIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AnalyzeVideoIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The video in the job's work directory.
@@ -1803,10 +2083,10 @@ impl AnalyzeVideoIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AnalyzeAudioIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The audio file in the job's work directory.
@@ -1826,10 +2106,10 @@ impl AnalyzeAudioIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct OcrIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The image in the job's work directory.
@@ -1879,10 +2159,10 @@ impl OcrIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ProduceVideoIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// Shot-list mode: the request's own shot definitions and supplied recordings.
@@ -1946,6 +2226,13 @@ pub struct ProduceVideoIn {
     /// Title-card mode: how long the still is held, in seconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration: Option<f64>,
+    /// Animation and title-card mode: a named theme resolved from the request's `catalogue`
+    /// (`catalogue.themes.<name>`). Applied to every rendered frame.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme_name: Option<String>,
+    /// Animation and title-card mode: the motion preset applied to the rendered page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub animation: Option<String>,
     /// The canvas width.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub width: Option<u32>,
@@ -2022,10 +2309,10 @@ impl InspectAppIn {
 #[derive(Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RecordBrowserIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The browser session: a Playwright `storageState` JSON object applied to the recording
@@ -2099,7 +2386,8 @@ pub struct RecordBrowserIn {
     /// The recording-config block (the captured shape): viewport, headless, color scheme,
     /// capture scale, quality preset, crf, slow-mo, timeout, wait-for-selector, interaction
     /// steps, retries, post-load delay, output format, webhook URL/secret, CSP bypass and
-    /// hide-CSS options.
+    /// hide-CSS options. `headless: false` is refused with the typed code
+    /// `headful_not_supported` (the image has no display; #2438 narrowed 2026-12-17).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recording_config: Option<Value>,
     /// The device scale factor (`1.0..=3.0`) used for the capture; output dimensions stay
@@ -2109,7 +2397,9 @@ pub struct RecordBrowserIn {
     /// `light` (default) or `dark`, emulated for a scripted `steps` recording.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color_scheme: Option<String>,
-    /// Run the browser with a window; refused because the image has no display.
+    /// Run the browser with a window; refused with the field-scoped typed code
+    /// `headful_not_supported` because the image has no display and no window is produced
+    /// (#2438 narrowed to a typed refusal by owner decision 2026-12-17).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub headful: Option<bool>,
     /// Extra pause after each scripted step, in milliseconds (`0..=10000`).
@@ -2290,9 +2580,24 @@ impl RecordBrowserIn {
             ));
         }
         if self.headful == Some(true) {
-            return Err(invalid(
+            return Err(refused_field(
                 "headful",
-                "headful is not implemented; the image has no display",
+                HEADFUL_REFUSAL,
+                "headful is not supported (headful_not_supported): the image has no display and \
+                 no window is produced (#2438 narrowed to a typed refusal, owner decision \
+                 2026-12-17)",
+            ));
+        }
+        if let Some(recording_config) = &self.recording_config
+            && let Some(headless) = recording_config.get("headless")
+            && headless == &Value::Bool(false)
+        {
+            return Err(refused_field(
+                "recording_config.headless",
+                HEADFUL_REFUSAL,
+                "a headed recording is not supported (headful_not_supported): \
+                 recording_config.headless is false and the image has no display (#2438 narrowed \
+                 to a typed refusal, owner decision 2026-12-17)",
             ));
         }
         if let Some(session) = &self.session
@@ -2987,10 +3292,10 @@ pub struct GherkinViewportIn {
 #[derive(Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RunGherkinIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The card whose stored work-package spec supplies the feature and the scenario. It travels
@@ -3225,6 +3530,12 @@ pub struct TimelineSettingsIn {
     /// The final render's output name; the executor's default is `render.mp4`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    /// The integrated loudness target in LUFS the plan's audio contract masters to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub master_lufs: Option<f64>,
+    /// The true-peak ceiling in dBTP the plan's audio contract enforces.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub true_peak_db: Option<f64>,
 }
 
 impl TimelineSettingsIn {
@@ -3251,6 +3562,30 @@ impl TimelineSettingsIn {
         }
         if let Some(name) = &self.name {
             require_file_name("settings.name", name)?;
+        }
+        if let Some(master_lufs) = self.master_lufs
+            && (!master_lufs.is_finite() || !(-70.0..=-5.0).contains(&master_lufs))
+        {
+            return Err(invalid(
+                "settings.master_lufs",
+                "must be a finite loudness target in [-70, -5] LUFS",
+            ));
+        }
+        if let Some(true_peak_db) = self.true_peak_db
+            && (!true_peak_db.is_finite() || !(-9.0..=0.0).contains(&true_peak_db))
+        {
+            return Err(invalid(
+                "settings.true_peak_db",
+                "must be a finite true-peak ceiling in [-9, 0] dBTP",
+            ));
+        }
+        if let (Some(master_lufs), Some(true_peak_db)) = (self.master_lufs, self.true_peak_db)
+            && true_peak_db <= master_lufs
+        {
+            return Err(invalid(
+                "settings.true_peak_db",
+                "must be above settings.master_lufs",
+            ));
         }
         Ok(())
     }
@@ -3541,6 +3876,27 @@ async fn media_render_html(
     input: RenderHtmlIn,
 ) -> Result<MediaJobOut, ActionError> {
     enqueue_render_html(tx, &ctx, input).await
+}
+
+/// Render a Mermaid source document to one static SVG through the pinned renderer.
+#[crate::action(
+    name = "media.render_mermaid",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_render_mermaid(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RenderMermaidIn,
+) -> Result<MediaJobOut, ActionError> {
+    let params = input.prepare(&mut *tx, ctx.tenant).await?;
+    enqueue_job(tx, &ctx, RENDER_MERMAID, params, None).await
 }
 
 /// Enqueue a `media.render_html` job from outside this action family — the `produce.still` seam
@@ -4382,36 +4738,16 @@ mod tests {
     #[test]
     fn render_html_requires_exactly_one_document() {
         let both = RenderHtmlIn {
-            documents: None,
-            format: None,
-            width: None,
-            height: None,
-            wait_ms: None,
-            name: None,
             html: Some("<p>x</p>".into()),
             input: Some("inputs/source".into()),
+            ..Default::default()
         };
         assert!(both.params().is_err(), "two documents must be refused");
-        let neither = RenderHtmlIn {
-            documents: None,
-            format: None,
-            width: None,
-            height: None,
-            wait_ms: None,
-            name: None,
-            html: None,
-            input: None,
-        };
+        let neither = RenderHtmlIn::default();
         assert!(neither.params().is_err(), "no document must be refused");
         let empty = RenderHtmlIn {
-            documents: None,
-            format: None,
-            width: None,
-            height: None,
-            wait_ms: None,
-            name: None,
             html: Some(String::new()),
-            input: None,
+            ..Default::default()
         };
         assert!(empty.params().is_err(), "an empty document must be refused");
     }
@@ -4468,8 +4804,9 @@ mod declared {
     /// this table had to grow with them. W6 adds the proxy and waveform kinds, whose executors
     /// write one file each. `media.inspect_app` archives one `screenshots.zip` per run, so it
     /// writes exactly one artefact too.
-    const ONE_ARTEFACT: [&str; 11] = [
+    const ONE_ARTEFACT: [&str; 12] = [
         RENDER_HTML,
+        RENDER_MERMAID,
         COMPILE_VIDEO,
         PRODUCE_VIDEO,
         RECORD_BROWSER,
@@ -4745,5 +5082,72 @@ mod declared {
             params.get("documents").is_none(),
             "params must not carry the document map: {params}"
         );
+    }
+
+    #[test]
+    fn headful_and_headless_false_are_refused_with_the_typed_code() {
+        let base = json!({
+            "html": "<p>a page</p>",
+            "duration_ms": 1000,
+            "width": 320,
+            "height": 240,
+        });
+        // Mutation control: if the action layer accepted a headed request, `params()` would be
+        // Ok and each `expect_err` below would fail.
+        for (field, extra) in [
+            ("headful", json!({"headful": true})),
+            (
+                "recording_config.headless",
+                json!({"recording_config": {"headless": false}}),
+            ),
+        ] {
+            let mut value = base.clone();
+            for (key, item) in extra.as_object().expect("an object") {
+                value[key.as_str()] = item.clone();
+            }
+            let input: RecordBrowserIn =
+                serde_json::from_value(value).expect("the outer input shape deserializes");
+            let error = input.params().expect_err("a headed request is refused");
+            assert_eq!(error.status, 422, "{}", error.detail);
+            assert!(
+                error.errors.iter().any(|entry| {
+                    entry.field == field
+                        && entry.code == HEADFUL_REFUSAL
+                        && entry.detail.contains("headful_not_supported")
+                }),
+                "{field}: {:?}",
+                error.errors
+            );
+        }
+        // `headful: false` and `recording_config.headless: true` are the headless defaults.
+        let mut value = base;
+        value["headful"] = json!(false);
+        value["recording_config"] = json!({"headless": true});
+        let input: RecordBrowserIn =
+            serde_json::from_value(value).expect("the headless input deserializes");
+        let params = input.params().expect("a headless request is accepted");
+        assert_eq!(params["headful"], json!(false));
+    }
+
+    #[test]
+    fn produce_video_exposes_theme_name_and_animation() {
+        let schema =
+            serde_json::to_value(schemars::schema_for!(ProduceVideoIn)).expect("a schema document");
+        let properties = schema
+            .get("properties")
+            .and_then(Value::as_object)
+            .expect("the input schema carries properties");
+        assert!(properties.contains_key("theme_name"), "{schema}");
+        assert!(properties.contains_key("animation"), "{schema}");
+        let input: ProduceVideoIn = serde_json::from_value(json!({
+            "part_id": "p1",
+            "html": "<p>x</p>",
+            "theme_name": "brand",
+            "animation": "fade",
+        }))
+        .expect("a valid animation input");
+        let params = input.params().expect("the input serialises");
+        assert_eq!(params["theme_name"], json!("brand"));
+        assert_eq!(params["animation"], json!("fade"));
     }
 }

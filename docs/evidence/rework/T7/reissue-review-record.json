@@ -1,0 +1,56 @@
+== write: architecture.reviews_record ==
+{
+  "contract_id": "01a27ff6-51d2-739e-a567-cbc31aab3464",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/T7.toml",
+    "build_record": "docs/evidence/record/evidence/T7-acceptance.md (31 tests, 2026-11-24); fixes at ca155fada",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "manifest": "acceptance/programme/T7.toml",
+    "repoint": {
+      "manifest": "acceptance/programme/T7.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a27ff6-51d2-739e-a567-cbc31aab3464 superseding 01a23ac3-af34-78d0-8231-aa4c1307f33c so the review cites the published replacement",
+      "source_contract_id": "01a23ac3-af34-78d0-8231-aa4c1307f33c",
+      "source_review_id": "01a23ac3-c07a-7a0f-9d22-7b7656e475da",
+      "superseded_delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    },
+    "rework_note": "docs/evidence/rework/T7/2026-12-16-review-repair.md",
+    "sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2"
+  },
+  "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the operations delivery was executed and merged, but no contemporaneous lifecycle review exists, and that absence is carried as the project's open record item rather than as non-conformance. At the 2026-11-27 snapshot the project row is active at version 12 (track v2, ADM phase G, capability plateau, tranche 5) with meta.measured_status built; it carries a scope baseline and a charter but no contract, Phase A\u2013D artefact set, Phase-G review or closure evidence. The delivery evidence is PR #438 (the incident lifecycle, the four write verbs and the postmortem) and PR #434 (the /operations console), plus docs/evidence/record/evidence/T7-acceptance.md: 31 tests pass on 2026-11-24 and the clause map covers every \u00a712 T7 clause. The two P1 findings the fresh snapshot found unresolved are fixed at ca155fada: v1-w1b-4 (dual control and a recorded dry run at the invoke boundary) and v1-w3a-5 (a no-action mitigation that lets a zero-write incident be postmortemed and resolved); their tests are in destructive_gate.rs, ops.rs and ops_write.rs. The live cluster proof scripts/ops-live-proof.sh did not run: the operator CLI is absent on this box and the deployed conveyor was older than the lane. The manifest's gate is the executed suite, as T7-acceptance.md states; the live clause is carried as a deploy-bound open item, not rounded up. The seed says closed and the record is active; this rework closes the project through the one gate, which resolves the seed/live drift. The residual v1-u5-copilot-gate-quorum finding remains S10's, not T7's. This content supplies the seven A\u2013D artefacts, the charter, the Statement of Architecture Work, the delivery contract, this review, the project-brief/evidence outputs and the closure review. A non-conformant level would require a waiver the programme forbids; the honest residue is the deploy-bound live proof and the S10 finding. On 2026-12-16 the delivery contract was re-issued (01a27ff6-51d2-739e-a567-cbc31aab3464 superseding 01a23ac3-af34-78d0-8231-aa4c1307f33c) to carry the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b in place of the unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the verdict and findings are unchanged.",
+  "id": "01a27ff7-cf06-7977-a57b-f2817604d413",
+  "level": "compliant",
+  "outcome": null,
+  "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+  "reviewed_at": "2026-12-16T17:47:56.210021Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}
+== read-back: architecture.reviews_get ==
+{
+  "contract_id": "01a27ff6-51d2-739e-a567-cbc31aab3464",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/T7.toml",
+    "build_record": "docs/evidence/record/evidence/T7-acceptance.md (31 tests, 2026-11-24); fixes at ca155fada",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "manifest": "acceptance/programme/T7.toml",
+    "repoint": {
+      "manifest": "acceptance/programme/T7.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a27ff6-51d2-739e-a567-cbc31aab3464 superseding 01a23ac3-af34-78d0-8231-aa4c1307f33c so the review cites the published replacement",
+      "source_contract_id": "01a23ac3-af34-78d0-8231-aa4c1307f33c",
+      "source_review_id": "01a23ac3-c07a-7a0f-9d22-7b7656e475da",
+      "superseded_delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    },
+    "rework_note": "docs/evidence/rework/T7/2026-12-16-review-repair.md",
+    "sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2"
+  },
+  "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the operations delivery was executed and merged, but no contemporaneous lifecycle review exists, and that absence is carried as the project's open record item rather than as non-conformance. At the 2026-11-27 snapshot the project row is active at version 12 (track v2, ADM phase G, capability plateau, tranche 5) with meta.measured_status built; it carries a scope baseline and a charter but no contract, Phase A\u2013D artefact set, Phase-G review or closure evidence. The delivery evidence is PR #438 (the incident lifecycle, the four write verbs and the postmortem) and PR #434 (the /operations console), plus docs/evidence/record/evidence/T7-acceptance.md: 31 tests pass on 2026-11-24 and the clause map covers every \u00a712 T7 clause. The two P1 findings the fresh snapshot found unresolved are fixed at ca155fada: v1-w1b-4 (dual control and a recorded dry run at the invoke boundary) and v1-w3a-5 (a no-action mitigation that lets a zero-write incident be postmortemed and resolved); their tests are in destructive_gate.rs, ops.rs and ops_write.rs. The live cluster proof scripts/ops-live-proof.sh did not run: the operator CLI is absent on this box and the deployed conveyor was older than the lane. The manifest's gate is the executed suite, as T7-acceptance.md states; the live clause is carried as a deploy-bound open item, not rounded up. The seed says closed and the record is active; this rework closes the project through the one gate, which resolves the seed/live drift. The residual v1-u5-copilot-gate-quorum finding remains S10's, not T7's. This content supplies the seven A\u2013D artefacts, the charter, the Statement of Architecture Work, the delivery contract, this review, the project-brief/evidence outputs and the closure review. A non-conformant level would require a waiver the programme forbids; the honest residue is the deploy-bound live proof and the S10 finding. On 2026-12-16 the delivery contract was re-issued (01a27ff6-51d2-739e-a567-cbc31aab3464 superseding 01a23ac3-af34-78d0-8231-aa4c1307f33c) to carry the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b in place of the unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the verdict and findings are unchanged.",
+  "id": "01a27ff7-cf06-7977-a57b-f2817604d413",
+  "level": "compliant",
+  "outcome": null,
+  "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+  "reviewed_at": "2026-12-16T17:47:56.210021Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}

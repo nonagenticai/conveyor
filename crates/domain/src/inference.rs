@@ -13,6 +13,7 @@
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::BTreeMap;
 
 /// The router's `usage` block, as integers the ledger can store.
 ///
@@ -427,6 +428,62 @@ pub fn hit_ratio(hits: i64, calls: i64) -> f64 {
     } else {
         hits as f64 / calls as f64
     }
+}
+
+/// One bucket's four-way cache-class tally (SPEC D23).
+///
+/// `unknown` is its own column: it is never folded into `misses` (or `hits`), so a bucket of
+/// unknown calls reads as unknown rather than as a cache failure.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CacheTally {
+    /// Calls in the bucket.
+    pub calls: i64,
+    /// Calls whose cache class was `hit`.
+    pub hits: i64,
+    /// Calls whose cache class was `write`.
+    pub writes: i64,
+    /// Calls whose cache class was `miss`.
+    pub misses: i64,
+    /// Calls whose cache class was `unknown`.
+    pub unknown: i64,
+}
+
+impl CacheTally {
+    /// Count one call with `status`.
+    pub fn record(&mut self, status: CacheStatus) {
+        self.calls += 1;
+        match status {
+            CacheStatus::Hit => self.hits += 1,
+            CacheStatus::Write => self.writes += 1,
+            CacheStatus::Miss => self.misses += 1,
+            CacheStatus::Unknown => self.unknown += 1,
+        }
+    }
+
+    /// Calls in the three classified cache classes; `unknown` is excluded.
+    pub fn classified(&self) -> i64 {
+        self.hits + self.writes + self.misses
+    }
+
+    /// `hits / calls`, `0.0` for an empty tally — the same rule as [`hit_ratio`].
+    pub fn hit_ratio(&self) -> f64 {
+        hit_ratio(self.hits, self.calls)
+    }
+}
+
+/// Tally cache classes per aggregate bucket, keeping every class (and `unknown`) in its own
+/// bucket's columns. A bucket key is whatever the report groups by (model, caller kind, prompt
+/// SHA, or the cache class itself); no key ever merges `unknown` into a hit or a miss.
+pub fn tally_cache_classes<I, K>(rows: I) -> BTreeMap<K, CacheTally>
+where
+    I: IntoIterator<Item = (K, CacheStatus)>,
+    K: Ord,
+{
+    let mut tallies: BTreeMap<K, CacheTally> = BTreeMap::new();
+    for (key, status) in rows {
+        tallies.entry(key).or_default().record(status);
+    }
+    tallies
 }
 
 #[cfg(test)]

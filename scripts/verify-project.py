@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import importlib.util
 import json
 import os
 import re
@@ -58,6 +59,19 @@ from typing import Any, Callable, NoReturn
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from rework_register import RegisterError, build as build_rework_register  # noqa: E402
+
+
+def _load_gate_evidence():
+    spec = importlib.util.spec_from_file_location(
+        "gate_evidence", ROOT / "scripts" / "ci" / "gate_evidence.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(module)
+    return module
+
+
+gate_evidence = _load_gate_evidence()
 
 DEFAULT_SNAPSHOT = ROOT / "docs" / "design" / "data"
 MANIFEST_DIR = ROOT / "acceptance" / "programme"
@@ -187,27 +201,102 @@ class Snapshot:
 # ── the shared check registry ────────────────────────────────────────────────────────
 
 
+_CLAIM_TRUTH_MODULE = None
+
+
+def load_claim_truth():
+    """The shared pure claim-truth rules (also used by `scripts/verify-claims.py`)."""
+    global _CLAIM_TRUTH_MODULE
+    if _CLAIM_TRUTH_MODULE is None:
+        import importlib.util
+
+        path = ROOT / "scripts" / "ci" / "claim_truth.py"
+        spec = importlib.util.spec_from_file_location("claim_truth_verify_project", path)
+        if spec is None or spec.loader is None:  # pragma: no cover - defensive
+            fail(f"cannot import {path}")
+        module = importlib.util.module_from_spec(spec)
+        # Register before exec: Python 3.14 dataclasses/typing resolve cls.__module__ via
+        # sys.modules during class creation; an unregistered module raises AttributeError.
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        _CLAIM_TRUTH_MODULE = module
+    return _CLAIM_TRUTH_MODULE
+
+
+def closure_reviews_for_snapshot(
+    snapshot: Snapshot, key: str, row: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """The project's closure-review records from the snapshot's output index."""
+    claim_truth = load_claim_truth()
+    snapshot_path = getattr(snapshot, "path", None)
+    base = Path(snapshot_path).parent if snapshot_path is not None else None
+
+    def load_page(path: str) -> str | None:
+        if not path or base is None:
+            return None
+        candidate = Path(path)
+        for option in (base / candidate, base / "docs" / candidate.name):
+            if option.is_file():
+                try:
+                    return option.read_text(encoding="utf-8")
+                except OSError:
+                    return None
+        return None
+
+    return claim_truth.collect_closure_reviews(
+        getattr(snapshot, "outputs", None) or [], key, row.get("id"), load_page
+    )
+
+
+def closure_truth_problems(
+    snapshot: Snapshot, key: str, row: dict[str, Any]
+) -> list[str]:
+    """Why a closed project row lacks truthful closure evidence (row, review, closure gate)."""
+    claim_truth = load_claim_truth()
+    work = getattr(snapshot, "work", None) or {}
+    return claim_truth.closure_truth_problems(
+        project_row=row,
+        closure_reviews=closure_reviews_for_snapshot(snapshot, key, row),
+        approvals=work.get("approvals") or [],
+        decisions=work.get("approval_decisions") or [],
+        project_id=str(row.get("id")) if row.get("id") else None,
+    )
+
+
 def check_project(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
-    """The project's live status, with a manifest pin that predates a closure recorded as drift.
+    """The project's live status agrees with its manifest status pin.
 
-    A manifest written while its project was active pins `status = "active"`. When the project
-    later closes correctly, the pin must not red the closure: the row is the measured fact, and
-    the manifest's older value is the deviation to record, not a regression to fail. A closed pin
-    against a row that is active again is still a failure — the manifest claims a closure the
-    record does not have.
+    Any contradiction between the manifest pin and the measured row — a stale `active` pin
+    against a `closed` row, a `closed` pin against an `active` row, or any other mismatch —
+    fails unless an active, evidenced `architecture_waiver` attached to the project's
+    architecture review records the deviation.
+
+    A `status = "closed"` pin (or a closed row with no pin) proves the row status only; it
+    cannot by itself carry a closed claim. The closure review must list no open items and the
+    closure gate must be decided by a distinct approver (`scripts/ci/claim_truth.py`).
     """
     row = snapshot.project(key)
     actual = row.get("status")
     expected = params.get("status")
     if expected and actual != expected:
-        if expected == "active" and actual == "closed":
+        waiver = _active_pin_waiver(snapshot, str(row.get("id") or ""))
+        if waiver is not None:
             return True, (
-                f"project {key} is closed; the manifest pins the pre-closure state 'active' — "
-                "the closure is recorded as the deviation"
+                f"project {key} is {actual!r}, the manifest pins {expected!r}; deviation "
+                f"waived by architecture_waiver {waiver.get('id')}"
             )
-        return False, f"status is {actual!r}, expected {expected!r}"
+        return False, (
+            f"status is {actual!r}, expected {expected!r}; the manifest pin contradicts the "
+            f"measured row and no active evidenced architecture_waiver records the deviation "
+            f"for project {key}"
+        )
+    claim_closed = expected == "closed" or (not expected and actual == "closed")
+    if claim_closed:
+        problems = closure_truth_problems(snapshot, key, row)
+        if problems:
+            return False, "; ".join(problems)
     return True, f"project {key} is {actual}"
 
 
@@ -351,6 +440,40 @@ def _active_waiver(snapshot: Snapshot, project_id: str) -> dict[str, Any] | None
     return None
 
 
+def _active_pin_waiver(
+    snapshot: Snapshot, project_id: str
+) -> dict[str, Any] | None:
+    """An active, evidenced architecture_waiver on the project's compliance review, if any.
+
+    A status-pin contradiction is only suppressed by an `architecture_waiver` that is active
+    and carries its evidence: a named owner and reason, and a reassessment date in the future.
+    A programme or other-kind waiver never suppresses it; an expired waiver, or one whose
+    status is no longer active, does not either (ADR 0012).
+    """
+    now = datetime.now(timezone.utc)
+    # A minimal snapshot fixture (a test double with only `project()`) carries no waivers:
+    # the contradiction stays unwaived rather than failing with an AttributeError.
+    waivers = getattr(snapshot, "waivers", None)
+    if waivers is None:
+        return None
+    for waiver in waivers(project_id):
+        if waiver.get("status") != "active":
+            continue
+        kind = str(
+            waiver.get("kind") or waiver.get("waiver_type") or "architecture_waiver"
+        )
+        if kind != "architecture_waiver" or not waiver.get("review_id"):
+            continue
+        if not str(waiver.get("owner_user_id") or "").strip():
+            continue
+        if not str(waiver.get("reason") or "").strip():
+            continue
+        if _timestamp(waiver.get("reassessment_at")) <= now:
+            continue
+        return waiver
+    return None
+
+
 def check_review(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
@@ -392,34 +515,15 @@ def check_closure_gate(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
     row = snapshot.project(key)
-    gates = [
-        gate
-        for gate in snapshot.approvals(row["id"], "closure")
-        if gate.get("status") == "approved"
-    ]
-    if not gates:
-        return False, "no approved closure gate for the project"
-    gate = max(gates, key=lambda gate_row: _timestamp(gate_row.get("created_at")))
-    distinct = [
-        decision
-        for decision in snapshot.decisions(str(gate["id"]))
-        if decision.get("decision") == "approve"
-        and decision.get("approver_id")
-        and decision.get("approver_id") != gate.get("requested_by")
-    ]
-    if not distinct:
-        return False, (
-            f"the latest approved closure gate {gate.get('id')} carries no approve "
-            "decision by an approver other than its requester"
-        )
-    # The gate must authorise THIS project's close, not another row's. The action computes the
-    # target; the projection now carries meta, so the claim is checkable.
-    target = (gate.get("meta") or {}).get("target")
-    if target and str(target) != f"project/{row['id']}/close":
-        return False, (
-            f"the latest approved closure gate {gate.get('id')} targets {target}, not this project"
-        )
-    return True, f"latest closure gate {gate.get('id')} decided by a distinct approver"
+    work = getattr(snapshot, "work", None) or {}
+    result = load_claim_truth().closure_gate_result(
+        str(row.get("id") or ""),
+        work.get("approvals") or [],
+        work.get("approval_decisions") or [],
+    )
+    if not result.ok:
+        return False, result.problem or "no approved closure gate for the project"
+    return True, result.detail
 
 
 def check_waivers(
@@ -1241,6 +1345,27 @@ def run_project(
         failures.append(f"allow (P0): {detail}")
         if not quiet:
             print(f"FAIL  allow  {detail}")
+    # An acceptance manifest that records open acceptance items cannot certify acceptance met:
+    # the structured `[project].acceptance_open` declaration (when present) or legacy gate text
+    # naming open items is a P0 finding, never a pass.
+    claim_truth = load_claim_truth()
+    open_acceptance = claim_truth.manifest_open_acceptance(manifest)
+    if open_acceptance:
+        detail = f"the acceptance manifest declares open acceptance: {open_acceptance[0]}"
+        checks.append(
+            {
+                "id": "acceptance-open",
+                "check": None,
+                "kind": "manifest",
+                "severity": "P0",
+                "description": "the acceptance manifest declares no open acceptance items",
+                "result": "fail",
+                "detail": detail,
+            }
+        )
+        failures.append(f"acceptance-open (P0): {detail}")
+        if not quiet:
+            print(f"FAIL  acceptance-open  {detail}")
     # An active project cannot gate on closure: the rework factory records no closure for a
     # project it keeps active, so such a manifest is unsatisfiable by construction (measured
     # 2026-11-24: 16 manifests, 15 red). A project that truly closes declares status = "closed".
@@ -1257,6 +1382,35 @@ def run_project(
         ),
         "",
     )
+    # A closed project row must carry closure evidence: a published closure review with no
+    # open items and a distinct-approver closure gate, and no planned/proposed measured status.
+    # Manifests that declare a `project` check enforce the same rule inside `check_project`.
+    closure_relevant = declared_status == "closed" or any(
+        str(check.get("check") or "") in {"project", "closure_gate", "closure_outputs"}
+        for check in manifest.get("check", [])
+    )
+    has_project_check = any(
+        str(check.get("check") or "") == "project"
+        for check in manifest.get("check", [])
+    )
+    if row.get("status") == "closed" and closure_relevant and not has_project_check:
+        closure_problems = closure_truth_problems(snapshot, key, row)
+        if closure_problems:
+            detail = "; ".join(closure_problems)
+            checks.append(
+                {
+                    "id": "closure-truth",
+                    "check": None,
+                    "kind": "snapshot",
+                    "severity": "P0",
+                    "description": "a closed project row needs a clean closure review and a distinct-approver closure gate",
+                    "result": "fail",
+                    "detail": detail,
+                }
+            )
+            failures.append(f"closure-truth (P0): {detail}")
+            if not quiet:
+                print(f"FAIL  closure-truth  {detail}")
     if declared_status == "active" and closure_gated:
         detail = (
             "the manifest declares an active project but gates on "
@@ -1304,6 +1458,19 @@ def run_project(
             record.update(
                 {"command": command, "exit": exit_code, "stdout": stdout, "stderr": stderr}
             )
+            snapshot_manifest = snapshot.manifest if isinstance(snapshot.manifest, dict) else {}
+            content = gate_evidence.content_block_for_command(
+                ROOT,
+                command,
+                snapshot_revision=snapshot_manifest.get("git_sha"),
+                snapshot_generated_at=snapshot_manifest.get("generated_at"),
+                exit_code=exit_code,
+                stdout=stdout,
+                stderr=stderr,
+                passed=ok,
+            )
+            if content is not None:
+                record["content"] = content
         else:
             if kind != "snapshot":
                 fail(f"{identifier}: kind must be snapshot, command or probe")
@@ -1395,25 +1562,154 @@ def self_test() -> int:
     if not PLACEHOLDER.search("TBD"):
         raise AssertionError("PLACEHOLDER misses a standalone TBD")
 
-    # The status pin follows the measured row: an active pin predating a correct closure passes
-    # and records the deviation; a closed pin against an active row still fails.
-    class _ProjectRow:
-        def __init__(self, status: str) -> None:
-            self.status = status
-
-        def project(self, key: str) -> dict[str, Any]:
-            return {"key": key, "status": self.status}
-
-    passed, detail = check_project(_ProjectRow("closed"), "TEST", {"status": "active"})
-    if not passed:
-        raise AssertionError(f"an active pin redded a correct closure: {detail}")
-    passed, _detail = check_project(_ProjectRow("active"), "TEST", {"status": "closed"})
-    if passed:
-        raise AssertionError("a closed pin passed against an active row")
+    failures: list[str] = []
     workdir = Path(tempfile.mkdtemp(prefix="verify-project-selftest-"))
     snapshot = workdir / "snapshot"
     (snapshot / "data").mkdir(parents=True)
     (snapshot / "docs").mkdir()
+
+    # Status pins: a contradiction between the manifest pin and the measured row fails
+    # unless an active, evidenced architecture_waiver records the deviation.
+    def pin_snapshot(tag: str, status: str, waivers: list[dict[str, Any]]) -> Snapshot:
+        base = workdir / f"pin-{tag}"
+        (base / "data").mkdir(parents=True)
+        (base / "docs").mkdir()
+        (base / "data" / "programme.json").write_text(
+            json.dumps(
+                {"projects": [
+                    {
+                        "key": "TEST",
+                        "id": "project-1",
+                        "status": status,
+                        "meta": {"measured_status": "built"},
+                    }
+                ]}
+            )
+        )
+        (base / "data" / "architecture.json").write_text(
+            json.dumps(
+                {
+                    "contracts": [],
+                    "compliance_reviews": [
+                        {"id": "rv-1", "project_id": "project-1", "level": "compliant"}
+                    ],
+                    "waivers": waivers,
+                }
+            )
+        )
+        # Clean closure evidence: the status pin proves status only, so a consistent `closed`
+        # pin needs a published no-open-items closure review and a distinct-approver gate.
+        (base / "data" / "work.json").write_text(
+            json.dumps(
+                {
+                    "approvals": [
+                        {
+                            "id": "gate-close",
+                            "project_id": "project-1",
+                            "gate": "closure",
+                            "status": "approved",
+                            "requested_by": "u-requester",
+                            "created_at": "2026-11-01T00:00:00+00:00",
+                        }
+                    ],
+                    "approval_decisions": [
+                        {
+                            "approval_id": "gate-close",
+                            "decision": "approve",
+                            "approver_id": "u-approver",
+                        }
+                    ],
+                }
+            )
+        )
+        (base / "data" / "msp.json").write_text(json.dumps({}))
+        (base / "data" / "artefacts.json").write_text(json.dumps({"documents": []}))
+        (base / "data" / "manifest.json").write_text(json.dumps({"git_sha": "self-test"}))
+        (base / "docs" / "outputs.js").write_text(
+            "window.CONVEYOR_OUTPUTS = "
+            + json.dumps(
+                {
+                    "outputs": [
+                        {
+                            "id": "out-review",
+                            "category": "closure-review",
+                            "project_key": "TEST",
+                            "project_id": "project-1",
+                            "title": "Closure review",
+                            "published_at": "2026-11-02T00:00:00+00:00",
+                            "path": "docs/output-review.html",
+                        }
+                    ]
+                }
+            )
+            + ";\n"
+        )
+        (base / "docs" / "output-review.html").write_text(
+            '<main><h2>Open items</h2><p>None.</p>'
+            "<h2>Decision</h2><p>Close the project.</p></main>",
+            encoding="utf-8",
+        )
+        return Snapshot(base / "data")
+
+    def arch_waiver(**overrides: Any) -> dict[str, Any]:
+        waiver: dict[str, Any] = {
+            "id": "w-pin",
+            "review_id": "rv-1",
+            "kind": "architecture_waiver",
+            "status": "active",
+            "owner_user_id": "u-owner",
+            "reason": "pin deviation accepted for this period",
+            "reassessment_at": "2099-01-01T00:00:00+00:00",
+        }
+        waiver.update(overrides)
+        return {key: value for key, value in waiver.items() if value is not None}
+
+    pin_cases: list[tuple[str, Snapshot, str, bool, str]] = [
+        ("stale-no-waiver", pin_snapshot("stale-none", "closed", []), "active", False,
+         "architecture_waiver"),
+        ("stale-architecture-waiver",
+         pin_snapshot("stale-arch", "closed", [arch_waiver()]), "active", True, ""),
+        ("stale-live-waiver-without-kind",
+         pin_snapshot("stale-live", "closed", [arch_waiver(kind=None)]),
+         "active", True, ""),
+        ("stale-programme-waiver",
+         pin_snapshot("stale-prog", "closed", [arch_waiver(kind="programme")]),
+         "active", False, "architecture_waiver"),
+        ("stale-waiver-type-programme",
+         pin_snapshot(
+             "stale-progtype", "closed",
+             [arch_waiver(kind=None, waiver_type="programme")],
+         ),
+         "active", False, "architecture_waiver"),
+        ("stale-expired-status",
+         pin_snapshot("stale-expired", "closed", [arch_waiver(status="expired")]),
+         "active", False, "architecture_waiver"),
+        ("stale-past-reassessment",
+         pin_snapshot("stale-past", "closed",
+                      [arch_waiver(reassessment_at="2020-01-01T00:00:00+00:00")]),
+         "active", False, "architecture_waiver"),
+        ("stale-waiver-without-owner",
+         pin_snapshot("stale-noowner", "closed", [arch_waiver(owner_user_id="")]),
+         "active", False, "architecture_waiver"),
+        ("stale-waiver-without-reason",
+         pin_snapshot("stale-noreason", "closed", [arch_waiver(reason="  ")]),
+         "active", False, "architecture_waiver"),
+        ("closed-pin-active-row",
+         pin_snapshot("closed-pin", "active", []), "closed", False, "architecture_waiver"),
+        ("consistent-active",
+         pin_snapshot("consistent-active", "active", []), "active", True, ""),
+        ("consistent-closed",
+         pin_snapshot("consistent-closed", "closed", []), "closed", True, ""),
+    ]
+    for name, case_snapshot, expected, expect_pass, needle in pin_cases:
+        passed, detail = check_project(case_snapshot, "TEST", {"status": expected})
+        if passed is not expect_pass:
+            failures.append(
+                f"status pin {name}: expected {'pass' if expect_pass else 'fail'}, got {detail}"
+            )
+        elif needle and needle not in detail:
+            failures.append(f"status pin {name}: detail does not name {needle!r}: {detail}")
+
     (snapshot / "data" / "programme.json").write_text(
         json.dumps(
             {
@@ -1519,7 +1815,6 @@ check = "closure_outputs"
 severity = "P0"
 """
     )
-    failures: list[str] = []
 
     red = run_project(
         "TEST", snapshot / "data", manifest, workdir / "evidence", quiet=True
@@ -1974,7 +2269,12 @@ severity = "P0"
     hard_outputs = copy.deepcopy(base_outputs) + [
         {"id": "o-review", "project_key": "P0", "category": "closure-review",
          "title": "close review", "unit": "tranche-4",
-         "published_at": "2026-11-01T00:00:00+00:00"}
+         "published_at": "2026-11-01T00:00:00+00:00"},
+        # The closed TEST row's clean closure review (status alone does not prove closure).
+        {"id": "o-close-review", "project_key": "TEST", "project_id": "project-1",
+         "category": "closure-review", "title": "TEST closure review", "unit": "tranche-4",
+         "published_at": "2026-11-01T00:00:00+00:00",
+         "path": "docs/output-o-close-review.html"},
     ]
 
     def hardening_case(name: str, change, expect_green: bool) -> None:
@@ -1995,6 +2295,11 @@ severity = "P0"
             "window.CONVEYOR_OUTPUTS = "
             + json.dumps({"schema": "v1", "outputs": outputs})
             + ";\n"
+        )
+        (case / "docs" / "output-o-close-review.html").write_text(
+            '<main><h2>Open items</h2><p>None.</p>'
+            "<h2>Decision</h2><p>Close on the recorded evidence.</p></main>",
+            encoding="utf-8",
         )
         result = run_project(
             "TEST", case / "data", hardening_manifest,

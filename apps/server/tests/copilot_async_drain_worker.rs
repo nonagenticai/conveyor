@@ -6,7 +6,7 @@
 //! but only the worker's dispatch table decides whether an accepted turn is ever drained. A
 //! missing or misspelled arm leaves every async turn `streaming` forever.
 
-mod common;
+use crate::common;
 
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -30,6 +30,12 @@ fn completion_stub() -> (String, std::thread::JoinHandle<()>) {
         loop {
             match listener.accept() {
                 Ok((mut stream, _)) => {
+                    // The listener is non-blocking, and an accepted stream inherits that mode.
+                    // Go blocking with a bound so the read waits for the request bytes instead of
+                    // returning WouldBlock and answering/closing before the client has sent.
+                    let _ = stream.set_nonblocking(false);
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+                    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
                     let mut buffer = [0u8; 16 * 1024];
                     let _ = stream.read(&mut buffer);
                     let body = json!({
@@ -130,10 +136,11 @@ async fn the_worker_drains_an_accepted_turn_to_terminal() {
     .expect("enqueue the drain job");
 
     let (base, stub) = completion_stub();
+    common::register_service_endpoint(&db, tenant_id, "llm_medium", &base).await;
     let _worker = common::WorkerChild::spawn_with_env(
         env!("CARGO_BIN_EXE_conveyor"),
         &db,
-        &[("CONVEYOR_EXTERNAL_INFERENCE_URL", base.as_str())],
+        &[("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1")],
     );
 
     common::wait_for(

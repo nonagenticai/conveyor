@@ -13,6 +13,7 @@
 //! written by hand, so there is still exactly one declaration per operation.
 
 pub mod actions;
+pub mod authoring_sources;
 pub mod board;
 pub mod book_download;
 pub mod config;
@@ -74,6 +75,7 @@ pub use state::{AppState, Authenticator};
         (name = "copilot", description = "Conversations, turns and proposals"),
         (name = "platform", description = "Super-admin tenant provisioning and recovery"),
         (name = "signup", description = "Early-access signup intake and approval"),
+        (name = "tenant-services", description = "Portal-admin tenant service endpoints (BYO provider registry)"),
         (name = "billing", description = "A tenant's cost and usage, read from billing_service"),
         (name = "jobs", description = "The runner's byte routes: pod-side reads/writes fenced by a job token, and the tenant-scoped human artefact reads"),
         (name = "issues", description = "The live issue registry read from GitHub")
@@ -86,6 +88,22 @@ struct ApiDoc;
 fn api_router() -> OpenApiRouter<AppState> {
     // One `routes!` per endpoint. `routes!(a, b, c)` builds ONE MethodRouter from all the
     // handlers, so three GET handlers with three paths overlap and panic at startup.
+    //
+    // The job output route carries the media artefact ceiling as a route-specific transport
+    // envelope (256 MiB), overriding the global 16 MiB default below; the instruction's declared
+    // `max_bytes` stays the actual per-output cap.
+    let job_output = OpenApiRouter::new()
+        .routes(routes!(job_routes::job_output))
+        .layer(DefaultBodyLimit::max(job_routes::MAX_JOB_OUTPUT_BYTES));
+    // #3353 P1: an authoring source upload may carry a video/package container up to the
+    // document cap; the route-level envelope admits the multipart body (the document writer
+    // still enforces the per-type byte cap).
+    let authoring_sources = OpenApiRouter::new()
+        .routes(routes!(authoring_sources::upload_source))
+        .routes(routes!(authoring_sources::list_sources))
+        .layer(DefaultBodyLimit::max(
+            conveyor_actions::documents::MAX_VIDEO_UPLOAD_BYTES + 1024 * 1024,
+        ));
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(routes::health::health))
         .routes(routes!(routes::health::live))
@@ -112,12 +130,13 @@ fn api_router() -> OpenApiRouter<AppState> {
         // One `routes!` per handler — combining GET handlers builds one MethodRouter and the
         // router panics at startup.
         .routes(routes!(documents::document_content))
+        .merge(authoring_sources)
         // #144 — the runner's pod-side routes. They carry a job token, never a session: a pod has
         // no Caller and no licence, and the fence is the job row itself (ADR 0007 §Decision 4).
         .routes(routes!(job_routes::job_input))
         .routes(routes!(job_routes::job_progress))
-        .routes(routes!(job_routes::job_output))
         .routes(routes!(job_routes::job_result))
+        .merge(job_output)
         // The human read path for a dispatched job's artefacts: a browser holds a session and a
         // licence, not a job token. Tenant-scoped store reads; no action, no schema change.
         .routes(routes!(jobs_artefacts::list_job_artefacts))
@@ -128,8 +147,16 @@ fn api_router() -> OpenApiRouter<AppState> {
         // an invocation, and that exemption is declared and asserted (S10-D6).
         .routes(routes!(copilot::actions))
         .routes(routes!(copilot::conversations::create))
+        .routes(routes!(copilot::conversations::list))
+        .routes(routes!(copilot::conversations::get))
+        .routes(routes!(copilot::conversations::agents))
         .routes(routes!(copilot::conversations::list_turns))
         .routes(routes!(copilot::turns::create))
+        // S2 2.2: the conversation surface — live hydration and declared surface actions.
+        .routes(routes!(copilot::surface::get_surface))
+        .routes(routes!(copilot::surface::surface_action))
+        // S7.2: the asynchronous board question — a question card + bound run, answered back.
+        .routes(routes!(copilot::ask::ask))
         // The Platform surface and the billing read. Routes, not actions: provisioning needs
         // a service credential the external-action engine cannot send, and the billing read
         // is a tenant-admin-or-super-admin projection with no invocation semantics.
@@ -148,6 +175,13 @@ fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::signup::approve))
         .routes(routes!(routes::signup::reject))
         .routes(routes!(routes::signup::retry))
+        // Portal-admin tenant services (the `tenant_service_endpoint` registry).
+        .routes(routes!(routes::tenant_services::catalog))
+        .routes(routes!(routes::tenant_services::list_services))
+        .routes(routes!(routes::tenant_services::get_service))
+        .routes(routes!(routes::tenant_services::put_service))
+        .routes(routes!(routes::tenant_services::delete_service))
+        .routes(routes!(routes::tenant_services::test_service))
         .routes(routes!(routes::billing::tenant_billing))
 }
 
@@ -189,7 +223,16 @@ pub fn app(state: AppState) -> Router {
     // One literal route per registered action. Static segments win over `{name}`, so the
     // fallback only ever sees a name that is not in the registry.
     for spec in conveyor_actions::registry().iter() {
-        router = router.route(&spec.route_path(), post(actions::invoke_http));
+        let mut route = post(actions::invoke_http);
+        // `documents.create` can carry a real HD video (video/mp4 or application/zip) as a base64
+        // JSON envelope; only this route gets the document-create envelope. The action's own
+        // byte cap (10 MiB ordinary, 256 MiB video/package) stays the rule.
+        if spec.name.as_ref() == "documents.create" {
+            route = route.layer(DefaultBodyLimit::max(
+                conveyor_actions::documents::MAX_DOCUMENT_CREATE_BODY_BYTES,
+            ));
+        }
+        router = router.route(&spec.route_path(), route);
     }
 
     let mcp = Router::new()
@@ -514,7 +557,7 @@ mod tests {
         // 21 `book.*`): count regenerated by check-registry-invariants.py.
         assert_eq!(
             registry.len(),
-            1032,
+            1274,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

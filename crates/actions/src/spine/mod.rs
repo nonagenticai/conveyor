@@ -16,6 +16,8 @@
 //! payload `{entity, id, op}` and the topic `<entity>:<id>` — the same shape the portfolio
 //! surface uses, so a subscriber watches one row or a family.
 
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, NaiveDate, Utc};
 use conveyor_domain::spine::{
     ISSUE_CATEGORIES, ISSUE_SEVERITIES, PlanError, RESPONSE_CATEGORIES, WbsKind, WsjfInputs,
@@ -65,7 +67,7 @@ async fn emit_spine_event(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut *conn, ctx.tenant, &row)
+    store::outbox::append_occurrence(&mut *conn, ctx.tenant, &row)
         .await
         .map_err(|error| {
             tracing::error!(%error, entity, op, action = ctx.action, "append the spine.changed event");
@@ -173,6 +175,20 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
             "baseline",
             "benefit_profile_incomplete",
             format!("a benefit profile is missing: {missing:?}"),
+        ),
+        PlanStoreError::Illegal(PlanError::BenefitProfileApprovalRequired { status }) => {
+            ActionError::new(
+                409,
+                "benefit_profile_approval_required",
+                format!(
+                    "benefit status {status:?} needs an approved benefit_profile gate naming this profile"
+                ),
+            )
+        }
+        PlanStoreError::Illegal(PlanError::WbsOutsideProgramme { item_id }) => invalid(
+            "item_ids",
+            "wbs_outside_programme",
+            format!("item {item_id} does not belong to the cadence's programme"),
         ),
         PlanStoreError::Illegal(PlanError::BenefitMapIncomplete { missing }) => invalid(
             "output_ref",
@@ -336,11 +352,9 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
         ),
         PlanStoreError::Approval(error) => plan_approval_error(error, action),
         PlanStoreError::Illegal(other) => invalid("input", "plan_refused", other.to_string()),
-        PlanStoreError::Conflict { what, why } => ActionError::new(
-            409,
-            "conflict",
-            format!("the {what} cannot be removed: {why}"),
-        ),
+        PlanStoreError::Conflict { what, why } => {
+            ActionError::new(409, "conflict", format!("the {what} was refused: {why}"))
+        }
         PlanStoreError::Vocabulary { what, value } => {
             tracing::error!(what, value = %value, "a stored spine value is outside the domain");
             ActionError::internal()
@@ -414,6 +428,7 @@ fn plan_approval_error(error: store::ApprovalStoreError, action: &str) -> Action
             ),
         ),
         store::ApprovalStoreError::Database(error) => store_error(error, action),
+        other => crate::control::approval_error(other, action),
     }
 }
 
@@ -1046,7 +1061,8 @@ pub struct InFlightProgrammeOut {
     pub version: i64,
 }
 
-/// `portfolio.in_flight`'s output: the project page plus the in-flight programmes.
+/// `portfolio.in_flight`'s output: the project page plus the in-flight programmes, the derived
+/// `work.progress` document and each project's observed activity window.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 pub struct InFlightPageOut {
     /// The in-flight projects — the page envelope's rows, unchanged.
@@ -1056,6 +1072,15 @@ pub struct InFlightPageOut {
     /// The cursor for the next page, if there is one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next_cursor: Option<String>,
+    /// The tenant's derived `work.progress` (SPEC_V2 §10.5.9): `portfolio`, and maps keyed by id
+    /// for `programme`, `tranche`, `project` and `card`. Computed by the same store read the
+    /// snapshot publishes; no client authors a percentage or derives these counts.
+    #[serde(default)]
+    pub progress: Value,
+    /// Each project's observed activity window (`work.project_activity`): `started_at` and
+    /// `last_activity_at` over its cards and runs. A project with no event is absent.
+    #[serde(default)]
+    pub project_activity: Value,
 }
 
 /// `portfolio.in_flight` — the shared page envelope and the portfolio to read.
@@ -1243,6 +1268,8 @@ pub struct BenefitOut {
     pub programme_id: String,
     /// The project, if any.
     pub project_id: Option<String>,
+    /// The benefit register row that indexes this profile, when linked.
+    pub register_item_id: Option<String>,
     /// The reference.
     pub reference: String,
     /// The description.
@@ -1292,6 +1319,7 @@ fn benefit_out(record: &BenefitRecord) -> BenefitOut {
         id: record.id.to_string(),
         programme_id: record.programme_id.to_string(),
         project_id: record.project_id.map(|id| id.to_string()),
+        register_item_id: record.register_item_id.map(|id| id.to_string()),
         reference: record.reference.clone(),
         description: record.description.clone(),
         category: record.category.clone(),
@@ -2932,6 +2960,489 @@ async fn registers_list(
     })
 }
 
+// ── risk dashboard (#2965) ───────────────────────────────────────────────────────────────
+
+/// `risks.dashboard`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("oneOf" = [
+    {
+        "required": ["project_id"],
+        "properties": {"programme_id": {"type": "null"}}
+    },
+    {
+        "required": ["programme_id"],
+        "properties": {"project_id": {"type": "null"}}
+    }
+]))]
+pub struct RiskDashboardIn {
+    /// The project whose risks are read; exactly one of this and `programme_id` is set.
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    /// The programme whose risks (and its projects' risks) are read.
+    #[serde(default)]
+    pub programme_id: Option<Uuid>,
+}
+
+/// Dashboard totals across the risks in scope.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, utoipa::ToSchema)]
+pub struct RiskTotalsOut {
+    /// Every risk row in scope.
+    pub total: i64,
+    /// Risks in the `open` status.
+    pub open: i64,
+    /// Risks with a live status whose review date has passed.
+    pub overdue_reviews: i64,
+    /// Risks in the `accepted` status.
+    pub accepted: i64,
+    /// Risks in the `mitigated` status.
+    pub mitigated: i64,
+}
+
+/// The count of risks per exposure band.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, utoipa::ToSchema)]
+pub struct RiskBandCountsOut {
+    pub low: i64,
+    pub medium: i64,
+    pub high: i64,
+    pub critical: i64,
+    pub unscored: i64,
+}
+
+/// One cell of the 5×5 probability × impact heatmap.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, utoipa::ToSchema)]
+pub struct RiskHeatmapCellOut {
+    /// 1..5.
+    pub probability: i32,
+    /// 1..5.
+    pub impact: i32,
+    /// Risks in this cell.
+    pub count: i64,
+}
+
+/// The rollup of the mitigation work packages linked to a risk.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema, utoipa::ToSchema)]
+pub struct MitigationWorkPackagesOut {
+    pub total: i64,
+    pub done: i64,
+    pub active: i64,
+    pub card_ids: Vec<String>,
+}
+
+/// One risk row with its inherent/residual exposure and mitigation rollup.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, utoipa::ToSchema)]
+pub struct RiskDashboardRiskOut {
+    pub id: String,
+    pub code: String,
+    pub title: String,
+    pub status: String,
+    /// The stored probability mapped onto 1..5; null when unscored.
+    pub probability: Option<i32>,
+    /// The stored impact when it is on the 1..5 scale; null otherwise.
+    pub impact: Option<i32>,
+    pub score: Option<i32>,
+    /// `low | medium | high | critical | unscored`.
+    pub band: String,
+    /// The residual probability mapped onto 1..5; null when unscored.
+    pub residual_probability: Option<i32>,
+    /// The residual impact when it is on the 1..5 scale; null otherwise.
+    pub residual_impact: Option<i32>,
+    pub residual_score: Option<i32>,
+    /// `low | medium | high | critical | unscored`.
+    pub residual_band: String,
+    pub owner_job_id: Option<String>,
+    /// The owning job id, falling back to `meta.owner`.
+    pub owner: Option<String>,
+    pub review_at: Option<NaiveDate>,
+    pub overdue: bool,
+    pub response: Option<String>,
+    pub response_category: Option<String>,
+    pub action_owner_job_id: Option<String>,
+    pub residual_note: Option<String>,
+    pub links: Value,
+    pub mitigation_work_packages: MitigationWorkPackagesOut,
+    pub version: i64,
+}
+
+/// Risk count per owner.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, utoipa::ToSchema)]
+pub struct OwnerLoadOut {
+    pub owner: String,
+    pub count: i64,
+    pub high_critical: i64,
+}
+
+/// `risks.dashboard`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, utoipa::ToSchema)]
+pub struct RiskDashboardOut {
+    /// `project | programme`.
+    pub scope_kind: String,
+    /// The project or programme id.
+    pub scope_id: String,
+    /// The UTC date the dashboard was generated.
+    pub generated_on: NaiveDate,
+    pub totals: RiskTotalsOut,
+    pub by_band: RiskBandCountsOut,
+    /// 25 cells: probability 1..5 by impact 1..5.
+    pub inherent_heatmap: Vec<RiskHeatmapCellOut>,
+    /// 25 cells: residual probability 1..5 by residual impact 1..5.
+    pub residual_heatmap: Vec<RiskHeatmapCellOut>,
+    /// The top 10 risks by score desc, then review date ascending.
+    pub top_risks: Vec<RiskDashboardRiskOut>,
+    /// Every risk row in scope.
+    pub risks: Vec<RiskDashboardRiskOut>,
+    pub owner_load: Vec<OwnerLoadOut>,
+}
+
+/// Map a stored probability onto the 1..5 scale; free text is unscored, never an error.
+fn probability_rank(raw: Option<&str>) -> Option<i32> {
+    let value = raw?.trim().to_ascii_lowercase();
+    if value.is_empty() {
+        return None;
+    }
+    if let Ok(rank) = value.parse::<i32>() {
+        return (1..=5).contains(&rank).then_some(rank);
+    }
+    let normalised = value.replace(['_', '-'], " ");
+    let word = normalised.split_whitespace().collect::<Vec<_>>().join(" ");
+    match word.as_str() {
+        "rare" | "improbable" | "remote" | "very low" => Some(1),
+        "unlikely" | "low" => Some(2),
+        "possible" | "medium" | "moderate" | "occasional" => Some(3),
+        "likely" | "high" | "probable" => Some(4),
+        "almost certain" | "very high" | "frequent" => Some(5),
+        _ => None,
+    }
+}
+
+/// The impact rank when the stored impact is on the 1..5 scale.
+fn impact_rank(raw: Option<i32>) -> Option<i32> {
+    raw.filter(|impact| (1..=5).contains(impact))
+}
+
+/// Probability × impact; either side unscored makes the score null.
+fn risk_score(probability: Option<i32>, impact: Option<i32>) -> Option<i32> {
+    Some(probability? * impact?)
+}
+
+/// `critical` ≥ 20, `high` 12..19, `medium` 6..11, `low` ≤ 5, else `unscored`.
+fn risk_band(score: Option<i32>) -> &'static str {
+    match score {
+        None => "unscored",
+        Some(score) if score >= 20 => "critical",
+        Some(score) if score >= 12 => "high",
+        Some(score) if score >= 6 => "medium",
+        Some(_) => "low",
+    }
+}
+
+/// The 25-cell 5×5 heatmap over the scored `(probability, impact)` pairs.
+fn risk_heatmap(pairs: &[(Option<i32>, Option<i32>)]) -> Vec<RiskHeatmapCellOut> {
+    let mut counts = [[0i64; 5]; 5];
+    for &(probability, impact) in pairs {
+        if let (Some(probability), Some(impact)) = (probability, impact)
+            && (1..=5).contains(&probability)
+            && (1..=5).contains(&impact)
+        {
+            counts[(probability - 1) as usize][(impact - 1) as usize] += 1;
+        }
+    }
+    let mut cells = Vec::with_capacity(25);
+    for probability in 1..=5 {
+        for impact in 1..=5 {
+            cells.push(RiskHeatmapCellOut {
+                probability,
+                impact,
+                count: counts[(probability - 1) as usize][(impact - 1) as usize],
+            });
+        }
+    }
+    cells
+}
+
+/// The card ids a risk links in `links.cards`, each a string or an object with an `id`.
+fn linked_card_ids(links: &Value) -> Vec<Uuid> {
+    let Some(cards) = links.get("cards").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    let mut ids = Vec::new();
+    for entry in cards {
+        let raw = entry
+            .as_str()
+            .or_else(|| entry.get("id").and_then(Value::as_str));
+        let Some(raw) = raw else {
+            continue;
+        };
+        if let Ok(id) = Uuid::parse_str(raw.trim())
+            && !ids.contains(&id)
+        {
+            ids.push(id);
+        }
+    }
+    ids
+}
+
+/// Map a WBS work-package status onto the dashboard's `done | active | open` classes.
+fn work_package_status_class(status: &str) -> &'static str {
+    match status.trim().to_ascii_lowercase().as_str() {
+        "done" | "complete" | "completed" | "accepted" | "closed" => "done",
+        "in_progress" | "active" | "started" | "in-progress" => "active",
+        _ => "open",
+    }
+}
+
+/// Whether a risk status is live (a closed or archived row is history, never overdue).
+fn risk_status_is_live(status: &str) -> bool {
+    matches!(
+        status.trim().to_ascii_lowercase().as_str(),
+        "open" | "assessed" | "mitigating" | "accepted"
+    )
+}
+
+/// Review dates ascending with absent dates last.
+fn review_order(left: Option<NaiveDate>, right: Option<NaiveDate>) -> std::cmp::Ordering {
+    match (left, right) {
+        (Some(left), Some(right)) => left.cmp(&right),
+        (Some(_), None) => std::cmp::Ordering::Less,
+        (None, Some(_)) => std::cmp::Ordering::Greater,
+        (None, None) => std::cmp::Ordering::Equal,
+    }
+}
+
+/// The risk dashboard over a project or a programme (#2965).
+#[crate::action(
+    name = "risks.dashboard",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn risks_dashboard(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RiskDashboardIn,
+) -> Result<RiskDashboardOut, ActionError> {
+    let (scope_kind, scope_id, project_scope, programme_scope) =
+        match (input.project_id, input.programme_id) {
+            (Some(_), Some(_)) => {
+                return Err(invalid(
+                    "programme_id",
+                    "register_scope_invalid",
+                    "read a project's risk dashboard or a programme's, not both",
+                ));
+            }
+            (None, None) => {
+                return Err(invalid(
+                    "project_id",
+                    "register_scope_required",
+                    "name a project_id or a programme_id",
+                ));
+            }
+            (Some(project_id), None) => ("project", project_id.to_string(), Some(project_id), None),
+            (None, Some(programme_id)) => (
+                "programme",
+                programme_id.to_string(),
+                None,
+                Some(programme_id),
+            ),
+        };
+    let records = store::spine::list_risk_dashboard_risks_tx(
+        &mut *tx,
+        ctx.tenant,
+        project_scope,
+        programme_scope,
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
+
+    let mut risk_cards: Vec<Vec<Uuid>> = Vec::with_capacity(records.len());
+    let mut all_cards: Vec<Uuid> = Vec::new();
+    for record in &records {
+        let ids = if record.project_id.is_some() {
+            linked_card_ids(&record.links)
+        } else {
+            Vec::new()
+        };
+        for id in &ids {
+            if !all_cards.contains(id) {
+                all_cards.push(*id);
+            }
+        }
+        risk_cards.push(ids);
+    }
+    let work_packages =
+        store::spine::list_work_packages_by_cards_tx(&mut *tx, ctx.tenant, &all_cards)
+            .await
+            .map_err(|error| spine_error(error, ctx.action))?;
+
+    let today = Utc::now().date_naive();
+    let mut rows = Vec::with_capacity(records.len());
+    let mut inherent_pairs = Vec::with_capacity(records.len());
+    let mut residual_pairs = Vec::with_capacity(records.len());
+    let mut by_band = [0i64; 5]; // low, medium, high, critical, unscored
+    let mut owner_load: BTreeMap<String, (i64, i64)> = BTreeMap::new();
+    let mut overdue_reviews = 0i64;
+
+    for (index, record) in records.iter().enumerate() {
+        let probability = probability_rank(record.probability.as_deref());
+        let impact = impact_rank(record.impact);
+        let score = risk_score(probability, impact);
+        let band = risk_band(score);
+        let residual_probability_rank = probability_rank(record.probability_after.as_deref());
+        let residual_impact_rank = impact_rank(record.impact_after);
+        let residual_score = risk_score(residual_probability_rank, residual_impact_rank);
+        let residual_band = risk_band(residual_score);
+        inherent_pairs.push((probability, impact));
+        residual_pairs.push((residual_probability_rank, residual_impact_rank));
+
+        match band {
+            "low" => by_band[0] += 1,
+            "medium" => by_band[1] += 1,
+            "high" => by_band[2] += 1,
+            "critical" => by_band[3] += 1,
+            _ => by_band[4] += 1,
+        }
+        let live = risk_status_is_live(&record.status);
+        let overdue = live && record.review_at.is_some_and(|review_at| review_at < today);
+        if overdue {
+            overdue_reviews += 1;
+        }
+        let owner = record.owner_job_id.map(|id| id.to_string()).or_else(|| {
+            record
+                .meta
+                .get("owner")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|owner| !owner.is_empty())
+                .map(str::to_owned)
+        });
+        if let Some(owner) = owner.as_deref() {
+            let entry = owner_load.entry(owner.to_owned()).or_insert((0, 0));
+            entry.0 += 1;
+            if matches!(band, "high" | "critical") {
+                entry.1 += 1;
+            }
+        }
+
+        let mut mitigation_work_packages = MitigationWorkPackagesOut::default();
+        if let Some(project_id) = record.project_id {
+            let card_ids = &risk_cards[index];
+            let mut card_strings: Vec<String> = Vec::new();
+            for node in work_packages.iter().filter(|node| {
+                node.project_id == project_id
+                    && node
+                        .card_id
+                        .is_some_and(|card_id| card_ids.contains(&card_id))
+            }) {
+                mitigation_work_packages.total += 1;
+                match work_package_status_class(&node.status) {
+                    "done" => mitigation_work_packages.done += 1,
+                    "active" => mitigation_work_packages.active += 1,
+                    _ => {}
+                }
+                if let Some(card_id) = node.card_id {
+                    let card = card_id.to_string();
+                    if !card_strings.contains(&card) {
+                        card_strings.push(card);
+                    }
+                }
+            }
+            card_strings.sort();
+            mitigation_work_packages.card_ids = card_strings;
+        }
+
+        rows.push(RiskDashboardRiskOut {
+            id: record.id.to_string(),
+            code: record.code.clone(),
+            title: record.title.clone(),
+            status: record.status.clone(),
+            probability,
+            impact,
+            score,
+            band: band.to_owned(),
+            residual_probability: residual_probability_rank,
+            residual_impact: residual_impact_rank,
+            residual_score,
+            residual_band: residual_band.to_owned(),
+            owner_job_id: record.owner_job_id.map(|id| id.to_string()),
+            owner,
+            review_at: record.review_at,
+            overdue,
+            response: record.response.clone(),
+            response_category: record.response_category.clone(),
+            action_owner_job_id: record.action_owner_job_id.map(|id| id.to_string()),
+            residual_note: record.residual_note.clone(),
+            links: record.links.clone(),
+            mitigation_work_packages,
+            version: record.version,
+        });
+    }
+
+    rows.sort_by(|left, right| {
+        right
+            .score
+            .cmp(&left.score)
+            .then_with(|| review_order(left.review_at, right.review_at))
+            .then_with(|| left.id.cmp(&right.id))
+    });
+    let top_risks = rows.iter().take(10).cloned().collect();
+    let total = records.len() as i64;
+    let open = records
+        .iter()
+        .filter(|record| record.status.trim().eq_ignore_ascii_case("open"))
+        .count() as i64;
+    let accepted = records
+        .iter()
+        .filter(|record| record.status.trim().eq_ignore_ascii_case("accepted"))
+        .count() as i64;
+    let mitigated = records
+        .iter()
+        .filter(|record| record.status.trim().eq_ignore_ascii_case("mitigated"))
+        .count() as i64;
+    let mut owner_load = owner_load
+        .into_iter()
+        .map(|(owner, (count, high_critical))| OwnerLoadOut {
+            owner,
+            count,
+            high_critical,
+        })
+        .collect::<Vec<_>>();
+    owner_load.sort_by(|left, right| {
+        right
+            .count
+            .cmp(&left.count)
+            .then_with(|| left.owner.cmp(&right.owner))
+    });
+
+    Ok(RiskDashboardOut {
+        scope_kind: scope_kind.to_owned(),
+        scope_id,
+        generated_on: today,
+        totals: RiskTotalsOut {
+            total,
+            open,
+            overdue_reviews,
+            accepted,
+            mitigated,
+        },
+        by_band: RiskBandCountsOut {
+            low: by_band[0],
+            medium: by_band[1],
+            high: by_band[2],
+            critical: by_band[3],
+            unscored: by_band[4],
+        },
+        inherent_heatmap: risk_heatmap(&inherent_pairs),
+        residual_heatmap: risk_heatmap(&residual_pairs),
+        top_risks,
+        risks: rows,
+        owner_load,
+    })
+}
+
 /// `registers.delete`'s approval target: what the gate authorises, computed from the input alone.
 fn target_registers_delete(input: &IdIn) -> Result<String, String> {
     Ok(format!("register/{}", input.id))
@@ -3099,6 +3610,20 @@ async fn portfolio_in_flight(
     let in_flight = store::spine::in_flight_tx(&mut *tx, ctx.tenant, input.portfolio_id)
         .await
         .map_err(|error| spine_error(error, ctx.action))?;
+    // The delivery view's derived counts and activity windows (SPEC_V2 §10.5.9): the same store
+    // read the public snapshot publishes, exposed here for the signed-in tenant's own rows.
+    let progress = store::progress::work_progress_tenant_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "portfolio.in_flight: derive work.progress");
+            ActionError::internal()
+        })?;
+    let project_activity = store::progress::project_activity_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "portfolio.in_flight: read project activity");
+            ActionError::internal()
+        })?;
     Ok(InFlightPageOut {
         items: in_flight
             .projects
@@ -3123,6 +3648,8 @@ async fn portfolio_in_flight(
             })
             .collect(),
         next_cursor: None,
+        progress,
+        project_activity,
     })
 }
 
@@ -4613,11 +5140,18 @@ async fn benefits_strategy(
     })
 }
 
-/// `benefits.realization_plan` — baseline and post target per transition.
+/// `benefits.realization_plan` — baseline and post target per transition. Naming both
+/// `governed_asset_id` and `post_closure_owner` also records the plan's post-closure owner.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct BenefitRealizationPlanIn {
     /// The benefit profile.
     pub benefit_id: Uuid,
+    /// The `benefits_realization_plan` governed asset to update with its post-closure owner.
+    #[serde(default)]
+    pub governed_asset_id: Option<Uuid>,
+    /// The tenant job that continues measurement after programme closure.
+    #[serde(default)]
+    pub post_closure_owner: Option<Uuid>,
 }
 
 /// One realization record as the plan read carries it.
@@ -4664,10 +5198,10 @@ pub struct BenefitRealizationPlanOut {
     name = "benefits.realization_plan",
     version = 1,
     kind = "internal",
-    scopes = ["portfolio:read"],
-    idempotent = true,
+    scopes = ["portfolio:write"],
+    idempotent = false,
     timeout_ms = 30000,
-    effect = "read",
+    effect = "write",
     confirm = "none",
     tenancy = "tenant"
 )]
@@ -4680,6 +5214,34 @@ async fn benefits_realization_plan(
         .await
         .map_err(|error| spine_error(error, ctx.action))?
         .ok_or_else(|| ActionError::resource_not_found("such benefit profile"))?;
+    match (input.governed_asset_id, input.post_closure_owner) {
+        (Some(plan_id), Some(owner_job_id)) => {
+            store::spine::set_realization_plan_post_closure_owner_tx(
+                &mut *tx,
+                ctx.tenant,
+                plan_id,
+                owner_job_id,
+            )
+            .await
+            .map_err(|error| spine_error(error, ctx.action))?;
+            emit_spine_event(&mut *tx, &ctx, "governed_asset", plan_id, "updated").await?;
+        }
+        (Some(_), None) => {
+            return Err(invalid(
+                "post_closure_owner",
+                "required",
+                "name the tenant job that continues measurement after closure",
+            ));
+        }
+        (None, Some(_)) => {
+            return Err(invalid(
+                "governed_asset_id",
+                "required",
+                "name the benefits_realization_plan governed asset to update",
+            ));
+        }
+        (None, None) => {}
+    }
     let transitions = store::spine::get_transition_tx(&mut *tx, ctx.tenant, input.benefit_id)
         .await
         .map_err(|error| spine_error(error, ctx.action))?
@@ -5166,8 +5728,43 @@ async fn cadences_list(
     let records = store::spine::list_cadences_tx(&mut *tx, ctx.tenant, input.programme_id)
         .await
         .map_err(|error| spine_error(error, ctx.action))?;
+    let mut items: Vec<CadenceOut> = records.iter().map(cadence_out).collect();
+    // SPEC_V2 §5.1: the cadence read path resolves the project's effective configuration from
+    // its programme's `shared_config` and the project overrides; a non-empty resolved document
+    // is returned on the cadence row rather than either raw document.
+    if let Some(project_id) =
+        store::portfolio::first_project_of_programme_tx(&mut *tx, ctx.tenant, input.programme_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "cadences.list: resolve the programme's project");
+                ActionError::internal()
+            })?
+        && let Some(effective) =
+            store::portfolio::cadence_effective_config_tx(&mut *tx, ctx.tenant, project_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "cadences.list: resolve the effective cadence config");
+                    ActionError::internal()
+                })?
+    {
+        let non_empty = effective
+            .get("values")
+            .and_then(Value::as_object)
+            .is_some_and(|values| !values.is_empty())
+            || effective
+                .get("locked")
+                .and_then(Value::as_array)
+                .is_some_and(|locked| !locked.is_empty());
+        if non_empty {
+            for item in &mut items {
+                if let Value::Object(map) = &mut item.meta {
+                    map.insert("effective_config".to_owned(), effective.clone());
+                }
+            }
+        }
+    }
     Ok(Page {
-        items: records.iter().map(cadence_out).collect(),
+        items,
         next_cursor: None,
     })
 }
@@ -5455,7 +6052,15 @@ async fn cadences_approve_plan(
                 "delegation_ref": reference.to_string()
             }),
         ),
-        None => (DeciderKind::Human, serde_json::json!({ "channel": "web" })),
+        None => {
+            let mut via = serde_json::json!({
+                "channel": ctx.surface.as_ref().map(|c| c.kind()).unwrap_or("web")
+            });
+            if let Some(sender) = ctx.surface.as_ref().and_then(|c| c.sender_ref()) {
+                via["sender_ref"] = serde_json::Value::String(sender.to_owned());
+            }
+            (DeciderKind::Human, via)
+        }
     };
     let decision = Decision {
         approver_id: ctx.actor_id,
@@ -5760,51 +6365,19 @@ async fn demo_record_tx(
     cadence_id: Uuid,
     deliverable_id: Uuid,
 ) -> Result<(CadenceDemoOut, bool), ActionError> {
-    let cadence = store::spine::get_cadence_tx(&mut *tx, ctx.tenant, cadence_id)
-        .await
-        .map_err(|error| spine_error(error, ctx.action))?
-        .ok_or_else(|| ActionError::resource_not_found("such cadence row"))?;
-    if cadence.kind != "demo" {
-        return Err(invalid(
-            "cadence_id",
-            "cadence_wrong_kind",
-            format!(
-                "the cadence is {}; a demo needs a demo cadence",
-                cadence.kind
-            ),
-        ));
+    let (record, created) = store::spine::credit_demo_record_tx(
+        &mut *tx,
+        ctx.tenant,
+        cadence_id,
+        deliverable_id,
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
+    if created {
+        emit_spine_event(&mut *tx, ctx, "approval", record.approval.id, "created").await?;
     }
-    let evidence = store::spine::demo_evidence_tx(&mut *tx, ctx.tenant, deliverable_id)
-        .await
-        .map_err(|error| spine_error(error, ctx.action))?;
-    if let Some(existing) =
-        store::approval::find_demo_approval_tx(&mut *tx, ctx.tenant, cadence_id, deliverable_id)
-            .await
-            .map_err(|error| plan_approval_error(error, ctx.action))?
-    {
-        return Ok((demo_record_out(&existing), false));
-    }
-    let deliverable = store::spine::get_wbs_tx(&mut *tx, ctx.tenant, deliverable_id)
-        .await
-        .map_err(|error| spine_error(error, ctx.action))?
-        .ok_or_else(|| ActionError::resource_not_found("such deliverable"))?;
-    let mut new = store::approval::NewApproval::new("cadences.demo", "demo");
-    new.project_id = Some(deliverable.project_id);
-    new.requested_by = Some(ctx.actor_id);
-    new.meta = serde_json::json!({
-        "cadence_id": cadence_id.to_string(),
-        "deliverable_id": deliverable_id.to_string(),
-        "evidence": evidence,
-    });
-    let approval = store::approval::insert_approval_tx(&mut *tx, ctx.tenant, &new)
-        .await
-        .map_err(|error| plan_approval_error(error, ctx.action))?;
-    let record = store::approval::get_approval_tx(&mut *tx, ctx.tenant, approval.id)
-        .await
-        .map_err(|error| plan_approval_error(error, ctx.action))?
-        .ok_or_else(ActionError::internal)?;
-    emit_spine_event(&mut *tx, ctx, "approval", record.approval.id, "created").await?;
-    Ok((demo_record_out(&record), true))
+    Ok((demo_record_out(&record), created))
 }
 
 /// `cadences.retro` — turn a retro's findings into their evidenced lessons.
@@ -6033,34 +6606,13 @@ async fn cadences_refine(
             "a refinement names at least one backlog item",
         ));
     }
-    let mut items = Vec::with_capacity(input.item_ids.len());
-    for item_id in &input.item_ids {
-        let node = store::spine::get_wbs_tx(&mut *tx, ctx.tenant, *item_id)
+    // The action and the worker tick share ONE implementation (`refine_cadence_tx`): it
+    // re-scores the programme backlog with WSJF history, flags stale/unscorable rows and
+    // materialises the refinement cadence.
+    let outcome =
+        store::spine::refine_cadence_tx(&mut *tx, ctx.tenant, input.cadence_id, &input.item_ids)
             .await
-            .map_err(|error| spine_error(error, ctx.action))?
-            .ok_or_else(|| ActionError::resource_not_found("such WBS node"))?;
-        let programme = store::spine::wbs_programme_tx(&mut *tx, ctx.tenant, *item_id)
-            .await
-            .map_err(|error| store_error(error, ctx.action))?;
-        if programme != Some(cadence.programme_id) {
-            return Err(invalid(
-                "item_ids",
-                "wbs_outside_programme",
-                format!("item {item_id} does not belong to the cadence's programme"),
-            ));
-        }
-        let inputs = node.inputs();
-        let score = wsjf(inputs).map_err(|error| spine_error(error.into(), ctx.action))?;
-        let prior_score =
-            store::spine::record_wsjf_score_tx(&mut *tx, ctx.tenant, *item_id, score, &inputs)
-                .await
-                .map_err(|error| spine_error(error, ctx.action))?;
-        items.push(RefinedItemOut {
-            wbs_node_id: item_id.to_string(),
-            score,
-            prior_score,
-        });
-    }
+            .map_err(|error| spine_error(error, ctx.action))?;
     emit_spine_event(
         &mut *tx,
         &ctx,
@@ -6071,7 +6623,15 @@ async fn cadences_refine(
     .await?;
     Ok(HandlerOutput::ok(CadenceRefineOut {
         cadence_id: cadence.id.to_string(),
-        items,
+        items: outcome
+            .items
+            .into_iter()
+            .map(|item| RefinedItemOut {
+                wbs_node_id: item.wbs_node_id.to_string(),
+                score: item.score,
+                prior_score: item.prior_score,
+            })
+            .collect(),
     }))
 }
 

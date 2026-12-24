@@ -121,6 +121,22 @@ pub fn validate(input: &ValidateInput<'_>) -> ValidateOutput {
                 .as_deref()
                 .is_some_and(|s| !s.trim().is_empty());
             if secondary {
+                // Homepage `check_dossier` requires a secondary claim to carry the captured url
+                // before it checks the locator; the url is what pins the claim to a capture.
+                let url = claim.url.as_deref().unwrap_or("").trim();
+                if url.is_empty() {
+                    let slug = dossier.meta.slug.trim();
+                    let slug_display = if slug.is_empty() { "<slug>" } else { slug };
+                    errors.push(error(
+                        "claim_url_missing",
+                        at.clone(),
+                        format!(
+                            "a secondary claim needs the captured url — run `python3 \
+                             scripts/research.py web <url> --slug {slug_display}` and record \
+                             `url = \"<url>\"`"
+                        ),
+                    ));
+                }
                 if !sections && !(pages && chapter) {
                     errors.push(error(
                         "claim_locator_missing",
@@ -169,7 +185,23 @@ pub fn validate(input: &ValidateInput<'_>) -> ValidateOutput {
             }
         }
     }
-    if dossier.claims().count() == 0 && dossier.artefact.is_empty() {
+    for (index, claim) in dossier.conveyor_claim.iter().enumerate() {
+        let at = format!("conveyor_claim[{index}]");
+        if claim.text.trim().is_empty() {
+            errors.push(error(
+                "claim_text_missing",
+                at.clone(),
+                "every conveyor claim states its claim text".to_owned(),
+            ));
+        }
+        if claim.stable_id.is_none() {
+            warnings.push(format!("{at}: no stable id; run blog.dossier_merge"));
+        }
+    }
+    if dossier.claims().count() == 0
+        && dossier.conveyor_claim.is_empty()
+        && dossier.artefact.is_empty()
+    {
         errors.push(error(
             "dossier_empty",
             "dossier".to_owned(),
@@ -178,14 +210,26 @@ pub fn validate(input: &ValidateInput<'_>) -> ValidateOutput {
     }
 
     // 3. Every artefact resolves to a claim, names a known kind, a ref and a dated observation.
-    let claim_ids: Vec<&str> = dossier
+    let mut claim_ids: Vec<&str> = dossier
         .claims()
         .filter_map(|(_, claim)| claim.stable_id.as_deref())
         .collect();
-    let claim_texts: Vec<String> = dossier
+    claim_ids.extend(
+        dossier
+            .conveyor_claim
+            .iter()
+            .filter_map(|claim| claim.stable_id.as_deref()),
+    );
+    let mut claim_texts: Vec<String> = dossier
         .claims()
         .map(|(_, claim)| normalize(&claim.text))
         .collect();
+    claim_texts.extend(
+        dossier
+            .conveyor_claim
+            .iter()
+            .map(|claim| normalize(&claim.text)),
+    );
     for (index, artefact) in dossier.artefact.iter().enumerate() {
         let at = format!("artefact[{index}]");
         let resolved = claim_ids.iter().any(|id| *id == artefact.claim)
@@ -200,8 +244,10 @@ pub fn validate(input: &ValidateInput<'_>) -> ValidateOutput {
                 "artefact_claim_unresolved",
                 at.clone(),
                 format!(
-                    "artefact claim {:?} matches no claim in the dossier; it must carry the \
-                     claim text or its stable id",
+                    "artefact[{index}] (kind {:?}, ref {:?}, date {:?}) claim {:?} matches no claim in the dossier; it must carry a claim text in [[source.claim]] or [[conveyor_claim]] or its stable id",
+                    artefact.kind.as_deref().unwrap_or(""),
+                    artefact.reference,
+                    artefact.date,
                     artefact.claim
                 ),
             ));

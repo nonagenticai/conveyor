@@ -1,0 +1,21 @@
+== S06c ==
+PASS  S06c-project  project S06c is active
+PASS  S06c-baseline  baseline 01a2290d-458a-76bf-9838-2ff7af213a0f approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e, snapshot frozen
+PASS  S06c-charter  exit 0
+PASS  S06c-closure-outputs  1 closure outputs published
+PASS  S06c-contract  contract 01a27ffe-021f-78eb-8481-de1a7ad21f07 approved by board decision 01a27ffe-300f-7ed5-9b82-f818810cd208 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc
+PASS  S06c-review  review 01a27ffe-a561-74a5-a1aa-c6ee9882661c (compliant) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b
+PASS  S06c-closure-gate  latest closure gate 01a2290f-8840-7084-af0d-d1333e239fbd decided by a distinct approver
+PASS  S06c-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  S06c-pi-cadence  PI cadence 01a22792-575f-7704-b9c5-90fd14f935b3 and refinement 01a22792-643b-7937-b52c-a0b55bffbbc7 for tranche-7
+PASS  S06c-pi-plan  the tranche-7 PI plan is published
+PASS  S06c-pi-objectives  the tranche-7 PI objectives are published
+PASS  S06c-wsjf  1 WBS node(s) carry the four WSJF inputs
+PASS  S06c-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  S06c-lessons  lesson 01a22793-3b28-7286-99bf-69bcab1919f5 carries a statement and evidence from the tranche-7 retro
+PASS  S06c-product  no open P0 package for this project
+FAIL  S06c-artefact-standard  4 mandatory artefact package(s) open: std-safe-epic-s06c:S06c, std-pmp-closure-review-s06c:S06c, std-pmp-project-brief-s06c:S06c, std-togaf-architecture-artifact-s06c:S06c
+FAIL  S06c-rework  2 unresolved P0/P1 package(s): std-safe-epic-s06c:S06c (P1), seed_live_drift:S06c (P1)
+PASS  S06c-mcp-tasks-gate  exit 0
+FAIL  gate  the gate check 'S06c-artefact-standard' did not pass; the gate check 'S06c-rework' did not pass
+S06c: red — 19 checks, 3 failures, 0 warnings

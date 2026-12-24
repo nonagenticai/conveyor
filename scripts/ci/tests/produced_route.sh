@@ -126,7 +126,7 @@ assert contract.acceptance_blocker(body) is None
 PY
   then
     rc=0
-    out=$(python3 scripts/ci/board.py --contract-body "$tmp/no-gate.md" 2>&1) || rc=$?
+    out=$(python3 scripts/ci/board.py --contract-body "$tmp/no-gate.md" --tranche-table scripts/ci/tests/fixtures/tranches.json 2>&1) || rc=$?
     # The offline contract-body preview carries the produced-gate rule too (issue_state absent →
     # the declaration is checked).
     if [ "$rc" -eq 1 ] && [[ "$out" == *"acceptance-blocked-by #N"* ]] && [[ "$out" != *"no provable acceptance"* ]]; then
@@ -524,7 +524,7 @@ body = "\n".join(
     [
         "## Parts and acceptance criteria",
         "### P1 — one",
-        "@verify=LIVE.1",
+        "@verify=ACC.LIVE",
         "Scenario: a live outcome",
         "  Given a deployed service",
         "  When the acceptance gate runs",
@@ -546,7 +546,7 @@ assert closed_row["kind"] == "acceptance", closed_row
 assert closed_row["passed"] is False and closed_row["deferred"] is True, closed_row
 assert "closure alone" in closed_row["detail"], closed_row
 closed_stale = producer.stale_deferrals(units, closed_records, lambda number: "closed")
-assert len(closed_stale) == 1 and "#9999" in closed_stale[0] and "LIVE.1" in closed_stale[0], closed_stale
+assert len(closed_stale) == 1 and "#9999" in closed_stale[0] and "ACC.LIVE" in closed_stale[0], closed_stale
 # Merged closing PR but no successful acceptance result is still not proof.
 merged_only = {
     "state": "closed", "merged_pr": 77, "merge_sha": "cafebabe",
@@ -638,7 +638,7 @@ record_ok = json.loads(
 assert record_ok["scenarios"][0]["passed"] is True, record_ok
 
 # A gated test:web row is included by the producer and keeps its route.
-web_body = body.replace("LIVE.1", "WEB.7").replace(
+web_body = body.replace("ACC.LIVE", "WEB.7").replace(
     "Verify: `live: service_endpoint.test`",
     "Verify: `apps/web/e2e/a.spec.ts::@verify=WEB.7`",
 )

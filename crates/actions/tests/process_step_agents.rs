@@ -13,7 +13,7 @@
 //!
 //! One test per binary: `CONVEYOR_EXTERNAL_INFERENCE_URL` is process-global.
 
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 
@@ -255,7 +255,7 @@ async fn stub_router() -> (String, Arc<Mutex<Vec<Value>>>) {
 async fn each_agent_step_runs_under_its_own_bound_executor() {
     let (pg, running, seeded) = fixture().await;
     let (base, bodies) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let (card, _board, _lane) = board_card_and_lane(&running).await;
     let (capability, first, second) = seed_two_agents(&pg, &seeded).await;
     let sop = support::publish_sop(&running, "two-agent-sop").await;

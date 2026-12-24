@@ -12,7 +12,7 @@
 //! The introspection endpoint is a process-local stub (`common::introspect_url`) that answers by
 //! token prefix, so the credential is exercised end to end through the real extractor.
 
-mod common;
+use crate::common;
 
 use axum::body::Body;
 use axum::http::{HeaderMap, Request, StatusCode, header};

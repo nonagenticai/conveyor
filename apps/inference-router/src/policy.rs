@@ -36,6 +36,8 @@ pub const DEFAULT_MODEL: &str = "gemma";
 pub struct Target {
     pub kind: String,
     pub provider: String,
+    #[serde(default)]
+    pub credential_id: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -81,11 +83,20 @@ impl ActivePolicy {
             .any(|hop| hop.target.kind != "platform")
     }
 
-    /// `inference_call.llm_setup`: 1 local, 2 owner_commercial, 3 byo.
+    /// `inference_call.llm_setup`: 1 local, 2 owner_commercial, 3 byo. A `setup=local` policy
+    /// whose only hops are BYO credentials is a BYO-served policy, so it records 3 as well.
     pub fn llm_setup(&self) -> i16 {
         match self.doc.setup.as_str() {
             "owner_commercial" => 2,
             "byo" => 3,
+            "local" => {
+                let hops: Vec<&Hop> = self.doc.tiers.values().flatten().collect();
+                if !hops.is_empty() && hops.iter().all(|hop| hop.target.kind == "byo") {
+                    3
+                } else {
+                    1
+                }
+            }
             _ => 1,
         }
     }
@@ -97,12 +108,15 @@ pub struct ResolvedHop {
     pub hop: Hop,
 }
 
-/// The tier a request names, or `None` for a concrete model.
+/// The tier a request names, or `None` for a concrete model. The human model identifiers
+/// `small`/`medium`/`large` and the deployed catalog aliases (`small`, `tier-low`, `medium`,
+/// `tier-medium`, `tier-flash`, `tier-high`) map onto the policy tiers so a tenant with an active
+/// policy can request them; an undeclared name such as `tier-small` stays concrete.
 fn requested_tier(model: &str) -> Option<&'static str> {
     match model.trim().to_ascii_lowercase().as_str() {
-        "tier-small" | "tier-flash" => Some("small"),
-        "tier-medium" => Some("medium"),
-        "tier-high" => Some("high"),
+        "small" | "tier-low" | "tier-flash" => Some("small"),
+        "medium" | "tier-medium" => Some("medium"),
+        "tier-high" | "large" => Some("high"),
         "default" | "" => Some("medium"),
         _ => None,
     }
@@ -171,6 +185,11 @@ pub fn resolve(
                 }
             }
         }
+    }
+    // Runtime enforcement of setup even for a stored document that predates or bypassed
+    // validation: setup `byo` never uses a platform hop.
+    if doc.setup == "byo" {
+        hops.retain(|hop| hop.target.kind == "byo");
     }
     if let Some(pinned) = pinned_provider
         .map(str::trim)
@@ -340,14 +359,17 @@ mod tests {
         ));
         // No `high` tier: `high` inherits medium before falling back to small.
         assert!(resolve(&only_medium, "tier-high", true, None).is_some());
-        // No `small` tier: smallest asks medium first.
-        assert!(resolve(&only_medium, "tier-small", true, None).is_some());
+        // No `small` tier: smallest asks medium first. `small` and the live `tier-low` alias
+        // both map to the small tier.
+        assert!(resolve(&only_medium, "small", true, None).is_some());
+        assert!(resolve(&only_medium, "tier-low", true, None).is_some());
 
         let only_small = doc(&format!(
             r#"{{"small":[{}]}}"#,
             platform_hop("local-llm", "pgx-local")
         ));
-        assert!(resolve(&only_small, "tier-small", true, None).is_some());
+        assert!(resolve(&only_small, "small", true, None).is_some());
+        assert!(resolve(&only_small, "tier-low", true, None).is_some());
         // `high` tries high -> medium -> small, so it still resolves.
         assert!(resolve(&only_small, "tier-high", true, None).is_some());
     }

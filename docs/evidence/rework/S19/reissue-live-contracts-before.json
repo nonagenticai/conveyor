@@ -1,0 +1,128 @@
+{
+  "items": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:44:18.953178Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "S19 turns the `build-eval` and `eval-audit` methods into an ordinary product surface: a person defines one flow, builds an input set, signs off the inputs, chooses metrics and a grader, signs off the grading, runs a pilot and then a baseline, and reads a report from rows. It gives \"did this prompt, model or procedure change help?\" a number with a confidence interval, a per-case transcript and a health audit.",
+        "Measures of effectiveness": "`docs/plans/slices/S19-eval-builder.md` §7: ten tables are RLS-forced and migration 0026 is in `_sqlx_migrations`; the `eval_id` partial sign-off index refuses a second pending sign-off; no run occurs without both sign-offs and an edit voids one; `subject_input_carries_no_expected_bytes`; an agent reads the instrument but never the held-out half; a failed attempt cannot occupy the `(case, rep)` slot; no eval table has a cost column; the controls give oracle ≈100% and null ≈0%; variant grammar, grade-object shape and label length are DB invariants; no answer-key or sign-off action is machine-reachable; `--check-lock` and the full gate pass.",
+        "Ownership": "S19 is the owning programme project (issues #23, #46). Building is not signing: `evals:approve` is held by owner/admin only and deliberately not by the machine-only `kata_executor`; the answer key is structurally unreachable; cost is derived from `inference_call`, never stored."
+      },
+      "enacting_actions": [],
+      "id": "01a23f94-ef4c-7c60-9b93-09d1e5796a5d",
+      "kind": "statement_of_intent",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Intent — S19",
+      "version": 2
+    },
+    {
+      "approval_id": "01a23d04-1df3-7162-83ac-02b49c054dbb",
+      "approved_at": "2026-12-03T17:46:56.547436Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "The gate is the plan's §7 twelve-step sequence: ten tables row-level-security forced and migration 0026 present in `_sqlx_migrations`; a second pending sign-off refused by `uq_appr_eval_pending`; no run without both sign-offs, with the refusal naming the missing gate and an edit voiding a decided sign-off whose artifact digest no longer matches; the subject input type carrying no `expected` bytes; the held-out wall enforced by access rather than by a prompt; a failed attempt unable to occupy its `(case, rep)` slot; cost derived with a negative column count asserting no eval table has a cost column; the oracle ≈100% and null ≈0% controls plus the judge's three known negatives; the variant grammar, the grade-object shape and the label length enforced as database invariants; no answer-key or sign-off action machine-reachable; the served surface matching `served-spec.lock.json`; and the whole suite under fmt and clippy. `acceptance/programme/S19.toml` is the manifest that carries this gate.",
+        "assignment": "The architecture work assigns S19 the eval instrument as a product surface: ten eval tables, a frozen `eval_version` under one digest, cases with a write-only `expected`, metrics with a declared grader kind, two literal sign-off pauses, a per-case driver that invokes through the action engine, four graders, a recomputable report and a construction audit. The work replaces the skill's file layout — `results.jsonl`, `traces/` and `report.html` under `.claude/hillclimb/<flow>/` — with rows: the rows are the record, the files are the export. The statement is retrospective, describing the assignment the plan set and the state the 2026-11-28 snapshot carries.",
+        "contract": "The contract commits to one invocation path — the runner calls a registered action through S04's engine and never builds a model request of its own — and to one model call, S10's `completions.create` against `inference-router`. Sign-offs are S06 `approval` rows with a nullable `eval_id` and their own partial unique index, an additive ALTER on S03's table recorded as a contract change, so a sign-off is answerable in the web, Telegram and MCP channels with no second escalation primitive. Cost is derived from `inference_call`, never stored (D23): `inference_call.caller_kind` gains `eval` and the table gains a nullable `eval_run_id` that references S19's run and never a `benchmark_run` id. The answer key is structurally unreachable — no view, export or agent tool carries `expected`, and `evals:approve` is absent from `AGENT_TOOLS` along with `eval_signoffs.*` and `eval_runs.start`.",
+        "responsibilities": "The programme architect authors this retrospective set under the standing delegation; the Architecture Board reviews the Phase A–D artefacts and the SoAW; the SRO is accountable for the capability and the tranche outcome; the eval author, a tenant member holding `evals:write`, builds and edits the instrument; an owner or admin holding `evals:approve` signs the inputs, the grading, the cost and the harness, and starts a full run; S12 owns the six screens the plan declares. The author of the pack is not the accepting role, so the separation of duties holds.",
+        "retrospective": "This statement is authored on 2026-11-28 for the tranche-8 rework. No contemporaneous statement of architecture work exists: the delivery was recorded in the slice plan and its issues, and the project row stays active. The statement therefore records the terms the plan set, the decisions §9 closes and the open questions §10 leaves, and it names what the snapshot does and does not prove rather than implying a ceremonial review that never happened.",
+        "scope": "In scope are the ten tables, the `approval.eval_id` column and its partial unique index, the thirty-three actions, the `evals:read`, `evals:write` and `evals:approve` scopes, the seven events, the four jobs (`eval.case.run`, `eval.run.tick`, `eval.reap`, `eval.prune`), the three built-in versioned prompts, and screens 15–20 declared so S12 cannot invent them. Out of scope are any UI built here, any model call of S19's own — the runner invokes a registered action and never reconstructs a request — model or embedding hosting, the hillclimb loop and cost search (S20), the benchmark instrument (S17/S18), absorbing `inference-router` or `billing_service`, and grading paths rather than outcomes for agentic subjects."
+      },
+      "enacting_actions": [],
+      "id": "01a23d04-14bb-7770-9346-b8dd7e7fe874",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work — S19 Eval Builder (retrospective, 2026-11-28)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a23d03-cf86-7c31-8f5f-4bd4045c30bf",
+      "approved_at": "2026-12-03T17:46:36.289438Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_at": "2026-11-28",
+        "approval": "The contract is approved under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The approving role is the Architecture Board and the accepting role is the SRO; the session that authored this pack is neither, so the record must carry the approver's own decision rather than an inference from silence. The project stays active, and this contract does not close it.",
+        "commitments": "S19 delivers the eval builder as product rows: the ten tables of §2.19 under forced row-level security; the `approval.eval_id` column and `uq_appr_eval_pending`; thirty-three actions across three scopes; seven events; four jobs; three built-in versioned prompts; and screens 15–20 declared for S12. It commits to one invocation path through S04's engine, one model call through S10, sign-offs as S06 approval rows, the answer key structurally unreachable, and cost derived from the inference ledger with no eval cost column.",
+        "compliance": "Compliance is demonstrated by the manifest `acceptance/programme/S19.toml` and the plan's §7 twelve-step gate: the ledger check for migration 0026, the index's own refusal test, the sign-off gate, the isolation and held-out suites, the slot suite, the negative cost-column count, the controls suite, the constraints and registry suites, the served-lock check and the full suite. The plan's commands are recorded in their historical `rbuild` form; the compile verdict comes from the GitHub-hosted preflight and the PR's CI, and a filtered test is listed by exact name before it is run.",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "`acceptance/programme/S19.toml` is the manifest of record: fifteen checks over the project row, the approved baseline, the charter asset, the delivery contract, the Phase-G review, the waivers, the PI cadence, the PI plan, the PI objectives, the lessons row, the four typed WSJF inputs, the demo credits, the product findings, the artefact standard and the rework resolution. It declares no closure checks because this project stays active.",
+        "retrospective": "This contract is authored retrospectively for the tranche-8 rework. The build carried no contemporaneous contract in the snapshot, so the commitments are read from the slice plan and the record at the 2026-11-28 snapshot and are not presented as an agreement made before the build."
+      },
+      "enacting_actions": [],
+      "id": "01a23d03-c6d7-7372-a5ee-64676e492011",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Delivery Contract — S19 Eval Builder (retrospective, 2026-11-28)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a22941-0cdf-7f7f-b50b-edce237771fa",
+      "approved_at": "2026-11-29T21:41:00.239787Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_at": "2026-11-28",
+        "approval": "The contract is approved under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The approving role is the Architecture Board and the accepting role is the SRO; the session that authored this pack is neither, so the record must carry the approver's own decision rather than an inference from silence. The project stays active, and this contract does not close it.",
+        "commitments": "S19 delivers the eval builder as product rows: the ten tables of §2.19 under forced row-level security; the `approval.eval_id` column and `uq_appr_eval_pending`; thirty-three actions across three scopes; seven events; four jobs; three built-in versioned prompts; and screens 15–20 declared for S12. It commits to one invocation path through S04's engine, one model call through S10, sign-offs as S06 approval rows, the answer key structurally unreachable, and cost derived from the inference ledger with no eval cost column.",
+        "compliance": "Compliance is demonstrated by the manifest `acceptance/programme/S19.toml` and the plan's §7 twelve-step gate: the ledger check for migration 0026, the index's own refusal test, the sign-off gate, the isolation and held-out suites, the slot suite, the negative cost-column count, the controls suite, the constraints and registry suites, the served-lock check and the full suite. The plan's commands are recorded in their historical `rbuild` form; the compile verdict comes from the GitHub-hosted preflight and the PR's CI, and a filtered test is listed by exact name before it is run.",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "`acceptance/programme/S19.toml` is the manifest of record: fifteen checks over the project row, the approved baseline, the charter asset, the delivery contract, the Phase-G review, the waivers, the PI cadence, the PI plan, the PI objectives, the lessons row, the four typed WSJF inputs, the demo credits, the product findings, the artefact standard and the rework resolution. It declares no closure checks because this project stays active.",
+        "retrospective": "This contract is authored retrospectively for the tranche-8 rework. The build carried no contemporaneous contract in the snapshot, so the commitments are read from the slice plan and the record at the 2026-11-28 snapshot and are not presented as an agreement made before the build."
+      },
+      "enacting_actions": [],
+      "id": "01a22941-06d6-7d24-bead-8ce9762d54c1",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requester_unknown": false,
+      "status": "superseded",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Delivery Contract — S19 Eval Builder (retrospective, 2026-11-28)",
+      "version": 3
+    },
+    {
+      "approval_id": "01a2293f-3bdd-7a56-907f-1945ad07614f",
+      "approved_at": "2026-11-29T21:39:01.294809Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "The gate is the plan's §7 twelve-step sequence: ten tables row-level-security forced and migration 0026 present in `_sqlx_migrations`; a second pending sign-off refused by `uq_appr_eval_pending`; no run without both sign-offs, with the refusal naming the missing gate and an edit voiding a decided sign-off whose artifact digest no longer matches; the subject input type carrying no `expected` bytes; the held-out wall enforced by access rather than by a prompt; a failed attempt unable to occupy its `(case, rep)` slot; cost derived with a negative column count asserting no eval table has a cost column; the oracle ≈100% and null ≈0% controls plus the judge's three known negatives; the variant grammar, the grade-object shape and the label length enforced as database invariants; no answer-key or sign-off action machine-reachable; the served surface matching `served-spec.lock.json`; and the whole suite under fmt and clippy. `acceptance/programme/S19.toml` is the manifest that carries this gate.",
+        "assignment": "The architecture work assigns S19 the eval instrument as a product surface: ten eval tables, a frozen `eval_version` under one digest, cases with a write-only `expected`, metrics with a declared grader kind, two literal sign-off pauses, a per-case driver that invokes through the action engine, four graders, a recomputable report and a construction audit. The work replaces the skill's file layout — `results.jsonl`, `traces/` and `report.html` under `.claude/hillclimb/<flow>/` — with rows: the rows are the record, the files are the export. The statement is retrospective, describing the assignment the plan set and the state the 2026-11-28 snapshot carries.",
+        "contract": "The contract commits to one invocation path — the runner calls a registered action through S04's engine and never builds a model request of its own — and to one model call, S10's `completions.create` against `inference-router`. Sign-offs are S06 `approval` rows with a nullable `eval_id` and their own partial unique index, an additive ALTER on S03's table recorded as a contract change, so a sign-off is answerable in the web, Telegram and MCP channels with no second escalation primitive. Cost is derived from `inference_call`, never stored (D23): `inference_call.caller_kind` gains `eval` and the table gains a nullable `eval_run_id` that references S19's run and never a `benchmark_run` id. The answer key is structurally unreachable — no view, export or agent tool carries `expected`, and `evals:approve` is absent from `AGENT_TOOLS` along with `eval_signoffs.*` and `eval_runs.start`.",
+        "responsibilities": "The programme architect authors this retrospective set under the standing delegation; the Architecture Board reviews the Phase A–D artefacts and the SoAW; the SRO is accountable for the capability and the tranche outcome; the eval author, a tenant member holding `evals:write`, builds and edits the instrument; an owner or admin holding `evals:approve` signs the inputs, the grading, the cost and the harness, and starts a full run; S12 owns the six screens the plan declares. The author of the pack is not the accepting role, so the separation of duties holds.",
+        "retrospective": "This statement is authored on 2026-11-28 for the tranche-8 rework. No contemporaneous statement of architecture work exists: the delivery was recorded in the slice plan and its issues, and the project row stays active. The statement therefore records the terms the plan set, the decisions §9 closes and the open questions §10 leaves, and it names what the snapshot does and does not prove rather than implying a ceremonial review that never happened.",
+        "scope": "In scope are the ten tables, the `approval.eval_id` column and its partial unique index, the thirty-three actions, the `evals:read`, `evals:write` and `evals:approve` scopes, the seven events, the four jobs (`eval.case.run`, `eval.run.tick`, `eval.reap`, `eval.prune`), the three built-in versioned prompts, and screens 15–20 declared so S12 cannot invent them. Out of scope are any UI built here, any model call of S19's own — the runner invokes a registered action and never reconstructs a request — model or embedding hosting, the hillclimb loop and cost search (S20), the benchmark instrument (S17/S18), absorbing `inference-router` or `billing_service`, and grading paths rather than outcomes for agentic subjects."
+      },
+      "enacting_actions": [],
+      "id": "01a2293f-34dd-775d-9da4-522966296836",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requester_unknown": false,
+      "status": "superseded",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work — S19 Eval Builder (retrospective, 2026-11-28)",
+      "version": 3
+    }
+  ]
+}

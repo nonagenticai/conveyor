@@ -1,0 +1,122 @@
+{
+  "feedback_url": "https://github.com/nonagenticai/conveyor/discussions",
+  "files": [
+    {
+      "bytes": 9015824,
+      "path": "architecture.json",
+      "records": 2525,
+      "sha256": "36be58fee38f729e8d73fb78352b6514671e7033c31cd2b0d40ce63f34a9ed4c"
+    },
+    {
+      "bytes": 1409737,
+      "path": "artefacts.json",
+      "records": 2473,
+      "sha256": "5d0b0dc3db1834a51237f2aa43b4ed01acfec64825190f6024ca14805af0d271"
+    },
+    {
+      "bytes": 2168872,
+      "path": "config.json",
+      "records": 2635,
+      "sha256": "9bc3dff71795ce4314d1aedc6abf317bf5c117bac680bc73dd5c4ac0b756a0c6"
+    },
+    {
+      "bytes": 106,
+      "path": "delivery.json",
+      "records": 0,
+      "sha256": "88220f1e6673c243f3c65939c4678f51a405deaf9890c6d00f662449527d4fe0"
+    },
+    {
+      "bytes": 106,
+      "path": "evidence.json",
+      "records": 0,
+      "sha256": "6af463ce13af795b27da4c1349e388aa7b7131a64133efecd710a3c78adecf39"
+    },
+    {
+      "bytes": 107,
+      "path": "feedback.json",
+      "records": 0,
+      "sha256": "ef8f248951fb878ada1699fd2426b6386d81d83f21d8a11a3cc72c666f8fc4aa"
+    },
+    {
+      "bytes": 7286347,
+      "path": "issues.json",
+      "records": 1291,
+      "sha256": "0ddd10df35dfaffe3a3961603165ba57e64ba26016baf5c0d45e38f95910d54c"
+    },
+    {
+      "bytes": 11180,
+      "path": "measure.json",
+      "records": 0,
+      "sha256": "6b7846629ac5b3e19c296038cdd3c2d6893c5cb1136d9cf6144d0ed7688c2e5f"
+    },
+    {
+      "bytes": 2906552,
+      "path": "msp.json",
+      "records": 1699,
+      "sha256": "15424ae94ca500fa3c17e401ca6592b4f96334b251dc480ffcb3be016ebacd1a"
+    },
+    {
+      "bytes": 4709,
+      "path": "ops.json",
+      "records": 6,
+      "sha256": "5c6946fa350daf7b76a6ff601176dd1cfb04d4a4277fc9380a8c923550ab2712"
+    },
+    {
+      "bytes": 23108,
+      "path": "organisation.json",
+      "records": 50,
+      "sha256": "3032c931b1648311e2501575a467394f0e644cdef0c65e728cb7896acc559e1b"
+    },
+    {
+      "bytes": 8026282,
+      "path": "programme.json",
+      "records": 78,
+      "sha256": "b81a730cddef7e05a9e0eb7b3ea4cf64dd3f28dfa2a61ff0f926819c2bc3fadf"
+    },
+    {
+      "bytes": 20398,
+      "path": "proofs.json",
+      "records": 38,
+      "sha256": "f993f2f8d21e627d28553b2da0f1e33f0443f282bae51df49e09afe6846f0b35"
+    },
+    {
+      "bytes": 959068,
+      "path": "register.js",
+      "records": 0,
+      "sha256": "fb1891f842531aa79b22909852e9cde5dcb4e7cca822d418c33d333258b6cf61"
+    },
+    {
+      "bytes": 1322714,
+      "path": "register.json",
+      "records": 94,
+      "sha256": "c479a7cb4ea6eb38fd49e32176ce60137c389fcfc02430ff4988680a38e1331d"
+    },
+    {
+      "bytes": 223,
+      "path": "secrets.json",
+      "records": 0,
+      "sha256": "073e4a46c67f5fecaadc57cc2dcbafff9cdb53ea588c79694a369cb8db7c0509"
+    },
+    {
+      "bytes": 20632872,
+      "path": "snapshot.js",
+      "records": 0,
+      "sha256": "54377945b307109c788ff03aa794d3ee502dd6437e4e22d60eca2674c26333d0"
+    },
+    {
+      "bytes": 3465767,
+      "path": "work.json",
+      "records": 5139,
+      "sha256": "25e1618b37d392f7f033c40a07f7343b07d0a5987ad6f7848aa1309a8deb71ee"
+    }
+  ],
+  "generated_at": "2026-12-16T18:02:57.221761+00:00",
+  "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+  "migration": {
+    "description": "strategy capability",
+    "version": 200
+  },
+  "redaction": "no secret values, no encryption key ids, no emails, no OIDC subjects, no session or licence tokens",
+  "schema": "design-snapshot/v1",
+  "tenant": "nonagentic"
+}

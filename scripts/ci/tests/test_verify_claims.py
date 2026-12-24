@@ -8,7 +8,8 @@ half: the bindings gate, the recorded run and the scratch-tenant guard.
 
 The `PRJ.*` tests are issue #2224's acceptance: the project probe reads each committed
 `docs/evidence/rework/<KEY>.json` receipt, the ledger keeps the static status beside the verdict,
-and a correct closure does not red its manifest's status pin.
+and a manifest status pin that contradicts the measured row fails unless an active evidenced
+architecture waiver records the deviation.
 
     python3 scripts/ci/tests/test_verify_claims.py
 """
@@ -114,6 +115,76 @@ severity = "P0"
         "verdict": verdict,
     }
     path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    # The truthful closure evidence the claim rule also requires: a closed row, a published
+    # closure review whose Open items is None., and a distinct-approver closure gate.
+    data = root / "docs" / "design" / "data"
+    data.mkdir(parents=True, exist_ok=True)
+    (data / "programme.json").write_text(
+        json.dumps(
+            {
+                "projects": [
+                    {
+                        "key": key,
+                        "id": f"pid-{key}",
+                        "status": "closed",
+                        "meta": {"measured_status": "built"},
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    (data / "work.json").write_text(
+        json.dumps(
+            {
+                "approvals": [
+                    {
+                        "id": f"gate-{key}",
+                        "project_id": f"pid-{key}",
+                        "gate": "closure",
+                        "status": "approved",
+                        "requested_by": "requester-1",
+                        "created_at": "2026-12-01T00:00:00+00:00",
+                    }
+                ],
+                "approval_decisions": [
+                    {
+                        "approval_id": f"gate-{key}",
+                        "decision": "approve",
+                        "approver_id": "approver-1",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    docs = root / "docs" / "design" / "docs"
+    docs.mkdir(parents=True, exist_ok=True)
+    (docs / "outputs.js").write_text(
+        "window.CONVEYOR_OUTPUTS = "
+        + json.dumps(
+            {
+                "outputs": [
+                    {
+                        "id": f"review-{key}",
+                        "category": "closure-review",
+                        "project_key": key,
+                        "project_id": f"pid-{key}",
+                        "title": f"{key} closure review",
+                        "published_at": "2026-12-02T00:00:00+00:00",
+                        "path": f"docs/output-{key}-review.html",
+                    }
+                ]
+            }
+        )
+        + ";\n",
+        encoding="utf-8",
+    )
+    (docs / f"output-{key}-review.html").write_text(
+        '<main><h2>Open items</h2><p>None.</p>'
+        "<h2>Decision</h2><p>Close on the recorded evidence.</p></main>",
+        encoding="utf-8",
+    )
     return path
 
 
@@ -301,7 +372,7 @@ class Claims(unittest.TestCase):
     def test_the_gate_refuses_a_hand_typed_live(self) -> None:
         result = run("node", "docs/design/scripts/check-coverage.cjs", "--self-test")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("8/8", result.stdout)
+        self.assertIn("10/10", result.stdout)
 
     # @verify=CLAIM.5
     def test_every_served_operation_is_invoked_and_classed(self) -> None:
@@ -348,9 +419,9 @@ class Claims(unittest.TestCase):
     def test_a_signed_in_screen_is_observed(self) -> None:
         evidence = json.loads(SCREENS.read_text(encoding="utf-8"))
         self.assertTrue(evidence["signed_in"], "the probe was not signed in")
-        self.assertEqual(len(evidence["screens"]), 30, "the probe did not visit every screen")
-        digest = sha256(SCREENS)
         rows = [row for row in ledger()["rows"] if row["kind"] == "screen"]
+        self.assertEqual(len(evidence["screens"]), len(rows), "the probe did not visit every screen")
+        digest = sha256(SCREENS)
         probed = {f"screen:{screen['key']}" for screen in evidence["screens"]}
         # A destination the probe has not visited has no evidence: the ledger enumerates it from
         # the page map, and the honest state is UNPROVEN with a named reason. Every row the probe
@@ -444,8 +515,9 @@ class Claims(unittest.TestCase):
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
-        # Re-measured 2026-12-16 on design-pack-data b72fa98e9c: 2,203 outputs.
-        self.assertEqual(len(rows), 2203, "the published output set changed without a re-record")
+        # Re-measured 2026-12-22 on design-pack-data ba0a0ec5a5 (built at 19aaf470b5): 2,209
+        # outputs (the tranche-16 review published after the previous record, ledger rebuilt).
+        self.assertEqual(len(rows), 2209, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
         # publish detail. The re-record above is what makes the two sets legitimate.
@@ -493,6 +565,19 @@ class Claims(unittest.TestCase):
         }
         self.assertEqual(module.missing_published_outputs(ledger(), complete), [])
 
+        # #3043: a published id superseded by a PROVEN re-authored successor is carried, not
+        # missing; a non-PROVEN successor does not account for its source.
+        source = "01a27f49-15d6-731d-b22f-454e49f22774"
+        stale = {"outputs": [{"id": source, "category": "programme-plan"}]}
+        self.assertEqual(module.missing_published_outputs(ledger(), stale), [])
+        mutated = json.loads(json.dumps(ledger()))
+        for row in mutated["rows"]:
+            if (row.get("reauth") or {}).get("source_document_id") == source:
+                row["verdict"] = "UNPROVEN"
+        self.assertEqual(
+            module.missing_published_outputs(mutated, stale), [f"output:{source}"]
+        )
+
     # @verify=CLAIMS27.1
     def test_every_published_output_has_a_ledger_row(self) -> None:
         # The published index is built by the design pack; a checkout that does not carry it
@@ -507,7 +592,22 @@ class Claims(unittest.TestCase):
         output_rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         recorded = [row["subject"] for row in output_rows]
         self.assertEqual(len(recorded), len(set(recorded)), "the ledger repeats an output row")
-        self.assertEqual(set(recorded), set(published))
+        # #3043: the published pack may predate a governed re-author — a source it still lists is
+        # superseded by the PROVEN successor carrying reauth.source_document_id, and that
+        # successor is the only recorded row allowed to be absent from the stale index.
+        superseded = {
+            source.removeprefix("output:") for source in module.reauth_source_ids(ledger())
+        }
+        successors = {row["subject"] for row in output_rows if row.get("reauth")}
+        self.assertTrue(
+            set(published) - superseded <= set(recorded),
+            "a published output has no ledger row",
+        )
+        self.assertTrue(set(recorded) - set(published) <= successors)
+        self.assertTrue(set(published) - set(recorded) <= superseded)
+        for row in output_rows:
+            if row["subject"] in successors:
+                self.assertEqual(row.get("verdict"), "PROVEN", row["id"])
         categories = {item.get("category") or "uncategorised" for item in index["outputs"]}
         category_rows = [row for row in ledger()["rows"] if row["kind"] == "output-category"]
         self.assertEqual({row["subject"] for row in category_rows}, categories)
@@ -515,34 +615,47 @@ class Claims(unittest.TestCase):
         result = run(sys.executable, "-I", "scripts/verify-claims.py", "--check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    # @verify=CLAIMS-SNAP.2 — the FR Test outputs are FALSE and uncategorised is UNPROVEN
-    def test_claims_snapshot_fr_test_outputs_are_false(self) -> None:
+    # @verify=CLAIMS-SNAP.2 — the three FR Test outputs are re-authored PROVEN successors and uncategorised is PROVEN
+    def test_claims_snapshot_fr_test_outputs_are_reauthored(self) -> None:
         rows = ledger()["rows"]
+        self.assertEqual(
+            [row["id"] for row in rows if row.get("verdict") == "FALSE"],
+            [],
+            "no claim row carries verdict FALSE",
+        )
         fr_test = [
             row
             for row in rows
             if row["kind"] == "output"
             and ((row.get("evidence") or {}).get("detail") or {}).get("author") == "FR Test"
         ]
-        self.assertEqual(
-            {row["subject"] for row in fr_test},
-            {
-                "01a27f49-15d6-731d-b22f-454e49f22774",
-                "01a27f49-db3b-7574-a8a8-4c7085b77ff3",
-                "01a27f4a-06c9-70b7-a3f0-101ca41d0e92",
-            },
-        )
-        for row in fr_test:
-            self.assertEqual(row["verdict"], "FALSE", row["id"])
-            self.assertIn("test identity (FR Test)", row["reason"], row["id"])
-            self.assertRegex(str(row.get("remediation_issue")), r"^#\d+$", row["id"])
+        self.assertEqual(fr_test, [], "an output is still authored by FR Test")
+        former = {
+            "01a27f49-15d6-731d-b22f-454e49f22774": "output:01a28a20-d6ab-71bf-922b-80320ec9c2f1",
+            "01a27f49-db3b-7574-a8a8-4c7085b77ff3": "output:01a28a21-4056-719d-b6bc-165f02dd2e65",
+            "01a27f4a-06c9-70b7-a3f0-101ca41d0e92": "output:01a28a21-72d7-7696-aee6-23ee94aaad24",
+        }
+        by_source = {
+            (row.get("reauth") or {}).get("source_document_id"): row
+            for row in rows
+            if row["kind"] == "output" and row.get("reauth")
+        }
+        for source, successor in former.items():
+            row = by_source.get(source)
+            self.assertIsNotNone(row, f"{source}: no successor row carries reauth")
+            self.assertEqual(row["id"], successor)
+            self.assertEqual(row["verdict"], "PROVEN", row["id"])
+            self.assertIsNone(row.get("remediation_issue"), row["id"])
+            detail = (row.get("evidence") or {}).get("detail") or {}
+            self.assertIs(detail.get("gate_resolved"), True, row["id"])
+            self.assertNotIn(
+                detail.get("author"), (None, "FR Test", "conveyor-e2e"), row["id"]
+            )
         category = next(
             row for row in rows if row["id"] == "output-category:uncategorised"
         )
         self.assertEqual(category["category"], "uncategorised")
-        self.assertEqual(category["verdict"], "UNPROVEN")
-        self.assertIn("FALSE", category["reason"])
-        self.assertIn("test identity", category["reason"])
+        self.assertEqual(category["verdict"], "PROVEN")
 
     # @verify=CLAIM.10
     # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit
@@ -953,7 +1066,7 @@ class ProjectAcceptance(unittest.TestCase):
             self.assertEqual(unproven, 1)
             self.assertEqual(red_row["verdict"], "UNPROVEN")
             self.assertIn("FIXTURE-project", red_row["reason"])
-            self.assertEqual(red_row["remediation_issue"], "#2497")
+            self.assertEqual(red_row["remediation_issue"], "#2997")
             self.assertNotIn("receipt", red_row)
             self.assertNotIn("execution", red_row)
             # An absent receipt is refused with the path named.
@@ -963,7 +1076,7 @@ class ProjectAcceptance(unittest.TestCase):
             self.assertEqual(unproven, 1)
             self.assertEqual(absent["rows"][0]["verdict"], "UNPROVEN")
             self.assertIn("no acceptance receipt", absent["rows"][0]["reason"])
-            self.assertEqual(absent["rows"][0]["remediation_issue"], "#2497")
+            self.assertEqual(absent["rows"][0]["remediation_issue"], "#2997")
 
     # @verify=PRJ.P3.1
     def test_the_ledger_uses_the_manifest_not_the_plans_prose(self) -> None:
@@ -995,7 +1108,7 @@ class ProjectAcceptance(unittest.TestCase):
             self.assertIn(f"acceptance/programme/{key}.toml", row["reason"], key)
             self.assertIn("output:", row["reason"], key)
             self.assertIn("gate:", row["reason"], key)
-            self.assertEqual(row["remediation_issue"], "#2497", key)
+            self.assertEqual(row["remediation_issue"], "#2997", key)
         # GEMBA-WALK gained a manifest and a green receipt.
         self.assertTrue((ROOT / "acceptance" / "programme" / "GEMBA-WALK.toml").is_file())
         self.assertTrue((ROOT / "docs" / "evidence" / "rework" / "GEMBA-WALK.json").is_file())
@@ -1006,7 +1119,7 @@ class ProjectAcceptance(unittest.TestCase):
         rows = [row for row in ledger()["rows"] if row["kind"] == "project"]
         for row in rows:
             if row["verdict"] == "UNPROVEN":
-                self.assertEqual(row["remediation_issue"], "#2497", row["id"])
+                self.assertEqual(row["remediation_issue"], "#2997", row["id"])
             if row["verdict"] in ("UNPROVEN", "HONEST-EMPTY"):
                 self.assertTrue(row.get("reason"), row["id"])
             if row["verdict"] == "PROVEN":
@@ -1023,7 +1136,7 @@ class ProjectAcceptance(unittest.TestCase):
             }
             module.probe_projects(fixture, root, now=NOW)
         self.assertEqual(fixture["rows"][0]["verdict"], "UNPROVEN")
-        self.assertEqual(fixture["rows"][0]["remediation_issue"], "#2497")
+        self.assertEqual(fixture["rows"][0]["remediation_issue"], "#2997")
 
 
 class WriteProofs(unittest.TestCase):
@@ -1071,7 +1184,7 @@ class WriteProofs(unittest.TestCase):
         effects = {row["subject"]: effect for row, effect in module.write_claim_rows(ledger())}
         self.assertEqual(
             {effect: sum(1 for item in effects.values() if item == effect)
-             for effect in ("write", "destructive", "spend")},
+             for effect in ("write", "destructive", "spend", "send")},
             # Measured 2026-12-11 on the tree that merged origin/main, from the deployed
             # manifest's Tier-A effect classes and the recorded run: the merged manifest serves
             # media.generate_deck, media.mux_video and storyboards.fork (write) and
@@ -1090,13 +1203,33 @@ class WriteProofs(unittest.TestCase):
             # claim bound to crates/actions/tests/site_actions.rs. Merged: 456 writes,
             # 41 destructive, 15 spend.
             # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual
-            # action claims against named owners) and the #2711 demo-film actions
+            # action claims against named owners), the #2711 demo-film actions
             # (analyse.design_tokens, analyse.environment, media.capture_static_insert,
             # media.prepare_image, media.render_static_insert, media.verify_selectors,
             # produce.demo_film, produce.film_storyboard, produce.film_timeline,
-            # produce.package, produce.scene_plan, produce.vo_pack): 522 writes,
-            # 44 destructive, 25 spend.
-            {"write": 522, "destructive": 44, "spend": 25},
+            # produce.package, produce.scene_plan, produce.vo_pack) and the #2935
+            # media.verify_recording write action: 523 writes, 44 destructive, 25 spend.
+            # Re-measured 2026-12-17 from the live actions sweep on the deployed manifest
+            # (#3011 residual synthesis) merged with the wave-2 lanes (#2961 #2965 #2969 #2970
+            # #2971 #2972 #2983 #2984 #2985 #2986 #2987), which add the governance/compliance
+            # and signup/risk write actions, plus the prompt-management package's two write
+            # actions (prompt_findings.apply, prompt_recipes.discard), the memory actions
+            # (memory.digest_rebuild, memory.record_expire), #3059's four YouTube media write
+            # actions, #3061's documents.store_artifact and session 9's three conversation-surface
+            # write bindings: 622 writes, 45 destructive, 28 spend and one send.
+            # Re-measured 2026-12-21 after merging #3177: the GitHub channel's write action
+            # development_projects.sync_github adds one write claim: 623 writes, 45 destructive,
+            # 28 spend, one send.
+            # Re-measured after merging #3200's media.jeveration_text_to_image (spend) with
+            # main's #3177 and the agent-platform adoption lane (#3353-#3356) adds 31
+            # authoring/ERP/release/run write actions and 3 ERP payment spend actions;
+            # merged with CONTENT WP4 (#2944), CONTENT WP2 (#2943) and the T6 development
+            # gate-set (#3326/#3327): 666 writes, 45 destructive, 32 spend, two send.
+            # Re-measured 2026-12-23 from the post-deploy live read sweep (#3461): the deployed
+            # manifest serves `authoring.draft_catalogue` as write (the pre-deploy row carried no
+            # measured effect), adding one write claim on top of main's 666: 667 writes,
+            # 45 destructive, 32 spend, two send.
+            {"write": 667, "destructive": 45, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1193,13 +1326,35 @@ class WriteProofs(unittest.TestCase):
         # #2377's retired business_capabilities rows and #2779's strategy actions; 476
         # bindings and 34 residuals reproduce from the merged tree.
         # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual action
-        # claims against named owners) and the #2711 demo-film actions: 488 bindings and 97
-        # residuals reproduce from the tree.
+        # claims against named owners), the #2711 demo-film actions and #2935's bound
+        # media.verify_recording and content write actions plus the merged lanes: 529 bindings and 97 residuals reproduce from
+        # the tree.
+        # Re-measured 2026-12-17 after #3011 reclassified the live-measured non-read actions
+        # (write, destructive, spend, send) and named the previously unowned rows, on the
+        # wave-2 consolidation tree (its 20 new governance/compliance/signup write bindings):
+        # Re-measured 2026-12-18 after #3062's live sweep measured governance.dashboard as a
+        # read action proven by the sweep (removed from the write map) and
+        # governance.bodies_update as a write action bound to its execution test (added),
+        # #3061 adds documents.store_artifact, session 9 adds three conversation-surface write
+        # bindings, and the memory-defects lane binds memory.digest_rebuild and
+        # memory.record_expire to their knowledge_read_models tests:
+        # plus prompt_findings.apply/prompt_recipes.discard and memory.digest_rebuild/
+        # memory.record_expire. Re-measured 2026-12-20 after #3143 binds the two new §10.4
+        # actions (approvals.escalate and pm.baseline) to crates/actions/tests/record_actions.rs
+        # and #3138's T17 slice binds its new authoring.draft_catalogue action:
+        # 560 bindings and 130 residuals reproduce.
+        # Re-measured 2026-12-21 after merging main's #3143/#3138 write bindings with #3059's
+        # Re-measured 2026-12-21 after merging main's #3143/#3138 write bindings with #3059's
+        # four YouTube write bindings, #3177's GitHub channel write binding and #3200's
+        # media.jeveration_text_to_image (spend):
+        # 566 bindings and 130 residuals reproduce.
+        # Re-measured after merging CONTENT WP4/WP2 and the T6 development gate-set with the
+        # agent-platform adoption lane (#3353-#3356): 597 bindings and 146 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("488 bindings and 97 residuals reproduce", generated.stdout)
+        self.assertIn("597 bindings and 146 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
@@ -1601,31 +1756,83 @@ class ProjectProbe(unittest.TestCase):
         )
 
     # @verify=PRJ.6
-    def test_an_active_pin_does_not_red_a_correct_closure(self) -> None:
+    # @verify=REM.1 — a stale status pin fails unless an evidenced architecture waiver records it
+    def test_a_stale_pin_requires_an_active_evidenced_architecture_waiver(self) -> None:
         module = load_verify_project()
 
         class Snapshot:
-            def __init__(self, status: str) -> None:
+            def __init__(self, status: str, waivers: list | None = None) -> None:
                 self.status = status
+                self._waivers = waivers or []
 
             def project(self, key: str) -> dict:
-                return {"key": key, "status": self.status}
+                return {"key": key, "id": "project-1", "status": self.status}
 
-        passed, detail = module.check_project(Snapshot("closed"), "S05", {"status": "active"})
+            def waivers(self, project_id: str) -> list:
+                return [w for w in self._waivers if project_id == "project-1"]
+
+        def waiver(**overrides) -> dict:
+            row = {
+                "id": "w-pin",
+                "review_id": "rv-1",
+                "kind": "architecture_waiver",
+                "status": "active",
+                "owner_user_id": "u-owner",
+                "reason": "pin deviation accepted for this period",
+                "reassessment_at": "2099-01-01T00:00:00+00:00",
+            }
+            row.update(overrides)
+            return {key: value for key, value in row.items() if value is not None}
+
+        passed, detail = module.check_project(
+            Snapshot("closed"), "S05", {"status": "active"}
+        )
+        self.assertFalse(passed, "a stale active pin passed without a waiver")
+        self.assertIn("architecture_waiver", detail)
+        passed, detail = module.check_project(
+            Snapshot("closed", [waiver()]), "S05", {"status": "active"}
+        )
         self.assertTrue(passed, detail)
-        self.assertIn("closure", detail)
-        passed, _detail = module.check_project(Snapshot("active"), "S04", {"status": "closed"})
+        self.assertIn("w-pin", detail)
+        for label, bad in [
+            ("programme kind", waiver(kind="programme")),
+            ("programme waiver_type", waiver(kind=None, waiver_type="programme")),
+            ("expired status", waiver(status="expired")),
+            ("past reassessment", waiver(reassessment_at="2020-01-01T00:00:00+00:00")),
+            ("no owner", waiver(owner_user_id="")),
+            ("no reason", waiver(reason=" ")),
+        ]:
+            passed, detail = module.check_project(
+                Snapshot("closed", [bad]), "S05", {"status": "active"}
+            )
+            self.assertFalse(passed, f"{label} suppressed the stale pin: {detail}")
+            self.assertIn("architecture_waiver", detail)
+        passed, _detail = module.check_project(
+            Snapshot("active"), "S04", {"status": "closed"}
+        )
         self.assertFalse(passed, "a closed pin passed against an active row")
+        passed, _detail = module.check_project(
+            Snapshot("active"), "S04", {"status": "active"}
+        )
+        self.assertTrue(passed, "a consistent active pin failed")
+        # A consistent `closed` pin proves row status only: a snapshot with no closure
+        # evidence cannot carry a closed claim (claim_truth.py / T0-CLAIM.2).
+        passed, detail = module.check_project(
+            Snapshot("closed"), "S05", {"status": "closed"}
+        )
+        self.assertFalse(passed, "a closed pin passed without closure evidence")
+        self.assertIn("closure", detail.lower())
 
 
 class ReadProof(unittest.TestCase):
     """#2143 — a read action is proven by an executed, schema-checked, receipt-bound call."""
 
     def proven_actions(self):
-        # #2143 proves a READ action by its receipt and conformance record. A write, destructive
-        # or spend action is a different proof: a bound test run or a scratch receipt, gated by
-        # `--writes` (#2084). It carries no read receipt, so it is not a read and is not here.
-        write_classes = {"write", "destructive", "spend"}
+        # #2143 proves a READ action by its receipt and conformance record. A write-class action
+        # (write, destructive, spend, send) is a different proof: a bound test run or a scratch
+        # receipt, gated by `--writes` (#2084). It carries no read receipt, so it is not a read
+        # and is not here.
+        write_classes = {"write", "destructive", "spend", "send"}
         return [
             row
             for row in ledger()["rows"]
@@ -1696,6 +1903,180 @@ class ReadProof(unittest.TestCase):
         self.assertEqual(value, {})
         self.assertTrue(missing.startswith("input fixture absent (project_id)"), missing)
 
+    def test_synthesis_handles_const_anyof_parent_and_nested_objects(self) -> None:
+        module = load_verify_claims()
+        value, missing = module.synth_input(
+            {"const": {"fixed": True}}, {}, "x.y", {}, lambda *args: (None, "")
+        )
+        self.assertEqual((value, missing), ({"fixed": True}, ""))
+
+        schema = {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string"},
+                "mode": {"const": "live"},
+                "until": {"type": "string", "format": "date-time"},
+                "target": {
+                    "type": "object",
+                    "properties": {
+                        "label": {"type": "string"},
+                        "id": {"type": "string", "format": "uuid"},
+                        "kind": {"type": "string"},
+                    },
+                    "required": ["label", "kind"],
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {"id": {"type": "string", "format": "uuid"}},
+                            "required": ["id"],
+                        }
+                    ],
+                },
+            },
+            "required": ["name", "mode", "until", "target"],
+        }
+        value, missing = module.synth_input(
+            schema,
+            schema,
+            "x.y",
+            {},
+            lambda action, field, values: ("00000000-0000-0000-0000-000000000001", ""),
+        )
+        self.assertEqual(missing, "")
+        self.assertEqual(value["name"], "verify-claims")
+        self.assertEqual(value["mode"], "live")
+        self.assertEqual(value["until"], "2027-01-01T00:00:00Z")
+        self.assertEqual(
+            value["target"],
+            {
+                "label": "verify-claims",
+                "id": "00000000-0000-0000-0000-000000000001",
+                "kind": "verify-claims",
+            },
+        )
+
+    def test_a_discovered_field_without_uuid_format_resolves(self) -> None:
+        module = load_verify_claims()
+        calls = []
+        value, missing = module.synth_field(
+            {"type": "string"},
+            {},
+            "capabilities.get",
+            "capability_id",
+            {},
+            lambda action, field, values: (
+                calls.append((action, field)) or "00000000-0000-0000-0000-000000000002",
+                "",
+            ),
+        )
+        self.assertEqual(missing, "")
+        self.assertEqual(value, "00000000-0000-0000-0000-000000000002")
+        self.assertEqual(calls, [("capabilities.get", "capability_id")])
+
+    def test_prompt_recipe_discovery_resolves_key_and_versions(self) -> None:
+        module = load_verify_claims()
+        requests: list[tuple[str, dict]] = []
+        rows: list[dict] = [
+            {"key": "agent", "version": 3, "status": "draft"},
+            {"key": "agent", "version": 2, "status": "retired"},
+        ]
+
+        def fake_http(method, url, token, body=None, timeout=15, tenant=None, headers=False):
+            action = url.split("/api/actions/", 1)[1].split("/", 1)[0]
+            requests.append((action, body))
+            if action != "prompt_recipes.list":
+                raise AssertionError(f"unexpected discovery call to {action}")
+            wanted = (body or {}).get("input", {})
+            if wanted.get("status") == "active":
+                items = [row for row in rows if row["status"] == "active"]
+            elif wanted.get("key"):
+                items = [row for row in rows if row["key"] == wanted["key"]]
+            else:
+                items = list(rows)
+            document = {
+                "output": {"items": items, "next_cursor": None},
+                "request_id": "r",
+                "duration_ms": 1,
+            }
+            return 200, json.dumps(document).encode()
+
+        original = module.http
+        module.http = fake_http
+        try:
+            get_schema = {
+                "type": "object",
+                "required": ["key"],
+                "properties": {
+                    "key": {"type": "string"},
+                    "version": {"type": "integer"},
+                },
+            }
+            rows = [{"key": "agent", "version": 3, "status": "draft"}]
+            # No active row: get without a version would 404, so the discovery names the gap.
+            value, missing = module.synth_input(
+                get_schema,
+                get_schema,
+                "prompt_recipes.get",
+                {},
+                module.make_resolver("token", "https://example.test", "tenant"),
+            )
+            self.assertEqual(value, {})
+            self.assertTrue(
+                missing.startswith("input fixture absent (key)"), missing
+            )
+
+            requests.clear()
+            rows = [{"key": "agent", "version": 3, "status": "active"}]
+            value, missing = module.synth_input(
+                get_schema,
+                get_schema,
+                "prompt_recipes.get",
+                {},
+                module.make_resolver("token", "https://example.test", "tenant"),
+            )
+            self.assertEqual((value, missing), ({"key": "agent"}, ""))
+            # The get discovery asks the list for an active row (an absent version reads active).
+            self.assertEqual(
+                requests, [("prompt_recipes.list", {"input": {"status": "active"}})]
+            )
+
+            requests.clear()
+            rows = [
+                {"key": "agent", "version": 3, "status": "draft"},
+                {"key": "agent", "version": 2, "status": "retired"},
+            ]
+            diff_schema = {
+                "type": "object",
+                "required": ["key", "from_version", "to_version"],
+                "properties": {
+                    "key": {"type": "string"},
+                    "from_version": {"type": "integer"},
+                    "to_version": {"type": "integer"},
+                },
+            }
+            value, missing = module.synth_input(
+                diff_schema,
+                diff_schema,
+                "prompt_recipes.diff",
+                {},
+                module.make_resolver("token", "https://example.test", "tenant"),
+            )
+            self.assertEqual(missing, "")
+            self.assertEqual(
+                value, {"key": "agent", "from_version": 3, "to_version": 2}
+            )
+            # The key comes from the catalogue; the keyed page yields two distinct versions for
+            # the diff's sides (the list is newest first), so the probe compares real versions.
+            self.assertEqual(
+                requests,
+                [
+                    ("prompt_recipes.list", {"input": {}}),
+                    ("prompt_recipes.list", {"input": {"key": "agent"}}),
+                ],
+            )
+        finally:
+            module.http = original
+
     # @verify=READ.5
     def test_a_conforming_response_is_proven(self) -> None:
         rows = self.proven_actions()
@@ -1729,9 +2110,9 @@ class ReadProof(unittest.TestCase):
             for row in ledger()["rows"]
             if row["kind"] == "action" and str(row["subject"]).startswith("architecture.")
         ]
-        # #2353 records the two architecture actions fb977b0c added (types_create,
-        # artifacts_delete), so the served architecture set is 42 rows, each classed.
-        self.assertEqual(len(rows), 42, "the architecture action set changed without a re-record")
+        # #2353 recorded 42 rows; #2983 adds architecture.waivers_close and waivers_renew,
+        # so the served architecture set is 44 rows, each classed.
+        self.assertEqual(len(rows), 44, "the architecture action set changed without a re-record")
         for row in rows:
             self.assertNotIn("schema gate only", row.get("reason") or "", row["id"])
             self.assertIn(

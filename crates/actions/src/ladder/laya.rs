@@ -6,7 +6,7 @@
 //!
 //! 1. `ladder.prepare` builds the document below from the effective policy's rows;
 //! 2. `laya.classify` runs this external action — the engine owns the timeout, breaker,
-//!    idempotency claim and audit row, and the per-tenant bearer comes from `laya.token`;
+//!    idempotency claim and audit row, and the per-tenant bearer comes from `decision_model.token`;
 //! 3. `ladder.evaluate` rebuilds the same document, requires the same request hash to be a
 //!    successful replay, and only then writes a `laya` decision.
 //!
@@ -27,10 +27,10 @@ use crate::spec::{
     Tenancy,
 };
 
-/// The sealed secret that holds a tenant's laya bearer token.
-pub const LAYA_TOKEN_SECRET: &str = "laya.token";
+/// The sealed secret that holds a tenant's decision-model bearer token.
+pub const LAYA_TOKEN_SECRET: &str = "decision_model.token";
 
-/// The service key; the base URL is `CONVEYOR_EXTERNAL_LAYA_URL`.
+/// The legacy service key; invoke resolves it to the canonical `decision_model` row.
 pub const LAYA_SERVICE: &str = "laya";
 
 /// The one operation the ladder calls.
@@ -270,7 +270,7 @@ fn wire_output() -> Schema {
 /// `laya.classify` — the L1 engine call, outside every decision transaction (§7.2).
 ///
 /// It is an **external action**: the engine owns the timeout, idempotency claim and audit row,
-/// and the per-tenant bearer comes from the sealed `laya.token` secret. A missing secret is a
+/// and the per-tenant bearer comes from the sealed `decision_model.token` secret. A missing secret is a
 /// `503`, which `ladder.evaluate` reports as `gate_unavailable` and never as a pass.
 fn laya_classify() -> ActionSpec {
     ActionSpec {

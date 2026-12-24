@@ -13,8 +13,7 @@
 //! `cargo test -p conveyor-server --test organisation_loop`.
 // @verify=MAIN-RED.3 the buildout capability test seeds and runs
 
-#[path = "../../../crates/actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -361,7 +360,7 @@ async fn seed_bindings(
         json!({
             "charter": "Deliver the card and prove it.",
             "limits": {"max_tokens": 100000, "budget_usd": 4.0},
-            // T7 (#958): a delivery run that mitigates an incident reaches `ops.scale` through
+            // T7 (#958): a delivery run that mitigates an incident reaches `ops.k8s_scale` through
             // the broker, and the broker requires the run's release to grant the operation.
             // This is the tenant's configuration, not a test shortcut: without the grant the
             // call is refused `403 tool_grant_forbidden`.
@@ -470,6 +469,15 @@ async fn governed_project(h: &Harness) -> Governed {
             "external_ref": format!("REQ-{}", Uuid::now_v7().simple()),
             "external_origin": "tenant",
             "payload": {"ask": "deliver the governed loop"},
+            "objective": "Deliver the governed loop",
+            "size_estimate": "m",
+            "complexity": "moderate",
+            // The loop's own process steps (documents.compose, exercises, …) are ordinary
+            // governed writes; `automatic` lets them proceed within their grants while the
+            // upgrade gate still applies where the test drives it explicitly.
+            "autonomy": "automatic",
+            "outputs": ["Governed loop"],
+            "stage": "proposed",
         }),
     )
     .await;
@@ -1547,7 +1555,9 @@ async fn complete_development(h: &Harness, d: &Development) -> Value {
     )
     .await;
     // A release whose live probe fails; the rollback restores the previous revision through
-    // ops.rollback and records the failed revision.
+    // ops.k8s_rollback and records the failed revision. The probe serves the restored digest
+    // after the rollback.
+    let restored_probe = support::ProbeStub::start(200, &d.prior_digest).await;
     record_step(
         h,
         id,
@@ -1555,7 +1565,7 @@ async fn complete_development(h: &Harness, d: &Development) -> Value {
         json!({
             "health_status": 503,
             "serving_digest": d.digest,
-            "check_url": "https://conveyor.invalid/health",
+            "check_url": restored_probe.check_url(),
             "acceptance_command": "probe /health at the named digest",
             "acceptance_exit": 1,
         }),
@@ -1661,6 +1671,7 @@ async fn development_project_deploy_and_live_verify() {
         }),
     )
     .await;
+    let restored_probe = support::ProbeStub::start(200, &d.prior_digest).await;
     record_step(
         &h,
         id,
@@ -1668,13 +1679,13 @@ async fn development_project_deploy_and_live_verify() {
         json!({
             "health_status": 503,
             "serving_digest": d.digest,
-            "check_url": "https://conveyor.invalid/health",
+            "check_url": restored_probe.check_url(),
             "acceptance_command": "probe /health at the named digest",
             "acceptance_exit": 1,
         }),
     )
     .await;
-    // The rollback is exercised after the failed probe: ops.rollback restores the previous
+    // The rollback is exercised after the failed probe: ops.k8s_rollback restores the previous
     // revision and the failed revision is recorded.
     let (base, _patches) = ops_stub().await;
     support::set_env("OPS_API_URL", &base);
@@ -1912,7 +1923,7 @@ async fn open_delivery_card(h: &Harness, board_id: Uuid, lane_id: Uuid) -> Uuid 
 /// Publish the embedded toolkits, bind the `ops` toolkit to `run_id` in the one namespace the
 /// mitigation may touch, and make the gated dry run through the broker.
 ///
-/// T7 (#958) closed the direct `ops.scale` door: the verb is a toolkit operation, and the
+/// T7 (#958) closed the direct `ops.k8s_scale` door: the verb is a toolkit operation, and the
 /// namespace is the binding's, never the caller's. The operator path is therefore
 /// `tools.call` under the incident's run; the approval is still the verb's own §6.5 gate,
 /// forwarded by the broker to the destination.
@@ -1977,7 +1988,7 @@ async fn mitigate(h: &Harness, incident: &Incident, patches: &AtomicUsize) -> St
         "replicas": 5,
         "dry_run": true,
     });
-    let dry_gate = approved_gate(h, "ops.scale", &dry).await;
+    let dry_gate = approved_gate(h, "ops.k8s_scale", &dry).await;
     let (status, body) = broker_dry_run(h, incident.first_run, &dry_gate, &dry).await;
     assert_eq!(status, 200, "the dry run: {body}");
     assert_eq!(
@@ -1992,7 +2003,8 @@ async fn mitigate(h: &Harness, incident: &Incident, patches: &AtomicUsize) -> St
         "replicas": 5,
         "dry_run": false,
     });
-    let mitigate_input = json!({"incident_id": incident_id, "action": "ops.scale", "input": real});
+    let mitigate_input =
+        json!({"incident_id": incident_id, "action": "ops.k8s_scale", "input": real});
     let gate = approved_gate(h, "ops.mitigate", &mitigate_input).await;
     let (status, body) = h
         .running
@@ -2074,7 +2086,7 @@ async fn deploy_failure_to_incident() {
     assert!(detected.is_some() && mitigated.is_some() && resolved.is_some());
     let mitigation = mitigation.expect("the mitigation record");
     assert_eq!(mitigation["approval_id"], gate, "{mitigation}");
-    assert_eq!(mitigation["action"], "ops.scale", "{mitigation}");
+    assert_eq!(mitigation["action"], "ops.k8s_scale", "{mitigation}");
     assert!(mitigation["read_back"].is_object(), "{mitigation}");
 
     let incident_type: (String,) = sqlx::query_as(
@@ -2843,6 +2855,9 @@ async fn live_contract(
             "kind": kind,
             "phase_code": phase,
             "title": format!("{kind} — {phase}"),
+            "purpose": "the phase's work",
+            "scope": "the phase's architecture",
+            "review_date": "2027-01-15",
             // conveyor#1575 P3: a contract approves only when it declares the architecture.*
             // actions it enacts.
             "body": {
@@ -3247,6 +3262,9 @@ async fn architecture_and_benefits_acceptance() {
             "kpis": ["cycle time"],
             "baseline": {"value": 10.0, "unit": "hours"},
             "target": {"value": 15.0, "unit": "hours"},
+            "cost": {"realization": "the existing delivery loop"},
+            "preconditions": ["the delivery loop keeps running"],
+            "risks": ["the measurement stops"],
             // A benefit profile names the capabilities it improves (v1-p83-6's completeness rule).
             "capabilities": ["governed delivery loop"],
             "measurement_method": "the monthly operational report",

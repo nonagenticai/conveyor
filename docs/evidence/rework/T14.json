@@ -2,8 +2,8 @@
   "checks": [
     {
       "check": "project",
-      "description": "T14 is closed \u2014 first closed 2026-11-27 at version 13 on the live closure review 01a21ca3-bfd4-739f-828d-4972d2b801ea; re-closed live 2026-11-28 at version 15 on the retrospective closure review 01a223a0-ae4b-7140-9d46-346e4d071d1b, with scientific_processor as open item 1",
-      "detail": "project T14 is closed",
+      "description": "T14's live project row is recorded; it is closed only when the measured acceptance is green",
+      "detail": "project T14 is active",
       "id": "T14-project",
       "kind": "snapshot",
       "result": "pass",
@@ -34,7 +34,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a23ac5-8ddd-742e-aed9-d821772fc776 approved by board decision 01a23ac5-b0f7-79aa-b3e3-230bdc4a03f0 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a2800e-19eb-7c4b-8755-0407618353b7 approved by board decision 01a2800e-44a2-7c17-bea0-7b5c4ffbeb9d about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "T14-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -43,7 +43,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a23ac5-9f01-7e8b-9f00-6f16c92200e0 (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a2800e-8d0c-7232-8cae-404bb3a5db91 (consistent) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b",
       "id": "T14-review",
       "kind": "snapshot",
       "result": "pass",
@@ -141,8 +141,67 @@
     },
     {
       "check": null,
+      "command": "python3 -I scripts/check-t14-toolkit-gate.py --self-test",
+      "content": {
+        "check_id": "T14-toolkit-gate",
+        "exit": 0,
+        "filters": [
+          "crates/actions/tests/t14_live_receipts.rs::every_published_toolkit_carries_a_live_probe_and_one_live_call",
+          "crates/actions/tests/t14_live_receipts.rs::every_internal_published_toolkit_carries_a_serve_route_receipt",
+          "crates/actions/tests/t14_live_receipts.rs::the_lean4_toolkit_carries_its_2026_12_07_receipts",
+          "crates/actions/tests/t14_live_receipts.rs::the_discovery_toolkit_is_published_with_its_dated_receipts",
+          "crates/actions/tests/t14_live_receipts.rs::the_unlimited_svg_toolkit_carries_its_2026_12_13_receipts",
+          "crates/actions/tests/t14_live_receipts.rs::the_recorded_ops_receipt_is_the_serve_routes_own_answer",
+          "crates/actions/tests/estate_toolkits.rs::the_scientific_toolkit_publishes_published_and_calls",
+          "crates/actions/tests/estate_toolkits.rs::a_probe_green_toolkit_is_callable",
+          "crates/actions/tests/t14_live_receipts.rs::the_scale_zero_use_and_outage_receipts_exist",
+          "crates/actions/tests/t14_live_receipts.rs::the_scale_receipt_checker_refuses_a_hollow_one_line_receipt",
+          "crates/actions/tests/estate_toolkits.rs::the_zero_use_report_flags_only_uncalled_tools",
+          "crates/actions/tests/estate_toolkits.rs::a_failed_probe_unbinds_and_the_call_is_409",
+          "crates/actions/tests/estate_toolkits.rs::an_in_flight_run_finishes_after_the_unbind"
+        ],
+        "output_digest": "sha256:37700d3f947b58d0ec5be41495c0be35f5b32a7a37a8409b146be7f236b2cbfc",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t14-toolkit-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-21T20:41:58.858628+00:00",
+          "git_sha": "19aaf470b5dbe14bbde83f5e5e6b199114e37332"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/estate_toolkits.rs": "sha256:ae6e11278df33112addd055cdff282c182041cea7c61cc8f3a6db8d77de9ac95",
+          "crates/actions/tests/t14_live_receipts.rs": "sha256:68f04138aa8997a7d819740dbec934d3625c95f348e80a35c1fcfd4eb9acb29a"
+        },
+        "tests_passed": [
+          "crates/actions/tests/t14_live_receipts.rs::every_published_toolkit_carries_a_live_probe_and_one_live_call",
+          "crates/actions/tests/t14_live_receipts.rs::every_internal_published_toolkit_carries_a_serve_route_receipt",
+          "crates/actions/tests/t14_live_receipts.rs::the_lean4_toolkit_carries_its_2026_12_07_receipts",
+          "crates/actions/tests/t14_live_receipts.rs::the_discovery_toolkit_is_published_with_its_dated_receipts",
+          "crates/actions/tests/t14_live_receipts.rs::the_unlimited_svg_toolkit_carries_its_2026_12_13_receipts",
+          "crates/actions/tests/t14_live_receipts.rs::the_recorded_ops_receipt_is_the_serve_routes_own_answer",
+          "crates/actions/tests/estate_toolkits.rs::the_scientific_toolkit_publishes_published_and_calls",
+          "crates/actions/tests/estate_toolkits.rs::a_probe_green_toolkit_is_callable",
+          "crates/actions/tests/t14_live_receipts.rs::the_scale_zero_use_and_outage_receipts_exist",
+          "crates/actions/tests/t14_live_receipts.rs::the_scale_receipt_checker_refuses_a_hollow_one_line_receipt",
+          "crates/actions/tests/estate_toolkits.rs::the_zero_use_report_flags_only_uncalled_tools",
+          "crates/actions/tests/estate_toolkits.rs::a_failed_probe_unbinds_and_the_call_is_409",
+          "crates/actions/tests/estate_toolkits.rs::an_in_flight_run_finishes_after_the_unbind"
+        ]
+      },
+      "description": "the named tests and live receipts exercise the declared gate clause by clause: each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T14-toolkit-gate",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "t14-toolkit-gate: 4 clauses and 13 tests are mapped and bound\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T14-project, T14-baseline, T14-charter, T14-contract, T14-review, T14-waivers, T14-pi-cadence, T14-pi-plan, T14-pi-objectives, T14-wsjf, T14-demo-credits, T14-lessons, T14-product, T14-artefact-standard, T14-rework",
+      "detail": "gate discharged by executable checks: T14-project, T14-baseline, T14-charter, T14-contract, T14-review, T14-waivers, T14-pi-cadence, T14-pi-plan, T14-pi-objectives, T14-wsjf, T14-demo-credits, T14-lessons, T14-product, T14-artefact-standard, T14-rework, T14-toolkit-gate",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -151,16 +210,16 @@
   ],
   "failures": [],
   "gate": "each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish",
-  "generated_at": "2026-12-14T20:38:07.652489+00:00",
+  "generated_at": "2026-12-23T02:36:22.964710+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T14.toml",
   "name": "Estate toolkits",
   "project": "T14",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-21T20:41:58.858628+00:00",
+    "git_sha": "19aaf470b5dbe14bbde83f5e5e6b199114e37332",
+    "path": "docs/design/data"
   },
   "verdict": "green",
   "warnings": []

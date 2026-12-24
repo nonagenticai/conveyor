@@ -5,7 +5,7 @@
 //! drive a job handler lives where `CARGO_BIN_EXE_conveyor` exists). Decisions go through the
 //! action engine against the same database, so the two paths meet in one row lock.
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

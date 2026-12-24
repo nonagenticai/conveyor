@@ -25,6 +25,8 @@ use crate::contract::schemas::{ChatCompletionRequest, ChatCompletionResponse};
 use crate::policy::ResolvedHop;
 use crate::provider::{self, AttemptOptions, Provider, UpstreamError};
 use crate::scheduler::{Scheduler, SchedulerConfig};
+use crate::tenant_provider::TenantProviderStore;
+use uuid::Uuid;
 
 /// The `X-IR-Error-Classification` header, exactly as the live service spells it.
 pub const CLASSIFICATION_HEADER: &str = "X-IR-Error-Classification";
@@ -35,6 +37,109 @@ pub const CHAIN_DEADLINE_EXCEEDED: &str = "chain_deadline_exceeded";
 /// The reference's default cumulative chain budget and minimum viable hop.
 pub const DEFAULT_CHAIN_DEADLINE: Duration = Duration::from_secs(300);
 pub const DEFAULT_CHAIN_MIN_HOP: Duration = Duration::from_secs(60);
+
+/// The local default model and the provider that serves it.
+pub const LOCAL_MODEL: &str = "local-llm";
+pub const LOCAL_PROVIDER: &str = "pgx-local";
+/// The only model identifier permitted to reach the `deepseek` provider.
+pub const LARGE_MODEL: &str = "large";
+/// The paid provider whose dispatch requires BOTH `large` AND the entitlement.
+pub const DEEPSEEK_PROVIDER: &str = "deepseek";
+/// The plan entitlement required for model `large` (and therefore for `deepseek`).
+pub const LARGE_ENTITLEMENT: &str = "inference-router:large";
+/// Refusal classification when `large` is requested without the verified entitlement.
+pub const LARGE_REQUIRES_ENTITLEMENT: &str = "large_requires_entitlement";
+/// Refusal classification when `deepseek` is targeted with any other model id.
+pub const DEEPSEEK_REQUIRES_LARGE_MODEL: &str = "deepseek_requires_large_model";
+
+/// The verified authority the router carries for one request. Default is unprivileged.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct DispatchAccess {
+    /// True only when the caller's verified licence plan carries [`LARGE_ENTITLEMENT`].
+    pub large_entitled: bool,
+}
+
+impl DispatchAccess {
+    pub fn from_identity(identity: &crate::auth::CallerIdentity) -> Self {
+        Self {
+            large_entitled: identity.has_entitlement(LARGE_ENTITLEMENT),
+        }
+    }
+}
+
+/// True when the request names the reserved `large` model identifier.
+pub fn is_large_model(model: &str) -> bool {
+    model == LARGE_MODEL
+}
+
+fn is_deepseek_provider(provider: &str) -> bool {
+    provider.trim().eq_ignore_ascii_case(DEEPSEEK_PROVIDER)
+}
+
+/// The refusal for a verified-but-unentitled (or unverified) `large` request.
+pub fn large_requires_entitlement_refusal() -> Refusal {
+    Refusal::detail(
+        StatusCode::FORBIDDEN,
+        "Model 'large' requires a verified licence carrying the inference-router:large entitlement",
+        LARGE_REQUIRES_ENTITLEMENT,
+    )
+}
+
+fn deepseek_requires_large_model_refusal(model: &str) -> Refusal {
+    Refusal::detail(
+        StatusCode::FORBIDDEN,
+        format!(
+            "Provider 'deepseek' is reachable only with model identifier 'large' (requested '{model}')"
+        ),
+        DEEPSEEK_REQUIRES_LARGE_MODEL,
+    )
+}
+
+/// `large` itself is never served without the verified entitlement, whichever provider it names.
+fn check_model_access(model: &str, access: DispatchAccess) -> Result<(), Refusal> {
+    if is_large_model(model) && !access.large_entitled {
+        return Err(large_requires_entitlement_refusal());
+    }
+    Ok(())
+}
+
+/// The provider-level gate: `deepseek` requires model `large` AND the verified entitlement.
+/// This is checked on every route shape (pin, alias, model id, policy hop, chain selection), so a
+/// legacy catalog alias can never reach deepseek regardless of how the catalog is written.
+fn check_provider_access(
+    provider: &str,
+    request_model: &str,
+    access: DispatchAccess,
+) -> Result<(), Refusal> {
+    check_model_access(request_model, access)?;
+    if is_deepseek_provider(provider) {
+        if !is_large_model(request_model) {
+            return Err(deepseek_requires_large_model_refusal(request_model));
+        }
+        if !access.large_entitled {
+            return Err(large_requires_entitlement_refusal());
+        }
+    }
+    Ok(())
+}
+
+/// Whether a provider may be a chain candidate for this request. A disallowed deepseek is
+/// filtered out of default/routing chains rather than allowed to serve a later failover hop.
+fn provider_dispatch_allowed(provider: &str, request_model: &str, access: DispatchAccess) -> bool {
+    check_provider_access(provider, request_model, access).is_ok()
+}
+
+fn check_policy_access(
+    hops: &[ResolvedHop],
+    request_model: &str,
+    access: DispatchAccess,
+) -> Result<(), Refusal> {
+    check_model_access(request_model, access)?;
+    for hop in hops {
+        check_provider_access(&hop.hop.target.provider, request_model, access)?;
+    }
+    Ok(())
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum BuildError {
@@ -121,6 +226,21 @@ impl Refusal {
 /// schema default `gemma`, and the estate's older clients spell the same intent `default`.
 pub(crate) fn router_picks(model: &str) -> bool {
     matches!(model.trim(), "" | "default" | "gemma")
+}
+
+/// The caller-facing model identifier recorded on usage rows and cost events.
+///
+/// The reserved router-pick spellings (an omitted model arrives as the schema default `gemma`,
+/// and older clients spell the same intent `default` or empty) mean `local-llm`, the identifier
+/// the owner names for the default local model. Every other spelling is preserved verbatim so
+/// `local-llm`, `medium`, `small` and `large` remain distinct even when two of them resolve to
+/// the same provider model.
+pub fn requested_identifier(model: &str) -> String {
+    if router_picks(model) {
+        LOCAL_MODEL.to_owned()
+    } else {
+        model.trim().to_owned()
+    }
 }
 
 /// The router's answer status for a provider failure: a shed slot and an upstream 429/503 are
@@ -217,6 +337,16 @@ pub struct ProviderAttempt {
     /// The ledger hashes the request text even when capture is off, so the served attempt must
     /// carry it.
     pub bodies: Option<provider::UpstreamBodies>,
+    /// The tenant credential used by a BYO attempt (`None` for platform/owner).
+    pub credential_id: Option<Uuid>,
+    /// The policy hop index this attempt belonged to (`None` outside a policy route).
+    pub hop_index: Option<i16>,
+    /// The policy hop reason for this attempt (`first` for hop 0, else `failover_error`).
+    pub hop_reason: Option<&'static str>,
+    /// The model the upstream reported serving THIS attempt, when it answered.
+    pub served_model: Option<String>,
+    /// The upstream provider's per-call request id for THIS attempt, when it answered.
+    pub provider_request_id: Option<String>,
 }
 
 /// A failed attempt, reduced to what the ledger and the cost event may safely carry.
@@ -234,6 +364,8 @@ pub struct ServedHop {
     /// `first` for the head of the chain, `failover_error` for anything reached after a failure.
     pub reason: &'static str,
     pub key_owner: &'static str,
+    /// The tenant provider credential that served a BYO hop.
+    pub credential_id: Option<Uuid>,
 }
 
 /// One completion call: the answer (or the refusal), plus every attempt it made on the way.
@@ -243,6 +375,26 @@ pub struct CompletionOutcome {
     pub attempts: Vec<ProviderAttempt>,
     /// `Some` only when a tenant inference policy routed the request.
     pub served_hop: Option<ServedHop>,
+}
+
+/// The dispatch target the Laya gate selected for a `route_small` decision. Config-derived;
+/// never built from request content.
+#[derive(Debug, Clone)]
+pub struct LayaSmallRoute {
+    /// Provider name from the catalog.
+    pub provider: String,
+    /// Wall-clock budget for the small-tier attempt before it falls back.
+    pub timeout: Duration,
+}
+
+/// The dispatch target the guarded deterministic-hint canary selected. Config-derived; never
+/// built from request content.
+#[derive(Debug, Clone)]
+pub struct HintCanaryRoute {
+    /// Provider name from the catalog (default `mini3-local`).
+    pub provider: String,
+    /// Wall-clock budget for the canary attempt before it falls back.
+    pub timeout: Duration,
 }
 
 /// A stream that opened: the first chunk is already consumed, exactly as the reference reads
@@ -306,6 +458,8 @@ pub struct RouterService {
     /// Ordering and passive breaker state, shared across catalog generations.
     scheduler: Arc<Scheduler>,
     last_rejection: Arc<std::sync::Mutex<Option<ReloadRejection>>>,
+    /// Tenant BYO provider runtime store; `None` in tests that exercise only the boot catalog.
+    tenant_providers: Option<Arc<TenantProviderStore>>,
 }
 
 enum Route {
@@ -421,6 +575,12 @@ impl RouterService {
         )
     }
 
+    /// Attach the tenant BYO provider store used by policy BYO hops.
+    pub fn with_tenant_providers(mut self, store: Arc<TenantProviderStore>) -> Self {
+        self.tenant_providers = Some(store);
+        self
+    }
+
     /// Build with explicit chain budget controls (used by the config path and integration
     /// tests).
     pub fn with_chain_budget(
@@ -468,6 +628,7 @@ impl RouterService {
             chain_min_hop,
             scheduler: Arc::new(Scheduler::new(scheduler_config)),
             last_rejection: Arc::new(std::sync::Mutex::new(None)),
+            tenant_providers: None,
         })
     }
 
@@ -663,25 +824,434 @@ impl RouterService {
         x_provider: Option<&str>,
         policy: Option<&[ResolvedHop]>,
     ) -> CompletionOutcome {
+        self.complete_with_access_for_tenant(
+            request,
+            x_provider,
+            policy,
+            DispatchAccess::default(),
+            None,
+        )
+        .await
+    }
+
+    /// Serve one non-streaming completion carrying the caller's verified dispatch access.
+    pub async fn complete_with_access(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        access: DispatchAccess,
+    ) -> CompletionOutcome {
+        self.complete_with_access_for_tenant(request, x_provider, policy, access, None)
+            .await
+    }
+
+    /// `complete_with_access`, with the effective tenant so BYO policy hops can resolve their
+    /// credential.
+    pub async fn complete_with_access_for_tenant(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        access: DispatchAccess,
+        tenant_id: Option<&str>,
+    ) -> CompletionOutcome {
         let snap = self.snapshot();
         if let Some(hops) = policy {
-            return self.complete_policy(&snap, hops, request).await;
+            return self
+                .complete_policy(&snap, hops, request, access, tenant_id)
+                .await;
         }
-        match self.route(&snap, request, x_provider) {
+        if let Err(refusal) = check_model_access(&request.model, access) {
+            return CompletionOutcome {
+                response: Err(refusal),
+                attempts: Vec::new(),
+                served_hop: None,
+            };
+        }
+        match self.route(&snap, request, x_provider, access) {
             Route::Pinned {
                 provider,
                 model_override,
             } => {
-                self.complete_pinned(&snap, &provider, model_override.as_deref(), request)
+                self.complete_pinned(&snap, &provider, model_override.as_deref(), request, access)
                     .await
             }
-            Route::Chain(chain) => self.complete_chain(&snap, &chain, request).await,
+            Route::Chain(chain) => self.complete_chain(&snap, &chain, request, access).await,
             Route::Refused(refusal) => CompletionOutcome {
                 response: Err(refusal),
                 attempts: Vec::new(),
                 served_hop: None,
             },
         }
+    }
+
+    /// Serve one non-streaming completion through the guarded deterministic-hint canary.
+    ///
+    /// Dispatches to `canary.provider` under `canary.timeout`; on a timeout, 5xx, connect /
+    /// transport failure, slot-shed or blank answer it falls back to the normal dispatch (the
+    /// default route: `local-llm` pins `pgx-local`). The failed canary attempt stays in
+    /// `attempts` ahead of the fallback attempts, so the ledger row's `served_provider` and
+    /// every cost event carry the provider that actually served (the write path marks every
+    /// attempt after the first as `fallback_used`, so the served fallback cost event carries
+    /// it too).
+    pub async fn complete_with_hint_canary(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        access: DispatchAccess,
+        tenant_id: Option<&str>,
+        canary: &HintCanaryRoute,
+    ) -> CompletionOutcome {
+        if policy.is_some()
+            || x_provider
+                .map(str::trim)
+                .is_some_and(|name| !name.is_empty())
+        {
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        }
+        if let Err(refusal) = check_model_access(&request.model, access) {
+            return CompletionOutcome {
+                response: Err(refusal),
+                attempts: Vec::new(),
+                served_hop: None,
+            };
+        }
+        let snap = self.snapshot();
+        if snap.catalog.provider(&canary.provider).is_none()
+            || !snap.providers.contains_key(&canary.provider)
+        {
+            crate::metrics::record_hint_canary_skipped("provider_unconfigured");
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        }
+        if !snap.providers.contains_key(LOCAL_PROVIDER) {
+            crate::metrics::record_hint_canary_skipped("fallback_unconfigured");
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        }
+        if self.scheduler.is_open(&canary.provider) {
+            crate::metrics::record_hint_canary_skipped("provider_unhealthy");
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        }
+        let Some(provider) = snap.providers.get(&canary.provider) else {
+            crate::metrics::record_hint_canary_skipped("provider_unconfigured");
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        };
+        let Some(catalog_entry) = snap.catalog.provider(&canary.provider) else {
+            crate::metrics::record_hint_canary_skipped("provider_unconfigured");
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        };
+        let ground_truth = catalog_entry.ground_truth;
+        let model_override = routed_provider_model(catalog_entry, &request.model);
+        crate::metrics::record_hint_canary_attempt(&canary.provider);
+        let started = Instant::now();
+        let result = dispatch_complete(
+            &canary.provider,
+            provider,
+            request,
+            model_override.as_deref(),
+            AttemptOptions {
+                budget: Some(canary.timeout),
+                slot_wait: None,
+            },
+        )
+        .await;
+        let attempt = attempt_of(
+            &canary.provider,
+            PATH_PINNED,
+            model_override.as_deref(),
+            started,
+            &result,
+        );
+        let failure_reason = match result {
+            Ok(upstream) => {
+                let mut response = upstream.response;
+                let blank = !ground_truth
+                    && matches!(
+                        crate::empty::completion_reason(&response),
+                        Some(crate::empty::EmptyReason::Blank)
+                    )
+                    && crate::empty::every_choice_blank(&response);
+                if !blank {
+                    self.scheduler.record_success(&canary.provider);
+                    crate::metrics::record_hint_canary_served(&canary.provider, false);
+                    record_hint_canary_latency(&attempt);
+                    response.served_provider = Some(canary.provider.clone());
+                    return CompletionOutcome {
+                        response: Ok(response),
+                        attempts: vec![attempt],
+                        served_hop: None,
+                    };
+                }
+                "upstream_empty_response"
+            }
+            Err(error) => {
+                if !canary_should_fallback(&error) {
+                    let refusal = if let UpstreamError::BadRequest { message, .. } = &error {
+                        Refusal::openai(
+                            StatusCode::BAD_REQUEST,
+                            message.clone(),
+                            "invalid_request_error",
+                        )
+                    } else {
+                        let status = refusal_status(&error);
+                        paced(
+                            Refusal::detail(
+                                status,
+                                format!(
+                                    "Canary provider '{}' failed: {}",
+                                    canary.provider,
+                                    error.describe()
+                                ),
+                                error.classification(),
+                            ),
+                            &error,
+                        )
+                    };
+                    self.scheduler.record_failure(&canary.provider);
+                    record_hint_canary_latency(&attempt);
+                    return CompletionOutcome {
+                        response: Err(refusal),
+                        attempts: vec![attempt],
+                        served_hop: None,
+                    };
+                }
+                error.classification()
+            }
+        };
+        self.scheduler.record_failure(&canary.provider);
+        crate::metrics::record_hint_canary_error(&canary.provider, failure_reason);
+        record_hint_canary_latency(&attempt);
+        let mut fallback_outcome = self
+            .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+            .await;
+        let fallback_to = match &fallback_outcome.response {
+            Ok(response) => response
+                .served_provider
+                .clone()
+                .unwrap_or_else(|| LOCAL_PROVIDER.to_owned()),
+            Err(_) => LOCAL_PROVIDER.to_owned(),
+        };
+        crate::metrics::record_hint_canary_fallback(&canary.provider, &fallback_to);
+        for fallback_attempt in &fallback_outcome.attempts {
+            crate::metrics::record_hint_canary_attempt(&fallback_attempt.provider);
+            record_hint_canary_latency(fallback_attempt);
+            canary_record_error(fallback_attempt);
+        }
+        if fallback_outcome.response.is_ok()
+            && let Some(served) = fallback_outcome.attempts.last()
+        {
+            crate::metrics::record_hint_canary_served(&served.provider, true);
+        }
+        let mut attempts = Vec::with_capacity(fallback_outcome.attempts.len() + 1);
+        attempts.push(attempt);
+        attempts.extend(fallback_outcome.attempts);
+        fallback_outcome.attempts = attempts;
+        fallback_outcome
+    }
+
+    /// Serve one non-streaming completion through a Laya-selected small route.
+    ///
+    /// `route` is `None` unless the gate decided `route_small`; a missing route delegates to the
+    /// normal dispatch unchanged. A policy route or the caller's `X-Provider` pin wins over the
+    /// small route. Otherwise the request dispatches to `route.provider` under `route.timeout`;
+    /// on a timeout, 5xx, connect/transport failure, slot shed or blank answer the failed attempt
+    /// stays in `attempts` ahead of the normal-route attempts, exactly as the hint canary does.
+    pub async fn complete_with_laya_route(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        access: DispatchAccess,
+        tenant_id: Option<&str>,
+        route: Option<&LayaSmallRoute>,
+    ) -> CompletionOutcome {
+        let Some(route) = route else {
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        };
+        if policy.is_some()
+            || x_provider
+                .map(str::trim)
+                .is_some_and(|name| !name.is_empty())
+        {
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        }
+        if let Err(refusal) = check_model_access(&request.model, access) {
+            return CompletionOutcome {
+                response: Err(refusal),
+                attempts: Vec::new(),
+                served_hop: None,
+            };
+        }
+        let snap = self.snapshot();
+        let Some(catalog_entry) = snap.catalog.provider(&route.provider) else {
+            tracing::debug!(
+                provider = %route.provider,
+                "laya small provider unconfigured; using normal route"
+            );
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        };
+        if !snap.providers.contains_key(&route.provider) {
+            tracing::debug!(
+                provider = %route.provider,
+                "laya small provider unconfigured; using normal route"
+            );
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        }
+        if self.scheduler.is_open(&route.provider) {
+            tracing::debug!(
+                provider = %route.provider,
+                "laya small provider breaker open; using normal route"
+            );
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        }
+        let Some(provider) = snap.providers.get(&route.provider) else {
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        };
+        let ground_truth = catalog_entry.ground_truth;
+        let model_override = routed_provider_model(catalog_entry, &request.model);
+        let started = Instant::now();
+        let result = dispatch_complete(
+            &route.provider,
+            provider,
+            request,
+            model_override.as_deref(),
+            AttemptOptions {
+                budget: Some(route.timeout),
+                slot_wait: None,
+            },
+        )
+        .await;
+        let attempt = attempt_of(
+            &route.provider,
+            PATH_ROUTED,
+            model_override.as_deref(),
+            started,
+            &result,
+        );
+        let failure_reason = match result {
+            Ok(upstream) => {
+                let mut response = upstream.response;
+                let blank = !ground_truth
+                    && matches!(
+                        crate::empty::completion_reason(&response),
+                        Some(crate::empty::EmptyReason::Blank)
+                    )
+                    && crate::empty::every_choice_blank(&response);
+                if !blank {
+                    self.scheduler.record_success(&route.provider);
+                    response.served_provider = Some(route.provider.clone());
+                    return CompletionOutcome {
+                        response: Ok(response),
+                        attempts: vec![attempt],
+                        served_hop: None,
+                    };
+                }
+                "upstream_empty_response"
+            }
+            Err(error) => {
+                if !canary_should_fallback(&error) {
+                    let refusal = if let UpstreamError::BadRequest { message, .. } = &error {
+                        Refusal::openai(
+                            StatusCode::BAD_REQUEST,
+                            message.clone(),
+                            "invalid_request_error",
+                        )
+                    } else {
+                        let status = refusal_status(&error);
+                        paced(
+                            Refusal::detail(
+                                status,
+                                format!(
+                                    "Laya small provider '{}' failed: {}",
+                                    route.provider,
+                                    error.describe()
+                                ),
+                                error.classification(),
+                            ),
+                            &error,
+                        )
+                    };
+                    self.scheduler.record_failure(&route.provider);
+                    return CompletionOutcome {
+                        response: Err(refusal),
+                        attempts: vec![attempt],
+                        served_hop: None,
+                    };
+                }
+                error.classification()
+            }
+        };
+        self.scheduler.record_failure(&route.provider);
+        tracing::debug!(
+            provider = %route.provider,
+            reason = failure_reason,
+            "laya small route failed; using normal route"
+        );
+        let mut fallback_outcome = self
+            .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+            .await;
+        let mut attempts = Vec::with_capacity(fallback_outcome.attempts.len() + 1);
+        attempts.push(attempt);
+        attempts.extend(fallback_outcome.attempts);
+        fallback_outcome.attempts = attempts;
+        fallback_outcome
+    }
+
+    /// Check a non-streaming or streaming request against the large/deepseek gate WITHOUT
+    /// dialling any provider. The handler runs this before budget/admission so a refused request
+    /// leaves no provider attempt and no ledger row.
+    pub fn preflight_access(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        access: DispatchAccess,
+    ) -> Result<(), Refusal> {
+        check_model_access(&request.model, access)?;
+        if let Some(hops) = policy {
+            return check_policy_access(hops, &request.model, access);
+        }
+        let snap = self.snapshot();
+        if let Some(name) = x_provider.map(str::trim).filter(|name| !name.is_empty()) {
+            if snap.catalog.provider(name).is_some() {
+                check_provider_access(name, &request.model, access)?;
+            }
+            return Ok(());
+        }
+        if router_picks(&request.model) || request.model == LOCAL_MODEL {
+            return Ok(());
+        }
+        if let Some(owner) = snap.catalog.alias_owner(&request.model) {
+            check_provider_access(owner, &request.model, access)?;
+        } else if let Some(owner) = snap.catalog.model_id_owner(&request.model) {
+            check_provider_access(owner, &request.model, access)?;
+        }
+        Ok(())
     }
 
     /// Source-compatible wrapper: the route hint is record-only since #2842, so any supplied
@@ -705,24 +1275,179 @@ impl RouterService {
         x_provider: Option<&str>,
         policy: Option<&[ResolvedHop]>,
     ) -> StreamOutcome {
+        self.stream_with_access_for_tenant(
+            request,
+            x_provider,
+            policy,
+            DispatchAccess::default(),
+            None,
+        )
+        .await
+    }
+
+    /// Serve one streamed completion carrying the caller's verified dispatch access.
+    pub async fn stream_with_access(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        access: DispatchAccess,
+    ) -> StreamOutcome {
+        self.stream_with_access_for_tenant(request, x_provider, policy, access, None)
+            .await
+    }
+
+    /// `stream_with_access`, with the effective tenant so BYO policy hops can resolve their
+    /// credential.
+    pub async fn stream_with_access_for_tenant(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        access: DispatchAccess,
+        tenant_id: Option<&str>,
+    ) -> StreamOutcome {
         let snap = self.snapshot();
         if let Some(hops) = policy {
-            return self.stream_policy(&snap, hops, request).await;
+            return self
+                .stream_policy(&snap, hops, request, access, tenant_id)
+                .await;
         }
-        match self.route(&snap, request, x_provider) {
+        if let Err(refusal) = check_model_access(&request.model, access) {
+            return StreamOutcome {
+                stream: Err(refusal),
+                attempts: Vec::new(),
+                served_hop: None,
+            };
+        }
+        match self.route(&snap, request, x_provider, access) {
             Route::Pinned {
                 provider,
                 model_override,
             } => {
-                self.stream_pinned(&snap, &provider, model_override.as_deref(), request)
+                self.stream_pinned(&snap, &provider, model_override.as_deref(), request, access)
                     .await
             }
-            Route::Chain(chain) => self.stream_chain(&snap, &chain, request).await,
+            Route::Chain(chain) => self.stream_chain(&snap, &chain, request, access).await,
             Route::Refused(refusal) => StreamOutcome {
                 stream: Err(refusal),
                 attempts: Vec::new(),
                 served_hop: None,
             },
+        }
+    }
+
+    /// The streaming twin of [`Self::complete_with_laya_route`]. A `None` route, a policy route,
+    /// a caller pin, an unconfigured provider or an open breaker delegates unchanged; a failed
+    /// small-route open keeps its failed attempt ahead of the normal-route attempts.
+    pub async fn stream_with_laya_route(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        access: DispatchAccess,
+        tenant_id: Option<&str>,
+        route: Option<&LayaSmallRoute>,
+    ) -> StreamOutcome {
+        let Some(route) = route else {
+            return self
+                .stream_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        };
+        if policy.is_some()
+            || x_provider
+                .map(str::trim)
+                .is_some_and(|name| !name.is_empty())
+        {
+            return self
+                .stream_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        }
+        if let Err(refusal) = check_model_access(&request.model, access) {
+            return StreamOutcome {
+                stream: Err(refusal),
+                attempts: Vec::new(),
+                served_hop: None,
+            };
+        }
+        let snap = self.snapshot();
+        let Some(catalog_entry) = snap.catalog.provider(&route.provider) else {
+            tracing::debug!(
+                provider = %route.provider,
+                "laya small provider unconfigured; using normal route"
+            );
+            return self
+                .stream_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        };
+        if !snap.providers.contains_key(&route.provider) {
+            tracing::debug!(
+                provider = %route.provider,
+                "laya small provider unconfigured; using normal route"
+            );
+            return self
+                .stream_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        }
+        if self.scheduler.is_open(&route.provider) {
+            tracing::debug!(
+                provider = %route.provider,
+                "laya small provider breaker open; using normal route"
+            );
+            return self
+                .stream_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        }
+        let Some(provider) = snap.providers.get(&route.provider) else {
+            return self
+                .stream_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        };
+        let model_override = routed_provider_model(catalog_entry, &request.model);
+        let started = Instant::now();
+        let result = open_stream(
+            provider,
+            &route.provider,
+            model_override.as_deref(),
+            request,
+            AttemptOptions {
+                budget: Some(route.timeout),
+                slot_wait: None,
+            },
+        )
+        .await;
+        let attempt = attempt_of_stream(
+            &route.provider,
+            PATH_ROUTED_STREAM,
+            model_override.as_deref(),
+            started,
+            result.as_ref().err(),
+        );
+        match result {
+            Ok(served) => {
+                self.scheduler.record_success(&route.provider);
+                StreamOutcome {
+                    stream: Ok(served),
+                    attempts: vec![attempt],
+                    served_hop: None,
+                }
+            }
+            Err(error) => {
+                self.scheduler.record_failure(&route.provider);
+                tracing::debug!(
+                    provider = %route.provider,
+                    reason = error.classification(),
+                    "laya small stream failed; using normal route"
+                );
+                let mut fallback_outcome = self
+                    .stream_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                    .await;
+                let mut attempts = Vec::with_capacity(fallback_outcome.attempts.len() + 1);
+                attempts.push(attempt);
+                attempts.extend(fallback_outcome.attempts);
+                fallback_outcome.attempts = attempts;
+                fallback_outcome
+            }
         }
     }
 
@@ -744,8 +1469,16 @@ impl RouterService {
         name: &str,
         model_override: Option<&str>,
         request: &ChatCompletionRequest,
+        access: DispatchAccess,
     ) -> StreamOutcome {
         let mut attempts = Vec::new();
+        if let Err(refusal) = check_provider_access(name, &request.model, access) {
+            return StreamOutcome {
+                stream: Err(refusal),
+                attempts,
+                served_hop: None,
+            };
+        }
         let Some(provider) = snap.providers.get(name) else {
             return StreamOutcome {
                 stream: Err(Refusal::detail(
@@ -810,12 +1543,16 @@ impl RouterService {
         snap: &CatalogSnapshot,
         chain: &[String],
         request: &ChatCompletionRequest,
+        access: DispatchAccess,
     ) -> StreamOutcome {
         let mut attempts = Vec::new();
         let mut last: Option<UpstreamError> = None;
         let clock = ChainClock::new(self.chain_deadline, self.chain_min_hop);
         let mut attempted: Vec<String> = Vec::new();
         for (index, name) in chain.iter().enumerate() {
+            if !provider_dispatch_allowed(name, &request.model, access) {
+                continue;
+            }
             let Some(provider) = snap.providers.get(name) else {
                 continue;
             };
@@ -882,19 +1619,84 @@ impl RouterService {
         }
     }
 
+    async fn resolve_policy_hop(
+        &self,
+        snap: &CatalogSnapshot,
+        hop: &ResolvedHop,
+        tenant_id: Option<&str>,
+    ) -> Result<Option<(Arc<dyn Provider>, String, Option<Uuid>)>, UpstreamError> {
+        let target = &hop.hop.target;
+        if target.kind == "byo" {
+            let Some(credential_id) = target.credential_id else {
+                return Err(UpstreamError::Transport {
+                    provider: "byo".to_owned(),
+                    message: "BYO hop is missing credential_id".to_owned(),
+                });
+            };
+            let identity = format!("byo:{credential_id}");
+            let Some(tenant) = tenant_id else {
+                return Err(UpstreamError::Transport {
+                    provider: identity,
+                    message: "BYO hop requires a tenant context".to_owned(),
+                });
+            };
+            let Some(store) = &self.tenant_providers else {
+                return Err(UpstreamError::Transport {
+                    provider: identity,
+                    message: "tenant provider store is not configured".to_owned(),
+                });
+            };
+            match store.resolve(tenant, credential_id).await {
+                Ok(provider) => Ok(Some((provider, identity, Some(credential_id)))),
+                Err(error) => Err(UpstreamError::Transport {
+                    provider: identity,
+                    message: error.to_string(),
+                }),
+            }
+        } else {
+            Ok(snap
+                .providers
+                .get(&target.provider)
+                .cloned()
+                .map(|provider| (provider, target.provider.clone(), None)))
+        }
+    }
+
     async fn stream_policy(
         &self,
         snap: &CatalogSnapshot,
         hops: &[ResolvedHop],
         request: &ChatCompletionRequest,
+        access: DispatchAccess,
+        tenant_id: Option<&str>,
     ) -> StreamOutcome {
         let mut attempts = Vec::new();
+        if let Err(refusal) = check_policy_access(hops, &request.model, access) {
+            return StreamOutcome {
+                stream: Err(refusal),
+                attempts,
+                served_hop: None,
+            };
+        }
         let mut last: Option<UpstreamError> = None;
         let clock = ChainClock::new(self.chain_deadline, self.chain_min_hop);
         let mut attempted: Vec<String> = Vec::new();
+        let later_reachable = |later: &ResolvedHop| {
+            later.hop.target.kind == "byo"
+                || snap.providers.contains_key(&later.hop.target.provider)
+        };
         for (index, hop) in hops.iter().enumerate() {
-            let provider_name = &hop.hop.target.provider;
-            let Some(provider) = snap.providers.get(provider_name) else {
+            let resolved = match self.resolve_policy_hop(snap, hop, tenant_id).await {
+                Ok(value) => value,
+                Err(error) => {
+                    last = Some(error);
+                    if !hop.hop.failover_on_error {
+                        break;
+                    }
+                    continue;
+                }
+            };
+            let Some((provider, attempt_name, credential_id)) = resolved else {
                 continue;
             };
             let remaining = clock.remaining();
@@ -913,32 +1715,37 @@ impl RouterService {
             }
             let hops_after = hops[index + 1..]
                 .iter()
-                .filter(|later| snap.providers.contains_key(&later.hop.target.provider))
+                .filter(|later| later_reachable(later))
                 .count();
             let budget = remaining.map(|remaining| clock.hop_budget(remaining, hops_after));
-            let saturated = provider.available_slots() == Some(0);
+            let saturated = credential_id.is_none() && provider.available_slots() == Some(0);
             let fast_shed = saturated
                 && hop.hop.failover_on_error
-                && hops
-                    .iter()
-                    .skip(index + 1)
-                    .any(|later| provider_has_capacity(snap, &later.hop.target.provider));
+                && hops.iter().skip(index + 1).any(|later| {
+                    later.hop.target.kind == "byo"
+                        || provider_has_capacity(snap, &later.hop.target.provider)
+                });
             let options = AttemptOptions {
                 budget,
                 slot_wait: fast_shed.then_some(Duration::ZERO),
             };
             let model_override = Some(hop.hop.model.as_str());
-            attempted.push(provider_name.clone());
+            attempted.push(attempt_name.clone());
             let started = Instant::now();
             let result =
-                open_stream(provider, provider_name, model_override, request, options).await;
+                open_stream(&provider, &attempt_name, model_override, request, options).await;
             attempts.push(attempt_of_stream(
-                provider_name,
+                &attempt_name,
                 PATH_ROUTED_STREAM,
                 model_override,
                 started,
                 result.as_ref().err(),
             ));
+            if let Some(attempt) = attempts.last_mut() {
+                attempt.credential_id = credential_id;
+                attempt.hop_index = Some(hop.index);
+                attempt.hop_reason = Some(hop_reason(hop));
+            }
             match result {
                 Ok(served) => {
                     return StreamOutcome {
@@ -946,12 +1753,9 @@ impl RouterService {
                         attempts,
                         served_hop: Some(ServedHop {
                             index: hop.index,
-                            reason: if hop.index == 0 {
-                                "first"
-                            } else {
-                                "failover_error"
-                            },
+                            reason: hop_reason(hop),
                             key_owner: key_owner(&hop.hop.target.kind),
+                            credential_id,
                         }),
                     };
                 }
@@ -989,7 +1793,11 @@ impl RouterService {
         snap: &CatalogSnapshot,
         request: &ChatCompletionRequest,
         x_provider: Option<&str>,
+        access: DispatchAccess,
     ) -> Route {
+        if let Err(refusal) = check_model_access(&request.model, access) {
+            return Route::Refused(refusal);
+        }
         if let Some(name) = x_provider.map(str::trim).filter(|name| !name.is_empty()) {
             let Some(entry) = snap.catalog.provider(name) else {
                 return Route::Refused(Refusal::detail(
@@ -998,20 +1806,45 @@ impl RouterService {
                     "unknown_provider",
                 ));
             };
+            if let Err(refusal) = check_provider_access(name, &request.model, access) {
+                return Route::Refused(refusal);
+            }
             // A pinned dispatch forwards the caller's model verbatim unless it is one of this
-            // provider's registered aliases.
-            let model_override = entry
-                .model_aliases
-                .get(&request.model)
-                .cloned()
-                .or_else(|| Some(request.model.clone()).filter(|model| !model.is_empty()));
+            // provider's registered aliases. A router-pick sentinel is the local-llm default.
+            let model_override = if router_picks(&request.model) {
+                Some(LOCAL_MODEL.to_owned())
+            } else {
+                entry
+                    .model_aliases
+                    .get(&request.model)
+                    .cloned()
+                    .or_else(|| Some(request.model.clone()).filter(|model| !model.is_empty()))
+            };
             return Route::Pinned {
                 provider: name.to_owned(),
                 model_override,
             };
         }
 
+        // The router-pick sentinels and `local-llm` pin pgx-local whenever that provider is
+        // configured, independent of the catalog aliases and of `default_chain`, so local traffic
+        // can never be answered or failed over to deepseek. Without a pgx-local (synthetic test
+        // catalogs) the normal alias/model-id path below still cannot reach deepseek: the
+        // provider gate rejects deepseek for any model other than `large`.
+        if (router_picks(&request.model) || request.model == LOCAL_MODEL)
+            && snap.catalog.provider(LOCAL_PROVIDER).is_some()
+            && snap.providers.contains_key(LOCAL_PROVIDER)
+        {
+            return Route::Pinned {
+                provider: LOCAL_PROVIDER.to_owned(),
+                model_override: Some(LOCAL_MODEL.to_owned()),
+            };
+        }
+
         if let Some(owner) = snap.catalog.alias_owner(&request.model) {
+            if let Err(refusal) = check_provider_access(owner, &request.model, access) {
+                return Route::Refused(refusal);
+            }
             let entry = snap
                 .catalog
                 .provider(owner)
@@ -1025,6 +1858,9 @@ impl RouterService {
         // A model id exactly one enabled provider serves is that provider's answer: pin it, so a
         // request for one model can never be answered by another provider's model.
         if let Some(owner) = snap.catalog.model_id_owner(&request.model) {
+            if let Err(refusal) = check_provider_access(owner, &request.model, access) {
+                return Route::Refused(refusal);
+            }
             return Route::Pinned {
                 provider: owner.to_owned(),
                 model_override: Some(request.model.clone()),
@@ -1038,11 +1874,19 @@ impl RouterService {
                 .catalog
                 .enabled()
                 .map(|entry| entry.name.clone())
+                .filter(|name| provider_dispatch_allowed(name, &request.model, access))
                 .collect();
+            if pool.is_empty() {
+                return Route::Refused(Refusal::detail(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "No providers available for this request",
+                    "chain_empty",
+                ));
+            }
             let selection =
                 self.scheduler
                     .select(&snap.catalog, &snap.providers, request, &pool, Some(alias));
-            return self.scheduled_route(selection, pool.is_empty());
+            return self.scheduled_route(selection, false);
         }
 
         // A catalog alias nothing enabled can serve must not fall through to a different model.
@@ -1062,8 +1906,8 @@ impl RouterService {
         }
 
         // A name nothing in the catalog declares is not a request for "whichever provider is
-        // first": answering `claude-sonnet-5-5` with the local model is the silent substitution
-        // this refusal exists to prevent (measured 2026-11-19: 81 such calls, HTTP 200). The
+        // first": answering a name the catalog does not declare with the local model is the silent
+        // substitution this refusal exists to prevent (measured 2026-11-19: 81 such calls, HTTP 200). The
         // router-pick sentinels are the documented "you choose" spellings, and a shared alias
         // rides the chain by design.
         if !router_picks(&request.model)
@@ -1086,6 +1930,7 @@ impl RouterService {
             .default_chain
             .iter()
             .filter(|name| snap.providers.contains_key(*name))
+            .filter(|name| provider_dispatch_allowed(name, &request.model, access))
             .cloned()
             .collect();
         if pool.is_empty() {
@@ -1132,8 +1977,16 @@ impl RouterService {
         name: &str,
         model_override: Option<&str>,
         request: &ChatCompletionRequest,
+        access: DispatchAccess,
     ) -> CompletionOutcome {
         let mut attempts = Vec::new();
+        if let Err(refusal) = check_provider_access(name, &request.model, access) {
+            return CompletionOutcome {
+                response: Err(refusal),
+                attempts,
+                served_hop: None,
+            };
+        }
         let Some(provider) = snap.providers.get(name) else {
             // `route` only pins an enabled provider; this is unreachable, but the refusal is the
             // same one the caller would have received for an unknown name.
@@ -1227,6 +2080,7 @@ impl RouterService {
         snap: &CatalogSnapshot,
         chain: &[String],
         request: &ChatCompletionRequest,
+        access: DispatchAccess,
     ) -> CompletionOutcome {
         let mut attempts = Vec::new();
         let mut last: Option<UpstreamError> = None;
@@ -1238,6 +2092,10 @@ impl RouterService {
         let mut index = 0;
         while index < chain.len() {
             let name = &chain[index];
+            if !provider_dispatch_allowed(name, &request.model, access) {
+                index += 1;
+                continue;
+            }
             let Some(provider) = snap.providers.get(name) else {
                 index += 1;
                 continue;
@@ -1363,19 +2221,42 @@ impl RouterService {
         snap: &CatalogSnapshot,
         hops: &[ResolvedHop],
         request: &ChatCompletionRequest,
+        access: DispatchAccess,
+        tenant_id: Option<&str>,
     ) -> CompletionOutcome {
         let mut attempts = Vec::new();
+        if let Err(refusal) = check_policy_access(hops, &request.model, access) {
+            return CompletionOutcome {
+                response: Err(refusal),
+                attempts,
+                served_hop: None,
+            };
+        }
         let mut last: Option<UpstreamError> = None;
         // A blank completion is retried once at the REQUEST level: the next hop when the policy
         // fails over and another hop exists, else the SAME hop again. A second blank is refused.
         let mut blank_retried = false;
         let clock = ChainClock::new(self.chain_deadline, self.chain_min_hop);
         let mut attempted: Vec<String> = Vec::new();
+        let later_reachable = |later: &ResolvedHop| {
+            later.hop.target.kind == "byo"
+                || snap.providers.contains_key(&later.hop.target.provider)
+        };
         let mut index = 0;
         while index < hops.len() {
             let hop = &hops[index];
-            let provider_name = &hop.hop.target.provider;
-            let Some(provider) = snap.providers.get(provider_name) else {
+            let resolved = match self.resolve_policy_hop(snap, hop, tenant_id).await {
+                Ok(value) => value,
+                Err(error) => {
+                    last = Some(error);
+                    if !hop.hop.failover_on_error {
+                        break;
+                    }
+                    index += 1;
+                    continue;
+                }
+            };
+            let Some((provider, attempt_name, credential_id)) = resolved else {
                 index += 1;
                 continue;
             };
@@ -1395,36 +2276,42 @@ impl RouterService {
             }
             let hops_after = hops[index + 1..]
                 .iter()
-                .filter(|later| snap.providers.contains_key(&later.hop.target.provider))
+                .filter(|later| later_reachable(later))
                 .count();
             let budget = remaining.map(|remaining| clock.hop_budget(remaining, hops_after));
-            let saturated = provider.available_slots() == Some(0);
+            let saturated = credential_id.is_none() && provider.available_slots() == Some(0);
             let fast_shed = saturated
                 && hop.hop.failover_on_error
-                && hops
-                    .iter()
-                    .skip(index + 1)
-                    .any(|later| provider_has_capacity(snap, &later.hop.target.provider));
+                && hops.iter().skip(index + 1).any(|later| {
+                    later.hop.target.kind == "byo"
+                        || provider_has_capacity(snap, &later.hop.target.provider)
+                });
             let options = AttemptOptions {
                 budget,
                 slot_wait: fast_shed.then_some(Duration::ZERO),
             };
-            let ground_truth = snap
-                .catalog
-                .provider(provider_name)
-                .is_some_and(|entry| entry.ground_truth);
+            let ground_truth = credential_id.is_none()
+                && snap
+                    .catalog
+                    .provider(&attempt_name)
+                    .is_some_and(|entry| entry.ground_truth);
             let model_override = Some(hop.hop.model.as_str());
-            attempted.push(provider_name.clone());
+            attempted.push(attempt_name.clone());
             let started = Instant::now();
             let result =
-                dispatch_complete(provider_name, provider, request, model_override, options).await;
+                dispatch_complete(&attempt_name, &provider, request, model_override, options).await;
             attempts.push(attempt_of(
-                provider_name,
+                &attempt_name,
                 PATH_ROUTED,
                 model_override,
                 started,
                 &result,
             ));
+            if let Some(attempt) = attempts.last_mut() {
+                attempt.credential_id = credential_id;
+                attempt.hop_index = Some(hop.index);
+                attempt.hop_reason = Some(hop_reason(hop));
+            }
             match result {
                 Ok(upstream) => {
                     let mut response = upstream.response;
@@ -1448,18 +2335,15 @@ impl RouterService {
                         }
                         continue;
                     }
-                    response.served_provider = Some(hop.hop.target.provider.clone());
+                    response.served_provider = Some(attempt_name.clone());
                     return CompletionOutcome {
                         response: Ok(response),
                         attempts,
                         served_hop: Some(ServedHop {
                             index: hop.index,
-                            reason: if hop.index == 0 {
-                                "first"
-                            } else {
-                                "failover_error"
-                            },
+                            reason: hop_reason(hop),
                             key_owner: key_owner(&hop.hop.target.kind),
+                            credential_id,
                         }),
                     };
                 }
@@ -1513,11 +2397,20 @@ fn provider_has_capacity(snap: &CatalogSnapshot, name: &str) -> bool {
     }
 }
 
+/// The policy hop reason: the first hop is `first`, every later hop follows a failure.
+fn hop_reason(hop: &ResolvedHop) -> &'static str {
+    if hop.index == 0 {
+        "first"
+    } else {
+        "failover_error"
+    }
+}
+
 /// `inference_call.key_owner`: which party's credential a hop would spend.
 fn key_owner(kind: &str) -> &'static str {
     match kind {
         "owner" => "owner",
-        "byo" => "byo",
+        "byo" => "tenant",
         _ => "platform",
     }
 }
@@ -1556,7 +2449,34 @@ fn attempt_of(
             describe: error.describe(),
         }),
         bodies: result.as_ref().ok().map(|upstream| upstream.bodies.clone()),
+        credential_id: None,
+        hop_index: None,
+        hop_reason: None,
+        served_model: result
+            .as_ref()
+            .ok()
+            .and_then(|upstream| upstream.response.served_model.clone()),
+        provider_request_id: result
+            .as_ref()
+            .ok()
+            .and_then(|upstream| upstream.response.provider_request_id.clone()),
     }
+}
+
+/// The upstream model id for an explicit provider route (Laya small route or hint canary):
+/// the provider's alias for the requested model when declared, else its `small` alias, else the
+/// catalog provider's own model. This prevents sending a caller's unrelated model id (for
+/// example `local-llm`) to a provider that only serves its configured small model.
+fn routed_provider_model(
+    entry: &crate::catalog::ProviderEntry,
+    request_model: &str,
+) -> Option<String> {
+    entry
+        .model_aliases
+        .get(request_model)
+        .cloned()
+        .or_else(|| entry.model_aliases.get("small").cloned())
+        .or_else(|| (!entry.model.is_empty()).then(|| entry.model.clone()))
 }
 
 /// Run one non-streaming provider attempt under its attempt budget with an absolute timer.
@@ -1582,6 +2502,53 @@ async fn dispatch_complete(
             }
         }
         None => future.await,
+    }
+}
+
+/// Whether a failed canary attempt falls back to the default route.
+///
+/// A timeout, an upstream 5xx, a connect/transport failure and a saturated-slot shed say nothing
+/// about the request, so the default provider can answer it. A 400 (or any other 4xx), an auth,
+/// schema, malformed-JSON or empty-stream failure is returned to the caller rather than sent to
+/// a second provider.
+fn canary_should_fallback(error: &UpstreamError) -> bool {
+    match error {
+        UpstreamError::Timeout { .. }
+        | UpstreamError::Transport { .. }
+        | UpstreamError::QueueRejected { .. } => true,
+        UpstreamError::Status { status, .. } => (500..=599).contains(status),
+        _ => false,
+    }
+}
+
+/// The bounded `outcome` label for the canary latency histogram.
+fn canary_outcome_label(outcome: &str) -> &'static str {
+    match outcome {
+        OUTCOME_OK => "ok",
+        OUTCOME_EMPTY => "empty",
+        OUTCOME_EMPTY_RESULT => "empty_result",
+        _ => "error",
+    }
+}
+
+/// Observe one canary-path attempt on the canary latency histogram.
+fn record_hint_canary_latency(attempt: &ProviderAttempt) {
+    crate::metrics::record_hint_canary_latency(
+        &attempt.provider,
+        canary_outcome_label(attempt.outcome),
+        attempt.latency,
+    );
+}
+
+/// Count a canary-path attempt that ended in an error or a blank answer, under its bounded
+/// classification.
+fn canary_record_error(attempt: &ProviderAttempt) {
+    if attempt.outcome == OUTCOME_ERROR
+        && let Some(failure) = attempt.failure.as_ref()
+    {
+        crate::metrics::record_hint_canary_error(&attempt.provider, failure.classification);
+    } else if attempt.outcome == OUTCOME_EMPTY {
+        crate::metrics::record_hint_canary_error(&attempt.provider, "upstream_empty_response");
     }
 }
 
@@ -1657,6 +2624,11 @@ fn attempt_of_stream(
             describe: error.describe(),
         }),
         bodies: None,
+        credential_id: None,
+        hop_index: None,
+        hop_reason: None,
+        served_model: None,
+        provider_request_id: None,
     }
 }
 
@@ -1839,6 +2811,7 @@ default_chain: [pgx-local, deepseek]
             chain_min_hop: Duration::from_secs(60),
             scheduler: Arc::new(Scheduler::new(SchedulerConfig::default())),
             last_rejection: Arc::new(std::sync::Mutex::new(None)),
+            tenant_providers: None,
         }
     }
 
@@ -1847,7 +2820,12 @@ default_chain: [pgx-local, deepseek]
         request: &ChatCompletionRequest,
         x_provider: Option<&str>,
     ) -> Route {
-        service.route(&service.snapshot(), request, x_provider)
+        service.route(
+            &service.snapshot(),
+            request,
+            x_provider,
+            DispatchAccess::default(),
+        )
     }
 
     fn service(answer: Result<(), (&'static str, &'static str)>) -> RouterService {
@@ -1902,6 +2880,7 @@ default_chain: [pgx-local, deepseek]
             temperature: 0.1,
             tool_choice: serde_json::Value::Null,
             tools: None,
+            reasoning_effort: None,
         }
     }
 
@@ -1993,30 +2972,30 @@ default_chain: [pgx-local]
     }
 
     #[tokio::test]
-    async fn a_router_pick_sentinel_rides_the_chain_and_a_failure_is_a_503() {
-        let service = service(Err(("status", "boom")));
+    async fn a_router_pick_sentinel_pins_pgx_local_and_a_failure_is_a_503() {
+        let service = service(Err(("unavailable", "down")));
         let error = service
             .complete(&request("default"), None, None)
             .await
             .response
-            .expect_err("chain");
+            .expect_err("pinned");
         assert_eq!(error.status, StatusCode::SERVICE_UNAVAILABLE);
         assert!(
             error.body["detail"]
                 .as_str()
                 .expect("detail")
-                .starts_with("All providers failed. Last error:")
+                .starts_with("Pinned provider 'pgx-local' failed:")
         );
         assert_eq!(error.headers[0].1, "upstream_5xx");
     }
 
     #[tokio::test]
     async fn an_undeclared_model_is_refused_instead_of_being_substituted() {
-        // Measured live 2026-11-19: 81 `claude-sonnet-5-5` calls were answered by the local model,
+        // Measured live 2026-11-19: 81 calls naming an undeclared alias were answered by the local model,
         // HTTP 200. The refusal is the fix; no upstream is called at all.
         let service = service(Ok(()));
         let error = service
-            .complete(&request("claude-sonnet-5-5"), None, None)
+            .complete(&request("undeclared-model"), None, None)
             .await
             .response
             .expect_err("404");
@@ -2320,6 +3299,7 @@ default_chain: [pgx-local]
                 target: crate::policy::Target {
                     kind: "platform".to_owned(),
                     provider: provider.to_owned(),
+                    credential_id: None,
                 },
                 model: "local-llm".to_owned(),
                 failover_on_error,
@@ -2406,7 +3386,13 @@ default_chain: [pgx-local]
         ];
         let snap = service.snapshot();
         let outcome = service
-            .complete_policy(&snap, &hops, &request("default"))
+            .complete_policy(
+                &snap,
+                &hops,
+                &request("default"),
+                DispatchAccess::default(),
+                None,
+            )
             .await;
         let response = outcome.response.expect("the next hop served");
         assert_eq!(response.served_provider.as_deref(), Some("beta"));
@@ -2423,7 +3409,13 @@ default_chain: [pgx-local]
         let hops = vec![resolved_hop(0, "alpha", false)];
         let snap = service.snapshot();
         let outcome = service
-            .complete_policy(&snap, &hops, &request("default"))
+            .complete_policy(
+                &snap,
+                &hops,
+                &request("default"),
+                DispatchAccess::default(),
+                None,
+            )
             .await;
         let response = outcome.response.expect("the retry served");
         assert_eq!(response.served_provider.as_deref(), Some("alpha"));
@@ -2438,7 +3430,13 @@ default_chain: [pgx-local]
         let hops = vec![resolved_hop(0, "alpha", false)];
         let snap = service.snapshot();
         let outcome = service
-            .complete_policy(&snap, &hops, &request("default"))
+            .complete_policy(
+                &snap,
+                &hops,
+                &request("default"),
+                DispatchAccess::default(),
+                None,
+            )
             .await;
         assert_eq!(outcome.attempts.len(), 2);
         let error = outcome.response.expect_err("a second blank is refused");
@@ -2536,28 +3534,31 @@ no_failover_aliases:
         service_from_parts(hint_catalog(), providers)
     }
 
-    fn chain_of(route: Route) -> Vec<String> {
+    fn pinned_of(route: Route) -> (String, Option<String>) {
         match route {
-            Route::Chain(chain) => chain,
-            _ => panic!("expected a chain route"),
+            Route::Pinned {
+                provider,
+                model_override,
+            } => (provider, model_override),
+            _ => panic!("expected a pinned route"),
         }
     }
 
     #[test]
-    fn a_router_pick_chain_never_starts_with_the_small_tier() {
+    fn a_router_pick_pins_pgx_local_and_never_starts_with_the_small_tier() {
         let service = hint_service(1);
         for model in ["gemma", "", "default"] {
             assert_eq!(
-                chain_of(route_of(&service, &request(model), None)),
-                vec!["pgx-local".to_owned()],
-                "model {model:?} must ride the default chain, not tier-low"
+                pinned_of(route_of(&service, &request(model), None)),
+                ("pgx-local".to_owned(), Some("local-llm".to_owned())),
+                "model {model:?} must default to local-llm on pgx-local, not tier-low"
             );
         }
-        // A saturated small provider changes nothing: it was never eligible for chain steering.
+        // A saturated small provider changes nothing: it was never eligible for router picks.
         let saturated = hint_service(0);
         assert_eq!(
-            chain_of(route_of(&saturated, &request("gemma"), None)),
-            vec!["pgx-local".to_owned()]
+            pinned_of(route_of(&saturated, &request("gemma"), None)),
+            ("pgx-local".to_owned(), Some("local-llm".to_owned()))
         );
     }
 
@@ -2576,7 +3577,7 @@ no_failover_aliases:
             Route::Pinned { provider, .. } => assert_eq!(provider, "mini3-low"),
             _ => panic!("a provider-served model id must stay pinned"),
         }
-        match route_of(&service, &request("claude-sonnet-5-5"), None) {
+        match route_of(&service, &request("undeclared-model"), None) {
             Route::Refused(_) => {}
             _ => panic!("an unknown model must stay refused"),
         }

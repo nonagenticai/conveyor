@@ -31,7 +31,12 @@ use uuid::Uuid;
 use crate::invoke::ActionError;
 use crate::spec::FieldError;
 
+pub mod assets;
 pub mod boards;
+pub mod draft;
+pub mod events;
+pub mod panel_authoring;
+pub mod snapshots;
 pub mod vo;
 
 /// The shot-size vocabulary migration `0152` accepts.
@@ -338,6 +343,25 @@ pub struct VoLineOut {
     pub speed: f64,
 }
 
+/// One generated image of a panel as a read returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PanelImageOut {
+    /// The image row id.
+    pub id: String,
+    /// The generation that produced the image.
+    pub job_id: String,
+    /// The stored document, when its bytes are still addressable.
+    pub document_id: Option<String>,
+    /// The prompt the generation ran with.
+    pub prompt: String,
+    /// The stored MIME type.
+    pub content_type: String,
+    /// Who requested the generation.
+    pub created_by: String,
+    /// Creation time.
+    pub created_at: DateTime<Utc>,
+}
+
 /// One panel with its ordered voice-over lines.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct PanelOut {
@@ -377,6 +401,8 @@ pub struct PanelOut {
     pub approved_by: Option<String>,
     /// When the panel was approved.
     pub approved_at: Option<DateTime<Utc>>,
+    /// The panel's newest generated image, when it has one.
+    pub image: Option<PanelImageOut>,
     /// The panel's voice-over lines, in order.
     pub vo_lines: Vec<VoLineOut>,
 }
@@ -549,6 +575,37 @@ pub(crate) fn storyboard_error(
             "storyboard.project_not_found",
             "the referenced project does not exist in this tenant",
         ),
+        E::PanelNotFound => ActionError::new(
+            404,
+            "storyboard.panel_not_found",
+            "the panel does not exist on this storyboard",
+        ),
+        E::AssetExists => ActionError::new(
+            409,
+            "storyboard.asset_exists",
+            "an asset with this kind and key already exists on the board",
+        ),
+        E::AssetNotFound => ActionError::new(
+            404,
+            "storyboard.asset_not_found",
+            "the asset does not exist on this board",
+        ),
+        E::AssetInUse => ActionError::new(
+            409,
+            "storyboard.asset_in_use",
+            "a panel on the board still references this asset; detach it before deleting",
+        ),
+        E::SnapshotNotFound => ActionError::new(
+            404,
+            "storyboard.snapshot_not_found",
+            "the snapshot does not exist for this board",
+        ),
+        E::SnapshotExists => ActionError::new(
+            409,
+            "storyboard.snapshot_exists",
+            "a snapshot with this name already exists for the board",
+        ),
+        E::SnapshotInvalid => ActionError::internal(),
         E::BranchExists(name) => ActionError::new(
             409,
             "storyboard.branch_exists",
@@ -753,6 +810,15 @@ fn panel_out(view: &store::storyboard::StoryboardPanelView) -> PanelOut {
         lock_version: panel.lock_version,
         approved_by: panel.approved_by.clone(),
         approved_at: panel.approved_at,
+        image: view.image.as_ref().map(|image| PanelImageOut {
+            id: image.id.to_string(),
+            job_id: image.job_id.to_string(),
+            document_id: image.document_id.map(|id| id.to_string()),
+            prompt: image.prompt.clone(),
+            content_type: image.content_type.clone(),
+            created_by: image.created_by.clone(),
+            created_at: image.created_at,
+        }),
         vo_lines: view.vo_lines.iter().map(vo_line_out).collect(),
     }
 }
@@ -787,22 +853,23 @@ pub(crate) fn storyboard_out(record: &store::storyboard::StoryboardRecord) -> St
     }
 }
 
+/// One stored asset as a read returns it.
+pub(crate) fn asset_out(asset: &store::storyboard::StoryboardAssetRecord) -> AssetOut {
+    AssetOut {
+        id: asset.id.to_string(),
+        kind: asset.kind.clone(),
+        key: asset.key.clone(),
+        name: asset.name.clone(),
+        description: asset.description.clone(),
+    }
+}
+
 /// A fully nested version as every read returns it.
 pub(crate) fn board_view(view: &store::storyboard::StoryboardView) -> BoardView {
     BoardView {
         storyboard: storyboard_out(&view.storyboard),
         scenes: view.scenes.iter().map(scene_out).collect(),
-        assets: view
-            .assets
-            .iter()
-            .map(|asset| AssetOut {
-                id: asset.id.to_string(),
-                kind: asset.kind.clone(),
-                key: asset.key.clone(),
-                name: asset.name.clone(),
-                description: asset.description.clone(),
-            })
-            .collect(),
+        assets: view.assets.iter().map(asset_out).collect(),
         versions: view
             .versions
             .iter()
@@ -846,6 +913,17 @@ pub(crate) fn live_board_out(board: &store::storyboard::LiveBoard) -> LiveBoardO
 /// The JSON body a precondition refusal carries: the caller's next GET.
 pub(crate) fn view_json(view: &BoardView) -> Value {
     serde_json::to_value(view).unwrap_or(Value::Null)
+}
+
+/// A stale lock supplied in a request **body** — `409`, carrying the current board.
+///
+/// A body-carried `(id, lock_version)` pair is a domain compare-and-swap, not an `If-Match`
+/// header: the contract's `412` is for a missing precondition, while a stale one is the
+/// `409` the reorder action has always returned. The issue's per-panel lock is the same shape.
+pub(crate) fn version_conflict(view: &BoardView, detail: impl Into<String>) -> ActionError {
+    let mut error = ActionError::new(409, "storyboard.version_mismatch", detail);
+    error.current = Some(view_json(view));
+    error
 }
 
 /// The `ETag` of a board read at `lock_version`.

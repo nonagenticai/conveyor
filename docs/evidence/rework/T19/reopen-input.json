@@ -1,0 +1,7 @@
+{
+  "cost": "one acceptance repair unit (#2899); no scope or delivery change",
+  "decision_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+  "id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+  "reason": "P1 acceptance is not yet green on the published snapshot: the new T19-meeting-gate executable capability check exits 0, and the Phase-G review delegation was repaired live by re-issuing the delivery contract as 01a27fee-20e7-7e0c-b567-7051c1256e7f with review 01a27ff0-0626-75c1-8f65-ff0e4f7f2e81 citing the published standing delegation 01a2757d-b30b-7256-990c-b6bed029befa, but the published snapshot bundle still carries the superseded contract 01a23d07-6903-7d51-846e-7b573ae776e4 and unpublished delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85 until the next snapshot publish. P2 output provenance is not yet recorded: all 36 T19 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch), and 10 retrospective-titled outputs remain recorded as historical; all 36 carry a recorded gate and owner, no page renders Gate unrecorded, and none is a placeholder or thin body. The project is reopened because it is closed only when P1 and P2 pass.",
+  "scope": "T19 acceptance only: the T19-meeting-gate capability check and the live delivery-contract / Phase-G review reissue stand; the snapshot republish and output commit provenance remain open, and the 10 retrospective-titled outputs are carried as historical pending the owner-ruled in-place re-authoring."
+}

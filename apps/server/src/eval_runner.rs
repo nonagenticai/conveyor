@@ -31,6 +31,7 @@ use std::time::Duration;
 use chrono::Utc;
 use conveyor_actions::eval::runs::{CASE_JOB_KIND, REGRADE_JOB_KIND};
 use conveyor_actions::invoke::{Authority, HandlerCtx, InvokeRequest, UsageContext, invoke};
+use conveyor_actions::prompt::{PromptError, compile_for_audit_with_manifest};
 use conveyor_actions::registry::registry;
 use conveyor_actions::workflow::agent::run_step;
 use conveyor_auth::Role;
@@ -58,6 +59,15 @@ pub const EVAL_CASE_TIMEOUT: Duration = Duration::from_secs(300);
 /// How many attempts a slot gets.
 /// The default policy is 5 attempts; the literal is here because `default()` is not `const`.
 const MAX_ATTEMPTS: u32 = 5;
+
+/// How many times [`grade_and_record`] attempts the slot-writing transaction.
+///
+/// The subject and judge calls have already been paid for when this transaction runs, so a
+/// transient outbox/commit fault is retried here without re-buying them.
+const RECORD_ATTEMPTS: u32 = 3;
+
+/// The base delay between slot-writing attempts (`attempt ×` this).
+const RECORD_RETRY_DELAY: Duration = Duration::from_millis(50);
 
 /// Run one `(case, rep)` of one run.
 ///
@@ -136,6 +146,48 @@ pub async fn run_case(
 
     // ── the subject ────────────────────────────────────────────────────────────────────
     //
+    // A prompt subject compiles its pinned recipe (honouring the round's `environment.prompt`
+    // snapshot) before any call, so a fact-bearing or unresolved recipe is refused by name with
+    // no model call and no slot written. Every other subject sends the case request as built.
+    let (request, prompt_identity) = if eval.subject_kind == SubjectKind::Prompt {
+        match prompt_subject_request(
+            pool,
+            tenant,
+            &eval,
+            &run.environment,
+            &request,
+            run_id,
+            case_id,
+            rep,
+            attempt,
+        )
+        .await
+        {
+            Ok((request, identity)) => (request, Some(identity)),
+            Err((class, detail)) => {
+                return fail(
+                    pool,
+                    tenant,
+                    &Slot {
+                        run_id,
+                        case_id,
+                        rep,
+                        attempt,
+                    },
+                    class,
+                    detail,
+                    None,
+                    None,
+                    None,
+                    deadline,
+                )
+                .await;
+            }
+        }
+    } else {
+        (request, None)
+    };
+
     // `agent_run` runs through the one loop the step executors drive (`run_step`); its handler
     // deliberately refuses a direct invocation (CONTRACT §17). Every other subject is an
     // ordinary action and goes through `invoke`.
@@ -145,24 +197,34 @@ pub async fn run_case(
         rep,
         attempt,
     };
-    let (output, invocation_id, tool_calls) =
-        match call_subject(pool, tenant, app_key, &slot, &eval, &request, deadline).await {
-            Ok(result) => result,
-            Err((class, detail, served)) => {
-                return fail(
-                    pool,
-                    tenant,
-                    &slot,
-                    class,
-                    detail,
-                    served.as_deref(),
-                    None,
-                    None,
-                    deadline,
-                )
-                .await;
-            }
-        };
+    let (output, invocation_id, tool_calls) = match call_subject(
+        pool,
+        tenant,
+        app_key,
+        &slot,
+        &eval,
+        &request,
+        prompt_identity.as_ref(),
+        deadline,
+    )
+    .await
+    {
+        Ok(result) => result,
+        Err((class, detail, served)) => {
+            return fail(
+                pool,
+                tenant,
+                &slot,
+                class,
+                detail,
+                served.as_deref(),
+                None,
+                None,
+                deadline,
+            )
+            .await;
+        }
+    };
 
     // ⛔ The model comes from the RESPONSE, never from the config.
     let served = output
@@ -281,12 +343,218 @@ pub async fn run_case(
     .await
 }
 
+/// The compiled pinned recipe identity a prompt subject's ledger call carries.
+struct PromptIdentity {
+    /// `<key>@<version>` — the compiled recipe pin, never a synthetic label.
+    prompt_ref: String,
+    /// The recipe's version within its key.
+    prompt_version: String,
+    /// SHA-256 of the compiled prompt text.
+    prompt_sha256: String,
+}
+
+/// Compile a prompt subject's pinned recipe and build its `completions.create` request.
+///
+/// `environment.prompt` is the round's snapshot (the climb's bound target when one exists);
+/// `eval.prompt_ref` is the fallback for an ordinary start. v1 uses the audit compiler, which
+/// accepts literal all-`System` recipes and refuses a fact-bearing recipe by name: a fact-bearing
+/// prompt is measured through a bound `agent.run`, not through defaults the recipe never ran on.
+///
+/// A successful compile records its context manifest anchored to the eval run with the
+/// `(case, rep, attempt)` slot **before** the model call (AP-07/AP-08). A refusal or compile
+/// error never records one, and a manifest write failure fails the attempt without calling the
+/// model.
+#[allow(clippy::too_many_arguments)]
+async fn prompt_subject_request(
+    pool: &PgPool,
+    tenant: TenantId,
+    eval: &store::eval::Eval,
+    environment: &Value,
+    base: &Value,
+    run_id: Uuid,
+    case_id: Uuid,
+    rep: i32,
+    attempt: i32,
+) -> Result<(Value, PromptIdentity), (FailureClass, String)> {
+    let pin = environment
+        .get("prompt")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|pin| !pin.is_empty())
+        .map(str::to_owned)
+        .or_else(|| {
+            eval.prompt_ref
+                .as_deref()
+                .map(str::trim)
+                .filter(|pin| !pin.is_empty())
+                .map(str::to_owned)
+        })
+        .ok_or_else(|| {
+            (
+                FailureClass::Harness,
+                "prompt_unresolved: the prompt subject names no prompt_ref".to_owned(),
+            )
+        })?;
+    let compiled = compile_for_audit_with_manifest(pool, tenant, &pin)
+        .await
+        .map_err(prompt_compile_failure)?;
+    let conveyor_actions::prompt::CompiledWithManifest { prompt, manifest } = compiled;
+    let identity = PromptIdentity {
+        prompt_ref: format!("{}@{}", prompt.key, prompt.version),
+        prompt_version: prompt.version.clone(),
+        prompt_sha256: prompt.sha256.clone(),
+    };
+    let request = completions_request(base, &prompt.text)?;
+    let model_ref = request
+        .get("model")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .or_else(|| eval.model_ref.clone());
+    let manifest_failure = |error: store::context_manifest::ContextManifestError| match error {
+        // A slot already recorded with a different prompt identity is a configuration conflict,
+        // not a transient service fault: retrying the same attempt would hit the same row.
+        conflict @ store::context_manifest::ContextManifestError::EvalSlotConflict { .. } => (
+            FailureClass::Harness,
+            format!("context_manifest_conflict: {conflict}"),
+        ),
+        store::context_manifest::ContextManifestError::Database(error)
+            if is_unique_violation(&error) =>
+        {
+            (
+                FailureClass::Harness,
+                format!("context_manifest_conflict: database: {error}"),
+            )
+        }
+        store::context_manifest::ContextManifestError::Database(error) => (
+            FailureClass::Serving,
+            format!("context_manifest_write_failed: database: {error}"),
+        ),
+        other => (
+            FailureClass::Harness,
+            format!("context_manifest_write_failed: {other}"),
+        ),
+    };
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
+        (
+            FailureClass::Serving,
+            format!("context_manifest_write_failed: database: {error}"),
+        )
+    })?;
+    let call = store::context_manifest::NewContextCall {
+        run_step_id: None,
+        action: "eval.prompt_subject",
+        prompt_ref: &identity.prompt_ref,
+        prompt_version: &identity.prompt_version,
+        prompt_sha256: &identity.prompt_sha256,
+        model_ref: model_ref.as_deref(),
+        eligible_sources: manifest.eligible_sources,
+        eligible_memory: manifest.eligible_memory,
+        entries: manifest.entries,
+        policy: manifest.policy,
+        budget: manifest.budget,
+        reconstructable: manifest.reconstructable,
+        missing: manifest.missing,
+        eval_case_id: Some(case_id),
+        eval_rep: Some(rep),
+        eval_attempt: Some(attempt),
+    };
+    store::context_manifest::record_anchor_call_tx(
+        &mut tx,
+        tenant,
+        store::context_manifest::ContextAnchor::EvalRun(run_id),
+        &call,
+    )
+    .await
+    .map_err(manifest_failure)?;
+    tx.commit().await.map_err(|error| {
+        (
+            FailureClass::Serving,
+            format!("context_manifest_write_failed: database: {error}"),
+        )
+    })?;
+    Ok((request, identity))
+}
+
+/// Whether a database error is a unique-constraint refusal (SQLSTATE 23505).
+fn is_unique_violation(error: &sqlx::Error) -> bool {
+    matches!(
+        error,
+        sqlx::Error::Database(database) if database.code().as_deref() == Some("23505")
+    )
+}
+
+/// Map a prompt-compile refusal onto the eval's failure class and a typed detail code.
+fn prompt_compile_failure(error: PromptError) -> (FailureClass, String) {
+    let code = match &error {
+        PromptError::InvalidRef(_) => "prompt_invalid_ref",
+        PromptError::Unresolved(_) => "prompt_unresolved",
+        PromptError::Retired { .. } => "prompt_retired",
+        PromptError::MissingSource { .. } => "prompt_missing_source",
+        PromptError::AuditNeedsRunFacts { .. } => "prompt_fact_bearing_unsupported",
+        PromptError::Empty(_) => "prompt_empty",
+        PromptError::BudgetExceeded { .. } => "prompt_over_budget",
+        PromptError::Store(_) => "prompt_store_error",
+        PromptError::Knowledge(_) => "prompt_knowledge_error",
+        PromptError::SeatNoPromptRef { .. } => "prompt_seat_no_prompt_ref",
+    };
+    let class = if matches!(&error, PromptError::Store(_)) {
+        FailureClass::Serving
+    } else {
+        FailureClass::Harness
+    };
+    (class, format!("{code}: {error}"))
+}
+
+/// Turn a case request into the `completions.create` body with the compiled recipe as the system
+/// turn.
+fn completions_request(base: &Value, system: &str) -> Result<Value, (FailureClass, String)> {
+    let mut object = match base {
+        Value::Object(object) => object.clone(),
+        _ => {
+            return Err((
+                FailureClass::Harness,
+                "prompt_request_invalid: the case request is not an object".to_owned(),
+            ));
+        }
+    };
+    let messages_field = object.remove("messages");
+    let input_field = object.remove("input");
+    let mut messages = vec![json!({"role": "system", "content": system})];
+    match messages_field {
+        Some(Value::Array(existing)) => messages.extend(existing),
+        Some(Value::Null) | None => {
+            let Some(input) = input_field else {
+                return Err((
+                    FailureClass::Harness,
+                    "prompt_request_invalid: the case input must carry `messages` or `input`"
+                        .to_owned(),
+                ));
+            };
+            let content = match input {
+                Value::String(text) => text,
+                other => other.to_string(),
+            };
+            messages.push(json!({"role": "user", "content": content}));
+        }
+        Some(_) => {
+            return Err((
+                FailureClass::Harness,
+                "prompt_request_invalid: `messages` must be an array".to_owned(),
+            ));
+        }
+    }
+    object.insert("messages".to_owned(), Value::Array(messages));
+    Ok(Value::Object(object))
+}
+
 /// Invoke the subject and return `(output document, action invocation id, tool-call count)`.
 ///
 /// The action path is unchanged: the eval's `entry_action` is invoked through the ordinary
 /// engine, and a failure is returned as the class the caller records. The `agent_run` path is the
 /// executor-backed adapter; it returns no action invocation id because the loop's calls are
-/// `agent.run`'s own.
+/// `agent.run`'s own. A `prompt` subject calls `completions.create` with the compiled recipe's
+/// `prompt_ref`/`prompt_version`/`prompt_sha256` on the ledger row.
+#[allow(clippy::too_many_arguments)]
 async fn call_subject(
     pool: &PgPool,
     tenant: TenantId,
@@ -294,11 +562,55 @@ async fn call_subject(
     slot: &Slot,
     eval: &store::eval::Eval,
     request: &Value,
+    prompt_identity: Option<&PromptIdentity>,
     deadline: CaseDeadline,
 ) -> Result<(Value, Option<Uuid>, i32), (FailureClass, String, Option<String>)> {
     if eval.subject_kind == SubjectKind::AgentRun {
         return agent_subject(pool, tenant, app_key, slot, eval, request, deadline).await;
     }
+
+    let (action, usage) = if eval.subject_kind == SubjectKind::Prompt {
+        let Some(identity) = prompt_identity else {
+            return Err((
+                FailureClass::Harness,
+                "prompt_identity_missing: the compiled prompt identity was not built".to_owned(),
+                None,
+            ));
+        };
+        (
+            "completions.create".to_owned(),
+            UsageContext {
+                caller_kind: CallerKind::Eval,
+                run_id: None,
+                run_step_id: None,
+                conversation_turn_id: None,
+                eval_run_id: Some(slot.run_id),
+                prompt_ref: Some(identity.prompt_ref.clone()),
+                prompt_version: Some(identity.prompt_version.clone()),
+                prompt_sha256: Some(identity.prompt_sha256.clone()),
+                call_role: Some("subject".to_owned()),
+                correlation_id: None,
+                benchmark_case_id: None,
+            },
+        )
+    } else {
+        (
+            eval.entry_action.clone(),
+            UsageContext {
+                caller_kind: CallerKind::Eval,
+                run_id: None,
+                run_step_id: None,
+                conversation_turn_id: None,
+                eval_run_id: Some(slot.run_id),
+                prompt_ref: None,
+                prompt_version: None,
+                prompt_sha256: None,
+                call_role: Some("subject".to_owned()),
+                correlation_id: None,
+                benchmark_case_id: None,
+            },
+        )
+    };
 
     let outcome = invoke(
         pool,
@@ -306,7 +618,7 @@ async fn call_subject(
         tenant,
         InvokeRequest {
             credential_alias: None,
-            action: eval.entry_action.clone(),
+            action,
             input: request.clone(),
             precondition: None,
             idempotency_key: Some(format!(
@@ -329,18 +641,7 @@ async fn call_subject(
             // D23's amendment (S19 §9): an eval's model call is attributed to the eval run, so the
             // ledger and `inference_usage.report` see the instrument that is measuring everything
             // else. The engine records it only when the subject action captures usage.
-            usage: Some(UsageContext {
-                caller_kind: CallerKind::Eval,
-                run_id: None,
-                run_step_id: None,
-                conversation_turn_id: None,
-                eval_run_id: Some(slot.run_id),
-                prompt_ref: Some(format!("eval:{}", eval.entry_action)),
-                prompt_version: None,
-                prompt_sha256: None,
-                correlation_id: None,
-                benchmark_case_id: None,
-            }),
+            usage: Some(usage),
         },
     )
     .await;
@@ -608,76 +909,139 @@ async fn grade_and_record(
         judge_usage,
     } = grades;
 
-    // ── write the slot: trace and result together, in one transaction ──────────────────
+    // ── write the slot: trace, result and event together, in one transaction ──────────
+    //
+    // The append failure propagates (and the transaction rolls back) rather than being dropped:
+    // an unannounced result is a slot the world cannot see. The write transaction is retried
+    // boundedly without repeating the already-paid subject/judge calls, and before each retry
+    // the slot is probed so a commit whose acknowledgement was lost is recognised as success
+    // rather than turned into a duplicate-key refusal.
     let status = if pending_label { "pending_label" } else { "ok" };
     let grade = Value::Object(grade);
+    let explanation = Value::Object(explanation);
+    let mut last_failure: Option<JobFailure> = None;
 
-    let mut tx = store::begin_scoped(pool, tenant)
-        .await
-        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
-    store::eval::insert_trace_tx(
-        &mut tx,
-        tenant,
-        &NewTrace {
-            eval_run_id: run_id,
-            case_id,
-            rep,
-            turns,
-        },
-    )
-    .await
-    .map_err(|error| permanent(format!("the transcript was refused: {error}")))?;
-    let result_id = store::eval::insert_case_result_tx(
-        &mut tx,
-        tenant,
-        &NewCaseResult {
-            eval_run_id: run_id,
-            case_id,
-            rep,
-            status,
-            stop_reason,
-            grade: &grade,
-            explanation: &Value::Object(explanation),
-            model: served,
-            usage,
-            latency_ms,
-            tool_calls,
-            action_invocation_id,
-            subject_run_id,
-            judge_model: judge_model.as_deref(),
-            judge_usage: judge_usage.as_ref(),
-            // A human label is a person's judgement of one result; a regrade writes
-            // `pending_label` and a person labels the new row (`eval_results.label`).
-            human_score: None,
-        },
-    )
-    .await
-    .map_err(|error| permanent(format!("the result was refused: {error}")))?;
+    for attempt in 1..=RECORD_ATTEMPTS {
+        let write: Result<(), JobFailure> = async {
+            let mut tx = store::begin_scoped(pool, tenant)
+                .await
+                .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+            store::eval::insert_trace_tx(
+                &mut tx,
+                tenant,
+                &NewTrace {
+                    eval_run_id: run_id,
+                    case_id,
+                    rep,
+                    turns,
+                },
+            )
+            .await
+            .map_err(|error| permanent(format!("the transcript was refused: {error}")))?;
+            let result_id = store::eval::insert_case_result_tx(
+                &mut tx,
+                tenant,
+                &NewCaseResult {
+                    eval_run_id: run_id,
+                    case_id,
+                    rep,
+                    status,
+                    stop_reason,
+                    grade: &grade,
+                    explanation: &explanation,
+                    model: served,
+                    usage,
+                    latency_ms,
+                    tool_calls,
+                    action_invocation_id,
+                    subject_run_id,
+                    judge_model: judge_model.as_deref(),
+                    judge_usage: judge_usage.as_ref(),
+                    // A human label is a person's judgement of one result; a regrade writes
+                    // `pending_label` and a person labels the new row (`eval_results.label`).
+                    human_score: None,
+                },
+            )
+            .await
+            .map_err(|error| permanent(format!("the result was refused: {error}")))?;
 
-    // `eval_result.recorded` rides the same transaction as the row it announces.
-    let ctx = service_ctx(tenant, app_key, action);
-    let _ = conveyor_actions::board::events::append_raw_event(
-        &mut tx,
-        &ctx,
-        &conveyor_actions::board::events::RawEvent {
-            topic: format!("eval_run:{run_id}"),
-            board_id: None,
-            aggregate_type: "eval_run",
-            aggregate_id: run_id,
-            event_type: conveyor_actions::eval::EVAL_RESULT_RECORDED,
-            payload: json!({"result_id": result_id, "case_id": case_id, "rep": rep, "status": status}),
-            data: json!({"result_id": result_id, "status": status}),
-            prev_data: Value::Null,
-        },
-    )
-    .await;
+            // `eval_result.recorded` rides the same transaction as the row it announces.
+            let ctx = service_ctx(tenant, app_key, action);
+            conveyor_actions::board::events::append_raw_event(
+                &mut tx,
+                &ctx,
+                &conveyor_actions::board::events::RawEvent {
+                    topic: format!("eval_run:{run_id}"),
+                    board_id: None,
+                    aggregate_type: "eval_run",
+                    aggregate_id: run_id,
+                    event_type: conveyor_actions::eval::EVAL_RESULT_RECORDED,
+                    payload: json!({"result_id": result_id, "case_id": case_id, "rep": rep, "status": status}),
+                    data: json!({"result_id": result_id, "status": status}),
+                    prev_data: Value::Null,
+                },
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(
+                    run = %run_id,
+                    case = %case_id,
+                    rep,
+                    %error,
+                    "appending the eval_result.recorded event failed"
+                );
+                JobFailure::retryable(format!("eval_result.recorded outbox: {error}"))
+            })?;
 
-    tx.commit()
-        .await
-        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+            tx.commit()
+                .await
+                .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+            Ok(())
+        }
+        .await;
 
-    tracing::info!(run = %run_id, case = %case_id, rep, action, score = ?grade, "eval case recorded");
-    Ok(())
+        match write {
+            Ok(()) => {
+                tracing::info!(
+                    run = %run_id,
+                    case = %case_id,
+                    rep,
+                    action,
+                    score = ?grade,
+                    "eval case recorded"
+                );
+                return Ok(());
+            }
+            Err(failure) if failure.permanent => return Err(failure),
+            Err(failure) => {
+                tracing::error!(
+                    run = %run_id,
+                    case = %case_id,
+                    rep,
+                    attempt,
+                    %failure,
+                    "recording the eval case failed; retrying the write transaction"
+                );
+                // A commit whose acknowledgement was lost may already be durable: the slot
+                // (and its event) landed with it.
+                if already_filled(pool, tenant, run_id, case_id, rep).await? {
+                    tracing::info!(
+                        run = %run_id,
+                        case = %case_id,
+                        rep,
+                        "the slot was already durable after a failed write acknowledgement"
+                    );
+                    return Ok(());
+                }
+                last_failure = Some(failure);
+                if attempt < RECORD_ATTEMPTS {
+                    tokio::time::sleep(RECORD_RETRY_DELAY * attempt).await;
+                }
+            }
+        }
+    }
+
+    Err(last_failure.expect("RECORD_ATTEMPTS is at least one"))
 }
 
 /// What one pass of the grader loop produced: the two maps the rows carry, and the judge's
@@ -1112,9 +1476,10 @@ async fn invoke_judge(
                 // the judge's spend lands on the same ledger key the report reads; the one-shot
                 // `eval.grade` seam has no run and leaves it empty.
                 eval_run_id,
-                prompt_ref: Some("eval_judge".to_owned()),
+                prompt_ref: None,
                 prompt_version: None,
                 prompt_sha256: None,
+                call_role: Some("judge".to_owned()),
                 correlation_id: None,
                 benchmark_case_id: None,
             }),
@@ -1223,6 +1588,8 @@ fn service_ctx(tenant: TenantId, app_key: &str, action: &'static str) -> Handler
         role: Role::KataExecutor,
         policy: Default::default(),
         channel: None,
+        surface: None,
+        pool: None,
         request_id: None,
         depth: 0,
         version: None,

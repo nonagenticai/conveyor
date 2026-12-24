@@ -28,7 +28,7 @@
 //! licence listing, where the caller's tenancy is the documented read filter.
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
+use sqlx::{PgPool, QueryBuilder};
 use uuid::Uuid;
 
 use crate::db::licence_admin::{self, LicenceFilters, LicenceRow};
@@ -60,6 +60,7 @@ pub struct PlanRow {
     pub quota_monthly: Option<i32>,
     pub token_budget_monthly: Option<i32>,
     pub revoked: bool,
+    pub entitlements: Vec<String>,
     pub created_at: DateTime<Utc>,
 }
 
@@ -78,7 +79,7 @@ const APP_COLUMNS: &str = "id, key, name, description, revoked, audience, create
 const PLAN_COLUMNS: &str = "\
        id, app_id, code, name, description, region_id, duration_days,
        rate_limit_rpm, rate_limit_burst, quota_monthly, token_budget_monthly,
-       revoked, created_at";
+       revoked, entitlements, created_at";
 
 /// `DatabaseManager.list_apps()`: non-revoked only (the handler's no-argument call),
 /// `ORDER BY key`.
@@ -193,6 +194,91 @@ pub async fn create_app(
                 .await?;
         }
     }
+    tx.commit().await?;
+    Ok(row)
+}
+
+/// `PATCH /apps/{app_id}` changes. `description` keeps presence: `Some(None)` clears the
+/// nullable column while `None` leaves it untouched. `issuers`, when present, replaces the
+/// `app_issuer` set in the same transaction. `key` is deliberately absent — immutable.
+#[derive(Debug, Clone, Default)]
+pub struct AppChanges {
+    pub name: Option<String>,
+    pub description: Option<Option<String>>,
+    pub audience: Option<String>,
+    pub issuers: Option<Vec<String>>,
+}
+
+impl AppChanges {
+    pub fn is_empty(&self) -> bool {
+        self.name.is_none()
+            && self.description.is_none()
+            && self.audience.is_none()
+            && self.issuers.is_none()
+    }
+}
+
+/// Update an app's mutable columns and, when supplied, replace its `app_issuer` rows.
+///
+/// Returns `None` when the app disappeared between the route's lookup and this call. The row is
+/// locked before the write so the scalar update and issuer replacement commit atomically.
+pub async fn update_app(
+    pool: &PgPool,
+    app_id: Uuid,
+    changes: &AppChanges,
+) -> Result<Option<AppRow>, sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    let exists: Option<Uuid> = sqlx::query_scalar("SELECT id FROM app WHERE id = $1 FOR UPDATE")
+        .bind(app_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+    if exists.is_none() {
+        return Ok(None);
+    }
+
+    if changes.name.is_some() || changes.description.is_some() || changes.audience.is_some() {
+        let mut builder = QueryBuilder::new("UPDATE app SET ");
+        {
+            let mut sets = builder.separated(", ");
+            if let Some(value) = &changes.name {
+                sets.push("name = ");
+                sets.push_bind_unseparated(value.clone());
+            }
+            if let Some(value) = &changes.description {
+                sets.push("description = ");
+                sets.push_bind_unseparated(value.clone());
+            }
+            if let Some(value) = &changes.audience {
+                sets.push("audience = ");
+                sets.push_bind_unseparated(value.clone());
+            }
+        }
+        builder.push(" WHERE id = ").push_bind(app_id);
+        builder.build().execute(&mut *tx).await?;
+    }
+
+    if let Some(issuers) = &changes.issuers {
+        sqlx::query("DELETE FROM app_issuer WHERE app_id = $1")
+            .bind(app_id)
+            .execute(&mut *tx)
+            .await?;
+        let mut seen = std::collections::BTreeSet::new();
+        for owner in issuers {
+            if seen.insert(owner.as_str()) {
+                sqlx::query("INSERT INTO app_issuer (app_id, owner_key) VALUES ($1, $2)")
+                    .bind(app_id)
+                    .bind(owner)
+                    .execute(&mut *tx)
+                    .await?;
+            }
+        }
+    }
+
+    let sql = format!("SELECT {APP_COLUMNS} FROM app WHERE id = $1");
+    let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(app_id)
+        .fetch_optional(&mut *tx)
+        .await?;
     tx.commit().await?;
     Ok(row)
 }

@@ -425,6 +425,7 @@ flowchart TB
     P_ASSET["ASSET"]:::v1
     P_BLOGPROGRAMME["BLOG-PROGRAMME"]:::v1
     P_C1["C1"]:::v1
+    P_C2["C2"]:::v1
     P_M3["M3"]:::v1
     P_M4["M4"]:::v1
     P_M5A["M5A"]:::v1
@@ -436,6 +437,7 @@ flowchart TB
     PT15 --> P_ASSET
     PT15 --> P_BLOGPROGRAMME
     PT15 --> P_C1
+    PT15 --> P_C2
     PT15 --> P_M3
     PT15 --> P_M4
     PT15 --> P_M5A
@@ -900,7 +902,7 @@ flowchart LR
     G10["G-10 bucket lifecycle unowned"]:::v1
     G11["G-11 website harness external"]:::v1
     G12["G-12 backends owned outside"]:::v1
-    G13["G-13 proof-thin (49/70)"]:::v1
+    G13["G-13 proof-thin (49/72)"]:::v1
   end
 
   subgraph V2["Tranches 0–13 — V2 capability"]
@@ -934,6 +936,7 @@ flowchart LR
     M5T["M5T tool estate and licences"]:::v2
     M5V["M5V video studio"]:::v1
     C1["C1 CMMI-5 loop"]:::v2
+    C2["C2 data governance"]:::v2
     BLOG["BLOG-PROGRAMME"]:::v1
     ASSET["ASSET register"]:::v1
   end
@@ -987,6 +990,7 @@ flowchart LR
   M3 --> TGT_B
   M4 --> TGT_B
   C1 --> TGT_B
+  C2 --> TGT_B
   P_T12 --> TGT_B
   P_T10 --> TGT_B
   P_T20 --> TGT_B
@@ -1400,7 +1404,7 @@ flowchart TB
     SOFT["Software delivery"]:::v2
     MKT["Marketing and sales M1-M7"]:::v2
     CONT["Content, web and media M5A-M5C, W1"]:::v2
-    MEAS["Measurement and improvement C1"]:::v2
+    MEAS["Measurement and improvement C1, C2"]:::v2
   end
   subgraph PROD["Product applications"]
     CV["conveyor itself"]:::ext
@@ -1456,7 +1460,7 @@ flowchart TB
     P2["T6 · T13 · T14 · T15 · T16 · T17"]:::v2
     P3["M0 (definition) · M1 · M2 · M3 · M4"]:::v2
     P4["M5A · M5B · M5C · W1 · BLOG-PROGRAMME · ASSET"]:::v2
-    P5["T11 · S17 · S18 · S19 · S20 · S21 · C1"]:::v2
+    P5["T11 · S17 · S18 · S19 · S20 · S21 · C1 · C2"]:::v2
   end
   NOTE["Each domain delivers project keys that staff one or more layers of the chain<br/>SPEC_V2 §0.1, §2.1"]:::v1
   D1 --> P1
@@ -1767,7 +1771,7 @@ flowchart TB
   [*] --> Hot: observation, claim or verdict
   Hot --> Hot: successor - original retained
   Hot --> Digest: consolidate
-  Digest --> Digest: rebuild - dry-run diff
+  Digest --> Digest: rebuild - dry-run preview
   Hot --> Cand: propose lesson
   Cand --> Reviewed: person and at least two evidence refs
   Cand --> Rejected: one ref or unsupported
@@ -2235,7 +2239,7 @@ erDiagram
       title: "Memory and lesson lifecycle",
       spec: "§7.6, D36",
       caption:
-        "Hot rows win on conflict and are not rebuildable; the cold digest is rebuildable with a dry-run diff. A lesson needs a person and at least two independent evidence references before it can become a knowledge source.",
+        "Hot rows win on conflict and are not rebuildable; the cold digest is rebuildable with a dry-run preview. A lesson needs a person and at least two independent evidence references before it can become a knowledge source.",
     },
     "improvement-loop": {
       title: "One improvement loop",
@@ -2276,6 +2280,8 @@ erDiagram
     ["Capability scope", "scope", "The envelope: the outcome chain · the three surfaces · product applications · the capability domains with measured status · the CMMI-5 loop", "§0, D80–D86", "design study"],
     ["Portfolio", "portfolio", "Computed portfolio · programme shared config · dependencies · WSJF · metering", "§5.1, §5.5, §8.2, D49", "P"],
     ["Delivery", "delivery", "delivery unit · step · gate · closure · project_baseline · card/run evidence · programme_health · observed gantt", "§5.1–§5.8, §10.5.9, §12, D69", "R + P"],
+    ["Risk", "risk", "risk register rows (kind = risk) · inherent and residual probability × impact scoring · mitigation plan · response_category · linked WBS mitigation work packages (risks.dashboard)", "§5.1, §5.5, §8.2, #2965", "R + P"],
+    ["Governance", "governance", "governance & compliance dashboard: boards and board decisions · approvals · policies and review dates · waivers · compliance exceptions · obligations and controls · assessments · findings and CAPA · commitments calendar", "§5.1, §8.1, §8.4, #2983", "R + P"],
     ["Programme definition", "programme", "Mandate · brief · business case · benefit_profile · benefit_link · programme_tranche · benefit_transition", "§8.3, D62", "P"],
     ["Architecture capability", "adm", "architecture_artifact (catalog | matrix | diagram) · artifact_type · adm_profile · architecture_contract · compliance review · waiver · governance_body · maturity · skills", "§8.1, D63", "P"],
     ["Projects", "projects", "Project · WBS node · work package (card)", "§5.1–§5.5", "R"],
@@ -2283,6 +2289,7 @@ erDiagram
     ["Contribute", "contribute", "GitHub issue registry · ready units · claim protocol · feedback", "§10.5, 03-DELIVERY", "R"],
     ["Plan & WBS", "plan", "wbs_node · project_baseline · register · change control", "§5.3–§5.5", "P"],
     ["Validation", "validation", "Measured coverage · tranche · units · gap list · the gate", "§12, coverage.json", "R"],
+    ["Proofs", "proofs", "Proof catalogue · certificate (theorem, verdict, link grade, trust, subject, spec) · named gaps · lake-verified extractions", "§8, proofs.*", "R + P"],
     ["Execution room", "execution", "Run · prompt compiler · tool panel · explain context", "§7.7, §10.5", "R + P"],
     ["Meetings", "meetings", "meeting_type · meeting · agenda item · attendance · position · approval_decision (participant) · minutes", "§6.8, D66, T19", "P"],
     ["Decision inbox", "decisions", "Approval · gate · dual control · decided_by_kind", "§5.4", "R"],
@@ -2700,7 +2707,7 @@ erDiagram
         .map(([kind, label]) => `<span class="arch-legend-item">${mini(kind)}${E(label)}</span>`)
         .join("")}</div>
       <div class="arch-legend-row"><span class="arch-legend-head">RELATIONS</span><span class="arch-legend-item"><svg class="arch-mini" viewBox="0 0 54 20" aria-hidden="true"><path class="arch-rel arch-rel-assignment" d="M4 10 H50"/></svg>assignment</span><span class="arch-legend-item"><svg class="arch-mini" viewBox="0 0 54 20" aria-hidden="true"><path class="arch-rel arch-rel-realization" d="M4 10 H50" stroke-dasharray="5 4"/></svg>realization</span><span class="arch-legend-item"><svg class="arch-mini" viewBox="0 0 54 20" aria-hidden="true"><path class="arch-rel arch-rel-serving" d="M4 10 H50"/></svg>serving</span><span class="arch-legend-item"><svg class="arch-mini" viewBox="0 0 54 20" aria-hidden="true"><path class="arch-rel arch-rel-access" d="M4 10 H50" stroke-dasharray="5 4"/></svg>access / influence</span><span class="arch-legend-item"><svg class="arch-mini" viewBox="0 0 54 20" aria-hidden="true"><path class="arch-rel arch-rel-flow" d="M4 10 H50" stroke-dasharray="5 4"/></svg>flow</span></div>
-      <div class="arch-legend-row"><span class="arch-legend-head">STATUS</span><span class="arch-chip v1">V1</span>implemented in the Rust app<span class="arch-chip v2">V2</span>proposed in SPEC_V2 — no V2 code</div>
+      <div class="arch-legend-row"><span class="arch-legend-head">STATUS</span><span class="arch-chip v1">V1</span>implemented in the Rust app<span class="arch-chip v2">V2</span>SPEC_V2 destination — proposed or delivered by the coverage record</div>
     </div>`;
   };
 
@@ -2755,7 +2762,7 @@ erDiagram
           <div class="arch-note"><strong>Approval</strong><span>The one human-escalation primitive; a question is an approval.</span><span class="mono">§5.4</span></div>
           <div class="arch-note"><strong>Run</strong><span>One attempt through an executor, pinned to a binding and a release hash.</span><span class="mono">§4.5</span></div>
         </div>
-        <p class="arch-prose">Everything else is a view or an instrument. The diagrams use ArchiMate 3.2 shapes; <span class="arch-chip v1">V1</span> elements are implemented in the Rust app, <span class="arch-chip v2">V2</span> elements are proposed in the draft with no V2 code, and the legacy study surfaces are labelled in the UI map. Each caption names the SPEC_V2 section it draws.</p>`,
+        <p class="arch-prose">Everything else is a view or an instrument. The diagrams use ArchiMate 3.2 shapes; <span class="arch-chip v1">V1</span> elements are implemented in the Rust app, <span class="arch-chip v2">V2</span> elements are SPEC_V2 destinations — proposed where the coverage record has not delivered them and live where the app route exists — and the legacy study surfaces are labelled in the UI map. Each caption names the SPEC_V2 section it draws.</p>`,
       )}
       ${panel("Organisation and work — motivation and business", "§3–§7", archFigure(VIEWS[0]))}
       ${panel("Platform and integrations — application", "§10.1–§10.2, §11.7", archFigure(VIEWS[1]))}
@@ -2963,7 +2970,7 @@ erDiagram
         "STUDIO-SPEC · V1 / V2 / legacy",
         `<div class="arch-grid-3">
           <div class="arch-note"><strong>V1 · implemented</strong><span>Projects, cards, runs, approvals, procedures, knowledge/memory, evals, benchmarks, hillclimb, prompt audit, ledger, secrets, channels, licences and billing.</span></div>
-          <div class="arch-note"><strong>V2 · proposed</strong><span>Organisation spine, plan spine, decision ladder, PM/coach/kata/development/operations jobs, the tool estate, metering, authoring and the knowledge workbench.</span></div>
+          <div class="arch-note"><strong>V2 destinations</strong><span>Organisation spine, plan spine, decision ladder, PM/coach/kata/development/operations jobs, the tool estate, metering, authoring and the knowledge workbench — delivered where the coverage record measures them and proposed where it does not.</span></div>
           <div class="arch-note"><strong>L · legacy study</strong><span>The historical job catalogue, the coding action catalogue and the TOC study. Retained and labelled; never presented as the live model.</span></div>
         </div>`,
       )}
@@ -2990,7 +2997,7 @@ erDiagram
       "ArchiMate 3.2 high-level views and Mermaid low-level design of SPEC_V2 — and how every studio destination maps onto it.",
       `${button("Portfolio", 'data-page="portfolio"', "", "layers")}${button("Jobs", 'data-page="jobs"', "", "board")}<button type="button" class="btn" data-arch-tab="UI map">${api.icon("model")}UI map</button>`,
       "GOVERN & DESIGN / ARCHITECTURE",
-    )}<div class="v2-ribbon" role="note"><strong>V2 · PROPOSED</strong><span>ArchiMate 3.2 + Mermaid design study. V1 elements are solid; V2 aggregates are dashed and proposed (T0–T17). The Mermaid SVGs are pre-rendered locally; the page makes no external request.</span><span class="v2-src">SPEC_V2 draft · no V2 code written · local design fixture</span></div>${tabbar()}${body}</div>`;
+    )}<div class="v2-ribbon" role="note"><strong>V2 · PROPOSED</strong><span>ArchiMate 3.2 + Mermaid design study. V1 elements are solid; V2 aggregates are dashed — proposed or delivered as the coverage record measures. The Mermaid SVGs are pre-rendered locally; the page makes no external request.</span><span class="v2-src">SPEC_V2 · local design fixture</span></div>${tabbar()}${body}</div>`;
   };
 
   document.addEventListener("click", (event) => {

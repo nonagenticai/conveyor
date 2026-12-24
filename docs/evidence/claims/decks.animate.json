@@ -1,5 +1,11 @@
 {
  "detail": {
   "effect": "spend"
- }
+ },
+ "live_reader_receipt": "docs/evidence/live/decks-animate-2026-12-17/pptx-reader-2026-12-17.json",
+ "live_reader_note": "docs/evidence/live/decks-animate-2026-12-17/pptx-reader-2026-12-17.md",
+ "fixture": "docs/evidence/live/decks-animate-2026-12-17/sample.pptx",
+ "reader": "LibreOffice Impress 26.8.3.1 (GUI slideshow, SAL_DISABLEGL=1)",
+ "observed": "slides 1-5 opened; transitions played for slides 2-4 (slide 5 uncover loaded as NONE); entrance animations played on slides 2-3; no pixel screenshots (screencapture TCC denied)",
+ "recorded_at": "2026-12-17"
 }

@@ -47,6 +47,40 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+import importlib.util
+
+
+def _load_gate_evidence():
+    spec = importlib.util.spec_from_file_location(
+        "gate_evidence", Path(__file__).resolve().parent / "ci" / "gate_evidence.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(module)
+    return module
+
+
+gate_evidence = _load_gate_evidence()
+
+
+def _gate_prefix() -> str:
+    return str(globals().get("CHECK_ID") or Path(__file__).name)
+
+
+def _gate_binding_payload() -> dict:
+    return gate_evidence.binding_payload(
+        globals().get("ROOT", Path(__file__).resolve().parent.parent), globals()
+    )
+
+
+def _emit_gate_binding() -> int:
+    try:
+        payload = _gate_binding_payload()
+    except Exception as error:
+        print(f"{_gate_prefix()}: cannot compute binding: {error}", file=sys.stderr)
+        return 1
+    print(json.dumps(payload, indent=2, sort_keys=True))
+    return 0
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "acceptance" / "programme" / "DESIGN-PUBLISH.toml"
@@ -598,6 +632,82 @@ def main(argv: list[str] | None = None) -> int:
         f"gate={result['closure_gate']}"
     )
     return 0
+
+
+
+
+# ── gate integrity wiring (issue #3130): binding, ignored tests, content-bound --check ──────
+def _emit_gate_binding_entry():
+    return _emit_gate_binding()
+
+_gate_original_mapping_problems = mapping_problems
+
+
+def mapping_problems(*args, **kwargs):
+    problems = list(_gate_original_mapping_problems(*args, **kwargs))
+    root = kwargs.get("root") or globals().get("ROOT") or Path(__file__).resolve().parent.parent
+    try:
+        problems.extend(
+            gate_evidence.ignored_test_problems(
+                root, gate_evidence.mapped_refs(globals())
+            )
+        )
+    except OSError:
+        pass
+    return problems
+
+def _gate_generic_check():
+    root = globals().get("ROOT", Path(__file__).resolve().parent.parent)
+    problems = []
+    if "mapping_problems" in globals():
+        try:
+            problems.extend(mapping_problems())
+        except Exception as error:
+            problems.append(str(error))
+    if "binding_problems" in globals():
+        try:
+            problems.extend(binding_problems())
+        except Exception as error:
+            problems.append(str(error))
+    try:
+        problems.extend(gate_evidence.project_receipt_problems(root, globals()))
+    except Exception as error:
+        problems.append(str(error))
+    if problems:
+        for problem in problems:
+            print(f"{_gate_prefix()}: {problem}", file=sys.stderr)
+        return 1
+    print(f"{_gate_prefix()}: the receipt records content-bound evidence for the mapped gate")
+    return 0
+
+_gate_original_main = main
+_GATE_MAIN_TAKES_ARGV = getattr(main, "__code__", None) is not None and main.__code__.co_argcount >= 1
+
+
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if "--binding" in args:
+        return _emit_gate_binding_entry()
+    if True and "--check" in args:
+        return _gate_generic_check()
+    evidence_path = None
+    if False is False and "--evidence" in args:
+        index = args.index("--evidence")
+        if index + 1 < len(args):
+            evidence_path = args[index + 1]
+            args = args[:index] + args[index + 2:]
+        else:
+            args = args[:index]
+    if evidence_path is not None:
+        globals()["EVIDENCE"] = Path(evidence_path)
+    if _GATE_MAIN_TAKES_ARGV:
+        return _gate_original_main(args if argv is not None else args)
+    saved_argv = sys.argv
+    sys.argv = [saved_argv[0], *args]
+    try:
+        return _gate_original_main()
+    finally:
+        sys.argv = saved_argv
 
 
 if __name__ == "__main__":

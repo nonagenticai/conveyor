@@ -12,8 +12,9 @@ use leptos::prelude::*;
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::api::{ApiError, InvokeOptions, Page};
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned};
+use crate::screens::v2_data::read_all_items;
 use crate::state::AppCtx;
 
 /// The pane runs all three library actions; a missing one is a planned pane that names it.
@@ -145,16 +146,7 @@ pub fn MusicPane() -> impl IntoView {
             if !ctx.has_action("documents.list") {
                 return Ok(Vec::<DocumentRow>::new());
             }
-            let invocation = client
-                .invoke(
-                    "documents.list",
-                    json!({ "page": { "limit": 100 } }),
-                    InvokeOptions::default(),
-                )
-                .await?;
-            let page: Page<DocumentRow> = serde_json::from_value(invocation.output)
-                .map_err(|error| ApiError::Network(format!("documents: {error}")))?;
-            Ok(page.items)
+            read_all_items::<DocumentRow>(&client, "documents.list", json!({ "limit": 100 })).await
         }
     });
     let retry_documents = Callback::new(move |_| documents.refetch());
@@ -167,16 +159,7 @@ pub fn MusicPane() -> impl IntoView {
             if !ctx.has_action("runs.list") {
                 return Ok(Vec::<RunRow>::new());
             }
-            let invocation = client
-                .invoke(
-                    "runs.list",
-                    json!({ "limit": 50 }),
-                    InvokeOptions::default(),
-                )
-                .await?;
-            let page: Page<RunRow> = serde_json::from_value(invocation.output)
-                .map_err(|error| ApiError::Network(format!("runs: {error}")))?;
-            Ok(page.items)
+            read_all_items::<RunRow>(&client, "runs.list", json!({ "limit": 50 })).await
         }
     });
     let retry_runs = Callback::new(move |_| runs.refetch());

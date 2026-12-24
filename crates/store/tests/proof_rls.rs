@@ -6,8 +6,7 @@
 //! (it bypasses RLS, the positive control), and every assertion about visibility runs as
 //! `conveyor_runtime` in a scoped transaction, which is the production read path.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::{begin_scoped, proof};

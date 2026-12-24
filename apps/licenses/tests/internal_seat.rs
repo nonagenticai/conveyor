@@ -4,7 +4,7 @@
 //! the seat predicate is exercised against the captured schema rather than a mock. The tests pin
 //! the number billing reads (`seats`) and the human/service/unresolved partition of `subjects`.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 
@@ -109,8 +109,8 @@ async fn seeded() -> common::TestDb {
         .await
         .expect("tenant_owner");
     sqlx::query(
-        "INSERT INTO tenants (id, name, kind, created_at, owner_key, byo_mode)
-         VALUES ($1, 'tenant-a', 'customer', now(), 'owner-a', 'local_allowed')",
+        "INSERT INTO tenants (id, name, kind, created_at, owner_key)
+         VALUES ($1, 'tenant-a', 'customer', now(), 'owner-a')",
     )
     .bind(TENANT)
     .execute(&db.pool)

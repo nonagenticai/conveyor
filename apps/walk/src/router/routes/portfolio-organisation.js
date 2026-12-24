@@ -94,6 +94,13 @@ export default [
     load: () => import("../../destinations/validation.js"),
   },
   {
+    walk: "/proofs",
+    app: "/proofs",
+    room: "portfolio",
+    spec: "e2e/portfolio-organisation/proofs.spec.ts",
+    load: () => import("../../destinations/proofs.js"),
+  },
+  {
     walk: "/execution",
     app: "/execution",
     room: "portfolio",
@@ -143,10 +150,24 @@ export default [
     load: () => import("../../destinations/projects.js"),
   },
   {
+    walk: "/projects/:project_id/wp/:card_id",
+    app: "/projects/:project_id/wp/:card_id",
+    room: "portfolio",
+    spec: "e2e/portfolio/projects.spec.ts",
+    load: () => import("../../destinations/projects.js"),
+  },
+  {
     walk: "/board/:board_id",
     app: "/board/:board_id",
     room: "portfolio",
     spec: "e2e/portfolio-organisation/plan.spec.ts",
     load: () => import("../../destinations/plan.js"),
+  },
+  {
+    walk: "/risks",
+    app: "/risks",
+    room: "portfolio",
+    spec: "e2e/portfolio/risks.spec.ts",
+    load: () => import("../../destinations/risks.js"),
   },
 ];

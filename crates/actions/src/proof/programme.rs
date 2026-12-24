@@ -61,16 +61,40 @@ use super::render;
 /// 2026-12-15 to §5.8 (the bound agent step's recorded scenario keys in the automatic
 /// `card_done` derivation, classified `asserted`). Re-pinned at #2718, whose §11.3 step 3
 /// aligns the schema-refusal sentence with AS-25 svc-25.2 (no `tool_call` row); the merged
-/// model is unchanged, so this remains a spec re-pin, not a model edit. Re-pinned at #2826 for
-/// the consolidated coding surface: the §10.4 and §11.10 tool tables name the coding fleet's
-/// full action set (`coding_jobs.*`, `coding_workspaces.*`, `coding_github.call`); the model is
-/// unchanged, so this is a spec re-pin, not a model edit. Re-pinned again for #2826 mirror
-/// slice 2: §6.4 and §11.3 name the Java/CSharp profiles, `coverage`/`list_tests`/`race`
-/// options, `parity_schema`/`parity_behaviour`, the `graph`/`diagram`/`architecture`/
-/// `traceability`/`impact` batch kinds, the five workspace intelligence routes and
-/// `coding_capabilities.get`; the model is unchanged, so this is a spec re-pin, not a model
-/// edit.
-pub const SPEC_V2_SHA256: &str = "147fd1d54c222f64981478c9ed63870f4af5e0271e0edb6813452cb31d71318f";
+/// model is unchanged, so this remains a spec re-pin, not a model edit. Re-pinned over the
+/// #2787 C2 registration and at #2826 for the consolidated coding surface: the §10.4 and
+/// §11.10 tool tables name the coding fleet's full action set (`coding_jobs.*`,
+/// `coding_workspaces.*`, `coding_github.call`); the model is unchanged, so this is a spec
+/// re-pin, not a model edit. Re-pinned again for #2826 mirror slice 2: §6.4 and §11.3 name
+/// the Java/CSharp profiles, `coverage`/`list_tests`/`race` options,
+/// `parity_schema`/`parity_behaviour`, the `graph`/`diagram`/`architecture`/`traceability`/
+/// `impact` batch kinds, the five workspace intelligence routes and `coding_capabilities.get`;
+/// the model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned for #3031:
+/// §11.3 now names the coding service's `input.analyze` contract (`duplication`, `scope`,
+/// `granularity`, block thresholds, `coding.duplication/4`) and the analyze worker flags; the
+/// model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned for the memory-defects
+/// lane: §7.7 now states the prompt character ceiling (`prompt.budget_chars`, `PromptOverBudget`),
+/// the seeded draft `agent@2` with its 60,000-character ceiling, and the manifest decision/budget
+/// vocabulary; the model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned again
+/// for #3050: §11.3 now names the `coding.duplication/5` report and artifact semantics (gate
+/// verdict and metrics, coverage partition, sampling, cluster flags, artifact manifest) and the
+/// `coding_jobs.artifacts` read action. Re-pinned again for #3061: §11.3 now names the
+/// `coding.duplication/6` exhaustive profile (mode/budget/cursor, discovery/delivery),
+/// `documents.store_artifact` verified evidence storage and the `coding_jobs.artifacts` tool
+/// summary; and re-pinned for the conversation-surface lane: §6.9 the conversation surface and
+/// the canvas, the §10.5 canvas and chat rail row and shell rules, and §15.1 D88–D99; the model
+/// is unchanged, so this is a spec re-pin, not a model edit. Re-pinned again for #3188 and
+/// #3179: §10.5 now declares Execution and the development surfaces (Repository connect,
+/// Development project, Issue backlog); and for the prompt-management follow-up lane: §7.7 now
+/// states the manifest anchor kinds (`run`, `conversation_turn`, `eval_run`, `prompt_audit`) and
+/// eval slot attribution (migration 0238), the `inference_call.prompt_ref` pin-shape CHECK
+/// (migration 0237), the one compiler's callers and the closed manifest decision/budget
+/// vocabulary; and for the deep-duplication workflow lane: §11.3 now names the `redundancy`
+/// batch kind and its `coding.redundancy/1` structural-candidate document, and the
+/// `code_duplication_analysis` process's redundancy dispatch; the model is unchanged, so this
+/// is a spec re-pin, not a model edit; re-pinned again for #3508, where the FR retirement
+/// wording changed (the `fr` toolkit retired with fr; V1 D19) and the model is unchanged.
+pub const SPEC_V2_SHA256: &str = "c44deeac2e5453293ca6df537cedee6a94a0126c6de6af3a6d1a22708ab527f6";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

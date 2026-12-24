@@ -1,0 +1,207 @@
+{
+  "schema": "study-snapshot/v1",
+  "measured_at": "2026-12-15T18:43:25Z",
+  "command": "a scratch driver imported parse_snapshot()/figures() from scripts/ci/check-study-freshness.py over the installed design-pack-data bundle 0d8ccfcbce (first installed as 923d557ac7; same 2026-12-15 snapshot) at docs/design/data/snapshot.js, then wrote each of the four installed projection files (programme.json, msp.json, architecture.json, artefacts.json) as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) for the source hashes",
+  "transport": "the installed design-pack-data bundle 0d8ccfcbce (first installed as 923d557ac7; same 2026-12-15 snapshot; offline from the worktree, no live HTTP read, no database URL, host name or secret recorded here): docs/design/data/snapshot.js carries generated_at 2026-12-15T18:43:25.930425+00:00 and git_sha 393c8063bc9f2a1847b4eb5491250be94b6c1f92; the bundle manifest.json carries generated_at 2026-12-15T18:43:25.930425+00:00 / git_sha 393c8063bc9f2a1847b4eb5491250be94b6c1f92 (migration 187, master data; tenant nonagentic); the four projection files carry the same 2026-12-15T18:43:25.930425+00:00 stamp and equal their snapshot.js section plus their own schema/generated_at top-level fields",
+  "manifest": {
+    "generated_at": "2026-12-15T18:43:25.930425+00:00",
+    "git_sha": "393c8063bc9f2a1847b4eb5491250be94b6c1f92",
+    "migration": {
+      "description": "master data",
+      "version": 187
+    },
+    "tenant": "nonagentic"
+  },
+  "source_files": {
+    "programme.json": "c158b3ec61320b2e40c265b3d54f89839780bb812095f235d3ad0f40db22a08d",
+    "msp.json": "f822586a707739c0848ff92a36c18fd8e0f8458cf402a13d9aeaec74e0a967b8",
+    "architecture.json": "1cca1abfc02fca4ef0ecd0fdd8a77f2191296fcc6eb0011f0cfc617fe07b3b45",
+    "artefacts.json": "0525b190b47d531cf81b8a4b4a4eea70d58e3535d18385093eb32f380bbefb2d"
+  },
+  "figures": {
+    "projects": {
+      "total": 58,
+      "status": {
+        "active": 6,
+        "archived": 1,
+        "closed": 49,
+        "draft": 1,
+        "paused": 1
+      },
+      "adm_phase": {
+        "A": 1,
+        "G": 48,
+        "Preliminary": 6,
+        "unset": 3
+      },
+      "programme_stage": {
+        "capability": 22,
+        "definition": 6,
+        "delivery": 26,
+        "unset": 4
+      },
+      "legacy_meta_plateau": {}
+    },
+    "tranches": {
+      "total": 17,
+      "numbers": [
+        0,
+        16
+      ],
+      "states": {
+        "authorised": 1,
+        "closed": 15,
+        "planned": 1
+      },
+      "reviews": {
+        "total": 17,
+        "close": 1,
+        "continue": 14,
+        "pause": 1,
+        "stop": 1
+      }
+    },
+    "benefits": {
+      "profiles": 9,
+      "status": {
+        "active": 4,
+        "draft": 2,
+        "realized": 3
+      },
+      "links": 12,
+      "measurements": 27,
+      "transitions": 9,
+      "realisation": {
+        "baselined": 1,
+        "realised": 4,
+        "transitioned": 4
+      }
+    },
+    "contracts": {
+      "total": 269,
+      "live": 151,
+      "superseded": 118,
+      "kinds": {
+        "delivery_contract": 118,
+        "request_for_architecture": 5,
+        "statement_of_architecture_work": 105,
+        "statement_of_intent": 41
+      },
+      "compliance_reviews": 124,
+      "levels": {
+        "compliant": 91,
+        "conformant": 4,
+        "consistent": 26,
+        "non_conformant": 3
+      },
+      "live_without_compliance_review": 100,
+      "projects_with_live_contract": 53,
+      "projects_without_live_contract": 5,
+      "projects_without_live_contract_keys": [
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "M0",
+        "S06a",
+        "WEBSITE-PROSPECTS"
+      ]
+    },
+    "registers": {
+      "assumption": {
+        "accepted": 12,
+        "held": 49,
+        "met": 2,
+        "open": 52,
+        "satisfied": 3
+      },
+      "benefit": {
+        "accepted": 12,
+        "baselined": 8,
+        "claimed": 2,
+        "identified": 3,
+        "open": 93,
+        "planned": 1,
+        "realized": 4
+      },
+      "change": {
+        "accepted": 12,
+        "approved": 56,
+        "open": 1
+      },
+      "dependency": {
+        "accepted": 12,
+        "at-risk": 1,
+        "closed": 2,
+        "met": 10,
+        "open": 74,
+        "satisfied": 13
+      },
+      "issue": {
+        "accepted": 21,
+        "cancelled": 1,
+        "closed": 19,
+        "open": 93
+      },
+      "risk": {
+        "archived": 10,
+        "mitigated": 3,
+        "open": 141
+      }
+    },
+    "artefacts": {
+      "governed_assets": 303,
+      "documents": 2164,
+      "documents_published": 2164,
+      "strategies_approved": 8,
+      "realization_plans": [
+        {
+          "key": "benefits_realization_plan_programme_definition",
+          "status": "approved"
+        }
+      ],
+      "plans_approved": [
+        "benefits_realization_plan",
+        "communications_plan",
+        "information_plan",
+        "programme_plan",
+        "quality_plan",
+        "resource_plan"
+      ],
+      "plan_documents": {
+        "information-plan": 1,
+        "communications-plan": 1,
+        "quality-plan": 1,
+        "resource-plan": 1
+      }
+    },
+    "p0_definition_set": {
+      "declared_outputs": 36,
+      "published_outputs": 36,
+      "missing_outputs": [],
+      "closure_outputs": [
+        "evidence",
+        "closure-review"
+      ],
+      "closure_outputs_published": {
+        "evidence": true,
+        "closure-review": true
+      }
+    },
+    "streams": {
+      "streams": 5,
+      "cells": 85,
+      "tranches": 17,
+      "unassigned": 3
+    },
+    "iterations": {
+      "total": 165,
+      "focus_cells": 1760
+    },
+    "benefit_dependencies": {
+      "total": 4
+    },
+    "plan_bindings": {
+      "total": 9
+    }
+  },
+  "supplementary_live_reads": null
+}

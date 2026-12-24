@@ -107,7 +107,7 @@ test("action-sheet.3 a 422 field error renders beside the field verbatim", async
   await expect(
     sheet
       .locator(".field-error")
-      .filter({ hasText: "must be completions, copilot, process, external or agent_run" }),
+      .filter({ hasText: "must be completions, copilot, process, external, agent_run or prompt" }),
   ).toBeVisible();
   await expect(sheet).toBeVisible();
   await expect(sheet.getByLabel("name")).toHaveValue("e2e action sheet");

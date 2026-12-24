@@ -12,7 +12,12 @@ pub mod verify;
 // website harness. Declared here so the page-spec family shares the `site` module path with
 // the snapshot authoring tools.
 pub mod page_spec;
+// CONTENT WP1 (conveyor#2941): the channel-neutral content brief document format.
+pub mod content_brief;
 
+pub(crate) use content_brief::prepare_content_brief_tx;
+pub use content_brief::{CONTENT_BRIEF_KEY, CONTENT_BRIEF_SCHEMA};
+pub use page_spec::{CONTENT_SPEC_SCHEMA, PAGE_SPEC_SCHEMA, PAGE_SPEC_SCHEMA_V2};
 pub(crate) use page_spec::{
     PAGE_SPEC_DRAFTED, PAGE_SPEC_UPDATED, emit_page_spec_event, prepare_page_spec_tx,
 };

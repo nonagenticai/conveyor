@@ -1,14 +1,14 @@
 {
   "base": "https://conveyor.nonagentic.ai",
-  "username": "conveyor-approver",
-  "lease_owner": "claim-screens-1793",
+  "username": "conveyor-e2e",
+  "lease_owner": "claim-screens-84077",
   "signed_in": true,
-  "probed_at": "2026-12-13T17:26:53.611Z",
+  "probed_at": "2026-12-18T17:03:14.586Z",
   "screens": [
     {
       "key": "adm",
-      "api_calls": 23,
-      "api_ok": 22,
+      "api_calls": 28,
+      "api_ok": 28,
       "api_statuses": [
         200,
         200,
@@ -17,7 +17,12 @@
         200,
         200,
         200,
-        400,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
         200,
         200,
         200,
@@ -39,188 +44,68 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 5,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 6,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "architecture.contracts_list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/adm.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/adm.png"
     },
     {
       "key": "agents",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
+      "api_calls": 1,
+      "api_ok": 1,
+      "api_statuses": [
+        200
+      ],
       "rows": 0,
       "ribbon": "v1",
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "capability_agents.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/agents.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/agents.png"
     },
     {
       "key": "architecture",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 0,
-      "ribbon": "proposed",
-      "snapshot_present": true,
-      "snapshot_declared": false,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-      "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
-        "failures": []
-      },
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/architecture.png"
-    },
-    {
-      "key": "authoring",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 0,
-      "ribbon": "proposed",
-      "snapshot_present": true,
-      "snapshot_declared": false,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-      "controls_exercised": {
-        "present": 5,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
-        "failures": []
-      },
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/authoring.png"
-    },
-    {
-      "key": "constraints",
-      "api_calls": 4,
-      "api_ok": 4,
-      "api_statuses": [
-        200,
-        200,
-        200,
-        200
-      ],
-      "rows": 0,
-      "ribbon": "v1",
-      "snapshot_present": true,
-      "snapshot_declared": false,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-      "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
-        "failures": []
-      },
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/constraints.png"
-    },
-    {
-      "key": "contribute",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 7,
-      "ribbon": "none",
-      "snapshot_present": true,
-      "snapshot_declared": true,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-      "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
-        "failures": []
-      },
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/contribute.png"
-    },
-    {
-      "key": "control",
-      "api_calls": 3,
-      "api_ok": 3,
-      "api_statuses": [
-        200,
-        200,
-        200
-      ],
-      "rows": 0,
-      "ribbon": "live",
-      "snapshot_present": true,
-      "snapshot_declared": false,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-      "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
-        "failures": []
-      },
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/control.png"
-    },
-    {
-      "key": "delivery",
-      "api_calls": 4,
-      "api_ok": 4,
-      "api_statuses": [
-        200,
-        200,
-        200,
-        200
-      ],
-      "rows": 0,
-      "ribbon": "live",
-      "snapshot_present": true,
-      "snapshot_declared": false,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-      "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
-        "failures": []
-      },
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/delivery.png"
-    },
-    {
-      "key": "documents",
       "api_calls": 5,
       "api_ok": 5,
       "api_statuses": [
@@ -231,27 +116,280 @@
         200
       ],
       "rows": 0,
-      "ribbon": "none",
+      "ribbon": "proposed",
       "snapshot_present": true,
-      "snapshot_declared": true,
+      "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "architecture.contracts_list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/documents.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/architecture.png"
+    },
+    {
+      "key": "authoring",
+      "api_calls": 1,
+      "api_ok": 1,
+      "api_statuses": [
+        200
+      ],
+      "rows": 0,
+      "ribbon": "proposed",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
+      "controls_exercised": {
+        "present": 6,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "tools.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/authoring.png"
+    },
+    {
+      "key": "constraints",
+      "api_calls": 1,
+      "api_ok": 1,
+      "api_statuses": [
+        200
+      ],
+      "rows": 0,
+      "ribbon": "v1",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "architecture.contracts_list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/constraints.png"
+    },
+    {
+      "key": "contribute",
+      "api_calls": 1,
+      "api_ok": 1,
+      "api_statuses": [
+        200
+      ],
+      "rows": 11,
+      "ribbon": "none",
+      "snapshot_present": true,
+      "snapshot_declared": true,
+      "snapshot_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "actions.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/contribute.png"
+    },
+    {
+      "key": "control",
+      "api_calls": 6,
+      "api_ok": 6,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 0,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "wbs.list",
+              "workers.leases"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/control.png"
+    },
+    {
+      "key": "delivery",
+      "api_calls": 8,
+      "api_ok": 8,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 0,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "development_projects.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/delivery.png"
+    },
+    {
+      "key": "documents",
+      "api_calls": 8,
+      "api_ok": 8,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 0,
+      "ribbon": "none",
+      "snapshot_present": true,
+      "snapshot_declared": true,
+      "snapshot_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "documents.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/documents.png"
     },
     {
       "key": "execution",
-      "api_calls": 21,
-      "api_ok": 21,
+      "api_calls": 23,
+      "api_ok": 23,
       "api_statuses": [
+        200,
+        200,
         200,
         200,
         200,
@@ -279,18 +417,17 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 57,
+        "present": 58,
         "count": 8,
-        "api_calls": 17,
-        "api_ok": 17,
+        "api_calls": 18,
+        "api_ok": 18,
         "exercised": [
           {
-            "control": "run-refresh",
-            "label": "Refresh",
+            "control": "page-read",
+            "label": "Read check",
             "actions": [
-              "runs.get",
               "runs.list"
             ],
             "api_statuses": [
@@ -300,8 +437,32 @@
             "api_ok": 2
           },
           {
+            "control": "run-refresh",
+            "label": "Refresh",
+            "actions": [
+              "runs.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          },
+          {
             "control": "run-open",
-            "label": "01a2704e",
+            "label": "01a28a11",
+            "actions": [
+              "runs.get",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          },
+          {
+            "control": "run-open",
+            "label": "01a28a10",
             "actions": [
               "runs.get"
             ],
@@ -314,7 +475,21 @@
           },
           {
             "control": "run-open",
-            "label": "01a26c5f",
+            "label": "01a28a0c",
+            "actions": [
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200,
+              200,
+              200
+            ],
+            "api_ok": 4
+          },
+          {
+            "control": "run-open",
+            "label": "01a28a08",
             "actions": [
               "runs.get"
             ],
@@ -326,9 +501,9 @@
           },
           {
             "control": "run-open",
-            "label": "01a26c5e",
+            "label": "01a289ff",
             "actions": [
-              "runs.get"
+              "wbs.list"
             ],
             "api_statuses": [
               200,
@@ -338,43 +513,7 @@
           },
           {
             "control": "run-open",
-            "label": "01a26c5d",
-            "actions": [
-              "runs.get"
-            ],
-            "api_statuses": [
-              200,
-              200
-            ],
-            "api_ok": 2
-          },
-          {
-            "control": "run-open",
-            "label": "01a26c59",
-            "actions": [
-              "runs.get"
-            ],
-            "api_statuses": [
-              200,
-              200
-            ],
-            "api_ok": 2
-          },
-          {
-            "control": "run-open",
-            "label": "01a266e9",
-            "actions": [
-              "runs.get"
-            ],
-            "api_statuses": [
-              200,
-              200
-            ],
-            "api_ok": 2
-          },
-          {
-            "control": "run-open",
-            "label": "01a266e7",
+            "label": "01a289fe",
             "actions": [
               "runs.get"
             ],
@@ -388,13 +527,58 @@
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/execution.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/execution.png"
+    },
+    {
+      "key": "governance",
+      "api_calls": 8,
+      "api_ok": 8,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 657,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "actions.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/governance.png"
     },
     {
       "key": "improve",
-      "api_calls": 4,
-      "api_ok": 4,
+      "api_calls": 5,
+      "api_ok": 5,
       "api_statuses": [
+        200,
         200,
         200,
         200,
@@ -405,23 +589,39 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 8,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 9,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "lessons.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/improve.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/improve.png"
     },
     {
       "key": "improvement",
-      "api_calls": 3,
-      "api_ok": 3,
+      "api_calls": 7,
+      "api_ok": 7,
       "api_statuses": [
+        200,
+        200,
+        200,
+        200,
         200,
         200,
         200
@@ -431,50 +631,81 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "lessons.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/improvement.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/improvement.png"
     },
     {
       "key": "jobs",
-      "api_calls": 4,
-      "api_ok": 4,
+      "api_calls": 7,
+      "api_ok": 7,
       "api_statuses": [
+        200,
+        200,
+        200,
         200,
         200,
         200,
         200
       ],
-      "rows": 27,
+      "rows": 37,
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 39,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 50,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "jobs.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/jobs.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/jobs.png"
     },
     {
       "key": "jobtypes",
-      "api_calls": 4,
-      "api_ok": 4,
+      "api_calls": 5,
+      "api_ok": 5,
       "api_statuses": [
+        200,
         200,
         200,
         200,
@@ -485,23 +716,41 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "job_catalogue.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/jobtypes.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/jobtypes.png"
     },
     {
       "key": "knowledge",
-      "api_calls": 3,
-      "api_ok": 3,
+      "api_calls": 9,
+      "api_ok": 9,
       "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
         200,
         200,
         200
@@ -511,23 +760,41 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 4,
+        "api_ok": 4,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "catalogues.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200,
+              200,
+              200
+            ],
+            "api_ok": 4
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/knowledge.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/knowledge.png"
     },
     {
       "key": "meetings",
-      "api_calls": 5,
-      "api_ok": 5,
+      "api_calls": 7,
+      "api_ok": 7,
       "api_statuses": [
+        200,
+        200,
         200,
         200,
         200,
@@ -539,28 +806,42 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 6,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 7,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "meetings.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/meetings.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/meetings.png"
     },
     {
       "key": "metering",
-      "api_calls": 8,
-      "api_ok": 7,
+      "api_calls": 10,
+      "api_ok": 9,
       "api_statuses": [
         200,
         200,
         200,
-        200,
         503,
+        200,
+        200,
+        200,
         200,
         200,
         200
@@ -570,50 +851,84 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "inference_calls.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/metering.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/metering.png"
     },
     {
       "key": "operations",
-      "api_calls": 4,
-      "api_ok": 4,
+      "api_calls": 9,
+      "api_ok": 9,
       "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
         200,
         200,
         200,
         200
       ],
-      "rows": 6,
+      "rows": 7,
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 11,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 13,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "incidents.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/operations.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/operations.png"
     },
     {
       "key": "organisation",
-      "api_calls": 4,
-      "api_ok": 4,
+      "api_calls": 6,
+      "api_ok": 6,
       "api_statuses": [
+        200,
+        200,
         200,
         200,
         200,
@@ -624,17 +939,29 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 5,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 6,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "organisation_layers.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/organisation.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/organisation.png"
     },
     {
       "key": "outputs",
@@ -660,13 +987,24 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 566,
-        "count": 3,
-        "api_calls": 7,
-        "api_ok": 7,
+        "present": 575,
+        "count": 4,
+        "api_calls": 6,
+        "api_ok": 6,
         "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "documents.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          },
           {
             "control": "request-read",
             "label": "Read",
@@ -674,10 +1012,9 @@
               "documents.get"
             ],
             "api_statuses": [
-              200,
               200
             ],
-            "api_ok": 2
+            "api_ok": 1
           },
           {
             "control": "output-read",
@@ -686,17 +1023,61 @@
               "documents.get"
             ],
             "api_statuses": [
-              200,
-              200,
               200
             ],
-            "api_ok": 3
+            "api_ok": 1
           },
           {
             "control": "outputs-more",
             "label": "Load more",
             "actions": [
-              "documents.list"
+              "documents.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200,
+              200
+            ],
+            "api_ok": 3
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/outputs.png"
+    },
+    {
+      "key": "overview",
+      "api_calls": 8,
+      "api_ok": 8,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 77,
+      "ribbon": "v1",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "programmes.list"
             ],
             "api_statuses": [
               200,
@@ -708,59 +1089,47 @@
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/outputs.png"
-    },
-    {
-      "key": "overview",
-      "api_calls": 5,
-      "api_ok": 5,
-      "api_statuses": [
-        200,
-        200,
-        200,
-        200,
-        200
-      ],
-      "rows": 59,
-      "ribbon": "v1",
-      "snapshot_present": true,
-      "snapshot_declared": false,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-      "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
-        "failures": []
-      },
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/overview.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/overview.png"
     },
     {
       "key": "plan",
-      "api_calls": 5,
-      "api_ok": 5,
+      "api_calls": 8,
+      "api_ok": 8,
       "api_statuses": [
+        200,
+        200,
+        200,
         200,
         200,
         200,
         200,
         200
       ],
-      "rows": 0,
+      "rows": 2,
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 7,
-        "count": 1,
-        "api_calls": 2,
-        "api_ok": 2,
+        "present": 9,
+        "count": 2,
+        "api_calls": 3,
+        "api_ok": 3,
         "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "programmes.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          },
           {
             "control": "console-reload",
             "label": "Reload board",
@@ -768,48 +1137,6 @@
               "card_types.list",
               "programmes.list",
               "runs.list"
-            ],
-            "api_statuses": [
-              200,
-              200
-            ],
-            "api_ok": 2
-          }
-        ],
-        "failures": []
-      },
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/plan.png"
-    },
-    {
-      "key": "portfolio",
-      "api_calls": 6,
-      "api_ok": 6,
-      "api_statuses": [
-        200,
-        200,
-        200,
-        200,
-        200,
-        200
-      ],
-      "rows": 250,
-      "ribbon": "live",
-      "snapshot_present": true,
-      "snapshot_declared": false,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-      "controls_exercised": {
-        "present": 6,
-        "count": 1,
-        "api_calls": 1,
-        "api_ok": 1,
-        "exercised": [
-          {
-            "control": "programme-load-boards",
-            "label": "Load all boards",
-            "actions": [
-              "wbs.list"
             ],
             "api_statuses": [
               200
@@ -820,13 +1147,75 @@
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/portfolio.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/plan.png"
+    },
+    {
+      "key": "portfolio",
+      "api_calls": 10,
+      "api_ok": 10,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 205,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
+      "controls_exercised": {
+        "present": 7,
+        "count": 2,
+        "api_calls": 5,
+        "api_ok": 5,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "development_projects.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          },
+          {
+            "control": "programme-load-boards",
+            "label": "Load all boards",
+            "actions": [
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200,
+              200
+            ],
+            "api_ok": 3
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/portfolio.png"
     },
     {
       "key": "procedures",
-      "api_calls": 5,
-      "api_ok": 5,
+      "api_calls": 8,
+      "api_ok": 8,
       "api_statuses": [
+        200,
+        200,
+        200,
         200,
         200,
         200,
@@ -838,50 +1227,82 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 57,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 58,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "procedures.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/procedures.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/procedures.png"
     },
     {
       "key": "programme",
-      "api_calls": 4,
-      "api_ok": 4,
+      "api_calls": 5,
+      "api_ok": 5,
       "api_statuses": [
+        200,
         200,
         200,
         200,
         200
       ],
-      "rows": 51,
+      "rows": 47,
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 8,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 10,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "programmes.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/programme.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/programme.png"
     },
     {
       "key": "projects",
-      "api_calls": 17,
-      "api_ok": 17,
+      "api_calls": 23,
+      "api_ok": 23,
       "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
         200,
         200,
         200,
@@ -900,18 +1321,34 @@
         200,
         200
       ],
-      "rows": 95,
+      "rows": 96,
       "ribbon": "none",
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 274,
-        "count": 1,
-        "api_calls": 7,
-        "api_ok": 7,
+        "present": 308,
+        "count": 2,
+        "api_calls": 9,
+        "api_ok": 9,
         "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "development_projects.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200,
+              200,
+              200,
+              200
+            ],
+            "api_ok": 5
+          },
           {
             "control": "output-read",
             "label": "Read",
@@ -922,51 +1359,198 @@
               200,
               200,
               200,
-              200,
-              200,
-              200,
               200
             ],
-            "api_ok": 7
+            "api_ok": 4
           }
         ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/projects.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/projects.png"
     },
     {
-      "key": "standards",
-      "api_calls": 4,
-      "api_ok": 4,
+      "key": "proofs",
+      "api_calls": 9,
+      "api_ok": 9,
       "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
         200,
         200,
         200,
         200
       ],
-      "rows": 2303,
+      "rows": 39,
       "ribbon": "none",
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 4,
+        "api_ok": 4,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "actions.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200,
+              200,
+              200
+            ],
+            "api_ok": 4
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/standards.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/proofs.png"
+    },
+    {
+      "key": "risk",
+      "api_calls": 7,
+      "api_ok": 7,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 17,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "actions.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/risk.png"
+    },
+    {
+      "key": "scope",
+      "api_calls": 7,
+      "api_ok": 7,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 129,
+      "ribbon": "none",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "capabilities.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/scope.png"
+    },
+    {
+      "key": "standards",
+      "api_calls": 5,
+      "api_ok": 5,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 2651,
+      "ribbon": "none",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "catalogues.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/standards.png"
     },
     {
       "key": "toolkits",
-      "api_calls": 3,
-      "api_ok": 3,
+      "api_calls": 5,
+      "api_ok": 5,
       "api_statuses": [
+        200,
+        200,
         200,
         200,
         200
@@ -976,23 +1560,46 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 18,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 19,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "card_types.list",
+              "runs.list",
+              "toolkits.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/toolkits.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/toolkits.png"
     },
     {
       "key": "tools",
-      "api_calls": 2,
-      "api_ok": 2,
+      "api_calls": 9,
+      "api_ok": 9,
       "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
         200,
         200
       ],
@@ -1001,42 +1608,74 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "tools.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/tools.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/tools.png"
     },
     {
       "key": "validation",
-      "api_calls": 2,
-      "api_ok": 2,
+      "api_calls": 7,
+      "api_ok": 7,
       "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
         200,
         200
       ],
-      "rows": 71,
+      "rows": 96,
       "ribbon": "none",
       "snapshot_present": true,
       "snapshot_declared": true,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "snapshot_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
+      "served_revision": "451fb468ef7113abc6328817a1918b85e773c17c",
       "controls_exercised": {
-        "present": 3,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 5,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "actions.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/validation.png"
+      "screenshot": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3062-claims-sweep/docs/evidence/claim-screens/validation.png"
     }
   ],
   "errors": []

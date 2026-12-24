@@ -9,7 +9,7 @@
 //! sweep target), one unexpired token, one long-lived token with no `expires_at` at all, and one
 //! already-revoked token whose historical `revoked_at` a sweep must never overwrite.
 
-mod common;
+use crate::common;
 
 use chrono::{DateTime, Duration, Utc};
 use conveyor_licenses::commands::revoke_expired_tokens::{Settings, run, run_with};
@@ -72,8 +72,8 @@ async fn seed_estate() -> common::TestDb {
         .await
         .expect("tenant_owner");
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-         VALUES ($1, 'tenant-a', now(), 'owner-a', 'local_allowed')",
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, 'tenant-a', now(), 'owner-a')",
     )
     .bind(TENANT)
     .execute(&db.pool)

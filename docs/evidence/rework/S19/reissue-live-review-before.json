@@ -1,0 +1,29 @@
+{
+  "contract_id": "01a23d03-c6d7-7372-a5ee-64676e492011",
+  "evidence": {
+    "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+    "gate": "the twelve-checks gate of docs/plans/slices/S19-eval-builder.md#7",
+    "manifest": "acceptance/programme/S19.toml",
+    "plan": "docs/plans/slices/S19-eval-builder.md",
+    "sha": "7c3690dfa0176f5607915d8e738cf13506a85d4c",
+    "suites": [
+      "conveyor-store eval_schema",
+      "conveyor-store eval_signoff_idx",
+      "conveyor-actions eval_signoff_gate",
+      "conveyor-domain eval_isolation",
+      "conveyor-api eval_heldout",
+      "conveyor-store eval_slot",
+      "conveyor-store eval_constraints",
+      "conveyor-server eval_controls",
+      "conveyor-actions registry"
+    ]
+  },
+  "findings": "This Phase-G review is recorded against the live delivery contract 01a23d03-c6d7-7372-a5ee-64676e492011 (v2), created live by the 2026-12-03 standards campaign in place of the superseded contract 01a22941-06d6-7d24-bead-8ce9762d54c1 that the prior review assessed. The delivered content, the evidence and the level are unchanged: this row re-records the same verdict on the live contract; the prior review remains on the superseded row. This retrospective Phase-G review records the level compliant for the record set this pack supplies at the 2026-11-28 snapshot under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The open packages it discharges are std-pmp-change-control-s19:S19 and std-pmp-project-baseline-s19:S19 (P0); std-pmp-project-registers-s19:S19; std-togaf-delivery-contract-s19:S19; the four delivery-standard packages std-delivery-user-stories-s19:S19, std-delivery-acceptance-criteria-s19:S19, std-delivery-definition-of-ready-s19:S19 and std-delivery-definition-of-done-s19:S19; and the partial TOGAF artefacts std-togaf-architecture-artifact-s19:S19, std-togaf-compliance-review-s19:S19 and std-togaf-phase-g-s19-g:S19. The tranche-8 cards closure_outputs_undeclared:tranche-8, unpublished_declared_output:tranche-8 and wbs_absent:tranche-8 are answered by the two declared outputs and the WBS deliverable this pack authors, and the project-scoped register's unpublished_declared_output:S19 and wbs_absent:S19 by the same rows. project_in_unauthorised_tranche:S19 is not a content pack's to discharge: only the programme owner's gate decision can authorise the tranche, and it is recorded open rather than papered over. The pack does not claim the product's twelve-step gate has been re-run at this snapshot; acceptance/programme/S19.toml is the acceptance and the build lane's preflight is the compile verdict.",
+  "id": "01a23fc6-8e3c-7e76-9cc5-449b8de01a3c",
+  "level": "compliant",
+  "outcome": null,
+  "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+  "reviewed_at": "2026-12-04T06:38:26.863172Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}

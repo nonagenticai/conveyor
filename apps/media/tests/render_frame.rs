@@ -168,6 +168,7 @@ async fn two_clips_and_an_overlay_compose_within_the_declared_tolerance() {
         sample_rate: 48_000,
         name: None,
         caption_mode: CaptionMode::Cue,
+        ..Settings::default()
     };
     // The request is the cut at 1.0 s; the window is the request ±1 frame (3 frames: 0.9667,
     // 1.0 and 1.0333 s).
@@ -209,6 +210,7 @@ async fn two_clips_and_an_overlay_compose_within_the_declared_tolerance() {
         end_ticks: end,
         key: Plan::segment_key(&settings, &edl).expect("key"),
         cached_input: None,
+        transition_in: None,
         edl,
     };
     let output = config.out_dir.join("preview.mp4");
@@ -277,6 +279,7 @@ async fn the_cut_moves_the_base_picture_at_the_frame_boundary() {
         sample_rate: 48_000,
         name: None,
         caption_mode: CaptionMode::Cue,
+        ..Settings::default()
     };
     let edl = Edl {
         tracks: vec![Track {
@@ -296,6 +299,7 @@ async fn the_cut_moves_the_base_picture_at_the_frame_boundary() {
         end_ticks: 96_000,
         key: Plan::segment_key(&settings, &edl).expect("key"),
         cached_input: None,
+        transition_in: None,
         edl,
     };
     let output = config.out_dir.join("cut.mp4");

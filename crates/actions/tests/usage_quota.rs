@@ -10,7 +10,7 @@
 //! instrument for "refused before the backend"; the ledger is read back from `usage_event`, never
 //! asserted from the broker's return value alone.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -92,7 +92,8 @@ impl Fixture {
         let pg = support::Pg::fresh().await;
         let seeded = support::seed(&pg, slug, "alice", "Alice").await;
         let router = Router::start().await;
-        support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router.base);
+        support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router.base, None)
+            .await;
         support::set_env(support::STUB_ENV, &router.base);
         let run_id = seed_run(&pg, seeded.tenant).await;
         seed_echo_tool(&pg, seeded.tenant, run_id).await;
@@ -272,6 +273,7 @@ fn attribution(run_id: Option<Uuid>, turn_id: Option<Uuid>) -> UsageContext {
         prompt_sha256: None,
         correlation_id: None,
         benchmark_case_id: None,
+        call_role: None,
     }
 }
 

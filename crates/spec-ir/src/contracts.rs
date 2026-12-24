@@ -600,6 +600,64 @@ enum EmitPlaceholderError {
     Undeclared(String),
 }
 
+/// The step bindings `#2649` resolves Given/When/Then steps through.
+#[derive(Clone, Debug)]
+pub struct Bindings {
+    entries: Vec<Binding>,
+}
+
+impl Bindings {
+    /// Load every `*.toml` under `dir`, sorted by path.
+    pub fn from_dir(dir: &Path) -> Result<Self, ContractsError> {
+        Ok(Self {
+            entries: load_bindings(dir)?,
+        })
+    }
+
+    /// Load bindings from in-memory TOML sources, each named for its error messages.
+    pub fn from_sources(sources: &[(&str, &str)]) -> Result<Self, ContractsError> {
+        let mut all = Vec::new();
+        for (label, source) in sources {
+            all.extend(parse_binding_source(Path::new(label), source)?);
+        }
+        check_duplicate_bindings(&all)?;
+        Ok(Self { entries: all })
+    }
+
+    /// Load the bindings shipped in this repository (`proof/bindings/*.toml`) at compile time.
+    pub fn from_embedded() -> Result<Self, ContractsError> {
+        Self::from_sources(EMBEDDED_BINDINGS)
+    }
+}
+
+/// The committed binding files embedded for the in-process work-package path.
+pub const EMBEDDED_BINDINGS: &[(&str, &str)] = &[(
+    "proof/bindings/as-10-board.toml",
+    include_str!("../../../proof/bindings/as-10-board.toml"),
+)];
+
+fn check_duplicate_bindings(all: &[Binding]) -> Result<(), ContractsError> {
+    let mut seen: BTreeMap<(StepKind, String), (PathBuf, usize)> = BTreeMap::new();
+    for binding in all {
+        let key = (binding.kind, binding.pattern.clone());
+        if let Some((first_path, first_line)) = seen.get(&key) {
+            return Err(ContractsError::Binding {
+                path: binding.path.clone(),
+                line: Some(binding.line),
+                message: format!(
+                    "duplicate binding for {} pattern \"{}\" (first at {}:{})",
+                    binding.kind.as_str(),
+                    binding.pattern,
+                    first_path.display(),
+                    first_line
+                ),
+            });
+        }
+        seen.insert(key, (binding.path.clone(), binding.line));
+    }
+    Ok(())
+}
+
 fn load_bindings(dir: &Path) -> Result<Vec<Binding>, ContractsError> {
     let mut files = Vec::new();
     let entries = fs::read_dir(dir).map_err(|source| ContractsError::Io {
@@ -619,34 +677,18 @@ fn load_bindings(dir: &Path) -> Result<Vec<Binding>, ContractsError> {
     files.sort();
     let mut all = Vec::new();
     for path in files {
-        all.extend(parse_binding_file(&path)?);
+        let source = fs::read_to_string(&path).map_err(|source| ContractsError::Io {
+            path: path.to_path_buf(),
+            source,
+        })?;
+        all.extend(parse_binding_source(&path, &source)?);
     }
-    let mut seen: BTreeMap<(StepKind, String), (PathBuf, usize)> = BTreeMap::new();
-    for binding in &all {
-        let key = (binding.kind, binding.pattern.clone());
-        if let Some((first_path, first_line)) = seen.get(&key) {
-            return Err(ContractsError::Binding {
-                path: binding.path.clone(),
-                line: Some(binding.line),
-                message: format!(
-                    "duplicate binding for {} pattern \"{}\" (first at {}:{})",
-                    binding.kind.as_str(),
-                    binding.pattern,
-                    first_path.display(),
-                    first_line
-                ),
-            });
-        }
-        seen.insert(key, (binding.path.clone(), binding.line));
-    }
+    check_duplicate_bindings(&all)?;
     Ok(all)
 }
 
-fn parse_binding_file(path: &Path) -> Result<Vec<Binding>, ContractsError> {
-    let source = fs::read_to_string(path).map_err(|source| ContractsError::Io {
-        path: path.to_path_buf(),
-        source,
-    })?;
+fn parse_binding_source(path: &Path, source: &str) -> Result<Vec<Binding>, ContractsError> {
+    let source = source.to_owned();
     let raw: RawFile = toml::from_str(&source).map_err(|error| ContractsError::Binding {
         path: path.to_path_buf(),
         line: error.span().map(|span| line_of_offset(&source, span.start)),
@@ -1469,6 +1511,197 @@ pub fn build_contracts(
     })
 }
 
+// ── Work-package in-memory compilation ───────────────────────────────────────────────────────
+
+/// The in-memory input to compile one work-package feature into contracts and Lean obligations.
+#[derive(Clone, Debug)]
+pub struct WorkPackageInput<'a> {
+    /// A label for the owning card/spec, recorded as `Contract.service` (`work-package` default).
+    pub service: Option<&'a str>,
+    /// The Gherkin `Feature:` title.
+    pub feature: &'a str,
+    /// The scenarios returned by `conveyor_domain::work_package_spec::parse_feature`.
+    pub scenarios: &'a [conveyor_domain::work_package_spec::Scenario],
+    /// Optional source label recorded on every compiled contract.
+    pub source: Option<&'a str>,
+    /// Optional verification command recorded on every compiled contract.
+    pub verification: Option<&'a str>,
+}
+
+/// One compiled work-package contract with its stable, Lean-safe identifier.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WorkPackageContract {
+    /// The scenario key from `parse_feature` (the stable id evidence cites).
+    pub key: String,
+    /// The scenario's `@verify` id.
+    pub verify: String,
+    /// The unique Lean identifier emitted for this scenario's `Scenario` definition.
+    pub lean_ident: String,
+    /// The compiled #2649 acceptance contract.
+    pub contract: Contract,
+}
+
+/// The result of compiling one work-package feature in memory.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WorkPackageCompilation {
+    /// Compiled contracts, in authored scenario order.
+    pub contracts: Vec<WorkPackageContract>,
+    /// Scenarios whose steps could not be bound (or whose bound contract is malformed).
+    pub gaps: Vec<ContractGap>,
+    /// The Lean obligation source, importing `Conveyor.Contract`.
+    pub lean_source: String,
+}
+
+/// Compile parsed work-package scenarios into #2649 contracts and a Lean obligation source.
+///
+/// The Gherkin is parsed by `conveyor_domain::work_package_spec::parse_feature` (never here), and
+/// each scenario is compiled by the same [`compile_scenario`] the service-architecture compiler
+/// uses. A scenario with an unbound step (or a malformed bound contract) becomes a named gap;
+/// the card's other scenarios still compile. Arbitrary `@verify` ids are accepted and receive
+/// stable, Lean-safe identifiers that are unique within the card/spec.
+pub fn compile_work_package_scenarios(
+    input: &WorkPackageInput<'_>,
+    bindings: &Bindings,
+) -> Result<WorkPackageCompilation, ContractsError> {
+    let service = input.service.unwrap_or("work-package");
+    let source = input.source.unwrap_or("");
+    let verification = input.verification.unwrap_or("");
+    let mut compiled: Vec<(String, String, Contract)> = Vec::new();
+    let mut gaps = Vec::new();
+    for scenario in input.scenarios {
+        let steps = work_package_steps(scenario)?;
+        let parsed = ParsedScenario {
+            verify: scenario.verify.clone(),
+            service: service.to_owned(),
+            feature: input.feature.to_owned(),
+            scenario: scenario.name.clone(),
+            source: source.to_owned(),
+            verification: verification.to_owned(),
+            steps,
+        };
+        match compile_scenario(&parsed, &bindings.entries) {
+            Ok(ScenarioOutcome::Contract(contract)) => {
+                compiled.push((scenario.key.clone(), scenario.name.clone(), contract));
+            }
+            Ok(ScenarioOutcome::Gap(reason)) => gaps.push(ContractGap {
+                verify: scenario.verify.clone(),
+                service: service.to_owned(),
+                scenario: scenario.name.clone(),
+                reason,
+            }),
+            // A bound scenario whose emission is malformed is a gap on a card, never a
+            // refusal of the whole card (unlike the committed AS compilation, which is strict).
+            Err(ContractsError::Contract { verify, message }) => gaps.push(ContractGap {
+                verify,
+                service: service.to_owned(),
+                scenario: scenario.name.clone(),
+                reason: message,
+            }),
+            Err(other) => return Err(other),
+        }
+    }
+    let identifiers = assign_work_package_identifiers(&compiled);
+    let document = Contracts {
+        schema: CONTRACTS_SCHEMA.to_owned(),
+        sources: Vec::new(),
+        contracts: compiled
+            .iter()
+            .map(|(_, _, contract)| contract.clone())
+            .collect(),
+        gaps: gaps.clone(),
+    };
+    let lean_source = String::from_utf8(emit_scenarios_lean_named(&document, &identifiers))
+        .expect("Lean source is UTF-8");
+    let contracts = compiled
+        .into_iter()
+        .zip(identifiers)
+        .map(|((key, _, contract), lean_ident)| WorkPackageContract {
+            key,
+            verify: contract.verify.clone(),
+            lean_ident,
+            contract,
+        })
+        .collect();
+    Ok(WorkPackageCompilation {
+        contracts,
+        gaps,
+        lean_source,
+    })
+}
+
+fn work_package_steps(
+    scenario: &conveyor_domain::work_package_spec::Scenario,
+) -> Result<Vec<(StepKind, String)>, ContractsError> {
+    let mut steps = Vec::new();
+    if !scenario.steps.is_empty() {
+        for step in &scenario.steps {
+            let kind = StepKind::parse(&step.kind).ok_or_else(|| ContractsError::Contract {
+                verify: scenario.verify.clone(),
+                message: format!("step kind `{}` is not one of given, when, then", step.kind),
+            })?;
+            steps.push((kind, step.text.clone()));
+        }
+        return Ok(steps);
+    }
+    for text in &scenario.given {
+        steps.push((StepKind::Given, text.clone()));
+    }
+    for text in &scenario.when {
+        steps.push((StepKind::When, text.clone()));
+    }
+    for text in &scenario.then {
+        steps.push((StepKind::Then, text.clone()));
+    }
+    Ok(steps)
+}
+
+fn work_package_ident_base(verify: &str) -> String {
+    let sanitized: String = verify
+        .chars()
+        .map(|character| {
+            if character.is_ascii_alphanumeric() || character == '_' {
+                character
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let trimmed = sanitized.trim_matches('_');
+    if trimmed.is_empty() {
+        "scenario_unnamed".to_owned()
+    } else {
+        format!("scenario_{trimmed}")
+    }
+}
+
+fn assign_work_package_identifiers(items: &[(String, String, Contract)]) -> Vec<String> {
+    let bases: Vec<String> = items
+        .iter()
+        .map(|(_, _, contract)| work_package_ident_base(&contract.verify))
+        .collect();
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for base in &bases {
+        *counts.entry(base.as_str()).or_default() += 1;
+    }
+    let mut used = BTreeSet::new();
+    let mut identifiers = Vec::with_capacity(items.len());
+    for ((key, scenario, contract), base) in items.iter().zip(&bases) {
+        let mut identifier = if counts.get(base.as_str()).copied().unwrap_or(0) == 1 {
+            base.clone()
+        } else {
+            let seed = format!("{}\0{key}\0{scenario}", contract.verify);
+            format!("{base}_{}", &sha256_hex(seed.as_bytes())[..8])
+        };
+        let mut suffix = 2usize;
+        while !used.insert(identifier.clone()) {
+            identifier = format!("{base}_{suffix}");
+            suffix += 1;
+        }
+        identifiers.push(identifier);
+    }
+    identifiers
+}
+
 // ── Rendering and Lean emission ──────────────────────────────────────────────────────────────
 
 /// Render the contracts document: two-space pretty JSON, sorted maps, one trailing newline.
@@ -1476,6 +1709,65 @@ pub fn render_contracts(document: &Contracts) -> Result<Vec<u8>, ContractsError>
     let mut text = serde_json::to_string_pretty(document).map_err(ContractsError::Serialize)?;
     text.push('\n');
     Ok(text.into_bytes())
+}
+
+/// The Approval domain-theory acceptance a compiled `svc-08.2` contract lowers to, if the
+/// contract carries the recognised `gate_plan_by_job` precondition, the `refused` clause
+/// `409 conflict` and the `row_count` clause `0` of entity `approval_decision`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ApprovalAcceptance {
+    requires_gate_plan: bool,
+    refused_status: u16,
+    refused_code: String,
+    row_count: u32,
+    entity: String,
+}
+
+fn approval_acceptance(contract: &Contract) -> Option<ApprovalAcceptance> {
+    if contract.action != "approvals.decide" {
+        return None;
+    }
+    let gate_plan = contract.given.iter().any(|clause| {
+        clause.kind == "precondition" && clause.name == "gate_plan_by_job" && clause.args.is_empty()
+    });
+    if !gate_plan {
+        return None;
+    }
+    let (refused_status, refused_code) = contract.then.iter().find_map(|clause| {
+        if clause.kind == "clause" && clause.name == "refused" {
+            let status = clause.args.get("status")?.as_str()?.parse::<u16>().ok()?;
+            let code = clause.args.get("code")?.as_str()?.to_owned();
+            Some((status, code))
+        } else {
+            None
+        }
+    })?;
+    if refused_status != 409 || refused_code != "conflict" {
+        return None;
+    }
+    let (row_count, entity) = contract.then.iter().find_map(|clause| {
+        if clause.kind == "clause" && clause.name == "row_count" {
+            let count = clause
+                .args
+                .get("count")?
+                .as_u64()
+                .and_then(|value| u32::try_from(value).ok())?;
+            let entity = clause.args.get("entity")?.as_str()?.to_owned();
+            Some((count, entity))
+        } else {
+            None
+        }
+    })?;
+    if row_count != 0 || entity != "approval_decision" {
+        return None;
+    }
+    Some(ApprovalAcceptance {
+        requires_gate_plan: true,
+        refused_status,
+        refused_code,
+        row_count,
+        entity,
+    })
 }
 
 /// The Board domain-theory acceptance a compiled `svc-10.2` contract lowers to, if the
@@ -1517,6 +1809,15 @@ fn board_acceptance(contract: &Contract) -> Option<(u16, bool)> {
 
 /// Emit `proof/lean/Conveyor/Scenarios.lean` for the compiled contracts (gaps excluded).
 pub fn emit_scenarios_lean(document: &Contracts) -> Vec<u8> {
+    let identifiers: Vec<String> = document
+        .contracts
+        .iter()
+        .map(|contract| lean_ident(&contract.verify))
+        .collect();
+    emit_scenarios_lean_named(document, &identifiers)
+}
+
+fn emit_scenarios_lean_named(document: &Contracts, identifiers: &[String]) -> Vec<u8> {
     let mut out = String::new();
     out.push_str("import Conveyor.Contract\n");
     if document
@@ -1526,17 +1827,27 @@ pub fn emit_scenarios_lean(document: &Contracts) -> Vec<u8> {
     {
         out.push_str("import Conveyor.Domain.Board\n");
     }
+    if document
+        .contracts
+        .iter()
+        .any(|contract| approval_acceptance(contract).is_some())
+    {
+        out.push_str("import Conveyor.Domain.Approval\n");
+    }
     out.push('\n');
     out.push_str("namespace Conveyor.Scenarios\n");
     out.push_str("open Conveyor.Contract\n");
     out.push('\n');
     let mut first = true;
-    for contract in &document.contracts {
+    for (index, contract) in document.contracts.iter().enumerate() {
         if !first {
             out.push('\n');
         }
         first = false;
-        let identifier = lean_ident(&contract.verify);
+        let identifier = identifiers
+            .get(index)
+            .cloned()
+            .unwrap_or_else(|| lean_ident(&contract.verify));
         out.push_str("def ");
         out.push_str(&identifier);
         out.push_str(" : Scenario :=\n");
@@ -1577,6 +1888,38 @@ pub fn emit_scenarios_lean(document: &Contracts) -> Vec<u8> {
             out.push_str("  Conveyor.Domain.Board.Acceptance.HoldsWith decide ");
             out.push_str(&identifier);
             out.push_str("_boardAcceptance\n");
+        }
+        if let Some(acceptance) = approval_acceptance(contract) {
+            out.push('\n');
+            out.push_str("def ");
+            out.push_str(&identifier);
+            out.push_str("_approvalAcceptance : Conveyor.Domain.Approval.Acceptance :=\n");
+            out.push_str("  { requiresGatePlan := ");
+            out.push_str(if acceptance.requires_gate_plan {
+                "true"
+            } else {
+                "false"
+            });
+            out.push('\n');
+            out.push_str("    refusedStatus := ");
+            out.push_str(&acceptance.refused_status.to_string());
+            out.push('\n');
+            out.push_str("    refusedCode := ");
+            out.push_str(&lean_string(&acceptance.refused_code));
+            out.push('\n');
+            out.push_str("    rowCount := ");
+            out.push_str(&acceptance.row_count.to_string());
+            out.push('\n');
+            out.push_str("    entity := ");
+            out.push_str(&lean_string(&acceptance.entity));
+            out.push_str(" }\n");
+            out.push('\n');
+            out.push_str("def ");
+            out.push_str(&identifier);
+            out.push_str("_semantics (decide : Conveyor.Domain.Approval.Facts → Conveyor.Domain.Approval.Decision) : Prop :=\n");
+            out.push_str("  Conveyor.Domain.Approval.Acceptance.HoldsWith decide ");
+            out.push_str(&identifier);
+            out.push_str("_approvalAcceptance\n");
         }
     }
     out.push_str("end Conveyor.Scenarios\n");

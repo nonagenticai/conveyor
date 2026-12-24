@@ -1,3 +1,5 @@
+> Live issue: #2944 — the live GitHub issue body is authoritative; this file preserves the design baseline.
+
 ## Goal
 Deliver checked content through the governed channel adapters — a repo-native website adapter beside W1's seam, the git delivery lane with governance and cleanup, the approval-gated newsletter send and the video-input pack hand-off — so each channel receives files or approvals without a new renderer, transport or render action.
 
@@ -9,7 +11,7 @@ Deliver checked content through the governed channel adapters — a repo-native 
 ## Programme
 | Field | Value |
 |---|---|
-| Tranche | 15 (registered by WP1; design #2914) |
+| Tranche | 15 (design #2914 / PR #2927; WP1 registers the CONTENT row) |
 | Brief | `docs/plans/inception/CONTENT/00-project-brief.md` and `docs/plans/content-production.md` |
 | ADM phase/plateau | A · PSA/HLD — adds homepage_manifest_v1, content.page_render/commit/open_pr/status, public link check, newsletter gate and video-input pack (AD3, AD4, AD5, AD10) |
 | Benefits | enabling — closes the gap that no governed channel delivery path exists beside W1's seam; enables CONTENT.7–CONTENT.10 |
@@ -26,25 +28,25 @@ Deliver checked content through the governed channel adapters — a repo-native 
 ## References
 | Kind | Reference | Resolves at |
 |---|---|---|
-| Plan | `docs/plans/content-production.md` § Target design § Git delivery lane, § Channel adapters | design PR #2914 (to merge) |
-| Architecture | `docs/plans/inception/CONTENT/02-architecture-design.md` § Aggregates, tables and actions | design PR #2914 (to merge) |
-| Register | `docs/architecture/content/manifest.json` | design PR #2914 (to merge) |
-| Issue map | `docs/plans/content-production/issue-map.md` | design PR #2914 (to merge) |
-| Code | `crates/actions/src/site/page_spec.rs` (`site.page_spec/1`, `prepare_page_spec_tx`), `crates/actions/src/site/publish.rs` | main@5a1b6912f2 |
-| Action | `site.inventory_list`, `site.publish_page`, `site.plan`, `site.publish`, `site.verify` | main@5a1b6912f2 (`docs/design/data/actions.json`) |
-| Code | `crates/actions/src/email.rs` (`email.send`), `crates/actions/src/integrations/github.rs` | main@5a1b6912f2 |
-| Action | `approvals.request`, `approvals.decide`, `email.send`, `produce.script`, `produce.speech`, `media.captions`, `media.export_captions`, `storyboards.*`, `narration.*`, `music.*`, `decks.*`, `studio.timeline_*` | main@5a1b6912f2 (`docs/design/data/actions.json`) |
-| Table | `migrations/0191_site_publish.sql:site_publish`, `0193_email_sender.sql`, `0194_email_suppression.sql`, `0195_email_send.sql` | main@5a1b6912f2 |
-| Test | `crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned` | main@5a1b6912f2 |
-| Doc | `docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md` (rulings 5, 11, 13), `D11-video-editing-studio.md` | main@5a1b6912f2 |
+| Plan | `docs/plans/content-production.md` § Target design § Git delivery lane, § Channel adapters | main@ea4b8d2f7b (design PR #2927 merged) |
+| Architecture | `docs/plans/inception/CONTENT/02-architecture-design.md` § Aggregates, tables and actions | main@ea4b8d2f7b (design PR #2927 merged) |
+| Register | `docs/architecture/content/manifest.json` | main@ea4b8d2f7b (design PR #2927 merged) |
+| Issue map | `docs/plans/content-production/issue-map.md` | main@ea4b8d2f7b (design PR #2927 merged) |
+| Code | `crates/actions/src/site/page_spec.rs` (`site.page_spec/1`, `prepare_page_spec_tx`), `crates/actions/src/site/publish.rs` | main@ea4b8d2f7b |
+| Action | `site.inventory_list`, `site.publish_page`, `site.plan`, `site.publish`, `site.verify` | main@ea4b8d2f7b (`docs/design/data/actions.json`) |
+| Code | `crates/actions/src/email.rs` (`email.send`), `crates/actions/src/integrations/github.rs` | main@ea4b8d2f7b |
+| Action | `approvals.request`, `approvals.decide`, `email.send`, `produce.script`, `produce.speech`, `media.captions`, `media.export_captions`, `storyboards.*`, `narration.*`, `music.*`, `decks.*`, `studio.timeline_*` | main@ea4b8d2f7b (`docs/design/data/actions.json`) |
+| Table | `migrations/0191_site_publish.sql:site_publish`, `0193_email_sender.sql`, `0194_email_suppression.sql`, `0195_email_send.sql` | main@ea4b8d2f7b |
+| Test | `crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned` | main@ea4b8d2f7b |
+| Doc | `docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md` (rulings 5, 11, 13), `D11-video-editing-studio.md` | main@ea4b8d2f7b |
 | External | the `websites` repository (private) renderer contract | external (not edited) |
 | Test | `crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff`, `content_delivery.rs::build_verify_one_pr_no_merge`, `content_newsletter.rs::approval_gated_send_no_transport`, `content_video_inputs.rs::pack_handoff_without_render` | to create (this WP) |
-| Issue | #2914, #1290, #2433, #2738, #2746, #2742, #2484, #2711, #2439 | open |
+| Issue | #2914 (closed, PR #2927), #2927 (merged), #1290, #2433, #2738, #2746, #2742, #2484, #2711, #2935, #2439, #2944 | open |
 | Issue | #2652 | closed |
 
 ## Baseline
-- Code: `main@5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64`, measured 2026-12-16.
-- Design docs resolve at design PR #2914 (to merge); re-pin this baseline and the doc blobs to the design merge sha when this issue is created after #2914 merges.
+- Code: `main@ea4b8d2f7b13cbe41121376be05b175c78f43eb6`, measured 2026-12-16.
+- Design docs resolve at main@ea4b8d2f7b (design PR #2927 merged); re-pin this baseline and the doc blobs to the design merge sha when this issue is created after #2914 merges.
 
 ## Current state (measured)
 | Part | State | Evidence |
@@ -90,7 +92,7 @@ Feature: the website adapter emits the renderer contract and keeps the W1 seam
 ```
 
 Verify: `crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff` — contentwp4.1 (to create in this WP)
-Verify: `crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned` — contentwp4.2 (exists at `main@5a1b6912f2`)
+Verify: `crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned` — contentwp4.2 (exists at `main@ea4b8d2f7b`)
 Verify: `crates/actions/tests/content_website_adapter.rs::contract_fixture_pinned_commit` — contentwp4.3 (to create in this WP)
 
 ### P2 — Git delivery lane, governance, public links and cleanup
@@ -165,7 +167,7 @@ Verify: `crates/actions/tests/content_newsletter.rs::approval_gated_send_no_tran
 
 ### P4 — Video-input pack and M5V hand-off
 Source: `docs/plans/content-production.md` § Target design § Video-input packs; unit CA2; requirement R17.
-Requirement: add proposed `content.video_input_pack/1` referencing the brief, script, storyboard, narration/VO, captions, music or audio, an asset manifest with source and render sha256 and the M5V timeline hand-off, adopting #2433, #2738, #2746 and #2711 with no video-rendering action or render output.
+Requirement: add proposed `content.video_input_pack/1` referencing the brief, script, storyboard, narration/VO, captions, music or audio, an asset manifest with source and render sha256 and the M5V timeline hand-off, adopting #2433, #2738, #2746, #2711 and #2935 with no video-rendering action or render output.
 
 ```gherkin
 Feature: a video-input pack hands off to the video studio without rendering
@@ -176,7 +178,7 @@ Feature: a video-input pack hands off to the video studio without rendering
     When the video-input channel builds content.video_input_pack/1
     Then the pack references the brief, script, storyboard, narration/VO, captions, music and audio, an asset manifest with source and render sha256 and the studio.timeline_* hand-off
     And an incomplete pack with a missing referenced input is refused with the missing reference named
-    And the channel exposes no video-rendering action and creates no render output, and open units #2433, #2738, #2746 and #2711 are adopted and referenced, not duplicated
+    And the channel exposes no video-rendering action and creates no render output, and open units #2433, #2738, #2746, #2711 and #2935 are adopted and referenced, not duplicated
 ```
 
 Verify: `crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render` — contentwp4.10 (to create in this WP)
@@ -184,23 +186,24 @@ Verify: `crates/actions/tests/content_video_inputs.rs::pack_handoff_without_rend
 ## Dependencies
 | Relation | Issue | Why (source) | State |
 |---|---|---|---|
-| related | #2914 | design issue defining CONTENT and the issue map; build starts only after the design PR merges | open |
-| related | #1290 | programme backlog rollup; this issue is linked as a sub-issue of the resolved rollup at creation | open |
+| related | #2914 | design issue defining CONTENT and the issue map; closed by merged design PR #2927 | closed |
+| related | #1290 | programme backlog rollup (at its 100-sub-issue limit); the live CONTENT rollup is the parent | open |
 | related | #2433 | storyboards brief, panel authoring, assets and snapshots — adopted by the video-input pack, not duplicated (plan Dependencies) | open |
 | related | #2738 | timed film storyboards and chapter timelines — adopted/referenced by video-input (plan Dependencies) | open |
 | related | #2746 | scene-to-action manifests and derived readiness — adopted/referenced by video-input (plan Dependencies) | open |
 | related | #2711 | media demo film work package — referenced as a video-input neighbour (plan Dependencies) | open |
+| related | #2935 | produce demo-film integration, verification and hardening — referenced as a video-input/M5A neighbour, not duplicated (plan Dependencies) | open |
 | related | #2484 | analyse VLM/OCR actions — referenced as content-analysis reuse (plan Dependencies) | open |
 | related | #2439 | projects clone, draft, child ordering and deliverable CRUD — related platform surface (plan Dependencies) | open |
 | related | #2742 | decks theme tokens and Office export — owned by #2742, not implemented here (plan Dependencies) | open |
 
-WP4 depends on WP1, WP2 and WP3 on the issue map; no numeric `blocked-by` is claimed in this draft, and numeric ids are filled from the created issue numbers at creation after design PR #2914 merges. Shared registry files (`docs/design/data/actions.json`, `served-spec.lock.json`, registry/parity tests) are sequenced through the WP order; no parallel issue is opened for the same WP or files.
+Live issue #2944 is blocked by WP1 #2941, WP2 #2943 and WP3 #2942. Shared registry files (`docs/design/data/actions.json`, `served-spec.lock.json`, registry/parity tests) are sequenced through the WP order; no parallel issue is opened for the same WP or files.
 
 ## Definition of ready
 - [ ] **Independent** — no numeric `blocked-by` in the draft; lands `crates/actions/src/content/` website adapter, delivery, newsletter and video-input modules with planned tests `content_website_adapter.rs`, `content_delivery.rs`, `content_public_links.rs`, `content_newsletter.rs` and `content_video_inputs.rs`; shares registry files sequenced through the WP order and edits no W1 or blog file.
 - [ ] **Negotiable** — the outcome fixed is the website adapter, the git delivery lane and governance, the newsletter gate and the video-input pack; internal module names, contract fixture layout and adapter helper structure are settled at delivery.
 - [ ] **Valuable** — closes the named gaps that no repo-native website adapter, governed git delivery lane, approval-gated newsletter send or video-input hand-off exists (R11, R14, R16–R17 and the R8 public-link half; CONTENT.7–CONTENT.10).
-- [ ] **Estimable** — baseline `main@5a1b6912f2` measured 2026-12-16; files named: `crates/actions/src/site/page_spec.rs`, `crates/actions/src/site/publish.rs`, `crates/actions/src/email.rs`, `crates/actions/src/integrations/github.rs`, `migrations/0191_site_publish.sql`, `migrations/0193_email_sender.sql`, `0194_email_suppression.sql`, `0195_email_send.sql`, new `crates/actions/src/content/` modules and the five test files.
+- [ ] **Estimable** — baseline `main@ea4b8d2f7b` measured 2026-12-16; files named: `crates/actions/src/site/page_spec.rs`, `crates/actions/src/site/publish.rs`, `crates/actions/src/email.rs`, `crates/actions/src/integrations/github.rs`, `migrations/0191_site_publish.sql`, `migrations/0193_email_sender.sql`, `0194_email_suppression.sql`, `0195_email_send.sql`, new `crates/actions/src/content/` modules and the five test files.
 - [ ] **Small** — one issue, one branch, one PR for the six absorbed units (U4, U13, U14, CA1, CA2, CA3); the parts share the delivery-readiness and registry files so they stay in one package.
 - [ ] **Testable** — ten scenarios `contentwp4.1`–`contentwp4.10`, each with a `Verify:` route: planned `content_website_adapter.rs`, `content_delivery.rs`, `content_public_links.rs`, `content_newsletter.rs` and `content_video_inputs.rs` targets plus existing `crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned`.
 
@@ -234,6 +237,7 @@ No — the unit lands behind the repo gate; tests use transport doubles and fixt
 | 1 | Video authority: SPEC_V2 D84 (video/render deferred; needs a new owner decision) sits beside merqi D10/D11 (video in v1 via M5V). Which governs? | SRO / owner | CONTENT supplies video-input packs and hand-off only, exposes no render action; M5V renders under D11; record a dated reconciling decision (AD5) |
 | 2 | Website renderer target: the `websites` repository (private), the homepage manifest contract, or both beside W1's seam? | solution-architect / SRO | Versioned adapter interface; v1 concrete adapter targets the `websites` repository per D12 ruling 5; homepage manifest contract kept as fixture precedent; W1 seam unchanged (AD3) |
 | 3 | Newsletter approval and recipient policy: one issue-level approval or per-batch/per-recipient, and where consent lives (M4)? | solution-architect / M4 | One distinct-reviewer approval per issue version over an approved recipient set; per-recipient existing `email.send`; suppression checked server-side; no auto or bulk send (AD4) |
+| 4 | Which repository/path/commit is the WP4 contract fixture? `nonagenticai/websites` default branch `lane/bootstrap@76186b9840c56d928077210fc43bf0cd9bdc56ea` has no manifest contract or site build script; `nonagenticai/nonagentic_homepage` `origin/main@92765fbd124eb23c296052b7fad7348a75ceb0f4` carries the front-matter manifest contract (`<!--build ... -->`, `scripts/assemble.py`) and build script (`scripts/build.py`, `make build` → committed `dist/`). | solution-architect / SRO | Pin the fixture to the homepage contract at `92765fbd124eb23c296052b7fad7348a75ceb0f4`, treat any renderer change as a harness request, and keep `websites` untouched until it has a renderer contract |
 
 ## Evidence at completion
 | Scenario | Command / test | Result | SHA |

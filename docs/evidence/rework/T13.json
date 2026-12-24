@@ -2,8 +2,8 @@
   "checks": [
     {
       "check": "project",
-      "description": "T13 is closed",
-      "detail": "project T13 is closed",
+      "description": "T13 is active (reopened 2026-12-16); closed only when the measured acceptance is green",
+      "detail": "project T13 is active",
       "id": "T13-project",
       "kind": "snapshot",
       "result": "pass",
@@ -32,18 +32,9 @@
       "stdout": ""
     },
     {
-      "check": "closure_outputs",
-      "description": "the declared closure outputs are declared and published",
-      "detail": "1 closure outputs published",
-      "id": "T13-closure-outputs",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a23ac9-b976-7eed-bc32-d398849c9fff approved by board decision 01a23ac9-dcac-75e5-ad65-5d8d74420873 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a27ffa-a293-702a-a99b-cd608e1fe6ed approved by board decision 01a27ffb-1009-7e6e-9ef3-8fbc1de97f38 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "T13-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,17 +43,8 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a23ac9-cad9-7274-a8f8-eed5763529d0 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a27ffb-911a-7198-bcc4-ad149b06de33 (compliant) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b",
       "id": "T13-review",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_gate",
-      "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a2220e-5c02-7e23-9229-1c4aa60c0df9 decided by a distinct approver",
-      "id": "T13-closure-gate",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
@@ -159,8 +141,91 @@
     },
     {
       "check": null,
+      "command": "python3 -I scripts/check-t13-tool-platform-gate.py --self-test",
+      "content": {
+        "check_id": "T13-tool-platform-gate",
+        "exit": 0,
+        "filters": [
+          "crates/actions/tests/tool_platform.rs::a_bound_job_calls_coding_through_the_broker",
+          "crates/actions/tests/coding_jobs.rs::a_granted_agent_reaches_coding_through_the_broker",
+          "crates/actions/tests/tool_job_path.rs::the_job_path_decision_is_recorded",
+          "crates/api/tests/externals_declared.rs::no_handler_calls_a_service_directly",
+          "crates/actions/tests/tool_platform.rs::one_call_is_one_ledger_row",
+          "crates/actions/tests/tool_ledger.rs::the_ledger_names_the_version_alias_and_evidence",
+          "crates/actions/tests/tool_platform.rs::a_destructive_call_without_approvals_is_refused",
+          "crates/actions/tests/tool_execution_destructive.rs::a_destructive_tool_executes_under_its_gate",
+          "crates/actions/tests/tool_platform.rs::a_closed_schema_refuses_before_the_call",
+          "crates/actions/tests/tool_input_schema.rs::a_schema_invalid_call_is_refused_and_writes_no_tool_call_row",
+          "crates/actions/tests/tool_input_schema.rs::an_extra_input_field_is_refused",
+          "crates/actions/tests/tool_platform.rs::a_job_round_trips_a_tenant_prefixed_object",
+          "crates/actions/tests/tool_platform.rs::the_compiled_prompt_carries_no_s3_key",
+          "crates/actions/tests/tool_job_storage.rs::a_job_storage_round_trip_survives_a_new_process",
+          "crates/actions/tests/s3_wire.rs::the_s3_wire_round_trips_over_http_with_sigv4",
+          "crates/actions/tests/s3_wire.rs::the_job_storage_adapter_round_trips_under_the_tenant_prefix"
+        ],
+        "output_digest": "sha256:6a99a6b466d4ce2f590a102d3b38a70082f969af7623726a3cab4986f1510651",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t13-tool-platform-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-21T20:41:58.858628+00:00",
+          "git_sha": "19aaf470b5dbe14bbde83f5e5e6b199114e37332"
+        },
+        "source_files": {
+          "crates/actions/src/broker.rs": "sha256:26ff76dc2133fc62e1c9fd52cd62c17f5b93ea999dd89cd9f7b4bab124958e43",
+          "crates/actions/src/storage.rs": "sha256:97c290d0104f504e10b7226433ed4d0bcbf15b321e5ac3b7007eeef929096758",
+          "crates/actions/src/storage_actions.rs": "sha256:f87a9377ab6b3b6dcbf37c11057a40f1185cc2107c86dcc95a9897896df24fe8",
+          "crates/actions/src/integrations/objects.rs": "sha256:47736af4ef18c4fec75a68a21269f65356be85b4e7037d055673e97e105970f7",
+          "crates/actions/src/integrations/external.rs": "sha256:3b96f30f360f8d72347f25075a08af2d59c9a779b9f4ba7c8bd2f6beed1a4905",
+          "crates/actions/src/invoke.rs": "sha256:2abf82de18bb9a111db7c3a62284ab45bb2d3193d4e11eb4167bda4e36e190e7",
+          "crates/actions/src/toolkits/usage.rs": "sha256:c62b3f4d203ae1f25dbf6e2b810c1fc87af2af331fd3aa83e60bbf537f015ab2",
+          "crates/store/src/tool.rs": "sha256:24576212e461ac146d09850bf63a41bbd7cb0a11610a2e62dd34243501a645ac",
+          "scripts/prove-s3.sh": "sha256:40981eafd3ef00bc432a752d3af4067d3d955924cb4a139d47384c5b05d10bce",
+          "docs/evidence/rework/T13/s3-wire-proof.json": "sha256:33178e99f878034940f57f84791a92b2ffabad32d11441b0f434e0ea521c95ca"
+        },
+        "test_files": {
+          "crates/actions/tests/tool_platform.rs": "sha256:ff335f2ee59566a0492d0839c2c7b3b13db064965638a5fe72fca3d4ee8a8c36",
+          "crates/actions/tests/coding_jobs.rs": "sha256:257e7df8fe5776fd03ae34ba82ff37b61c2f76e1ddcb51f0ded9fabea8b55b9a",
+          "crates/actions/tests/tool_job_path.rs": "sha256:07b6f537bf45b5661b2d3ab5b220e82539dab3a2f71b9f2745e12bb6f0615b11",
+          "crates/api/tests/externals_declared.rs": "sha256:c187748da9d7e31204f954947057f6692d0d867e1cd50ba22cd3e5fa80e3044c",
+          "crates/actions/tests/tool_ledger.rs": "sha256:262198549bbbe3a4ae04b4a4c3addfb2198e568594b5a7dfa08fa09e54182951",
+          "crates/actions/tests/tool_execution_destructive.rs": "sha256:1fa855de92e953bb322a642f4e86840edf972dbd52d48c118fb739ea008ebc37",
+          "crates/actions/tests/tool_input_schema.rs": "sha256:2919bf36e198294b738ed69e98422d07d4a4b3d8f03f808e1ec576b8bb9b0222",
+          "crates/actions/tests/tool_job_storage.rs": "sha256:e7fd68c902cf9fdc727caf3bb8e6a3650be277346771fe99f3d7d9e1bf8c0455",
+          "crates/actions/tests/s3_wire.rs": "sha256:4c6da07709b81bd4ab81aa83e01784cc4df04fe39fd60ae0b88178e18e25be31"
+        },
+        "tests_passed": [
+          "crates/actions/tests/tool_platform.rs::a_bound_job_calls_coding_through_the_broker",
+          "crates/actions/tests/coding_jobs.rs::a_granted_agent_reaches_coding_through_the_broker",
+          "crates/actions/tests/tool_job_path.rs::the_job_path_decision_is_recorded",
+          "crates/api/tests/externals_declared.rs::no_handler_calls_a_service_directly",
+          "crates/actions/tests/tool_platform.rs::one_call_is_one_ledger_row",
+          "crates/actions/tests/tool_ledger.rs::the_ledger_names_the_version_alias_and_evidence",
+          "crates/actions/tests/tool_platform.rs::a_destructive_call_without_approvals_is_refused",
+          "crates/actions/tests/tool_execution_destructive.rs::a_destructive_tool_executes_under_its_gate",
+          "crates/actions/tests/tool_platform.rs::a_closed_schema_refuses_before_the_call",
+          "crates/actions/tests/tool_input_schema.rs::a_schema_invalid_call_is_refused_and_writes_no_tool_call_row",
+          "crates/actions/tests/tool_input_schema.rs::an_extra_input_field_is_refused",
+          "crates/actions/tests/tool_platform.rs::a_job_round_trips_a_tenant_prefixed_object",
+          "crates/actions/tests/tool_platform.rs::the_compiled_prompt_carries_no_s3_key",
+          "crates/actions/tests/tool_job_storage.rs::a_job_storage_round_trip_survives_a_new_process",
+          "crates/actions/tests/s3_wire.rs::the_s3_wire_round_trips_over_http_with_sigv4",
+          "crates/actions/tests/s3_wire.rs::the_job_storage_adapter_round_trips_under_the_tenant_prefix"
+        ]
+      },
+      "description": "the named executable tests and code exercise the declared gate clause by clause \u2014 a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt \u2014 and the gate refuses any #[ignore] on a mapped test and binds the executed real-S3 wire proof receipt (S3_WIRE_PROVEN, SSE-S3 AES256) at the head",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T13-tool-platform-gate",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "t13-tool-platform-gate: 5 clauses and 16 tests are mapped and bound; wire proof S3_WIRE_PROVEN AES256 sha256:33178e99f878034940f57f84791a92b2ffabad32d11441b0f434e0ea521c95ca\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T13-project, T13-baseline, T13-charter, T13-closure-outputs, T13-contract, T13-review, T13-closure-gate, T13-waivers, T13-pi-cadence, T13-pi-plan, T13-pi-objectives, T13-wsjf, T13-demo-credits, T13-lessons, T13-product, T13-artefact-standard, T13-rework",
+      "detail": "gate discharged by executable checks: T13-project, T13-baseline, T13-charter, T13-contract, T13-review, T13-waivers, T13-pi-cadence, T13-pi-plan, T13-pi-objectives, T13-wsjf, T13-demo-credits, T13-lessons, T13-product, T13-artefact-standard, T13-rework, T13-tool-platform-gate",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -169,16 +234,16 @@
   ],
   "failures": [],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-14T20:38:05.560128+00:00",
+  "generated_at": "2026-12-23T02:36:17.557800+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",
   "project": "T13",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-21T20:41:58.858628+00:00",
+    "git_sha": "19aaf470b5dbe14bbde83f5e5e6b199114e37332",
+    "path": "docs/design/data"
   },
   "verdict": "green",
   "warnings": []

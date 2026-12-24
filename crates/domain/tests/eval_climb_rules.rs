@@ -7,10 +7,11 @@
 //! database: `crates/actions/tests/eval_climb_gate.rs` is where the same rules meet rows.
 
 use conveyor_domain::eval::climb::{
-    Bucket, BucketReport, Decision, Direction, Goal, Hold, HoldReading, Movement, NotComparable,
-    Prediction, PriorPattern, RevertReason, RoundOutcome, RunSignature, StopReason, Stopping,
-    comparable, content_round_refused, delta_above_floor, keep_or_revert, noise_floor,
-    paired_delta_ci, resolved, stopping_reached, triage_required,
+    Bucket, BucketReport, ClimbError, Decision, Direction, Goal, Hold, HoldReading, Movement,
+    NotComparable, PROMPT_CLIMB_LEVER, Prediction, PriorPattern, PromptTarget, RevertReason,
+    RoundOutcome, RunSignature, StopReason, Stopping, comparable, content_round_refused,
+    delta_above_floor, keep_or_revert, noise_floor, paired_delta_ci, prompt_climb_target, resolved,
+    stopping_reached, triage_required,
 };
 use uuid::Uuid;
 
@@ -223,6 +224,49 @@ fn a_cost_walk_cannot_skip_a_lever() {
     goal.advance_lever();
     assert!(goal.lever_allows(Some("prompt_audit")));
     assert!(!goal.lever_allows(Some("caching_health")), "no going back");
+}
+
+#[test]
+fn a_prompt_climb_round_must_name_a_recipe_version() {
+    // The binding is enforced at the `prompt_climb` lever only: every other lever (and a quality
+    // round with no lever) leaves `target` as recorded prose.
+    assert_eq!(prompt_climb_target(None, None), Ok(None));
+    assert_eq!(
+        prompt_climb_target(Some("caching_health"), Some("free prose")),
+        Ok(None)
+    );
+    assert_eq!(prompt_climb_target(Some("model_effort"), None), Ok(None));
+
+    // A bound round parses to the canonical key/version pin.
+    assert_eq!(
+        prompt_climb_target(Some(PROMPT_CLIMB_LEVER), Some("classifier@2")),
+        Ok(Some(PromptTarget {
+            key: "classifier".to_owned(),
+            version: 2,
+            pin: "classifier@2".to_owned(),
+        })),
+        "a well-formed pin binds the round"
+    );
+
+    // Unbound (absent/blank), prose, and every shape the migration CHECK refuses are refused.
+    for target in [
+        None,
+        Some(""),
+        Some("   "),
+        Some("classifier"),
+        Some("classifier@0"),
+        Some("classifier@01"),
+        Some("classifier@1@2"),
+        Some("Classifier@1"),
+        Some("_private@1"),
+        Some("classifier@4294967296"),
+    ] {
+        let outcome = prompt_climb_target(Some(PROMPT_CLIMB_LEVER), target);
+        assert!(
+            matches!(outcome, Err(ClimbError::PromptTarget(_))),
+            "target {target:?} must be refused at the prompt_climb lever, got {outcome:?}"
+        );
+    }
 }
 
 #[test]

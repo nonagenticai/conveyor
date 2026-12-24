@@ -19,6 +19,7 @@ fn unresolved(index: usize) -> SentenceMapping {
             id: Some(format!("c{index:012}")),
             text: format!("supporting artefact {index}"),
             date: Some("2026-12-06".to_owned()),
+            note: None,
         }],
         reason: None,
     }
@@ -46,6 +47,7 @@ fn open_question(index: usize) -> SentenceMapping {
             id: None,
             text: "is this settled?".to_owned(),
             date: None,
+            note: None,
         }],
         reason: Some("answered_from_open_question".to_owned()),
     }
@@ -70,6 +72,7 @@ fn converge(
     let input = ReviewConvergeIn {
         sentences,
         verdicts,
+        cleared: Vec::new(),
     };
     let first = review_converge(&input);
     let second = review_converge(&input);
@@ -158,6 +161,54 @@ fn converge_passes_all_resolved() {
     assert_eq!(out.resolved, 0);
 }
 
+/// `@verify=B023R.3` — a literal `not_a_claim` verdict clears its sentence, `unverifiable` still
+/// fails it, and the live 36-sentence shape converges to resolved 24 / failing 12.
+#[test]
+fn converge_accepts_not_a_claim_and_counts_live_shape() {
+    // 36 sentences: 3 resolved by dossier artefacts + 33 unresolved verified sentences.
+    let mut sentences: Vec<SentenceMapping> = (1..=3).map(resolved).collect();
+    sentences.extend((1..=33).map(unresolved));
+    let verdicts: Vec<serde_json::Value> = sentences
+        .iter()
+        .filter(|sentence| sentence.state == ClaimState::Unresolved)
+        .enumerate()
+        .map(|(index, sentence)| {
+            if index < 12 {
+                verdict(&sentence.text, "fail", "no dated artefact supports it")
+            } else if index == 12 {
+                // The prompt asks for pass with reason not_a_claim; a literal verdict is also
+                // accepted and must clear the sentence.
+                verdict(&sentence.text, "not_a_claim", "not_a_claim")
+            } else {
+                verdict(&sentence.text, "pass", "a dated artefact supports it")
+            }
+        })
+        .collect();
+    let out = converge(sentences, verdicts);
+    assert!(!out.ok, "12 failing sentences fail the article");
+    assert_eq!(out.failing.len(), 12, "{:?}", out.failing);
+    assert_eq!(out.resolved, 24, "3 resolved + 21 passing/unresolved");
+    assert!(
+        !out.failing
+            .iter()
+            .any(|failing| failing.sentence == "claim sentence 13"),
+        "the literal not_a_claim verdict clears its sentence: {:?}",
+        out.failing
+    );
+
+    // A pass verdict with reason not_a_claim clears the sentence; unverifiable still fails.
+    let out = converge(
+        vec![unresolved(1), unresolved(2)],
+        vec![
+            verdict("claim sentence 1", "pass", "not_a_claim"),
+            verdict("claim sentence 2", "unverifiable", "not enough context"),
+        ],
+    );
+    assert_eq!(out.resolved, 1);
+    assert_eq!(out.failing.len(), 1);
+    assert_eq!(out.failing[0].sentence, "claim sentence 2");
+}
+
 /// The claim map's own shape is the fixture contract: only `unresolved` sentences are verified.
 #[test]
 fn only_unresolved_sentences_carry_verdicts() {
@@ -173,5 +224,60 @@ fn only_unresolved_sentences_carry_verdicts() {
             .count(),
         1,
         "one unresolved sentence needs one verifier"
+    );
+}
+
+/// B023REV.6 (actions side) — a cleared unchanged sentence is carried without consuming a new
+/// verdict, a changed sentence is planned and verified, and a previous failure is not carried.
+#[test]
+fn converge_reuses_cleared_sentences_and_reverifies_changed() {
+    let a = unresolved(1);
+    let b = unresolved(2);
+    let carried = review_converge(&ReviewConvergeIn {
+        sentences: vec![a.clone(), b.clone()],
+        verdicts: vec![verdict(&b.text, "fail", "no dated artefact")],
+        cleared: vec![a.text.clone()],
+    });
+    assert!(!carried.ok, "the previously failed sentence still fails");
+    assert_eq!(carried.failing.len(), 1);
+    assert_eq!(carried.failing[0].sentence, b.text);
+    assert_eq!(
+        carried.resolved, 1,
+        "the unchanged cleared sentence resolves"
+    );
+    assert_eq!(carried.cleared, vec![a.text.clone()]);
+
+    // A changed sentence is not in the cleared set: it consumes a fresh verdict and both clear.
+    let b_changed = unresolved(3);
+    let fixed = review_converge(&ReviewConvergeIn {
+        sentences: vec![a.clone(), b_changed.clone()],
+        verdicts: vec![verdict(
+            &b_changed.text,
+            "pass",
+            "a dated artefact supports it",
+        )],
+        cleared: vec![a.text.clone()],
+    });
+    assert!(fixed.ok, "{:?}", fixed.failing);
+    assert_eq!(fixed.resolved, 2);
+    assert!(
+        fixed.cleared.contains(&a.text) && fixed.cleared.contains(&b_changed.text),
+        "the cleared union carries both: {:?}",
+        fixed.cleared
+    );
+
+    // A sentence changed away and back is only carried if the prior convergence cleared that
+    // exact text; with a different cleared set it must be verified again.
+    let changed_back = review_converge(&ReviewConvergeIn {
+        sentences: vec![a.clone(), b.clone()],
+        verdicts: Vec::new(),
+        cleared: vec![b.text.clone()],
+    });
+    assert!(!changed_back.ok, "an unverified sentence cannot pass");
+    assert_eq!(changed_back.failing.len(), 1);
+    assert_eq!(changed_back.failing[0].sentence, a.text);
+    assert_eq!(
+        changed_back.failing[0].reason,
+        "no verdict was recorded for this sentence"
     );
 }

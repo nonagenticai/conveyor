@@ -23,8 +23,8 @@ use uuid::Uuid;
 
 use super::{
     ALLOWED_CONTENT_TYPES, DOCUMENT_CREATED, DOCUMENT_DELETED, DOCUMENT_PUBLISHED,
-    DOCUMENT_PURGE_KIND, DOCUMENT_UNPUBLISHED, DOCUMENT_UPDATED, MAX_OUTPUT_BYTES,
-    MAX_UPLOAD_BYTES, document_error, emit_document_event, emit_document_event_call, invalid,
+    DOCUMENT_PURGE_KIND, DOCUMENT_UNPUBLISHED, DOCUMENT_UPDATED, MAX_OUTPUT_BYTES, document_error,
+    emit_document_event, emit_document_event_call, invalid, upload_cap_bytes,
 };
 use crate::integrations::objects::{Objects, key_for};
 use crate::invoke::{ActionError, HandlerCtx};
@@ -45,12 +45,32 @@ fn recorded_actor(actor_id: Uuid) -> Option<Uuid> {
 /// An empty slot stays `None`: clearing a category is allowed. An alias (`analysis`, `brief`,
 /// `architecture`) is stored under its canonical name; anything the standard does not know is a
 /// caller error, never a free-form label.
-fn canonical_category_slot(slot: Option<String>) -> Result<Option<String>, ActionError> {
+pub(crate) fn canonical_category_slot(slot: Option<String>) -> Result<Option<String>, ActionError> {
     slot.map(|value| {
         conveyor_domain::output_standard::canonical_category(&value)
             .map_err(|error| invalid("category", "unknown_category", error.to_string()))
     })
     .transpose()
+}
+
+/// Refuse caller-supplied content governance metadata on the generic compose/create paths. The
+/// content actions write `page_plan`, `qa_report`, `content_delivery` and `video_input_pack`
+/// directly; a caller composing one could forge a passing QA report or a delivery record.
+fn reject_server_owned_meta(meta: &Value, action: &str) -> Result<(), ActionError> {
+    if let Value::Object(map) = meta
+        && let Some(key) = map
+            .keys()
+            .find(|key| crate::content::common::is_server_owned_meta_key(key.as_str()))
+    {
+        return Err(ActionError::new(
+            422,
+            "server_owned_meta",
+            format!(
+                "{action}: meta.{key} is server-owned content governance metadata; it is written only by the content actions"
+            ),
+        ));
+    }
+    Ok(())
 }
 
 // ── documents.create ──────────────────────────────────────────────────────────────────────
@@ -234,6 +254,8 @@ pub(crate) struct NewBytesDocument<'a> {
     pub kind: &'a str,
     /// The owning project, when the document belongs to one.
     pub project_id: Option<Uuid>,
+    /// The owning card, when the stored bytes are evidence attached to one.
+    pub card_id: Option<Uuid>,
     /// The output an attachment hangs off, when this is one.
     pub parent_document_id: Option<Uuid>,
     /// The promoted category slot (0042).
@@ -265,6 +287,7 @@ pub(crate) async fn create_from_bytes(
         content_type,
         kind,
         project_id,
+        card_id,
         parent_document_id,
         category,
         unit,
@@ -278,14 +301,12 @@ pub(crate) async fn create_from_bytes(
             format!("{content_type:?} is not an accepted content type"),
         ));
     }
-    if bytes.len() > MAX_UPLOAD_BYTES {
+    let cap = upload_cap_bytes(&content_type);
+    if bytes.len() > cap {
         return Err(ActionError::new(
             413,
             "payload_too_large",
-            format!(
-                "the document is {} bytes; the cap is {MAX_UPLOAD_BYTES}",
-                bytes.len()
-            ),
+            format!("the document is {} bytes; the cap is {cap}", bytes.len()),
         ));
     }
     if !bytes_match_type(&content_type, &bytes) {
@@ -296,6 +317,7 @@ pub(crate) async fn create_from_bytes(
         ));
     }
 
+    let size_bytes = bytes.len();
     let content_hash = hex(&Sha256::digest(&bytes));
     let objects = Objects::from_env().ok_or_else(|| {
         crate::documents::object_error(
@@ -306,7 +328,7 @@ pub(crate) async fn create_from_bytes(
     let id = Uuid::now_v7();
     let key = key_for(ctx.tenant.as_uuid(), id, &content_hash);
     objects
-        .put(&key, bytes.clone().into())
+        .put(&key, bytes.into())
         .await
         .map_err(|error| crate::documents::object_error(error, action))?;
 
@@ -316,7 +338,7 @@ pub(crate) async fn create_from_bytes(
     }
     if let Value::Object(map) = &mut meta {
         map.insert("content_type".to_owned(), json!(content_type));
-        map.insert("size_bytes".to_owned(), json!(bytes.len() as i64));
+        map.insert("size_bytes".to_owned(), json!(size_bytes as i64));
         // The promoted columns are authoritative; the meta copy is for readers that predate 0042.
         if let Some(category) = &category {
             map.insert("category".to_owned(), json!(category));
@@ -325,6 +347,12 @@ pub(crate) async fn create_from_bytes(
             map.insert("unit".to_owned(), json!(unit));
         }
     }
+    reject_server_owned_meta(&meta, action)?;
+    let _page_spec = crate::site::prepare_page_spec_tx(&mut *tx, ctx.tenant, &mut meta).await?;
+    let _content_brief =
+        crate::site::prepare_content_brief_tx(&mut *tx, ctx.tenant, &mut meta).await?;
+    crate::content::newsletter::prepare_newsletter_issue_tx(&mut *tx, ctx.tenant, &mut meta)
+        .await?;
 
     let created = store::document::create_document_tx(
         &mut *tx,
@@ -337,7 +365,7 @@ pub(crate) async fn create_from_bytes(
             status: "active".to_owned(),
             object_key: Some(key.clone()),
             content_hash: Some(content_hash),
-            card_id: None,
+            card_id,
             parent_document_id,
             body: None,
             external_ref: None,
@@ -443,14 +471,12 @@ async fn documents_create(
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(input.content_base64.trim())
         .map_err(|_| invalid("content_base64", "invalid_value", "not base64"))?;
-    if bytes.len() > MAX_UPLOAD_BYTES {
+    let cap = upload_cap_bytes(&content_type);
+    if bytes.len() > cap {
         return Err(ActionError::new(
             413,
             "payload_too_large",
-            format!(
-                "the document is {} bytes; the cap is {MAX_UPLOAD_BYTES}",
-                bytes.len()
-            ),
+            format!("the document is {} bytes; the cap is {cap}", bytes.len()),
         ));
     }
     if !bytes_match_type(&content_type, &bytes) {
@@ -503,6 +529,7 @@ async fn documents_create(
             content_type: &input.content_type,
             kind,
             project_id,
+            card_id: None,
             parent_document_id,
             category,
             unit,
@@ -591,10 +618,11 @@ async fn documents_compose(
     // from caller-supplied meta alone — an agent that omits the flag is still a model. A declared
     // `generated: true` is honoured too.
     //
-    // `prompt_ref` is deliberately NOT a discriminator: every process step carries
-    // `prompt_ref = process:<key>` (the compiled-prompt identity, `process/step.rs`), so a
-    // deterministic step composing its declared output would be misread as a model draft. The
-    // direct model paths are the copilot/agent-run callers and any turn-scoped call.
+    // `prompt_ref` is deliberately NOT a discriminator: pre-dispatch process steps and workflow
+    // nodes compile no recipe and carry `prompt_ref = None` with `call_role = 'attempt'`
+    // (`process/step.rs`, `process/wait.rs`, `workflow/node.rs`), so a deterministic step
+    // composing its declared output must not be misread as a model draft. The direct model paths
+    // are the copilot/agent-run callers and any turn-scoped call.
     let attributed = ctx.usage.as_ref().is_some_and(|usage| {
         usage.conversation_turn_id.is_some()
             || matches!(
@@ -699,9 +727,17 @@ async fn documents_compose(
         }
         meta["generated_by"] = Value::Object(generated_by);
     }
-    // W1 (conveyor#2652): a page spec composed through the documents family is validated against
-    // the site.page_spec/1 shape; tenant and draft review status are server-owned.
+    reject_server_owned_meta(&meta, action)?;
+    // W1 (conveyor#2652) and CONTENT WP1 (conveyor#2941): a page spec composed through the
+    // documents family is validated against the legacy site.page_spec/1 or channel-neutral
+    // site.page_spec/2 shape, and a content brief against content.content_brief/1; tenant and
+    // draft review status are server-owned. A newsletter issue is validated and canonicalised
+    // with its schema/tenant server-owned.
     let page_spec = crate::site::prepare_page_spec_tx(&mut *tx, ctx.tenant, &mut meta).await?;
+    let _content_brief =
+        crate::site::prepare_content_brief_tx(&mut *tx, ctx.tenant, &mut meta).await?;
+    crate::content::newsletter::prepare_newsletter_issue_tx(&mut *tx, ctx.tenant, &mut meta)
+        .await?;
     let created = store::document::create_document_tx(
         &mut *tx,
         ctx.tenant,
@@ -1202,6 +1238,20 @@ async fn documents_update(
                 ) {
                     continue;
                 }
+                // ⛔ Content governance metadata is written by the CONTENT actions and is never
+                // rewritable through the generic update path; an echoed unchanged value is
+                // tolerated so a get-modify-write round-trip still succeeds.
+                if crate::content::common::is_protected_meta_key(key.as_str())
+                    && current.meta.get(&key) != Some(&value)
+                {
+                    return Err(ActionError::new(
+                        422,
+                        "server_owned_meta",
+                        format!(
+                            "{action}: meta.{key} is server-owned content governance metadata and cannot be changed through documents.update"
+                        ),
+                    ));
+                }
                 target.insert(key, value);
             }
         }
@@ -1249,6 +1299,10 @@ async fn documents_update(
         // W1 (conveyor#2652): validate a page spec after a meta/body update and reset its draft
         // review status server-side; the prior approval is stale because `updated_at` moves.
         page_spec = crate::site::prepare_page_spec_tx(&mut *tx, ctx.tenant, merged).await?;
+        let _content_brief =
+            crate::site::prepare_content_brief_tx(&mut *tx, ctx.tenant, merged).await?;
+        crate::content::newsletter::prepare_newsletter_issue_tx(&mut *tx, ctx.tenant, merged)
+            .await?;
     }
     let patch = DocumentPatch {
         title: input.title.map(|title| title.trim().to_owned()),
@@ -1440,6 +1494,7 @@ fn bytes_match_type(content_type: &str, bytes: &[u8]) -> bool {
         "application/pdf" => bytes.starts_with(b"%PDF-"),
         "image/png" => bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]),
         "image/jpeg" => bytes.starts_with(&[0xff, 0xd8, 0xff]),
+        "image/gif" => bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a"),
         "image/svg+xml" => {
             let text = std::str::from_utf8(bytes).unwrap_or_default();
             let trimmed = text.trim_start_matches('\u{feff}').trim_start();
@@ -1464,6 +1519,14 @@ fn bytes_match_type(content_type: &str, bytes: &[u8]) -> bool {
         // ISO-BMFF: bytes 4..8 are the `ftyp` box type. `video/mp4`, `audio/mp4` and `audio/m4b`
         // all share it, so the declared type is the caller's claim and the container is the proof.
         "video/mp4" => bytes.len() >= 12 && &bytes[4..8] == b"ftyp",
+        // QuickTime uses the same ISO-BMFF `ftyp` box with the `qt  ` brand.
+        "video/quicktime" => {
+            bytes.len() >= 12
+                && &bytes[4..8] == b"ftyp"
+                && (&bytes[8..12] == b"qt  " || &bytes[8..12] == b"qt\0\0")
+        }
+        // WebM/Matroska EBML header magic.
+        "video/webm" => bytes.starts_with(&[0x1a, 0x45, 0xdf, 0xa3]),
         // RIFF container with a `WAVE` form type.
         "audio/wav" => bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WAVE",
         // MPEG audio: an ID3v2 tag, or a bare frame sync (11 set bits).
@@ -1471,11 +1534,16 @@ fn bytes_match_type(content_type: &str, bytes: &[u8]) -> bool {
             bytes.starts_with(b"ID3")
                 || matches!(bytes.first(), Some(0xff) if bytes.get(1).is_some_and(|b| b & 0xe0 == 0xe0))
         }
+        // Ogg capture pattern and the native FLAC stream marker (conveyor#2434).
+        "audio/ogg" => bytes.starts_with(b"OggS"),
+        "audio/flac" => bytes.starts_with(b"fLaC"),
         // OOXML: a ZIP container. `pptx`/`docx` share the magic, so — exactly as with the
         // ISO-BMFF and RIFF cases above — the declared type is the claim and the container is
         // the proof.
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         | "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        | "application/vnd.ms-officetheme"
+        | "application/vnd.openxmlformats-officedocument.presentationml.template"
         | "application/zip"
         | "application/epub+zip" => bytes.starts_with(b"PK\x03\x04"),
         _ => false,

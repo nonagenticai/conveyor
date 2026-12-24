@@ -992,7 +992,7 @@ def validate_entries(entries: list[Entry]) -> list[str]:
                     f"line {entry.lineno}: natural key {key.first!r} does not match "
                     f"output_id {entry.output_id!r}"
                 )
-            for name in ("project_id", "kind", "phase_code", "title"):
+            for name in ("project_id", "kind", "phase_code", "title", "purpose", "scope", "review_date"):
                 if not entry.payload.get(name):
                     errors.append(
                         f"line {entry.lineno}: a contract request needs a {name}"
@@ -5318,6 +5318,9 @@ def self_test() -> int:
                 "kind": "delivery_contract",
                 "phase_code": "f",
                 "title": "Delivery contract — fixture",
+                "purpose": "govern the fixture delivery",
+                "scope": "the fixture contract",
+                "review_date": "2027-01-15",
                 "body": {"manifest": "fixture"},
             }),
             encoding="utf-8",

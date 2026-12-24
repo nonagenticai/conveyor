@@ -151,11 +151,14 @@ impl ProjectSettings {
         if self.sample_rate == 0 {
             return Err("sample_rate must be positive".to_owned());
         }
-        if !self.loudness_lufs.is_finite() || !(-70.0..=0.0).contains(&self.loudness_lufs) {
-            return Err("loudness_lufs must be finite and within -70..=0".to_owned());
+        if !self.loudness_lufs.is_finite() || !(-70.0..=-5.0).contains(&self.loudness_lufs) {
+            return Err("loudness_lufs must be finite and within -70..=-5".to_owned());
         }
-        if !self.true_peak_db.is_finite() || self.true_peak_db > 0.0 {
-            return Err("true_peak_db must be finite and at most 0".to_owned());
+        if !self.true_peak_db.is_finite() || !(-9.0..=0.0).contains(&self.true_peak_db) {
+            return Err("true_peak_db must be finite and within -9..=0".to_owned());
+        }
+        if self.true_peak_db <= self.loudness_lufs {
+            return Err("true_peak_db must be above loudness_lufs".to_owned());
         }
         if self.default_transition.trim().is_empty() {
             return Err("default_transition must not be empty".to_owned());
@@ -500,4 +503,69 @@ async fn studio_project_get(
     .with_etag(crate::board::etag_of(
         i64::try_from(version).unwrap_or(i64::MAX),
     )))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // @verify=RES-1.2
+    #[test]
+    fn loudness_contract_bounds_and_pairing() {
+        assert_eq!(ProjectSettings::default().validate(), Ok(()));
+
+        let too_loud = ProjectSettings {
+            loudness_lufs: -4.0,
+            ..Default::default()
+        };
+        assert_eq!(
+            too_loud.validate(),
+            Err("loudness_lufs must be finite and within -70..=-5".to_owned())
+        );
+
+        let peak_too_low = ProjectSettings {
+            true_peak_db: -10.0,
+            ..Default::default()
+        };
+        assert_eq!(
+            peak_too_low.validate(),
+            Err("true_peak_db must be finite and within -9..=0".to_owned())
+        );
+
+        let peak_positive = ProjectSettings {
+            true_peak_db: 0.5,
+            ..Default::default()
+        };
+        assert_eq!(
+            peak_positive.validate(),
+            Err("true_peak_db must be finite and within -9..=0".to_owned())
+        );
+
+        let peak_not_above_loudness = ProjectSettings {
+            loudness_lufs: -5.0,
+            true_peak_db: -6.0,
+            ..Default::default()
+        };
+        assert_eq!(
+            peak_not_above_loudness.validate(),
+            Err("true_peak_db must be above loudness_lufs".to_owned())
+        );
+
+        let peak_equal_loudness = ProjectSettings {
+            loudness_lufs: -6.0,
+            true_peak_db: -6.0,
+            ..Default::default()
+        };
+        assert_eq!(
+            peak_equal_loudness.validate(),
+            Err("true_peak_db must be above loudness_lufs".to_owned())
+        );
+
+        let boundary = ProjectSettings {
+            loudness_lufs: -70.0,
+            true_peak_db: -9.0,
+            ..Default::default()
+        };
+        assert_eq!(boundary.validate(), Ok(()));
+    }
 }

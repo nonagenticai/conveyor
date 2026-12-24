@@ -41,6 +41,14 @@ on:
     types: [opened, edited, reopened]
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
+    # Slot-freeing path filter for a NON-required workflow: on a pull_request only changes to
+    # the board contract itself need the PR hook; every ordinary PR is still covered by the
+    # `create` (branch claim), `issues`, hourly schedule and push-main triggers below/above.
+    paths:
+      - ".github/workflows/board.yml"
+      - "scripts/ci/board.py"
+      - "scripts/ci/issue_contract.py"
+      - "scripts/ci/tests/board.sh"
   schedule:
     - cron: "0 * * * *"
   workflow_dispatch:
@@ -85,6 +93,11 @@ jobs:
           # The code that writes labels must be the merged version, never a PR head. A
           # `pull_request` run otherwise executes the PR's own board.py with `issues: write`.
           ref: ${{ github.event.repository.default_branch }}
+      - name: Materialise the programme snapshot
+        # The branch-claim readiness check resolves a numeric Programme Tranche against the
+        # rendered snapshot's tranche rows (conveyor#3328); a failed install fails the run
+        # rather than letting the check read no tranche source.
+        run: bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
       - name: Check
         # Inputs and context go through env, never interpolated into the script: the dispatch
         # input is caller-supplied, and `${{ }}` inside `run:` is the template-injection shape.

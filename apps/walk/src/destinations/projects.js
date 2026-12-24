@@ -132,6 +132,16 @@ async function detail(ctx, id) {
     ),
   );
 
+  const cardId = ctx.params?.card_id;
+  if (cardId) {
+    section.append(
+      el("p", {
+        class: "lede",
+        text: `L4 work package ${cardId} — the console at /projects/${id}/wp/${cardId} renders its §5.8 spec, derived progress, execution and architecture artefacts.`,
+      }),
+    );
+  }
+
   const boards = Array.isArray(view?.boards) ? view.boards : [];
   if (boards.length === 0) {
     section.append(

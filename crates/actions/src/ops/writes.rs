@@ -113,14 +113,14 @@ fn target_of(operation: &str, namespace: &str, deployment: &str, level: Option<&
 // the same string its handler builds, from the same function — that is what makes "the engine
 // gates what the handler does" true by construction rather than by two implementations agreeing.
 
-/// `ops.restart`'s approval target: this Deployment, restarting.
+/// `ops.k8s_restart`'s approval target: this Deployment, restarting.
 pub(crate) fn target_restart(input: &RestartIn) -> Result<String, String> {
     let namespace = name_for_target("namespace", &input.namespace)?;
     let deployment = name_for_target("deployment", &input.deployment)?;
     Ok(target_of("restart", &namespace, &deployment, None))
 }
 
-/// `ops.scale`'s approval target: this Deployment, at this replica count.
+/// `ops.k8s_scale`'s approval target: this Deployment, at this replica count.
 pub(crate) fn target_scale(input: &ScaleIn) -> Result<String, String> {
     let namespace = name_for_target("namespace", &input.namespace)?;
     let deployment = name_for_target("deployment", &input.deployment)?;
@@ -128,7 +128,7 @@ pub(crate) fn target_scale(input: &ScaleIn) -> Result<String, String> {
     Ok(target_of("scale", &namespace, &deployment, Some(&replicas)))
 }
 
-/// `ops.rollback`'s approval target: this Deployment, back to this revision (or `previous`).
+/// `ops.k8s_rollback`'s approval target: this Deployment, back to this revision (or `previous`).
 ///
 /// The level is the revision asked for, or `previous` — the gate must never need a cluster read to
 /// know what it authorises.
@@ -142,9 +142,9 @@ pub(crate) fn target_rollback(input: &RollbackIn) -> Result<String, String> {
     Ok(target_of("rollback", &namespace, &deployment, Some(&level)))
 }
 
-/// `ops.restart` — a pod-template annotation change, the same one `kubectl rollout restart` makes.
+/// `ops.k8s_restart` — a pod-template annotation change, the same one `kubectl rollout restart` makes.
 #[crate::action(
-    name = "ops.restart",
+    name = "ops.k8s_restart",
     version = 1,
     kind = "internal",
     scopes = ["ops:write"],
@@ -218,9 +218,9 @@ pub(crate) async fn ops_restart(
     }))
 }
 
-/// `ops.scale` — set `spec.replicas`.
+/// `ops.k8s_scale` — set `spec.replicas`.
 #[crate::action(
-    name = "ops.scale",
+    name = "ops.k8s_scale",
     version = 1,
     kind = "internal",
     scopes = ["ops:write"],
@@ -324,9 +324,9 @@ fn without_annotations(template: &Value) -> Value {
     template
 }
 
-/// `ops.rollback` — restore the pod template of an earlier revision (`kubectl rollout undo`).
+/// `ops.k8s_rollback` — restore the pod template of an earlier revision (`kubectl rollout undo`).
 #[crate::action(
-    name = "ops.rollback",
+    name = "ops.k8s_rollback",
     version = 1,
     kind = "internal",
     scopes = ["ops:write"],
@@ -421,7 +421,7 @@ pub(crate) async fn ops_rollback(
     }))
 }
 
-/// `ops.flag_flip`'s approval target: this Deployment, this flag, this value.
+/// `ops.k8s_flag_flip`'s approval target: this Deployment, this flag, this value.
 ///
 /// The value is part of what the approval authorises: "set FEATURE_X=true" is a different
 /// decision from "set FEATURE_X=false", and a gate that cannot tell them apart authorises both.
@@ -450,7 +450,7 @@ fn valid_env_name(name: &str) -> bool {
     chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
-/// `ops.flag_flip` — set one environment variable on one container of one Deployment.
+/// `ops.k8s_flag_flip` — set one environment variable on one container of one Deployment.
 ///
 /// A feature flag in this estate is an environment variable, so the flip is that env entry and
 /// nothing else. A JSON merge-patch replaces an array wholesale, so the patch carries the whole
@@ -458,7 +458,7 @@ fn valid_env_name(name: &str) -> bool {
 /// container — a destructive side effect nobody approved. The read-back names the value the API
 /// actually holds after the write.
 #[crate::action(
-    name = "ops.flag_flip",
+    name = "ops.k8s_flag_flip",
     version = 1,
     kind = "internal",
     scopes = ["ops:write"],

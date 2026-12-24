@@ -3587,7 +3587,7 @@
       "blueprint": "web_design_v2",
       "stage": "brand_extract",
       "kind": "procedure",
-      "action": "analyse.brand",
+      "action": "analyse.brand_extract",
       "params": {}
     },
     {
@@ -4018,6 +4018,64 @@
           "meta",
           "category"
         ]
+      }
+    },
+    {
+      "id": "PR-P184",
+      "blueprint": "demo_video",
+      "stage": "demo_film",
+      "kind": "procedure",
+      "action": "produce.demo_film",
+      "params": {
+        "handler": "DemoFilmStage",
+        "provider_slots": [
+          "llm",
+          "tts"
+        ],
+        "depends_on": [
+          "demo_video_footage_direction",
+          "demo_video_narrate",
+          "demo_video_compile"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 900,
+        "timeline_document": "{{ run.inputs.phases.demo_film.timeline_document }}",
+        "output": "{{ run.inputs.phases.demo_film.output }}"
+      }
+    },
+    {
+      "id": "PR-P185",
+      "blueprint": "demo_video",
+      "stage": "package",
+      "kind": "procedure",
+      "action": "produce.package",
+      "params": {
+        "handler": "DemoPackageStage",
+        "provider_slots": [],
+        "depends_on": [
+          "demo_film"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 60,
+        "name": "{{ run.inputs.phases.package.name }}",
+        "version": "{{ run.inputs.phases.package.version }}",
+        "date": "{{ run.inputs.phases.package.date }}",
+        "target_duration_seconds": "{{ run.inputs.phases.package.target_duration_seconds }}",
+        "live_url": "{{ run.inputs.phases.package.live_url }}",
+        "deployed_sha": "{{ run.inputs.phases.package.deployed_sha }}",
+        "selector_totals": "{{ run.inputs.phases.package.selector_totals }}",
+        "selector_corpus_document": "{{ run.inputs.phases.package.selector_corpus_document }}",
+        "films": "{{ run.inputs.phases.package.films }}",
+        "file_map": "{{ run.inputs.phases.package.file_map }}",
+        "shared_files": "{{ run.inputs.phases.package.shared_files }}",
+        "gaps": "{{ run.inputs.phases.package.gaps }}",
+        "owner_actions": "{{ run.inputs.phases.package.owner_actions }}",
+        "consumer_order": "{{ run.inputs.phases.package.consumer_order }}",
+        "readiness": "{{ run.inputs.phases.package.readiness }}",
+        "e2e": "{{ run.inputs.phases.package.e2e }}",
+        "next_version": "{{ run.inputs.phases.package.next_version }}"
       }
     }
   ]

@@ -1,3 +1,5 @@
+> Live issue: #2945 — the live GitHub issue body is authoritative; this file preserves the design baseline.
+
 ## Goal
 Land the versioned prompt and checklist pack with fresh-agent roles, the seeded `content_publication` card type and `content.publication` workflow, the workbench read actions and screen, and prove the deterministic vertical slice end to end, so the content core is operable through the conveyor workflow and workbench.
 
@@ -9,7 +11,7 @@ Land the versioned prompt and checklist pack with fresh-agent roles, the seeded 
 ## Programme
 | Field | Value |
 |---|---|
-| Tranche | 15 (registered by WP1; design #2914) |
+| Tranche | 15 (design #2914 / PR #2927; WP1 registers the CONTENT row) |
 | Brief | `docs/plans/inception/CONTENT/00-project-brief.md` and `docs/plans/content-production.md` |
 | ADM phase/plateau | A · PSA/HLD — adds the content_publication card type, content.publication workflow, workbench reads and prompt/checklist seed assets (AD11, AD12) |
 | Benefits | enabling — closes the gap that no content card type, workflow, fresh-agent roles or workbench screen exists; enables CONTENT.13 |
@@ -26,22 +28,22 @@ Land the versioned prompt and checklist pack with fresh-agent roles, the seeded 
 ## References
 | Kind | Reference | Resolves at |
 |---|---|---|
-| Plan | `docs/plans/content-production.md` § Target design § Roles, prompts and workflow, § Milestones | design PR #2914 (to merge) |
-| Architecture | `docs/plans/inception/CONTENT/02-architecture-design.md` § Aggregates, tables and actions | design PR #2914 (to merge) |
-| Register | `docs/architecture/content/manifest.json` | design PR #2914 (to merge) |
-| Issue map | `docs/plans/content-production/issue-map.md` | design PR #2914 (to merge) |
-| Code | `crates/workflow/src/engine.rs` (workflow engine, `foreach`, gates, loops) | main@5a1b6912f2 |
-| Data | `seed/catalogue.json`, `seed/role-agents.json` | main@5a1b6912f2 |
-| Data | `seed/processes/workflows/catalogue.yaml`, `seed/processes/types/blog_article.yaml` (type pattern) | main@5a1b6912f2 |
-| Action | `agent.run`, `prompt_recipes.*`, `capability_agents.*`, `inference.chat`, `workflows.*`, `workflow_runs.start`, `runs.*`, `feedback.create` | main@5a1b6912f2 (`docs/design/data/actions.json`) |
-| Code | `apps/web/src/screens/` (existing screen pattern), `apps/web/e2e/` (Playwright specs) | main@5a1b6912f2 |
+| Plan | `docs/plans/content-production.md` § Target design § Roles, prompts and workflow, § Milestones | main@ea4b8d2f7b (design PR #2927 merged) |
+| Architecture | `docs/plans/inception/CONTENT/02-architecture-design.md` § Aggregates, tables and actions | main@ea4b8d2f7b (design PR #2927 merged) |
+| Register | `docs/architecture/content/manifest.json` | main@ea4b8d2f7b (design PR #2927 merged) |
+| Issue map | `docs/plans/content-production/issue-map.md` | main@ea4b8d2f7b (design PR #2927 merged) |
+| Code | `crates/workflow/src/engine.rs` (workflow engine, `foreach`, gates, loops) | main@ea4b8d2f7b |
+| Data | `seed/catalogue.json`, `seed/role-agents.json` | main@ea4b8d2f7b |
+| Data | `seed/processes/workflows/catalogue.yaml`, `seed/processes/types/blog_article.yaml` (type pattern) | main@ea4b8d2f7b |
+| Action | `agent.run`, `prompt_recipes.*`, `capability_agents.*`, `inference.chat`, `workflows.*`, `workflow_runs.start`, `runs.*`, `feedback.create` | main@ea4b8d2f7b (`docs/design/data/actions.json`) |
+| Code | `apps/web/src/screens/` (existing screen pattern), `apps/web/e2e/` (Playwright specs) | main@ea4b8d2f7b |
 | Seed | `seed/prompts/content-production/`, `seed/processes/types/content_publication.yaml` | to create (this WP) |
 | Test | `crates/actions/tests/content_roles.rs::prompt_pack_and_fresh_roles`, `content_workflow.rs::card_type_and_workflow_seeded`, `content_workbench.rs::page_list_and_get_actions`, `content_e2e.rs::deterministic_vertical_slice` | to create (this WP) |
-| Issue | #2914, #1290, #2439 | open |
+| Issue | #2914 (closed, PR #2927), #2927 (merged), #1290, #2439, #2945 | open |
 
 ## Baseline
-- Code: `main@5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64`, measured 2026-12-16.
-- Design docs resolve at design PR #2914 (to merge); re-pin this baseline and the doc blobs to the design merge sha when this issue is created after #2914 merges.
+- Code: `main@ea4b8d2f7b13cbe41121376be05b175c78f43eb6`, measured 2026-12-16.
+- Design docs resolve at main@ea4b8d2f7b (design PR #2927 merged); re-pin this baseline and the doc blobs to the design merge sha when this issue is created after #2914 merges.
 
 ## Current state (measured)
 | Part | State | Evidence |
@@ -154,8 +156,8 @@ Verify: `crates/actions/tests/content_e2e.rs::orchestration_slice_proof` — con
 ## Dependencies
 | Relation | Issue | Why (source) | State |
 |---|---|---|---|
-| related | #2914 | design issue defining CONTENT and the issue map; build starts only after the design PR merges | open |
-| related | #1290 | programme backlog rollup; this issue is linked as a sub-issue of the resolved rollup at creation | open |
+| related | #2914 | design issue defining CONTENT and the issue map; closed by merged design PR #2927 | closed |
+| related | #1290 | programme backlog rollup (at its 100-sub-issue limit); the live CONTENT rollup is the parent | open |
 | related | #2439 | projects clone, draft, child ordering and deliverable CRUD — related platform surface (plan Dependencies) | open |
 
 WP5 depends on WP1, WP2, WP3 and WP4 on the issue map; no numeric `blocked-by` is claimed in this draft, and numeric ids are filled from the created issue numbers at creation after design PR #2914 merges. Shared registry files (`docs/design/data/actions.json`, `served-spec.lock.json`, registry/parity tests) are sequenced through the WP order; no parallel issue is opened for the same WP or files.
@@ -164,7 +166,7 @@ WP5 depends on WP1, WP2, WP3 and WP4 on the issue map; no numeric `blocked-by` i
 - [ ] **Independent** — no numeric `blocked-by` in the draft; lands `seed/prompts/content-production/`, `seed/processes/types/content_publication.yaml`, `seed/catalogue.json`, `seed/processes/workflows/catalogue.yaml`, `seed/role-agents.json`, new workbench reads, the `apps/web/src/screens/` content screen and tests `content_roles.rs`, `content_workflow.rs`, `content_workbench.rs`, `content_e2e.rs`; registry files are sequenced last through the WP order.
 - [ ] **Negotiable** — the outcome fixed is the prompt/checklist pack and roles, the seeded card type and workflow, the workbench reads/screen and the end-to-end proof; prompt wording, screen layout and fixture shapes are settled at delivery.
 - [ ] **Valuable** — closes the named gaps that no versioned prompt/checklist pack or fresh roles, no `content_publication` card type or workflow, no workbench reads/screen and no end-to-end proof exist (R12, R13, R20; CONTENT.13).
-- [ ] **Estimable** — baseline `main@5a1b6912f2` measured 2026-12-16; files named: `crates/workflow/src/engine.rs`, `seed/catalogue.json`, `seed/processes/workflows/catalogue.yaml`, `seed/role-agents.json`, `apps/web/src/screens/`, new workbench read modules and the four test files.
+- [ ] **Estimable** — baseline `main@ea4b8d2f7b` measured 2026-12-16; files named: `crates/workflow/src/engine.rs`, `seed/catalogue.json`, `seed/processes/workflows/catalogue.yaml`, `seed/role-agents.json`, `apps/web/src/screens/`, new workbench read modules and the four test files.
 - [ ] **Small** — one issue, one branch, one PR for the four absorbed units (U3, U15, U16, U17); sequenced last so the proof exercises the landed WP1–WP4 actions.
 - [ ] **Testable** — seven scenarios `contentwp5.1`–`contentwp5.7`, each with a `Verify:` route: planned `content_roles.rs`, `content_workflow.rs`, `content_workbench.rs` and `content_e2e.rs` targets plus `apps/web/e2e/content-workbench.spec.ts::renders_status_from_actions`.
 

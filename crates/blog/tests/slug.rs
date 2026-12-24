@@ -4,7 +4,7 @@
 //!
 //! `@verify=B09.6` names [slug_words_and_i18n_collision].
 
-mod common;
+use crate::common;
 
 use conveyor_blog::{ArticleInput, ArticleReport, check_article, contrast_ratio};
 
@@ -21,6 +21,9 @@ fn report(name: &str, slug: &str, card: &[u8]) -> ArticleReport {
             slug,
             source: source.as_str(),
             og_card_png: Some(card),
+            dossier_toml: Some(common::CLEAN_DOSSIER),
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     )
@@ -70,6 +73,9 @@ fn required_classes_and_wcag_contrast() {
             slug: "fields-clean",
             source: source.as_str(),
             og_card_png: Some(card.as_slice()),
+            dossier_toml: Some(common::CLEAN_DOSSIER),
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );

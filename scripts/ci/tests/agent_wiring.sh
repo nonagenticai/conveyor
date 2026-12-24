@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# @verify=LIVE.1 — the committed live wiring receipts (#2785) agree with the declarations.
 # conveyor#1921 P4 — the committed live receipts for the agent layer's wiring.
 #
 # @verify=AGWIRE.3.2 (the live run's tool call lands on the agent's own run, asserted from the
@@ -218,13 +219,269 @@ def selftest(evidence: Path) -> None:
     print("OK: selftest — both negative arms red, the committed receipts read")
 
 
+def live1_errors(evidence: Path) -> list[str]:
+    """LIVE.1 (#2785): the committed live wiring receipts record the full coding wiring."""
+    errors: list[str] = []
+    role_text = load(evidence / "role-text.json")
+    if not isinstance(role_text, dict):
+        return ["LIVE.1: role-text.json is missing"]
+    # The declaration is the source of the role-text keys: every key in `role_text` is a role
+    # the wiring applies, so the evidence must carry exactly those agents, each with non-empty
+    # text equal to the seed's.
+    role_declaration = load(Path("seed/role-agents.json")) or {}
+    declared_role_text = role_declaration.get("role_text") or {}
+    if not declared_role_text:
+        errors.append("LIVE.1: seed/role-agents.json declares no role_text")
+        return errors
+    agents = role_text.get("agents") or []
+    recorded_agents = {
+        row.get("agent_key"): row
+        for row in agents
+        if isinstance(row.get("agent_key"), str)
+    }
+    if len(agents) != len(declared_role_text):
+        errors.append(
+            f"LIVE.1: role-text.json carries {len(agents)} role texts, expected "
+            f"{len(declared_role_text)} declared in seed/role-agents.json"
+        )
+    for key in sorted(declared_role_text.keys() - recorded_agents.keys()):
+        errors.append(f"LIVE.1: role-text.json is missing the declared role text {key}")
+    for key in sorted(recorded_agents.keys() - declared_role_text.keys()):
+        errors.append(f"LIVE.1: role-text.json records an undeclared role text {key}")
+    for key, row in sorted(recorded_agents.items()):
+        recorded_text = row.get("role_text")
+        if not isinstance(recorded_text, str) or not recorded_text.strip():
+            errors.append(f"LIVE.1: role-text.json: {key} carries no role text")
+        elif key in declared_role_text and recorded_text != declared_role_text[key]:
+            errors.append(
+                f"LIVE.1: role-text.json: {key} role text differs from seed/role-agents.json"
+            )
+    process_agents = role_text.get("process_agents") or []
+    # #3061: the report-only code_duplication_analysis writer declares no tools.call, so the
+    # process agents reconciled by apply-agent-wiring are 38 (39 minus that writer).
+    if len(process_agents) != 38:
+        errors.append(
+            f"LIVE.1: role-text.json records {len(process_agents)} process agents, expected 38"
+        )
+
+    # The declaration is the source of the grant counts: the applied grants (coding bindings and
+    # ops) and the `pending_live` grants recorded as pending rather than applied.
+    declaration = load(Path("seed/agent-grants.json")) or {}
+    declared = declaration.get("grants") or []
+    if not declared:
+        errors.append("LIVE.1: seed/agent-grants.json declares no grants")
+        return errors
+    declared_pending_rows = [row for row in declared if row.get("pending_live") is True]
+    declared_applied_rows = [row for row in declared if row.get("pending_live") is not True]
+    declared_coding_rows = [
+        row for row in declared_applied_rows if row.get("toolkit_key") == "coding"
+    ]
+    declared_ops_rows = [
+        row for row in declared_applied_rows if row.get("toolkit_key") == "ops"
+    ]
+    declared_pending = {
+        (row.get("agent_key"), row.get("toolkit_key")): row for row in declared_pending_rows
+    }
+    declared_applied = {
+        (row.get("agent_key"), row.get("toolkit_key")): row for row in declared_applied_rows
+    }
+    declared_coding = {
+        (row.get("agent_key"), row.get("toolkit_key")): row for row in declared_coding_rows
+    }
+    declared_ops = {
+        (row.get("agent_key"), row.get("toolkit_key")): row for row in declared_ops_rows
+    }
+
+    grants = role_text.get("grants") or []
+    pending = [row for row in grants if row.get("pending_live") is True]
+    applied = [row for row in grants if row.get("pending_live") is not True]
+    coding = [row for row in applied if row.get("toolkit_key") == "coding"]
+    ops = [row for row in applied if row.get("toolkit_key") == "ops"]
+
+    if (
+        len(grants) != len(declared)
+        or len(applied) != len(declared_applied_rows)
+        or len(pending) != len(declared_pending_rows)
+    ):
+        errors.append(
+            f"LIVE.1: role-text.json records {len(grants)} grants "
+            f"({len(applied)} applied, {len(pending)} pending_live), expected "
+            f"{len(declared)} ({len(declared_applied_rows)} applied, "
+            f"{len(declared_pending_rows)} pending_live)"
+        )
+    if len(coding) != len(declared_coding_rows):
+        errors.append(
+            f"LIVE.1: role-text.json records {len(coding)} applied coding grants, "
+            f"expected {len(declared_coding_rows)}"
+        )
+    if len(ops) != len(declared_ops_rows):
+        errors.append(
+            f"LIVE.1: role-text.json records {len(ops)} applied ops grants, "
+            f"expected {len(declared_ops_rows)}"
+        )
+
+    recorded_applied_keys = {(row.get("agent_key"), row.get("toolkit_key")) for row in applied}
+    for key in sorted(declared_applied.keys() - recorded_applied_keys):
+        errors.append(
+            f"LIVE.1: role-text.json is missing the applied grant {key[0]}/{key[1]}"
+        )
+    for key in sorted(recorded_applied_keys - declared_applied.keys()):
+        errors.append(
+            f"LIVE.1: role-text.json records an undeclared applied grant {key[0]}/{key[1]}"
+        )
+    recorded_pending_keys = {(row.get("agent_key"), row.get("toolkit_key")) for row in pending}
+    for key in sorted(declared_pending.keys() - recorded_pending_keys):
+        errors.append(
+            f"LIVE.1: role-text.json is missing the pending_live grant {key[0]}/{key[1]}"
+        )
+    for key in sorted(recorded_pending_keys - declared_pending.keys()):
+        errors.append(
+            f"LIVE.1: role-text.json records an undeclared pending_live grant {key[0]}/{key[1]}"
+        )
+
+    # A pending_live declaration is recorded with its declared shape and a skipped reason, and
+    # carries none of the applied-binding fields (no binding, no enabled flag, no resolved set).
+    for row in pending:
+        key = (row.get("agent_key"), row.get("toolkit_key"))
+        declared_row = declared_pending.get(key)
+        if declared_row is None:
+            continue
+        expected = sorted(declared_row.get("expected_tools") or [])
+        if row.get("effect_ceiling") != declared_row.get("effect_ceiling"):
+            errors.append(
+                f"LIVE.1: pending_live grant {key[0]} carries effect ceiling "
+                f"{row.get('effect_ceiling')!r}, declared {declared_row.get('effect_ceiling')!r}"
+            )
+        if row.get("expected_tools") != expected:
+            errors.append(
+                f"LIVE.1: pending_live grant {key[0]} records expected tools that do not match "
+                f"the declaration ({len(row.get('expected_tools') or [])} vs {len(expected)})"
+            )
+        if not isinstance(row.get("skipped"), str) or not row.get("skipped").strip():
+            errors.append(f"LIVE.1: pending_live grant {key[0]} carries no skipped reason")
+        carried = sorted(
+            name
+            for name in (
+                "binding_id",
+                "toolkit_version",
+                "enabled",
+                "resolved_tools",
+                "allowed_actions",
+            )
+            if name in row
+        )
+        if carried:
+            errors.append(
+                f"LIVE.1: pending_live grant {key[0]} carries applied binding fields {carried}"
+            )
+
+    toolkit = load(Path("seed/toolkits/coding.json")) or {}
+    tools = sorted(tool.get("key") for tool in toolkit.get("tools", []))
+    if not tools:
+        errors.append("LIVE.1: seed/toolkits/coding.json declares no tools")
+    for row in coding:
+        declared_row = declared_coding.get((row.get("agent_key"), row.get("toolkit_key")))
+        if row.get("report_only") is True:
+            # #3061: the report-only writer carries no broker tool surface: no binding, no
+            # resolved tools, and its declaration's expected set still agrees.
+            if (
+                row.get("enabled") is not False
+                or row.get("toolkit_version") is not None
+                or row.get("binding_id") is not None
+            ):
+                errors.append(
+                    f"LIVE.1: report-only coding grant {row.get('agent_key')} carries an "
+                    "active binding"
+                )
+            if sorted(row.get("resolved_tools") or []) != []:
+                errors.append(
+                    f"LIVE.1: report-only coding grant {row.get('agent_key')} resolves tools"
+                )
+            if not isinstance(row.get("skipped"), str) or not row.get("skipped").strip():
+                errors.append(
+                    f"LIVE.1: report-only coding grant {row.get('agent_key')} carries no reason"
+                )
+            if declared_row is not None:
+                expected = sorted(declared_row.get("expected_tools") or [])
+                if sorted(row.get("expected_tools") or []) != expected:
+                    errors.append(
+                        f"LIVE.1: report-only coding grant {row.get('agent_key')} records "
+                        "expected tools that do not match the declaration"
+                    )
+                if row.get("effect_ceiling") != declared_row.get("effect_ceiling"):
+                    errors.append(
+                        f"LIVE.1: report-only coding grant {row.get('agent_key')} carries "
+                        f"effect ceiling {row.get('effect_ceiling')!r}, declared "
+                        f"{declared_row.get('effect_ceiling')!r}"
+                    )
+            continue
+        if row.get("toolkit_version") != 9 or row.get("enabled") is not True:
+            errors.append(
+                f"LIVE.1: grant {row.get('agent_key')} is not an enabled coding toolkit v9 binding"
+            )
+        if sorted(row.get("resolved_tools") or []) != tools:
+            errors.append(
+                f"LIVE.1: grant {row.get('agent_key')} resolves "
+                f"{len(row.get('resolved_tools') or [])} tools, expected the "
+                f"{len(tools)}-tool coding toolkit"
+            )
+        if declared_row is not None:
+            expected = sorted(declared_row.get("expected_tools") or [])
+            if sorted(row.get("expected_tools") or []) != expected:
+                errors.append(
+                    f"LIVE.1: coding grant {row.get('agent_key')} records expected tools that "
+                    "do not match the declaration"
+                )
+            if row.get("effect_ceiling") != declared_row.get("effect_ceiling"):
+                errors.append(
+                    f"LIVE.1: coding grant {row.get('agent_key')} carries effect ceiling "
+                    f"{row.get('effect_ceiling')!r}, declared {declared_row.get('effect_ceiling')!r}"
+                )
+    for row in ops:
+        key = (row.get("agent_key"), row.get("toolkit_key"))
+        declared_row = declared_ops.get(key)
+        if declared_row is None:
+            continue
+        if row.get("enabled") is not True:
+            errors.append(f"LIVE.1: grant {key[0]} is not an enabled ops binding")
+        if row.get("effect_ceiling") != declared_row.get("effect_ceiling"):
+            errors.append(
+                f"LIVE.1: grant {key[0]} carries effect ceiling {row.get('effect_ceiling')!r}, "
+                f"declared {declared_row.get('effect_ceiling')!r}"
+            )
+        expected = sorted(declared_row.get("expected_tools") or [])
+        if sorted(row.get("resolved_tools") or []) != expected:
+            errors.append(
+                f"LIVE.1: grant {key[0]} resolves {row.get('resolved_tools')}, "
+                f"the declaration expects {expected}"
+            )
+    return errors
+
+
 evidence = Path(os.environ["EVIDENCE_DIR"])
 errors = collect(evidence)
 if errors:
     for error in errors:
         print(f"FAIL: {error}", file=sys.stderr)
     raise SystemExit(1)
+live1 = live1_errors(evidence)
+if live1:
+    for error in live1:
+        print(f"FAIL: {error}", file=sys.stderr)
+    raise SystemExit(1)
 print("OK: the wiring receipts are present and agree with the declarations")
+role_text = load(evidence / "role-text.json")
+grants = role_text.get("grants") or []
+applied = [row for row in grants if row.get("pending_live") is not True]
+pending = [row for row in grants if row.get("pending_live") is True]
+coding = [row for row in applied if row.get("toolkit_key") == "coding"]
+ops = [row for row in applied if row.get("toolkit_key") == "ops"]
+print(
+    f"ok: LIVE.1 the live wiring receipts record {len(role_text.get('agents') or [])} role "
+    f"texts, {len(role_text.get('process_agents') or [])} process agents and "
+    f"{len(grants)} grants ({len(applied)} applied: {len(coding)} coding toolkit v9 grants, "
+    f"{len(ops)} ops; {len(pending)} pending_live)"
+)
 if os.environ.get("SELFTEST") == "1":
     selftest(evidence)
 PY

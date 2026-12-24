@@ -140,10 +140,183 @@ The live `toolkits.publish` runs **after** this merge deploys, for the same reas
 row before it carries them. These two receipts prove the engine path, not the DB row; the
 post-merge publish plus probe is the row's proof.
 
+## 2026-12-21 execution — the `media_production` toolkit (#3286)
+
+`media_production` moves from draft to published in the seed. It is an internal toolkit (91 in
+`media.*` / `decks.*` / `produce.*` / `analyse.*` / `studio.*` tools at publication in #3286,
+92 with `media_render_mermaid` added by #3435), so its T14 receipt is the served
+router's own `tools.call` answer for one read tool through a run-scoped
+binding (`tools.call media_production.media_capabilities`). The receipt pair is written by the
+evidence test `crates/actions/tests/media_production_toolkit.rs::published_media_production_toolkit_serves_the_tools_call_route`
+with `CONVEYOR_T14_RECEIPT_DIR` (the `ops` pattern from #2312).
+
+| Clause | Result | Receipt |
+|---|---|---|
+| one serve-route call for `media_production` | **PASS** — `tools.call` `media_production.media_capabilities` returned the media capability kinds (including `produce.demo_film`, `media.verify_recording`, `media.render_timeline`), engine request `01a29976-cf4e-7468-9818-f931078c51c9`, 1 ms | `2026-12-21/14-call-media_production.json` (input beside it) |
+| the live demo-film chain on the deployed engine | **PASS** — `produce.vo_pack` → `produce.film_timeline` (`voice_over_document`) → `produce.demo_film` (1920×1080 30 fps, 4.026 s, 181 253 bytes, H.264 High yuv420p, AAC 48 kHz stereo, mov_text) → `media.verify_recording` (pass, zero findings) → `decks.render` (PDF, 1 page, 5 448 bytes) on tenant `nonagentic` | `docs/evidence/demo-film/2026-12-21/live-proof.json` + `raw/` |
+
+Two deployment defects the live run found and fixed the same day:
+
+- `produce.demo_film` failed at `media.render_timeline` because the deployed `CONVEYOR_RUNNER_IMAGES`
+  pinned the media-ffmpeg executor at release `sha-08bb3a5`, whose timeline settings lacked
+  `master_lufs`/`true_peak_db` (added by #2968). gitops-production#5859 pins the ffmpeg executor
+  kinds to `sha-ee05811` (`sha256:91452aff…`); Flux applied it and the worker pod rolled.
+- `media.verify_recording` refused `500 ffprobe_unavailable` on the serve pod's read-only root
+  filesystem; #3286 makes `run_ffprobe` fall back to `/dev/shm` then `/var/tmp` (the live run used
+  the locally recorded ffprobe JSON as `probe_evidence`; the default pod-probe path is re-run once
+  #3286 deploys).
+
+The live `toolkits.publish` ran after this merge deployed (the embedded manifest carries
+`published`), followed by the `media_producer` binding; the post-merge publish, probe and
+binding were recorded under `2026-12-23` (#3436) below.
+
+## 2026-12-23 execution — `media_producer` armed and pod-probe demo-film re-run (#3436)
+
+Deployed binary: `main@6b56c67aa7` (`conveyor 0.1.0`), conveyor pods
+`sha256:116ec11e…` on tenant `nonagentic`. The sanctioned operator path (`conveyor admin action
+invoke`; `scripts/ci/apply-agent-wiring.py` for the wiring) recorded:
+
+| Clause | Result | Receipt |
+|---|---|---|
+| `toolkits.publish` | **PASS** — 17 embedded manifests; `media_production` `version_bumped` to v3 `published`, `ops` v2 `published`, `erp` v1 `draft` created, the rest unchanged | `2026-12-23/00-publish.json` |
+| live `tools.probe` | **PASS** — `tools.probe {"toolkit":"media_production","dry_run":true}` → `probe: live`, toolkit v3, `bindings_disabled: 0` (internal toolkit: the engine dispatches it) | `2026-12-23/01-probe-media_production.json` |
+| `media_producer` live binding | **PASS** — `apply-agent-wiring.py` applied 19 role texts, 38 process agents and 41 grants (one report-only coding writer, no broker surface); `tool_bindings.list` for agent `01a28474-9e66-78f9-bc6f-d2f08381a433` with `enabled: true` returns one enabled `media_production` v3 binding at the `spend` ceiling, id `01a2a181-de75-74be-ae79-8824c969ae86`, resolving all 91 tools; `docs/evidence/agent-wiring/role-text.json` records the same 91-tool resolved set | `2026-12-23/02-bindings-media_producer.json` (input beside it), `03-tools-list-page-*.json`, `docs/evidence/agent-wiring/role-text.json` |
+| post-deploy demo-film default-probe re-run | **PASS** — `media.verify_recording` ran without `probe_evidence` on the stored film: report `01a2a182-d81f-7401-a658-458ba8f35d84` records `probe_source: ffprobe`, verdict `pass`, zero findings, 1920×1080 16:9 H.264 High yuv420p 30 fps AAC 48 kHz stereo mov_text, duration 4.026 s; film `01a2a182-c3f7-77ca-affb-965e48af391c` (181 253 bytes); deck document `01a2a182-e6a7-749e-add3-e4c15b7e54f0` | `docs/evidence/demo-film/2026-12-23/live-proof.json` + `raw/` |
+
+## 2026-12-21 execution — the `github` toolkit and the conveyor tenant bindings (#3178)
+
+`github` is published by this run. The named probe reads `latest_toolkit` whatever its status, so
+the deployed build measured the draft row v1 before this merge; the one live read went through the
+deployed action route (`POST /api/github` via the human `conveyor-approver` bearer, role `admin`,
+tenant `nonagentic`) because the admin CLI refuses external actions.
+
+| Clause | Result | Receipt |
+|---|---|---|
+| a live probe for `github` | **PASS** — `tools.probe {"toolkit":"github","dry_run":true}` → `probe: live`, HTTP 200, 6 ms, toolkit v1, service `coding` | `2026-12-21/01-probe.json` |
+| a live probe for `coding` | **PASS** — `tools.probe {"toolkit":"coding","dry_run":true}` → `probe: live`, HTTP 200, 5 ms, toolkit v8 | `2026-12-21/02-probe-coding.json` |
+| one live GitHub read | **PASS** — `github.issues_get {"op":"issues_get","repo":"nonagenticai/conveyor","issue_number":3178}` → issue 3178, `title` T14/T13, `state` open, engine `duration_ms` 1189, request `edd2af7b-…`; no credential returned | `2026-12-21/14-call-github.json` (input and envelope beside it) |
+
+The live `toolkits.publish` and the seeded tenant bindings run **after** this merge deploys:
+`publish.rs:59` reads the embedded manifests, so the deployed binary cannot write the `published`
+github row or bind the tenant before it carries the seed. `seed/tenant-tool-bindings.json` declares
+the conveyor tenant's `github` (`github.token`) and `coding` (`licence.token`) bindings on the
+self-development role agents, applied idempotently by `scripts/ci/apply-tenant-tool-bindings.py`;
+the broker construction proof (published version, probe, bound call with the sealed alias, one
+`tool_call` row, and `409 tool_not_ready` for an absent or disabled binding) is
+`crates/actions/tests/toolkit_bindings.rs`.
+
 ## Open, not gate-blocking
 
 - Retrieval returns zero hits for this tenant: it has no indexed leaves. The call reached the
   service and was ledgered; an empty corpus is not a failed call.
-- Issue 561 (research and Lean toolkits, first wave) remains open; `lean4` is a draft and outside
+- Issue 561 (research and Lean toolkits, first wave) is closed; `lean4` is published and inside
   the published-toolkit clause. `webscraper` is published by #1672.
 - T14 stays `active` by its acceptance manifest; closure is not part of this gate.
+
+## 2026-12-21 — #3136 P1: content-verified scale receipts and the live-window commands
+
+The T14 scale receipts are no longer accepted on file existence: `crates/actions/tests/t14_live_receipts.rs`
+(`the_scale_zero_use_and_outage_receipts_exist`) and `scripts/check-t14-toolkit-gate.py` now parse
+`23-scale-zero.log`, `24-scale-up.log`, `29-scale-restore.log` and `34-scale-restore-2.log` and
+require each to record the deployment, `replicas_before`, `replicas_after` and the exact `command`,
+with the scale-down moving to zero and the scale-up/restore moving back above zero. An empty or
+hollow one-line `deployment.apps/scientific-processor scaled` receipt is refused, naming the
+missing replica counts and command (`OPSP1.2`).
+
+### Live-window regeneration commands (serialised window; cluster target `cluster control node`)
+
+The scientific processor is Deployment `scientific-processor` in namespace `scientific-processor`.
+Reach it from the workstation over the control node's SSH key:
+
+```bash
+SSH=(ssh -i <ssh-key> -o ConnectTimeout=10 <admin>@<cluster-control-host>)
+K="sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n scientific-processor"
+
+# scale-down (23-scale-zero.log): before > 0, after 0
+before=$("${SSH[@]}" "$K get deployment scientific-processor -o jsonpath='{.spec.replicas}'")
+"${SSH[@]}" "$K scale deployment/scientific-processor --replicas=0"
+after=$("${SSH[@]}" "$K get deployment scientific-processor -o jsonpath='{.spec.replicas}'")
+cat > docs/evidence/t14/live/23-scale-zero.log <<LOG
+deployment: deployment.apps/scientific-processor
+namespace: scientific-processor
+replicas_before: $before
+replicas_after: $after
+command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=0
+LOG
+
+# scale-up (24-scale-up.log): before 0, after 1
+before=$("${SSH[@]}" "$K get deployment scientific-processor -o jsonpath='{.spec.replicas}'")
+"${SSH[@]}" "$K scale deployment/scientific-processor --replicas=1"
+after=$("${SSH[@]}" "$K get deployment scientific-processor -o jsonpath='{.spec.replicas}'")
+cat > docs/evidence/t14/live/24-scale-up.log <<LOG
+deployment: deployment.apps/scientific-processor
+namespace: scientific-processor
+replicas_before: $before
+replicas_after: $after
+command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=1
+LOG
+```
+
+After the outage drills, restore the deployment with the same format for `29-scale-restore.log`
+and `34-scale-restore-2.log` (`replicas_before: 0`, `replicas_after: 1`,
+`command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=1`,
+after first scaling the outage to zero with `26`/`31`). The four receipts must carry structured
+fields; the old 44-byte one-line logs are refused by the test and the gate.
+
+The operations toolkit was renamed to §10.4 names (`ops.k8s_pods`, …; see
+`docs/evidence/t7/README.md`), so a new internal `ops` serve-route receipt naming `ops.k8s_pods` is
+needed in a new dated directory (do not rewrite the 2026-12-11 directory). Run the recorded test
+through the sanctioned preflight/CI run or the interactive guard:
+
+```bash
+CONVEYOR_T14_RECEIPT_DIR=docs/evidence/t14/live/2026-12-21 \
+  ~/.claude/scripts/cargo-guard.py test -p conveyor-actions --test ops_toolkit \
+  the_binding_namespace_reaches_the_destination_and_one_ledger_row
+python3 -I scripts/check-t14-toolkit-gate.py --self-test
+bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP1.1
+```
+
+## 2026-12-21 execution — T14 catalogue and receipt truth (#3187)
+
+The T14 catalogue and gate truth reconciliation ran against the deployed conveyor
+(`admin action invoke --tenant nonagentic`, the same engine as the action route):
+
+- **P1 catalogue.** `docs/evidence/t14/toolkit-catalogue.json` records one status or disposition
+  for every SPEC_V2 §12 T14 service and planned draft, including the `evidence_review` and planned
+  AHTAPol draft entries, the `video_compiler` (absorbed in `media_production`) and `w2v_orchestrator`
+  (out of scope) dispositions, and `discovery` as published after the 2026-12-07 probe and call.
+  `docs/evidence/t14/estate-toolkit-drafts.json` matches the current seed draft set
+  (`erp`, `jeveration`, `youtube`; `github` was published by #3178 and `media_production` by
+  #3286).
+- **P2 zero-use report.** `2026-12-21/02b-zero-use-after.json` is the live `tools.usage` answer
+  (`window_days: 30`, `since: 2026-11-21T16:22:22Z`): 150 rows covering all 12 published toolkits
+  and their published tool versions (37 zero-use).
+  - **Amendment (2026-12-23, #3435):** the media_production manifest gains `media_render_mermaid`
+    (`009f6d2f1f`), so the next published toolkit version is 4. Following the #3297 convention for a
+    newly published toolkit version, the receipt carries the 92 version-4 media_production rows at
+    zero use (calls 0); re-capture from the live `tools.usage` after the #3435 deploy.
+- **P3 external live call.** `2026-12-21/14-call-discovery.json` is a fresh live
+  `discovery.search` call through the broker (`input`, `envelope` and ledger row
+  `01a2996a-8f5c-79d4-9113-864499311510` filed beside it); the gate and receipt test now
+  content-verify every published external toolkit's destination answer and recorded request input.
+- **P4 outage call.** `2026-12-21/33-call-outage-2.json` records the structured 409 `tools.call`
+  refusal for `scientific.meta_analysis` (`refusal_class: tool_not_ready`, `field_code:
+  invalid_value`), tied to the outage probe `32-probe-outage-2.json` toolkit `scientific`.
+
+## 2026-12-23 execution — the `erp` toolkit (#3355 / #3461)
+
+`erp` moves from draft to published in the seed. It is an internal toolkit (38 in-process
+`erp.*` tools), so its T14 receipt is the served router's own `tools.call` answer for one read
+tool through a run-scoped binding (`tools.call erp.party_list`). The receipt pair is written by
+the evidence test `crates/actions/tests/erp_toolkit.rs::published_erp_toolkit_serves_the_tools_call_route`
+with `CONVEYOR_T14_RECEIPT_DIR` (the same pattern as `media_production`, #3286). The zero-use
+report now covers the 38 `erp` tools (owner `programme`, version 2 — the publish after the live
+draft v1), matching the readiness-batch convention for newly published toolkits.
+
+| Clause | Result | Receipt |
+|---|---|---|
+| one serve-route call for `erp` | **PASS** — `tools.call` `erp.party_list` returned the empty-party list `{"items":[]}`, engine request `01a2a1a9-00b9-7379-b540-64571559b033`, 3 ms | `2026-12-23/14-call-erp.json` (input beside it) |
+
+The live `toolkits.publish` runs after this merge deploys (the embedded manifest carries
+`published`; the live tenant row is draft v1 at `2026-12-23`), followed by the post-merge probe;
+the deployed publish is the row's proof.

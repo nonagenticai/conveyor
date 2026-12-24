@@ -2,7 +2,7 @@
 
 The process model (SPEC D6/D20/D22/D28/D29/D30) makes a **process** the executor: an ordered list
 of steps, each judged against its **SOP** (the `procedure` table). This directory is ONE catalogue:
-the 288 per-type processes (72 card types × four list stages) and the 55 named processes (`cap.*`,
+the 292 per-type processes (73 card types × four list stages) and the 55 named processes (`cap.*`,
 `ask_fr`, `kata.open`, `swebench-fix`) that describe a software-development lifecycle.
 
 ⛔ **There is NO universal tenant seed.** A tenant may run accounting, marketing, software
@@ -25,8 +25,35 @@ published processes, 0 prompt rows, every start refused.
 
 The files are *content*: the loader imports them into `process`, `process_step`, `procedure` (SOP)
 and `capability_agent`; nothing here is compiled into behaviour, and the database is the only
-runtime source of truth. A tenant's later edits through `processes.*` are never overwritten (the
-loader skips any published key).
+runtime source of truth. A tenant's later edits through `processes.*` are never overwritten by the
+install path (the loader skips any published key).
+
+### Reconciling changed seed definitions (`--reconcile-process-catalogue`)
+
+Because the install path skips published keys, a seed update (a new step input, a changed workflow
+definition) never reaches a tenant that already installed the catalogue. The explicit, per-tenant
+reconcile command publishes new versions of the seed-owned workflows and processes that differ:
+
+```bash
+conveyor migrate --reconcile-process-catalogue --tenant <slug>
+```
+
+It also installs missing rows, then for each published workflow or process compares the seed-owned
+definition with the published version using canonical JSON (object-key order and workflow edge
+order are ignored, and process steps are position-ordered). An unchanged key is untouched; a changed
+key gets one new published version and the prior version is retired; a second run creates nothing.
+A key with an unpublished draft is refused rather than overwritten, and the reconcile is
+tenant-scoped and never runs automatically. Like `--process-catalogue`, the flag requires an
+explicit `--tenant`.
+
+> ⚠️ **Intentional destructive seed-owned overwrite.** Reconcile compares the runtime seed
+> definition with the published version and has no way to distinguish a tenant edit to a seed key
+> from a stale seed. Any tenant customization of a seed key (a changed title, description, step
+> or input template, workflow definition, outputs, capability or list binding) makes the published
+> version differ from the seed and is therefore replaced by the seed definition in a new published
+> version, retiring the tenant-edited version. Tenant customization of seed keys is **not
+> preserved** — customize under a non-seed key, or do not run reconcile for that tenant. Only
+> unpublished drafts are protected (the run refuses them); published edits are not.
 
 ## Files
 
@@ -34,21 +61,21 @@ loader skips any published key).
 |---|---|
 | `types/<card_type>.yaml` | one card type: its SOPs, four list processes, and its process agent |
 | `named.yaml` | the 51 `cap.<family>.<fn>` + `ask_fr` + `kata.open` processes |
-| `manifest.yaml` | the generated index: 288 entries, `key → {type file, list}` |
+| `manifest.yaml` | the generated index: 292 entries, `key → {type file, list}` |
 | `maps.yaml` | the three `process_map` phase DAGs (`it`, `kata`, `py2rust`); applied by `apply_all` after `named.yaml` |
-| `workflows/<name>.yaml` | The reusable tool sequences, published as `workflow` rows a process `call` step resolves (process-first, workflow-second). `catalogue.yaml` ships three: `flow.card-brief`, `flow.card-note`, `flow.document-revise` — each a two-node `{schema: 1, nodes, edges}` document whose templates address `run.inputs.*`. **Scope:** the 348 old n8n flows are not being ported (owner audit 2026-11-10); a sequence earns a row here only when more than one process needs it as one step. The loader skips a key already published, so a tenant's later `workflows.*` edit survives a re-install (`v1-s13-1`). |
+| `workflows/<name>.yaml` | The reusable tool sequences, published as `workflow` rows a process `call` step resolves (process-first, workflow-second). `catalogue.yaml` ships three: `flow.card-brief`, `flow.card-note`, `flow.document-revise` — each a two-node `{schema: 1, nodes, edges}` document whose templates address `run.inputs.*`. **Scope:** the 348 old n8n flows are not being ported (owner audit 2026-11-10); a sequence earns a row here only when more than one process needs it as one step. The loader skips a key already published, so a tenant's later `workflows.*` edit survives a re-install (`v1-s13-1`); `--reconcile-process-catalogue` publishes a new version when a workflow's seed definition differs. |
 
 
 ## Coverage: which catalogue types have processes, and which do not
 
-The 288 type processes are the **n8n matrix** — 72 card types × four list stages. `seed/catalogue.json`
-declares 86 card-type codes; the five `wf_*` codes (`wf_andon_scope`, `wf_change`, `wf_observe`,
+The 292 type processes are the **n8n matrix** — 73 card types × four list stages. `seed/catalogue.json`
+declares 87 card-type codes; the five `wf_*` codes (`wf_andon_scope`, `wf_change`, `wf_observe`,
 `wf_probe`, `wf_root_cause`, all placed in the `kata` project type) and the other card types outside
 the matrix are **not in that matrix** and therefore have no type file. That is a boundary, not a
 missing import: a card of such a type has no published process, and `process_runs.start` by key is
 the only way one runs. `phase_coverage_check` is the inverse — a type file authored for the flows
 the ledger targets, with no `catalogue.json` entry — and `the_manifest_matches_the_type_files_exactly`
-asserts exactly the 72 × 4 = 288 the matrix defines.
+asserts exactly the 73 × 4 = 292 the matrix defines.
 
 ## `maps.yaml`
 
@@ -106,7 +133,7 @@ processes:
     title: Bug fix — ready
     steps:
       - position: 1
-        kind: agent                     # agent | computed | gate | call
+        kind: agent                     # agent | computed | gate | call | wait
         actor: process_agent            # process_agent | tool_agent | system | human
         action: agent.run
         process_agent: development_bug_fix
@@ -167,9 +194,59 @@ The 52 `cap.<family>.<fn>` processes (five functions — `consult`, `create`, `i
 version: 1
 processes:
   - {key: development_bug_fix.READY, file: types/development_bug_fix.yaml, list: ready}
-  # … 288 entries
+  # … 292 entries
 ```
 A test in `crates/store/tests/process_seed.rs` asserts the manifest matches the type files
-exactly (288 entries, four per file) and that every `process:` target in
+exactly (292 entries, four per file) and that every `process:` target in
 `parity/n8n-dispositions.tsv` resolves to a seeded key (the ledger test in
 `crates/actions/tests/n8n_migration.rs`).
+
+## Runtime catalogue directory and the DB-registered test tenant (#2970, #3459)
+
+The `seed/processes/**` catalogue is runtime content, not embedded at compile time. The loader
+(`crates/store/src/process_seed.rs`) resolves the directory in this order:
+
+1. `CONVEYOR_CATALOGUE_DIR` (explicit override),
+2. `CONVEYOR_RECORD_ROOT/seed/processes`,
+3. `./seed/processes`,
+4. `/srv/repo/seed/processes` (the image copies `seed/` to `/srv/repo/seed` in `Dockerfile`),
+5. `CARGO_MANIFEST_DIR/../../seed/processes` as the development/test fallback.
+
+`catalogue_dir()` resolves the directory and `catalogue_from(root)` reads sorted `types/*.yaml`,
+optional `named.yaml` and `maps.yaml`, and sorted `workflows/*.yaml`; a missing directory or an
+unreadable file is a typed `ProcessSeedError` (`CatalogueDirMissing` / `Read`). The production
+install command `conveyor migrate --process-catalogue --tenant <slug>` reads the same runtime
+catalogue.
+
+Tests and CI do not depend on embedded install counts. They assert invariants over database rows:
+every published process has steps, every agent step resolves an active agent, a published SOP and
+a capability, every agent names a served model alias, and reported counts match database rows.
+The manifest structure tests still assert the generated index shape (292 type entries, four per
+type file) and compare it against the registered test tenant's rows.
+
+The test tenant is **DB-registered**: `fixtures/conveyor-test.json` is a runtime fixture document
+(read from disk, not `include_dir!` or `include_str!`) loaded by
+`conveyor migrate --test-tenant fixtures/conveyor-test.json` (development/test `APP_ENV` only) and
+by `conveyor_store::test_tenant::register_test_tenant`. It inserts ordinary rows for the tenant,
+membership, active licence, provider service endpoints with model refs, catalogue vocabulary,
+capability, agent, SOP, published process and step, then installs the full runtime catalogue
+(catalogue vocabulary, built-in prompts, decision policies and the `seed/processes` catalogue) as
+ordinary rows for the same tenant. The registration is idempotent. The fixture keys the tenant by
+the deterministic test-only id declared as `tenant.id` in the fixture: a slug already owned by a
+tenant with a different id is refused with a typed `TestTenantError::SlugCollision` before any row
+is written, never silently reused. The served model aliases come from `seed/model-aliases.json`.
+
+### Reconciling old tenants' stale agent model refs
+
+Agents installed before #1704 may still name a retired model alias no longer listed in
+`seed/model-aliases.json`, because the process-catalogue loader never revises an existing agent.
+This is never rewritten automatically.
+An operator reconciles one named tenant explicitly:
+
+```bash
+conveyor migrate --reconcile-agent-models --tenant <slug>
+```
+
+That command reads `seed/model-aliases.json` and rewrites only that tenant's `capability_agent`
+rows whose `model_ref` is not a served alias to `local-llm`; it is idempotent and touches no
+other tenant.

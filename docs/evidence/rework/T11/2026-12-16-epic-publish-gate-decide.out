@@ -1,0 +1,325 @@
+== write: approvals.decide ==
+{
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-16T19:41:00.643016Z",
+  "decisions": [],
+  "description": "Publish the T11 epic output 01a2805f-3580-7105-bb98-6cf7751f8ae1 composed from the live record for audit issue #2891.",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a2805f-548d-7aa1-a90e-b8050398a7b3",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+  "proposed_input": {
+    "id": "01a2805f-3580-7105-bb98-6cf7751f8ae1",
+    "publish": true
+  },
+  "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "requested_by_label": "georgiedekker",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "target": "document/01a2805f-3580-7105-bb98-6cf7751f8ae1",
+  "version": 2
+}
+== read-back: approvals.list ==
+{
+  "items": [
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-16T19:41:00.643016Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-16T19:41:04.547666Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the T11 epic output carries the standard required headings and content derived from the live T11 record (issue #2891).",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Publish the T11 epic output 01a2805f-3580-7105-bb98-6cf7751f8ae1 composed from the live record for audit issue #2891.",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2805f-548d-7aa1-a90e-b8050398a7b3",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "proposed_input": {
+        "id": "01a2805f-3580-7105-bb98-6cf7751f8ae1",
+        "publish": true
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2805f-3580-7105-bb98-6cf7751f8ae1",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-16T19:31:55.270360Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-16T19:31:58.901808Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the T11 SAFe epic output carries the standard required headings (Epic, Features, Enablers, WSJF) and content derived from the live T11 record (audit issue #2891).",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Publish the T11 SAFe epic output 01a28056-e559-71ff-bab1-cc8d5f6cc9d7 composed from the live record for audit issue #2891 (std-safe-epic-t11:T11).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a28057-0230-7033-83e8-92f9a4b8a20b",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "proposed_input": {
+        "id": "01a28056-e559-71ff-bab1-cc8d5f6cc9d7",
+        "publish": true
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a28056-e559-71ff-bab1-cc8d5f6cc9d7",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-12T06:46:37.954460Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-12T06:47:59.114540Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Owner directed: close the standards-coverage MISSING-DOCS classes, 2026-12-12. Publication of a mechanically composed document from the live record; no content verdict recorded.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the statement-of-intent document for T11 composed from the live record (standards-coverage #2356).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a26900-ec86-71ab-a31c-5a2b78f62eb3",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a26900-eb4d-711f-9346-81113be37c55",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-22T07:39:24.314980Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-22T07:39:32.247641Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Delegated approval of the T11 closure under the owner directive of 2026-11-22",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "Close T11 after the tranche-1 rework (#526)",
+      "expires_at": null,
+      "gate": "projects.close",
+      "id": "01a20232-12d8-70ff-afc9-320a80c262d6",
+      "kind": "action",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "project/01a1d039-0d36-782b-8b18-ff07a64dedbe/close",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-22T07:38:59.827308Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-22T07:39:10.419282Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Delegated approval of the T11 closure review under the owner directive of 2026-11-22",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "Close T11 after the tranche-1 rework (#526)",
+      "expires_at": null,
+      "gate": "closure",
+      "id": "01a20231-bd2b-744e-b9f0-0daf9b21e25a",
+      "kind": "pm",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-21T19:45:18.822161Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-21T19:45:24.019355Z",
+          "decided_by_kind": "service",
+          "decision": "approve",
+          "note": "decide the closure gate",
+          "via": {
+            "channel": "internal"
+          }
+        }
+      ],
+      "description": "Close T11",
+      "expires_at": null,
+      "gate": "closure",
+      "id": "01a1ffa4-4a14-7fd2-9cf2-08714286b017",
+      "kind": "pm",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-21T19:24:13.845806Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-21T19:24:19.492303Z",
+          "decided_by_kind": "service",
+          "decision": "approve",
+          "note": "decide the closure gate",
+          "via": {
+            "channel": "internal"
+          }
+        }
+      ],
+      "description": "Close T11",
+      "expires_at": null,
+      "gate": "closure",
+      "id": "01a1ff90-fcdb-7ed1-bf51-54e24deb923d",
+      "kind": "pm",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-21T19:22:22.038135Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-21T19:22:27.339913Z",
+          "decided_by_kind": "service",
+          "decision": "approve",
+          "note": "approve the project baseline",
+          "via": {
+            "channel": "internal"
+          }
+        }
+      ],
+      "description": "Approve the scope baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a1ff8f-482a-746a-bd48-67924668daf2",
+      "kind": "pm",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-21T19:20:16.918541Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-21T19:20:22.645322Z",
+          "decided_by_kind": "service",
+          "decision": "approve",
+          "note": "approve the charter",
+          "via": {
+            "channel": "internal"
+          }
+        }
+      ],
+      "description": "Approve the charter for T11",
+      "expires_at": null,
+      "gate": "charter",
+      "id": "01a1ff8d-5f2a-765f-a457-414200b9f65c",
+      "kind": "pm",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    }
+  ]
+}

@@ -49,6 +49,41 @@ def _common_root(path: str) -> str:
 
 SHARED_ROOT = _common_root(ROOT)
 
+# ---- hermeticity: the suite owns the environment the guards read --------------------------
+# The nine guards honour these from the ambient process environment: CONVEYOR_PR_GATE and
+# DOR_VERDICT_JSON at decide() time, the audit and state paths at import or decide time. A
+# value inherited from the developer's shell flips a deny-pinning verdict (measured 2026-12-21:
+# 11 of 132 cases flip under CONVEYOR_PR_GATE=off — the suite went green without the guards
+# pinning anything) or redirects an audit write into ~/.claude. The suite removes them before
+# any guard is loaded and owns every path it needs itself. TMPDIR is deliberately kept:
+# tempfile honours it, and the thrash guard reads it only when no state_dir is passed — which
+# this suite never does.
+GUARD_OVERRIDE_ENV = (
+    "CONVEYOR_PR_GATE",
+    "DOR_VERDICT_JSON",
+    "WIP_LANE_COUNT",
+    "CLAUDE_PROJECT_DIR",
+    "GATE_OVERRIDE_AUDIT_LOG",
+    "THRASH_AUDIT_LOG",
+    "WIP_OVERRIDE_LOG",
+    "DOR_OVERRIDE_LOG",
+    "THRASH_STATE_DIR",
+)
+
+
+def scrub_guard_env() -> None:
+    """Pop every inherited guard override so the suite's verdicts cannot depend on the shell."""
+    for var in GUARD_OVERRIDE_ENV:
+        os.environ.pop(var, None)
+
+
+scrub_guard_env()
+# Audit writes land in the suite's own temp dir, never ~/.claude, whatever the shell held. The
+# ungated and thrash guards read their audit path at import, so the assignment precedes the loads.
+AUDIT_TMP = tempfile.mkdtemp(prefix="guard-audit-")
+os.environ["GATE_OVERRIDE_AUDIT_LOG"] = os.path.join(AUDIT_TMP, "gate-override-audit.log")
+os.environ["THRASH_AUDIT_LOG"] = os.path.join(AUDIT_TMP, "thrash-override-audit.log")
+
 
 def load(name: str, filename: str):
     path = os.path.join(HOOKS, filename)
@@ -91,10 +126,8 @@ unsigned_guard = load("block_unsigned_commit", "block-unsigned-commit.py")
 thrash_guard = load("block_session_thrash", "block-session-thrash.py")
 push_guard = load("block_unfinished_push", "block-unfinished-push.py")
 
-# The override audit path is read at import; point it at a temp file so a test never writes to
-# ~/.claude/gate-override-audit.log.
-OVERRIDE_AUDIT_DIR = tempfile.mkdtemp(prefix="gate-override-")
-os.environ["GATE_OVERRIDE_AUDIT_LOG"] = os.path.join(OVERRIDE_AUDIT_DIR, "audit.log")
+# AUDIT_TMP owns GATE_OVERRIDE_AUDIT_LOG (set above, before any guard loads); the ungated guard
+# reads the path at import, so its load follows the assignment.
 gate_pr_guard = load("block_ungated_pr", "block-ungated-pr.py")
 
 def linked_worktree() -> tuple[str, bool]:
@@ -317,6 +350,20 @@ def main() -> int:
     add("pr-flag-heredoc-allow", pr_flags_guard, "cat > /tmp/doc.md <<'EOF'\ngh pr merge 1 --squash\nEOF", ROOT, True)
     add("pr-flag-unparseable-allow", pr_flags_guard, "gh pr merge 'unterminated", ROOT, True)
 
+    # The queue-arming guard shells out to queue_latency.py (which calls `gh`). Stub it for the
+    # matrix: PR 4242 is the red-preflight shape; every other merge reaches the flag checks.
+    # The real guard's refusal and fail-closed paths are exercised by MQLAT.8.
+    real_queue_guard = pr_flags_guard._QUEUE_GUARD
+
+    def queue_guard_stub(command, cwd, repo_root):
+        if "4242" in command:
+            return False, "PR merge denied: queue arming refused for PR #4242 (stub)"
+        return True, "queue arming guard allowed (stub)"
+
+    pr_flags_guard._QUEUE_GUARD = queue_guard_stub
+    add("pr-flag-arming-guard-deny", pr_flags_guard, "gh pr merge 4242 --auto", ROOT, False)
+    add("pr-flag-arming-guard-allow", pr_flags_guard, "gh pr merge 123 --auto", ROOT, True)
+
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as fh:
         fh.write(COMPLETE_BODY)
         body_file = fh.name
@@ -406,6 +453,7 @@ def main() -> int:
         if cap_surface:
             failures += 1
     finally:
+        pr_flags_guard._QUEUE_GUARD = real_queue_guard
         os.unlink(body_file)
         if created:
             subprocess.run(
@@ -785,7 +833,7 @@ def main() -> int:
     # @verify=gatepr.1 no stamp denies and names the sanctioned gate script
     # @verify=gatepr.2 a stamp naming HEAD with a fresh epoch is admitted
     # @verify=gatepr.3 a stamp naming another commit denies and names both SHAs
-    # @verify=gatepr.4 a stamp older than the TTL denies and names its age
+    # @verify=gatepr.4 a stamp older than the TTL denies and states the bound the code enforces
     # @verify=gatepr.5 a reasoned GATE_OVERRIDE is admitted and one audit line names it
     # @verify=gatepr.7 merge, another repo, an unbalanced quote and a plain echo all fail open
     # @verify=gatepr.8 a separate clone of this repository is governed by its remote; another
@@ -861,9 +909,21 @@ def main() -> int:
 
         stamp(git_dir, head, now - 3600)
         ok, reason = gate_pr_guard.decide(pr_create, gate_wt)
+        # The bound is pinned as a LITERAL (`TTL_SECONDS` is 1800 -> 30 minutes), not formatted
+        # from the constant under test. An assertion that reads `TTL_SECONDS` back out of the
+        # module passes for every value of it — the same vacuity this case used to have: it
+        # asserted `"60 minutes" in reason`, and the fixture's age is 60 minutes, so the
+        # substring came from the AGE and the case held for TTL_SECONDS of 1800, 3600, 900 and
+        # 7200 alike. The literal is anchored by the words "the bound is", which only the bound
+        # clause produces, and the fixture's age stays 60 — never equal to the bound — so the
+        # two numbers cannot be confused again. Varying `TTL_SECONDS` fails this case, which is
+        # what forces `conveyor-refusals/SKILL.md` to be re-checked alongside the constant.
         gate_check(
             "gatepr.4-stale-stamp-deny",
-            not ok and "stale" in reason and "60 minutes" in reason,
+            not ok
+            and "stale" in reason
+            and "the bound is 30 minutes" in reason
+            and "minutes ago (the bound is" in reason,
             f"allowed={ok} {reason.splitlines()[0]}",
         )
 
@@ -946,7 +1006,249 @@ def main() -> int:
             capture_output=True,
         )
         shutil.rmtree(gate_wt, ignore_errors=True)
-        shutil.rmtree(OVERRIDE_AUDIT_DIR, ignore_errors=True)
+        shutil.rmtree(AUDIT_TMP, ignore_errors=True)
+
+    # ---- unbalanced quote: a PIN on the fail-open gap -------------------------------------
+    # KNOWN GAP, pinned deliberately. `split_simple` raises ValueError on an unbalanced quote
+    # and every guard built on it returns (True, "unparseable command") — it ALLOWS. So one
+    # stray double quote inside a long `gh pr create --body "..."` switches off
+    # block-ungated-pr, block-unissued-pr AND block-pr-flags for that one command at once.
+    # Measured 2026-12-20 against all three guards.
+    #
+    # These cases assert what happens TODAY so that any future change to the fail-open
+    # semantics surfaces here first. They are a pin, not an endorsement: the gap is real and
+    # is left unfixed, because re-engineering nine guards to fail closed is a different unit.
+    # If a guard is ever made to fail closed, the assertions below flip and this file says so.
+    #
+    # The parity control is what makes the pin meaningful: the same command with an EVEN
+    # number of quotes parses and is still refused by the two PR guards. What defeats them is
+    # the unbalanced quote, not PR commands being exempt.
+    # @verify=quotebypass.1 an unbalanced quote fails open in all three PR guards
+    # @verify=quotebypass.2 quote parity is the mechanism, so a balanced body is still enforced
+    quote_total = 0
+
+    def quote_check(tag: str, ok: bool, detail: str = "") -> None:
+        nonlocal failures, quote_total
+        quote_total += 1
+        if not ok:
+            failures += 1
+        print(f"{'PASS' if ok else 'FAIL':4} {tag:34} {detail}")
+
+    # Odd quote count (5): a stray `"` around a quoted word inside the body.
+    stray_quote = 'gh pr create --title "t" --body "Closes #1 He said "hey" and left'
+    # Same shape, quotes balanced (4): the control. `--head` is explicit so the guard does not
+    # depend on the checkout's branch: CI checks out a detached merge ref, where block-unissued-pr
+    # fails open by design (detached HEAD cannot open a PR) and this control would misread it.
+    balanced_body = 'gh pr create --head issue/1-x --title "t" --body "Closes #1\n\n## Summary\n- x"'
+    # The shortest shape that reaches the same path.
+    unterminated = 'gh pr create --body "unterminated'
+
+    bypass_guards = (
+        ("block-unissued-pr", pr_guard),
+        ("block-pr-flags", pr_flags_guard),
+        ("block-ungated-pr", gate_pr_guard),
+    )
+    for label, command in (("stray-quote", stray_quote), ("unterminated", unterminated)):
+        for gname, mod in bypass_guards:
+            allowed, reason = mod.decide(command, ROOT)
+            quote_check(
+                f"quotebypass.1-{label}-{gname.replace('block-', '')}",
+                allowed and "unparseable" in reason,
+                f"allowed={allowed} reason={reason.splitlines()[0][:40]!r}" if reason else "",
+            )
+
+    # The mechanism: the odd-count strings do not parse, the even-count one does.
+    for label, command, wants_parse in (
+        ("stray-quote", stray_quote, False),
+        ("unterminated", unterminated, False),
+        ("balanced-control", balanced_body, True),
+    ):
+        try:
+            gate_pr_guard.split_simple(command)
+            parsed = True
+        except ValueError:
+            parsed = False
+        quote_check(
+            f"quotebypass.2-{label}",
+            parsed is wants_parse,
+            f"parsed={parsed} expected={wants_parse}",
+        )
+
+    # A balanced PR body is still refused by the gate guards — the bypass is the quote, not
+    # the command. (block-pr-flags is excluded: it allows a clean body by design.)
+    for gname, mod in (("block-unissued-pr", pr_guard), ("block-ungated-pr", gate_pr_guard)):
+        allowed, _ = mod.decide(balanced_body, ROOT)
+        quote_check(
+            f"quotebypass.2-control-{gname.replace('block-', '')}",
+            not allowed,
+            f"allowed={allowed} (a balanced body must still be refused)",
+        )
+
+    # ---- guard bypass shapes (conveyor#3318) ------------------------------------------------
+    # Four shapes that let a pull request past the PR-creation guards unrecognised, measured
+    # open at main@15557e2f08 and closed by this unit: a lone `&`, parentheses, a `GATE_OVERRIDE`
+    # that only appears inside a heredoc body, and the REST PR-creating shape. Each is asserted
+    # here so a regression surfaces in the guard suite rather than in a session.
+    #
+    # @verify=sepsplit.1 a lone ampersand no longer presents a harmless command word
+    # @verify=sepsplit.2 parentheses no longer hide the command word
+    # @verify=sepsplit.3 the seven split_simple copies stay behaviourally identical
+    # @verify=gateoverride.1 a heredoc body that mentions the override does not admit a PR
+    # @verify=gateoverride.2 an override on the command itself still admits and is audited
+    # @verify=apipr.1 an explicit POST to the pulls endpoint is recognised as PR creation
+    # @verify=apipr.2 the scope stops at PR creation: a read or another repo is not caught
+
+    seven_split = (
+        ("block-shared-root-commit", commit_guard),
+        ("block-over-cap-lane", lane_guard),
+        ("block-pr-flags", pr_flags_guard),
+        ("block-unfinished-push", push_guard),
+        ("block-ungated-pr", gate_pr_guard),
+        ("block-unissued-pr", pr_guard),
+        ("block-unsigned-commit", unsigned_guard),
+    )
+    split_corpus = (
+        "a && b",
+        "a || b",
+        "a; b",
+        "a | b",
+        "a\nb",
+        "true & gh pr create --title t",
+        "(gh pr create --title t)",
+        "echo '$(gh pr create --help)'",
+        "url=$(gh pr create --fill)",
+        'echo "a & b"',
+        "gh pr create 2>&1 | tail",
+    )
+
+    def command_words(mod, command: str) -> list:
+        words = []
+        for part in mod.split_simple(command):
+            toks = mod.tokens_of(part)
+            words.append(toks[0] if toks else part)
+        return words
+
+    for tag, command, want in (
+        ("sepsplit.1-lone-amp", "true & gh pr create --title t", ["true", "gh"]),
+        ("sepsplit.2-parens", "(gh pr create --title t)", ["gh"]),
+    ):
+        got = command_words(gate_pr_guard, command)
+        gate_check(tag, got == want, f"got={got} want={want}")
+
+    # The seven copies are near-identical code, so the pin is behavioural: every copy must
+    # return the same parts for every shape in the corpus, or the copies have drifted.
+    drift = []
+    for command in split_corpus:
+        baseline = None
+        for gname, mod in seven_split:
+            try:
+                got = mod.split_simple(command)
+            except ValueError:
+                got = "ValueError"
+            if baseline is None:
+                baseline = got
+            elif got != baseline:
+                drift.append(f"{gname} {command!r} -> {got!r} != {baseline!r}")
+    gate_check("sepsplit.3-seven-copies-agree", not drift, "; ".join(drift)[:200])
+
+    bypass_wt = fresh_worktree()
+    try:
+        try:
+            with open(gate_pr_guard.AUDIT_LOG, encoding="utf-8") as fh:
+                audit_before = sum(1 for line in fh if line.strip())
+        except OSError:
+            audit_before = 0
+
+        # A heredoc BODY is data: the override mention inside it is not an audit record.
+        heredoc_command = (
+            "cat <<EOF\n"
+            'GATE_OVERRIDE="a reason long enough to count"\n'
+            "EOF\n"
+            "gh pr create --head issue/1-x --title t"
+        )
+        allowed, reason = gate_pr_guard.decide(heredoc_command, bypass_wt)
+        gate_check(
+            "gateoverride.1-heredoc-mention-denied",
+            not allowed,
+            f"allowed={allowed} {reason.splitlines()[0][:60]}",
+        )
+
+        # The parity control: the same override as a leading assignment on the command itself
+        # still admits, and still writes exactly one audit line naming it.
+        allowed, _ = gate_pr_guard.decide(
+            'GATE_OVERRIDE="a deliberate reason" gh pr create --head issue/1-x --title t',
+            bypass_wt,
+        )
+        try:
+            with open(gate_pr_guard.AUDIT_LOG, encoding="utf-8") as fh:
+                audit_lines = [line for line in fh if line.strip()]
+        except OSError:
+            audit_lines = []
+        gate_check(
+            "gateoverride.2-prefix-admits-and-audits",
+            allowed
+            and len(audit_lines) == audit_before + 1
+            and "a deliberate reason" in audit_lines[-1],
+            f"allowed={allowed} new_audit_lines={len(audit_lines) - audit_before}",
+        )
+
+        # A GATE_OVERRIDE mention in a comment or an echo is not an audit record either
+        # (conveyor#3258): only a leading assignment counts.
+        for tag, mention_command in (
+            (
+                "gateoverride.3-comment-mention-denied",
+                'gh pr create --head issue/1-x --title t '
+                '# GATE_OVERRIDE="a reason long enough to count"',
+            ),
+            (
+                "gateoverride.4-echo-mention-denied",
+                'echo \'GATE_OVERRIDE="a reason long enough to count"\' && '
+                "gh pr create --head issue/1-x --title t",
+            ),
+        ):
+            allowed, reason = gate_pr_guard.decide(mention_command, bypass_wt)
+            gate_check(
+                tag,
+                not allowed,
+                f"allowed={allowed} {reason.splitlines()[0][:60]}",
+            )
+
+        # The REST PR-creating shape. With no stamp at HEAD a recognised create must deny; a
+        # read, another repository's pulls, or another endpoint must still be allowed.
+        for tag, command, recognised in (
+            (
+                "apipr.1-gh-api-post",
+                "gh api -X POST repos/nonagenticai/conveyor/pulls -f title=x",
+                True,
+            ),
+            (
+                "apipr.1-curl-post",
+                "curl -X POST https://api.github.com/repos/nonagenticai/conveyor/pulls -d x=1",
+                True,
+            ),
+            ("apipr.2-get-reads", "gh api repos/nonagenticai/conveyor/pulls", False),
+            (
+                "apipr.2-other-repo",
+                "gh api -X POST repos/someone/else/pulls -f title=x",
+                False,
+            ),
+            (
+                "apipr.2-other-endpoint",
+                "gh api -X POST repos/nonagenticai/conveyor/issues -f title=x",
+                False,
+            ),
+        ):
+            allowed, _ = gate_pr_guard.decide(command, bypass_wt)
+            gate_check(tag, allowed is (not recognised), f"allowed={allowed} want_recognised={recognised}")
+    finally:
+        import shutil
+
+        subprocess.run(
+            ["git", "-C", SHARED_ROOT, "worktree", "remove", "--force", bypass_wt],
+            check=False,
+            capture_output=True,
+        )
+        shutil.rmtree(bypass_wt, ignore_errors=True)
 
     # ---- unready-claim guard (#2472) ------------------------------------------------------
     # @verify=DORGATE.3 the claim hook denies an unready unit, allows a ready one, admits and
@@ -1019,6 +1321,222 @@ def main() -> int:
     if not logged:
         failures += 1
 
+    # @verify=DORPIN.1 a verdict supplied by DOR_VERDICT_JSON leaves one audit line, tagged.
+    # Without it the bypass is invisible: an exported env var replaces board.py for the rest of
+    # the session and records nothing. The tag is what lets an auditor tell the two bypasses
+    # apart, so this asserts the tag and not merely that a line appeared.
+    if os.path.exists(dor_log):
+        os.remove(dor_log)
+    dor_decide("git switch -c issue/1927-x", not_ready)
+    pinned = []
+    if os.path.exists(dor_log):
+        with open(dor_log, encoding="utf-8") as fh:
+            pinned = [json.loads(line) for line in fh if line.strip()]
+    pin_audited = len(pinned) == 1 and pinned[0].get("source") == "DOR_VERDICT_JSON"
+    dor_total += 1
+    print(f"{'PASS' if pin_audited else 'FAIL':4} {'dor-pin-audited':34} lines={len(pinned)}")
+    if not pin_audited:
+        failures += 1
+
+    # ---- DoR guard: regressions for the silent-bypass defects (F1/F2/F3/F5 + the non-dict pin) --
+    # These cases fail on the pre-fix hook and pass on the fixed one; each pins one defect the
+    # suite above did not catch (reverting any fix turns the matching case red):
+    #  - F1: verdict() returned a bare None on the broken-instrument and timeout paths, so
+    #    `record, pinned = verdict(...)` raised TypeError and main()'s catch allowed silently.
+    #  - F2: a non-list `gaps` made deny_reason raise, turning a not-ready refusal into an allow.
+    #  - F3: a type-confused `ready` ("false", 0, absent) was admitted as "is ready".
+    #  - F5: an oversized DOR_VERDICT_JSON broke every subprocess and failed open with the wrong
+    #    reason; it is now bounded and the discard is audited.
+    #  - the non-dict pin (dfcd1407e2): a DOR_VERDICT_JSON that parses to a non-object was returned
+    #    unfiltered, so log_override raised before writing the audit line and the bypass was silent.
+    # @verify=DORF1.1 the broken-instrument and timeout paths keep the (record, pinned) contract
+    # @verify=DORF1.2 an unreadable verdict admits visibly and writes one DOR_UNREADABLE audit line
+    # @verify=DORF2.1 a non-list `gaps` still refuses instead of crashing into an allow
+    # @verify=DORF3.1 a type-confused or missing `ready` is never admitted as "is ready"
+    # @verify=DORF5.1 an oversized pin is discarded, audited, and board.py stays the authority
+    # @verify=DORPIN.2 a non-dict pin is logged with the DOR_VERDICT_JSON tag and fails open visibly
+
+    # The fake rebinds the hook module's OWN `subprocess` name — not the shared module object —
+    # so the cap parser's git calls (cap.subprocess) are untouched and only verdict()'s board.py
+    # call is faked. It carries the real exception types so `except (OSError, subprocess.-
+    # SubprocessError)` inside verdict() binds correctly.
+    class _FakeCP:
+        def __init__(self, returncode, stdout=""):
+            self.returncode = returncode
+            self.stdout = stdout
+            self.stderr = ""
+
+    class _FakeSubprocess:
+        SubprocessError = subprocess.SubprocessError
+        TimeoutExpired = subprocess.TimeoutExpired
+
+        def __init__(self, run_impl):
+            self._run_impl = run_impl
+
+        def run(self, *args, **kwargs):
+            return self._run_impl(*args, **kwargs)
+
+    dor_fail_log = os.path.join(tempfile.mkdtemp(prefix="dor-fail-"), "audit.log")
+    saved_env = {key: os.environ.get(key) for key in ("DOR_VERDICT_JSON", "DOR_OVERRIDE_LOG")}
+    saved_subprocess = unready_guard.subprocess
+
+    def dor_fail_lines():
+        if not os.path.exists(dor_fail_log):
+            return []
+        with open(dor_fail_log, encoding="utf-8") as fh:
+            return [json.loads(line) for line in fh if line.strip()]
+
+    def dor_f1_verdict(run_impl):
+        """verdict() on a forced subprocess path, with the hook's subprocess replaced."""
+        os.environ.pop("DOR_VERDICT_JSON", None)
+        unready_guard.subprocess = _FakeSubprocess(run_impl)
+        try:
+            return unready_guard.verdict(1927)
+        finally:
+            unready_guard.subprocess = saved_subprocess
+
+    def dor_pin_decide(record):
+        """decide() on a pinned verdict, auditing to this block's own log."""
+        if record is None:
+            os.environ.pop("DOR_VERDICT_JSON", None)
+        else:
+            os.environ["DOR_VERDICT_JSON"] = json.dumps(record)
+        os.environ["DOR_OVERRIDE_LOG"] = dor_fail_log
+        return unready_guard.decide("git switch -c issue/1927-x", ROOT)
+
+    try:
+        # F1 — the exit-2 (instrument broken) path keeps the tuple contract. Pre-fix: bare None.
+        rec = dor_f1_verdict(lambda *a, **k: _FakeCP(2))
+        f1_exit2 = isinstance(rec, tuple) and rec == (None, False)
+        dor_total += 1
+        print(f"{'PASS' if f1_exit2 else 'FAIL':4} {'dor-F1-exit2-tuple':34} verdict={rec!r}")
+        if not f1_exit2:
+            failures += 1
+
+        # F1 — the timeout path keeps the tuple contract. Pre-fix: bare None.
+        def _timeout(*a, **k):
+            raise subprocess.TimeoutExpired(cmd="board.py", timeout=20)
+
+        rec = dor_f1_verdict(_timeout)
+        f1_timeout = isinstance(rec, tuple) and rec == (None, False)
+        dor_total += 1
+        print(f"{'PASS' if f1_timeout else 'FAIL':4} {'dor-F1-timeout-tuple':34} verdict={rec!r}")
+        if not f1_timeout:
+            failures += 1
+
+        # F1 — end to end: an unreadable verdict admits the claim, prints a reason, and writes
+        # one DOR_UNREADABLE audit line. Pre-fix, decide() raised TypeError (a silent allow).
+        if os.path.exists(dor_fail_log):
+            os.remove(dor_fail_log)
+        os.environ.pop("DOR_VERDICT_JSON", None)
+        os.environ["DOR_OVERRIDE_LOG"] = dor_fail_log
+        unready_guard.subprocess = _FakeSubprocess(lambda *a, **k: _FakeCP(2))
+        try:
+            try:
+                ok, reason = unready_guard.decide("git switch -c issue/1927-x", ROOT)
+                f1_e2e = ok and "unreadable" in reason and "fail open" in reason
+            except Exception:
+                f1_e2e = False
+        finally:
+            unready_guard.subprocess = saved_subprocess
+        f1_audited = any(line.get("source") == "DOR_UNREADABLE" for line in dor_fail_lines())
+        dor_total += 1
+        print(
+            f"{'PASS' if (f1_e2e and f1_audited) else 'FAIL':4} "
+            f"{'dor-F1-unreadable-visible+audited':34} allow={f1_e2e} audited={f1_audited}"
+        )
+        if not (f1_e2e and f1_audited):
+            failures += 1
+
+        # F2 — a non-list `gaps` still refuses. Pre-fix deny_reason raised TypeError, which
+        # main()'s catch swallowed into an allow: a not-ready pin admitting the claim.
+        try:
+            ok, _ = dor_pin_decide({"ready": False, "gaps": 5})
+            f2 = not ok
+        except Exception:
+            f2 = False
+        dor_total += 1
+        print(f"{'PASS' if f2 else 'FAIL':4} {'dor-F2-scalar-gaps-deny':34} denied={f2}")
+        if not f2:
+            failures += 1
+
+        # F3 — a type-confused or missing `ready` is never admitted as "is ready"; it fails open
+        # visibly as unreadable. Pre-fix: allow + "is ready — allowed".
+        f3_ok = f3_shapes = 0
+        for record in ({"ready": "false"}, {"ready": 0}, {"gaps": []}):
+            try:
+                allow, reason = dor_pin_decide(record)
+                good = allow and "unreadable" in reason and "is ready" not in reason
+            except Exception:
+                good = False
+            f3_shapes += 1
+            f3_ok += 1 if good else 0
+        dor_total += f3_shapes
+        f3 = f3_ok == f3_shapes
+        print(f"{'PASS' if f3 else 'FAIL':4} {'dor-F3-ready-typeconfusion':34} "
+              f"{f3_ok}/{f3_shapes} shapes fail open visibly")
+        if not f3:
+            failures += 1
+
+        # F5 — an oversized pin is discarded and audited; board.py stays the authority, so the
+        # wrong "cannot resolve this hook's repo" fail-open never appears. Pre-fix at this size
+        # the pin is used as the verdict and the audit says "pinned the verdict", not "discarded".
+        if os.path.exists(dor_fail_log):
+            os.remove(dor_fail_log)
+        big = {"ready": False, "gaps": ["g" * 60] * 1500}  # serialises well past the bound
+        _, reason = dor_pin_decide(big)
+        discarded = any(
+            line.get("source") == "DOR_VERDICT_JSON" and "discarded" in line.get("reason", "")
+            for line in dor_fail_lines()
+        )
+        f5 = discarded and "cannot resolve this hook's repo" not in reason
+        dor_total += 1
+        print(
+            f"{'PASS' if f5 else 'FAIL':4} {'dor-F5-oversized-pin-discarded':34} "
+            f"audited={discarded}"
+        )
+        if not f5:
+            failures += 1
+
+        # The non-dict pin (dfcd1407e2): a DOR_VERDICT_JSON that parses but is not a JSON object
+        # is logged with the DOR_VERDICT_JSON tag and fails open visibly. Pre-fix, verdict()
+        # returned the list unfiltered and log_override's `(record or {}).get(...)` raised
+        # AttributeError before the write, so the bypass left no record and no message — a silent
+        # fail-open, the one outcome this module exists to eliminate. This is the reddening case
+        # for that fix: reverting either half (the dict filter in verdict() or the
+        # isinstance/broad catch in log_override) turns this red.
+        if os.path.exists(dor_fail_log):
+            os.remove(dor_fail_log)
+        os.environ["DOR_VERDICT_JSON"] = "[1,2,3]"  # valid JSON, but not an object
+        os.environ["DOR_OVERRIDE_LOG"] = dor_fail_log
+        try:
+            ok, reason = unready_guard.decide("git switch -c issue/1927-x", ROOT)
+            nondict_ok = ok and "unreadable" in reason and "fail open" in reason
+        except Exception:
+            nondict_ok = False
+        nondict_lines = dor_fail_lines()
+        nondict_audited = (
+            len(nondict_lines) == 1 and nondict_lines[0].get("source") == "DOR_VERDICT_JSON"
+        )
+        dor_total += 1
+        print(
+            f"{'PASS' if (nondict_ok and nondict_audited) else 'FAIL':4} "
+            f"{'dor-pin-nondict-visible+audited':34} allow={nondict_ok} "
+            f"audited={nondict_audited} lines={len(nondict_lines)}"
+        )
+        if not (nondict_ok and nondict_audited):
+            failures += 1
+    finally:
+        unready_guard.subprocess = saved_subprocess
+        for key, value in saved_env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        import shutil as _dor_shutil
+
+        _dor_shutil.rmtree(os.path.dirname(dor_fail_log), ignore_errors=True)
+
     # ---- registration -------------------------------------------------------------------
     with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
@@ -1088,10 +1606,75 @@ def main() -> int:
     if not wording_ok:
         failures += 1
 
-    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total
+    # ---- hermeticity regression: inherited override env must not flip a verdict -----------
+    # The defect this pins (measured 2026-12-21, suite blob 224a0037e1): a developer shell
+    # exporting CONVEYOR_PR_GATE=off — and the sibling override variables — turned 11 of 132
+    # deny-pinning cases vacuous; the suite went green without the guards pinning anything.
+    # The suite's start scrubs GUARD_OVERRIDE_ENV before any guard loads (above); these cases
+    # prove the scrub itself, so removing it or the start call reddens the suite. The acceptance
+    # harness scripts/ci/tests/guard_env_hermetic.sh runs this suite under the same polluted env.
+    # @verify=HERMENV.1 under CONVEYOR_PR_GATE=off and the sibling vars every deny pin holds
+    # @verify=HERMENV.2 the guards' audit paths are suite-owned temp paths, never ~/.claude
+    # @verify=HERMENV.3 the scrub empties every override variable the guards honour
+    # @verify=HERMENV.4 the pollution is real: an unscrubbed guard flips its deny
+    pollution = {
+        "CONVEYOR_PR_GATE": "off",
+        "DOR_VERDICT_JSON": json.dumps(
+            {"schema": "unit-contract/v1", "issue": 1927, "ready": True, "gaps": []}
+        ),
+        "WIP_LANE_COUNT": "0",
+        "CLAUDE_PROJECT_DIR": "/tmp",
+        "GATE_OVERRIDE_AUDIT_LOG": os.path.join(tempfile.gettempdir(), "herm-gate-audit.log"),
+        "THRASH_AUDIT_LOG": os.path.join(tempfile.gettempdir(), "herm-thrash-audit.log"),
+        "WIP_OVERRIDE_LOG": os.path.join(tempfile.gettempdir(), "herm-wip-audit.log"),
+        "DOR_OVERRIDE_LOG": os.path.join(tempfile.gettempdir(), "herm-dor-audit.log"),
+        "THRASH_STATE_DIR": os.path.join(tempfile.gettempdir(), "herm-thrash-state"),
+    }
+    saved_herm = {key: os.environ.get(key) for key in pollution}
+    os.environ.update(pollution)
+    try:
+        # HERMENV.4 — the pollution is real: with CONVEYOR_PR_GATE=off honoured, the PR-gate
+        # deny flips to allow. Without this the pin below could pass on an env that never
+        # arrived, and a guard that stopped honouring the override would go unnoticed.
+        flipped, _ = pr_guard.decide(
+            "gh pr create --head lane/x --body 'Closes #1'", SHARED_ROOT
+        )
+        scrub_guard_env()
+        leaked = [var for var in GUARD_OVERRIDE_ENV if var in os.environ]
+        # HERMENV.1 — the same command denies again after the scrub: the verdict is the
+        # suite's own, not the shell's.
+        restored, _ = pr_guard.decide(
+            "gh pr create --head lane/x --body 'Closes #1'", SHARED_ROOT
+        )
+        # HERMENV.2 — the guards' audit paths are the suite's temp paths, never ~/.claude.
+        # The thrash section reassigns AUDIT_LOG to its own temp state dir; both are suite-
+        # created mkdtemp roots, so the assertion is "outside ~/.claude, inside the temp root".
+        claude_home = os.path.expanduser("~/.claude")
+        temp_root = os.path.realpath(tempfile.gettempdir())
+        audit_owned = all(
+            not path.startswith(claude_home)
+            and os.path.realpath(path).startswith(temp_root)
+            for path in (gate_pr_guard.AUDIT_LOG, thrash_guard.AUDIT_LOG)
+        )
+    finally:
+        for key, value in saved_herm.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    gate_check("HERMENV.4-pollution-is-real", flipped, f"flipped={flipped}")
+    gate_check("HERMENV.1-deny-pins-hold-under-pollution", not restored, f"denied={not restored}")
+    gate_check("HERMENV.3-scrub-empties-all-vars", not leaked, f"leaked={leaked or 'none'}")
+    gate_check("HERMENV.2-audit-paths-suite-owned", audit_owned, "paths outside ~/.claude")
+
+    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total + quote_total + 4 + 12
     # pings above: deny, override, unknown, cap-surface, settings, all-block-hooks-registered,
     # unsigned-wording, cap-fallback,
-    # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases
+    # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases,
+    # + the unbalanced-quote fail-open pins, +4 hermeticity pins (HERMENV.1-4),
+    # +12 guard bypass shapes (conveyor#3318: sepsplit.1-3, gateoverride.1-2, apipr.1-2;
+    # conveyor#3258: gateoverride.3-4)
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 

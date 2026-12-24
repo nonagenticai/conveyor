@@ -81,6 +81,8 @@ fn clip(key: &str, source: &str, start: Point, end: Point) -> ChapterInput {
         image: None,
         narration_key: None,
         seconds: None,
+        marks: Vec::new(),
+        captions: None,
     }
 }
 
@@ -94,7 +96,7 @@ fn unknown_mark_and_empty_range_are_refused() {
         Point::Text("mark:NOPE".to_owned()),
         Point::Text("mark:B2".to_owned()),
     )];
-    let error = film_timeline::compile(&slides(), &takes(), &stills(), &chapters)
+    let error = film_timeline::compile(&slides(), &takes(), &stills(), &chapters, None)
         .expect_err("mark:NOPE is not a mark of part-a");
     assert_eq!(error.code(), "unknown_mark");
     assert_eq!(error.field(), "chapters[0].start");
@@ -121,7 +123,7 @@ fn unknown_mark_and_empty_range_are_refused() {
         Point::Text("mark:B2".to_owned()),
         Point::Text("mark:B1".to_owned()),
     )];
-    let error = film_timeline::compile(&slides(), &takes(), &stills(), &chapters)
+    let error = film_timeline::compile(&slides(), &takes(), &stills(), &chapters, None)
         .expect_err("mark:B1 (0s) precedes mark:B2 (8s)");
     assert_eq!(error.code(), "reversed_range");
     assert_eq!(error.field(), "chapters[0].end");
@@ -151,7 +153,7 @@ fn unknown_mark_and_empty_range_are_refused() {
         Point::Text("mark:B1".to_owned()),
         Point::Text("mark:B1".to_owned()),
     )];
-    let error = film_timeline::compile(&slides(), &takes(), &stills(), &chapters)
+    let error = film_timeline::compile(&slides(), &takes(), &stills(), &chapters, None)
         .expect_err("start and end resolve to the same mark");
     assert_eq!(error.code(), "empty_range");
     assert_eq!(error.field(), "chapters[0].end");
@@ -180,7 +182,7 @@ fn duplicate_keys_and_unknown_slides_are_refused() {
             Point::Text("mark:B3".to_owned()),
         ),
     ];
-    let error = film_timeline::compile(&slides(), &takes(), &stills(), &chapters)
+    let error = film_timeline::compile(&slides(), &takes(), &stills(), &chapters, None)
         .expect_err("B1 is repeated");
     assert_eq!(error.code(), "duplicate_key");
     assert_eq!(error.field(), "chapters[1].key");
@@ -204,8 +206,10 @@ fn duplicate_keys_and_unknown_slides_are_refused() {
         image: None,
         narration_key: None,
         seconds: None,
+        marks: Vec::new(),
+        captions: None,
     }];
-    let error = film_timeline::compile(&slides(), &takes(), &stills(), &chapters)
+    let error = film_timeline::compile(&slides(), &takes(), &stills(), &chapters, None)
         .expect_err("S99 is not in the slide set");
     assert_eq!(error.code(), "unknown_slide");
     assert_eq!(error.field(), "chapters[0].slide");
@@ -253,6 +257,8 @@ fn resolved_chapters_carry_seconds_and_clip_document() {
             image: None,
             narration_key: None,
             seconds: Some(4.0),
+            marks: Vec::new(),
+            captions: None,
         },
         ChapterInput {
             key: "B1".to_owned(),
@@ -264,6 +270,8 @@ fn resolved_chapters_carry_seconds_and_clip_document() {
             image: None,
             narration_key: None,
             seconds: None,
+            marks: Vec::new(),
+            captions: None,
         },
         ChapterInput {
             key: "B6".to_owned(),
@@ -275,10 +283,12 @@ fn resolved_chapters_carry_seconds_and_clip_document() {
             image: Some("B6".to_owned()),
             narration_key: None,
             seconds: Some(2.5),
+            marks: Vec::new(),
+            captions: None,
         },
     ];
     let resolved =
-        film_timeline::compile(&slides(), &takes, &stills(), &chapters).expect("compiles");
+        film_timeline::compile(&slides(), &takes, &stills(), &chapters, None).expect("compiles");
     assert_eq!(resolved.len(), 3);
     assert_eq!(resolved[0].seconds, Some(4.0), "slide duration carried");
     assert_eq!(resolved[1].seconds, Some(8.0), "clip seconds = end - start");
@@ -294,7 +304,7 @@ fn resolved_chapters_carry_seconds_and_clip_document() {
     // A non-positive authored duration is refused by field.
     let mut invalid = chapters;
     invalid[0].seconds = Some(0.0);
-    let error = film_timeline::compile(&slides(), &takes, &stills(), &invalid)
+    let error = film_timeline::compile(&slides(), &takes, &stills(), &invalid, None)
         .expect_err("zero seconds is refused");
     assert_eq!(error.code(), "invalid_seconds");
     assert_eq!(error.field(), "chapters[0].seconds");

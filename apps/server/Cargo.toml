@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+autotests = false
 
 [lib]
 name = "conveyor_server"
@@ -50,6 +51,9 @@ uuid = { workspace = true }
 
 [dev-dependencies]
 tower = { workspace = true }
+# DI-1.4 (#2935): the runner-dispatch test checks the dispatcher's runner kinds against the two
+# executor images' own kind lists (`browser::KINDS`, `ffmpeg::KINDS`).
+conveyor-media = { path = "../media" }
 # T12's acceptance proves the pre-call budget refusal at the inference router's admission
 # gate — the only `429 budget_exceeded` on main — so the test drives that real gate.
 conveyor-inference-router = { path = "../inference-router" }
@@ -58,3 +62,9 @@ conveyor-inference-router = { path = "../inference-router" }
 axum = { workspace = true, features = ["ws"] }
 # `documents_purge` hashes the seeded bytes so the row and the object agree — `sha2` is a
 # normal dependency now (the sandbox Job name's truncation hash), so the test reuses it.
+
+# One merged integration-test binary per crate (#1893): tests/all.rs declares every
+# direct tests/*.rs file as a module.
+[[test]]
+name = "integration"
+path = "tests/all.rs"

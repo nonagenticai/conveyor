@@ -6,6 +6,13 @@ authoring and BYO** and **T17 Tenant asset authoring**. The sixth is **GEMBA-WAL
 game-style client authorised by ADR 0021 (programme track, cross-cutting); its fuller MSP/TOGAF/SAFe
 set is in [`GEMBA-WALK/`](GEMBA-WALK/README.md).
 
+**CONTENT — Content production** is the proposed channel-neutral content project (tranche 15,
+ADM phase A; plan `docs/plans/content-production.md`). Its inception record is
+[`CONTENT/00-project-brief.md`](CONTENT/00-project-brief.md),
+[`CONTENT/01-inception-analysis.md`](CONTENT/01-inception-analysis.md) and
+[`CONTENT/02-architecture-design.md`](CONTENT/02-architecture-design.md). The documents are drafts
+until the first build unit publishes them; the project row is registered by WP1 (#2941).
+
 All fifteen are **published** (2026-11-21) under the owner's direction in #527. The inception gate
 (`crates/actions/src/programme.rs::assert_inception_published`) is met for each project; this record
 authorises no tranche and claims no completion.

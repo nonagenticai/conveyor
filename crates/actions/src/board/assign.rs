@@ -310,6 +310,7 @@ async fn cards_assign(
             capability_id: None,
             supersedes_id: None,
             meta: input.meta,
+            client_key: None,
         },
     )
     .await?;

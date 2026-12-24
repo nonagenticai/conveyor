@@ -2,13 +2,13 @@
 key = "S18"
 name = "Kata continuous improvement"
 gate = "The end-to-end proof is one real katas-tenant iteration: a candidate `capability_agent` version, one run, a comparison against the promoted baseline under a metric declared on the run before it starts (`graded` or `all_cases`), and a recorded keep/revert — with the screen showing the same numbers."
-gate_checks = ["S18-project", "S18-baseline", "S18-charter", "S18-contract", "S18-review", "S18-waivers", "S18-pi-cadence", "S18-pi-plan", "S18-pi-objectives", "S18-lessons", "S18-wsjf", "S18-demo-credits", "S18-product", "S18-artefact-standard", "S18-rework"]
+gate_checks = ["S18-project", "S18-baseline", "S18-charter", "S18-contract", "S18-review", "S18-waivers", "S18-pi-cadence", "S18-pi-plan", "S18-pi-objectives", "S18-lessons", "S18-wsjf", "S18-demo-credits", "S18-product", "S18-artefact-standard", "S18-rework", "S18-kata-gate"]
 [[check]]
 id = "S18-project"
 check = "project"
 status = "active"
 severity = "P0"
-description = "S18 is active"
+description = "S18's live project row is recorded; it is closed only when the measured acceptance is green"
 
 [[check]]
 id = "S18-baseline"
@@ -104,3 +104,10 @@ id = "S18-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "S18-kata-gate"
+kind = "command"
+severity = "P0"
+description = "the named tests exercise the declared gate clause by clause: one real katas-tenant iteration — a candidate `capability_agent` version, one run, a comparison against the promoted baseline under a metric declared on the run before it starts (`graded` or `all_cases`), and a recorded keep/revert — with the screen showing the same numbers."
+command = "python3 -I scripts/check-s18-kata-gate.py --self-test"

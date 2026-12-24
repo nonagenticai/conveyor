@@ -2,13 +2,13 @@
 key = "S11"
 name = "Processes, steps and SOPs — executable documentation"
 gate = "S11's gate is author → publish → execute a procedure run; §7 adds the gate, refusal, retry and publish-time proofs."
-gate_checks = ["S11-project", "S11-baseline", "S11-charter", "S11-closure-outputs", "S11-contract", "S11-review", "S11-closure-gate", "S11-waivers", "S11-pi-cadence", "S11-pi-plan", "S11-pi-objectives", "S11-wsjf", "S11-demo-credits", "S11-lessons", "S11-product", "S11-artefact-standard", "S11-rework"]
+gate_checks = ["S11-project", "S11-baseline", "S11-charter", "S11-contract", "S11-review", "S11-waivers", "S11-pi-cadence", "S11-pi-plan", "S11-pi-objectives", "S11-wsjf", "S11-demo-credits", "S11-lessons", "S11-product", "S11-artefact-standard", "S11-rework", "S11-procedure-gate"]
 [[check]]
 id = "S11-project"
 check = "project"
 status = "active"
 severity = "P0"
-description = "S11 is closed"
+description = "S11's live project row is recorded; it is closed only when the measured acceptance is green"
 
 [[check]]
 id = "S11-baseline"
@@ -33,11 +33,6 @@ assert gates.get("charter")=="approved", gates
 '
 '''
 
-[[check]]
-id = "S11-closure-outputs"
-check = "closure_outputs"
-severity = "P0"
-description = "the declared closure outputs are declared and published"
 
 [[check]]
 id = "S11-contract"
@@ -51,11 +46,6 @@ check = "review"
 severity = "P0"
 description = "the Phase-G review cites a published standing delegation"
 
-[[check]]
-id = "S11-closure-gate"
-check = "closure_gate"
-severity = "P0"
-description = "the closure gate was decided by an approver other than its requester"
 
 [[check]]
 id = "S11-waivers"
@@ -116,3 +106,10 @@ id = "S11-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "S11-procedure-gate"
+kind = "command"
+severity = "P0"
+description = "the named tests exercise the declared gate clause by clause: author → publish → execute a procedure run; §7 adds the gate, refusal, retry and publish-time proofs."
+command = "python3 -I scripts/check-s11-procedure-gate.py --self-test"

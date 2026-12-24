@@ -832,6 +832,39 @@ async fn projects_baseline(
     .await
 }
 
+/// `pm.baseline` — the PM's route to the charter-gated WBS and baseline (§10.4).
+///
+/// Shares `plan_project` with `pm.plan` and `projects.baseline`: the PM job binding is required,
+/// the charter gate must be approved, and replacing an approved baseline requires an approved
+/// change request. No second baseline path is introduced.
+#[crate::action(
+    name = "pm.baseline",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn pm_baseline(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PmPlanIn,
+) -> Result<HandlerOutput<PmPlanOut>, ActionError> {
+    assert_pm(&mut *tx, ctx.tenant, input.job_binding_id).await?;
+    plan_project(
+        tx,
+        &ctx,
+        input.project_id,
+        input.wbs,
+        input.baseline_kind,
+        input.change_id,
+    )
+    .await
+}
+
 /// The charter-gated plan shared by `pm.plan` and `projects.baseline`: WBS nodes, the baseline
 /// and its approval, all in the caller's transaction.
 async fn plan_project(
@@ -1258,7 +1291,7 @@ async fn pm_close(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut *tx, ctx.tenant, &event)
+    store::outbox::append_occurrence(&mut *tx, ctx.tenant, &event)
         .await
         .map_err(|error| {
             tracing::error!(%error, "pm.close: append project event");
@@ -1909,6 +1942,7 @@ pub(crate) async fn apply_gate_effect_tx(
                     to_type: "project".to_owned(),
                     to_id: project_id,
                     kind: "traces".to_owned(),
+                    meta: serde_json::json!({}),
                 },
             )
             .await

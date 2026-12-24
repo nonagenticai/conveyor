@@ -40,8 +40,10 @@ the orchestrator procedure conversion. D7 fixes a content scope with three disti
 4. M2's full capability design covers all three projects. M3/M4 depend on **M5A** for paid
    generation. M7 is blocked by **M5A, M5B and M5C**, and its parity scope is what those projects
    actually deliver (D7).
-5. M5A–M5C remain dossier candidates: they register only when their first unit is opened, under
-   the existing design-pack gate.
+5. M5A–M5C stand as one-design projects; at the time of D8 they remained dossier candidates
+   registering only when their first unit opens under the existing design-pack gate. (Superseded
+   2026-12-13 by #2450: all 70 seed rows, including M5A–M5C, are registered rows; see
+   `docs/plans/merqi/00-INDEX.md`.)
 
 ## Consequences
 

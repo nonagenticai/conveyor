@@ -28,6 +28,8 @@ pub mod app_review;
 pub mod architecture;
 // T17 (#87, SPEC_V2 §5.7, §10.4): the tenant asset authoring family.
 pub mod authoring;
+// #3356 P2: retire an authoring asset with in-use checks and secret teardown.
+pub mod authoring_retire;
 // S17: the benchmark harness — suites, runs, cases.
 pub mod benchmark;
 // #1735 P3: the benchmark sandbox tools — read/edit/run_tests in the per-case session, dispatched
@@ -49,28 +51,50 @@ pub mod broker;
 pub mod build;
 // S15: the capability aggregate — `capabilities.*` and `capability_agents.*`.
 pub mod capability;
+// conveyor#2719 (AS-31): marketing campaign and lead intake.
+pub mod campaign;
 // S06d: the connector standard — grants, compiled defaults, the machine floor and adapters.
 pub mod channel;
 pub mod coach;
+// #2983: the governance & compliance action family — compliance domain plus governance
+// lifecycle extensions over the existing bodies and policy rows.
+pub mod compliance;
 // T20 U4 (#1169, SPEC_V2 §4.7): the collaboration layer — structured requests, anchored
 // message threads and the three computed queues.
 pub mod collaboration;
 pub mod control;
+// CONTENT WP1 (conveyor#2941): the channel-neutral content contract, evidence ledger, corrections
+// and benchmark/leaderboard records.
+pub mod content;
 // conveyor#2568 (owner plan U3): the platform transcript store — external conversation upsert
 // and idempotent turn import over the S10 conversation tables.
 pub mod conversations;
+// conveyor#2784 (C2/H2): the served master-data reads — the register, matrix and identity crosswalk.
+pub mod data_master;
+// H1-D3 (conveyor#2783): the `data.lineage_query` read model over the record's ledgers.
+pub mod data;
 // conveyor#2781 (C2 H0): the metadata catalogue and glossary reads — `data.catalog_*` and
 // `data.glossary_*` over the embedded `data-entities/v2` catalogue.
+pub mod data_governance;
 pub mod data_metadata;
+// conveyor#2782 (C2 H1-D2): data quality rules, read-time measures and data incidents —
+// `data.quality_rule_*` and `data.incident_*`.
+pub mod data_quality;
 // #161 P3: the deck toolkit — one action rendering the model to .pptx, PDF or PNG.
 pub mod deck;
+// S5.2 (D92, SPEC_V2 §6.9): the definition-meeting orchestration actions on `project_requests`.
+pub mod definition;
 // #1976 DS4: `decks.animate` — the detached composer that turns a deck into timed clips and a
 // video, one media.produce_video job per slide.
 pub mod deck_animate;
 // #366: the spreadsheet toolkit — produce a .xlsx from a workbook, read one back.
+pub mod artifact_store;
 pub mod documents;
 // #2377 U3: governed outbound email over the Microsoft 365 sender.
 pub mod email;
+// #3355: the governance ERP register (parties, contracts, commitments, invoices, payments,
+// deliveries).
+pub mod erp;
 pub mod eval;
 pub mod executor;
 pub mod feedback;
@@ -81,6 +105,7 @@ pub mod sheets;
 // Website authoring: `site.plan` folds a canonical snapshot into a deterministic plan before
 // `site.publish` renders it; W1 (conveyor#2652) adds the page spec, the site inventory and the
 // publish seam into the external shared website harness under `site.page_spec`.
+pub mod sales;
 pub mod site;
 // T14 (#83): the estate import wave, its probe and the zero-use report — the toolkit catalogue
 // `tools.call` resolves against.
@@ -103,6 +128,7 @@ pub mod kata;
 // T8 (SPEC_V2 §7.6, §10.3, §10.4, §12 T8, D36; issue #79): organisational memory — the
 // `lessons.*` family, independent evidence, a person's review and promotion to a source draft.
 pub mod lead;
+pub mod lead_handover;
 pub mod lesson;
 // T6 (SPEC_V2 §5.4, §6.4, §9.1, §9.3; issue #80): the development project — the charter, the
 // immutable step evidence, the review/merge/deploy gates, the earned auto-merge policy and the
@@ -120,7 +146,8 @@ pub mod media;
 // #1802 P4: the narration mux — one ffmpeg job joining a stored video and its narration.
 pub mod media_mux;
 pub mod produce;
-// S15: work-package memory — remember (the only writing action) and recall.
+// S15: work-package memory — remember, recall, the record read model and lifecycle, and digest
+// rebuild.
 pub mod memory;
 // T19 (SPEC_V2 §6.8, D66; issue #606): the meetings family — the decision forum's typed record.
 pub mod meetings;
@@ -135,7 +162,7 @@ pub mod narration;
 // conveyor#1820 U2: the tenant music library and the run's one attached audio bed.
 pub mod music;
 pub mod openapi;
-// T7 (#170): the cluster operations read family — `ops.pods|deployments|events|logs|flux_status|
+// T7 (#170): the cluster operations read family — `ops.k8s_pods|deployments|events|logs|flux_status|
 // ci_status`, served by the `conveyor-ops` client.
 pub mod ops;
 // T0 (SPEC_V2 §4, §10.4): the organisation spine — industries, the job catalogue, immutable
@@ -143,6 +170,8 @@ pub mod ops;
 pub mod organisation;
 // T20 U1 (#1130, SPEC_V2 §4.7): the position graph — seats, their chart and their refusals.
 pub mod portfolio;
+// #3354: deterministic portfolio and catalogue recommendations.
+pub mod portfolio_recommend;
 // T20 U2 (#1136, SPEC_V2 §4.7): the seat-authority actions over that graph.
 pub mod authority;
 pub mod positions;
@@ -184,6 +213,14 @@ pub mod service_endpoint;
 // T1 (SPEC_V2 §5, §8.2, §8.3): the plan spine and the MSP rows.
 pub mod spec;
 pub mod spine;
+// S1 (conversation surface): the pure A2UI 1.0 Basic Catalog builders, validator and emitters
+// for the conversation canvas (plan §1, §6.9). No SQL, no IO: typed rows in, document out.
+pub mod surface;
+// S2 2.2: the surface transport — `surfaces.show` (the pointer the agent chooses) and the
+// live hydration seam from store readers through the pure emitters.
+pub mod surfaces;
+// conveyor#2671: the source transformation read (`sources.list` / `sources.get`).
+pub mod source_actions;
 // #1804: the tenant-scoped, versioned storyboard panel board and its per-line voice-over.
 pub mod storyboard;
 pub mod storyboard_branches;
@@ -211,6 +248,8 @@ pub mod tool_authoring;
 // T2 (SPEC_V2 §7): the decision ladder — `ladder.*` over `decision_policies.*`,
 // `refinements.*` and `laya_configs.*`.
 pub mod ladder;
+// SPEC_V2 §7.3: the mandatory laya decision path shared by the production cases.
+pub mod decision_case;
 // #1693: `verify.command` — the second scenario executor, a non-browser argv command.
 pub mod verify;
 pub mod views;
@@ -243,3 +282,5 @@ pub use views::{
 pub mod media_image;
 // #2745: `media.verify_selectors` — the job-backed selector probe and browser-pass action.
 pub mod media_selectors;
+// #2935 P4: `media.verify_recording` — the generalised recording/film verification action.
+pub mod media_verify_recording;

@@ -24,10 +24,16 @@ python3 scripts/check-skills.py --check          # when the diff touches .claude
 Then run exactly one of, from the worktree:
 
 - `bash scripts/ci/gate-affected.sh` — the diff-scoped pre-PR gate, any code/docs diff;
-  `GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh` runs the same gate on m1 over tailnet;
-- `bash scripts/ci/early-gate.sh` — the local pre-commit static gate (~2–3 s offline: shell and
-  Python syntax, actionlint when present, merge_proven/commit_msg_signoff/board fixtures); install
-  the checked-in hooks with `python3 scripts/install-hooks.sh`;
+  `GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh` runs the same gate on m1 over tailnet.
+  The script is fail-fast and cheapest-first (2026-12-20): a stale base (1a) refuses in seconds,
+  a migration error (3/3b) in seconds, a stale served-spec lock (1c) before clippy or any test
+  suite; a green run on a Rust diff can legitimately take hours in check 2b (`--test-threads=1`,
+  do not kill it at the 10-minute card budget — the budget bounds your turns and reported output,
+  not the gate's wall clock). Start it right after merging `origin/main`;
+- `bash scripts/ci/early-gate.sh` — the local pre-commit static gate (offline; takes several
+  seconds and the wall time varies with machine load: shell and Python syntax, actionlint when
+  present, merge_proven/commit_msg_signoff/board fixtures); install the checked-in hooks with
+  `bash scripts/install-hooks.sh`;
 - `preflight.yml` — the compile/lint verdict: it runs automatically on a push to `issue/**`,
   `lane/**`, `slice/**` (or `gh workflow run preflight.yml --ref <branch>`), and you read one
   bounded conclusion (≤10 min) rather than compiling locally;

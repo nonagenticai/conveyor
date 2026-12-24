@@ -5,6 +5,7 @@
 //! asks the domain, then writes with the old status still in the `WHERE` — so a status that
 //! moved underneath cannot be overwritten even if the row lock were somehow lost.
 
+use std::collections::HashSet;
 use std::str::FromStr;
 
 use chrono::{DateTime, Utc};
@@ -156,6 +157,10 @@ pub enum RunStoreError {
     /// The domain refused the transition.
     #[error(transparent)]
     Illegal(#[from] RunError),
+    /// The run was abandoned; an abandoned run is terminal and refuses every later transition
+    /// (`409 run_abandoned`, MECH.3.2).
+    #[error("the run was abandoned and refuses later transitions")]
+    RunAbandoned,
     /// A stored vocabulary value no longer parses.
     #[error("the database holds run.status = {0:?}, which the domain does not know")]
     UnknownStatus(String),
@@ -851,6 +856,9 @@ pub async fn transition_run_tx(
         .await?;
     let run: Run = row.ok_or(RunStoreError::NotFound)?.try_into()?;
     let from = run.status;
+    if from == RunStatus::Abandoned {
+        return Err(RunStoreError::RunAbandoned);
+    }
     let next = run.transition(to)?;
 
     let sql = format!(
@@ -858,7 +866,7 @@ pub async fn transition_run_tx(
             SET status = $3, version = version + 1, updated_at = now(),
                 started_at = CASE WHEN $3 = 'running'
                                   THEN coalesce(started_at, now()) ELSE started_at END,
-                finished_at = CASE WHEN $3 IN ('succeeded', 'failed', 'cancelled')
+                finished_at = CASE WHEN $3 IN ('succeeded', 'failed', 'cancelled', 'abandoned')
                                    THEN coalesce(finished_at, now()) ELSE finished_at END
           WHERE tenant_id = $1 AND id = $2 AND status = $4
          RETURNING {COLUMNS}"
@@ -877,8 +885,22 @@ pub async fn transition_run_tx(
         .map(Run::try_from)
         .transpose()?
         .ok_or(RunStoreError::NotFound)?;
-    record_run_memory(conn, tenant, &run, is_root).await?;
+    Box::pin(record_run_memory(conn, tenant, &run, is_root)).await?;
     Ok(run)
+}
+
+/// Abandon a live run: `queued | running | waiting_approval → abandoned` (MECH.3.2).
+///
+/// The abandoned status is terminal and refuses every later transition with
+/// [`RunStoreError::RunAbandoned`]. The write goes through [`transition_run_tx`], so the domain
+/// transition table, the status-guarded UPDATE, `finished_at` and the terminal memory row are
+/// the same ones every other transition uses.
+pub async fn abandon_run_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Run, RunStoreError> {
+    transition_run_tx(conn, tenant, run_id, RunStatus::Abandoned).await
 }
 
 /// Record the run's terminal outcome in the card's work-package memory, then enqueue its
@@ -887,11 +909,13 @@ pub async fn transition_run_tx(
 /// One `attempt`/`system` hot row per terminal **root** run of a card, written through
 /// `store::memory::insert_memory_tx` in the caller's transaction: the row and the terminal status
 /// commit together or not at all. A child run shares its parent's card and is part of the parent's
-/// attempt (writing one row per child would crowd the card's hot rows); a card-less run has no
-/// work package. The consolidation job is still one per card: the dedupe key is deliberately the
-/// card, not `(card, run)` — two runs that finish together collapse into one consolidation, which
-/// reads every un-consolidated row anyway. The job is idempotent, so a replay after a crash writes
-/// no second document.
+/// attempt (writing one row per child would crowd the card's hot rows), so it writes no row and
+/// enqueues no consolidation; a card-less run has no work package and likewise writes no memory
+/// row and enqueues no consolidation. A failed root run (card-less included) also records its
+/// proposed execution lesson in the same transaction, before the card guard.
+/// For a root run the consolidation job is keyed by the card and the triggering run
+/// (`memory.consolidate:{card_id}:{run_id}`) with the consolidation identity in its payload, so
+/// a new trigger arriving mid-flight is not swallowed and a retry reuses the same source_run.
 async fn record_run_memory(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -901,42 +925,72 @@ async fn record_run_memory(
     if !run.status.is_terminal() {
         return Ok(());
     }
-    let Some(card_id) = run.card_id else {
-        // A project-scoped run has no work package.
-        return Ok(());
-    };
-    if is_root {
-        let body = run_memory_body(run);
-        crate::memory::insert_memory_tx(
+    if is_root && run.status == RunStatus::Failed {
+        crate::lesson::record_execution_tx(
             conn,
             tenant,
-            &crate::memory::NewMemory {
-                card_id,
-                run_id: Some(run.id),
-                capability_id: None,
-                kind: conveyor_domain::memory::MemoryKind::Attempt,
-                source: conveyor_domain::memory::MemorySource::System,
-                body: &body,
-                supersedes_id: None,
+            crate::lesson::NewExecutionLesson {
+                run_id: run.id,
+                card_id: run.card_id,
+                programme_id: None,
+                statement: String::new(),
+                recorded_by: None,
+                proposer_kind: Some("service".to_owned()),
                 meta: serde_json::json!({
+                    "trigger": "failed_run",
                     "run_id": run.id,
                     "status": run.status.as_str(),
                     "error_class": run.error_class,
                 }),
             },
         )
-        .await?;
+        .await
+        .map_err(|error| match error {
+            crate::lesson::LessonStoreError::Database(error) => RunStoreError::Database(error),
+            other => RunStoreError::Database(sqlx::Error::Protocol(other.to_string())),
+        })?;
     }
-    crate::jobs::enqueue_tx(
-        conn,
-        tenant,
-        "memory.consolidate",
-        &format!("memory.consolidate:{card_id}"),
-        serde_json::json!({"card_id": card_id, "run_id": run.id}),
-        None,
-        1,
-    )
-    .await?;
+    let Some(card_id) = run.card_id else {
+        // A project-scoped run has no work package.
+        return Ok(());
+    };
+    if is_root {
+        let body = run_memory_body(run);
+        let capability_id: Option<Uuid> =
+            sqlx::query_scalar("SELECT capability_id FROM run WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(run.id)
+                .fetch_optional(&mut *conn)
+                .await?
+                .flatten();
+        crate::memory::insert_memory_tx(
+            conn,
+            tenant,
+            &crate::memory::NewMemory {
+                card_id,
+                run_id: Some(run.id),
+                capability_id,
+                kind: conveyor_domain::memory::MemoryKind::Attempt,
+                source: conveyor_domain::memory::MemorySource::System,
+                body: &body,
+                supersedes_id: None,
+                supersedes_reason: None,
+                meta: serde_json::json!({
+                    "run_id": run.id,
+                    "status": run.status.as_str(),
+                    "error_class": run.error_class,
+                }),
+                client_key: None,
+            },
+        )
+        .await?;
+        // This block runs for a root run only: a child run shares its parent's card and is
+        // part of the parent's attempt, so it writes no memory row and enqueues no
+        // consolidation job of its own (CONTRACT §24).
+        let _ =
+            crate::memory::enqueue_consolidation_tx(conn, tenant, card_id, run.id, Some(run.id))
+                .await?;
+    }
     Ok(())
 }
 
@@ -945,8 +999,9 @@ async fn record_run_memory(
 ///
 /// Both reapers (`run.reap` and the process `process.step` sweep) fail runs with one bulk
 /// statement. The row and its card's consolidation job still belong to the same transaction, so
-/// they read the row back here and reuse the one writer. A run that vanished, is not terminal or
-/// is card-less writes nothing, exactly as the transition helpers behave.
+/// they read the row back here and reuse the one writer. A run that vanished or is not terminal
+/// writes nothing; a failed card-less root run still records its execution lesson but writes no
+/// memory row and enqueues no consolidation job, exactly as the transition helpers behave.
 pub(crate) async fn record_run_memory_for_id_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -963,7 +1018,7 @@ pub(crate) async fn record_run_memory_for_id_tx(
     };
     let is_root = row.parent_run_id.is_none();
     let run: Run = row.try_into()?;
-    record_run_memory(conn, tenant, &run, is_root).await
+    Box::pin(record_run_memory(conn, tenant, &run, is_root)).await
 }
 
 /// The one-line body of a run's attempt row: what the next run on the card needs to know.
@@ -1023,7 +1078,7 @@ pub async fn fail_run_tx(
                 version = version + 1, updated_at = now(),
                 finished_at = coalesce(finished_at, now())
           WHERE tenant_id = $1 AND id = $2
-            AND status NOT IN ('succeeded', 'failed', 'cancelled')
+            AND status NOT IN ('succeeded', 'failed', 'cancelled', 'abandoned')
         RETURNING {COLUMNS}"
     );
     let row: Option<RunRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -1033,6 +1088,19 @@ pub async fn fail_run_tx(
         .bind(error_message)
         .fetch_optional(&mut *conn)
         .await?;
+    if row.is_none() {
+        // An abandoned run refuses the transition with its own refusal, not the quiet `None`
+        // every other terminal status returns (MECH.3.2).
+        let status: Option<String> =
+            sqlx::query_scalar("SELECT status FROM run WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(run_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        if status.as_deref() == Some("abandoned") {
+            return Err(RunStoreError::RunAbandoned);
+        }
+    }
     let is_root = row.as_ref().is_some_and(|row| row.parent_run_id.is_none());
     let run = row.map(Run::try_from).transpose()?;
     if let Some(run) = &run {
@@ -1041,7 +1109,7 @@ pub async fn fail_run_tx(
         // for, and the root's own queued steps would read as "still to do" forever.
         crate::process::skip_queued_run_steps_tx(conn, tenant, run.id).await?;
         cancel_descendants_tx(conn, tenant, run.id).await?;
-        record_run_memory(conn, tenant, run, is_root).await?;
+        Box::pin(record_run_memory(conn, tenant, run, is_root)).await?;
     }
     Ok(run)
 }
@@ -2275,6 +2343,60 @@ pub async fn get_run_record_tx(
     row.map(RunRecord::try_from).transpose()
 }
 
+/// The deepest ancestor walk `runs.ancestors` will follow. The run tree's own depth ceiling is
+/// 3, so a longer chain is only possible for adopted/imported rows; the cap bounds one read
+/// instead of letting a pathologically deep or cyclic parent pointer spin.
+const MAX_ANCESTORS: usize = 64;
+
+/// One run's parent pointer, `None` when the run is a root or absent in this tenant.
+async fn parent_run_id_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    let row: Option<(Option<Uuid>,)> =
+        sqlx::query_as("SELECT parent_run_id FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    Ok(row.and_then(|(parent,)| parent))
+}
+
+/// One run's ancestor chain, nearest first (the immediate parent first, the root last), each
+/// ancestor in the same [`RunRecord`] projection `runs.get` reads.
+///
+/// `None` when `run_id` does not exist in this tenant: a foreign run id is a `not_found`,
+/// never an empty chain that reads like a root. The walk stops on a repeated id (a cycle) or
+/// after [`MAX_ANCESTORS`] hops.
+pub async fn list_run_ancestors_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Option<Vec<RunRecord>>, RunStoreError> {
+    if get_run_record_tx(&mut *conn, tenant, run_id)
+        .await?
+        .is_none()
+    {
+        return Ok(None);
+    }
+    let mut ancestors = Vec::new();
+    let mut seen = HashSet::new();
+    seen.insert(run_id);
+    let mut cursor = parent_run_id_tx(&mut *conn, tenant, run_id).await?;
+    while let Some(parent_id) = cursor {
+        if ancestors.len() >= MAX_ANCESTORS || !seen.insert(parent_id) {
+            break;
+        }
+        let Some(parent) = get_run_record_tx(&mut *conn, tenant, parent_id).await? else {
+            break;
+        };
+        cursor = parent_run_id_tx(&mut *conn, tenant, parent_id).await?;
+        ancestors.push(parent);
+    }
+    Ok(Some(ancestors))
+}
+
 /// The two run columns the queue's projection does not carry (0015): the process a run
 /// executes and the inputs it was created with.
 ///
@@ -2388,6 +2510,9 @@ pub async fn cancel_run_tx(
     };
     let is_root = row.parent_run_id.is_none();
     let run: Run = row.try_into()?;
+    if run.status == RunStatus::Abandoned {
+        return Err(RunStoreError::RunAbandoned);
+    }
     if run.status.is_terminal() {
         return Ok(None);
     }
@@ -2400,7 +2525,8 @@ pub async fn cancel_run_tx(
             SET status = 'cancelled', error_class = $3,
                 version = version + 1, updated_at = now(),
                 finished_at = coalesce(finished_at, now())
-          WHERE tenant_id = $1 AND id = $2 AND status NOT IN ('succeeded', 'failed', 'cancelled')
+          WHERE tenant_id = $1 AND id = $2
+            AND status NOT IN ('succeeded', 'failed', 'cancelled', 'abandoned')
          RETURNING {COLUMNS}"
     );
     let row: Option<RunRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -2414,7 +2540,7 @@ pub async fn cancel_run_tx(
     // terminal path goes through `transition_run_tx`/`fail_run_tx`, which write the row; this
     // function writes its own status, so it owes the same row in the same transaction.
     if let Some(run) = &cancelled {
-        record_run_memory(conn, tenant, run, is_root).await?;
+        Box::pin(record_run_memory(conn, tenant, run, is_root)).await?;
     }
     // The run tree is one unit of work: an expired gate (or any caller of this store function)
     // must not leave a live child holding `uq_run_child_live` on a cancelled parent.

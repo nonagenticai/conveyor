@@ -837,16 +837,180 @@ mod tests {
                 // conveyor#2377 (D12, U2): coaching conversations and sessions over the existing
                 // chat channel, plus the coaching turn flags (0199_book_coaching.sql).
                 (199, "book coaching".to_owned()),
+                // conveyor#2779 P3: the M8 strategy + brand capability — strategy sets, claims,
+                // brand facts and brand identity (0200_strategy_capability.sql).
                 (200, "strategy capability".to_owned()),
                 // conveyor#2689: the PI materialiser writes the typed `card.wbs_node_id` link and
                 // a partial unique index refuses a second card for the same deliverable
-                // (0201_card_wbs_node_unique.sql; renumbered from 0187 above main's
-                // 0187_capability_merge .. 0200_strategy_capability at this merge).
+                // (0201_card_wbs_node_unique.sql; main's 0201 head).
                 (201, "card wbs node unique".to_owned()),
+                // conveyor#2433 M5A: storyboard authoring — board-scoped assets, panel images,
+                // named snapshots and the panel/scene event feed (0202_storyboard_authoring.sql;
+                // shifted after main's 0201_card_wbs_node_unique at the 2026-12-17 merge).
+                (202, "storyboard authoring".to_owned()),
+                // conveyor#2439: child-project ordering and project deliverables
+                // (0203_project_lifecycle.sql).
+                (203, "project lifecycle".to_owned()),
+                // conveyor#2417: the run trace's checkpoint version — `runs.checkpoints.edit`
+                // addresses a `run_step` row's recorded output with `If-Match`
+                // (0204_run_step_version.sql).
+                (204, "run step version".to_owned()),
+                // conveyor#2671: the knowledge workbench's recorded read models — the run
+                // context manifest, memory-record validity/exclusions and source passages/packs
+                // (0205_knowledge_read_models.sql).
+                (205, "knowledge read models".to_owned()),
+                // conveyor#2784 (C2 data governance and management, H2-D1/H2-D2): the master
+                // entity register, source-of-truth matrix and tenant-scoped identity crosswalk
+                // (0206_master_data.sql).
+                (206, "master data".to_owned()),
+                // conveyor#2719 (AS-06.3): the contract request's purpose, scope and review date
+                // (0207_architecture_contract_metadata.sql).
+                (207, "architecture contract metadata".to_owned()),
+                // conveyor#2719 (AS-31/AS-33): campaign, lead and sales-transition rows
+                // (0208_campaign_lead_sales.sql).
+                (208, "campaign lead sales".to_owned()),
+                // conveyor#2679: task ownership, workflow status and blocker text
+                // (0209_task_owner_status_blocker.sql; gapless after the 0201..0208 set).
+                (209, "task owner status blocker".to_owned()),
+                // conveyor#2782 (C2 H1-D1): data ownership, classification and retention policy
+                // rows with their closed vocabularies (0210_data_governance.sql; renumbered from
+                // 0202 at the 2026-12-17 batch merge).
+                (210, "data governance".to_owned()),
+                // conveyor#2782 (C2 H1-D2; DA-R10): data quality rules, versioned thresholds
+                // and data incidents (0211_data_quality.sql). No metric table is added (D37).
+                (211, "data quality".to_owned()),
+                // M4 Wave D D4 (#2916): lead qualification snapshots and the one-per-card
+                // handover record (0212_lead_qualification_handover.sql).
+                (212, "lead qualification handover".to_owned()),
+                // conveyor#2434: the tenant music library's lifecycle — category, description,
+                // sniffed container, duration/bytes, attestor and soft retire
+                // (0213_music_library_lifecycle.sql; renumbered from 0187 at the 2026-12-17
+                // batch merge, after the 0210-0212 data-governance migrations).
+                (213, "music library lifecycle".to_owned()),
                 // conveyor#2441 (P3): the early-access signup queue — intake, Telegram and
                 // super-admin decisions, provisioning steps and the additive P5 removal/retention
-                // columns (0202_signup_approvals.sql).
-                (202, "signup approvals".to_owned()),
+                // columns (0214_signup_approvals.sql; renumbered from 0202 over main's
+                // 0202_storyboard_authoring .. 0213_music_library_lifecycle at the 2026-12-17
+                // merge).
+                (214, "signup approvals".to_owned()),
+                // #2983: the governance & compliance domain — obligations, controls, assessments,
+                // control tests, findings, CAPA actions, exceptions — plus waiver closure
+                // evidence/actor and policy review metadata on the existing policy tables
+                // (0215_governance_compliance.sql; renumbered from 0203 over main's 0202..0213 at
+                // the 2026-12-17 merge).
+                (215, "governance compliance".to_owned()),
+                // conveyor#2984: the durable wait step kind that polls a named idempotent read
+                // action until its output status is terminal (0216_process_step_wait_kind.sql;
+                // renumbered after main's 0202-0215 set at the 2026-12-17 merge).
+                (216, "process step wait kind".to_owned()),
+                (217, "prompt audit identity".to_owned()),
+                // Prompt-management plan Unit 2: finding application records who applied it, when
+                // and the draft version it created (0218_prompt_finding_apply.sql; renumbered
+                // from 0215 at the 2026-12-18 merge).
+                (218, "prompt finding apply".to_owned()),
+                // Prompt-management plan Unit 3: inference_call.call_role and the audit-exclusion
+                // index predicate (0219_inference_call_call_role.sql; renumbered from 0216 at
+                // the 2026-12-18 merge).
+                (219, "inference call call role".to_owned()),
+                // Prompt-management plan Unit 4: catalogue listing index and version lineage
+                // (0220_prompt_catalogue_hardening.sql; renumbered from 0217 at the 2026-12-18
+                // merge).
+                (220, "prompt catalogue hardening".to_owned()),
+                // Prompt-management plan Unit 5: a prompt recipe version is an eval subject
+                // (0221_eval_prompt_subject.sql; renumbered from 0218 at the 2026-12-18 merge).
+                (221, "eval prompt subject".to_owned()),
+                // S1 conversation surface: the conversation's subject anchor (subject_kind +
+                // subject_id, set together or both NULL) and seat binding (position_id)
+                // (0223_conversation_surface.sql; renumbered from 0217 per conveyor#3044/#3045,
+                // whose memory lane takes 0217-0222).
+                (223, "conversation surface".to_owned()),
+                // S1 intake: project_request conversation link, requester, objective, size,
+                // complexity, autonomy, outputs, stage and promoted-scope columns
+                // (0224_project_request_intake.sql; renumbered from 0218).
+                (224, "project request intake".to_owned()),
+                // S1 D-C: the nullable autonomy ceiling on programme and project
+                // (0225_autonomy_ceiling.sql; renumbered from 0219).
+                (225, "autonomy ceiling".to_owned()),
+                // Memory-system defect fixes, renumbered 0226-0231 over main's 0217-0225:
+                // active-record supersession index (0226), prune FK safety (0227), tenant memory
+                // store (0228), memory provenance (0229), lesson integrity (0230), read-model
+                // indexes (0231).
+                (226, "active memory".to_owned()),
+                (227, "prune fk safety".to_owned()),
+                (228, "tenant memory store".to_owned()),
+                (229, "memory provenance".to_owned()),
+                (230, "lesson integrity".to_owned()),
+                (231, "read model indexes".to_owned()),
+                // conveyor#3209 P1: the tenant service registry's v2 fields, the nullable
+                // strata destination, and the legacy inference/laya row + credential copy
+                // (0232_tenant_service_endpoint_v2.sql).
+                (232, "tenant service endpoint v2".to_owned()),
+                // C-U2 (R-17, owner decision 2026-12-20): the optional trace_link.meta JSONB
+                // citation metadata column, added with the eight new trace end types
+                // (0233_trace_link_meta.sql).
+                (233, "trace link meta".to_owned()),
+                // T17 (#3138): publish materialisation provenance, `asset_template`, `tool_request`
+                // (renumbered to 0234 over the #3147 0232 and #3148 0233 wave-1 migrations).
+                (234, "authoring materialisation".to_owned()),
+                // conveyor#3209 P2: the provider-slot sync outbox, last-pushed state and the
+                // endpoint trigger that enqueues a pending update (0235_slot_sync_outbox.sql;
+                // renumbered from 0234 over main's 0234_authoring_materialisation.sql at the
+                // 2026-12-21 merge).
+                (235, "slot sync outbox".to_owned()),
+                // T6 (conveyor#3177): the GitHub channel's tenant-scoped fact rows — issues,
+                // branches, pull requests, check runs, merges and their append-only history
+                // (0236_github_channel.sql; renumbered from 0234 over main's
+                // 0234_authoring_materialisation.sql and again to 0236 over main's
+                // 0235_slot_sync_outbox.sql at the readiness-batch merge).
+                (236, "github channel".to_owned()),
+                // S16 deferred contract step (prompt-management follow-up): the `prompt_ref`
+                // pin-shape CHECK, added NOT VALID so historical and prior-release rows stay
+                // schema-valid while new rows must name `<key>@<version>` or NULL
+                // (renumbered to 0237 over main's 0235_slot_sync_outbox.sql and 0236_github_channel.sql
+                // at the 2026-12-21 merge).
+                (237, "inference call prompt ref shape".to_owned()),
+                // Prompt-management follow-up: context manifests anchored to a conversation turn,
+                // an eval run or a prompt audit beside the run anchor, with tenant-composite
+                // anchor FKs and per-case eval slot attribution on the call rows
+                // (renumbered to 0238 over main's 0236_github_channel.sql at the 2026-12-21 merge).
+                (238, "context manifest anchors".to_owned()),
+                // scaffold: 0239_authoring_sources.sql
+                (239, "authoring sources".to_owned()),
+                // scaffold: 0240_authoring_questions.sql
+                (240, "authoring questions".to_owned()),
+                // scaffold: 0241_authoring_classify.sql
+                (241, "authoring classify".to_owned()),
+                // scaffold: 0242_portfolio_recommendations.sql
+                (242, "portfolio recommendations".to_owned()),
+                // scaffold: 0243_erp_register.sql
+                (243, "erp register".to_owned()),
+                // scaffold: 0244_retire_in_use.sql
+                (244, "retire in use".to_owned()),
+                // scaffold: 0245_outbox_idempotency.sql
+                (245, "outbox idempotency".to_owned()),
+                // scaffold: 0246_release_withdraw.sql
+                (246, "release withdraw".to_owned()),
+                // conveyor#3334 (post-rollout contract drop): delete the legacy BYO endpoint
+                // alias rows (`inference`/`llm`/`laya`) and their legacy secret names, keeping
+                // the canonical `llm_medium`/`decision_model` rows and secrets
+                // (0267_tenant_service_endpoint_contract_drop.sql).
+                (267, "tenant service endpoint contract drop".to_owned()),
+                // T6 (conveyor#3326): the tenant-scoped per-repository development gate set —
+                // protected paths, required checks and the explicit auto-merge policy
+                // (0268_dev_gate_set.sql).
+                (268, "dev gate set".to_owned()),
+                // conveyor#3501: the toolkit broker and published tool row carry
+                // media.generate_image's 1,500 s budget (0269_tool_timeout_bound_1500.sql;
+                // renumbered from 0247 over main's 0267-0268 at the 2026-12-23 merge).
+                (269, "tool timeout bound 1500".to_owned()),
+                // conveyor#3532: existing published media.generate_image tool rows kept their
+                // pre-0269 timeout because publish is content-idempotent; backfill them to
+                // 1,500 s (0270_tool_row_timeout_backfill.sql).
+                (270, "tool row timeout backfill".to_owned()),
+                // conveyor#3538: 0270 matched zero rows because `tool` is FORCE RLS and the
+                // migration role carries no tenant GUC; re-apply under NO FORCE/FORCE
+                // (0271_tool_row_timeout_backfill_rls.sql).
+                (271, "tool row timeout backfill rls".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

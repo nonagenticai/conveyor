@@ -7,10 +7,9 @@
 //! `CONTRADICTED <verify>: observed ...; required ...`; when the behaviour is fixed the
 //! test passes. The runner is `python3 proof/audit/witnesses/proof_bridge.py <verify>`.
 
-mod support;
+use crate::support;
 
-#[path = "../../api/tests/architecture_support/mod.rs"]
-mod arch;
+use crate::arch;
 
 use conveyor_actions::{
     ActionError, Authority, InvokeOutcome, InvokeRequest, Precondition, invoke, registry,
@@ -1044,7 +1043,7 @@ async fn svc_41_3_unreachable_strata_fails_closed_by_default() {
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    support::set_env("CONVEYOR_STRATA_RAG_URL", &base);
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &base);
 
     // Bind with no `required` field: the contract requires fail-closed by default.
     let (bind_status, bind_body) = running

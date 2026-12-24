@@ -3,7 +3,7 @@
 ## Context
 
 Owns BLOG-SPEC §4 (citation discipline), §5 (evidence discipline), and §13 rows 5 and 15 — every
-conveyor claim has a dated artefact, and from 2026-12-07 the manifest names its dossier and every
+conveyor claim has a dated artefact, and the manifest names its dossier and every
 citation is covered by one of its claims — together with §15 workflow steps 2–4 (research into a
 dossier, then draft against it). This area defines what a dossier is, how evidence enters and
 leaves it, and how a downstream step receives only the evidence it needs.
@@ -19,8 +19,9 @@ Verified in this worktree at `issue-1711`, read-only:
   (`blog_check.py:340-345`) and runs it when the manifest carries `research:`.
 - `scripts/blog_check.py` already enforces the article half: source ids against
   `docs/blog/sources.toml` (`:285-311`), declared == cited, a citation only inside
-  `<span class="cite">`, and dossier presence from `RESEARCH_SINCE = 2026-12-07` (`:52-54`,
-  `:322-351`).
+  `<span class="cite">`, and dossier presence (`:322-351`); that pre-parity authority gated the
+  dossier on `RESEARCH_SINCE = 2026-12-07` (`:52-54`), while the ported authority requires
+  `research:` unconditionally with no publication-date gate (D2 in B09).
 - Documents: text outputs are capped at `MAX_OUTPUT_BYTES = 1 MiB`
   (`crates/actions/src/documents/mod.rs:42`); uploads at `MAX_UPLOAD_BYTES = 10 MiB` (`:35`); the
   twelve-entry `ALLOWED_CONTENT_TYPES` (`:53`) includes `application/json`, `text/markdown`,
@@ -63,7 +64,18 @@ date  = "2026-12-06"                          # required, ISO date
 text = "The edition of the 30th-anniversary printing is not yet confirmed."
 ```
 
-Rules the model enforces: a `[[source]]` needs an `id` that resolves in `sources.toml`; a
+A conveyor claim about a repository document is stored as `[[conveyor_claim]]` with its own
+stable id (source-less; the database row keeps `source_id = null`), never as a `[[source.claim]]`
+under a subscription source. Repository-path claims in a research reference are attributed there
+and their `[[artefact]]` names the conveyor claim stable id; compose promotes an artefact-only
+repository-path claim into `conveyor_claims` deterministically, and an artefact claim missing from
+both claim arrays is refused `artefact_claim_unresolved` naming the source, artefact
+index/kind/ref/date and missing claim text or id.
+
+Rules the model enforces: a `[[source]]` needs an `id` that resolves in `sources.toml` and its
+capture must not be a repository document (GitHub blob/raw/tree/edit URL, raw host or repository
+path); every source needs at least one claim from its captured published source, not only
+repository-path claims; a
 `[[source.claim]]` needs `chapters` and `pages`; a `quote` is at most 15 consecutive words and
 requires `page`; an `[[artefact]]` needs `claim`, `ref` and `date`, and its `kind` is one of the
 five §5 claim types; `[meta].rqs` uses `RQ-n:stance`. Stable claim ids are assigned by
@@ -146,7 +158,11 @@ open_questions, dropped}}`. Dedupe key: `(source_id, normalized chapters, pages,
 case-folded quote)`. The first occurrence in document order wins; a second row with the same key but
 a different `text` or `pages` becomes a conflict entry, never a silent choice. `stable_id` is
 `c` + 12 hex of SHA-256 over `(dossier_slug, source_id, chapters, pages, normalized quote/text)`.
-Re-running on the same inputs is byte-identical.
+Re-running on the same inputs is byte-identical. `[meta].rqs` is normalized against the evidence
+the merged dossier justifies (`coherent_dossier_rqs`: design-only evidence downgrades `supports`/
+`refutes` to `context`), so the merged dossier the review certifies and `blog.publish` ships agrees
+with `blog.contract_build`'s effective RQ stances; `blog.contract_build` refuses a supplied dossier
+whose `[meta].rqs` differs from the effective contract rqs with `dossier_rqs_incoherent`.
 
 **`blog.dossier_validate`** — in `{dossier: document_id | inline, article?: {citations, declared_sources},
 sources_registry?: document_id}`; out `{ok, errors[], warnings[], coverage: {cited_then_claimed,
@@ -305,8 +321,9 @@ Verify: B04.7 — `cargo nextest run -p conveyor-blog --test differential` with 
   quote page, artefact ref and date) the Rust validator must agree with.
 - `scripts/blog_check.py:285-311` — source-id resolution against `docs/blog/sources.toml` and
   declared == cited.
-- `scripts/blog_check.py:52-54`, `:322-351` — `RESEARCH_SINCE = 2026-12-07` and the dossier-presence
-  rule.
+- `scripts/blog_check.py:52-54`, `:322-351` — the pre-parity homepage `RESEARCH_SINCE = 2026-12-07`
+  date gate and dossier-presence rule; the ported authority requires `research:` unconditionally
+  with no date gate (D2 in B09).
 - `scripts/blog_check.py:340-345` — imports `check_dossier` when the manifest carries `research:`.
 - `docs/blog/sources.toml` — the registry every `[[source]].id` resolves against.
 - `docs/blog/research/<slug>.toml` — the TOML interchange `blog.dossier_export` must emit.

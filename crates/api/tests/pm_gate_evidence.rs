@@ -7,8 +7,7 @@
 //! the assertions about what was written read the database on the **superuser** pool, so a row a
 //! leak into another tenant writes is visible rather than hidden by RLS (CONTRACT §2).
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -62,6 +61,11 @@ async fn fixture() -> Fixture {
             kind: "delivery_contract".to_owned(),
             phase_code: "f".to_owned(),
             title: "Delivery contract".to_owned(),
+            purpose: "govern the delivery".to_owned(),
+            scope: "the delivery contract".to_owned(),
+            review_date: "2027-01-15"
+                .parse()
+                .expect("the fixture review date parses"),
             // conveyor#1575 P3: a contract approves only when it declares the architecture.*
             // actions it enacts.
             body: json!({ "enacting_actions": ["architecture.contracts_approve"] }),

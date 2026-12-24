@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+  "target": "document/01a2805e-6655-77ed-8e08-1a831e7bb4d6",
+  "proposed_input": {
+    "id": "01a2805e-6655-77ed-8e08-1a831e7bb4d6",
+    "publish": true
+  },
+  "description": "Publish the S15 epic output 01a2805e-6655-77ed-8e08-1a831e7bb4d6 composed from the live record for audit issue #2880."
+}

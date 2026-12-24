@@ -9,8 +9,7 @@
 //!
 //! `cargo test -p conveyor-store --test work_package_spec`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::work_package_spec::{Scenario, validate};
@@ -84,6 +83,7 @@ async fn evidence_from_a_queued_or_failed_run_is_refused() {
         "one-spec-per-card",
         Some(a.run),
         None,
+        None,
     )
     .await
     .expect("the read");
@@ -100,6 +100,7 @@ async fn evidence_from_a_queued_or_failed_run_is_refused() {
         "one-spec-per-card",
         Some(a.run),
         None,
+        None,
     )
     .await
     .expect("the read");
@@ -115,6 +116,7 @@ async fn evidence_from_a_queued_or_failed_run_is_refused() {
         a.card,
         "one-spec-per-card",
         Some(a.run),
+        None,
         None,
     )
     .await
@@ -140,6 +142,7 @@ async fn evidence_from_a_queued_or_failed_run_is_refused() {
         "one-spec-per-card",
         None,
         Some(step),
+        None,
     )
     .await
     .expect("the read");
@@ -160,6 +163,7 @@ async fn evidence_from_a_queued_or_failed_run_is_refused() {
         "one-spec-per-card",
         None,
         Some(step),
+        None,
     )
     .await
     .expect("the read");
@@ -191,6 +195,7 @@ async fn evidence_from_a_stale_spec_version_is_refused() {
             a.card,
             "one-spec-per-card",
             Some(a.run),
+            None,
             None
         )
         .await
@@ -214,6 +219,7 @@ async fn evidence_from_a_stale_spec_version_is_refused() {
             a.card,
             "one-spec-per-card",
             Some(a.run),
+            None,
             None
         )
         .await

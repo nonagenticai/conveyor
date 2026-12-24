@@ -3,11 +3,13 @@
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use bevy::ecs::system::SystemParam;
-use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
+use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
+use bevy::window::WindowEvent;
 use serde_json::{Value, json};
 use wasm_bindgen_futures::spawn_local;
 
@@ -55,9 +57,16 @@ struct SeatCache {
 }
 
 struct ThreadState {
+    session: (String, String),
     seat: Position,
     notes: Read<Vec<Note>>,
-    status: Option<(String, bool)>,
+    instance: Rc<()>,
+    reading: bool,
+    sending: bool,
+    refresh_after: f32,
+    cursor: Option<String>,
+    previous: Vec<Note>,
+    status: Option<String>,
 }
 
 type Read<T> = Option<Result<T, String>>;
@@ -103,6 +112,7 @@ pub(super) fn refresh_seats() {
         let map = fetched.map(|positions| {
             positions
                 .into_iter()
+                .filter(|position| position.status != "closed")
                 .filter_map(|position| Some((position.station()?.to_owned(), position)))
                 .collect()
         });
@@ -116,6 +126,7 @@ pub(super) fn refresh_seats() {
 
 /// What the record says about a room's seat — the card never guesses between these.
 enum SeatView {
+    Unavailable(&'static str),
     Loading,
     Unreadable,
     Found(Position),
@@ -123,26 +134,43 @@ enum SeatView {
 }
 
 fn seat_view(room: &str) -> SeatView {
-    SEATS.with(|seats| match &seats.borrow().result {
-        None => SeatView::Loading,
-        Some(Err(_)) => SeatView::Unreadable,
-        Some(Ok(map)) => match map.get(room) {
-            Some(position) => SeatView::Found(position.clone()),
-            None => SeatView::Missing,
-        },
+    let Some(session) = runtime::session_key() else {
+        return SeatView::Unavailable("Sign in to a tenant to see this seat.");
+    };
+    if !runtime::granted("positions.list") {
+        return SeatView::Unavailable("Your role cannot view positions.");
+    }
+    SEATS.with(|seats| {
+        let cache = seats.borrow();
+        if cache.session.as_ref() != Some(&session) {
+            return SeatView::Loading;
+        }
+        match &cache.result {
+            None => SeatView::Loading,
+            Some(Err(_)) => SeatView::Unreadable,
+            Some(Ok(map)) => match map.get(room) {
+                Some(position) => SeatView::Found(position.clone()),
+                None => SeatView::Missing,
+            },
+        }
     })
 }
 
-fn thread_status() -> Option<(String, bool)> {
-    THREAD.with(|thread| {
-        thread
-            .borrow()
-            .as_ref()
-            .and_then(|state| state.status.clone())
-    })
+pub(super) fn has_bound_seats() -> bool {
+    SEATS.with(|cache| matches!(&cache.borrow().result, Some(Ok(seats)) if seats.values().any(|s| s.binding_id.as_ref().is_some_and(|id| !id.is_empty()))))
 }
 
-fn set_thread_status(status: Option<(String, bool)>) {
+pub(super) fn station_seat(room: &str) -> Result<Position, &'static str> {
+    match seat_view(room) {
+        SeatView::Found(seat) => Ok(seat),
+        SeatView::Missing => Err("No seat on record for this room"),
+        SeatView::Loading => Err("The seat record is still loading - try again"),
+        SeatView::Unreadable => Err("The seat record could not be read"),
+        SeatView::Unavailable(line) => Err(line),
+    }
+}
+
+fn set_thread_status(status: Option<String>) {
     THREAD.with(|thread| {
         if let Some(state) = thread.borrow_mut().as_mut() {
             state.status = status;
@@ -150,32 +178,73 @@ fn set_thread_status(status: Option<(String, bool)>) {
     });
 }
 
-fn refresh_thread(session: (String, String), position_id: String) {
-    spawn_local(async move {
-        let read: Result<Vec<Note>, String> = async {
-            if runtime::session_key().as_ref() != Some(&session) {
-                return Err("The active session changed.".into());
-            }
-            let body = runtime::invoke_action(
-                "messages.list",
-                serde_json::json!({"to_position_id": position_id}),
-                None,
-                None,
-            )
-            .await
-            .map_err(|problem| problem.line())?;
-            let page: crate::model::inbox::Notes = serde_json::from_value(body)
-                .map_err(|error| format!("Unreadable messages.list response: {error}"))?;
-            Ok(page.messages)
+// Each open seat owns its polling state. A late read or post cannot update
+// a different visit to the same seat. Continue only with server-issued cursors.
+fn refresh_thread(dt: f32) {
+    let request = THREAD.with(|thread| {
+        let mut current = thread.borrow_mut();
+        let state = current.as_mut()?;
+        if !runtime::granted("messages.list") {
+            state.notes = Some(Err("Your role cannot view message history.".into()));
+            state.previous.clear();
+            state.cursor = None;
+            return None;
         }
-        .await;
+        state.refresh_after -= dt;
+        if state.reading || state.refresh_after > 0. {
+            return None;
+        }
+        state.reading = true;
+        state.refresh_after = 10.;
+        let mut input = json!({"to_position_id":state.seat.id});
+        if let Some(cursor) = &state.cursor {
+            input["cursor"] = json!(cursor);
+        }
+        Some((state.instance.clone(), state.session.clone(), input))
+    });
+    let Some((instance, session, input)) = request else {
+        return;
+    };
+    spawn_local(async move {
         if runtime::session_key().as_ref() != Some(&session) {
             return;
         }
+        let result = runtime::invoke_action("messages.list", input, None, None)
+            .await
+            .map_err(|problem| problem.line())
+            .and_then(|body| {
+                serde_json::from_value::<crate::model::inbox::Notes>(body)
+                    .map_err(|_| "Unreadable message history.".to_owned())
+            });
         THREAD.with(|thread| {
-            if let Some(state) = thread.borrow_mut().as_mut() {
-                state.notes = Some(read);
+            let mut current = thread.borrow_mut();
+            let Some(state) = current
+                .as_mut()
+                .filter(|s| Rc::ptr_eq(&s.instance, &instance))
+            else {
+                return;
+            };
+            state.reading = false;
+            if !runtime::granted("messages.list")
+                || runtime::session_key().as_ref() != Some(&session)
+            {
+                return;
             }
+            state.notes = Some(result.map(|page| {
+                let mut notes = state.previous.clone();
+                notes.extend(
+                    page.messages
+                        .into_iter()
+                        .filter(|n| n.to_position_id.as_deref() == Some(&state.seat.id)),
+                );
+                notes.drain(..notes.len().saturating_sub(6));
+                if page.next_cursor.is_some() && page.next_cursor != state.cursor {
+                    state.cursor = page.next_cursor;
+                    state.previous = notes.clone();
+                    state.refresh_after = 0.5;
+                }
+                notes
+            }));
         });
     });
 }
@@ -220,7 +289,7 @@ pub(super) fn sample_controls(
     }
     let forward = Vec2::new(-boom.yaw.sin(), -boom.yaw.cos());
     let right = Vec2::new(boom.yaw.cos(), -boom.yaw.sin());
-    let held = |key| keys.pressed(key) || fingers.walking(key);
+    let held = |key| keys.pressed(key);
     let mut intent = Vec2::ZERO;
     if held(KeyCode::KeyW) {
         intent += forward;
@@ -234,11 +303,18 @@ pub(super) fn sample_controls(
     if held(KeyCode::KeyA) {
         intent -= right;
     }
-    input.intent = intent;
-    input.running = keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight);
+    let stick = crate::model::locomotion::thumbstick(fingers.stick());
+    if intent == Vec2::ZERO && stick != Vec2::ZERO {
+        input.intent = right * stick.x - forward * stick.y;
+        input.running = true;
+    } else {
+        input.intent = intent;
+        input.running = keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight);
+    }
     input.manual = [KeyCode::KeyW, KeyCode::KeyA, KeyCode::KeyS, KeyCode::KeyD]
         .into_iter()
         .any(held)
+        || stick != Vec2::ZERO
         || fingers.interact
         || keys.any_just_pressed([
             KeyCode::Escape,
@@ -282,7 +358,11 @@ pub(super) fn move_avatar(
     seat: Res<crate::model::seating::PlayerSeat>,
     mut avatar: Query<&mut Transform, With<Avatar>>,
     mut walk: ResMut<ClickWalk>,
+    figures: Query<(&Transform, &FigureMarker), Without<Avatar>>,
 ) {
+    if arrival.target.is_some() && walk.guiding() {
+        return;
+    }
     if pending.0.is_some() || arrival.target.is_some() {
         walk.cancel();
         return;
@@ -295,8 +375,15 @@ pub(super) fn move_avatar(
         motion.ground = GroundMotion::default();
         return;
     }
-    if input.captured || travel.lift.locks_movement() {
+    if input.manual && !input.captured {
         walk.cancel();
+    }
+    if input.captured || travel.lift.locks_movement() {
+        // A directory click can close the modal one frame before keyboard
+        // capture clears. Keep the queued trip until movement is available.
+        if (input.captured && !walk.waiting_to_start()) || !walk.guiding() {
+            walk.cancel();
+        }
         motion.ground = GroundMotion::default();
         return;
     }
@@ -304,20 +391,35 @@ pub(super) fn move_avatar(
         return;
     };
     let position = avatar.translation.xz();
-    let intent =
-        if input.manual || travel.stairs.is_some() || travel.lift.in_use(position.x, position.y) {
-            walk.cancel();
-            input.intent
-        } else {
-            walk.steer(NavigationStep {
+    let intent = if input.manual
+        || travel.stairs.is_some()
+        || (!walk.guiding() && travel.lift.in_use(position.x, position.y))
+    {
+        walk.cancel();
+        input.intent
+    } else {
+        let person = walk
+            .visiting()
+            .filter(|_| walk.waiting_to_start())
+            .and_then(|room| {
+                figures
+                    .iter()
+                    .find(|(_, f)| f.level == active.level && f.room == room)
+                    .map(|(t, _)| t.translation.xz())
+            });
+        walk.follow(
+            NavigationStep {
                 floor: active.level,
                 position,
                 colliders: &colliders,
                 characters: &input.characters,
                 speed: motion.ground.speed,
                 dt: time.delta_secs(),
-            })
-        };
+            },
+            &mut travel.lift,
+            person,
+        )
+    };
     let lift_doors = travel.lift.doors;
     arrival.target = motion.ground.step(
         &mut avatar.translation,
@@ -328,7 +430,7 @@ pub(super) fn move_avatar(
             floor: active.level,
             stairs: &building.0.stairs,
             intent,
-            running: input.running,
+            running: input.running && !walk.guiding(),
             lift_doors,
             dt: time.delta_secs(),
         },
@@ -336,47 +438,155 @@ pub(super) fn move_avatar(
     motion.distance += motion.ground.direction.length();
 }
 
+#[derive(Default)]
+pub(super) struct OrbitState {
+    dragging: bool,
+    at_desk: bool,
+    free_look: bool,
+    turn_speed: f32,
+}
+
+impl OrbitState {
+    // Smooth angular velocity through bends and keep the chosen turn direction
+    // when the next waypoint is directly behind the player.
+    fn turn(&mut self, boom: &mut Boom, yaw: f32, dt: f32) {
+        let turn = yaw - boom.yaw;
+        let mut angle = turn.sin().atan2(turn.cos());
+        if angle.abs() > 3.05 && self.turn_speed.abs() > 0.1 {
+            angle = angle.abs().copysign(self.turn_speed);
+        }
+        let desired = (angle * 5.).clamp(-2.6, 2.6);
+        self.turn_speed += (desired - self.turn_speed) * (1. - (-12. * dt).exp());
+        if angle.abs() < 0.002 || (self.turn_speed * dt).abs() >= angle.abs() {
+            boom.yaw += angle;
+            boom.arrival_yaw = None;
+            self.turn_speed = 0.;
+        } else {
+            boom.yaw += self.turn_speed * dt;
+        }
+    }
+}
+
 /// Left-drag orbits the boom; the wheel zooms it; the arrow keys turn it.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn orbit(
+    seat: Res<crate::building::scene::PlayerSeatDrop>,
+    mut state: Local<OrbitState>,
+    walk: Res<ClickWalk>,
+    active: Res<ActiveFloor>,
+    avatar: Query<&Transform, With<Avatar>>,
     fingers: Res<super::touch::Fingers>,
     time: Res<Time<Virtual>>,
-    buttons: Res<ButtonInput<MouseButton>>,
-    motion: Res<AccumulatedMouseMotion>,
+    mut events: MessageReader<WindowEvent>,
     scroll: Res<AccumulatedMouseScroll>,
     keys: Res<ButtonInput<KeyCode>>,
     capture: Res<crate::ui::render::KeyboardCapture>,
     mut boom: ResMut<Boom>,
 ) {
+    // Honor event order. Accumulating all mouse motion before checking the
+    // button can turn a click into a large orbit on a slow frame.
+    let mut delta = fingers.delta;
+    for event in events.read() {
+        match event {
+            WindowEvent::MouseButtonInput(button) if button.button == MouseButton::Left => {
+                state.dragging = button.state.is_pressed() && !capture.blocked;
+            }
+            WindowEvent::MouseMotion(motion) if state.dragging => delta += motion.delta,
+            WindowEvent::WindowFocused(focus) if !focus.focused => {
+                state.dragging = false;
+                delta = Vec2::ZERO;
+            }
+            _ => {}
+        }
+    }
+    boom.manual_orbit = false;
+    let dt = time.delta_secs().min(0.08);
+    if !capture.blocked && !boom.first_person && keys.just_pressed(KeyCode::KeyX) {
+        boom.framing.swap();
+    }
+    let zoom = !capture.blocked && (keys.pressed(KeyCode::KeyZ) || fingers.lens());
+    boom.framing.advance(zoom, dt);
     if capture.blocked {
+        state.dragging = false;
+        state.turn_speed = 0.;
         return;
+    }
+    if !walk.guiding() && walk.target(active.level).is_none() {
+        state.free_look = false;
     }
     if keys.just_pressed(KeyCode::KeyV) {
         boom.first_person = !boom.first_person;
     }
-    let mut delta = fingers.delta;
-    if buttons.pressed(MouseButton::Left) {
-        delta += motion.delta;
+    if keys.just_pressed(KeyCode::KeyR) {
+        boom.reset_view();
     }
-    if delta != Vec2::ZERO {
-        boom.yaw -= delta.x * 0.005;
-        boom.pitch = (boom.pitch + delta.y * 0.004).clamp(0.05, 0.85);
+    if std::mem::take(&mut boom.reset_requested) {
+        state.free_look = true;
+        state.turn_speed = 0.;
+        boom.manual_orbit = true;
+        return;
     }
-    let dt = time.delta_secs().min(0.1);
-    if keys.pressed(KeyCode::ArrowLeft) {
-        boom.yaw += 1.8 * dt;
+    let viewing_desk = seat.occupied && boom.first_person;
+    if viewing_desk && !state.at_desk {
+        boom.yaw = 0.;
+        boom.pitch = 0.30;
+        boom.arrival_yaw = None;
     }
-    if keys.pressed(KeyCode::ArrowRight) {
-        boom.yaw -= 1.8 * dt;
+    state.at_desk = viewing_desk;
+    let gain = boom.framing.sensitivity();
+    let axis =
+        |positive, negative| f32::from(keys.pressed(positive)) - f32::from(keys.pressed(negative));
+    let yaw = axis(KeyCode::ArrowLeft, KeyCode::ArrowRight);
+    let pitch = axis(KeyCode::ArrowDown, KeyCode::ArrowUp);
+    if delta != Vec2::ZERO || yaw != 0. || pitch != 0. {
+        state.free_look = true;
+        boom.manual_orbit = true;
+        boom.arrival_yaw = None;
+        boom.yaw += (yaw * 1.8 * dt - delta.x * 0.005) * gain;
+        let (low, high) = if boom.first_person {
+            (-1.1, 1.25)
+        } else {
+            (-0.20, 0.85)
+        };
+        boom.pitch = (boom.pitch + (pitch * 1.1 * dt + delta.y * 0.004) * gain).clamp(low, high);
     }
-    if keys.pressed(KeyCode::ArrowUp) {
-        boom.pitch = (boom.pitch - 1.1 * dt).clamp(0.05, 0.85);
+    if !boom.first_person {
+        boom.pitch = boom.pitch.clamp(-0.20, 0.85);
+        if scroll.delta.y != 0. {
+            // Trackpads and browser wheels often report pixels, not lines.
+            let lines = match scroll.unit {
+                MouseScrollUnit::Pixel => scroll.delta.y / 40.,
+                MouseScrollUnit::Line => scroll.delta.y,
+            };
+            boom.zoom_target = (boom.zoom_target - lines.clamp(-4., 4.) * 0.25).clamp(2.6, 7.5);
+            boom.manual_orbit = true;
+        }
+        boom.distance += (boom.zoom_target - boom.distance) * (1. - (-14. * dt).exp());
     }
-    if keys.pressed(KeyCode::ArrowDown) {
-        boom.pitch = (boom.pitch + 1.1 * dt).clamp(0.05, 0.85);
+    if walk.visiting().is_some()
+        || seat.occupied
+        || keys.pressed(KeyCode::Escape)
+        || [KeyCode::KeyW, KeyCode::KeyA, KeyCode::KeyS, KeyCode::KeyD]
+            .into_iter()
+            .any(|key| keys.pressed(key))
+        || fingers.stick().length() > crate::model::locomotion::STICK_DEAD_ZONE
+    {
+        boom.arrival_yaw = None;
     }
-    if scroll.delta.y != 0.0 {
-        boom.distance = (boom.distance - scroll.delta.y * 0.25).clamp(2.6, 7.5);
+    let guided = || {
+        if state.free_look || boom.first_person {
+            return None;
+        }
+        let pos = avatar.single().ok()?.translation.xz();
+        walk.cabin_yaw().or_else(|| {
+            let back = pos - walk.look_ahead(active.level, pos, 2.35)?;
+            (back.length_squared() > 0.18).then(|| back.x.atan2(back.y))
+        })
+    };
+    if let Some(target) = boom.arrival_yaw.or_else(guided) {
+        state.turn(&mut boom, target, dt);
+    } else {
+        state.turn_speed = 0.;
     }
 }
 
@@ -424,6 +634,13 @@ pub(crate) struct WorldPrompt {
     pub hint: String,
     pub dialogue: String,
     pub speaking: Option<Entity>,
+    pub nearby: Option<Entity>,
+    pub station_target: Option<String>,
+    pub ask: bool,
+    pub inspect_job: bool,
+    pub notebook: bool,
+    pub tools: bool,
+    pub next_stop: bool,
 }
 
 /// The colleague thread's modal layer key.
@@ -442,8 +659,13 @@ pub(crate) const POSTED_KEY: &str = "world.colleague.posted";
 /// sixteen-parameter limit — the bridge's publish groups do the same (`ui/render/bridge.rs`).
 #[derive(SystemParam)]
 pub(super) struct ColleagueThread<'w, 's> {
+    pulse: Res<'w, super::pulse::Pulse>,
+    round: ResMut<'w, crate::model::round::Round>,
+    time: Res<'w, Time<Real>>,
     commands: Commands<'w, 's>,
     theme: Res<'w, Theme>,
+    seat: Res<'w, crate::model::seating::PlayerSeat>,
+    offer: Res<'w, crate::building::scene::SeatOffer>,
     stack: ResMut<'w, ModalStack>,
     forms: ResMut<'w, Forms>,
     lines: Query<'w, 's, (&'static mut Text, Option<&'static PostedLine>), With<ThreadLine>>,
@@ -466,20 +688,46 @@ pub(super) fn interact(
     mut prompt: ResMut<WorldPrompt>,
     mut selection: ResMut<Selection>,
     mut andon: ResMut<crate::shell::andon::AndonPanelState>,
-    walk: Res<ClickWalk>,
+    mut walk: ResMut<ClickWalk>,
+    mut boom: ResMut<Boom>,
 ) {
     refresh_seats();
-    sync_thread(&thread.stack, &mut thread.forms, &mut thread.lines);
+    sync_thread(
+        thread.time.delta_secs(),
+        &thread.stack,
+        &mut thread.forms,
+        &mut thread.lines,
+    );
     let presses = std::mem::take(&mut inspect.0);
+    prompt.nearby = None;
+    prompt.station_target = None;
+    let next_stop = std::mem::take(&mut prompt.next_stop);
+    let ask = std::mem::take(&mut prompt.ask);
+    let tools = std::mem::take(&mut prompt.tools);
+    let notebook = std::mem::take(&mut prompt.notebook);
+    let inspect_job = std::mem::take(&mut prompt.inspect_job);
     if capture.blocked {
         prompt.set_hint("");
-        if prompt.speaking.is_some() {
+        // The thread belongs to this conversation. Retain its chair while
+        // asking, including the frame when the dialog releases keyboard focus.
+        if prompt.speaking.is_some()
+            && thread.stack.top().is_some()
+            && !thread.stack.is_open(COLLEAGUE_MODAL)
+            && !thread.stack.is_open(super::notebook::KEY)
+            && !thread.stack.is_open(super::activity::KEY)
+            && !thread.stack.is_open(super::toolbox::KEY)
+        {
             prompt.clear_dialogue();
         }
         return;
     }
-    if travel.stairs.is_some() {
-        prompt.set_hint("Stairwell");
+    if let Some(flight) = travel.stairs {
+        let code = |level| building.0.level(level).map_or("—", |l| l.code.as_str());
+        prompt.set_hint(&format!(
+            "Stairs  ·  Up to {}  ·  Down to {}",
+            code(flight.upper),
+            code(flight.lower())
+        ));
         return;
     }
     if keys.just_pressed(KeyCode::Escape) {
@@ -493,7 +741,35 @@ pub(super) fn interact(
     let Ok(avatar) = avatar.single() else {
         return;
     };
+    // A seated walker works at the claimed station, even if a different
+    // colleague is within conversation range. The offer is frozen until free.
+    if !thread.seat.walks() {
+        prompt.clear_dialogue();
+        if thread.seat.seated() {
+            prompt.station_target = Some(thread.offer.room.clone());
+            prompt.set_hint("E  Open this workstation");
+            if presses > 0 {
+                selection.room = Some(thread.offer.room.clone());
+            }
+        } else {
+            prompt.set_hint("");
+        }
+        return;
+    }
     let p = avatar.translation;
+    if let Some(room) = walk.take_arrival()
+        && let Some((entity, transform, figure)) = figures
+            .iter()
+            .find(|(_, _, f)| f.level == active.level && f.room == room)
+    {
+        let offset = p.xz() - transform.translation.xz();
+        if offset.length() <= COLLEAGUE_CONTEXT_RANGE {
+            boom.arrival_yaw = Some(offset.x.atan2(offset.y));
+            prompt.begin_colleague(entity, figure);
+        } else {
+            prompt.dialogue = format!("{} moved. Walk closer to talk.", figure.name);
+        }
+    }
     let active_colleague = prompt.speaking.and_then(|entity| {
         let (_, transform, figure) = figures.get(entity).ok()?;
         (figure.level == active.level
@@ -503,7 +779,7 @@ pub(super) fn interact(
     if prompt.speaking.is_some() && active_colleague.is_none() {
         prompt.clear_dialogue();
     }
-    if travel.lift.locks_movement() {
+    if travel.lift.locks_movement() && !walk.guiding() {
         prompt.set_hint("Lift in transit");
         return;
     }
@@ -535,15 +811,23 @@ pub(super) fn interact(
         });
         return;
     }
-    if (STAIR_LEFT..=STAIR_RIGHT).contains(&p.x)
-        && [(STAIR_TOP, Mouth::Upper), (STAIR_BOTTOM, Mouth::Lower)]
-            .into_iter()
-            .any(|(z, mouth)| {
-                (p.z - z).abs() < 1.35 && building.0.stairs.flight(active.level, mouth).is_some()
-            })
-    {
-        prompt.set_hint("Stairs  ·  Walk through the landing");
-        return;
+    if (STAIR_LEFT..=STAIR_RIGHT).contains(&p.x) {
+        for (z, mouth, direction) in [
+            (STAIR_TOP, Mouth::Upper, "down"),
+            (STAIR_BOTTOM, Mouth::Lower, "up"),
+        ] {
+            if (p.z - z).abs() < 1.35
+                && let Some(flight) = building.0.stairs.flight(active.level, mouth)
+                && let Some(next) = building.0.level(flight.other(active.level))
+            {
+                if walk_stairs::rails(crate::model::collision::AVATAR_RADIUS).contains(&p.x) {
+                    prompt.set_hint(&format!("Stairs  ·  Walk {direction} to {}", next.code));
+                } else {
+                    prompt.set_hint("Stairs  ·  Move between the rails");
+                }
+                return;
+            }
+        }
     }
     if crate::building::has_andon(active.level) && near_andon_cord(p) {
         prompt.set_hint("E  Inspect the andon cord");
@@ -553,32 +837,117 @@ pub(super) fn interact(
         }
         return;
     }
+    let forward = (Quat::from_rotation_y(boom.yaw) * Vec3::NEG_Z).xz();
     let nearby_colleague = figures
         .iter()
         .filter(|(_, _, figure)| figure.level == active.level)
-        .map(|(entity, transform, figure)| {
-            let d = (transform.translation.x - p.x).hypot(transform.translation.z - p.z);
-            (entity, figure, d)
+        .filter_map(|(entity, transform, figure)| {
+            let offset = transform.translation.xz() - p.xz();
+            let distance = offset.length();
+            let facing = forward.dot(offset.normalize_or_zero());
+            // The shoulder view can see behind the walker. In first person
+            // only offer a conversation in front of the camera.
+            (distance < 1.45 && (!boom.first_person || facing > 0.55)).then_some((
+                entity,
+                figure,
+                distance - 0.65 * facing,
+            ))
         })
-        .filter(|(_, _, distance)| *distance < 1.45)
         .min_by(|a, b| a.2.total_cmp(&b.2))
         .map(|(entity, figure, _)| (entity, figure));
     if let Some((entity, person)) = active_colleague.or(nearby_colleague) {
+        prompt.nearby = Some(entity);
         if prompt.speaking == Some(entity) {
             // The card names the seat the record holds; while the read is in flight the line
             // changes, so it is recomputed each frame until it settles.
-            let card = colleague_card(person);
+            let mut card = colleague_card(person);
+            let round = &mut thread.round;
+            if round.pending.first() == Some(&person.room) {
+                round.meet(&person.room);
+            }
+            let at_stop = round.last.as_ref() == Some(&person.room);
+            let mut hint = "E  Workstation    Q  Ask    T  Tools    O  Notes    Esc  Leave";
+            if at_stop {
+                if let Some(next) = round.next(&building.0) {
+                    let code = building.0.level(next.level).map_or("", |l| l.code.as_str());
+                    card.push_str(&format!(
+                        "\nRound {}/{}   /   Next   {}   {}",
+                        round.met,
+                        round.met + round.pending.len(),
+                        code,
+                        next.agent
+                    ));
+                    hint = "E  Workstation    Q  Ask    T  Tools    O  Notes    N  Next stop    Esc  Leave";
+                    if (next_stop || keys.just_pressed(KeyCode::KeyN))
+                        && round.resume(&building.0, &mut walk)
+                    {
+                        prompt.clear_dialogue();
+                        selection.room = None;
+                        return;
+                    }
+                } else {
+                    card.push_str(&format!("\nRound complete   /   {} visits", round.met));
+                }
+            }
+            if let Some((_, run)) = thread.pulse.job(&person.room) {
+                card.push_str(&format!(
+                    "\nLatest job   /   {}   /   Attempt {}",
+                    run.status.replace('_', " "),
+                    run.attempt
+                ));
+                hint = if at_stop && !round.pending.is_empty() {
+                    "E  Desk    Q  Ask    T  Tools    O  Notes    J  Job activity    N  Next stop    Esc  Leave"
+                } else {
+                    "E  Desk    Q  Ask    T  Tools    O  Notes    J  Job activity    Esc  Leave"
+                };
+                if inspect_job || keys.just_pressed(KeyCode::KeyJ) {
+                    super::activity::open(
+                        &mut thread.commands,
+                        &thread.theme,
+                        &mut thread.stack,
+                        &person.room,
+                        &person.name,
+                    );
+                    return;
+                }
+            }
             if prompt.dialogue != card {
                 prompt.dialogue = card;
             }
-            prompt.set_hint("E  Open their workstation    Q  Ask a question    Esc  Leave");
-            if keys.just_pressed(KeyCode::KeyQ) {
+            prompt.set_hint(hint);
+            if (notebook || keys.just_pressed(KeyCode::KeyO)) && thread.stack.top().is_none() {
+                if let Some(room) = building.0.rooms.iter().find(|room| room.id == person.room) {
+                    let floor = building
+                        .0
+                        .level(room.level)
+                        .map_or("", |level| level.code.as_str());
+                    super::notebook::open(
+                        &mut thread.commands,
+                        &thread.theme,
+                        &mut thread.stack,
+                        &mut thread.forms,
+                        &room.id,
+                        &format!("{floor} · {}", room.label),
+                        None,
+                    );
+                }
+            } else if tools || keys.just_pressed(KeyCode::KeyT) {
+                super::toolbox::open(
+                    &mut thread.commands,
+                    &thread.theme,
+                    &mut thread.stack,
+                    &person.room,
+                    &person.name,
+                );
+            } else if ask || keys.just_pressed(KeyCode::KeyQ) {
                 open_thread(
                     &mut thread.commands,
                     &thread.theme,
                     &mut thread.stack,
                     &mut thread.forms,
-                    person,
+                    &person.room,
+                    &person.name,
+                    None,
                 );
             } else if presses > 0 {
                 selection.room = Some(person.room.clone());
@@ -600,17 +969,27 @@ pub(super) fn interact(
     let nearest = layout
         .points
         .iter()
-        .map(|point| {
-            let distance = (point.x - avatar.translation.x).hypot(point.z - avatar.translation.z);
-            (distance, point.room.clone())
+        .filter_map(|point| {
+            let offset = Vec2::new(point.x, point.z) - p.xz();
+            let distance = offset.length();
+            let facing = forward.dot(offset.normalize_or_zero());
+            if distance > INSPECT_RANGE || (boom.first_person && facing < 0.70) {
+                return None;
+            }
+            let score = if boom.first_person {
+                distance + 4.0 * (1.0 - facing)
+            } else {
+                distance
+            };
+            Some((score, point.room.clone()))
         })
-        .filter(|(distance, _)| *distance <= INSPECT_RANGE)
         .min_by(|a, b| a.0.total_cmp(&b.0));
     if let Some((_, room)) = nearest {
         let label = rooms
             .iter()
             .find(|candidate| candidate.id == room)
             .map_or("workstation", |room| room.label.as_str());
+        prompt.station_target = Some(room.clone());
         prompt.set_hint(&format!("E  Open {label}"));
         if presses > 0 {
             selection.room = Some(room);
@@ -625,6 +1004,9 @@ pub(super) fn interact(
 /// card says so; a join is never invented.
 fn colleague_card(person: &FigureMarker) -> String {
     let seat_line = match seat_view(&person.room) {
+        SeatView::Unavailable(line) => {
+            format!("Assigned workstation · {} · {line}", person.workstation)
+        }
         SeatView::Found(seat) => format!(
             "Assigned workstation · {} · seat on record: {}",
             person.workstation, seat.title
@@ -652,7 +1034,7 @@ impl WorldPrompt {
     pub(crate) fn begin_colleague(&mut self, entity: Entity, person: &FigureMarker) {
         self.speaking = Some(entity);
         self.dialogue = colleague_card(person);
-        self.set_hint("E  Open their workstation    Q  Ask a question    Esc  Leave");
+        self.set_hint("E  Workstation    Q  Ask    T  Tools    O  Notes    Esc  Leave");
     }
 
     fn set_hint(&mut self, value: &str) {
@@ -662,6 +1044,10 @@ impl WorldPrompt {
     }
 
     pub(crate) fn clear_dialogue(&mut self) {
+        self.ask = false;
+        self.inspect_job = false;
+        self.notebook = false;
+        self.tools = false;
         self.speaking = None;
         self.dialogue.clear();
     }
@@ -684,45 +1070,50 @@ pub(super) fn open_thread(
     theme: &Theme,
     stack: &mut ResMut<ModalStack>,
     forms: &mut ResMut<Forms>,
-    person: &FigureMarker,
+    room: &str,
+    name: &str,
+    draft: Option<String>,
 ) {
     if stack.is_open(COLLEAGUE_MODAL) {
         return;
     }
     // No thread without a seat: the modal says what the record does — a join is never
     // invented, and a read still in flight is not claimed as an absent seat.
-    let view = seat_view(&person.room);
-    let seat = match view {
-        SeatView::Found(seat) => seat,
-        SeatView::Missing | SeatView::Loading | SeatView::Unreadable => {
-            let line = match view {
-                SeatView::Missing => "No seat on record for this room",
-                SeatView::Loading => "The seat record is still loading - try again",
-                SeatView::Unreadable => "The seat record could not be read",
-                SeatView::Found(_) => "",
-            };
+    let seat = match station_seat(room) {
+        Ok(seat) => seat,
+        Err(line) => {
             let dialog = modal::open_modal(
                 commands,
                 &theme.tokens,
                 stack,
                 ModalSpec {
                     key: COLLEAGUE_MODAL,
-                    title: format!("Thread · {}", person.name),
+                    title: format!("Thread · {name}"),
                     width: 480.0,
                 },
             );
             let entity = style::spawn_line(commands, dialog, &theme.tokens, TextRole::Body, line);
             commands.entity(entity).insert(UiKey::new(THREAD_KEY));
+            thread_back(commands, dialog, theme);
             return;
         }
     };
-    if let Some(session) = runtime::session_key() {
-        refresh_thread(session.clone(), seat.id.clone());
-    }
+    let Some(session) = runtime::session_key() else {
+        return;
+    };
+    let readable = runtime::granted("messages.list");
+
     THREAD.with(|thread| {
         *thread.borrow_mut() = Some(ThreadState {
+            session,
             seat: seat.clone(),
-            notes: None,
+            instance: Rc::new(()),
+            reading: false,
+            sending: false,
+            refresh_after: 0.,
+            cursor: None,
+            previous: Vec::new(),
+            notes: (!readable).then(|| Err("Your role cannot view message history.".into())),
             status: None,
         });
     });
@@ -732,16 +1123,25 @@ pub(super) fn open_thread(
         stack,
         ModalSpec {
             key: COLLEAGUE_MODAL,
-            title: format!("Thread · {} · {}", person.name, seat.title),
+            title: format!("Thread · {name} · {}", seat.title),
             width: 560.0,
         },
     );
+    commands
+        .entity(dialog)
+        .insert(bevy::ui_widgets::ScrollArea)
+        .entry::<Node>()
+        .and_modify(|mut node| node.overflow = Overflow::scroll_y());
     style::spawn_line(
         commands,
         dialog,
         &theme.tokens,
         TextRole::Hint,
-        ascii("The thread is the message history of this seat."),
+        ascii(if readable {
+            "Messages addressed to this seat · Updates every 10 seconds"
+        } else {
+            "Messages addressed to this seat"
+        }),
     );
     let history = style::spawn_line(
         commands,
@@ -758,6 +1158,7 @@ pub(super) fn open_thread(
         .entity(posted)
         .insert((UiKey::new(POSTED_KEY), ThreadLine, PostedLine));
     if runtime::granted("messages.post") {
+        let reviewing = draft.is_some();
         form::spawn_form(
             commands,
             dialog,
@@ -768,15 +1169,35 @@ pub(super) fn open_thread(
                 fields: vec![FieldSpec {
                     name: "body".into(),
                     label: "Your question".into(),
-                    hint: "Posted into the thread as an ask.".into(),
+                    hint: if reviewing {
+                        "Review the call reference before sending."
+                    } else {
+                        "Posted into the thread as an ask."
+                    }
+                    .into(),
                     required: true,
                     kind: FieldKind::LongText,
                 }],
-                submit: "Ask".into(),
+                submit: "Send question".into(),
                 notify: false,
-                initial: BTreeMap::new(),
+                initial: draft
+                    .map(|text| BTreeMap::from([("body".into(), text)]))
+                    .unwrap_or_default(),
             },
         );
+        // Fit a wrapped question and two full UUIDs on a phone.
+        if reviewing && let Some(slot) = forms.runtime(ASK_FORM).and_then(|f| f.slots.get("body")) {
+            let mut editor = commands.entity(slot.control);
+            editor
+                .entry::<Node>()
+                .and_modify(|mut n| n.min_height = Val::Px(144.));
+            editor
+                .entry::<bevy::text::EditableText>()
+                .and_modify(|mut e| e.visible_lines = Some(8.));
+            editor
+                .entry::<TextLayout>()
+                .and_modify(|mut l| l.linebreak = LineBreak::WordOrCharacter);
+        }
     } else {
         style::spawn_line(
             commands,
@@ -786,6 +1207,25 @@ pub(super) fn open_thread(
             "This tenant role cannot post messages.",
         );
     }
+    thread_back(commands, dialog, theme);
+}
+
+fn thread_back(commands: &mut Commands, dialog: Entity, theme: &Theme) {
+    let back = button::spawn_button(
+        commands,
+        dialog,
+        &theme.tokens,
+        &ButtonSpec {
+            key: "world.colleague.close".into(),
+            label: "Close".into(),
+            kind: ButtonKind::Ghost,
+        },
+    );
+    commands.entity(back).observe(
+        |_: On<Activate>, mut commands: Commands, mut stack: ResMut<ModalStack>| {
+            modal::close_modal(&mut commands, &mut stack, COLLEAGUE_MODAL);
+        },
+    );
 }
 
 /// Forgets the open thread. The modal's own close path (Esc, the backdrop) drops the layer;
@@ -798,6 +1238,7 @@ pub(super) fn close_thread() {
 /// the history and outcome lines. Called from [`interact`] every frame — ahead of the keyboard
 /// block, because the modal holds the keyboard while the player types.
 pub(super) fn sync_thread(
+    dt: f32,
     stack: &ModalStack,
     forms: &mut Forms,
     thread_lines: &mut Query<(&mut Text, Option<&PostedLine>), With<ThreadLine>>,
@@ -810,6 +1251,20 @@ pub(super) fn sync_thread(
         forms.0.remove(ASK_FORM);
         return;
     }
+    if THREAD.with(|thread| {
+        thread
+            .borrow()
+            .as_ref()
+            .is_some_and(|state| Some(&state.session) != runtime::session_key().as_ref())
+    }) {
+        close_thread();
+        forms.0.remove(ASK_FORM);
+        for (mut text, _) in thread_lines.iter_mut() {
+            text.0 = "Session changed. Reopen this seat.".into();
+        }
+        return;
+    }
+    refresh_thread(dt);
     if let Some(object) = forms.take_submitted(ASK_FORM) {
         post_question(object);
     }
@@ -828,7 +1283,7 @@ pub(super) fn sync_thread(
         Some(Err(error)) => error.clone(),
         None => "Loading the thread...".into(),
     };
-    let outcome = status.map_or(String::new(), |(line, _)| line);
+    let outcome = status.unwrap_or_default();
     for (mut text, posted) in thread_lines.iter_mut() {
         let next = if posted.is_some() { &outcome } else { &line };
         if text.0 != *next {
@@ -844,32 +1299,54 @@ fn post_question(object: Value) {
     let Some(session) = runtime::session_key() else {
         return;
     };
-    let Some(seat) = THREAD.with(|thread| thread.borrow().as_ref().map(|state| state.seat.clone()))
-    else {
+    let Some((seat, instance)) = THREAD.with(|thread| {
+        thread
+            .borrow()
+            .as_ref()
+            .filter(|state| !state.sending)
+            .map(|state| (state.seat.clone(), state.instance.clone()))
+    }) else {
         return;
     };
     let text = object.get("body").and_then(Value::as_str).unwrap_or("");
     match seat.message("ask", text) {
         Ok(body) if runtime::granted("messages.post") => {
-            set_thread_status(None);
+            THREAD.with(|thread| {
+                if let Some(state) = thread.borrow_mut().as_mut() {
+                    state.sending = true;
+                }
+            });
+            set_thread_status(Some("Sending question...".into()));
             spawn_local(async move {
                 if runtime::session_key().as_ref() != Some(&session) {
                     return;
                 }
-                match runtime::invoke_action("messages.post", body, None, None).await {
-                    Ok(_) => set_thread_status(Some(("Question posted.".into(), true))),
-                    Err(problem) => set_thread_status(Some((problem.line(), false))),
+                let result = runtime::invoke_action("messages.post", body, None, None).await;
+                if runtime::session_key().as_ref() != Some(&session)
+                    || !THREAD.with(|thread| {
+                        thread.borrow().as_ref().is_some_and(|state| {
+                            Rc::ptr_eq(&state.instance, &instance) && state.session == session
+                        })
+                    })
+                {
+                    return;
                 }
-                if thread_status().is_some_and(|(_, ok)| ok) {
-                    refresh_thread(session.clone(), seat.id.clone());
+                THREAD.with(|thread| {
+                    if let Some(state) = thread.borrow_mut().as_mut() {
+                        state.sending = false;
+                        if result.is_ok() {
+                            state.refresh_after = 0.;
+                        }
+                    }
+                });
+                match result {
+                    Ok(_) => set_thread_status(Some("Question posted.".into())),
+                    Err(problem) => set_thread_status(Some(problem.line())),
                 }
             });
         }
-        Ok(_) => set_thread_status(Some((
-            "This tenant role does not grant access.".into(),
-            false,
-        ))),
-        Err(error) => set_thread_status(Some((error.into(), false))),
+        Ok(_) => set_thread_status(Some("This tenant role does not grant access.".into())),
+        Err(error) => set_thread_status(Some(error.into())),
     }
 }
 
@@ -955,10 +1432,16 @@ pub(super) fn sync_seat_controls(
     building: Res<BuildingData>,
     active: Res<ActiveFloor>,
     seat: Res<crate::model::seating::PlayerSeat>,
+    walk: Res<ClickWalk>,
     mut offer: ResMut<crate::building::scene::SeatOffer>,
     avatar: Query<&Transform, With<Avatar>>,
     stations: Query<&StationMarker>,
-    layer: Query<(Entity, &SeatFamily), With<SeatControls>>,
+    prompt: Res<WorldPrompt>,
+    selection: Res<Selection>,
+    figures: Query<&FigureMarker>,
+    layer: Query<(Entity, &SeatFamily, &Node), With<SeatControls>>,
+    windows: Query<&Window>,
+    scale: Res<UiScale>,
 ) {
     let Ok(transform) = avatar.single() else {
         return;
@@ -968,20 +1451,39 @@ pub(super) fn sync_seat_controls(
     // The offer is the floor's decision, made by the natively tested model: the seatable stations
     // on this floor, the nearest within reach. The shell extracts the station bodies from the ECS
     // into plain data and hands them to the model — it decides, the shell only offers.
-    let offer_result = if seat.walks() {
+    // A neighbouring chair can be closer than the colleague across the desk.
+    // Keep the offer tied to the current conversation or inspected station.
+    let focus = selection.room.as_deref().or_else(|| {
+        prompt
+            .speaking
+            .and_then(|id| figures.get(id).ok())
+            .map(|figure| figure.room.as_str())
+    });
+    let mut changed_room = false;
+    let offer_result = if seat.walks() && !walk.guiding() && walk.target(active.level).is_none() {
         let station_data: Vec<(f32, f32, String)> = stations
             .iter()
-            .map(|station| (station.x, station.z, station.room.clone()))
+            .filter(|station| focus.is_none_or(|room| room == station.room))
+            .filter_map(|station| {
+                // Use the physical chair, never the middle of a desk or rack.
+                let (dx, dz) = match station.kind {
+                    "desk" => (0., crate::model::seating::CHAIR_Z),
+                    "council" => (if position.x < station.x { -0.8 } else { 0.8 }, 0.92),
+                    _ => return None,
+                };
+                Some((station.x + dx, station.z + dz, station.room.clone()))
+            })
             .collect();
         let seatable = seatable_stations(&building.0, active.level, &station_data);
         crate::building::scene::seat_offer(position, &seatable)
     } else {
-        // Still walking to the chair: no offer, and the keys are held.
+        // A passing chair should never cover the route or its Cancel button.
         None
     };
     // The offer's arguments are written here, from the floor's own facts, so the click cannot
     // claim a seat the model did not offer.
     if let Some((chair, room, role_name)) = &offer_result {
+        changed_room = offer.room != *room || offer.role != *role_name;
         offer.home = position;
         offer.seat = *chair;
         offer.role = role_name.clone();
@@ -991,15 +1493,31 @@ pub(super) fn sync_seat_controls(
     // is the model's; the shell only reads it.
     let wanted = seat_family(&seat, offer_result);
 
-    // Rebuild only when the family changes: an already-correct layer is left alone, so a control
-    // does not flicker while the player stands still.
-    let existing = layer
-        .iter()
-        .next()
-        .map(|(entity, family)| (entity, *family));
-    let action = seat_layer_action(existing.map(|(_, f)| f), wanted);
+    // The label also changes when one take-seat offer replaces another.
+    let current = layer.iter().next();
+    let existing = current.map(|(entity, family, _)| (entity, *family));
+    let action = if wanted == Some(SeatFamily::Take) && changed_room && existing.is_some() {
+        SeatLayerAction::Rebuild(SeatFamily::Take)
+    } else {
+        seat_layer_action(existing.map(|(_, f)| f), wanted)
+    };
+    let bottom = if style::compact_viewport(&windows, &scale) {
+        180.
+    } else {
+        205.
+    };
     let family = match action {
-        SeatLayerAction::Skip => return,
+        SeatLayerAction::Skip => {
+            if let Some((entity, _, node)) = current
+                && node.bottom != Val::Px(bottom)
+            {
+                commands
+                    .entity(entity)
+                    .entry::<Node>()
+                    .and_modify(move |mut n| n.bottom = Val::Px(bottom));
+            }
+            return;
+        }
         SeatLayerAction::Despawn => {
             if let Some((entity, _)) = existing {
                 commands.entity(entity).despawn();
@@ -1021,7 +1539,13 @@ pub(super) fn sync_seat_controls(
             SeatControls,
             family,
             GlobalZIndex(CONTROLS_Z),
-            controls_node(192.0),
+            Node {
+                width: Val::Px(205.),
+                padding: UiRect::all(Val::Px(5.)),
+                border_radius: BorderRadius::all(Val::Px(8.)),
+                ..controls_node(bottom)
+            },
+            BackgroundColor(style::color(tokens.panel)),
         ))
         .id();
     match family {
@@ -1075,11 +1599,21 @@ fn on_seat_take(
     _: On<Activate>,
     mut seat: ResMut<crate::model::seating::PlayerSeat>,
     offer: Res<crate::building::scene::SeatOffer>,
+    map: Res<CollisionMap>,
+    stations: Query<&StationMarker>,
 ) {
     if offer.room.is_empty() {
         return;
     }
-    seat.claim(offer.home, offer.seat, offer.role.clone());
+    if let Some(station) = stations.iter().find(|station| station.room == offer.room) {
+        seat.claim_at_station(
+            offer.home,
+            offer.seat,
+            Vec2::new(station.x, station.z),
+            offer.role.clone(),
+            &map,
+        );
+    }
 }
 
 /// One chip per zone in the palette's order, each keyed `floor.zone.<slug>` and each carrying a
@@ -1206,6 +1740,7 @@ fn spawn_zone_controls(commands: &mut Commands, tokens: &crate::ui::tokens::Toke
     let root = commands
         .spawn((
             GlobalZIndex(CONTROLS_Z),
+            super::clean_view::ZoneRoot,
             bevy::input_focus::tab_navigation::TabGroup::new(3),
             Pickable::IGNORE,
             Node {

@@ -7,7 +7,7 @@
 //! no card, and a decision whose approval is still pending. The success path is one approved
 //! `draft.apply` gate plus the human decision that cites it.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::ladder::DRAFT_APPLY_GATE;
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
@@ -287,7 +287,7 @@ impl Fixture {
     }
 }
 
-/// Seal the tenant's `laya.token`, so `laya.classify` reaches its service.
+/// Seal the tenant's `decision_model.token`, so `laya.classify` reaches its service.
 async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
         .await
@@ -295,7 +295,7 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "laya.token",
+        "decision_model.token",
         b"test-laya-token",
         "tenant",
     )
@@ -620,7 +620,14 @@ async fn only_a_human_draft_apply_decision_can_gate_a_draft() {
         "answers": {"decision": {"score": 0.9}}
     }))
     .await;
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &stub.base);
+    support::register_service_endpoint(
+        &fx.pg,
+        fx.seeded.tenant,
+        "decision_model",
+        &stub.base,
+        None,
+    )
+    .await;
     let prepared = fx
         .invoke(
             "ladder.prepare",

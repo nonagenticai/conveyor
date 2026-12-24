@@ -7,7 +7,7 @@
 //! The stub answers the host's own shape (`{"svg", "bytes", "seconds"}`), because the action is a
 //! passthrough: the host's response is what the caller and the artefact both see.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -80,11 +80,12 @@ fn request(action: &str, user_id: Uuid, input: Value) -> InvokeRequest {
             run_step_id: None,
             conversation_turn_id: None,
             eval_run_id: None,
-            prompt_ref: Some("agent:svg".to_owned()),
-            prompt_version: None,
+            prompt_ref: Some("agent@1".to_owned()),
+            prompt_version: Some("1".to_owned()),
             prompt_sha256: None,
             correlation_id: Some("corr-svg".to_owned()),
             benchmark_case_id: None,
+            call_role: Some("subject".to_owned()),
         }),
     }
 }
@@ -130,7 +131,7 @@ async fn an_svg_render_stores_a_document() {
         .to_owned();
 
     let (base, hits, uploaded) = stub_svg_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_UNLIMITED_SVG_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "unlimited_svg", &base, None).await;
 
     let outcome = invoke(
         &pg.runtime,
@@ -206,10 +207,10 @@ async fn a_render_without_an_endpoint_refuses() {
     let document = created["output"]["id"].as_str().expect("id").to_owned();
 
     let (base, hits, _) = stub_svg_host().await;
-    // A reachable stub, but the action is pointed nowhere: the engine must refuse rather than
+    // A reachable stub, but the tenant has no registration: the engine must refuse rather than
     // guess the host the stub is running on.
     let _ = base;
-    support::set_env("CONVEYOR_EXTERNAL_UNLIMITED_SVG_URL", "");
+    support::unset_env("CONVEYOR_EXTERNAL_UNLIMITED_SVG_URL");
 
     let error = invoke(
         &pg.runtime,

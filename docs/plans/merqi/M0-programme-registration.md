@@ -140,9 +140,7 @@ project starts before it.
   content units. The earlier staging — register a project only when its first unit opens — was
   replaced because the queue now carries a unit for every planned project and the design-pack gate's
   "no non-built project without an open unit" rule still holds.
-- The seed's frozen counts are **71 projects / 72 created rows** at this registration (#2450; M8 added by #2779);
-  `crates/store/tests/seed_programme.rs` states the same numbers.
-
+- The seed's frozen counts are **75 projects / 76 created rows** at this registration (#2450; M8 added by #2779, C2 added by #2787, CODING-DRILL and WEBSITE-PROSPECTS by #2858, CONTENT by #2941); `crates/store/tests/seed_programme.rs` states the same numbers.
 ## 9. Acceptance
 
 - The pack is landed with its frontmatter, `Programme project:` lines and the doctrine.

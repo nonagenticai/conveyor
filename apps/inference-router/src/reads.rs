@@ -79,7 +79,7 @@ pub async fn calls(pool: &PgPool, filters: &CallFilters) -> Result<Value, sqlx::
             'rows', COALESCE(json_agg(r ORDER BY r.id DESC), '[]'::json)
          ) FROM (
             SELECT id, created_at AS at, correlation_id, caller_worker AS caller, tenant_id,
-              licence_id, licence_source, requested_model, served_provider, served_model,
+              licence_id, licence_source, app_id, requested_model, served_provider, served_model,
               served_model_root, temperature, seed, max_tokens, repetition_penalty,
               frequency_penalty,
               COALESCE(finish_reason, response_json->'choices'->0->>'finish_reason') AS finish_reason,

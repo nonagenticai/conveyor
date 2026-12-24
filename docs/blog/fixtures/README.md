@@ -13,9 +13,19 @@ code reads these files. The pipeline reads the homepage vocabulary at the pinned
   `research-artefacts.html`, `research-rq-stance.html` (D2), `heading-label.html` (D3),
   `claim-lede-body.html`, `claim-no-lede.html`, `claim-flat-whitespace.html` (D4),
   `citation-locators.html`, `citation-prefix-only.html` (D5), `sections-repeated.html`,
-  `questions-shape.html` (D6), `fixture-sample.html` (D7), `share-self-reference.html` (D8).
-  The 19 older fixtures predate the unconditional `research:` rule, so both checkers also emit
-  `research.required` on them. The `og-*.png` files are real IHDR-only PNGs used by the
+  `questions-shape.html` (D6), `fixture-sample.html` (D7), `share-self-reference.html` (D8),
+  and the failing-ledger pairs `research-ledger-failing.html` (primary claim missing its page
+  span), `research-ledger-citation.html` (citation span outside the claim's pages/chapter) and
+  `research-ledger-declared.html` (declared source with no dossier claim), each naming its dossier
+  under `homepage/research/`. The contract fixtures that name no `research:` dossier are the
+  older fixtures predating D1–D8, plus `conveyor-as-a-game-of-life`, `research-exempt-other`,
+  `research-required`, `citation-locators`, `citation-prefix-only` and `fixture-sample`; only
+  `conveyor-as-a-game-of-life` is exempt (it carries `research-exempt:` on the reviewed slug and
+  passes both checkers with no findings), and none of the other five is exempt. Both checkers emit
+  `research.required` on the older fixtures and on `research-required`, `citation-locators` and
+  `citation-prefix-only`; `research-exempt-other` instead emits `research.exempt` (its
+  `research-exempt:` field is refused, not honoured) and `fixture-sample` returns early with
+  `fixture.in_published_dir` alone. The `og-*.png` files are real IHDR-only PNGs used by the
   `og.dimensions` and clean-card cases.
 - `corpus/` — the two articles the migration test runs against `taxonomy-renamed.json`.
 - `dossier/` — B04's typed-dossier corpus: `*.toml` dossiers, one violation each, plus the clean
@@ -47,18 +57,42 @@ code reads these files. The pipeline reads the homepage vocabulary at the pinned
   a divergent rule is a Rust defect.
 - `differential/blog_check_article_oracle.py` — `scripts/blog_check.py:check_article` and its
   helpers plus the vendored `research.check_dossier`, copied verbatim from homepage commit
-  `22b1cc1a` (blog_check blob `fe454bde268f`, research.py blob `7cad71f332`) with only the
-  file-wiring arguments changed (`--home`, `--og-dir`, `--research-root`). The parity and CP.12
-  tests compare `conveyor_blog::check` to it over the whole corpus.
+  `22b1cc1a` (blog_check blob `fe454bde268f`, research.py blob `7cad71f332`) with the file
+  wiring changed: `--home`, `--og-dir`, `--research-root`, the article display path mapped to the
+  production `blog/<slug>.html`, and a dossier under the fixture root displayed at the production
+  `docs/blog/research/<file>.toml` (rule bodies untouched). The parity and CP.12 tests compare
+  `conveyor_blog::check` to it over the whole corpus.
+  The Rust ledger port has **no capture index**: `CheckInput` carries no filesystem handle, no
+  `research/<slug>/web/index.json` and no capture bytes. It therefore enforces the secondary
+  claim's `url` and locator (and primary paper) rules but emits none of the homepage capture-index
+  findings — not `url … has no capture in …/index.json` for a secondary claim, not artefact
+  `capture … has no capture`, and no capture-file existence/size/sha256 verdict. Whether a capture
+  file exists is a homepage-repository fact, so the pure port must not fabricate a missing-capture
+  finding. The oracle reads the fixture capture index (empty here) and would emit that message for
+  a secondary claim with a `url`; the differential fixtures therefore carry no secondary claims or
+  artefact capture urls, and both sides agree on every fixture in the corpus. Malformed dossier
+  TOML is likewise a Rust-local message (`research: the dossier is not valid TOML`) because
+  Python's `tomllib` error text is not portable; valid-TOML rule messages match `check_dossier`.
 
 ## Rule ids exercised
 
 `manifest.missing_block`, `manifest.unknown_key`, `manifest.missing_key`, `title.range`,
-`desc.range`, `claim.sentences`, `claim.verbatim`, `share.length`, `vocab.unknown_topic`,
-`vocab.unknown_role`, `vocab.unknown_stance`, `roles.too_many_primary`, `furniture.authored`,
-`og.missing`, `og.dimensions`, `slug.words`, `slug.i18n_collision`, `a11y.classes`,
+`title.colon_suffix`, `desc.tag`, `desc.range`, `claim.empty`, `claim.length`,
+`claim.sentences`, `claim.verbatim`, `claim.lede`, `share.length`, `share.hashtags`,
+`share.short`, `vocab.unknown_series`, `vocab.unknown_audience`, `vocab.unknown_topic`,
+`vocab.unknown_evidence`, `vocab.unknown_role`, `vocab.unknown_relevance`,
+`vocab.unknown_rq`, `vocab.unknown_stance`, `audience.count`, `topics.count`,
+`roles.too_many_primary`, `furniture.authored`, `og.missing`, `og.slug_mismatch`,
+`og.dimensions`, `slug.kebab`, `slug.words`, `slug.i18n_collision`, `a11y.classes`,
 `a11y.heading_order`, `a11y.heading_label`, `a11y.img_alt`, `a11y.table_header`,
-`a11y.figure_caption`, `a11y.contrast`.
+`a11y.figure_caption`, `a11y.contrast`, `beats.missing`, `beats.order`,
+`section.repeated_id`, `questions.missing`, `questions.shape`, `date.order`, `date.format`,
+`scripts.basename`, `sources.unknown`, `sources.citation_outside_span`,
+`sources.cited_not_declared`, `sources.declared_not_cited`, `sources.origins_empty`,
+`research.exempt`, `research.required`, `research.path`, `research.missing`,
+`research.dossier`, `research.artefacts`, `research.rq_stance`,
+`fixture.in_published_dir`. `share.self_reference` is a `check_article` refinement only;
+`blog.check` emits none (D8).
 
 `a11y.heading_label` (BLOG-SPEC §8.1) refuses an `<h2>` phrased as a beat label instead of the
 reader's question. The vocabulary loader therefore requires `taxonomy.json` to carry a

@@ -1,0 +1,62 @@
+== write: architecture.reviews_record ==
+{
+  "contract_id": "01a27ffa-a293-702a-a99b-cd608e1fe6ed",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/T13.toml",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "delivery_contract": "01a20277-2d08-7c91-bce6-1a8326add30c",
+    "live_review": "01a2027a-6502-72a6-9ef8-4c1582dbdf36",
+    "manifest": "acceptance/programme/T13.toml",
+    "repoint": {
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a27ffa-a293-702a-a99b-cd608e1fe6ed superseding 01a23ac9-b976-7eed-bc32-d398849c9fff so the review cites the published replacement",
+      "source_contract_id": "01a23ac9-b976-7eed-bc32-d398849c9fff",
+      "source_review_id": "01a23ac9-cad9-7274-a8f8-eed5763529d0",
+      "superseded_delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    },
+    "rework_note": "docs/evidence/rework/T13/transcript.jsonl",
+    "scope_baseline": "01a20279-854d-79f6-a751-a34d51be7589",
+    "sha": "4f771d537181b44a69d4291e239eee2d436b734e",
+    "soaw_review": "the statement's Phase-G review",
+    "statement_of_architecture_work": "01a23ac5-23eb-7fda-a65b-0a32e8b9c57e"
+  },
+  "findings": "This retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the delivery contract 01a20277-2d08-7c91-bce6-1a8326add30c is approved under approval 01a20277-4be1-78c6-8516-728eb4d6068b by 01a1e8a7-8b23-76a9-9114-aafb95f7a545 rather than the requester 01a1e607-17d9-77d3-98d3-a43a87c4633d; the Statement of Architecture Work 01a23ac5-23eb-7fda-a65b-0a32e8b9c57e is approved under 01a20273-4f0f-77e6-8005-9744d1e3a574; both scope baselines 01a20277-9131-7ee2-acad-7e40ffa8f947 and 01a20279-854d-79f6-a751-a34d51be7589 are approved; and the Phase-G reviews on the statement and on the delivery contract both record compliant. The six SPEC_V2 \u00a712 clauses are proved by named wire-level tests in crates/actions/tests/tool_platform.rs, 17 of 17 passed at lane head 582e2dc6 on 2026-11-22 against a fresh Postgres 18 and a counting HTTP stub. This rework batch closes the governance-record gaps the receipt names \u2014 the twelve mandatory artefact packages, including the seven A\u2013D artefact instances, the project registers and the baseline evidence \u2014 by authoring them in this pack. The P1 package the earlier receipt listed as unresolved, v1-p116-1 (a missing operation dead-ends instead of opening a tool request), is resolved at commit 68a38449a: `procedures.ingest_sop` opens a `tool_request` card naming the operation, the process and its steps, `procedures.validate` resolves each request against the tenant's published tools and reports the pinned version, and `crates/actions/tests/sop_ingestion.rs::a_missing_operation_opens_a_tool_request_and_binds_once_published` proves the round trip (sop_ingestion 13/13). Against that, the review refuses to waive what is still open: the five Phase-G findings \u2014 no production tool_binding writer (v1-p111-1), a storage round trip that uses the in-memory store when no endpoint is configured (v1-p1110-1), a destructive execution path proved only for its refusal, the unexercised kag-era toolkit and V1 migration, and the sub-features of v1-w4a-5, v1-p111-3, v1-p118-2 and v1-w4a-6 \u2014 are recorded as open items with owners. On 2026-12-16 the delivery contract was re-issued (01a27ffa-a293-702a-a99b-cd608e1fe6ed superseding 01a23ac9-b976-7eed-bc32-d398849c9fff) to carry the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b in place of the unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the verdict and findings are unchanged.",
+  "id": "01a27ffb-911a-7198-bcc4-ad149b06de33",
+  "level": "compliant",
+  "outcome": null,
+  "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+  "reviewed_at": "2026-12-16T17:52:02.526740Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}
+== read-back: architecture.reviews_get ==
+{
+  "contract_id": "01a27ffa-a293-702a-a99b-cd608e1fe6ed",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/T13.toml",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "delivery_contract": "01a20277-2d08-7c91-bce6-1a8326add30c",
+    "live_review": "01a2027a-6502-72a6-9ef8-4c1582dbdf36",
+    "manifest": "acceptance/programme/T13.toml",
+    "repoint": {
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a27ffa-a293-702a-a99b-cd608e1fe6ed superseding 01a23ac9-b976-7eed-bc32-d398849c9fff so the review cites the published replacement",
+      "source_contract_id": "01a23ac9-b976-7eed-bc32-d398849c9fff",
+      "source_review_id": "01a23ac9-cad9-7274-a8f8-eed5763529d0",
+      "superseded_delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    },
+    "rework_note": "docs/evidence/rework/T13/transcript.jsonl",
+    "scope_baseline": "01a20279-854d-79f6-a751-a34d51be7589",
+    "sha": "4f771d537181b44a69d4291e239eee2d436b734e",
+    "soaw_review": "the statement's Phase-G review",
+    "statement_of_architecture_work": "01a23ac5-23eb-7fda-a65b-0a32e8b9c57e"
+  },
+  "findings": "This retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the delivery contract 01a20277-2d08-7c91-bce6-1a8326add30c is approved under approval 01a20277-4be1-78c6-8516-728eb4d6068b by 01a1e8a7-8b23-76a9-9114-aafb95f7a545 rather than the requester 01a1e607-17d9-77d3-98d3-a43a87c4633d; the Statement of Architecture Work 01a23ac5-23eb-7fda-a65b-0a32e8b9c57e is approved under 01a20273-4f0f-77e6-8005-9744d1e3a574; both scope baselines 01a20277-9131-7ee2-acad-7e40ffa8f947 and 01a20279-854d-79f6-a751-a34d51be7589 are approved; and the Phase-G reviews on the statement and on the delivery contract both record compliant. The six SPEC_V2 \u00a712 clauses are proved by named wire-level tests in crates/actions/tests/tool_platform.rs, 17 of 17 passed at lane head 582e2dc6 on 2026-11-22 against a fresh Postgres 18 and a counting HTTP stub. This rework batch closes the governance-record gaps the receipt names \u2014 the twelve mandatory artefact packages, including the seven A\u2013D artefact instances, the project registers and the baseline evidence \u2014 by authoring them in this pack. The P1 package the earlier receipt listed as unresolved, v1-p116-1 (a missing operation dead-ends instead of opening a tool request), is resolved at commit 68a38449a: `procedures.ingest_sop` opens a `tool_request` card naming the operation, the process and its steps, `procedures.validate` resolves each request against the tenant's published tools and reports the pinned version, and `crates/actions/tests/sop_ingestion.rs::a_missing_operation_opens_a_tool_request_and_binds_once_published` proves the round trip (sop_ingestion 13/13). Against that, the review refuses to waive what is still open: the five Phase-G findings \u2014 no production tool_binding writer (v1-p111-1), a storage round trip that uses the in-memory store when no endpoint is configured (v1-p1110-1), a destructive execution path proved only for its refusal, the unexercised kag-era toolkit and V1 migration, and the sub-features of v1-w4a-5, v1-p111-3, v1-p118-2 and v1-w4a-6 \u2014 are recorded as open items with owners. On 2026-12-16 the delivery contract was re-issued (01a27ffa-a293-702a-a99b-cd608e1fe6ed superseding 01a23ac9-b976-7eed-bc32-d398849c9fff) to carry the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b in place of the unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the verdict and findings are unchanged.",
+  "id": "01a27ffb-911a-7198-bcc4-ad149b06de33",
+  "level": "compliant",
+  "outcome": null,
+  "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+  "reviewed_at": "2026-12-16T17:52:02.526740Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}

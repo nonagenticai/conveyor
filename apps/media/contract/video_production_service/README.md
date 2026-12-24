@@ -25,12 +25,19 @@ The largest member of the media group and the only one with two distinct executi
 
 That split is the whole kind decomposition (`capabilities.txt`).
 
-## One sanitised line in the lock
+## One sanitised line in the lock, and two declared extensions
 
-The captured OpenAPI is verbatim except for one thing: two route descriptions quote the
-service's own source, and that source names the private object-store endpoint. The two
-occurrences are replaced with `<object-store>:8389`; no path, schema, field or status code
-changes. This repository is public and `scripts/ci/no-private-refs.sh` refuses the hostname.
+The captured OpenAPI is verbatim except for these documented deltas:
+
+- two route descriptions quote the service's own source, and that source names the private
+  object-store endpoint. The two occurrences are replaced with `<object-store>:8389`; no path,
+  schema, field or status code changes. This repository is public and `scripts/ci/no-private-refs.sh`
+  refuses the hostname.
+- `RecordAnimationRequest` carries two optional executor extension fields, `theme_name` and
+  `animation`, added by owner decision 2026-12-17 (conveyor#2961, RUP-SHORTCUT.14): the executor
+  resolves and applies the theme to every rendered frame, and the fields are exposed on the
+  `media.produce_video` action input. The reference capture did not carry them; the parity table
+  (operations) is unchanged.
 
 ## How it was captured
 

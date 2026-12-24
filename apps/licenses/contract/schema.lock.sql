@@ -273,7 +273,6 @@ CREATE TABLE public.offering (
     app_id uuid NOT NULL,
     code character varying(64) NOT NULL,
     name character varying(255) NOT NULL,
-    byo_mode character varying(32) NOT NULL,
     markup_pct numeric(6,2),
     surcharge_input_per_1m_usd numeric(20,8),
     surcharge_output_per_1m_usd numeric(20,8),
@@ -286,8 +285,7 @@ CREATE TABLE public.offering (
     access_price_usd numeric(20,8),
     access_cadence character varying(16) DEFAULT 'monthly'::character varying NOT NULL,
     included_allowance_usd numeric(20,8),
-    CONSTRAINT ck_offering_access_cadence CHECK (((access_cadence)::text = ANY ((ARRAY['monthly'::character varying, 'one_time'::character varying])::text[]))),
-    CONSTRAINT ck_offering_byo_mode CHECK (((byo_mode)::text = ANY ((ARRAY['local_allowed'::character varying, 'byo_required'::character varying, 'platform_only'::character varying])::text[])))
+    CONSTRAINT ck_offering_access_cadence CHECK (((access_cadence)::text = ANY ((ARRAY['monthly'::character varying, 'one_time'::character varying])::text[])))
 );
 
 
@@ -309,6 +307,7 @@ CREATE TABLE public.plan (
     rate_limit_burst integer DEFAULT 10 NOT NULL,
     quota_monthly integer,
     token_budget_monthly integer,
+    entitlements text[] DEFAULT '{}'::text[] NOT NULL,
     CONSTRAINT ck_plan_quota_monthly_nonneg CHECK (((quota_monthly IS NULL) OR (quota_monthly >= 0)))
 );
 
@@ -368,11 +367,9 @@ CREATE TABLE public.subject (
 CREATE TABLE public.tenant_app_byo_mode (
     tenant_id uuid NOT NULL,
     app_id uuid NOT NULL,
-    byo_mode character varying(32) NOT NULL,
     created_at timestamp with time zone NOT NULL,
     updated_at timestamp with time zone NOT NULL,
-    offering_code character varying(64),
-    CONSTRAINT ck_tenant_app_byo_mode CHECK (((byo_mode)::text = ANY ((ARRAY['local_allowed'::character varying, 'byo_required'::character varying, 'platform_only'::character varying])::text[])))
+    offering_code character varying(64)
 );
 
 
@@ -435,7 +432,6 @@ CREATE TABLE public.tenants (
     name character varying(255) NOT NULL,
     keycloak_realm character varying(255),
     created_at timestamp with time zone NOT NULL,
-    byo_mode character varying(32) DEFAULT 'byo_required'::character varying NOT NULL,
     archived_at timestamp with time zone,
     kind character varying(16) DEFAULT 'unclassified'::character varying NOT NULL,
     cost_centre character varying(64),
@@ -443,11 +439,9 @@ CREATE TABLE public.tenants (
     owner_key character varying(64) NOT NULL,
     external_ref character varying(255),
     CONSTRAINT ck_tenants_budget_currency CHECK ((budget_currency = ANY (ARRAY['EUR'::bpchar, 'USD'::bpchar, 'CAD'::bpchar]))),
-    CONSTRAINT ck_tenants_byo_mode CHECK (((byo_mode)::text = ANY ((ARRAY['local_allowed'::character varying, 'byo_required'::character varying, 'platform_only'::character varying])::text[]))),
     CONSTRAINT ck_tenants_cost_centre CHECK (((cost_centre IS NULL) OR ((cost_centre)::text = ANY ((ARRAY['service'::character varying, 'tests'::character varying, 'customers'::character varying, 'ci'::character varying, 'improvement'::character varying, 'merqi'::character varying])::text[])))),
     CONSTRAINT ck_tenants_kind CHECK (((kind)::text = ANY ((ARRAY['customer'::character varying, 'internal'::character varying, 'service'::character varying, 'test'::character varying, 'unclassified'::character varying])::text[]))),
-    CONSTRAINT ck_tenants_name_format CHECK (((name)::text ~ '^[a-z0-9][a-z0-9-]*$'::text)),
-    CONSTRAINT ck_tenants_service_not_byo_required CHECK ((NOT (((kind)::text = 'service'::text) AND ((byo_mode)::text = 'byo_required'::text))))
+    CONSTRAINT ck_tenants_name_format CHECK (((name)::text ~ '^[a-z0-9][a-z0-9-]*$'::text))
 );
 
 

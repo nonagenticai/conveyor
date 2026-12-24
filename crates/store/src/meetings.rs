@@ -59,7 +59,7 @@ const MEETING_COLUMNS: &str = "m.id, m.card_id, m.convener_kind, m.convener_id,
     t.key AS meeting_type_key, t.name AS meeting_type_name, t.decision_rule,
     EXTRACT(EPOCH FROM t.decision_window)::bigint AS decision_window_seconds,
     m.cadence_slot, m.opens_at, m.decision_window_end, m.closed_at, m.status, m.version,
-    c.name AS card_name,
+    m.created_at, c.name AS card_name,
     (m.status = 'closed' AND NOT EXISTS (
         SELECT 1 FROM meeting_agenda_item i
          WHERE i.tenant_id = m.tenant_id AND i.meeting_id = m.id
@@ -113,6 +113,7 @@ pub struct MeetingRecord {
     pub closed_at: Option<DateTime<Utc>>,
     pub status: String,
     pub version: i64,
+    pub created_at: DateTime<Utc>,
     pub card_name: String,
     /// A closed forum whose instances produced no decision: eligible for retirement (P10).
     pub retirement_candidate: bool,
@@ -192,6 +193,8 @@ struct AgendaLockRow {
 #[derive(Debug, sqlx::FromRow)]
 struct GateRow {
     id: Uuid,
+    gate: String,
+    card_id: Option<Uuid>,
     status: String,
     required_decisions: i32,
     meta: Value,
@@ -597,9 +600,31 @@ pub async fn schedule_tx(
     .fetch_one(&mut *conn)
     .await?;
 
-    get_meeting_tx(&mut *conn, tenant, meeting_id)
+    let record = get_meeting_tx(&mut *conn, tenant, meeting_id)
         .await?
-        .ok_or(MeetingStoreError::NotFound("meeting"))
+        .ok_or(MeetingStoreError::NotFound("meeting"))?;
+    outbox::append_occurrence(
+        &mut *conn,
+        tenant,
+        &NewEvent {
+            topic: format!("meeting:{meeting_id}"),
+            event_type: "meeting.scheduled".into(),
+            aggregate_type: "meeting".into(),
+            aggregate_id: meeting_id,
+            payload: json!({
+                "meeting_id": meeting_id,
+                "card_id": record.card_id,
+                "meeting_type": record.meeting_type_key.clone(),
+                "meeting_type_version": record.meeting_type_version,
+                "convener_kind": record.convener_kind.clone(),
+                "convener_id": record.convener_id,
+            }),
+            correlation_id: None,
+            causation_id: None,
+        },
+    )
+    .await?;
+    Ok(record)
 }
 
 /// The human title of a cadence instance; the type's name is added by the meeting row.
@@ -741,7 +766,7 @@ pub async fn open_tx(
         return Err(error.into());
     }
     materialise_agenda_tx(&mut *conn, tenant, id).await?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -829,7 +854,7 @@ pub async fn invite_tx(
                 updated_at = now(), version = meeting_attendance.version + 1
          RETURNING {ATTENDANCE_COLUMNS}"
     );
-    sqlx::query_as::<_, AttendanceRecord>(AssertSqlSafe(sql))
+    let record = sqlx::query_as::<_, AttendanceRecord>(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(meeting_id)
         .bind(new.participant_kind)
@@ -839,7 +864,28 @@ pub async fn invite_tx(
         .bind(new.delegated_from)
         .fetch_one(&mut *conn)
         .await
-        .map_err(MeetingStoreError::from)
+        .map_err(MeetingStoreError::from)?;
+    outbox::append_occurrence(
+        &mut *conn,
+        tenant,
+        &NewEvent {
+            topic: format!("meeting:{meeting_id}"),
+            event_type: "meeting.invited".into(),
+            aggregate_type: "meeting".into(),
+            aggregate_id: meeting_id,
+            payload: json!({
+                "meeting_id": meeting_id,
+                "attendance_id": record.id,
+                "participant_kind": record.participant_kind.clone(),
+                "participant_id": record.participant_id,
+                "seat": record.seat.clone(),
+            }),
+            correlation_id: None,
+            causation_id: None,
+        },
+    )
+    .await?;
+    Ok(record)
 }
 
 pub async fn respond_tx(
@@ -864,7 +910,7 @@ pub async fn respond_tx(
             AND participant_id = $5
           RETURNING {ATTENDANCE_COLUMNS}"
     );
-    sqlx::query_as::<_, AttendanceRecord>(AssertSqlSafe(sql))
+    let record = sqlx::query_as::<_, AttendanceRecord>(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(meeting_id)
         .bind(participant_kind)
@@ -872,7 +918,28 @@ pub async fn respond_tx(
         .bind(participant_id)
         .fetch_optional(&mut *conn)
         .await?
-        .ok_or(MeetingStoreError::NotFound("attendance"))
+        .ok_or(MeetingStoreError::NotFound("attendance"))?;
+    outbox::append_occurrence(
+        &mut *conn,
+        tenant,
+        &NewEvent {
+            topic: format!("meeting:{meeting_id}"),
+            event_type: "meeting.responded".into(),
+            aggregate_type: "meeting".into(),
+            aggregate_id: meeting_id,
+            payload: json!({
+                "meeting_id": meeting_id,
+                "attendance_id": record.id,
+                "participant_kind": record.participant_kind.clone(),
+                "participant_id": record.participant_id,
+                "response": record.response_state.clone(),
+            }),
+            correlation_id: None,
+            causation_id: None,
+        },
+    )
+    .await?;
+    Ok(record)
 }
 
 // ── agenda ──────────────────────────────────────────────────────────────────────────────
@@ -1144,13 +1211,33 @@ pub async fn agenda_add_tx(
         new.evidence_refs,
     )
     .await?;
-    match inserted {
-        Some(item) => Ok(item),
-        None => Err(MeetingStoreError::Conflict {
+    let Some(item) = inserted else {
+        return Err(MeetingStoreError::Conflict {
             what: "agenda item",
             why: "this object is already on the agenda".into(),
-        }),
-    }
+        });
+    };
+    outbox::append_occurrence(
+        &mut *conn,
+        tenant,
+        &NewEvent {
+            topic: format!("meeting:{meeting_id}"),
+            event_type: "meeting_item.added".into(),
+            aggregate_type: "meeting".into(),
+            aggregate_id: meeting_id,
+            payload: json!({
+                "meeting_id": meeting_id,
+                "agenda_item_id": item.id,
+                "sequence": item.sequence,
+                "resolved_kind": item.resolved_kind.clone(),
+                "resolved_id": item.resolved_id,
+            }),
+            correlation_id: None,
+            causation_id: None,
+        },
+    )
+    .await?;
+    Ok(item)
 }
 
 // The helper takes the row's fields directly; grouping them would only move the tuple.
@@ -1324,7 +1411,7 @@ pub async fn position_tx(
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
          RETURNING {POSITION_COLUMNS}"
     );
-    sqlx::query_as::<_, PositionRecord>(AssertSqlSafe(sql))
+    let record = sqlx::query_as::<_, PositionRecord>(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(meeting_id)
         .bind(new.agenda_item_id)
@@ -1337,7 +1424,96 @@ pub async fn position_tx(
         .bind(new.surface)
         .fetch_one(&mut *conn)
         .await
-        .map_err(MeetingStoreError::from)
+        .map_err(MeetingStoreError::from)?;
+    outbox::append_occurrence(
+        &mut *conn,
+        tenant,
+        &NewEvent {
+            topic: format!("meeting:{meeting_id}"),
+            event_type: "meeting_position.recorded".into(),
+            aggregate_type: "meeting".into(),
+            aggregate_id: meeting_id,
+            payload: json!({
+                "meeting_id": meeting_id,
+                "position_id": record.id,
+                "agenda_item_id": record.agenda_item_id,
+                "participant_kind": record.participant_kind.clone(),
+                "participant_id": record.participant_id,
+                "stance": record.stance.clone(),
+                "surface": record.surface.clone(),
+            }),
+            correlation_id: None,
+            causation_id: None,
+        },
+    )
+    .await?;
+    Ok(record)
+}
+
+/// Whether an agent principal owns a meeting participant identity.
+///
+/// A seat turn (and an agent run) acts as the agent's own `app_user` principal — the action
+/// layer sees `actor_kind = "agent"` and `actor_id` = that `app_user` id — and `HandlerCtx`
+/// carries no separate seat id. The agent's own meeting participation is therefore:
+///
+/// - its own `app_user` (`participant_kind = "app_user"`, `participant_id = actor_id`); and
+/// - a `job_binding` that is the agent's own executor binding: either the active binding pinned
+///   on an open or active `position` held by `actor_id`, or an active job binding whose active
+///   `capability_agent` resolves to that agent principal (the same subject rule as
+///   `crate::identity::agent_actor`).
+///
+/// The action layer calls this only for an agent actor; a human caller keeps the existing
+/// scope-only behaviour.
+pub async fn agent_owns_participant_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    actor_id: Uuid,
+    participant_kind: &str,
+    participant_id: Uuid,
+) -> Result<bool> {
+    if participant_kind == "app_user" && participant_id == actor_id {
+        return Ok(true);
+    }
+    if participant_kind != "job_binding" {
+        return Ok(false);
+    }
+    let owned: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1
+               FROM job_binding b
+              WHERE b.tenant_id = $1
+                AND b.id = $2
+                AND b.status = 'active'
+                AND (
+                     EXISTS (
+                         SELECT 1
+                           FROM position p
+                          WHERE p.tenant_id = $1
+                            AND p.holder_user_id = $3
+                            AND p.status IN ('open', 'active')
+                            AND p.binding_id = b.id
+                     )
+                     OR EXISTS (
+                         SELECT 1
+                           FROM capability_agent a
+                           JOIN app_user u
+                             ON u.oidc_subject = 'agent:' || a.tenant_id::text || ':' || a.key
+                            AND u.kind = 'agent'
+                          WHERE a.tenant_id = $1
+                            AND a.id = b.capability_agent_id
+                            AND a.status = 'active'
+                            AND u.id = $3
+                            AND u.status = 'active'
+                     )
+                 )
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(participant_id)
+    .bind(actor_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(owned)
 }
 
 // ── reads ──────────────────────────────────────────────────────────────────────────────
@@ -1362,10 +1538,18 @@ pub async fn get_meeting_tx(
         .map_err(MeetingStoreError::from)
 }
 
+/// One page of meetings, newest `(created_at, id)` first.
+///
+/// The cursor is the `(sort timestamp, id)` pair the last page returned; `created_at` is
+/// immutable (unlike `opens_at`, which `meetings.open` sets), so opening a meeting during a walk
+/// cannot move it across the cursor and skip it. `id` is the stable tiebreaker. `limit` is passed
+/// through unclamped: the action clamps the page size and asks for one extra row (`limit + 1`) to
+/// decide whether a next page exists.
 pub async fn list_meetings_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     status: Option<&str>,
+    cursor: Option<(DateTime<Utc>, Uuid)>,
     limit: i64,
 ) -> Result<Vec<MeetingRecord>> {
     let sql = format!(
@@ -1374,13 +1558,17 @@ pub async fn list_meetings_tx(
            JOIN meeting_type t ON t.id = m.meeting_type_id AND t.tenant_id = m.tenant_id
            JOIN card c ON c.id = m.card_id AND c.tenant_id = m.tenant_id
           WHERE m.tenant_id = $1 AND ($2::text IS NULL OR m.status = $2)
-          ORDER BY COALESCE(m.opens_at, m.created_at) DESC, m.id DESC
-          LIMIT $3"
+            AND ($3::timestamptz IS NULL
+                 OR (m.created_at, m.id) < ($3::timestamptz, $4::uuid))
+          ORDER BY m.created_at DESC, m.id DESC
+          LIMIT $5"
     );
     sqlx::query_as::<_, MeetingRecord>(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(status)
-        .bind(limit.clamp(1, 100))
+        .bind(cursor.map(|(at, _)| at))
+        .bind(cursor.map(|(_, id)| id))
+        .bind(limit)
         .fetch_all(&mut *conn)
         .await
         .map_err(MeetingStoreError::from)
@@ -1658,7 +1846,7 @@ async fn close_non_decision_tx(
         None,
     )
     .await?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -1737,7 +1925,7 @@ pub async fn defer_agenda_item_tx(
         Some(reason),
     )
     .await?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -1816,7 +2004,7 @@ pub async fn close_meeting_tx(
     .bind(meeting_id)
     .execute(&mut *conn)
     .await?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -1970,7 +2158,7 @@ pub async fn minutes_publish_tx(
         }
     })?
     .ok_or(MeetingStoreError::NotFound("meeting card"))?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -2093,6 +2281,45 @@ async fn instruments_tx(
 
 // ── authority ──────────────────────────────────────────────────────────────────────────
 
+/// Whether a job binding's metadata authorises it to convene `meeting_type_key`.
+///
+/// The canonical field is `meta.convener_meeting_types`: a meeting-type key or `"*"`, or an
+/// array of keys (`["project_definition", ...]`). `meta.authority` belongs to the run action
+/// allowlist (`job_authority::enforce_run_tx`: a string `"*"`/action name or an array of action
+/// names), so the two meanings are kept in separate fields. A binding created before the
+/// dedicated field spelled its convening right in `meta.authority` as a string/array naming the
+/// meeting type; that legacy shape is still accepted (an action allowlist never matches a
+/// meeting-type key in practice). When `convener_meeting_types` is present it is authoritative.
+///
+/// Meeting-type names are compared trimmed on both sides: the stored meta entries and the
+/// looked-up key (canonical rule, CD-5.7).
+pub fn binding_convenes(meta: &Value, meeting_type_key: &str) -> bool {
+    let key = meeting_type_key.trim();
+    if key.is_empty() {
+        return false;
+    }
+    let names_type = |value: &str| {
+        let value = value.trim();
+        !value.is_empty() && (value == "*" || value == key)
+    };
+    if let Some(types) = meta.get("convener_meeting_types") {
+        return match types {
+            Value::String(value) => names_type(value),
+            Value::Array(items) => items
+                .iter()
+                .any(|item| item.as_str().is_some_and(names_type)),
+            _ => false,
+        };
+    }
+    match meta.get("authority") {
+        Some(Value::String(value)) => names_type(value),
+        Some(Value::Array(items)) => items
+            .iter()
+            .any(|item| item.as_str().is_some_and(names_type)),
+        _ => false,
+    }
+}
+
 async fn ensure_convener_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -2178,18 +2405,12 @@ async fn ensure_convener_tx(
                     why: format!("the job binding is {status}; only an active binding convenes"),
                 });
             }
-            let allowed = meta.get("authority");
-            let permitted = match allowed {
-                Some(Value::String(value)) => value == "*" || value == &ty.key,
-                Some(Value::Array(items)) => {
-                    items.iter().any(|item| item.as_str() == Some(&ty.key))
-                }
-                _ => false,
-            };
-            if !permitted {
+            if !binding_convenes(&meta, &ty.key) {
                 return Err(MeetingStoreError::Illegal {
                     what: "convener",
-                    why: "the job binding's meta.authority does not name this meeting type".into(),
+                    why: "the job binding's meta.convener_meeting_types does not name this \
+                          meeting type"
+                        .into(),
                 });
             }
         }
@@ -2271,6 +2492,8 @@ pub struct CloseItemResult {
 
 struct ApprovalGate {
     id: Uuid,
+    gate: String,
+    card_id: Option<Uuid>,
     status: String,
     required_decisions: i32,
     meta: Value,
@@ -2365,6 +2588,29 @@ pub async fn close_item_tx(
                 .into(),
         });
     }
+    // A work-package card_done gate is resolved only through its close chain (digest-bound
+    // laya, reviewer agent, human quorum); a meeting vote may not bypass it, even before
+    // quorum is assessed.
+    if resolved_kind == "approval" {
+        let row: Option<(String, Option<Uuid>)> =
+            sqlx::query_as("SELECT gate, card_id FROM approval WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(resolved_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        if let Some((gate, Some(card_id))) = row
+            && gate == crate::approval::CARD_DONE_GATE
+            && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
+                .await?
+        {
+            return Err(MeetingStoreError::Unprocessable {
+                code: "work_package_card_done_gate",
+                detail: "a work-package card_done gate is decided through its close chain \
+                         (laya, reviewer agent, human), not a meeting"
+                    .into(),
+            });
+        }
+    }
 
     let attendance = list_attendance_tx(&mut *conn, tenant, meeting_id).await?;
     let accepted: Vec<&AttendanceRecord> = attendance
@@ -2419,6 +2665,21 @@ pub async fn close_item_tx(
     } else {
         None
     };
+    // A work-package card_done gate carries the owner-mandated close chain (digest-bound laya,
+    // independent reviewer agent, human quorum). A meeting vote is not that chain, so it may
+    // never resolve the gate and bypass it.
+    if let Some(gate) = &gate
+        && gate.gate == crate::approval::CARD_DONE_GATE
+        && let Some(card_id) = gate.card_id
+        && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id).await?
+    {
+        return Err(MeetingStoreError::Unprocessable {
+            code: "work_package_card_done_gate",
+            detail: "a work-package card_done gate is decided through its close chain (laya, \
+                     reviewer agent, human), not a meeting"
+                .into(),
+        });
+    }
     // P4 (§5.4, ledger v1-w4b-4): self-approval is never allowed. The lane removed the
     // permission reader deliberately — no decision path may turn a stored row into a
     // permission — so the meeting excludes the requester's seat here unconditionally, and the
@@ -2641,7 +2902,7 @@ pub async fn close_item_tx(
 
     let item =
         close_item_row_tx(&mut *conn, tenant, agenda_item_id, "decision", None, None).await?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -2688,7 +2949,7 @@ async fn defer_item_tx(
         Some(reason),
     )
     .await?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -2748,7 +3009,7 @@ async fn load_gate_tx(
     approval_id: Uuid,
 ) -> Result<ApprovalGate> {
     let row: Option<GateRow> = sqlx::query_as(
-        "SELECT a.id, a.status, a.required_decisions, a.meta, a.requested_by,
+        "SELECT a.id, a.gate, a.card_id, a.status, a.required_decisions, a.meta, a.requested_by,
                 c.assignee_id AS card_assignee, c.job_binding_id AS card_job,
                 r.job_binding_id AS run_job
            FROM approval a
@@ -2763,6 +3024,8 @@ async fn load_gate_tx(
     let row = row.ok_or(MeetingStoreError::NotFound("approval"))?;
     Ok(ApprovalGate {
         id: row.id,
+        gate: row.gate,
+        card_id: row.card_id,
         status: row.status,
         required_decisions: row.required_decisions,
         meta: row.meta,
@@ -2867,4 +3130,245 @@ fn required_seats(value: &Value) -> Vec<(String, i64)> {
             _ => None,
         })
         .collect()
+}
+
+// ── definition orchestration reads (S5.2, SPEC_V2 §6.9) ──────────────────────────────────
+
+/// One job binding's role facts for the definition orchestration: the role job key, the
+/// binding status and the binding's metadata (the convener right is `meta.convener_meeting_types`,
+/// read through [`binding_convenes`]; `meta.authority` is the run action allowlist).
+#[derive(Clone, Debug)]
+pub struct RoleBindingRecord {
+    /// The job binding id.
+    pub id: Uuid,
+    /// The role job key (`job_catalogue.job_key`).
+    pub job_key: String,
+    /// `draft | active | retired`.
+    pub status: String,
+    /// The binding's full `meta` document (`{}` when absent).
+    pub meta: Value,
+}
+
+/// Read one job binding by id with its role job key and metadata.
+pub async fn role_binding_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    binding_id: Uuid,
+) -> std::result::Result<Option<RoleBindingRecord>, sqlx::Error> {
+    #[derive(sqlx::FromRow)]
+    struct Row {
+        id: Uuid,
+        job_key: String,
+        status: String,
+        meta: Option<Value>,
+    }
+    let row: Option<Row> = sqlx::query_as(
+        "SELECT b.id, j.job_key, b.status, b.meta
+           FROM job_binding b
+           JOIN job_catalogue j ON j.id = b.job_id AND j.tenant_id = b.tenant_id
+          WHERE b.tenant_id = $1 AND b.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(binding_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row.map(|row| RoleBindingRecord {
+        id: row.id,
+        job_key: row.job_key,
+        status: row.status,
+        meta: row
+            .meta
+            .unwrap_or_else(|| Value::Object(serde_json::Map::new())),
+    }))
+}
+
+/// The newest active job binding for a role job key (`job_catalogue.job_key`).
+pub async fn active_role_binding_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    job_key: &str,
+) -> std::result::Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT b.id
+           FROM job_binding b
+           JOIN job_catalogue j ON j.id = b.job_id AND j.tenant_id = b.tenant_id
+          WHERE b.tenant_id = $1 AND b.status = 'active' AND j.job_key = $2
+          ORDER BY b.created_at DESC, b.id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(job_key)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
+/// The request-brief architecture artefact the definition start wrote for a request.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct DefinitionBriefRecord {
+    /// The brief's architecture-artifact id (the `cards.assign` artefact reference).
+    pub artifact_id: Uuid,
+    /// The artifact's meta document (`meeting_id`, `manager_binding_id`, …).
+    pub meta: Value,
+}
+
+/// Read the newest definition brief artefact for a request.
+pub async fn definition_brief_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    request_id: Uuid,
+) -> std::result::Result<Option<DefinitionBriefRecord>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT id AS artifact_id, meta
+           FROM architecture_artifact
+          WHERE tenant_id = $1
+            AND meta->>'role' = 'definition_brief'
+            AND meta->>'project_request_id' = $2
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(request_id.to_string())
+    .fetch_optional(&mut *conn)
+    .await
+}
+
+/// One expert card of a definition request with its latest run and generated document.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct DefinitionContributionRecord {
+    /// The expert role key the card was assigned to.
+    pub role: String,
+    /// The contribution card.
+    pub card_id: Uuid,
+    /// The card's latest run, when it has started.
+    pub run_id: Option<Uuid>,
+    /// That run's status.
+    pub run_status: Option<String>,
+    /// The generated draft document of that run, when the run wrote one.
+    pub document_id: Option<Uuid>,
+    /// The draft document's title.
+    pub document_title: Option<String>,
+    /// The draft document's body (the contribution text).
+    pub document_body: Option<String>,
+}
+
+/// Read the expert contribution cards of a request's definition meeting with their latest run
+/// and draft document. Scoped to both the request and the definition meeting so cards from two
+/// panels of the same request can never mix.
+pub async fn definition_contributions_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    request_id: Uuid,
+    meeting_id: Uuid,
+) -> std::result::Result<Vec<DefinitionContributionRecord>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT c.meta->>'definition_role' AS \"role\",
+                c.id AS card_id,
+                r.id AS run_id,
+                r.status AS run_status,
+                d.id AS document_id,
+                d.title AS document_title,
+                d.body AS document_body
+           FROM card c
+           LEFT JOIN LATERAL (
+               SELECT run.id, run.status
+                 FROM run
+                WHERE run.tenant_id = c.tenant_id AND run.card_id = c.id
+                ORDER BY run.created_at DESC, run.id DESC
+                LIMIT 1
+           ) r ON TRUE
+           LEFT JOIN LATERAL (
+               SELECT doc.id, doc.title, doc.body
+                 FROM document doc
+                WHERE doc.tenant_id = c.tenant_id
+                  AND r.id IS NOT NULL
+                  AND doc.meta->>'run_id' = r.id::text
+                ORDER BY doc.created_at DESC, doc.id DESC
+                LIMIT 1
+           ) d ON TRUE
+          WHERE c.tenant_id = $1
+            AND c.meta->>'project_request_id' = $2
+            AND c.meta->>'definition_meeting_id' = $3
+            AND c.meta->>'definition_role' IS NOT NULL
+          ORDER BY c.created_at, c.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(request_id.to_string())
+    .bind(meeting_id.to_string())
+    .fetch_all(&mut *conn)
+    .await
+}
+
+/// The definition draft assets linked to a request whose kind is not in `keep_kinds` (the kinds
+/// kept by the latest synthesis). A feedback revision that drops a kind archives these so the
+/// dropped asset is no longer linked to the definition.
+pub async fn definition_asset_ids_except_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    request_id: Uuid,
+    keep_kinds: &[String],
+) -> std::result::Result<Vec<Uuid>, sqlx::Error> {
+    let keep = keep_kinds.to_vec();
+    sqlx::query_scalar(
+        "SELECT id
+           FROM governed_asset
+          WHERE tenant_id = $1
+            AND meta->>'role' = 'definition_asset'
+            AND meta->>'project_request_id' = $2
+            AND status NOT IN ('archived', 'superseded')
+            AND NOT (kind = ANY($3::text[]))
+          ORDER BY created_at, id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(request_id.to_string())
+    .bind(&keep)
+    .fetch_all(&mut *conn)
+    .await
+}
+
+/// The id of a definition draft asset of `kind` linked to the request (meta role
+/// `definition_asset`), newest first.
+pub async fn definition_asset_id_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    request_id: Uuid,
+    kind: &str,
+) -> std::result::Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT id
+           FROM governed_asset
+          WHERE tenant_id = $1
+            AND kind = $2
+            AND status <> 'archived'
+            AND meta->>'role' = 'definition_asset'
+            AND meta->>'project_request_id' = $3
+          ORDER BY updated_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(kind)
+    .bind(request_id.to_string())
+    .fetch_optional(&mut *conn)
+    .await
+}
+
+/// The id and version of the WBS draft document linked to a request (meta role `wbs_draft`).
+pub async fn definition_wbs_document_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    request_id: Uuid,
+) -> std::result::Result<Option<(Uuid, i64)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT id, version
+           FROM document
+          WHERE tenant_id = $1
+            AND status = 'active'
+            AND meta->>'role' = 'wbs_draft'
+            AND meta->>'project_request_id' = $2
+          ORDER BY updated_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(request_id.to_string())
+    .fetch_optional(&mut *conn)
+    .await
 }

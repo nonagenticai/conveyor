@@ -2,8 +2,7 @@
 //! S16 capture seam: the ledger row and its event, the after-N-executions trigger, and the
 //! guarantee that a failed capture cannot poison the caller's transaction.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::inference::{CacheStatus, Usage};
@@ -22,7 +21,11 @@ async fn tenant(db: &support::TestDb, slug: &str) -> TenantId {
     TenantId::from_uuid(id).expect("non-nil")
 }
 
-fn call<'a>(prompt_ref: Option<&'a str>, usage: Option<Usage>) -> NewInferenceCall<'a> {
+fn call_with_role<'a>(
+    prompt_ref: Option<&'a str>,
+    call_role: Option<&'a str>,
+    usage: Option<Usage>,
+) -> NewInferenceCall<'a> {
     NewInferenceCall {
         action_invocation_id: None,
         trace_id: None,
@@ -35,6 +38,7 @@ fn call<'a>(prompt_ref: Option<&'a str>, usage: Option<Usage>) -> NewInferenceCa
         prompt_ref,
         prompt_version: None,
         prompt_sha256: None,
+        call_role,
         model: "alias",
         served_model: Some("served"),
         usage,
@@ -44,6 +48,10 @@ fn call<'a>(prompt_ref: Option<&'a str>, usage: Option<Usage>) -> NewInferenceCa
         latency_ms: 7,
         outcome: "ok",
     }
+}
+
+fn call<'a>(prompt_ref: Option<&'a str>, usage: Option<Usage>) -> NewInferenceCall<'a> {
+    call_with_role(prompt_ref, None, usage)
 }
 
 async fn set_cadence(db: &support::TestDb, tenant: TenantId, after: u32) {
@@ -158,15 +166,104 @@ async fn the_audits_own_call_does_not_re_trigger_the_cadence() {
     let tenant = tenant(&db, "s16-capture-self").await;
     set_cadence(&db, tenant, 1).await;
 
+    // The audit's own call carries the compiled `prompt_audit@1` identity and `call_role='audit'`
+    // (the shape `prompt_audit_run.rs` writes). It is excluded by its role.
     let own = {
+        let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+        let outcome = capture_and_maybe_audit_tx(
+            &mut tx,
+            tenant,
+            &call_with_role(Some("prompt_audit@1"), Some("audit"), None),
+        )
+        .await;
+        tx.commit().await.expect("commit");
+        outcome
+    };
+    assert!(own.recorded);
+    assert_eq!(
+        own.audit_started, None,
+        "the audit's own call is excluded by call_role='audit'"
+    );
+
+    // Any audit-role call is excluded, whatever ref it names.
+    let another_audit = {
+        let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+        let outcome =
+            capture_and_maybe_audit_tx(&mut tx, tenant, &call_with_role(None, Some("audit"), None))
+                .await;
+        tx.commit().await.expect("commit");
+        outcome
+    };
+    assert_eq!(
+        another_audit.audit_started, None,
+        "an audit-role call never counts toward the cadence"
+    );
+
+    // Exclusion is by `call_role`, not by the prompt ref string: an ordinary call that merely
+    // carries the audit's compiled ref with no role counts and triggers.
+    let ordinary = {
         let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
         let outcome =
             capture_and_maybe_audit_tx(&mut tx, tenant, &call(Some("prompt_audit@1"), None)).await;
         tx.commit().await.expect("commit");
         outcome
     };
-    assert!(own.recorded);
-    assert_eq!(own.audit_started, None, "the audit's own call is excluded");
+    assert!(
+        ordinary.audit_started.is_some(),
+        "the next ordinary call triggers: the ref string alone is not the exclusion"
+    );
+}
+
+/// An eval audit's tier-3 reviewer writes `caller_kind='eval'`, the run id, `prompt_ref=None`
+/// and `call_role='audit'` (`apps/server/src/eval_audit.rs`). Audit calls are not prompt
+/// executions: the cadence excludes every `call_role='audit'` row (migration 0219's partial
+/// index predicate), so the eval auditor cannot advance the prompt audit's after_executions.
+#[tokio::test]
+async fn an_eval_audit_call_does_not_trigger_the_prompt_audit_cadence() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db, "s16-capture-eval-audit").await;
+    set_cadence(&db, tenant, 1).await;
+
+    let eval_audit = NewInferenceCall {
+        action_invocation_id: None,
+        trace_id: None,
+        correlation_id: Some("corr-eval-audit"),
+        caller_kind: "eval",
+        run_id: None,
+        run_step_id: None,
+        conversation_turn_id: None,
+        eval_run_id: Some(Uuid::now_v7()),
+        prompt_ref: None,
+        prompt_version: None,
+        prompt_sha256: None,
+        call_role: Some("audit"),
+        model: "alias",
+        served_model: Some("served"),
+        usage: None,
+        cache_status: CacheStatus::Unknown.as_str(),
+        usage_unit: None,
+        usage_units: None,
+        latency_ms: 7,
+        outcome: "ok",
+    };
+    let outcome = {
+        let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+        let outcome = capture_and_maybe_audit_tx(&mut tx, tenant, &eval_audit).await;
+        let count = conveyor_store::prompt_audit::calls_since_last_audit_tx(&mut tx, tenant)
+            .await
+            .expect("cadence count");
+        assert_eq!(
+            count, 0,
+            "the eval audit call is excluded from the cadence counter"
+        );
+        tx.commit().await.expect("commit");
+        outcome
+    };
+    assert!(outcome.recorded);
+    assert_eq!(
+        outcome.audit_started, None,
+        "an eval audit call must not trigger the prompt-audit cadence"
+    );
 
     let ordinary = {
         let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
@@ -176,7 +273,7 @@ async fn the_audits_own_call_does_not_re_trigger_the_cadence() {
     };
     assert!(
         ordinary.audit_started.is_some(),
-        "the next ordinary call triggers"
+        "an ordinary execution still crosses the threshold"
     );
 }
 

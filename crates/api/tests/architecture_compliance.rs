@@ -3,10 +3,8 @@
 //!
 //! `rbuild -- test -p conveyor-api --test architecture_compliance`.
 
-#[path = "architecture_support/mod.rs"]
-mod arch;
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::arch;
+use crate::support;
 
 use serde_json::json;
 
@@ -113,6 +111,9 @@ async fn a_contract_request_cannot_retire_another_projects_contract() {
             "kind": "delivery_contract",
             "phase_code": "f",
             "title": "Beta delivery contract (v2)",
+            "purpose": "retire project A's contract",
+            "scope": "project Beta delivery",
+            "review_date": "2027-01-15",
             "body": {
                 "assignment": "retire A's contract",
                 "enacting_actions": ["architecture.contracts_approve"],

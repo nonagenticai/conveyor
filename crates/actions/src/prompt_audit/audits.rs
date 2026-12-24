@@ -1,8 +1,10 @@
 #![forbid(unsafe_code)]
 //! `prompt_audits.start` · `.get` · `.list` · `.check`.
 
-use conveyor_domain::prompt_audit::{AuditScope, Confidence, FindingDraft};
+use conveyor_domain::capability::PromptRef;
+use conveyor_domain::prompt_audit::{AuditScope, FindingDraft};
 use conveyor_store as store;
+use conveyor_store::prompt::PromptRecord;
 use conveyor_store::prompt_audit::{
     ListFindings, NewPromptAudit, PROMPT_REF_V1, get_audit_tx, insert_audit_tx, list_audits_tx,
     list_findings_tx,
@@ -45,6 +47,7 @@ async fn prompt_audits_start(
     let scope_value = serde_json::json!({
         "surfaces": input.scope.surfaces,
         "process_ids": input.scope.process_ids,
+        "prompt_refs": input.scope.prompt_refs,
     });
     let scope = AuditScope::from_value(&scope_value)
         .map_err(|error| invalid("scope", "invalid", error.to_string()))?;
@@ -58,6 +61,25 @@ async fn prompt_audits_start(
                 ActionError::internal()
             })?
             .ok_or_else(|| ActionError::resource_not_found("process"))?;
+    }
+    // The same resolution for named recipe versions: a ref outside this tenant is absent.
+    for reference in &scope.prompt_refs {
+        let parsed = PromptRef::parse(reference)
+            .map_err(|error| invalid("scope.prompt_refs", "invalid_value", error.to_string()))?;
+        let version = i32::try_from(parsed.version).map_err(|_| {
+            invalid(
+                "scope.prompt_refs",
+                "invalid_value",
+                format!("{reference:?} has a version outside the supported range"),
+            )
+        })?;
+        store::prompt::get_prompt_tx(&mut *tx, ctx.tenant, &parsed.name, version)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "resolve a prompt in the audit scope");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| ActionError::resource_not_found("prompt"))?;
     }
 
     let audit_id = insert_audit_tx(
@@ -214,10 +236,27 @@ pub(crate) fn check_draft(
     steps: &[conveyor_store::process::ProcessStepRecord],
 ) -> PromptAuditCheckOut {
     let items = scan::process_items(process, steps);
-    let findings = scan::scan(&items);
-    let blocking = findings
-        .iter()
-        .any(|finding| finding.confidence == Confidence::High);
+    verdict(items)
+}
+
+/// The deterministic check for one catalogue recipe version; used by `prompt_recipes.activate`
+/// so activation and publication gate on the same verdict.
+///
+/// Cache-hostile layout is deliberately not checked here: a layout is only meaningful when the
+/// recipe compiles with run facts (a volatile block comes from a Memory, Knowledge, Process or
+/// ProjectCard section carrying per-run facts), and with `PromptFacts::default()` every block is
+/// stable, so `cache_hostile_layout` can never report one. The layout check lives where a recipe
+/// compiles with real run facts — the `agent.run` compiled manifest records `cache_hostile`.
+pub(crate) fn recipe_check(record: &PromptRecord) -> PromptAuditCheckOut {
+    let items = scan::recipe_items(record);
+    verdict(items)
+}
+
+/// The shared deterministic verdict: the ordered scan findings and whether any is high enough to
+/// block.
+fn verdict(items: Vec<scan::SurfaceItem>) -> PromptAuditCheckOut {
+    let findings = scan::query_items(&items);
+    let blocking = scan::blocking_high(&findings);
     PromptAuditCheckOut {
         findings: findings.into_iter().map(check_view).collect(),
         blocking,

@@ -4,11 +4,12 @@
 # @verify=RIVER.11 -- the alarm runs off the suite pool (`queue-alarm` on `arc-small`).
 """The runner pool of the merge gate, asserted from the workflow as text.
 
-The required merge-gate context `checks` and its classifier must run on the org's trusted
-self-hosted pool for a same-repo PR and every push/merge_group run, and stay on GitHub-hosted for
-a fork PR (a fork can edit `runs-on`). A body edit must not be an event trigger: a replacement run
-would cancel the in-flight suite. Stdlib only, no network; the workflow is read as text so the
-assertions do not depend on a YAML library.
+The required merge-gate context `checks` must run on the org's trusted self-hosted pool for a
+same-repo PR and every push/merge_group run, and stay on GitHub-hosted for a fork PR (a fork can
+edit `runs-on`). #2964: `classify` always runs on GitHub-hosted ubuntu-latest for every event, so
+`cargo metadata` works and it never waits on the estate pool. A body edit must not be an event
+trigger: a replacement run would cancel the in-flight suite. Stdlib only, no network; the
+workflow is read as text so the assertions do not depend on a YAML library.
 """
 import re
 import sys
@@ -17,8 +18,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW = ROOT / ".github" / "workflows" / "ci-public.yml"
 EXPECTED_RUNS_ON = (
-    "${{ (github.event_name != 'pull_request' || "
-    "github.event.pull_request.head.repo.full_name == github.repository) "
+    "${{ (github.event_name == 'push' || "
+    "(github.event_name == 'pull_request' && "
+    "github.event.pull_request.head.repo.full_name == github.repository)) "
     "&& 'arc-medium' || 'ubuntu-latest' }}"
 )
 
@@ -74,10 +76,11 @@ def main() -> int:
     types_ok = types is not None and "edited" not in types
     check("pull_request types exclude a body edit", types_ok, f"types={types}")
 
-    # (b) both jobs declare the trusted-pool expression.
-    for job in ("classify", "checks"):
-        got = runs_on_of(lines, job)
-        check(f"{job} runs on the trusted pool for same-repo runs", got == EXPECTED_RUNS_ON, f"runs-on={got}")
+    # (b) checks declares the trusted-pool expression; classify always uses ubuntu-latest (#2964).
+    got = runs_on_of(lines, "checks")
+    check("checks runs on the trusted pool for same-repo runs", got == EXPECTED_RUNS_ON, f"runs-on={got}")
+    got = runs_on_of(lines, "classify")
+    check("classify runs on ubuntu-latest for every event", got == "ubuntu-latest", f"runs-on={got}")
 
     # (c) no dead edited-only mode survives.
     check("edited_only is absent from the workflow", "edited_only" not in text, "")

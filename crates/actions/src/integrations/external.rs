@@ -5,8 +5,13 @@
 //! idempotency claim and the audit row. A direct `reqwest::` call anywhere else is therefore a defect, and
 //! `externals_declared` asserts there is none outside the engine.
 //!
-//! The base URL is per service: `CONVEYOR_EXTERNAL_<SERVICE>_URL`. An unset service is `ActionError::unconfigured`
-//! — a visible refusal, never a call to a guessable default.
+//! The base URL of a deployment-only service (outside the tenant-services catalogue) is
+//! `CONVEYOR_EXTERNAL_<SERVICE>_URL`; an unset service is `ActionError::unconfigured` — a visible
+//! refusal, never a call to a guessable default. A catalogued tenant service (`llm_small`,
+//! `llm_medium`, `llm_large`, `decision_model`, ...) resolves only from the tenant's
+//! `tenant_service_endpoint` row: there is no environment or platform-default fallback, and an
+//! absent or unusable row is the typed `503 unconfigured` (the two strata services keep their
+//! deployment standard dependency).
 //!
 //! Every destination left here is a Rust service: the coding fleet, the billing shim, a mac-mini
 //! model server (speech, transcription, images, model calls), the strata retriever, the third-party
@@ -58,10 +63,21 @@ fn passthrough_output() -> Schema {
 /// `input` is typed (#2334). It was `serde_json::Value`, which served an untyped schema: the
 /// broker had no shape to validate, an agent sent `input` as a quoted JSON string, and the coding
 /// service answered 422 `expected struct JobInput`. The types below mirror the coding service's
-/// `src/domain.rs` (`JobInput`, `Source`, `NamedSource`, `OutputSpec`, `ParitySpec`, `ReadSpec`)
-/// field for field, including its `deny_unknown_fields` where the destination declares it —
-/// change them together, in one pair of PRs.
+/// `src/domain.rs` (`JobInput`, `Source`, `NamedSource`, `OutputSpec`, `ParitySpec`, `ReadSpec`,
+/// `AnalyzeSpec`, `AnalyzeScope`, `DuplicationOptions`) field for field, including its
+/// `deny_unknown_fields` where the destination declares it — change them together, in one pair of
+/// PRs.
 #[derive(schemars::JsonSchema)]
+#[schemars(extend("examples" = [{
+    "kind": "check",
+    "input": {
+        "source": {
+            "kind": "git",
+            "url": "https://github.com/owner/repo",
+            "ref": "main"
+        }
+    }
+}]))]
 #[allow(dead_code)]
 struct CodingJobCreateIn {
     /// The job kind (the coding service's `JobKind`).
@@ -136,6 +152,9 @@ enum CodingJobKind {
     Traceability,
     /// Change impact for changed paths (worker-side, no Pod).
     Impact,
+    /// Structural redundancy candidates (`coding.redundancy/1`) over a source tree
+    /// (worker-side; no Pod).
+    Redundancy,
 }
 
 /// The coding service's `JobInput`, restricted to the fields a request may set. The server-filled
@@ -166,7 +185,7 @@ struct CodingJobInput {
     /// The bounded argv for kind `command` (no shell).
     #[serde(default)]
     command: Option<CodingCommandSpec>,
-    /// The analysis family selection for kind `analyze`.
+    /// The analysis family selection, scope and duplication options for kind `analyze`.
     #[serde(default)]
     analyze: Option<CodingAnalyzeSpec>,
     /// The parity contract for `parity_openapi`, `parity_schema` and `parity_behaviour`; no
@@ -192,8 +211,8 @@ struct CodingJobInput {
     /// The upgrade settings for `dependency_upgrade`; only that kind may set it.
     #[serde(default)]
     upgrade: Option<CodingUpgradeSpec>,
-    /// The code-intelligence options for `graph`, `diagram`, `architecture`, `traceability` and
-    /// `impact`; only those worker-side kinds may set it.
+    /// The code-intelligence options for `graph`, `diagram`, `architecture`, `traceability`,
+    /// `impact` and `redundancy`; only those worker-side kinds may set it.
     #[serde(default)]
     intelligence: Option<CodingIntelligenceSpec>,
 }
@@ -737,8 +756,8 @@ struct CodingAnchorInput {
 }
 
 /// The code-intelligence options for the batch kinds `graph`, `diagram`, `architecture`,
-/// `traceability` and `impact`. Closed and `deny_unknown_fields`: scope fields apply to all five
-/// and each kind-specific field is refused for the other kinds.
+/// `traceability`, `impact` and `redundancy`. Closed and `deny_unknown_fields`: scope fields apply
+/// to all six and each kind-specific field is refused for the other kinds.
 #[derive(schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[allow(dead_code)]
@@ -857,18 +876,176 @@ struct CodingCommandSpec {
 enum CodingAnalyzeFamily {
     Structure,
     Complexity,
+    Duplication,
     Dependency,
     Quality,
     Hunts,
 }
 
-/// The `analyze` family selection; empty/omitted means all applicable families.
+/// The path and language scope an analyze request applies to `structure`, `complexity` and
+/// `duplication`; omitted/empty means no scope restriction.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingAnalyzeScope {
+    /// Restrict analysis to files under this relative directory.
+    #[serde(default)]
+    path_prefix: Option<String>,
+    /// Keep only paths matching these globs (at most 64).
+    #[serde(default)]
+    include: Vec<String>,
+    /// Skip paths matching these globs (at most 64).
+    #[serde(default)]
+    exclude: Vec<String>,
+    /// Restrict analysis to these language names (at most 32).
+    #[serde(default)]
+    languages: Vec<String>,
+}
+
+/// Where the duplication family reads its options: explicit request fields and defaults only,
+/// or additionally the source tree's `.jscpd.json` (bounded declarative subset).
+#[derive(Default, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingDuplicationConfig {
+    #[default]
+    Off,
+    Repo,
+}
+
+/// How the complete duplication report is delivered: bounded inline items, plus a full report
+/// artifact uploaded to the job artifact transport.
+#[derive(Default, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingDuplicationReport {
+    #[default]
+    Inline,
+    Artifact,
+}
+
+/// How much of the eligible unit universe the duplication engine discovers (`coding.duplication/6`):
+/// `bounded` keeps the exact `/5` behavior and caps (the default); `exhaustive` discovers every
+/// eligible unit and pair with no bounded caps and reports stage counters.
+#[derive(Default, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingDuplicationMode {
+    // snake_case wire values: bounded / exhaustive.
+    #[default]
+    Bounded,
+    Exhaustive,
+}
+
+/// Phase budget for exhaustive duplication discovery. Only verification is budgeted: when
+/// `max_pairs_verified` pairs have been verified the engine returns a deterministic partial
+/// result with `discovery.complete: false`, `discovery.budget_exhausted: true` and
+/// `discovery.cursor` for the next pair ordinal. Valid only with `mode: "exhaustive"`.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingDuplicationBudget {
+    /// Maximum verification pairs to check before returning a resumable partial result (min 1).
+    #[schemars(range(min = 1))]
+    max_pairs_verified: u64,
+}
+
+/// Unit granularity the duplication family extracts from the tree.
+#[derive(Default, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingDuplicationGranularity {
+    #[default]
+    Symbol,
+    Block,
+    Both,
+}
+
+/// One duplication clone kind selected for clustering.
+#[derive(schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingDuplicationKind {
+    Exact,
+    Normalized,
+    Near,
+}
+
+/// Request overrides for the duplication family; request values win over repo config over
+/// defaults, and the report records the provenance of each option.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingDuplicationSpec {
+    /// Whether a tree-root `.jscpd.json` is read (default `off`).
+    #[serde(default)]
+    config: CodingDuplicationConfig,
+    /// Discovery mode: `bounded` (default, exact `/5` behavior) or `exhaustive` (complete
+    /// discovery, contract `coding.duplication/6`). Omitted/default is `bounded`.
+    #[serde(default)]
+    mode: CodingDuplicationMode,
+    /// Optional verification-pair budget for `mode: "exhaustive"` only; refused in `bounded`.
+    #[serde(default)]
+    budget: Option<CodingDuplicationBudget>,
+    /// Optional opaque resumable cursor from `discovery.cursor` (`pairs:<ordinal>`), valid only
+    /// with `mode: "exhaustive"`; a malformed cursor or one sent with `bounded` is refused.
+    #[serde(default)]
+    cursor: Option<String>,
+    /// Minimum normalised token count for a unit (1..=100000; default 10).
+    #[serde(default)]
+    #[schemars(range(min = 1, max = 100_000))]
+    min_tokens: Option<u32>,
+    /// Minimum line count for a unit (1..=10000; default 1).
+    #[serde(default)]
+    #[schemars(range(min = 1, max = 10_000))]
+    min_lines: Option<u32>,
+    /// Minimum token-set Jaccard similarity in basis points for `near` clusters (0..=10000;
+    /// default 6500).
+    #[serde(default)]
+    #[schemars(range(min = 0, max = 10_000))]
+    min_similarity_bp: Option<u16>,
+    /// Selected clone kinds; empty means all three.
+    #[serde(default)]
+    kinds: Vec<CodingDuplicationKind>,
+    /// Optional duplication-ratio threshold in basis points (0..=10000); when set the report
+    /// carries a `gate` verdict while the job still succeeds when the family ran.
+    #[serde(default)]
+    #[schemars(range(min = 0, max = 10_000))]
+    threshold_bp: Option<u32>,
+    /// Inline top-N report (default) or complete report artifact.
+    #[serde(default)]
+    report: CodingDuplicationReport,
+    /// Unit granularity (default `symbol`; `block`/`both` add AST statement-block units).
+    #[serde(default)]
+    granularity: CodingDuplicationGranularity,
+    /// Minimum normalized token count for a block unit (1..=10000; default 30).
+    #[serde(default)]
+    #[schemars(range(min = 1, max = 10_000))]
+    block_min_tokens: Option<u32>,
+    /// Minimum line span for a block unit (1..=1000; default 3).
+    #[serde(default)]
+    #[schemars(range(min = 1, max = 1_000))]
+    block_min_lines: Option<u32>,
+    /// Apply the built-in generated/snapshot/locale/minified exclusions; when unset defaults
+    /// apply for `config: "off"` and are disabled when a `.jscpd.json` is read.
+    #[serde(default)]
+    use_default_excludes: Option<bool>,
+}
+
+/// The `analyze` family selection, scope and duplication options; empty/omitted families means
+/// all applicable families.
 #[derive(schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[allow(dead_code)]
 struct CodingAnalyzeSpec {
     #[serde(default)]
     families: Vec<CodingAnalyzeFamily>,
+    /// Path and language scope for `structure`, `complexity` and `duplication`.
+    #[serde(default)]
+    scope: Option<CodingAnalyzeScope>,
+    /// Duplication-family options; valid only when `families` is empty or includes `duplication`.
+    #[serde(default)]
+    duplication: Option<CodingDuplicationSpec>,
 }
 
 /// The body `coding_jobs.get` sends: the job id, carried in the body because the engine has no
@@ -935,6 +1112,32 @@ struct CodingJobFilesIn {
     limit: Option<u32>,
 }
 
+/// The artifact kinds the coding service's job artifact transport stores.
+#[derive(schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingArtifactKind {
+    /// The complete duplication analyze report (`coding.duplication/6` or `/5`, or a legacy `/2`–`/4`).
+    DuplicationReport,
+}
+
+/// `coding_jobs.artifacts` input: fetch one stored complete report artifact as the exact
+/// uncompressed JSON bytes the runner uploaded. Mirrors the coding service's closed
+/// `JobArtifactRequest` (`coding/src/routes/artifacts.rs`).
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingJobArtifactsIn {
+    /// The job id returned by `coding_jobs.create`.
+    #[schemars(length(min = 1))]
+    id: String,
+    /// Artifact kind; `duplication_report` is the stored complete duplication report.
+    kind: CodingArtifactKind,
+    /// Named source for a multi-source job; absent for a single-source job.
+    #[serde(default)]
+    source: Option<String>,
+}
+
 /// `coding_workspaces.blob` input: read a byte range of one workspace file as base64.
 #[derive(schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -983,6 +1186,9 @@ fn coding_job_list_input() -> Schema {
 }
 fn coding_job_files_input() -> Schema {
     schemars::schema_for!(CodingJobFilesIn)
+}
+fn coding_job_artifacts_input() -> Schema {
+    schemars::schema_for!(CodingJobArtifactsIn)
 }
 fn coding_workspace_blob_input() -> Schema {
     schemars::schema_for!(CodingWorkspaceBlobIn)
@@ -1070,6 +1276,20 @@ const fn spec(target: Target) -> ActionSpec {
             upload: None,
         },
     }
+}
+
+/// The coding externals that are reachable only through the `tools.call` broker (SPEC_V2 §11.3,
+/// §12 T13; #3133): all 28 `coding_jobs.*`, `coding_workspaces.*` and `coding_github.call`
+/// actions. They stay declared `ActionKind::External` destinations so the broker can dispatch
+/// them under a run's binding (one `tool_call` row per call), while a direct HTTP/MCP caller, an
+/// engine lane outside the broker, or a caller carrying a run usage context is refused
+/// `403 internal_action` before any backend request or ledger row. `coding_capabilities.get` is
+/// the read-only static capability document and stays directly callable (out of this rule's
+/// scope, issue #3133 open question 3).
+pub fn is_coding_destination(action: &str) -> bool {
+    action.starts_with("coding_jobs.")
+        || action.starts_with("coding_workspaces.")
+        || action == "coding_github.call"
 }
 
 // The V1 displays that named a Python destination — `workers.list`, `providers.list`,
@@ -2151,6 +2371,29 @@ fn coding_jobs_files() -> ActionSpec {
     action
 }
 inventory::submit! { ActionRegistration::new(coding_jobs_files) }
+
+/// `coding_jobs.artifacts` — fetch one stored complete report artifact as the exact
+/// uncompressed JSON bytes the runner uploaded, so `sha256(body)` equals the job result's
+/// `artifact.sha256`.
+///
+/// A POST, not a GET, for the same reason as `coding_jobs.get`: the engine has no path
+/// templating and a GET carries no body. The body is the coding service's closed
+/// `JobArtifactRequest` (`{id, kind, source?}`).
+fn coding_jobs_artifacts() -> ActionSpec {
+    let mut action = spec(Target {
+        name: "coding_jobs.artifacts",
+        service: "coding",
+        method: "POST",
+        path: "/api/jobs/artifacts",
+        scopes: READ,
+        timeout_ms: 30_000,
+        effect: Effect::Read,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_job_artifacts_input);
+    action
+}
+inventory::submit! { ActionRegistration::new(coding_jobs_artifacts) }
 
 /// `coding_workspaces.blob` — read a base64 byte range of a workspace file.
 fn coding_workspaces_blob() -> ActionSpec {

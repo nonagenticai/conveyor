@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+  "target": "document/01a28060-7448-71fe-b38f-a960c797eea9",
+  "proposed_input": {
+    "id": "01a28060-7448-71fe-b38f-a960c797eea9",
+    "publish": true
+  },
+  "description": "Publish the T10 pi-plan output 01a28060-7448-71fe-b38f-a960c797eea9 composed from the live record for audit issue #2890."
+}

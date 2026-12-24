@@ -74,6 +74,22 @@ impl Taxonomy {
     }
 }
 
+/// The registry metadata the dossier ledger reads for one source (`sources.toml` table).
+///
+/// `kind` and `form` keep the raw TOML value (as JSON, preserving strings, integers, booleans,
+/// arrays and tables) rather than coercing a non-string to `None`: the ledger's fallback
+/// registry must observe the same malformed value an explicit `sources.toml` does, so a
+/// malformed `form = 3` emits the homepage `has form 3; form must be paper or book` finding.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct SourceMetadata {
+    /// The source's declared `kind` (`primary`/`secondary`), as its raw value, when present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<serde_json::Value>,
+    /// The source's declared `form` (`paper`/`book`), as its raw value, when present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub form: Option<serde_json::Value>,
+}
+
 /// The parsed vocabulary and the sha256 of each source file.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Vocabulary {
@@ -89,6 +105,15 @@ pub struct Vocabulary {
     pub rqs: BTreeMap<String, String>,
     /// Source ids: the top-level table names of `sources.toml`.
     pub sources: BTreeSet<String>,
+    /// The parsed `sources.toml` registry metadata (`kind`, `form`, raw) per source id.
+    ///
+    /// The dossier ledger's fallback registry uses this when a caller supplies no `sources.toml`
+    /// (the live `blog.check` path), so a `form = "paper"` source, a `kind = "secondary"` source
+    /// and a malformed value such as `form = 3` keep their registry rules without a second copy
+    /// of the file. Defaulted so a vocabulary stored before this field existed still
+    /// deserializes; its fallback metadata is then empty, while `sources` still resolves the ids.
+    #[serde(default)]
+    pub sources_metadata: BTreeMap<String, SourceMetadata>,
     /// `I18N_PAGES` basenames read out of `build.py`.
     pub i18n_basenames: BTreeSet<String>,
 }
@@ -125,7 +150,7 @@ impl LoadError {
 /// Parse the pinned files into a [`Vocabulary`], recording a sha256 for each.
 pub fn load_vocabulary(input: &VocabularyInput) -> Result<Vocabulary, LoadError> {
     let taxonomy = parse_taxonomy(&input.taxonomy_json)?;
-    let sources = parse_sources(&input.sources_toml)?;
+    let (sources, sources_metadata) = parse_sources(&input.sources_toml)?;
     let roles = parse_roles(&input.role_map_md);
     let rqs = parse_rqs(&input.research_questions_md);
     let i18n_basenames = parse_i18n_basenames(&input.build_py);
@@ -159,6 +184,7 @@ pub fn load_vocabulary(input: &VocabularyInput) -> Result<Vocabulary, LoadError>
         roles,
         rqs,
         sources,
+        sources_metadata,
         i18n_basenames,
     })
 }
@@ -263,13 +289,52 @@ pub fn parse_taxonomy(text: &str) -> Result<Taxonomy, LoadError> {
     })
 }
 
-fn parse_sources(text: &str) -> Result<BTreeSet<String>, LoadError> {
+fn parse_sources(
+    text: &str,
+) -> Result<(BTreeSet<String>, BTreeMap<String, SourceMetadata>), LoadError> {
     let value: toml::Value = toml::from_str(text)
         .map_err(|error| LoadError::invalid("sources.toml", format!("not valid TOML: {error}")))?;
     let table = value
         .as_table()
         .ok_or_else(|| LoadError::invalid("sources.toml", "top level is not a table"))?;
-    Ok(table.keys().cloned().collect())
+    let mut ids = BTreeSet::new();
+    let mut metadata = BTreeMap::new();
+    for (id, value) in table {
+        ids.insert(id.clone());
+        let entry = value.as_table();
+        metadata.insert(
+            id.clone(),
+            SourceMetadata {
+                kind: entry.and_then(|entry| entry.get("kind")).map(toml_to_json),
+                form: entry.and_then(|entry| entry.get("form")).map(toml_to_json),
+            },
+        );
+    }
+    Ok((ids, metadata))
+}
+
+/// Preserve a raw `sources.toml` metadata value in the JSON shape the vocabulary serializes.
+/// Non-string values (`form = 3`, booleans, arrays, tables) stay distinguishable so the ledger
+/// can format the same malformed-registry finding an explicit `sources.toml` emits.
+fn toml_to_json(value: &toml::Value) -> serde_json::Value {
+    match value {
+        toml::Value::String(text) => serde_json::Value::String(text.clone()),
+        toml::Value::Integer(number) => serde_json::Value::from(*number),
+        toml::Value::Float(number) => serde_json::Number::from_f64(*number)
+            .map(serde_json::Value::Number)
+            .unwrap_or(serde_json::Value::Null),
+        toml::Value::Boolean(flag) => serde_json::Value::Bool(*flag),
+        toml::Value::Datetime(datetime) => serde_json::Value::String(datetime.to_string()),
+        toml::Value::Array(items) => {
+            serde_json::Value::Array(items.iter().map(toml_to_json).collect())
+        }
+        toml::Value::Table(table) => serde_json::Value::Object(
+            table
+                .iter()
+                .map(|(key, value)| (key.clone(), toml_to_json(value)))
+                .collect(),
+        ),
+    }
 }
 
 fn parse_roles(text: &str) -> BTreeSet<String> {

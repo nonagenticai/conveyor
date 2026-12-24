@@ -1,3 +1,5 @@
+> Live issue: #2942 — the live GitHub issue body is authoritative; this file preserves the design baseline.
+
 ## Goal
 Add the browser QA runner that records a plan-bound `content.qa_report/1` and the sandboxed build/verify runner that returns a bounded report and changed build outputs, so content delivery is gated on deterministic QA and a repository-admin build profile.
 
@@ -9,7 +11,7 @@ Add the browser QA runner that records a plan-bound `content.qa_report/1` and th
 ## Programme
 | Field | Value |
 |---|---|
-| Tranche | 15 (registered by WP1; design #2914) |
+| Tranche | 15 (design #2914 / PR #2927; WP1 registers the CONTENT row) |
 | Brief | `docs/plans/inception/CONTENT/00-project-brief.md` and `docs/plans/content-production.md` |
 | ADM phase/plateau | A · PSA/HLD — adds media.qa_page, content.qa_record and content.build_verify runner kinds and schemas (AD5, AD7, AD11) |
 | Benefits | enabling — closes the gap that no browser QA runner, QA report gate or sandboxed build/verify runner exists; enables CONTENT.6 and CONTENT.7 |
@@ -26,20 +28,20 @@ Add the browser QA runner that records a plan-bound `content.qa_report/1` and th
 ## References
 | Kind | Reference | Resolves at |
 |---|---|---|
-| Plan | `docs/plans/content-production.md` § Target design § QA report and gate, § Build and verify | design PR #2914 (to merge) |
-| Architecture | `docs/plans/inception/CONTENT/02-architecture-design.md` § Aggregates, tables and actions | design PR #2914 (to merge) |
-| Register | `docs/architecture/content/manifest.json` | design PR #2914 (to merge) |
-| Issue map | `docs/plans/content-production/issue-map.md` | design PR #2914 (to merge) |
-| Code | `apps/media/src/browser/cdp.rs` (CDP `Session`, existing `LaunchLock`) | main@5a1b6912f2 |
-| Code | `crates/actions/src/media.rs` | main@5a1b6912f2 |
-| Action | `media.inspect_app`, `media.run_gherkin`, `media.record_browser`, `media.render_html` | main@5a1b6912f2 (`docs/design/data/actions.json`) |
+| Plan | `docs/plans/content-production.md` § Target design § QA report and gate, § Build and verify | main@ea4b8d2f7b (design PR #2927 merged) |
+| Architecture | `docs/plans/inception/CONTENT/02-architecture-design.md` § Aggregates, tables and actions | main@ea4b8d2f7b (design PR #2927 merged) |
+| Register | `docs/architecture/content/manifest.json` | main@ea4b8d2f7b (design PR #2927 merged) |
+| Issue map | `docs/plans/content-production/issue-map.md` | main@ea4b8d2f7b (design PR #2927 merged) |
+| Code | `apps/media/src/browser/cdp.rs` (CDP `Session`, existing `LaunchLock`) | main@ea4b8d2f7b |
+| Code | `crates/actions/src/media.rs` | main@ea4b8d2f7b |
+| Action | `media.inspect_app`, `media.run_gherkin`, `media.record_browser`, `media.render_html` | main@ea4b8d2f7b (`docs/design/data/actions.json`) |
 | Test | `crates/actions/tests/content_qa.rs::qa_report_and_gate`, `content_build_verify.rs::sandbox_profile_only` | to create (this WP) |
 | Test | `apps/media/tests/qa_page.rs::viewport_matrix_report` | to create (this WP) |
-| Issue | #2914, #1290 | open |
+| Issue | #2914 (closed, PR #2927), #2927 (merged), #1290, #2942 | open |
 
 ## Baseline
-- Code: `main@5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64`, measured 2026-12-16.
-- Design docs resolve at design PR #2914 (to merge); re-pin this baseline and the doc blob shas to the design merge sha when this issue is created after #2914 merges.
+- Code: `main@ea4b8d2f7b13cbe41121376be05b175c78f43eb6`, measured 2026-12-16.
+- Design docs resolve at main@ea4b8d2f7b (design PR #2927 merged); re-pin this baseline and the doc blob shas to the design merge sha when this issue is created after #2914 merges.
 
 ## Current state (measured)
 | Part | State | Evidence |
@@ -126,16 +128,16 @@ Verify: `crates/actions/tests/content_build_verify.rs::report_and_changed_output
 ## Dependencies
 | Relation | Issue | Why (source) | State |
 |---|---|---|---|
-| related | #2914 | design issue defining CONTENT and the issue map; build starts only after the design PR merges | open |
-| related | #1290 | programme backlog rollup; this issue is linked as a sub-issue of the resolved rollup at creation | open |
+| related | #2914 | design issue defining CONTENT and the issue map; closed by merged design PR #2927 | closed |
+| related | #1290 | programme backlog rollup (at its 100-sub-issue limit); the live CONTENT rollup is the parent | open |
 
-WP3 depends on no other WP on the issue map and may start beside WP1 and WP2; U11 runs after U10 inside this issue. No numeric `blocked-by` is claimed in this draft; shared registry files (`docs/design/data/actions.json`, `served-spec.lock.json`, registry/parity tests) are sequenced through the WP order and no parallel issue is opened for the same files.
+Live issue #2942 depends on no other WP on the issue map and may start beside WP1 and WP2; U11 runs after U10 inside this issue. Shared registry files (`docs/design/data/actions.json`, `served-spec.lock.json`, registry/parity tests) are sequenced through the WP order and no parallel issue is opened for the same files.
 
 ## Definition of ready
 - [ ] **Independent** — no `blocked-by`; WP3 edits `apps/media/src/browser/` QA runner code, new `crates/actions/src/content/` QA and build-verify modules, and new tests `crates/actions/tests/content_qa.rs` and `content_build_verify.rs`; U10 precedes U11 inside the issue; registry files are sequenced through the WP order.
 - [ ] **Negotiable** — the outcome fixed is the browser QA runner, the `content.qa_report/1` plan-sha gate and the sandboxed build/verify runner; exact legibility heuristics, default viewport sizes and sandbox launcher details are settled at delivery.
 - [ ] **Valuable** — closes the named gaps that no `media.qa_page` runner, no `content.qa_report/1` delivery gate and no `content.build_verify` sandbox exist (R9–R10; CONTENT.6, CONTENT.7).
-- [ ] **Estimable** — baseline `main@5a1b6912f2` measured 2026-12-16; files named: `apps/media/src/browser/cdp.rs`, `crates/actions/src/media.rs`, new `crates/actions/src/content/` QA and build-verify modules, `docs/design/data/actions.json`, `served-spec.lock.json` and the two test files.
+- [ ] **Estimable** — baseline `main@ea4b8d2f7b` measured 2026-12-16; files named: `apps/media/src/browser/cdp.rs`, `crates/actions/src/media.rs`, new `crates/actions/src/content/` QA and build-verify modules, `docs/design/data/actions.json`, `served-spec.lock.json` and the two test files.
 - [ ] **Small** — one issue, one branch, one PR for the three absorbed units (U10, U11, U12), with U11 after U10 in the same PR.
 - [ ] **Testable** — five scenarios `contentwp3.1`–`contentwp3.5`, each with a `Verify:` route in planned `crates/actions/tests/content_qa.rs` and `content_build_verify.rs` targets.
 

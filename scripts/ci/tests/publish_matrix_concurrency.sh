@@ -133,22 +133,33 @@ if not old_dupes:
 shared = sorted({image for names in old_dupes.values() for image in names})
 print(f"ok pubrow.2: the package-only key is refused; colliding images: {', '.join(shared)}")
 
-# P4 (run-level half): the workflow's own group is untouched; main stays exempt.
+# P4 (run-level half): #2964 combines event + ref + a per-run key for non-PR events (so push-main
+# and merge_group runs never share/serialise behind an older run) and keeps the PR supersession
+# group; cancel-in-progress is confined to pull_request.
 lines = WORKFLOW.read_text().splitlines()
 top = [i for i, line in enumerate(lines) if line.rstrip() == "concurrency:"]
 if len(top) != 1:
     fail(f"the workflow has {len(top)} top-level 'concurrency:' keys, want exactly 1")
 run_group = None
+run_cancel = None
 for line in lines[top[0] + 1:]:
+    if re.match(r"^\S", line):
+        break
     match = re.match(r"^  group:\s*(.+?)\s*$", line)
     if match:
         run_group = match.group(1)
-        break
-    if re.match(r"^\S", line):
-        break
-if run_group != "ci-${{ github.ref }}":
-    fail(f"the workflow-level group changed to {run_group!r}; main must stay exempt")
-print(f"ok pubrow.4: workflow-level group unchanged: {run_group}")
+    match = re.match(r"^  cancel-in-progress:\s*(.+?)\s*$", line)
+    if match:
+        run_cancel = match.group(1)
+want_group = (
+    "ci-${{ github.event_name }}-${{ github.ref }}-"
+    "${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}"
+)
+if run_group != want_group:
+    fail(f"the workflow-level group changed to {run_group!r}; want the #2964 combined expression")
+if run_cancel != "${{ github.event_name == 'pull_request' }}":
+    fail(f"the workflow-level cancel-in-progress changed to {run_cancel!r}; only pull_request may cancel")
+print(f"ok pubrow.4: workflow-level group is the combined event/ref/run expression: {run_group}")
 PY
 
 if command -v actionlint >/dev/null 2>&1; then

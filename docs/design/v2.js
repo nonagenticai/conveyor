@@ -233,6 +233,9 @@ window.installV2 = function (api, enterprise) {
   // #1045: the pure delivery-tree, queue-action and unit-path logic; `check-portfolio.cjs`
   // drives the same functions with fixtures.
   const PORTFOLIO = window.CONVEYOR_PORTFOLIO || null;
+  // Roadmap waves and the deferred marker (`meta.roadmap`, `meta.deferred`); pure, shared
+  // with `check-roadmap.cjs` and the REM.2 harness.
+  const ROADMAP = window.CONVEYOR_ROADMAP || null;
   const consoleOn = () => !!(C && C.signedIn());
   // The shell states the mode this page is actually in: the signed-in console (rows read and
   // written through the app's actions), the published snapshot (rows published at build), or
@@ -281,6 +284,10 @@ window.installV2 = function (api, enterprise) {
     artifacts: { items: [], loaded: false, loading: false, error: null },
     contracts: { items: [], loaded: false, loading: false, error: null },
     boards: { items: [], loaded: false, loading: false, error: null },
+    // #2983: the compliance reviews and waivers the Board & compliance tab renders on the
+    // live and snapshot paths (previously study-only fixtures).
+    reviews: { items: [], loaded: false, loading: false, error: null },
+    waivers: { items: [], loaded: false, loading: false, error: null },
     maturity: { items: [], loaded: false, loading: false, error: null },
     skills: { items: [], loaded: false, loading: false, error: null },
     entries: {},
@@ -720,7 +727,7 @@ window.installV2 = function (api, enterprise) {
   // the runtime's leases (`workers.leases`), each board's cards (`cards.list`) and each seat's
   // working set (`queues.working_set`). `cards.list` and `queues.working_set` take an id, so the
   // page sources boards from the console's own project load and seats from `positions.list`,
-  // exactly as the delivery loader sources its programme. `ops.ci_status` is probed once; its
+  // exactly as the delivery loader sources its programme. `ops.git_ci_status` is probed once; its
   // typed "unconfigured" refusal is shown as an honest line, never an error or a fixture. A
   // refused read is kept on the state and named on the page.
   async function consoleLoadControl() {
@@ -760,7 +767,7 @@ window.installV2 = function (api, enterprise) {
             ),
           ),
       );
-      cs.control.ci = await consoleRead(C.action("ops.ci_status", {}));
+      cs.control.ci = await consoleRead(C.action("ops.git_ci_status", {}));
       cs.control.loaded = true;
     } catch (error) {
       cs.control.error = error;
@@ -1984,10 +1991,30 @@ window.installV2 = function (api, enterprise) {
     cadences: [],
     dependencies: [],
     inFlight: [],
+    documentsTotal: null,
+    health: null,
+    realisation: [],
+    measurements: [],
+    reconciliation: [],
+    seedProjects: null,
+    proofs: null,
+    conformance: null,
   });
   const msp = () => (cs.msp = cs.msp || MSP0());
   const mspProjectOf = (rows) =>
     list(rows).find((p) => p.key === "P0") || list(rows)[0] || null;
+  // #2841: the seed project total is published in the coverage summary ("total": 71) while the
+  // snapshot carries the live project rows; an absent coverage global is an honest null.
+  const mspSeedTotal = () => {
+    const cov = window.CONVEYOR_COVERAGE || null;
+    const projects = cov && cov.summary && cov.summary.projects ? cov.summary.projects : null;
+    const total = projects
+      ? projects.seed_total != null
+        ? projects.seed_total
+        : projects.total
+      : null;
+    return typeof total === "number" && Number.isFinite(total) ? total : null;
+  };
   // The published programme snapshot, readable whether or not the console is signed in. Signed
   // in, `mspSource` reads the store; when that read is refused the page falls back here and says
   // so, instead of drawing an empty tenant over a snapshot it actually has.
@@ -1999,6 +2026,7 @@ window.installV2 = function (api, enterprise) {
       live: !!live,
       programme: list(((live || {}).programme || {}).programme)[0] || null,
       projectId: (mspProjectOf(projects) || {}).id || null,
+      projects,
       documents: list(((live || {}).artefacts || {}).documents),
       benefits: list(M.benefit_profiles),
       links: list(M.benefit_links),
@@ -2012,10 +2040,38 @@ window.installV2 = function (api, enterprise) {
       cadences: list(M.cadences),
       dependencies: list(M.project_dependencies),
       inFlight: [],
+      health: ((live || {}).programme_health) || null,
+      realisation: list(M.benefit_realisation),
+      measurements: list(M.benefit_measurements),
+      reconciliation: list(M.tranche_reconciliation),
+      seedProjects: mspSeedTotal(),
+      proofs: ((live || {}).proofs) || null,
+      conformance: (((live || {}).architecture || {}).compliance_reviews) || null,
+      extraction: ((live || {}).extraction) || null,
+      outputs: list((window.CONVEYOR_OUTPUTS || {}).outputs),
+      standards: window.CONVEYOR_STANDARDS || null,
+      claims: window.CONVEYOR_CLAIMS || null,
     };
   };
   const mspSource = () => {
-    if (consoleOn()) return Object.assign({ readOnly: false, live: true }, msp());
+    if (consoleOn()) {
+      const state = msp();
+      const snapM = ((live || {}).msp || {});
+      return Object.assign({ readOnly: false, live: true }, state, {
+        projects: consoleProjects(),
+        outputs: list((window.CONVEYOR_OUTPUTS || {}).outputs),
+        standards: window.CONVEYOR_STANDARDS || null,
+        claims: window.CONVEYOR_CLAIMS || null,
+        seedProjects: state.seedProjects == null ? mspSeedTotal() : state.seedProjects,
+        health: state.health || ((live || {}).programme_health) || null,
+        realisation: list(state.realisation).length ? list(state.realisation) : list(snapM.benefit_realisation),
+        measurements: list(state.measurements).length ? list(state.measurements) : list(snapM.benefit_measurements),
+        reconciliation: list(state.reconciliation).length ? list(state.reconciliation) : list(snapM.tranche_reconciliation),
+        proofs: state.proofs || ((live || {}).proofs) || null,
+        conformance: state.conformance || (((live || {}).architecture || {}).compliance_reviews) || null,
+        extraction: state.extraction || ((live || {}).extraction) || null,
+      });
+    }
     return mspSnapshotSource();
   };
   const mspError = () => {
@@ -2183,7 +2239,19 @@ window.installV2 = function (api, enterprise) {
       m.registers = list(registers.items);
       m.dependencies = list(dependencies.items);
       m.documents = list(documents.items).filter((doc) => doc.status !== "deleted");
+      m.documentsTotal = Number(documents.total) || null;
       m.inFlight = list(inFlight.items);
+      // #2841: the published snapshot's derived health, realisation, measurements and
+      // reconciliation rows are not store actions; they are read from the snapshot beside the
+      // store rows when the pack carries one, and stay empty (not invented) otherwise.
+      const snapM = ((live || {}).msp || {});
+      m.health = ((live || {}).programme_health) || null;
+      m.realisation = list(snapM.benefit_realisation);
+      m.measurements = list(snapM.benefit_measurements);
+      m.reconciliation = list(snapM.tranche_reconciliation);
+      m.seedProjects = mspSeedTotal();
+      m.proofs = ((live || {}).proofs) || null;
+      m.conformance = (((live || {}).architecture || {}).compliance_reviews) || null;
       m.loaded = true;
     } catch (error) {
       m.error = error;
@@ -2305,10 +2373,58 @@ window.installV2 = function (api, enterprise) {
     const row = snapshotProjects().concat(consoleOn() ? consoleProjects() : []).find((p) => p.id === id);
     return row ? row.key : short(id || "", 8);
   };
-  const mspDocLink = (doc) => {
-    const raw = doc.public_url || doc.public_path || "";
-    const url = raw ? safeUrl(raw) : null;
-    return url ? `<a class="e-project-link" href="${E(url)}" target="_blank" rel="noopener">public ↗</a>` : `<span class="muted">—</span>`;
+  // #2841: structured MSP values (objects and lists) render as readable labels/values, never the
+  // literal string `[object Object]` an unchecked `E(value)` interpolation produces.
+  const mspValueText = (value) => {
+    if (value == null || value === "") return "—";
+    if (Array.isArray(value)) {
+      const parts = value
+        .filter((item) => item != null && item !== "")
+        .map((item) => mspValueText(item));
+      return parts.length ? parts.join(" · ") : "—";
+    }
+    if (typeof value === "object") {
+      const parts = Object.entries(value)
+        .filter(([, item]) => item != null && item !== "")
+        .map(([key, item]) => `${key}: ${mspValueText(item)}`);
+      return parts.length ? parts.join(" · ") : "—";
+    }
+    if (typeof value === "boolean") return value ? "yes" : "no";
+    return String(value);
+  };
+  const mspDate = (value) => (value ? String(value).slice(0, 10) : "—");
+  const mspOutputHref = (doc) => {
+    if (!doc) return "";
+    if (typeof doc.path === "string" && /^docs\/output-[^/]+\.html$/.test(doc.path)) {
+      return doc.path;
+    }
+    const id = doc.id || doc.output_id || "";
+    return id ? `docs/output-${encodeURIComponent(id)}.html` : "";
+  };
+  const mspTrancheTone = (state) => {
+    const value = String(state || "").toLowerCase();
+    if (value === "closed" || value === "authorised" || value === "authorized" || value === "reviewed") {
+      return "green";
+    }
+    if (value === "paused" || value === "on hold") return "amber";
+    return "";
+  };
+  const mspTrancheBadge = (state, attrs = "") => {
+    const label = state || "planned";
+    return `<span data-progress="tranche-state"${attrs}>${B(label, mspTrancheTone(label))}</span>`;
+  };
+  const mspBenefitProfileDoc = (source, profile) => {
+    const reference = String((profile || {}).reference || "").trim();
+    if (!reference) return null;
+    const escaped = reference.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = new RegExp(`(^|[^A-Za-z0-9])${escaped}([^A-Za-z0-9]|$)`);
+    const rows = list(source.outputs).length ? list(source.outputs) : list(source.documents);
+    return (
+      rows.find((doc) => {
+        const category = String(doc.category || (doc.meta || {}).category || "").toLowerCase();
+        return category === "benefit-profile" && pattern.test(String(doc.title || ""));
+      }) || null
+    );
   };
   function mspConfirmDelete(kind, id, version) {
     openDialog(
@@ -2326,6 +2442,81 @@ window.installV2 = function (api, enterprise) {
   }
   function mspDefinition(source) {
     const p = source.programme || {};
+    const projects = list(source.projects).length
+      ? list(source.projects)
+      : consoleOn()
+        ? consoleProjects()
+        : snapshotProjects();
+    const p0 = projects.find((project) => project && project.key === "P0") || mspProjectOf(projects) || null;
+    const expected = list(((p0 || {}).meta || {}).expected_outputs);
+    const closure = list(((p0 || {}).meta || {}).closure_outputs);
+    // The programme definition set is the P0 document set: its declared 36 expected output
+    // categories plus the programme-definition categories the live P0 rows actually carry
+    // (mandate, programme brief, refined vision, ADR register, strategies/plans, decisions and
+    // closure). PI plans/objectives, demos, narrative tranche summaries and waivers are not
+    // definition artefacts; the dossier's definition map uses the same filter.
+    const definitionCategories = new Set([
+      ...expected,
+      ...closure,
+      "vision",
+      "mandate",
+      "programme-brief",
+      "refined-vision",
+      "adr-register",
+      "programme-strategies",
+      "programme-baselines",
+      "programme-risk-register",
+      "benefits-registry",
+      "decision",
+      "project-dossier",
+      "requirements-catalog",
+      "safe-portfolio",
+      "safe-cadence",
+      "communications-plan",
+      "information-plan",
+      "quality-plan",
+      "resource-plan",
+      "statement-of-intent",
+      "candidate-solutions",
+      "gap-analysis",
+      "benefits-diagram",
+      "project-context-diagram",
+      "architecture-artifact-instance",
+    ]);
+    const allDocs = list(source.documents);
+    const p0Docs = p0 ? allDocs.filter((doc) => doc.project_id === p0.id) : allDocs;
+    const definitionDocs = p0Docs.filter((doc) =>
+      definitionCategories.has(String(doc.category || "")),
+    );
+    const byCategory = new Map();
+    definitionDocs.forEach((doc) => {
+      const category = String(doc.category || "uncategorised");
+      if (!byCategory.has(category)) byCategory.set(category, []);
+      byCategory.get(category).push(doc);
+    });
+    const orderedCategories = [
+      ...expected.filter((category) => byCategory.has(category)),
+      ...[...byCategory.keys()].filter((category) => !expected.includes(category)).sort(),
+    ];
+    const definitionRows = orderedCategories.flatMap((category) => {
+      const docs = [...byCategory.get(category)].sort((a, b) =>
+        String(a.title || "").localeCompare(String(b.title || "")),
+      );
+      const head = `<tr class="console-group" data-progress="definition-group" data-category="${E(category)}"><td colspan="4"><strong>${E(category)}</strong> <small>${E(`${docs.length} document${docs.length === 1 ? "" : "s"}`)}</small></td></tr>`;
+      const rows = docs.map((doc) => {
+        const href = mspOutputHref(doc);
+        const title = doc.title || doc.category || short(doc.id || "", 8);
+        const published = doc.published_at || doc.publishable_at || "";
+        const stateLabel = doc.published_at ? "published" : doc.publishable ? "publishable" : "draft";
+        const titleCell = href
+          ? `<a class="e-project-link" data-progress="definition-doc" href="${E(href)}"><strong>${E(title)}</strong></a>`
+          : `<strong>${E(title)}</strong>`;
+        return `<tr data-progress="definition-row" data-category="${E(category)}"><td>${titleCell}<small class="mono">${E(short(doc.id || "", 12))}</small></td><td>${E(category)}</td><td><small>${E(mspDate(published))}</small></td><td>${B(stateLabel, doc.published_at || doc.publishable ? "green" : "")}</td></tr>`;
+      });
+      return [head, ...rows];
+    });
+    const p0Total = Math.max(p0Docs.length || allDocs.length, Number(source.documentsTotal) || 0, 0);
+    const countNote = `showing ${definitionDocs.length} definition documents of ${p0Total} P0 documents`;
     return `${mspError()}${panel(
       "Programme",
       `${kv([
@@ -2341,13 +2532,13 @@ window.installV2 = function (api, enterprise) {
       }`,
     )}${panel(
       "Definition set",
-      `${table(
-        ["Artefact", "Category", "Publishable", "Version", "Public"],
-        list(source.documents).length
-          ? list(source.documents).map((doc) => `<tr><td><strong>${E(doc.title || doc.category || short(doc.id, 8))}</strong><small class="mono">${E(short(doc.id, 12))}</small></td><td>${E(doc.category || "—")}</td><td>${doc.publishable === undefined ? `<span class="muted">—</span>` : B(doc.publishable ? "publishable" : "not publishable", doc.publishable ? "green" : "amber")}</td><td>${E(doc.version == null ? "—" : "v" + doc.version)}</td><td>${mspDocLink(doc)}</td></tr>`)
-          : [`<tr><td colspan="5">No definition-set document is published for this project.</td></tr>`],
-      )}${note("A definition artefact is a document row: its producer, reviewer and approver live in its own history. The public page shows only a document that is publishable.")}`,
-      B(`${list(source.documents).length} documents`),
+      `${definitionDocs.length ? `<p class="muted" data-progress="definition-count">${E(countNote)}</p>` : ""}${table(
+        ["Document", "Category", "Published", "State"],
+        definitionDocs.length
+          ? definitionRows
+          : [`<tr><td colspan="4">No definition-set document is published for this project.</td></tr>`],
+      )}${note(`A definition artefact is a document row: its producer, reviewer and approver live in its own history. Every listed document links its rendered <span class="mono">docs/output-&lt;id&gt;.html</span> page; the set is P0's, not the whole document library (${E(allDocs.length.toLocaleString("en-US"))} documents loaded).`)}`,
+      B(countNote),
     )}`;
   }
   /* The programme's projects as one dossier table, read from the rows this destination already
@@ -2383,7 +2574,7 @@ window.installV2 = function (api, enterprise) {
       }
       // The tranche rows carry no project id; the number on the project's own row is the join.
       const row = trancheByNumber.get(Number(number));
-      return `T${E(number)}${row ? ` · ${B(row.state || "planned", row.state === "closed" ? "green" : "amber")}` : ""}`;
+      return `T${E(number)}${row ? ` · ${mspTrancheBadge(row.state || "planned")}` : ""}`;
     };
     const baselineCell = (project) => {
       if (!baselinesLoaded) return `<span class="muted">not in this read</span>`;
@@ -2432,58 +2623,110 @@ window.installV2 = function (api, enterprise) {
     const rows = list(source.benefits);
     const chosen = rows.find((b) => b.id === v.mspBenefit) || rows[0] || {};
     const links = list(source.links);
+    const benefitTone = (status) =>
+      status === "tracking" || status === "Tracking" || status === "realized" ? "green" : "amber";
+    const profileLink = (profile) => {
+      const doc = mspBenefitProfileDoc(source, profile);
+      const href = doc ? mspOutputHref(doc) : "";
+      return href
+        ? `<a class="e-project-link" data-progress="benefit-profile-doc" data-ref="${E(profile.reference || "")}" href="${E(href)}">profile page ↗</a>`
+        : `<span class="muted">—</span>`;
+    };
+    const chosenHref = chosen.id ? (() => {
+      const doc = mspBenefitProfileDoc(source, chosen);
+      return doc ? mspOutputHref(doc) : "";
+    })() : "";
+    const profilePairs = [
+      ["Benefit", E(mspValueText(chosen.description))],
+      ["Category", E(mspValueText(chosen.category))],
+      ["Objectives", E(mspValueText(chosen.objectives))],
+      ["Observable outcome", E(mspValueText(chosen.observable_outcome))],
+      ["KPIs", E(mspValueText(chosen.kpis))],
+      ["Baseline", E(mspValueText(chosen.baseline))],
+      ["Target", E(mspValueText(chosen.target))],
+      ["Measurement method", E(mspValueText(chosen.measurement_method))],
+      ["Financial value", E(mspValueText(chosen.financial_value))],
+      ["Cost", E(mspValueText(chosen.cost))],
+      ["Capabilities", E(mspValueText(chosen.capabilities))],
+      ["Preconditions", E(mspValueText(chosen.preconditions))],
+      ["Risks", E(mspValueText(chosen.risks))],
+      ["Operational area", E(mspValueText(chosen.operational_area))],
+      ["Status", B(chosen.status || "—", benefitTone(chosen.status))],
+    ];
+    if (chosenHref) {
+      profilePairs.push([
+        "Profile page",
+        `<a class="e-project-link" data-progress="benefit-profile-doc" data-ref="${E(chosen.reference || "")}" href="${E(chosenHref)}">${E(chosenHref)}</a>`,
+      ]);
+    }
     return `${mspError()}<div class="v2-split"><div>${panel(
       "Benefit profiles",
       `${table(
-        ["Reference", "Benefit", "Category", "Status"],
+        ["Reference", "Benefit", "Category", "Status", "Profile page"],
         rows.length
-          ? rows.map((b) => `<tr class="${b.id === chosen.id ? "selected" : ""}" style="cursor:pointer"><td><button type="button" class="btn small" data-v2="msp-benefit" data-id="${E(b.id)}">${E(b.reference || short(b.id, 8))}</button></td><td><strong>${E(b.description || "—")}</strong><small>${E(b.observable_outcome || "")}</small></td><td>${E(b.category || "—")}</td><td>${B(b.status || "—", b.status === "tracking" || b.status === "Tracking" ? "green" : "amber")}</td></tr>`)
-          : [`<tr><td colspan="4">No benefit profile is recorded.</td></tr>`],
+          ? rows.map((b) => `<tr class="${b.id === chosen.id ? "selected" : ""}" style="cursor:pointer"><td><button type="button" class="btn small" data-v2="msp-benefit" data-id="${E(b.id)}">${E(b.reference || short(b.id, 8))}</button></td><td><strong>${E(mspValueText(b.description))}</strong><small>${E(b.observable_outcome || "")}</small></td><td>${E(mspValueText(b.category))}</td><td>${B(b.status || "—", benefitTone(b.status))}</td><td>${profileLink(b)}</td></tr>`)
+          : [`<tr><td colspan="5">No benefit profile is recorded.</td></tr>`],
       )}${source.readOnly ? "" : `<div class="toolbar">${button("New benefit", "msp-benefit-new", "", "small", "plus")}</div>`}`,
       B(`${rows.length} profiles`),
     )}</div><div>${panel(
       "Profile · " + E(chosen.reference || "none"),
       chosen.id
-        ? `${kv([
-            ["Benefit", E(chosen.description || "—")],
-            ["Category", E(chosen.category || "—")],
-            ["Objectives", E(chosen.objectives || "—")],
-            ["Observable outcome", E(chosen.observable_outcome || "—")],
-            ["KPIs", E(chosen.kpis || "—")],
-            ["Baseline", E(chosen.baseline == null ? "—" : chosen.baseline)],
-            ["Target", E(chosen.target == null ? "—" : chosen.target)],
-            ["Measurement method", E(chosen.measurement_method || "—")],
-            ["Financial value", E(chosen.financial_value || "—")],
-            ["Cost", E(chosen.cost || "—")],
-            ["Capabilities", E(chosen.capabilities || "—")],
-            ["Preconditions", E(chosen.preconditions || "—")],
-            ["Risks", E(chosen.risks || "—")],
-            ["Operational area", E(chosen.operational_area || "—")],
-            ["Status", B(chosen.status || "—", chosen.status === "tracking" || chosen.status === "Tracking" ? "green" : "amber")],
-          ])}${source.readOnly ? "" : `<div class="toolbar">${button("Edit", "msp-benefit-edit", `data-id="${E(chosen.id)}"`, "small", "edit")}${button("Delete", "msp-delete", `data-kind="benefit" data-id="${E(chosen.id)}" data-version="${E(chosen.version)}"`, "small", "close")}${button("Add map edge", "msp-link-new", `data-id="${E(chosen.id)}"`, "small", "plus")}</div>`}`
+        ? `${kv(profilePairs)}${source.readOnly ? "" : `<div class="toolbar">${button("Edit", "msp-benefit-edit", `data-id="${E(chosen.id)}"`, "small", "edit")}${button("Delete", "msp-delete", `data-kind="benefit" data-id="${E(chosen.id)}" data-version="${E(chosen.version)}"`, "small", "close")}${button("Add map edge", "msp-link-new", `data-id="${E(chosen.id)}"`, "small", "plus")}</div>`}`
         : note("Select a benefit profile, or create the first one."),
     )}</div></div>${panel(
       "Benefits map",
       `${table(
         ["Output", "Capability", "Operational outcome", "Benefit", "Strategic objective", ""],
         links.length
-          ? links.map((l) => `<tr><td><strong>${E(l.output_ref || "—")}</strong></td><td>${E(l.capability_ref || "—")}</td><td>${E(l.operational_outcome || "—")}</td><td class="mono">${E(mspName(source, l.benefit_id))}</td><td>${E(l.strategic_objective || "—")}</td><td>${source.readOnly ? "" : button("Unlink", "msp-delete", `data-kind="link" data-id="${E(l.id)}" data-version="${E(l.version)}"`, "small", "close")}</td></tr>`)
+          ? links.map((l) => `<tr><td><strong>${E(mspValueText(l.output_ref))}</strong></td><td>${E(mspValueText(l.capability_ref))}</td><td>${E(mspValueText(l.operational_outcome))}</td><td class="mono">${E(mspName(source, l.benefit_id))}</td><td>${E(mspValueText(l.strategic_objective))}</td><td>${source.readOnly ? "" : button("Unlink", "msp-delete", `data-kind="link" data-id="${E(l.id)}" data-version="${E(l.version)}"`, "small", "close")}</td></tr>`)
           : [`<tr><td colspan="6">No benefit-map edge is recorded.</td></tr>`],
       )}${note("Read left to right: an output enables a capability, which changes an operational outcome, which realizes a benefit under a strategic objective.")}`,
       B(`${links.length} edges`),
     )}`;
   }
   function mspTranches(source) {
-    const rows = list(source.tranches);
+    const rows = [...list(source.tranches)].sort(
+      (a, b) => Number(a.number == null ? 0 : a.number) - Number(b.number == null ? 0 : b.number),
+    );
     const chosen = rows.find((t) => t.id === v.mspTranche) || rows[0] || {};
+    const recByNumber = new Map();
+    list(source.reconciliation).forEach((rec) => {
+      const number = Number(rec.number);
+      if (Number.isFinite(number)) recByNumber.set(number, rec);
+    });
+    const recOf = (tranche) => recByNumber.get(Number(tranche && tranche.number)) || null;
+    const projectCountsText = (rec) => {
+      if (!rec || !rec.projects) return "not in this read";
+      const p = rec.projects;
+      return `${p.total == null ? "?" : p.total} total · active ${p.active == null ? 0 : p.active} · paused ${p.paused == null ? 0 : p.paused} · closed ${p.closed == null ? 0 : p.closed} · archived ${p.archived == null ? 0 : p.archived} · draft ${p.draft == null ? 0 : p.draft}`;
+    };
+    const flagsCell = (rec) => {
+      // The reconciliation flags are rendered verbatim from tranche_reconciliation, e.g.
+      // tranches 15 and 16 carry review_missing and show it as a warning badge, never a false green.
+      const flags = list(rec && rec.flags);
+      if (flags.length) {
+        return flags
+          .map(
+            (flag) =>
+              `<span data-progress="tranche-flag" data-flag="${E(flag)}">${B(flag, "amber")}</span>`,
+          )
+          .join(" ");
+      }
+      return rec ? `<span class="muted">none</span>` : `<span class="muted">not in this read</span>`;
+    };
+    const trancheNumberById = new Map(rows.map((t) => [t.id, t.number]));
+    const chosenRec = chosen.id ? recOf(chosen) : null;
     const reviews = list(source.reviews).filter((r) => !chosen.id || r.tranche_id === chosen.id);
     return `${mspError()}<div class="v2-split"><div>${panel(
       "Tranches",
       `${table(
-        ["#", "State", "Review at", "Baseline"],
+        ["#", "State", "Authorised", "Review at", "Projects", "Flags", "Baseline"],
         rows.length
-          ? rows.map((t) => `<tr class="${t.id === chosen.id ? "selected" : ""}" style="cursor:pointer"><td><button type="button" class="btn small" data-v2="msp-tranche" data-id="${E(t.id)}">${E(t.number)}</button></td><td>${B(t.state || "planned", t.state === "reviewed" ? "green" : "amber")}</td><td>${E(t.review_at || "—")}</td><td>${E(t.baseline_ref || "—")}</td></tr>`)
-          : [`<tr><td colspan="4">No tranche is recorded.</td></tr>`],
+          ? rows.map((t) => {
+              const rec = recOf(t);
+              return `<tr class="${t.id === chosen.id ? "selected" : ""}" style="cursor:pointer" data-progress="tranche-row" data-tranche="${E(t.number)}"><td><button type="button" class="btn small" data-v2="msp-tranche" data-id="${E(t.id)}">${E(t.number)}</button></td><td>${mspTrancheBadge(t.state || "planned", ` data-tranche="${E(t.number)}" data-state="${E(t.state || "planned")}"`)}</td><td><small>${E(t.authorised_at || "—")}</small></td><td><small>${E(t.review_at || "—")}</small></td><td><small>${E(projectCountsText(rec))}</small></td><td>${flagsCell(rec)}</td><td><small>${E(t.baseline_ref || "—")}</small></td></tr>`;
+            })
+          : [`<tr><td colspan="7">No tranche is recorded.</td></tr>`],
       )}${source.readOnly ? "" : `<div class="toolbar">${button("New tranche", "msp-tranche-new", "", "small", "plus")}</div>`}`,
       B(`${rows.length} tranches`),
     )}</div><div>${panel(
@@ -2491,19 +2734,22 @@ window.installV2 = function (api, enterprise) {
       chosen.id
         ? `${kv([
             ["Tranche", E(String(chosen.number))],
-            ["State", B(chosen.state || "planned", chosen.state === "reviewed" ? "green" : "amber")],
+            ["State", mspTrancheBadge(chosen.state || "planned", ` data-tranche="${E(chosen.number)}" data-state="${E(chosen.state || "planned")}"`)],
+            ["Authorised at", E(chosen.authorised_at || "—")],
+            ["Review at", E(chosen.review_at || "—")],
+            ["Project counts", E(projectCountsText(chosenRec))],
+            ["Reconciliation flags", flagsCell(chosenRec)],
             ["Entry criteria", E(chosen.entry_criteria || "—")],
             ["Exit criteria", E(chosen.exit_criteria || "—")],
             ["Baseline ref", E(chosen.baseline_ref || "—")],
-            ["Review at", E(chosen.review_at || "—")],
-          ])}${source.readOnly ? "" : `<div class="toolbar">${button("Edit", "msp-tranche-edit", `data-id="${E(chosen.id)}"`, "small", "edit")}${button("Record review", "msp-review", `data-id="${E(chosen.id)}"`, "small", "shield")}${button("Delete", "msp-delete", `data-kind="tranche" data-id="${E(chosen.id)}" data-version="${E(chosen.version)}"`, "small", "close")}</div>`}`
+          ])}${chosenRec && chosenRec.review ? `<p class="muted" data-progress="tranche-reconciliation-review">Reconciled review: ${E(chosenRec.review.decision || "—")} at ${E(chosenRec.review.decided_at || "—")}</p>` : `<p class="muted" data-progress="tranche-reconciliation-review">Reconciled review: not in this read</p>`}${source.readOnly ? "" : `<div class="toolbar">${button("Edit", "msp-tranche-edit", `data-id="${E(chosen.id)}"`, "small", "edit")}${button("Record review", "msp-review", `data-id="${E(chosen.id)}"`, "small", "shield")}${button("Delete", "msp-delete", `data-kind="tranche" data-id="${E(chosen.id)}" data-version="${E(chosen.version)}"`, "small", "close")}</div>`}`
         : note("Select a tranche, or create the first one."),
     )}</div></div>${panel(
       "Recorded reviews",
       table(
         ["Tranche", "Decision", "Evidence", "At"],
         reviews.length
-          ? reviews.map((r) => `<tr><td>${E(String(r.tranche_number == null ? short(r.tranche_id, 8) : r.tranche_number))}</td><td data-decision="${E(r.decision || "")}">${B(r.decision || "—", r.decision === "continue" || r.decision === "close" ? "green" : r.decision === "stop" ? "bad" : "amber")}</td><td><small>${E(JSON.stringify(r.evidence || {}))}</small></td><td><small>${E(r.created_at || r.reviewed_at || "—")}</small></td></tr>`)
+          ? reviews.map((r) => `<tr><td>${E(String(r.tranche_number == null ? (trancheNumberById.get(r.tranche_id) == null ? short(r.tranche_id, 8) : trancheNumberById.get(r.tranche_id)) : r.tranche_number))}</td><td data-decision="${E(r.decision || "")}">${B(r.decision || "—", r.decision === "continue" || r.decision === "close" ? "green" : r.decision === "stop" ? "bad" : "amber")}</td><td><small>${E(JSON.stringify(r.evidence || {}))}</small></td><td><small>${E(r.created_at || r.reviewed_at || "—")}</small></td></tr>`)
           : [`<tr><td colspan="4">No review is recorded. A review with no evidence is refused by the action.</td></tr>`],
       ),
     )}`;
@@ -2511,18 +2757,103 @@ window.installV2 = function (api, enterprise) {
   function mspRealization(source) {
     const rows = list(source.transitions);
     const benefits = list(source.benefits);
+    const measurements = list(source.measurements);
+    const realisation = list(source.realisation);
+    const benefitRef = (id) => {
+      const row = benefits.find((b) => b.id === id);
+      return row ? row.reference || short(id || "", 8) : short(id || "", 8);
+    };
+    const refOf = (row) => row.reference || benefitRef(row.benefit_id);
+    const profileOf = (row) =>
+      benefits.find((b) => b.reference === row.reference || b.id === row.benefit_id) || {};
+    const unitOf = (row) => {
+      const profile = profileOf(row);
+      if (profile.baseline && typeof profile.baseline === "object" && profile.baseline.unit) {
+        return profile.baseline.unit;
+      }
+      if (row.target && typeof row.target === "object" && row.target.unit) return row.target.unit;
+      const measurement = measurements.find((m) => m.benefit_id === row.benefit_id && m.unit);
+      return measurement ? measurement.unit : "";
+    };
+    const fmtNumber = (value) => {
+      if (value == null || value === "") return "—";
+      const number = Number(value);
+      if (!Number.isFinite(number)) return String(value);
+      const digits = Math.abs(number) < 1 && number !== 0 ? 4 : 2;
+      const factor = 10 ** digits;
+      return String(Math.round(number * factor) / factor);
+    };
+    const fmtWithUnit = (value, unit) =>
+      value == null || value === "" ? "—" : `${fmtNumber(value)}${unit ? " " + unit : ""}`;
+    const baselineCell = (row) => {
+      const baseline = row.baseline;
+      const value = baseline && typeof baseline === "object" ? baseline.value : baseline;
+      if (value == null) return `<span class="muted">not measured</span>`;
+      const at =
+        baseline && typeof baseline === "object" && baseline.measured_at
+          ? ` <small>${E(mspDate(baseline.measured_at))}</small>`
+          : "";
+      return `${E(fmtWithUnit(value, unitOf(row)))}${at}`;
+    };
+    const latestCell = (row) =>
+      row.latest_post == null
+        ? `<span class="muted">not measured</span>`
+        : E(fmtWithUnit(row.latest_post, unitOf(row)));
+    const deltaCell = (row) => {
+      if (row.delta == null) return `<span class="muted">—</span>`;
+      const number = Number(row.delta);
+      const text = Number.isFinite(number)
+        ? `${number > 0 ? "+" : ""}${fmtNumber(number)}${unitOf(row) ? " " + unitOf(row) : ""}`
+        : String(row.delta);
+      return E(text);
+    };
+    const targetCell = (row) => {
+      if (row.target == null) return "—";
+      if (typeof row.target === "object" && !Array.isArray(row.target)) {
+        const parts = [];
+        if (row.target.value != null) parts.push(String(row.target.value));
+        if (row.target.unit) parts.push(String(row.target.unit));
+        if (parts.length) return E(parts.join(" "));
+      }
+      return E(mspValueText(row.target));
+    };
+    const realisationTone = (state) => {
+      const value = String(state || "").toLowerCase();
+      if (value === "realised" || value === "realized") return "green";
+      // transitioned means the transition is under way, not a realised outcome; keep it neutral.
+      if (value === "transitioned" || value === "baselined") return "";
+      return "amber";
+    };
     return `${mspError()}${panel(
+      "Realisation",
+      `${table(
+        ["Benefit", "State", "Baseline", "Latest post", "Delta", "Target", "Measurement method"],
+        realisation.length
+          ? realisation.map((r) => `<tr data-progress="realisation-row" data-ref="${E(refOf(r))}"><td class="mono">${E(refOf(r))}</td><td>${B(r.state || "not measured", realisationTone(r.state))}</td><td><small>${baselineCell(r)}</small></td><td><small>${latestCell(r)}</small></td><td><small>${deltaCell(r)}</small></td><td><small>${targetCell(r)}</small></td><td><small>${E(mspValueText(r.measurement_method))}</small></td></tr>`)
+          : [`<tr><td colspan="7">No benefit realisation row is published for this ${source.readOnly ? "snapshot" : "tenant"}.</td></tr>`],
+      )}${note(`Measured from the published benefit realisation rows: state, baseline, latest post, delta with unit, target and method. A benefit with no measured baseline reads <strong>not measured</strong>.${source.readOnly ? "" : " The realisation rows are published snapshot rows; the store does not compose them."}`)}`,
+      B(`${realisation.length} realisations · ${measurements.length} measurements`),
+    )}${panel(
+      "Measurements",
+      table(
+        ["Benefit", "Kind", "Value", "Unit", "Measured", "Method"],
+        measurements.length
+          ? measurements.map((m) => `<tr data-progress="measurement-row"><td class="mono">${E((m.evidence && m.evidence.reference) || benefitRef(m.benefit_id))}</td><td>${E(m.kind || "—")}</td><td>${E(fmtNumber(m.actual_value))}</td><td>${E(m.unit || "—")}</td><td><small>${E(mspDate(m.measured_at))}</small></td><td><small>${E(mspValueText(m.method))}</small></td></tr>`)
+          : [`<tr><td colspan="6">No benefit measurement is published for this ${source.readOnly ? "snapshot" : "tenant"}.</td></tr>`],
+      ),
+      B(`${measurements.length} measurements`),
+    )}${panel(
       "Transition and measurement",
       `${table(
         ["Benefit", "Baseline measured", "Readiness", "Enacted", "Post measured", "Legacy retired", ""],
         rows.length
-          ? rows.map((r) => `<tr><td class="mono">${E(mspName(source, r.benefit_id))}</td><td><small>${E(r.baseline_measured_at || "not measured")}</small></td><td><small>${E(typeof r.readiness === "object" ? JSON.stringify(r.readiness) : r.readiness || "—")}</small></td><td><small>${E(r.enacted_at || "—")}</small></td><td><small>${E(r.post_measured_at || "—")}</small></td><td><small>${E(r.retired_at || "—")}</small></td><td>${source.readOnly ? "" : button("Update", "msp-transition", `data-id="${E(r.benefit_id)}"`, "small", "edit")}</td></tr>`)
+          ? rows.map((r) => `<tr><td class="mono">${E(mspName(source, r.benefit_id))}</td><td><small>${E(r.baseline_measured_at || "not measured")}</small></td><td><small>${E(mspValueText(r.readiness))}</small></td><td><small>${E(r.enacted_at || "—")}</small></td><td><small>${E(r.post_measured_at || "—")}</small></td><td><small>${E(r.retired_at || "—")}</small></td><td>${source.readOnly ? "" : button("Update", "msp-transition", `data-id="${E(r.benefit_id)}"`, "small", "edit")}</td></tr>`)
           : [`<tr><td colspan="7">No transition is recorded.</td></tr>`],
       )}${note("The baseline is measured before the transition; a benefit with no measured baseline cannot claim an improvement.")}`,
       source.readOnly ? "" : button("Record transition", "msp-transition-new", "", "small", "run"),
     )}${panel(
       "Profiles",
-      table(["Reference", "Observable outcome", "Status"], benefits.length ? benefits.map((b) => `<tr><td class="mono">${E(b.reference || short(b.id, 8))}</td><td>${E(b.observable_outcome || "—")}</td><td>${B(b.status || "—", b.status === "tracking" || b.status === "Tracking" ? "green" : "amber")}</td></tr>`) : [`<tr><td colspan="3">No benefit profile is recorded.</td></tr>`]),
+      table(["Reference", "Observable outcome", "Status"], benefits.length ? benefits.map((b) => `<tr><td class="mono">${E(b.reference || short(b.id, 8))}</td><td>${E(mspValueText(b.observable_outcome))}</td><td>${B(b.status || "—", b.status === "tracking" || b.status === "Tracking" ? "green" : "amber")}</td></tr>`) : [`<tr><td colspan="3">No benefit profile is recorded.</td></tr>`]),
     )}`;
   }
   function mspStakeholders(source) {
@@ -2557,7 +2888,200 @@ window.installV2 = function (api, enterprise) {
         : note("Select a stakeholder, or create the first one."),
     )}</div></div>`;
   }
-  const MSP_TABS = ["Definition", "Dossier", "Benefits map & profiles", "Tranches & reviews", "Benefits realization", "Stakeholders"];
+  // #2841: the Progress destination links every rendered programme and architecture document.
+  // Paths are relative to docs/design/studio.html, the same shape build-docs writes under
+  // docs/design/docs/ (plans/X.md -> docs/plans/X.html).
+  const MSP_PROGRESS_DOCS = [
+    ["Programme progress (dossier)", "docs/plans/PROGRAMME-PROGRESS.html", "dated live-record dossier: projects, definition set, tranches, benefits, standards, provenance"],
+    ["Programme definition (P0)", "docs/plans/P0-programme-definition.html", "mandate, 36-category definition set and project briefs"],
+    ["Capability programme dossier", "docs/plans/CAPABILITY-PROGRAMME-DOSSIER.html", "the capability envelope and project context"],
+    ["Benefits strategy", "docs/plans/benefits/BENEFITS-STRATEGY.html", "measurement methods and realization process"],
+    ["Benefits realization plan", "docs/plans/benefits/REALIZATION-PLAN.html", "transition, embedding and post-closure measurement"],
+    ["Benefits index", "docs/plans/benefits/README.html", "B1–B12 and B-LOOP, live vs proposed, the B8 collision"],
+    ["Programme architecture and benefits realization", "docs/design/Program_Architecture_and_Benefits_Realization.html", "the study: architecture, contracts and benefits realization"],
+    ["Architecture current state", "docs/plans/architecture/current-state.html", "as-is architecture"],
+    ["Architecture future state", "docs/plans/architecture/future-state.html", "target state"],
+    ["Capability model", "docs/plans/architecture/capability-model.html", "capability taxonomy"],
+    ["Plateau plan", "docs/plans/architecture/plateau-plan.html", "plateaus and transitions"],
+    ["Service catalogue", "docs/plans/architecture/service-catalogue.html", "services and capabilities"],
+    ["Resource gap analysis", "docs/plans/architecture/resource-gap-analysis.html", "resource gaps"],
+    ["Programme architecture", "docs/plans/architecture/programme-architecture.html", "programme architecture"],
+    ["State by tranche", "docs/plans/architecture/state-by-tranche.html", "architecture state per tranche"],
+    ["Plan index", "docs/plans/00-INDEX.html", "slice plans, statuses and registers"],
+    ["Merqi index", "docs/plans/merqi/00-INDEX.html", "the merqi increment"],
+    ["Merqi M0 projects dossier", "docs/plans/merqi/M0/projects-dossier.html", "M0 project dossier"],
+    ["Delivery contract", "docs/plans/03-DELIVERY.html", "issue content contract, DoR and DoD"],
+  ];
+  function mspProgress(source, options = {}) {
+    const study = !!(options && options.study);
+    const projects = study ? [] : list(source.projects);
+    const liveCount = projects.length;
+    const seedCount =
+      source.seedProjects == null || Number.isNaN(Number(source.seedProjects))
+        ? null
+        : Number(source.seedProjects);
+    const tranches = [...list(source.tranches)].sort(
+      (a, b) => Number(a.number == null ? 0 : a.number) - Number(b.number == null ? 0 : b.number),
+    );
+    const stateCounts = {};
+    tranches.forEach((t) => {
+      const value = String(t.state || "planned");
+      stateCounts[value] = (stateCounts[value] || 0) + 1;
+    });
+    const stateText = Object.entries(stateCounts)
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([state, n]) => `${n} ${state}`)
+      .join(" · ");
+    const health = source.health || ((live || {}).programme_health) || null;
+    const reconciliation = list(source.reconciliation).length
+      ? list(source.reconciliation)
+      : list((health || {}).tranches);
+    const flagMap = new Map();
+    reconciliation.forEach((rec) => {
+      list(rec && rec.flags).forEach((flag) => {
+        if (!flagMap.has(flag)) flagMap.set(flag, []);
+        flagMap.get(flag).push(`T${rec.number}`);
+      });
+    });
+    const flagHtml = flagMap.size
+      ? [...flagMap.entries()]
+          .map(
+            ([flag, numbers]) =>
+              `<span data-progress="progress-flag" data-flag="${E(flag)}">${B(flag, "amber")}</span> <small>${E(numbers.join(", "))}</small>`,
+          )
+          .join(" · ")
+      : reconciliation.length
+        ? "none"
+        : "reconciliation not in this read";
+    const outputs = study
+      ? []
+      : list(
+          list(source.outputs).length
+            ? source.outputs
+            : (window.CONVEYOR_OUTPUTS || {}).outputs,
+        );
+    const outputCats = {};
+    outputs.forEach((row) => {
+      const category = outputCategoryOf(row) || "uncategorised";
+      outputCats[category] = (outputCats[category] || 0) + 1;
+    });
+    const topCategories = Object.entries(outputCats)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 10);
+    const standards = study ? null : source.standards || window.CONVEYOR_STANDARDS || null;
+    const artefacts = list((standards || {}).artefacts);
+    const evidenced = artefacts.filter((a) => a && a.status === "evidenced").length;
+    const partial = artefacts.filter((a) => a && a.status === "partial").length;
+    const absent = artefacts.filter((a) => a && a.status === "absent").length;
+    const claims = study ? null : source.claims || window.CONVEYOR_CLAIMS || null;
+    const claimRows = list((claims || {}).rows);
+    let claimsText;
+    if (claimRows.length) {
+      const verdicts = {};
+      claimRows.forEach((row) => {
+        const verdict = row.verdict || "unrecorded";
+        verdicts[verdict] = (verdicts[verdict] || 0) + 1;
+      });
+      claimsText = `${claimRows.length.toLocaleString("en-US")} rows · ${Object.entries(verdicts)
+        .sort((a, b) => b[1] - a[1])
+        .map(([verdict, n]) => `${verdict} ${n.toLocaleString("en-US")}`)
+        .join(" · ")}`;
+    } else if (
+      claims &&
+      typeof claims === "object" &&
+      !Array.isArray(claims) &&
+      Object.keys(claims).length &&
+      Object.keys(claims).every((key) => typeof claims[key] === "number")
+    ) {
+      claimsText = Object.entries(claims)
+        .map(([key, n]) => `${key} ${Number(n).toLocaleString("en-US")}`)
+        .join(" · ");
+    } else {
+      claimsText = study ? "not in the design study" : "claims ledger not in this pack";
+    }
+    const benefits = study ? F.benefits : list(source.benefits);
+    const measurements = study ? [] : list(source.measurements);
+    const transitions = study ? [] : list(source.transitions);
+    const dependencies = study ? [] : list(source.dependencies);
+    const healthBenefits = (health && health.benefits) || null;
+    const projectText = study
+      ? "not published in the design study fixtures"
+      : `${liveCount} live${seedCount == null ? " · seed count not in this pack" : ` · ${seedCount} seed`}`;
+    const trancheText = study
+      ? `${F.tranches.length} fixture tranches (design study)`
+      : `${tranches.length} tranches${stateText ? ` · ${stateText}` : ""}`;
+    const outputText = study
+      ? "outputs index not in the design study"
+      : outputs.length
+        ? `${outputs.length.toLocaleString("en-US")} published outputs`
+        : "outputs index not in this pack";
+    const standardsText = standards
+      ? `${evidenced.toLocaleString("en-US")} evidenced · ${partial.toLocaleString("en-US")} partial · ${absent.toLocaleString("en-US")} absent (${artefacts.length.toLocaleString("en-US")} artefacts)`
+      : study
+        ? "standards record not in the design study"
+        : "standards record not in this pack";
+    const benefitsText = study
+      ? `${F.benefits.length} fixture profiles · ${F.realization.length} fixture realization rows`
+      : `${benefits.length} profiles · ${measurements.length} measurements · ${transitions.length} transitions${healthBenefits && healthBenefits.realised != null ? ` · ${healthBenefits.realised} realised` : ""}`;
+    const dependenciesText = study
+      ? "dependency edges not in the design study"
+      : dependencies.length
+        ? `${dependencies.length} project dependency edges`
+        : "dependency rows not in this read";
+    let provenanceText;
+    const prov = health && health.provenance;
+    if (study) {
+      provenanceText = "provenance not in the design study";
+    } else if (prov) {
+      const documents = Number(prov.documents == null ? outputs.length : prov.documents);
+      const withSource = Number(prov.with_source_commit == null ? 0 : prov.with_source_commit);
+      const unrecorded = Number(prov.unrecorded == null ? documents - withSource : prov.unrecorded);
+      provenanceText = `${withSource.toLocaleString("en-US")} of ${documents.toLocaleString("en-US")} outputs carry a source commit (${unrecorded.toLocaleString("en-US")} unrecorded)`;
+    } else if (outputs.length) {
+      const withCommit = outputs.filter((row) => row && row.provenance && row.provenance.commit).length;
+      provenanceText = `${withCommit.toLocaleString("en-US")} of ${outputs.length.toLocaleString("en-US")} outputs carry a source commit (${(outputs.length - withCommit).toLocaleString("en-US")} unrecorded)`;
+    } else {
+      provenanceText = "provenance not in this pack";
+    }
+    const outputTable = outputs.length
+      ? `<h4>Outputs by top category</h4>${table(
+          ["Category", "Outputs"],
+          topCategories.map(
+            ([category, n]) =>
+              `<tr><td class="mono">${E(category)}</td><td>${E(n.toLocaleString("en-US"))}</td></tr>`,
+          ),
+        )}`
+      : "";
+    const docTable = table(
+      ["Document", "Rendered page", "What it covers"],
+      MSP_PROGRESS_DOCS.map(
+        ([label, href, description]) =>
+          `<tr data-progress="doc-link"><td><strong>${E(label)}</strong></td><td><a class="e-project-link" href="${E(href)}">${E(href.split("/").pop())}</a><small class="mono">${E(href)}</small></td><td><small>${E(description)}</small></td></tr>`,
+      ),
+    );
+    return `${mspError()}${study ? note("Design study · these are the study fixtures, not published rows. Sign in at the app origin to read the store, or publish a snapshot for the live record.", "amber") : ""}${panel(
+      "Programme status",
+      `${kv([
+        ["Projects live / seed", E(projectText)],
+        ["Tranches", E(trancheText)],
+        ["Reconciliation flags", flagHtml],
+        ["Outputs", E(outputText)],
+        ["Standards", E(standardsText)],
+        ["Claims", E(claimsText)],
+        ["Benefits", E(benefitsText)],
+        ["Dependencies", E(dependenciesText)],
+        ["Provenance", E(provenanceText)],
+      ])}${outputTable}${note(
+        `Read from ${study ? "the design-study fixtures" : "the published snapshot's <span class=\"mono\">programme_health</span>, <span class=\"mono\">msp</span> and <span class=\"mono\">outputs.js</span>"}; a record absent from the pack is named absent, never drawn as zero.`,
+      )}`,
+      B(study ? "design study" : `${liveCount} live project${liveCount === 1 ? "" : "s"}`, study ? "amber" : liveCount ? "green" : ""),
+    )}${panel(
+      "Documentation links",
+      `${docTable}${note("Every link is a build-docs rendered page under <span class=\"mono\">docs/design/docs/</span>, relative to <span class=\"mono\">studio.html</span>.")}`,
+      B(`${MSP_PROGRESS_DOCS.length} documents`),
+    )}`;
+  }
+  const MSP_TABS = ["Definition", "Dossier", "Benefits map & profiles", "Tranches & reviews", "Benefits realization", "Progress", "Stakeholders"];
   function mspBodyFor(tab, source) {
     return tab === "Definition"
       ? mspDefinition(source)
@@ -2569,7 +3093,9 @@ window.installV2 = function (api, enterprise) {
             ? mspTranches(source)
             : tab === "Benefits realization"
               ? mspRealization(source)
-              : mspStakeholders(source);
+              : tab === "Progress"
+                ? mspProgress(source)
+                : mspStakeholders(source);
   }
   function mspDefinitionBody(tab) {
     // Signed in, a refused read keeps the published snapshot (when the pack carries one) and
@@ -2619,12 +3145,101 @@ window.installV2 = function (api, enterprise) {
           consoleOn() ? "API · no snapshot" : liveSrc
         }</span></div>`
       : ribbon(scope, false);
+  // The revision of the snapshot the page is actually rendering: the same fallback chain the
+  // signed-in probe reads from window.CONVEYOR_SNAPSHOT (git_sha, revision, payload digest, then
+  // generated_at), so a declaration can be matched against what was served (#2597).
+  const snapshotRevision = () => {
+    const served =
+      live ||
+      (window.CONVEYOR_SNAPSHOT && typeof window.CONVEYOR_SNAPSHOT === "object"
+        ? window.CONVEYOR_SNAPSHOT
+        : null);
+    if (!served) return "";
+    return String(
+      served.git_sha || served.revision || served.payload_sha256 || served.generated_at || "",
+    );
+  };
   // A destination that renders a published snapshot, not the live record, says so where a reader
   // and the screen probe can both see it. `data-source="snapshot"` is the machine-readable mark;
-  // the words are what a person reads. The claim-screens probe records this as the screen's
-  // declared source in place of an exercised control.
+  // `data-snapshot-revision` names the served revision so the probe can match it (#2498 open
+  // question 1, #2597). Attribute presence alone is never a proof. The claim-screens probe records
+  // this as the screen's declared source in place of an exercised control.
   const snapshotStatement = (scope) =>
-    `<div class="v2-ribbon" role="note" data-source="snapshot"><strong>PUBLISHED SNAPSHOT</strong><span>${scope}</span><span class="v2-src">published at build · not a live API read</span></div>`;
+    `<div class="v2-ribbon" role="note" data-source="snapshot" data-snapshot-revision="${E(snapshotRevision())}"><strong>PUBLISHED SNAPSHOT</strong><span>${scope}</span><span class="v2-src">published at build · not a live API read</span></div>`;
+
+  // #2597: one read-safe control per destination. Each control invokes a manifest read verb for
+  // that destination's own data; the signed-in screen probe clicks it and a 2xx response proves
+  // the destination reads the live record. The literal action names live in this one function so
+  // claim_screens_inventory.py derives every control's manifest mapping and safety class from the
+  // manifest; every verb below is in the manifest and a read verb.
+  function pageReadAction(key) {
+    switch (key) {
+      case "adm":
+        return "architecture.contracts_list";
+      case "agents":
+        return "capability_agents.list";
+      case "architecture":
+        return "architecture.contracts_list";
+      case "authoring":
+        return "tools.list";
+      case "constraints":
+        return "architecture.contracts_list";
+      case "contribute":
+        return "actions.list";
+      case "control":
+        return "workers.leases";
+      case "delivery":
+        return "development_projects.list";
+      case "documents":
+        return "documents.list";
+      case "execution":
+        return "runs.list";
+      case "improve":
+        return "lessons.list";
+      case "improvement":
+        return "lessons.list";
+      case "jobs":
+        return "jobs.list";
+      case "jobtypes":
+        return "job_catalogue.list";
+      case "knowledge":
+        return "catalogues.list";
+      case "meetings":
+        return "meetings.list";
+      case "metering":
+        return "inference_calls.list";
+      case "operations":
+        return "incidents.list";
+      case "organisation":
+        return "organisation_layers.list";
+      case "outputs":
+        return "documents.list";
+      case "overview":
+        return "programmes.list";
+      case "plan":
+        return "programmes.list";
+      case "portfolio":
+        return "development_projects.list";
+      case "procedures":
+        return "procedures.list";
+      case "programme":
+        return "programmes.list";
+      case "projects":
+        return "development_projects.list";
+      case "scope":
+        return "capabilities.list";
+      case "standards":
+        return "catalogues.list";
+      case "toolkits":
+        return "toolkits.list";
+      case "tools":
+        return "tools.list";
+      case "validation":
+        return "actions.list";
+      default:
+        return "actions.list";
+    }
+  }
   const runTone = (status) =>
     status === "succeeded"
       ? "green"
@@ -2804,6 +3419,8 @@ window.installV2 = function (api, enterprise) {
       ["artifacts", "architecture.artifacts_list", {}],
       ["contracts", "architecture.contracts_list", {}],
       ["boards", "architecture.board_list", { kind: "architecture_board" }],
+      ["reviews", "architecture.reviews_list", {}],
+      ["waivers", "architecture.waivers_list", {}],
       ["maturity", "architecture.maturity_list", {}],
       ["skills", "architecture.skills_list", {}],
     ];
@@ -3093,6 +3710,8 @@ window.installV2 = function (api, enterprise) {
       '<a class="e-project-link" href="data/programme.json" download>programme.json ↓</a> · ' +
       '<a class="e-project-link" href="data/programme.csv" download>programme.csv ↓</a>';
     const packStatus = (current.meta || {}).measured_status || "";
+    const deferredMark = ROADMAP ? ROADMAP.deferralBadge(current, E) : "";
+    const deferredInfo = ROADMAP ? ROADMAP.deferredDetail(current) : { deferred: false };
     const head = panel(
       `${E(current.key)} · ${E(current.name)}`,
       `${select}${
@@ -3100,15 +3719,25 @@ window.installV2 = function (api, enterprise) {
       }${kv([
         [
           "Status",
-          B(
+          `${B(
             projectStatus(current.status || "draft"),
             current.status === "active"
               ? "green"
               : current.status === "closed" || current.status === "archived"
                 ? ""
                 : "amber",
-          ),
+          )}${deferredMark ? ` ${deferredMark}` : ""}`,
         ],
+        ...(deferredInfo.deferred
+          ? [
+              [
+                "Deferred",
+                `${E(deferredInfo.reason)}${
+                  deferredInfo.to != null ? ` · tranche ${E(deferredInfo.to)}` : ""
+                }`,
+              ],
+            ]
+          : []),
         [
           "Pack coverage",
           packStatus
@@ -3131,12 +3760,20 @@ window.installV2 = function (api, enterprise) {
       signed ? `<span class="console-live">live</span>` : "",
     );
     const detail = signed ? projectWorkspace(current) : projectReadOnly(current, rows);
+    // The roadmap waves render from each row's own `meta.roadmap.waves`; a project panel for
+    // this project's waves and the programme's wave table (owner, milestone, deliverable, WBS).
+    const roadmapWbs = list(((live || {}).msp || {}).wbs_nodes).concat(
+      list(cs.msp && cs.msp.wbs_nodes),
+    );
+    const roadmapPanels = ROADMAP
+      ? `${ROADMAP.roadmapPanel(current, rows, { esc: E, planHref, wbs: roadmapWbs })}${ROADMAP.overviewPanel(rows, { esc: E, planHref, wbs: roadmapWbs })}`
+      : "";
     return `<div class="page enterprise">${heading(
       "Projects",
       "The programme's projects — each with its board, plan, issues, outputs and publish state. Live when signed in; a public snapshot otherwise.",
       actions,
       "PORTFOLIO & PLAN",
-    )}${unknownProject}${head}${detail}</div>`;
+    )}${unknownProject}${head}${roadmapPanels}${detail}</div>`;
   }
 
   /* ------------------------------------------------------------- outputs */
@@ -3544,7 +4181,7 @@ window.installV2 = function (api, enterprise) {
           `<tr><td><button type="button" class="console-card-link" data-v2="project-select" data-id="${E(row.id)}"><strong>${E(row.key)}</strong> ${E(row.name)}</button></td><td>${B(
             row.status || "draft",
             row.status === "active" ? "green" : row.status === "closed" || row.status === "archived" ? "" : "amber",
-          )}</td><td><small>${E(((row.meta || {}).track) || "")}</small></td><td>${
+          )}${ROADMAP && ROADMAP.projectDeferred(row) ? ` ${ROADMAP.deferralBadge(row, E)}` : ""}</td><td><small>${E(((row.meta || {}).track) || "")}</small></td><td>${
             planHref((row.meta || {}).plan)
               ? `<a class="e-project-link" href="${E(planHref((row.meta || {}).plan))}">plan ↗</a>`
               : "—"
@@ -3585,11 +4222,31 @@ window.installV2 = function (api, enterprise) {
           : row.status === "proposed"
             ? "purple"
             : "";
+    const deferred =
+      Boolean(row.deferred) || (ROADMAP && ROADMAP.projectDeferred(project));
     return panel(
       "Programme truth",
       `${kv([
         ["Tranche", E(row.tranche ?? "—")],
+        ["Programme status", B(row.project_status || project.status || "—", "")],
+        ...(row.reopen_reason
+          ? [["Reopened because", `<small>${E(row.reopen_reason)}</small>`]]
+          : []),
         ["Measured", B(row.status || "unknown", tone)],
+        ...(deferred
+          ? [
+              [
+                "Deferred",
+                ROADMAP
+                  ? `${ROADMAP.deferralBadge(project, E)}${
+                      row.deferred_to_tranche != null
+                        ? ` <small>${E(`closure deferred to tranche ${row.deferred_to_tranche}`)}</small>`
+                        : ""
+                    }`
+                  : `<span class="badge amber" data-deferred="true">deferred</span>`,
+              ],
+            ]
+          : []),
         [
           "Blocked by",
           deps.length
@@ -3604,7 +4261,7 @@ window.installV2 = function (api, enterprise) {
         ],
         [
           "Units",
-          `<small>${E(units.open ?? 0)} open · ${E(units.claimed ?? 0)} claimed · ${E(units.blocked ?? 0)} blocked · ${E((units.numbers || []).length)} linked</small>`,
+          `<small>${E(units.open ?? 0)} open · ${E(units.claimed ?? 0)} claimed · ${E(units.blocked ?? 0)} blocked · ${E((units.open_numbers || []).length)} linked</small>`,
         ],
       ])}${
         evidence.length
@@ -3632,6 +4289,14 @@ window.installV2 = function (api, enterprise) {
         tone: docs.length ? "green" : "bad",
       };
     };
+    const docTitleLink = (doc) => {
+      const href = mspOutputHref(doc);
+      const title = doc.title || short(doc.id || "", 8);
+      return href
+        ? `<a class="e-project-link" data-progress="output-doc" href="${E(href)}">${E(title)}</a>`
+        : E(title);
+    };
+    const docCell = (docs) => (docs.length ? docs.map(docTitleLink).join(" · ") : "—");
     let published = 0;
     let nextMarked = false;
     const row = (category, markNext) => {
@@ -3639,7 +4304,7 @@ window.installV2 = function (api, enterprise) {
       if (current.docs.length) published += 1;
       const next = markNext && !current.docs.length && !nextMarked;
       if (next) nextMarked = true;
-      return `<tr><td><strong>${E(category)}</strong>${next ? ` ${B("next", "amber")}` : ""}</td><td>${B(current.label, current.tone)}</td><td>${current.docs.length ? E(current.docs.map((doc) => doc.title).join(" · ")) : "—"}</td><td>—</td></tr>`;
+      return `<tr><td><strong>${E(category)}</strong>${next ? ` ${B("next", "amber")}` : ""}</td><td>${B(current.label, current.tone)}</td><td>${docCell(current.docs)}</td><td>—</td></tr>`;
     };
     const rows = categories.map((category) => row(category, true));
     if (project.key === "P0") {
@@ -3660,7 +4325,7 @@ window.installV2 = function (api, enterprise) {
     const closureRows = closure.map((category) => {
       const current = stateOf(category);
       if (current.docs.length) closurePublished += 1;
-      return `<tr><td><strong>${E(category)}</strong></td><td>${B(current.label, current.tone)}</td><td>${current.docs.length ? E(current.docs.map((doc) => doc.title).join(" · ")) : "—"}</td><td>—</td></tr>`;
+      return `<tr><td><strong>${E(category)}</strong></td><td>${B(current.label, current.tone)}</td><td>${docCell(current.docs)}</td><td>—</td></tr>`;
     });
     const closureBlock = closure.length
       ? `<h4>At closure</h4>${table(["Output", "State", "Document", "Action"], closureRows)}`
@@ -5076,7 +5741,7 @@ window.installV2 = function (api, enterprise) {
         knowledge: "base → software → delivery → backend",
         memory: "work-package hot + one digest",
         grants: ["coding_jobs.create", "coding_jobs.get", "test_runs.create"],
-        binding: "toolkit coding@4 · ceiling write · credential coding.tenant",
+        binding: "toolkit github@1 · ceiling write · credential github.token",
         limits: "12 turns · 40k tokens · $2.50",
         gates: "design (conditional) · merge · deploy",
         authority: "implement, test, propose PR",
@@ -5099,7 +5764,7 @@ window.installV2 = function (api, enterprise) {
         knowledge: "base → software → delivery → architecture",
         memory: "work-package hot + one digest",
         grants: ["models.create", "trace_links.create"],
-        binding: "toolkit strata@2 · ceiling read · credential strata_rag.tenant",
+        binding: "toolkit retrieval@3 · ceiling read · credential strata_rag.tenant",
         limits: "16 turns · 60k tokens · $4.00",
         gates: "design · architecture contract · closure",
         authority: "draft contracts and ADRs; no merge",
@@ -5122,7 +5787,7 @@ window.installV2 = function (api, enterprise) {
         knowledge: "base → software → project office",
         memory: "portfolio digest + project hot",
         grants: ["projects.create", "wbs.write", "approvals.request"],
-        binding: "toolkit billing@1 · ceiling read · credential billing.tenant",
+        binding: "toolkit coding@8 · ceiling read · credential licence.token",
         limits: "8 turns · 20k tokens · $1.00",
         gates: "charter · baseline · change · closure",
         authority: "create/close project; never sole approver",
@@ -5145,7 +5810,7 @@ window.installV2 = function (api, enterprise) {
         knowledge: "base → software → improvement",
         memory: "board hot + interruption digest",
         grants: ["cards.create", "cards.move", "coach.triage", "coach.remedy"],
-        binding: "toolkit coding@4 · ceiling read · credential coding.tenant",
+        binding: "toolkit coding@8 · ceiling read · credential licence.token",
         limits: "closed sets · no LLM remedy",
         gates: "escalation only",
         authority: "triage + remedy within the closed set",
@@ -5168,7 +5833,7 @@ window.installV2 = function (api, enterprise) {
         knowledge: "base → software → operations",
         memory: "incident hot + postmortem digest",
         grants: ["ops.k8s_read", "ops.k8s_restart", "ops.git_read"],
-        binding: "toolkit ops@5 · ceiling destructive · credential ops.namespace",
+        binding: "toolkit ops@1 · ceiling destructive · credential ops.namespace",
         limits: "10 turns · 30k tokens · $3.00",
         gates: "destructive action · postmortem",
         authority: "read-first; write behind a gate",
@@ -5563,31 +6228,39 @@ window.installV2 = function (api, enterprise) {
       { id: "PM-18", incident: "INC-042", state: "Published", finding: "connection pool exhaustion", outcome: "systemic → kata candidate K-07" },
     ],
     toolkits: [
-      { key: "coding", version: 4, service: "coding.example.com", status: "live", probe: "green", ops: 11, licence: "coding", note: "gateway, analysis, containers, github, jobs, realtime, repo-jobs, security, test-runs, testing, ai" },
-      { key: "strata", version: 2, service: "strata_rag + strata_ingest", status: "live", probe: "green", ops: 6, licence: "strata", note: "pinned-leaf retrieval and ingestion" },
-      { key: "webscraper", version: 3, service: "webscraper :9119", status: "live", probe: "green", ops: 4, licence: "webscraper", note: "four-backend scraping → Markdown/JSON" },
-      { key: "media", version: 2, service: "media_discovery :8809", status: "live", probe: "green", ops: 3, licence: "media", note: "federated media search + transcripts" },
-      { key: "scientific", version: 1, service: "scientific_processor :8808", status: "draft", probe: "unknown", ops: 5, licence: "ahtapol", note: "deployed but scaled to 0; probe needed" },
-      { key: "lean4", version: 1, service: "lean4_prover :8812", status: "live", probe: "green", ops: 3, licence: "verification", note: "Lean 4 typecheck/elaborate/prove" },
-      { key: "w2v", version: 1, service: "w2v-orchestrator :6300", status: "live", probe: "green", ops: 8, licence: "w2v", note: "deliverable runs; migration target" },
-      { key: "ops", version: 5, service: "k8s · GitHub · Flux · Prometheus/Loki", status: "live", probe: "green", ops: 14, licence: "ops", note: "read verbs live; write verbs gated" },
-      { key: "billing", version: 1, service: "billing_service + licenses :8544", status: "live", probe: "green", ops: 3, licence: "billing", note: "usage and entitlement facts" },
-      { key: "discovery", version: 0, service: "AHTAPol discovery :8807", status: "draft", probe: "—", ops: 0, licence: "ahtapol", note: "specified; binds when its slice deploys it" },
+      { key: "coding", version: 8, service: "coding", status: "published", probe: "green", ops: 29, licence: "—", note: "coding fleet · jobs, workspaces and analysis tools" },
+      { key: "github", version: 1, service: "coding", status: "published", probe: "green", ops: 37, licence: "—", note: "GitHub gateway · issues, pulls, branches, commits, actions and workflows; published v1 by #3178" },
+      { key: "retrieval", version: 3, service: "strata_rag", status: "published", probe: "green", ops: 1, licence: "—", note: "pinned-leaf retrieval · retrieval.query" },
+      { key: "webscraper", version: 3, service: "webscraper", status: "published", probe: "green", ops: 2, licence: "—", note: "scrape_url and scrape_bulk → Markdown/JSON" },
+      { key: "media_discovery", version: 3, service: "media_discovery", status: "published", probe: "green", ops: 4, licence: "—", note: "federated media search, sources and collections" },
+      { key: "scientific", version: 1, service: "scientific", status: "published", probe: "green", ops: 5, licence: "—", note: "scientific statistics and formal tools" },
+      { key: "lean4", version: 2, service: "lean4", status: "published", probe: "green", ops: 3, licence: "—", note: "Lean 4 check, elaborate and prove" },
+      { key: "ops", version: 1, service: "ops", status: "published", probe: "green", ops: 9, licence: "—", note: "cluster reads and gated writes · internal destination" },
+      { key: "discovery", version: 2, service: "discovery", status: "published", probe: "green", ops: 5, licence: "—", note: "scholarly discovery · published after its dated probe and call" },
+      { key: "speech", version: 4, service: "tts", status: "published", probe: "green", ops: 1, licence: "—", note: "speech synthesis" },
+      { key: "transcription", version: 2, service: "asr", status: "published", probe: "green", ops: 1, licence: "—", note: "speech transcription" },
+      { key: "image_gen", version: 2, service: "image_gen", status: "published", probe: "green", ops: 1, licence: "—", note: "image generation" },
+      { key: "unlimited_svg", version: 2, service: "unlimited_svg", status: "published", probe: "green", ops: 1, licence: "—", note: "vector drawing · media.generate_svg" },
+      { key: "media_production", version: 1, service: "media_production", status: "published", probe: "green", ops: 92, licence: "—", note: "published by #3286 after its dated 2026-12-21 serve-route receipt · internal production family" },
+      { key: "erp", version: 1, service: "erp", status: "published", probe: "green", ops: 38, licence: "—", note: "published by #3461 after its dated 2026-12-23 serve-route receipt · internal governance ERP register" },
+      { key: "jeveration", version: 1, service: "jeveration", status: "draft", probe: "—", ops: 1, licence: "—", note: "draft by design (#3200, #3187) · Jeveration text to image" },
+      { key: "youtube", version: 1, service: "youtube", status: "draft", probe: "—", ops: 17, licence: "—", note: "draft by design (#3059, #3187) · internal YouTube channel surface" },
     ],
     toolBindings: [
-      { id: "TB-11", job: "backend", toolkit: "coding", pin: "coding@4", ceiling: "write", credential: "coding.tenant", rate: "60 calls / run" },
-      { id: "TB-12", job: "architect", toolkit: "strata", pin: "strata@2", ceiling: "read", credential: "strata_rag.tenant", rate: "20 calls / run" },
-      { id: "TB-13", job: "sre", toolkit: "ops", pin: "ops@5", ceiling: "destructive", credential: "ops.namespace", rate: "30 calls / run" },
-      { id: "TB-14", job: "pm", toolkit: "billing", pin: "billing@1", ceiling: "read", credential: "billing.tenant", rate: "10 calls / run" },
+      { id: "TB-11", job: "backend_engineer", toolkit: "github", pin: "github@1", ceiling: "write", credential: "github.token", rate: "37 tools · seeded (#3178)" },
+      { id: "TB-12", job: "qa_engineer · reviewer", toolkit: "github", pin: "github@1", ceiling: "read", credential: "github.token", rate: "15 tools · seeded (#3178)" },
+      { id: "TB-13", job: "backend_engineer · qa_engineer", toolkit: "coding", pin: "coding@8", ceiling: "write", credential: "licence.token", rate: "29 tools · seeded (#3178)" },
+      { id: "TB-14", job: "reviewer", toolkit: "coding", pin: "coding@8", ceiling: "read", credential: "licence.token", rate: "20 tools · seeded (#3178)" },
     ],
     toolCalls: [
-      { id: "TC-9001", run: "RUN-151", step: "03", tool: "coding.jobs.create", version: "coding@4", status: "ok", latency: "412 ms", bytes: "1.2 KB", cost: "$0.004" },
-      { id: "TC-9002", run: "RUN-151", step: "04", tool: "coding.test_runs.create", version: "coding@4", status: "ok", latency: "8.4 s", bytes: "3.1 KB", cost: "$0.011" },
-      { id: "TC-9003", run: "RUN-158", step: "02", tool: "ops.k8s_read", version: "ops@5", status: "ok", latency: "190 ms", bytes: "6.7 KB", cost: "$0.000" },
-      { id: "TC-9004", run: "RUN-160", step: "01", tool: "strata.knowledge.query", version: "strata@2", status: "precondition_failed", latency: "—", bytes: "0", cost: "$0.000" },
+      { id: "TC-9001", run: "RUN-151", step: "03", tool: "coding_jobs_create", version: "coding@8", status: "ok", latency: "412 ms", bytes: "1.2 KB", cost: "$0.004" },
+      { id: "TC-9002", run: "RUN-151", step: "04", tool: "coding_jobs_get", version: "coding@8", status: "ok", latency: "8.4 s", bytes: "3.1 KB", cost: "$0.011" },
+      { id: "TC-9003", run: "RUN-158", step: "02", tool: "ops.pods", version: "ops@1", status: "ok", latency: "190 ms", bytes: "6.7 KB", cost: "$0.000" },
+      { id: "TC-9004", run: "RUN-160", step: "01", tool: "retrieval.query", version: "retrieval@3", status: "precondition_failed", latency: "—", bytes: "0", cost: "$0.000" },
     ],
     credentials: [
-      { alias: "coding.tenant", secret: "coding.token", holder: "tenant", fingerprint: "fp_9a31…", state: "Configured" },
+      { alias: "github.token", secret: "github.token", holder: "tenant", fingerprint: "fp_8a42…", state: "Configured" },
+      { alias: "licence.token", secret: "licence.token", holder: "tenant", fingerprint: "fp_3b70…", state: "Configured" },
       { alias: "strata_rag.tenant", secret: "strata_rag.token", holder: "tenant", fingerprint: "fp_4c07…", state: "Configured" },
       { alias: "strata_ingest.tenant", secret: "strata_ingest.token", holder: "tenant", fingerprint: "fp_1d92…", state: "Configured" },
       { alias: "ops.namespace", secret: "ops.service_account", holder: "platform", fingerprint: "fp_7e10…", state: "Platform-managed" },
@@ -5601,7 +6274,7 @@ window.installV2 = function (api, enterprise) {
       job: { label: "software.delivery.backend_engineer", tokens: "1.4M", cost: "$31.10", tools: "$4.00", budget: "37%" },
       run: { label: "RUN-151", tokens: "184k", cost: "$4.12", tools: "$0.42", budget: "18%" },
       step: { label: "RUN-151 / step 04", tokens: "62k", cost: "$1.48", tools: "$0.11", budget: "—" },
-      call: { label: "TC-9002 · coding.test_runs.create", tokens: "—", cost: "$0.011", tools: "$0.011", budget: "—" },
+      call: { label: "TC-9002 · coding_jobs_get", tokens: "—", cost: "$0.011", tools: "$0.011", budget: "—" },
     },
     metrics: [
       ["Flow", "lead time 4.2 d · cycle time 2.1 d · WIP 14 · throughput 9 / wk", "card · list · event · run"],
@@ -5846,7 +6519,7 @@ window.installV2 = function (api, enterprise) {
       .filter((c) => c.run === "RUN-151")
       .map(
         (c) =>
-          `<tr><td class="mono">${E(c.step)}</td><td><strong class="mono">${E(c.tool)}</strong></td><td class="mono">${E(c.version)}</td><td class="mono">${E(c.credential || "coding.tenant")}</td><td>${B(c.status, c.status === "ok" ? "green" : "amber")}</td><td>${E(c.latency)}</td><td>${E(c.cost)}</td></tr>`,
+          `<tr><td class="mono">${E(c.step)}</td><td><strong class="mono">${E(c.tool)}</strong></td><td class="mono">${E(c.version)}</td><td class="mono">${E(c.credential || "licence.token")}</td><td>${B(c.status, c.status === "ok" ? "green" : "amber")}</td><td>${E(c.latency)}</td><td>${E(c.cost)}</td></tr>`,
       )
       .join("");
     const manifest = [
@@ -5877,7 +6550,7 @@ window.installV2 = function (api, enterprise) {
       B("manifest v3", "purple"),
     );
     const panelHtml =
-      `<div class="v2-ribbon" role="note"><strong>V2 · PROPOSED</strong><span>The run inspector gains the tools panel and the explain-context manifest: which versions were eligible, what was selected, excluded or truncated, and why.</span><span class="v2-src">D41/D52 · proposed in T13</span></div>` +
+      `<div class="v2-ribbon" role="note"><strong>V2 · PROPOSED</strong><span>Design-study mock of the run inspector. The live app at /execution renders the executor kind, job binding, release pin, tool-call ledger and recorded context manifest (runs.context_get / context.manifest_get, SPEC_V2 §7.7).</span><span class="v2-src">T13/T18-3c implemented · local study fixture</span></div>` +
       panel(
         "Run binding & tools",
         `${kv([["Job binding", "bind-backend · active"], ["Release hash", `<span class="mono">3f9c…a1</span>`], ["Executor", B("procedure", "") + " with an internal_agent step"], ["Budget", "$2.50 · 184k tokens · enforced before the next call"], ["Prompt sources", "knowledge · episodic memory · PDDL request · curated tool list"], ["Artifacts", "MinIO · tenant prefix · content hash"]])}${table(["Step", "Tool", "Version", "Credential", "Status", "Latency", "Cost"], [calls])}${note("One <span class='mono'>tool_call</span> row and one <span class='mono'>tool.called</span> event per call. A tool call is not an <span class='mono'>action_invocation</span> and never transitions a card; the credential is injected by the broker and never recorded.")}`,
@@ -6049,9 +6722,15 @@ window.installV2 = function (api, enterprise) {
   const PUBLIC_PAGES = new Set([
     "portfolio",
     "delivery",
+    // #2965: the risk dashboard reads the published snapshot's risk register and WBS nodes.
+    "risk",
+    // #2983: the governance & compliance dashboard reads only the published snapshot's
+    // governance and compliance sections.
+    "governance",
     "projects",
     "plan",
     "validation",
+    "proofs",
     "procedures",
     "execution",
     "outputs",
@@ -6074,7 +6753,7 @@ window.installV2 = function (api, enterprise) {
         ? `<i class="dot ${mode.stale ? "orange" : "green"}"></i> PUBLISHED SNAPSHOT${mode.stale ? " · STALE" : ""}`
         : `<i class="dot orange"></i> DESIGN SANDBOX · local fixtures`;
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Public programme<small>conveyor.nonagentic.ai/design</small></span></div><nav>
-      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row">${footer}</div></div>`;
+      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("risk", "Risk", "shield")}${N("governance", "Governance", "shield")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("proofs", "Proofs", "shield")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row">${footer}</div></div>`;
   }
 
   function sidebar() {
@@ -6107,10 +6786,10 @@ window.installV2 = function (api, enterprise) {
     // successors in the study sidebar. Their keys, pages and deep links stay; `constraints` stays
     // because it is retained with no successor. A direct hash still renders the page and banner.
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Non-Agentic AI<small>Organisation workspace</small></span><span>⌄</span></div><nav>
-      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", decisionBadge())}${N("runs", "Run history", "clock")}</div>
+      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("risk", "Risk", "shield")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("proofs", "Proofs", "shield")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", decisionBadge())}${N("runs", "Run history", "clock")}</div>
       <div class="nav-group"><div class="nav-label">ORGANISATION</div>${N("organisation", "Organisation", "layers")}${N("jobs", "Jobs", "board", F.jobs.length)}${N("toolkits", "Tools", "tools")}${N("types", "Project types", "grid")}</div>
       <div class="nav-group"><div class="nav-label">PROCEDURES &amp; AUTHORING</div>${N("procedures", "Procedures", "flow")}${N("capabilities", "Capabilities", "layers")}${N("authoring", "Authoring", "book")}</div>
-      <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("standards", "Standards", "check")}${N("documents", "Documents", "file")}</div>
+      <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("governance", "Governance &amp; compliance", "shield")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("standards", "Standards", "check")}${N("documents", "Documents", "file")}</div>
       <div class="nav-group"><div class="nav-label">KNOWLEDGE &amp; MEMORY</div>${N("knowledge-design", "Knowledge design", "branch")}${N("memory", "Memory explorer", "layers")}</div>
       <div class="nav-group"><div class="nav-label">MEASURE &amp; IMPROVE</div>${N("improve", "Improve", "chart")}${N("evals", "Evaluation studio", "shield")}${N("hillclimb", "Hillclimb lab", "branch")}${N("benchmarks", "Benchmark harness", "code")}${N("usage", "Inference &amp; prompt audit", "chart")}${N("metering", "Metering", "chart")}</div>
       <div class="nav-group"><div class="nav-label">OPERATIONS</div>${N("operations", "Operations", "run")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row">${footer}</div></div>`;
@@ -6449,6 +7128,49 @@ window.installV2 = function (api, enterprise) {
     )}${content}</div>`;
   }
 
+  // ------------------------------------------------------------------ portfolio dashboard
+  // #2966 (owner request 2026-12-17): the signed-out Portfolio L1 is a focused dashboard —
+  // programme duration, an honest completion percentage with its exact denominators,
+  // portfolio-level issues and prioritised action items. The programme Gantt/rails/board stay
+  // at L2 (`#portfolio/<programmeId>`) and in the signed-in console; the noisy L1 tables
+  // (timeline, programme queue, projects, queue, dependencies, WSJF, cadence, capacity,
+  // metering, state-of-build) are no longer composed here.
+  const PF_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const pfDate = (value) => {
+    const at = Date.parse(value || "");
+    if (!Number.isFinite(at)) return "—";
+    const date = new Date(at);
+    return `${date.getUTCDate()} ${PF_MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+  };
+  const pfDayOnly = (value) => {
+    const at = Date.parse(value || "");
+    return Number.isFinite(at) ? new Date(at).toISOString().slice(0, 10) : "";
+  };
+  const pfDayDiff = (from, to) => {
+    const a = Date.parse(pfDayOnly(from));
+    const b = Date.parse(pfDayOnly(to));
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+    return Math.max(0, Math.round((b - a) / 86400000));
+  };
+  const pfNum = (value) => Number(value || 0).toLocaleString("en-US");
+  const pfDays = (count) => (count == null ? "—" : `${count} ${count === 1 ? "day" : "days"}`);
+  const pfStatus = (value) => String(value || "").toLowerCase();
+  const pfPanel = (key, title, body, right = "") =>
+    `<section class="e-panel pf-panel" data-pf="${E(key)}"><div class="e-panel-head"><h2>${E(title)}</h2>${right}</div><div class="v2-panel-body">${body}</div></section>`;
+  const pfIssueLink = (issue) =>
+    (issue && issue.url) || consoleIssueUrl(issue && issue.number);
+  const pfIssueOpen = (issue) => {
+    const state = String((issue && issue.state) || "").toUpperCase();
+    if (state === "OPEN") return true;
+    if (state === "CLOSED") return false;
+    if (PORTFOLIO && PORTFOLIO.phase) {
+      return ["Open", "Claimed", "In review"].includes(PORTFOLIO.phase(issue));
+    }
+    return false;
+  };
+  const pfGroup = (key, title, badge, body) =>
+    `<div class="pf-group" data-pf-group="${E(key)}"><div class="pf-group-head"><h3>${E(title)}</h3>${badge || ""}</div>${body}</div>`;
+
   function portfolio() {
     if (consoleOn()) return consolePortfolio();
     if (live) return publicPortfolio();
@@ -6458,92 +7180,1388 @@ window.installV2 = function (api, enterprise) {
   // Signed out, the portfolio is the snapshot's real programme — never the design fixture.
   function publicPortfolio() {
     ensureIssues();
-    // #2388: the landing states the build's measured state. Both reads are throttled and
-    // re-render on resolve, so an open tab picks up a newer assessment without a reload; a
-    // failed read renders NOT MEASURED, never zero. The manifest line is coverage provenance,
-    // never a dead-link claim.
-    const assessment = assessmentRecord();
-    if (!assessment) refreshAssessment();
-    refreshManifest();
     const D = deliveryPack();
-    const coverage = D
-      ? D.manifestCoverage(
-          list((window.CONVEYOR_OUTPUTS || {}).outputs).map((row) => row && row.path),
-          manifestRecord(),
-        )
+    const programmes = list((live.programme || {}).programme);
+    const programme = programmes[0] || {};
+    const projectRows = snapshotProjects();
+    const routeProgrammeId = routeUuid(1);
+    const routedProgramme = routeProgrammeId
+      ? programmes.find((row) => row && String(row.id) === routeProgrammeId) || null
       : null;
-    if (coverage && coverage.state !== "measured" && manifestError) {
-      coverage.reason = manifestError;
+    if (routedProgramme) {
+      // L2 programme view: the Gantt, rails and programme roll-up board stay intact.
+      return `<div class="page enterprise">${heading(
+        "Portfolio",
+        `The published programme snapshot · ${E(routedProgramme.name || "programme")}.`,
+        `${route("Plan & WBS", "plan", "", "board")}${route("Projects", "projects", "", "projects")}`,
+        "PORTFOLIO & PLAN",
+      )}${consoleRibbon(
+        `The published programme snapshot · ${E(routedProgramme.name || "programme")} programme timeline.`,
+        true,
+      )}${deliveryTimeline()}</div>`;
     }
-    const band = D ? D.stateOfBuild(assessment, coverage) : "";
-    const rows = snapshotProjects();
-    const programme = list((live.programme || {}).programme)[0] || {};
-    const wbsAll = list(mspSource().wbs);
-    const deliveryOf = (p) => {
-      if (!PORTFOLIO) return null;
-      const wbs = wbsAll.filter((node) => node && node.project_id === p.id);
-      return PORTFOLIO.deliveryState(PORTFOLIO.tree(p, list(cs.issues), wbs, rows).rows);
-    };
-    const deliveries = rows.map((p) => ({ project: p, delivery: deliveryOf(p) }));
-    const byState = { Complete: 0, "In progress": 0, "Not started": 0, "No work packages": 0 };
-    deliveries.forEach((row) => {
-      if (row.delivery && byState[row.delivery.state] != null) byState[row.delivery.state] += 1;
+    const unknownProgramme =
+      routeProgrammeId && !routedProgramme
+        ? note(
+            `No programme <span class="mono">${E(routeProgrammeId)}</span> is in the published snapshot; showing the portfolio dashboard.`,
+            "amber",
+          )
+        : "";
+
+    const liveWork = live.work || {};
+    const allActivity = list(liveWork.project_activity);
+    const activityByProject = new Map();
+    allActivity.forEach((row) => {
+      if (row && row.project_id) activityByProject.set(String(row.project_id), row);
     });
-    const issueWords = { Open: 0, Claimed: 0, "In review": 0, Completed: 0, "Not planned": 0 };
-    list(cs.issues).forEach((issue) => {
-      const word = PORTFOLIO ? PORTFOLIO.phase(issue) : "";
-      if (issueWords[word] != null) issueWords[word] += 1;
+    const withActivity = projectRows.filter((row) => activityByProject.has(String(row.id)));
+    const withoutActivity = projectRows.filter((row) => !activityByProject.has(String(row.id)));
+    const statusOrder = ["active", "closed", "paused", "draft", "archived"];
+    const withoutBuckets = statusOrder
+      .map((status) => [
+        status,
+        withoutActivity.filter((row) => pfStatus(row.status) === status).length,
+      ])
+      .filter(([, count]) => count > 0);
+
+    // Issue registry: the signed-out client reads `data/issues.json`; the published snapshot
+    // also embeds the same redacted registry, so the dashboard reads real numbers offline too.
+    const registryClient = C && C.registry ? C.registry() : null;
+    const embeddedRegistry = ((live.programme || {}).issue_registry) || null;
+    const registry = registryClient || embeddedRegistry;
+    const clientIssues = list(cs.issues);
+    const issues = registryClient
+      ? clientIssues.length
+        ? clientIssues
+        : list(registryClient.issues)
+      : list(embeddedRegistry && embeddedRegistry.issues);
+    const registryInfo = (() => {
+      if (!registry) {
+        if (cs.issuesLoading) {
+          return { loaded: false, stale: false, text: "reading the issue registry…" };
+        }
+        if (cs.issuesError) {
+          return { loaded: false, stale: false, text: "issue registry unavailable" };
+        }
+        return { loaded: false, stale: false, text: "issue registry not loaded" };
+      }
+      const rawSource = String(
+        registry.source || (registry.provenance && registry.provenance.source) || "",
+      );
+      const source =
+        rawSource === "github" || rawSource.startsWith("github:")
+          ? "github"
+          : rawSource === "file" || rawSource === "committed-file"
+            ? "file"
+            : rawSource || "unknown";
+      const generated = (registry.provenance && registry.provenance.generated_at) || "";
+      let ageSeconds = registry.age_seconds;
+      if (ageSeconds == null && generated) {
+        const at = Date.parse(generated);
+        if (Number.isFinite(at)) ageSeconds = Math.max(0, Math.round((Date.now() - at) / 1000));
+      }
+      const stale = registry.stale === true || source === "file";
+      let text;
+      if (source === "github" || source === "file") {
+        text = registryProvenance({
+          source,
+          age_seconds: ageSeconds == null ? 0 : ageSeconds,
+          stale,
+        });
+      } else {
+        text = `${source}${ageSeconds != null ? ` · read ${ageSeconds}s ago` : ""}${
+          stale ? " · STALE" : ""
+        }`;
+      }
+      if (generated) text += ` · generated ${pfDate(generated)}`;
+      return { loaded: true, stale, source, ageSeconds, generated, text };
+    })();
+
+    const queueObj = C && C.queue ? C.queue() : null;
+    const queuePulls = list(queueObj && queueObj.pulls);
+    const queueUnavailable =
+      !queueObj || (Boolean(queueObj && queueObj.error) && queuePulls.length === 0);
+    const queueInfo = (() => {
+      if (!queueObj) {
+        return {
+          available: false,
+          stale: false,
+          text: cs.issuesLoading ? "reading the queue…" : "queue unavailable",
+        };
+      }
+      if (queueUnavailable) {
+        return {
+          available: false,
+          stale: queueObj.stale === true,
+          text: `unavailable (${queueObj.error || "no queue row"})`,
+        };
+      }
+      let ageSeconds = queueObj.age_seconds;
+      const generated = queueObj.generated_at || "";
+      if (ageSeconds == null && generated) {
+        const at = Date.parse(generated);
+        if (Number.isFinite(at)) ageSeconds = Math.max(0, Math.round((Date.now() - at) / 1000));
+      }
+      return {
+        available: true,
+        stale: queueObj.stale === true,
+        text: `GitHub${ageSeconds != null ? ` · read ${ageSeconds}s ago` : ""}${
+          generated ? ` · generated ${pfDate(generated)}` : ""
+        }${queueObj.stale ? " · STALE" : ""}`,
+      };
+    })();
+
+    const standardsRecord = window.CONVEYOR_STANDARDS || null;
+    const artefacts = list(standardsRecord && standardsRecord.artefacts);
+    const standardsStat = (rows) => ({
+      total: rows.length,
+      evidenced: rows.filter((row) => row && row.status === "evidenced").length,
+      partial: rows.filter((row) => row && row.status === "partial").length,
+      absent: rows.filter((row) => row && row.status === "absent").length,
     });
-    const queue = C && C.queue ? C.queue() : null;
-    const queueRows = list(queue && queue.pulls).length;
-    const rollup = `<p class="muted">Delivery: <strong>${byState.Complete}</strong> complete · <strong>${byState["In progress"]}</strong> in progress · <strong>${byState["Not started"]}</strong> not started · <strong>${byState["No work packages"]}</strong> no work packages · issues: <strong>${issueWords.Open}</strong> open / <strong>${issueWords.Claimed}</strong> claimed / <strong>${issueWords["In review"]}</strong> in review / <strong>${issueWords.Completed}</strong> completed / <strong>${issueWords["Not planned"]}</strong> not planned · queue: <strong>${queueRows}</strong> open PR${queueRows === 1 ? "" : "s"}</p>${cs.issuesLoading ? note("Reading the issue registry…") : ""}`;
-    const body = deliveries.map(({ project: p, delivery }) => {
-      const meta = p.meta || {};
-      const tone =
-        delivery && delivery.state === "Complete"
-          ? "green"
-          : delivery && delivery.state === "In progress"
-            ? "amber"
-            : "";
-      const cell = delivery
-        ? `${B(delivery.state, tone)} <small>${delivery.attached}/${delivery.total} attached</small>`
-        : "—";
-      return `<tr><td><strong>${E(p.name)}</strong><small>${E(p.key)}${p.repo_url ? ` · ${E(p.repo_url)}` : ""}</small></td><td>${E(meta.tranche ?? "—")}</td><td>${B(p.status || "—", p.status === "active" ? "green" : p.status === "closed" ? "" : "amber")}</td><td>${cell}</td><td>${E(meta.measured_status || p.phase_code || "—")}</td><td><small>${E(projectIssues(p).length)} linked</small></td></tr>`;
-    });
-    const dependencies = rows.flatMap((p) =>
-      list((p.meta || {}).depends_on)
-        .map((dep) => ({ from: p.key, to: depKey(dep) }))
-        .filter((edge) => edge.to),
+
+    const stdDue = (artefact) => (artefact.due_state ? artefact.due_state === "due" : true);
+    const stdRequired = (artefact) => artefact.mandatory !== false;
+    const standardDue = artefacts.filter((row) => row && stdDue(row));
+    const standardRequired = standardsStat(standardDue.filter(stdRequired));
+    const standardAll = standardsStat(artefacts);
+    const standardScheduled = artefacts.filter((row) => row && row.due_state === "scheduled");
+    const standardScheduledAbsent = standardScheduled.filter(
+      (row) => row && row.status === "absent",
     );
-    const depRows = dependencies
-      .slice(0, 60)
-      .map((d) => `<tr><td class="mono">${E(d.from)}</td><td class="mono">${E(d.to)}</td></tr>`);
+    const standardScheduledAbsentRequired = standardScheduledAbsent.filter(stdRequired).length;
+    const standardScheduledAbsentOptional =
+      standardScheduledAbsent.length - standardScheduledAbsentRequired;
+    const standardsStampHtml =
+      standardsRecord && D && D.standardsStamp ? D.standardsStamp(standardsRecord) : "";
+    const standardsStampStale = (() => {
+      if (!standardsRecord) return false;
+      const stdOutput = window.CONVEYOR_OUTPUT_STANDARD || {};
+      const summary = standardsRecord.summary || {};
+      const versionMismatch =
+        summary.standard_version != null &&
+        stdOutput.version != null &&
+        String(summary.standard_version) !== String(stdOutput.version);
+      const recordAt = Date.parse(standardsRecord.generated_at || "");
+      const snapshotAt = Date.parse(live.generated_at || "");
+      const oldRecord =
+        Number.isFinite(recordAt) && Number.isFinite(snapshotAt) && recordAt < snapshotAt;
+      const ageStale = Number.isFinite(recordAt) && Date.now() - recordAt > 30 * 60000;
+      return versionMismatch || oldRecord || ageStale;
+    })();
+
+    /* ---------------------------------------------------------------- Duration */
+    const startedDate = pfDate(programme.created_at);
+    const asOfDate = pfDate(live.generated_at);
+    const elapsedDays = pfDayDiff(programme.created_at, live.generated_at);
+    let firstActivityAt = null;
+    let lastActivityAt = null;
+    allActivity.forEach((row) => {
+      const start = Date.parse((row && row.started_at) || "");
+      const end = Date.parse((row && row.last_activity_at) || "");
+      if (Number.isFinite(start) && (firstActivityAt == null || start < firstActivityAt)) {
+        firstActivityAt = start;
+      }
+      if (Number.isFinite(end) && (lastActivityAt == null || end > lastActivityAt)) {
+        lastActivityAt = end;
+      }
+    });
+    const activitySpanDays =
+      firstActivityAt != null && lastActivityAt != null
+        ? pfDayDiff(
+            new Date(firstActivityAt).toISOString(),
+            new Date(lastActivityAt).toISOString(),
+          )
+        : null;
+    const activitySpanText =
+      firstActivityAt != null && lastActivityAt != null
+        ? `${pfDate(new Date(firstActivityAt).toISOString())} → ${pfDate(
+            new Date(lastActivityAt).toISOString(),
+          )} · ${pfDays(activitySpanDays)}`
+        : "No observed project activity";
+    const coverageText = projectRows.length
+      ? `${pfNum(withActivity.length)} of ${pfNum(
+          projectRows.length,
+        )} projects carry observed activity${
+          withoutActivity.length
+            ? ` · ${pfNum(withoutActivity.length)} without (${withoutBuckets
+                .map(([status, count]) => `${pfNum(count)} ${status}`)
+                .join(", ")})`
+            : ""
+        }`
+      : "No project is published in the snapshot";
+
+    const trancheSrc = list(mspSource().tranches);
+    const trancheNumbers = new Set();
+    trancheSrc.forEach((row) => {
+      if (row && row.number != null && Number.isFinite(Number(row.number))) {
+        trancheNumbers.add(Number(row.number));
+      }
+    });
+    projectRows.forEach((row) => {
+      const value = row && row.meta ? row.meta.tranche : null;
+      if (value != null && value !== "" && Number.isFinite(Number(value))) {
+        trancheNumbers.add(Number(value));
+      }
+    });
+    const sortedTrancheNumbers = [...trancheNumbers].sort((a, b) => a - b);
+    const unassignedProjects = projectRows.filter((row) => {
+      const value = row && row.meta ? row.meta.tranche : null;
+      return value == null || value === "" || !Number.isFinite(Number(value));
+    });
+    const pfTrancheRow = (label, members, marker) => {
+      const mixCounts = {};
+      members.forEach((row) => {
+        const status = pfStatus(row.status) || "unknown";
+        mixCounts[status] = (mixCounts[status] || 0) + 1;
+      });
+      const mix =
+        statusOrder
+          .map((status) => [status, mixCounts[status] || 0])
+          .filter(([, count]) => count > 0)
+          .map(([status, count]) => `${pfNum(count)} ${status}`)
+          .join(", ") || "—";
+      let first = null;
+      let last = null;
+      members.forEach((row) => {
+        const activity = activityByProject.get(String(row.id));
+        if (!activity) return;
+        const start = Date.parse(activity.started_at || "");
+        const end = Date.parse(activity.last_activity_at || "");
+        if (Number.isFinite(start) && (first == null || start < first)) first = start;
+        if (Number.isFinite(end) && (last == null || end > last)) last = end;
+      });
+      const span =
+        first != null && last != null
+          ? pfDays(
+              pfDayDiff(new Date(first).toISOString(), new Date(last).toISOString()),
+            )
+          : "—";
+      return `<tr data-pf-tranche="${E(marker)}"><td>${E(label)}</td><td>${pfNum(
+        members.length,
+      )}</td><td>${E(mix)}</td><td>${
+        first != null ? E(pfDate(new Date(first).toISOString())) : "—"
+      }</td><td>${
+        last != null ? E(pfDate(new Date(last).toISOString())) : "—"
+      }</td><td>${E(span)}</td></tr>`;
+    };
+    const trancheDurationRows = sortedTrancheNumbers.map((number) =>
+      pfTrancheRow(
+        `T${number}`,
+        projectRows.filter(
+          (row) =>
+            row &&
+            row.meta &&
+            row.meta.tranche != null &&
+            row.meta.tranche !== "" &&
+            Number(row.meta.tranche) === number,
+        ),
+        number,
+      ),
+    );
+    if (unassignedProjects.length) {
+      trancheDurationRows.push(pfTrancheRow("Unassigned", unassignedProjects, "unassigned"));
+    }
+    const durationBody = `${kv([
+      [
+        "Started",
+        `<span data-pf-field="started">${E(startedDate)}</span>${
+          programme.name
+            ? ` <small class="muted">${E(programme.name)}${
+                programme.status ? ` · ${E(programme.status)}` : ""
+              }</small>`
+            : ""
+        }`,
+      ],
+      [
+        "As of",
+        `<span data-pf-field="as-of">${E(asOfDate)}</span> <small class="muted mono">${E(
+          live.generated_at || "—",
+        )}</small>`,
+      ],
+      ["Elapsed", `<span data-pf-field="elapsed">${E(pfDays(elapsedDays))}</span>`],
+      [
+        "Observed activity span",
+        `<span data-pf-field="activity-span">${E(activitySpanText)}</span>`,
+      ],
+      [
+        "Activity coverage",
+        `<span data-pf-field="activity-coverage">${E(coverageText)}</span>`,
+      ],
+    ])}${
+      trancheDurationRows.length
+        ? table(
+            ["Tranche", "Projects", "Status mix", "First activity", "Last activity", "Span"],
+            trancheDurationRows,
+          )
+        : note(
+            projectRows.length
+              ? "No tranche is recorded on the published projects."
+              : "No project is published in the snapshot.",
+          )
+    }`;
+    const durationPanel = pfPanel(
+      "duration",
+      "Duration",
+      durationBody,
+      programme.name ? B(programme.name, programme.status === "active" ? "green" : "") : "",
+    );
+
+    /* -------------------------------------------------------------- Completion */
+    const progressRoot = liveWork.progress || null;
+    const portfolioProgress = progressRoot && progressRoot.portfolio ? progressRoot.portfolio : null;
+    const progressEmpty =
+      !portfolioProgress ||
+      portfolioProgress.state === "empty" ||
+      !Number(portfolioProgress.total);
+    const doneCount = portfolioProgress ? Number(portfolioProgress.done || 0) : 0;
+    const totalCount = portfolioProgress ? Number(portfolioProgress.total || 0) : 0;
+    const completionPct =
+      !progressEmpty && totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : null;
+    const completionHeadline = progressEmpty
+      ? "no work packages"
+      : `${pfNum(doneCount)} / ${pfNum(totalCount)} work packages · ${completionPct}%`;
+    const pctSuffix = (part, whole) =>
+      !progressEmpty && whole > 0 ? ` · ${Math.round((part / whole) * 100)}%` : "";
+    let completionSubline = "";
+    if (portfolioProgress) {
+      const scenarioStats = portfolioProgress.scenarios || {};
+      const specStats = portfolioProgress.specs || {};
+      const bits = [];
+      if (scenarioStats.total != null) {
+        bits.push(
+          `${pfNum(scenarioStats.evidenced || 0)}/${pfNum(scenarioStats.total)} scenarios evidenced`,
+        );
+      }
+      if (specStats.total != null) {
+        bits.push(`${pfNum(specStats.authored || 0)}/${pfNum(specStats.total)} specs authored`);
+      }
+      if (Number(portfolioProgress.unproven || 0) > 0) {
+        bits.push(`${pfNum(portfolioProgress.unproven)} unproven`);
+      }
+      if (Number(portfolioProgress.inconsistent || 0) > 0) {
+        bits.push(`${pfNum(portfolioProgress.inconsistent)} inconsistent`);
+      }
+      completionSubline = bits.join(" · ");
+    } else {
+      completionSubline =
+        "The snapshot publishes no work.progress for the portfolio; no percentage is authored here.";
+    }
+    const wbsNodes = list(mspSource().wbs);
+    const wbsWorkPackages = wbsNodes.filter((node) => node && node.kind === "work_package");
+    const wbsDeclared = wbsWorkPackages.length;
+    const wbsHasCardField = wbsWorkPackages.some(
+      (node) => node && Object.prototype.hasOwnProperty.call(node, "card_id"),
+    );
+    const projectProgressMap = (progressRoot && progressRoot.project) || {};
+    const withWorkProjects = projectRows.filter((row) => {
+      const entry = projectProgressMap[row.id] || projectProgressMap[String(row.id)];
+      return Boolean(entry) && entry.state !== "empty";
+    }).length;
+    const projectsWithoutWork = Math.max(0, projectRows.length - withWorkProjects);
+    const wbsLinked = wbsHasCardField
+      ? wbsWorkPackages.filter((node) => node && node.card_id != null && node.card_id !== "")
+          .length
+      : Number((portfolioProgress && portfolioProgress.total) || 0);
+    const wbsSentence = `The snapshot declares ${pfNum(wbsDeclared)} WBS work packages; ${pfNum(
+      wbsLinked,
+    )} are linked to cards in the derived progress model, and ${pfNum(
+      projectsWithoutWork,
+    )} of ${pfNum(projectRows.length)} projects carry no work package.`;
+    const completionEvidence = progressEmpty
+      ? `Completion is the delivery standard's evidence-based completion (SPEC_V2 §10.5.9): a work package counts done only when its lane is done and its §5.8 Definition of Done is fully evidenced. ${wbsSentence}`
+      : `Completion is the delivery standard's evidence-based completion (SPEC_V2 §10.5.9): a work package counts done only when its lane is done and its §5.8 Definition of Done is fully evidenced. ${
+          doneCount === 0
+            ? `${pfNum(totalCount)} declared work packages are 0% evidenced.`
+            : `${pfNum(doneCount)} of ${pfNum(totalCount)} work packages are evidenced (${completionPct}%).`
+        } ${wbsSentence}`;
+
+    const statusCount = (status) =>
+      projectRows.filter((row) => pfStatus(row.status) === status).length;
+    const closureActive = statusCount("active");
+    const closurePaused = statusCount("paused");
+    const closureClosed = statusCount("closed");
+    const closureDraft = statusCount("draft");
+    const closureArchived = statusCount("archived");
+    const closureScope = closureActive + closurePaused + closureClosed;
+    const closureValue = closureScope
+      ? `${pfNum(closureClosed)} / ${pfNum(closureScope)}${pctSuffix(closureClosed, closureScope)}`
+      : "no delivery-scope projects";
+    const closureBasis = `closed / active + paused + closed; active ${pfNum(
+      closureActive,
+    )} · paused ${pfNum(closurePaused)} · closed ${pfNum(closureClosed)}${
+      closureDraft ? ` · ${pfNum(closureDraft)} draft excluded` : ""
+    }${closureArchived ? ` · ${pfNum(closureArchived)} archived excluded` : ""} — a project-status declaration, not evidence-based completion.`;
+
+    const isClosedIssue = (issue) =>
+      String((issue && issue.state) || "").toUpperCase() === "CLOSED";
+    const openIssues = issues.filter((issue) => !isClosedIssue(issue));
+    const openBlockedIssues = openIssues.filter((issue) =>
+      issueLabels(issue).includes("status:blocked"),
+    );
+    const openNeedsHumanIssues = openIssues.filter((issue) =>
+      issueLabels(issue).includes("status:needs-human"),
+    );
+    const issueLabelCount = (name) =>
+      openIssues.filter((issue) => issueLabels(issue).includes(name)).length;
+    const openNoStatus = openIssues.filter(
+      (issue) => !issueLabels(issue).some((label) => label.startsWith("status:")),
+    ).length;
+    let issueMeasureValue;
+    let issueMeasureBasis;
+    if (cs.issuesLoading && !registry) {
+      issueMeasureValue = "Reading the issue registry…";
+      issueMeasureBasis = "the issue registry read is in flight";
+    } else if (!registry) {
+      issueMeasureValue = "issue registry not loaded";
+      issueMeasureBasis = cs.issuesError
+        ? "the issue registry read failed"
+        : "no issue registry is published in this snapshot";
+    } else if (!issues.length) {
+      issueMeasureValue = "the issue registry carries no issue";
+      issueMeasureBasis = registryInfo.text;
+    } else {
+      const closedIssues = issues.length - openIssues.length;
+      issueMeasureValue = `${pfNum(closedIssues)} / ${pfNum(
+        issues.length,
+      )} closed${pctSuffix(closedIssues, issues.length)}`;
+      issueMeasureBasis = `${pfNum(openIssues.length)} open: ${pfNum(
+        issueLabelCount("status:claimed"),
+      )} claimed, ${pfNum(issueLabelCount("status:ready"))} ready, ${pfNum(
+        issueLabelCount("status:blocked"),
+      )} blocked, ${pfNum(issueLabelCount("status:needs-human"))} needs-human, ${pfNum(
+        issueLabelCount("status:not-ready"),
+      )} not-ready, ${pfNum(openNoStatus)} no status — an issue-registry count, not evidence-based completion.`;
+    }
+
+    const trancheRows = list(mspSource().tranches);
+    const declaredClosedTranches = trancheRows.filter(
+      (row) => pfStatus(row && row.state) === "closed",
+    );
+    const closedTrancheNumbers = new Set(
+      declaredClosedTranches.map((row) => Number(row.number)).filter(Number.isFinite),
+    );
+    const activeInClosedTranches = projectRows.filter(
+      (row) =>
+        pfStatus(row.status) === "active" &&
+        closedTrancheNumbers.has(Number(row && row.meta ? row.meta.tranche : NaN)),
+    ).length;
+    const healthTrancheRows = list(live.programme_health && live.programme_health.tranches);
+    const reconciliationRows = list((live.msp || {}).tranche_reconciliation);
+    const trancheStateRows = healthTrancheRows.length ? healthTrancheRows : reconciliationRows;
+    const flaggedTranches = trancheStateRows.filter((row) => list(row && row.flags).length);
+    const flaggedTrancheText = flaggedTranches
+      .map(
+        (row) =>
+          `T${row.number} ${row.declared_state || ""} (${list(row.flags).join(", ")})`,
+      )
+      .join("; ");
+    const trancheValue = trancheRows.length
+      ? `${pfNum(declaredClosedTranches.length)} / ${pfNum(trancheRows.length)} declared closed`
+      : "no tranches published";
+    const trancheBasis = trancheRows.length
+      ? `${pfNum(activeInClosedTranches)} active ${
+          activeInClosedTranches === 1 ? "project" : "projects"
+        } inside declared-closed tranches${
+          flaggedTrancheText ? ` · flags: ${flaggedTrancheText}` : ""
+        } — declared tranche state, not evidence-based completion.`
+      : "the snapshot carries no MSP tranche row.";
+
+    let standardsValue;
+    let standardsBasis;
+    if (!artefacts.length) {
+      standardsValue = "the standards record is not published";
+      standardsBasis = "no standards artefact record is loaded";
+    } else {
+      standardsValue = `Required-due ${pfNum(standardRequired.evidenced)}/${pfNum(
+        standardRequired.total,
+      )} evidenced (${pfNum(standardRequired.partial)} partial, ${pfNum(
+        standardRequired.absent,
+      )} absent) · Whole record ${pfNum(standardAll.evidenced)}/${pfNum(
+        standardAll.total,
+      )} evidenced (${pfNum(standardAll.partial)} partial, ${pfNum(standardAll.absent)} absent)`;
+      standardsBasis = `required-due is the mandatory due-state set; whole record is every published standard artefact (${pfNum(
+        standardScheduled.length,
+      )} scheduled) — a record count, not evidence-based completion.`;
+    }
+
+    const benefitHealth = (live.programme_health && live.programme_health.benefits) || null;
+    const benefitProfiles = list(mspSource().benefits);
+    const benefitRealisation = list((live.msp || {}).benefit_realisation);
+    const benefitProfilesCount =
+      benefitHealth && benefitHealth.profiles != null
+        ? Number(benefitHealth.profiles)
+        : benefitProfiles.length;
+    const benefitRealisedCount =
+      benefitHealth && benefitHealth.realised != null
+        ? Number(benefitHealth.realised)
+        : benefitRealisation.filter((row) => pfStatus(row && row.state) === "realised").length;
+    let benefitsValue;
+    let benefitsBasis;
+    if (!benefitProfilesCount) {
+      benefitsValue = "benefits not published";
+      benefitsBasis = "the snapshot carries no benefit profile";
+    } else {
+      benefitsValue = `${pfNum(benefitRealisedCount)} / ${pfNum(
+        benefitProfilesCount,
+      )} realised${pctSuffix(benefitRealisedCount, benefitProfilesCount)}`;
+      benefitsBasis = `${pfNum(benefitProfiles.length)} benefit profiles · ${pfNum(
+        benefitRealisation.length,
+      )} realisation rows — a record count, not evidence-based completion.`;
+    }
+
+    const measureRow = (key, label, hint, value, basis) =>
+      `<tr data-pf-measure="${E(key)}"><td><strong>${E(label)}</strong><small>${E(
+        hint,
+      )}</small></td><td data-pf-measure-value>${E(value)}</td><td><small>${E(
+        basis,
+      )}</small></td></tr>`;
+    const completionBody = `<div class="pf-completion"><div class="pf-completion-headline" data-pf-field="completion-headline">${E(
+      completionHeadline,
+    )}</div>${
+      completionSubline
+        ? `<p class="pf-completion-subline muted" data-pf-field="completion-subline">${E(
+            completionSubline,
+          )}</p>`
+        : ""
+    }${note(completionEvidence)}</div>${table(
+      ["Measure", "Value", "Denominator and basis"],
+      [
+        measureRow(
+          "closure",
+          "Project closure",
+          "closed / active + paused + closed",
+          closureValue,
+          closureBasis,
+        ),
+        measureRow(
+          "issues",
+          "Issue registry closure",
+          "closed / total",
+          issueMeasureValue,
+          issueMeasureBasis,
+        ),
+        measureRow(
+          "tranches",
+          "Tranche state",
+          "declared closed / total tranches",
+          trancheValue,
+          trancheBasis,
+        ),
+        measureRow(
+          "standards",
+          "Standards evidenced",
+          "required-due and whole record",
+          standardsValue,
+          standardsBasis,
+        ),
+        measureRow(
+          "benefits",
+          "Benefits realised",
+          "realised / benefit profiles",
+          benefitsValue,
+          benefitsBasis,
+        ),
+      ],
+    )}${note(
+      "The supporting measures are declarations and record counts, each with its own exact denominator. None is the evidence-based completion headline, which reads <span class='mono'>work.progress.portfolio</span> only (SPEC_V2 §10.5.9).",
+    )}`;
+    const completionPanel = pfPanel(
+      "completion",
+      "Completion",
+      completionBody,
+      progressEmpty
+        ? B("no work packages")
+        : B(`${completionPct}%`, completionPct === 100 ? "green" : "amber"),
+    );
+
+    /* ------------------------------------------------------------------ Issues */
+    const issueTable = (rows) =>
+      table(
+        ["Issue", "Title", "Labels", "Updated"],
+        rows.map(
+          (issue) =>
+            `<tr data-pf-issue="${E(issue.number)}"><td><a class="e-project-link" href="${E(
+              pfIssueLink(issue),
+            )}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a></td><td>${E(
+              issue.title || "",
+            )}</td><td><small>${E(issueLabels(issue).join(" · ") || "—")}</small></td><td>${E(
+              ageText(issue.updatedAt || issue.updated_at || issue.createdAt || ""),
+            )}</td></tr>`,
+        ),
+      );
+    const blockerMap = new Map();
+    openIssues.forEach((issue) => {
+      const labels = issueLabels(issue);
+      if (labels.includes("status:blocked") || labels.includes("status:needs-human")) {
+        blockerMap.set(String(issue.number), issue);
+      }
+    });
+    const blockerIssues = [...blockerMap.values()].sort((a, b) => {
+      const rank = (issue) =>
+        issueLabels(issue).includes("status:needs-human") ? 0 : 1;
+      return rank(a) - rank(b) || Number(a.number) - Number(b.number);
+    });
+    let blockersBody;
+    if (cs.issuesLoading && !registry) {
+      blockersBody = note("Reading the issue registry…");
+    } else if (!registry) {
+      blockersBody = note(
+        cs.issuesError
+          ? "The issue registry could not be read; no blocker is invented."
+          : "The issue registry is not loaded; no blocker is invented.",
+      );
+    } else if (!blockerIssues.length) {
+      blockersBody = note("No open blocked or needs-human issue.");
+    } else {
+      blockersBody = issueTable(blockerIssues);
+    }
+
+    const reworkRecord = live.rework || window.CONVEYOR_REWORK || null;
+    const reworkPackages = list(reworkRecord && reworkRecord.packages);
+    const openReworkPackages = reworkPackages.filter(
+      (row) => pfStatus(row && row.status) === "open",
+    );
+    const openReworkCount = reworkPackages.length
+      ? openReworkPackages.length
+      : Number((reworkRecord && reworkRecord.summary && reworkRecord.summary.open) || 0);
+    const severityRank = { P0: 0, P1: 1, P2: 2 };
+    const sortedOpenRework = [...openReworkPackages].sort(
+      (a, b) =>
+        (severityRank[a.severity] ?? 9) - (severityRank[b.severity] ?? 9) ||
+        String(a.key || a.rule || "").localeCompare(String(b.key || b.rule || "")),
+    );
+    let reworkBody;
+    if (!reworkRecord) {
+      reworkBody = note("The rework register is not published.");
+    } else if (!openReworkCount) {
+      reworkBody = note("No open rework package.");
+    } else if (!openReworkPackages.length) {
+      reworkBody = note(
+        `${pfNum(openReworkCount)} open rework package${
+          openReworkCount === 1 ? "" : "s"
+        }; the package rows are not published.`,
+      );
+    } else {
+      const shownRework = sortedOpenRework.slice(0, 5);
+      reworkBody = `<p class="muted" data-pf-field="rework-summary"><strong>${pfNum(
+        openReworkCount,
+      )}</strong> open rework package${openReworkCount === 1 ? "" : "s"}${
+        sortedOpenRework.length > shownRework.length
+          ? ` · first ${shownRework.length} shown`
+          : ""
+      } · <a class="e-project-link" href="#standards/all/all/all/all">standards filter →</a></p><ul class="pf-list">${shownRework
+        .map((row) => {
+          const standard = String(row.standard || "").trim();
+          const href = `#standards/${encodeURIComponent(standard || "all")}/all/all/all`;
+          return `<li data-pf-rework="${E(row.key || row.rule || "")}"><a class="e-project-link" href="${E(
+            href,
+          )}">${E(row.key || row.rule || row.title || "package")}</a> <small>${E(
+            row.severity || "",
+          )}${row.standard ? ` · ${E(row.standard)}` : ""} · ${E(row.title || "")}</small></li>`;
+        })
+        .join("")}</ul>`;
+    }
+
+    const register = live.register || window.CONVEYOR_REGISTER || null;
+    const outputsRecord = window.CONVEYOR_OUTPUTS || null;
+    const outputDocs = list(outputsRecord && outputsRecord.outputs);
+    const outputIndexLoaded = Boolean(outputsRecord && Array.isArray(outputsRecord.outputs));
+    const declaresOutputs = projectRows.some(
+      (row) =>
+        list((row.meta || {}).expected_outputs).length ||
+        list((row.meta || {}).closure_outputs).length,
+    );
+    const closureDebt = [];
+    let dueOutputs = 0;
+    if (declaresOutputs && outputIndexLoaded) {
+      projectRows.forEach((project) => {
+        const meta = project.meta || {};
+        const expected = list(meta.expected_outputs);
+        const closure = list(meta.closure_outputs);
+        if (!expected.length && !closure.length) return;
+        const mine = outputDocs.filter((doc) => doc && doc.project_id === project.id);
+        const isPublished = (category) =>
+          mine.some(
+            (doc) =>
+              outputCategoryOf(doc) === category &&
+              (doc.publishable || doc.publishable === undefined),
+          );
+        dueOutputs += expected.filter((category) => !isPublished(category)).length;
+        if (pfStatus(project.status) === "closed") {
+          const missing = closure.filter((category) => !isPublished(category));
+          if (missing.length) closureDebt.push({ project, missing });
+        }
+      });
+    }
+    const closureOwed = closureDebt.reduce((sum, row) => sum + row.missing.length, 0);
+    let registerSummary = "";
+    if (register) {
+      const regProjects = list(register.projects);
+      const regTotals = register.totals || {};
+      let regNow = 0;
+      let regClosure = 0;
+      regProjects.forEach((row) => {
+        regNow += list(row && row.missing && row.missing.now).length;
+        regClosure += list(row && row.missing && row.missing.closure).length;
+      });
+      const missingTotal =
+        regTotals.missing != null ? Number(regTotals.missing) : regNow + regClosure;
+      const missingProjects = regProjects.filter(
+        (row) =>
+          list(row && row.missing && row.missing.now).length +
+            list(row && row.missing && row.missing.closure).length >
+          0,
+      );
+      const withoutClass =
+        regTotals.projects_without_class != null
+          ? Number(regTotals.projects_without_class)
+          : regProjects.filter((row) => row && !row.class).length;
+      const drift = list(register.drift);
+      const firstMissing = missingProjects
+        .slice(0, 5)
+        .map((row) => {
+          const missingParts = [
+            ...list(row.missing && row.missing.now),
+            ...list(row.missing && row.missing.closure),
+          ];
+          const label = row.id
+            ? `<a class="e-project-link" href="#projects/${E(row.id)}">${E(
+                row.key || row.id,
+              )}</a>`
+            : `<span class="mono">${E(row.key || "—")}</span>`;
+          return `<li data-pf-register-project="${E(
+            row.key || row.id || "",
+          )}">${label} <small>missing: ${E(missingParts.join(", "))}</small></li>`;
+        })
+        .join("");
+      registerSummary = `<div data-pf-field="register-summary"><p><strong>${pfNum(
+        missingTotal,
+      )}</strong> missing declared outputs (${pfNum(regNow)} now + ${pfNum(
+        regClosure,
+      )} closure) · ${pfNum(missingProjects.length)} project${
+        missingProjects.length === 1 ? "" : "s"
+      } with gaps · ${pfNum(withoutClass)} project${
+        withoutClass === 1 ? "" : "s"
+      } without a class · ${pfNum(drift.length)} drift row${
+        drift.length === 1 ? "" : "s"
+      }</p>${firstMissing ? `<ul class="pf-list">${firstMissing}</ul>` : ""}</div>`;
+    }
+    let outputsBody = "";
+    if (registerSummary) outputsBody += registerSummary;
+    if (declaresOutputs) {
+      if (!outputIndexLoaded) {
+        outputsBody += note(
+          "The published outputs index is not loaded; closure debt is not determined.",
+        );
+      } else {
+        const debtRows = closureDebt.map(
+          ({ project, missing }) =>
+            `<tr data-pf-closure-debt="${E(project.key || project.id)}"><td><strong>${E(
+              project.key || "",
+            )}</strong> <small>${E(project.name || "")}</small></td><td><a class="e-project-link" href="#projects/${E(
+              project.id,
+            )}">project →</a></td><td><small>missing: ${E(missing.join(", "))}</small></td></tr>`,
+        );
+        outputsBody += `<div data-pf-field="outputs-summary"><p><strong>${pfNum(
+          dueOutputs,
+        )} outputs due · ${pfNum(closureOwed)} closure ${
+          closureOwed === 1 ? "output" : "outputs"
+        } owed</strong></p>${
+          debtRows.length ? table(["Project", "Link", "Missing at closure"], debtRows) : ""
+        }</div>`;
+      }
+    }
+    if (!outputsBody) outputsBody = note("No declared outputs or closure debt.");
+
+    let standardsGapsBody;
+    if (!artefacts.length) {
+      standardsGapsBody = note("The standards record is not published.");
+    } else {
+      standardsGapsBody = `<ul class="pf-list">
+        <li data-pf-std="required-due">Required-due: <a class="e-project-link" href="#standards/all/partial/due/required">${pfNum(
+          standardRequired.partial,
+        )} partial</a> · <a class="e-project-link" href="#standards/all/absent/due/required">${pfNum(
+          standardRequired.absent,
+        )} absent</a> <small>(of ${pfNum(standardRequired.total)} required-due artefacts)</small></li>
+        <li data-pf-std="scheduled">Scheduled: <a class="e-project-link" href="#standards/all/absent/scheduled/all">${pfNum(
+          standardScheduledAbsent.length,
+        )} absent</a> <small>(${pfNum(standardScheduledAbsentRequired)} required, ${pfNum(
+          standardScheduledAbsentOptional,
+        )} optional; of ${pfNum(standardScheduled.length)} scheduled)</small></li>
+        <li data-pf-std="whole">Whole record: <a class="e-project-link" href="#standards/all/partial/all/all">${pfNum(
+          standardAll.partial,
+        )} partial</a> · <a class="e-project-link" href="#standards/all/absent/all/all">${pfNum(
+          standardAll.absent,
+        )} absent</a> <small>(of ${pfNum(standardAll.total)} artefacts)</small></li>
+      </ul>`;
+    }
+
+    const drillProgramme =
+      programmes.find((row) => row && DELIVERY_UUID.test(String(row.id || ""))) || null;
+    const programmeLink = drillProgramme
+      ? `<a class="e-project-link" href="#portfolio/${E(drillProgramme.id)}">programme →</a>`
+      : "";
+    const integrityItems = [];
+    if (flaggedTranches.length) {
+      integrityItems.push(
+        `<li data-pf-integrity="tranche-flags"><strong>Tranche flags</strong>: ${E(
+          flaggedTranches
+            .map(
+              (row) =>
+                `T${row.number} ${row.declared_state || "tranche"} · ${list(row.flags).join(", ")}`,
+            )
+            .join("; "),
+        )} ${programmeLink}</li>`,
+      );
+    }
+    if (activeInClosedTranches > 0) {
+      integrityItems.push(
+        `<li data-pf-integrity="active-in-closed"><strong>${pfNum(
+          activeInClosedTranches,
+        )}</strong> active ${
+          activeInClosedTranches === 1 ? "project" : "projects"
+        } inside declared-closed tranches ${programmeLink}</li>`,
+      );
+    }
+    if (wbsDeclared > wbsLinked) {
+      integrityItems.push(
+        `<li data-pf-integrity="unlinked-wbs"><strong>${pfNum(
+          wbsDeclared - wbsLinked,
+        )}</strong> unlinked WBS work packages (${pfNum(wbsDeclared)} declared, ${pfNum(
+          wbsLinked,
+        )} linked to cards) ${programmeLink}</li>`,
+      );
+    }
+    if (staleLive) {
+      integrityItems.push(
+        `<li data-pf-integrity="snapshot-stale"><strong>Snapshot stale</strong> — generated ${E(
+          pfDate(live.generated_at),
+        )} predates deployed build ${E(deployedAt)} ${B("STALE", "amber")} <a class="e-project-link" href="#control">build control →</a></li>`,
+      );
+    }
+    const integrityBody = integrityItems.length
+      ? `<ul class="pf-list">${integrityItems.join("")}</ul>`
+      : note("No tranche or integrity flag.");
+
+    const provenanceItems = [];
+    if (staleLive) {
+      provenanceItems.push(
+        `<li data-pf-stale="snapshot"><strong>Snapshot stale</strong> — generated <span class="mono">${E(
+          live.generated_at || "—",
+        )}</span> predates deployed build <span class="mono">${E(
+          deployedAt,
+        )}</span> <a class="e-project-link" href="#control">build control →</a></li>`,
+      );
+    }
+    if (registryInfo.stale) {
+      provenanceItems.push(
+        `<li data-pf-stale="registry"><strong>Issue registry stale</strong> — ${E(
+          registryInfo.text,
+        )} <a class="e-project-link" href="#control">build control →</a></li>`,
+      );
+    }
+    if (queueInfo.stale) {
+      provenanceItems.push(
+        `<li data-pf-stale="queue"><strong>Queue stale</strong> — ${E(
+          queueInfo.text,
+        )} <a class="e-project-link" href="#control">build control →</a></li>`,
+      );
+    }
+    if (standardsRecord && standardsStampStale) {
+      provenanceItems.push(
+        `<li data-pf-stale="standards"><strong>Standards record stale</strong> — <a class="e-project-link" href="#standards">the standards record →</a></li>`,
+      );
+    }
+    const provenanceFlagsBody = provenanceItems.length
+      ? `<ul class="pf-list">${provenanceItems.join("")}</ul>`
+      : note("No provenance stale flag.");
+
+    const issuesPanelBody = `${pfGroup(
+      "blockers",
+      "Open blockers and owner decisions",
+      B(
+        `${pfNum(openBlockedIssues.length)} blocked · ${pfNum(
+          openNeedsHumanIssues.length,
+        )} needs-human`,
+        blockerIssues.length ? "amber" : "",
+      ),
+      blockersBody,
+    )}${pfGroup(
+      "rework",
+      "Open rework packages",
+      B(`${pfNum(openReworkCount)} open`, openReworkCount ? "amber" : ""),
+      reworkBody,
+    )}${pfGroup(
+      "outputs",
+      "Missing declared outputs and closure debt",
+      B(
+        register && register.totals && register.totals.missing != null
+          ? `${pfNum(register.totals.missing)} missing`
+          : declaresOutputs && outputIndexLoaded
+            ? `${pfNum(closureOwed)} closure owed`
+            : "no outputs",
+        register && register.totals && register.totals.missing ? "amber" : "",
+      ),
+      outputsBody,
+    )}${pfGroup(
+      "standards",
+      "Standards gaps",
+      B(
+        artefacts.length
+          ? `${pfNum(standardAll.partial)} partial · ${pfNum(standardAll.absent)} absent`
+          : "not published",
+        artefacts.length && (standardAll.partial || standardAll.absent) ? "amber" : "",
+      ),
+      standardsGapsBody,
+    )}${pfGroup(
+      "integrity",
+      "Tranche reconciliation and integrity",
+      B(
+        integrityItems.length
+          ? `${integrityItems.length} flag${integrityItems.length === 1 ? "" : "s"}`
+          : "clear",
+        integrityItems.length ? "amber" : "green",
+      ),
+      integrityBody,
+    )}${pfGroup(
+      "provenance",
+      "Provenance stale flags",
+      B(
+        provenanceItems.length
+          ? `${provenanceItems.length} stale`
+          : "fresh",
+        provenanceItems.length ? "amber" : "green",
+      ),
+      provenanceFlagsBody,
+    )}`;
+    const issuesPanel = pfPanel(
+      "issues",
+      "Portfolio-level issues",
+      issuesPanelBody,
+      B(
+        `${pfNum(blockerIssues.length + openReworkCount)} open blockers / rework`,
+        blockerIssues.length || openReworkCount ? "amber" : "green",
+      ),
+    );
+
+    /* ------------------------------------------------------------- Action items */
+    const queueActionOf = (pull) => {
+      if (PORTFOLIO && PORTFOLIO.queueAction) return PORTFOLIO.queueAction(pull);
+      const status = String((pull && pull.mergeStateStatus) || "").toUpperCase();
+      if (pull && pull.isDraft) return "ready it";
+      if (status === "DIRTY") return "rebase";
+      if (status === "BEHIND") return "update the branch";
+      if (status === "BLOCKED") {
+        const checks =
+          pull && pull.checks && pull.checks !== "SUCCESS"
+            ? `checks (${pull.checks})`
+            : "the blocker";
+        return `fix ${checks}`;
+      }
+      if (status === "UNSTABLE") return `fix checks (${(pull && pull.checks) || "failing"})`;
+      if (
+        status === "CLEAN" ||
+        String((pull && pull.mergeable) || "").toUpperCase() === "MERGEABLE"
+      ) {
+        return pull && pull.armed ? "wait for the queue" : "merge now";
+      }
+      return "wait";
+    };
+    const actionCandidates = [];
+    const seenTargets = new Set();
+    const addAction = (candidate) => {
+      if (candidate.target) {
+        if (seenTargets.has(candidate.target)) return;
+        seenTargets.add(candidate.target);
+      }
+      actionCandidates.push(candidate);
+    };
+
+    // Tier 1 — open blockers / owner decisions.
+    blockerIssues.forEach((issue) => {
+      const labels = issueLabels(issue);
+      const kind = labels.includes("status:needs-human") ? "needs-human" : "blocked";
+      addAction({
+        tier: 1,
+        sub: kind === "needs-human" ? 0 : 1,
+        order: Number(issue.number) || 0,
+        item: `#${issue.number} ${issue.title || ""}`,
+        next: "Decide / unblock",
+        detail: `${kind} · ${labels.join(", ") || "no labels"} · updated ${ageText(
+          issue.updatedAt || issue.updated_at || "",
+        )}`,
+        href: pfIssueLink(issue),
+        label: `#${issue.number} ↗`,
+        target: `issue:${issue.number}`,
+        external: true,
+        priority: "P1",
+      });
+    });
+
+    // Tier 2 — open pull requests needing work.
+    if (!queueUnavailable) {
+      queuePulls.forEach((pull) => {
+        const action = queueActionOf(pull);
+        if (!action || ["merge now", "wait for the queue", "wait"].includes(action)) return;
+        const status = String((pull && pull.mergeStateStatus) || "UNKNOWN").toUpperCase();
+        const subRank = { DIRTY: 0, BEHIND: 1, BLOCKED: 2, UNSTABLE: 3 };
+        addAction({
+          tier: 2,
+          sub: subRank[status] ?? 4,
+          order: Number(pull.number) || 0,
+          item: `PR #${pull.number} ${pull.title || ""}`,
+          next: action,
+          detail: `${status} · checks ${(pull && pull.checks) || "—"} · ${ageText(
+            (pull && (pull.createdAt || pull.updatedAt)) || "",
+          )}${pull && pull.isDraft ? " · draft" : ""}`,
+          href:
+            (pull && pull.url) ||
+            `https://github.com/nonagenticai/conveyor/pull/${pull && pull.number}`,
+          label: `PR #${pull.number} ↗`,
+          target: `pr:${pull.number}`,
+          external: true,
+          priority: "P2",
+        });
+      });
+    }
+
+    // Tier 3 — closed projects carrying closure debt.
+    const closureDebtProjects = [];
+    const seenClosureProjects = new Set();
+    closureDebt.forEach(({ project, missing }) => {
+      const id = String(project.id || "");
+      if (!id || seenClosureProjects.has(id)) return;
+      seenClosureProjects.add(id);
+      closureDebtProjects.push({
+        id,
+        key: project.key || id,
+        name: project.name || "",
+        missing,
+      });
+    });
+    if (register) {
+      list(register.projects).forEach((row) => {
+        if (!row || pfStatus(row.status) !== "closed") return;
+        const missing = list(row.missing && row.missing.closure);
+        if (!missing.length) return;
+        const project = projectRows.find(
+          (p) =>
+            String(p.id) === String(row.id) ||
+            (p.key && row.key && String(p.key) === String(row.key)),
+        );
+        const id = String((project && project.id) || row.id || "");
+        if (!id || seenClosureProjects.has(id)) return;
+        seenClosureProjects.add(id);
+        closureDebtProjects.push({
+          id,
+          key: row.key || (project && project.key) || id,
+          name: row.name || (project && project.name) || "",
+          missing,
+        });
+      });
+    }
+    closureDebtProjects.forEach((row) => {
+      addAction({
+        tier: 3,
+        sub: 0,
+        order: 0,
+        item: `${row.key} · ${row.name}`,
+        next: "publish closure outputs",
+        detail: `closed project with closure debt · missing: ${row.missing.join(", ")}`,
+        href: `#projects/${row.id}`,
+        label: `${row.key} ↗`,
+        target: `project:${row.id}`,
+        priority: "P3",
+        sortText: String(row.key || ""),
+      });
+    });
+
+    // Tier 4 — open rework packages.
+    if (openReworkPackages.length) {
+      sortedOpenRework.forEach((row) => {
+        const standard = String(row.standard || "").trim();
+        const href = `#standards/${encodeURIComponent(standard || "all")}/all/all/all`;
+        addAction({
+          tier: 4,
+          sub: severityRank[row.severity] ?? 9,
+          order: 0,
+          item: `${row.severity || ""} ${row.key || row.rule || row.title || "rework package"}`.trim(),
+          next: "close the rework package",
+          detail: `${row.standard || "—"} · ${row.title || row.rule || ""}${
+            row.rule && row.title ? ` · ${row.rule}` : ""
+          }`,
+          href,
+          label: "standards filter ↗",
+          target: `rework:${row.key || row.rule || row.title || ""}`,
+          priority: "P4",
+          sortText: String(row.key || ""),
+        });
+      });
+    } else if (openReworkCount > 0) {
+      addAction({
+        tier: 4,
+        sub: 9,
+        order: 0,
+        item: `${pfNum(openReworkCount)} open rework packages`,
+        next: "close the rework packages",
+        detail: "package rows are not published",
+        href: "#standards/all/all/all/all",
+        label: "standards filter ↗",
+        target: "rework:summary",
+        priority: "P4",
+        sortText: "",
+      });
+    }
+
+    // Tier 5 — tranche reviews missing.
+    flaggedTranches
+      .filter((row) => list(row.flags).includes("review_missing"))
+      .forEach((row) => {
+        const href = drillProgramme ? `#portfolio/${drillProgramme.id}` : "#portfolio";
+        addAction({
+          tier: 5,
+          sub: Number(row.number) || 0,
+          order: Number(row.number) || 0,
+          item: `T${row.number} · tranche review missing`,
+          next: "complete the tranche review",
+          detail: `${row.declared_state || "tranche"}${
+            row.authorised ? " · authorised" : " · not authorised"
+          } · review_missing`,
+          href,
+          label: "programme ↗",
+          target: `tranche:${row.number}`,
+          priority: "P5",
+          sortText: `T${row.number}`,
+        });
+      });
+
+    // Tier 6 — ready issues and merge-now pull requests.
+    const readyIssues = openIssues
+      .filter((issue) => {
+        const labels = issueLabels(issue);
+        return (
+          labels.includes("status:ready") &&
+          !labels.includes("status:claimed") &&
+          !labels.includes("status:blocked") &&
+          !labels.includes("status:needs-human")
+        );
+      })
+      .sort((a, b) => Number(a.number) - Number(b.number));
+    readyIssues.forEach((issue) => {
+      addAction({
+        tier: 6,
+        sub: 0,
+        order: Number(issue.number) || 0,
+        item: `#${issue.number} ${issue.title || ""}`,
+        next: "claim and deliver",
+        detail: `ready · updated ${ageText(
+          issue.updatedAt || issue.updated_at || "",
+        )}`,
+        href: pfIssueLink(issue),
+        label: `#${issue.number} ↗`,
+        target: `issue:${issue.number}`,
+        external: true,
+        priority: "P6",
+      });
+    });
+    if (!queueUnavailable) {
+      queuePulls.forEach((pull) => {
+        if (queueActionOf(pull) !== "merge now") return;
+        addAction({
+          tier: 6,
+          sub: 1,
+          order: Number(pull.number) || 0,
+          item: `PR #${pull.number} ${pull.title || ""}`,
+          next: "merge now",
+          detail: `${String((pull && pull.mergeStateStatus) || "CLEAN").toUpperCase()} · checks ${
+            (pull && pull.checks) || "—"
+          } · ${ageText((pull && (pull.createdAt || pull.updatedAt)) || "")}`,
+          href:
+            (pull && pull.url) ||
+            `https://github.com/nonagenticai/conveyor/pull/${pull && pull.number}`,
+          label: `PR #${pull.number} ↗`,
+          target: `pr:${pull.number}`,
+          external: true,
+          priority: "P6",
+        });
+      });
+    }
+
+    // Tier 7 — paused and draft projects.
+    projectRows
+      .filter((row) => ["paused", "draft"].includes(pfStatus(row.status)))
+      .sort((a, b) => {
+        const rank = (row) => (pfStatus(row.status) === "paused" ? 0 : 1);
+        return rank(a) - rank(b) || String(a.key || "").localeCompare(String(b.key || ""));
+      })
+      .forEach((row) => {
+        const status = pfStatus(row.status);
+        addAction({
+          tier: 7,
+          sub: status === "paused" ? 0 : 1,
+          order: 0,
+          item: `${row.key || row.id} · ${row.name || ""}`,
+          next: status === "paused" ? "review or close" : "activate or close",
+          detail: `${status} project${
+            row.meta && row.meta.tranche != null ? ` · tranche ${row.meta.tranche}` : ""
+          }`,
+          href: `#projects/${row.id}`,
+          label: `${row.key || "project"} ↗`,
+          target: `project:${row.id}`,
+          priority: "P7",
+          sortText: String(row.key || ""),
+        });
+      });
+
+    // Tier 8 — stale provenance.
+    if (staleLive) {
+      addAction({
+        tier: 8,
+        sub: 0,
+        order: 0,
+        item: "Stale snapshot",
+        next: "republish the package",
+        detail: `generated ${live.generated_at || "—"} predates deployed ${deployedAt || "—"}`,
+        href: "#portfolio",
+        label: "portfolio ↗",
+        target: "prov:snapshot",
+        priority: "P8",
+        sortText: "",
+      });
+    }
+    if (registryInfo.stale) {
+      addAction({
+        tier: 8,
+        sub: 1,
+        order: 0,
+        item: "Stale issue registry",
+        next: "refresh the issue registry",
+        detail: registryInfo.text,
+        href: "#portfolio",
+        label: "portfolio ↗",
+        target: "prov:registry",
+        priority: "P8",
+        sortText: "",
+      });
+    }
+    if (queueInfo.stale) {
+      addAction({
+        tier: 8,
+        sub: 2,
+        order: 0,
+        item: "Stale queue",
+        next: "refresh the queue",
+        detail: queueInfo.text,
+        href: "#portfolio",
+        label: "portfolio ↗",
+        target: "prov:queue",
+        priority: "P8",
+        sortText: "",
+      });
+    }
+    if (standardsRecord && standardsStampStale) {
+      addAction({
+        tier: 8,
+        sub: 3,
+        order: 0,
+        item: "Stale standards record",
+        next: "regenerate the standards record",
+        detail: `generated ${standardsRecord.generated_at || "—"}`,
+        href: "#standards",
+        label: "standards ↗",
+        target: "prov:standards",
+        priority: "P8",
+        sortText: "",
+      });
+    }
+
+    actionCandidates.sort(
+      (a, b) =>
+        a.tier - b.tier ||
+        a.sub - b.sub ||
+        a.order - b.order ||
+        String(a.sortText || a.item).localeCompare(String(b.sortText || b.item)),
+    );
+    const totalActions = actionCandidates.length;
+    const shownActions = actionCandidates.slice(0, 12);
+    const actionRows = shownActions.map(
+      (candidate) =>
+        `<tr data-pf-action="${E(candidate.target)}" data-pf-action-tier="${candidate.tier}"><td>${B(
+          candidate.priority,
+          candidate.tier <= 5 ? "amber" : "",
+        )}</td><td><strong>${E(candidate.item)}</strong></td><td>${E(
+          candidate.next,
+        )}</td><td><small>${E(candidate.detail)}</small></td><td><a class="e-project-link" href="${E(
+          candidate.href,
+        )}"${candidate.external ? ' target="_blank" rel="noopener"' : ""}>${E(
+          candidate.label,
+        )}</a></td></tr>`,
+    );
+    const queueNote = queueUnavailable
+      ? note("The queue is unavailable; no state is invented.", "amber")
+      : queueObj && queueObj.error
+        ? note(`The queue refresh failed (${E(queueObj.error)}); showing the last read rows.`)
+        : "";
+    const actionsBody = `${
+      shownActions.length
+        ? table(["Priority", "Item", "Next action", "Detail", "Link"], actionRows)
+        : note("No action item is recorded by the published data.")
+    }${queueNote}`;
+    const actionsPanel = pfPanel(
+      "actions",
+      "Action items",
+      actionsBody,
+      B(
+        `${pfNum(totalActions)} action item${totalActions === 1 ? "" : "s"}${
+          totalActions > shownActions.length ? ` · top ${shownActions.length} shown` : ""
+        }`,
+        totalActions ? "amber" : "green",
+      ),
+    );
+
+    /* -------------------------------------------------------------- Provenance */
+    const standardsScheduledCount = standardScheduled.length;
+    const programmeLinks = programmes
+      .filter((row) => row && DELIVERY_UUID.test(String(row.id || "")))
+      .map(
+        (row) =>
+          `<a class="e-project-link" href="#portfolio/${E(row.id)}">${E(
+            row.name || "Programme",
+          )} programme timeline →</a>`,
+      )
+      .join(" ");
+    const provenanceBlock = `<div class="pf-provenance" data-pf="provenance">
+      <p class="pf-provenance-line muted">
+        <span data-pf-prov="snapshot">Snapshot generated <strong>${E(
+          pfDate(live.generated_at),
+        )}</strong> <span class="mono">${E(short(live.git_sha, 7))}</span>${
+          deployedAt ? ` · deployed <span class="mono">${E(deployedAt)}</span>` : ""
+        } ${staleLive ? B("STALE", "amber") : B("fresh", "green")}${
+          staleLive ? " snapshot predates the deployed build" : ""
+        }</span>
+        · <span data-pf-prov="registry">Issues: ${E(registryInfo.text)}</span>
+        · <span data-pf-prov="queue">Queue: ${E(queueInfo.text)}</span>
+      </p>
+      <div class="pf-provenance-tools">${standardsStampHtml}<a class="e-project-link" href="#standards">Standards record →</a><a class="rail-chip" href="#standards/all/all/scheduled/all">Scheduled ${pfNum(
+        standardsScheduledCount,
+      )} not due</a>${programmeLinks}</div>
+    </div>`;
+
+
     return `<div class="page enterprise">${heading(
       "Portfolio",
-      "The conveyor programme's real projects, with their delivery state derived from the GitHub issues on their work packages.",
+      "The conveyor programme's duration, completion, portfolio-level issues and action items, read from the published snapshot.",
       `${route("Plan & WBS", "plan", "", "board")}${route("Projects", "projects", "", "projects")}`,
       "PORTFOLIO & PLAN",
     )}${consoleRibbon(
-      `The published programme snapshot${programme.name ? ` · ${E(programme.name)}` : ""}: ${rows.length} projects and their dependency edges.`,
-      rows.length > 0,
-    )}${band}${deliveryTimeline()}${programmeQueue(rows, list((window.CONVEYOR_OUTPUTS || {}).outputs))}${panel(
-      "Projects",
-      `<p class="muted">Every row is a programme project in the published snapshot; its delivery state is computed from the issues labelled on its work packages.</p>${rollup}${table(
-        ["Project", "Tranche", "Status", "Delivery", "Measured", "Units"],
-        rows.length
-          ? body
-          : [`<tr><td colspan="6">No project is published yet.</td></tr>`],
-      )}`,
-      B(`${rows.length} projects`, rows.length ? "green" : ""),
-    )}${queuePanel()}${panel(
-      "Dependency edges",
-      `${table(
-        ["From", "To"],
-        depRows.length
-          ? depRows
-          : [`<tr><td colspan="2">No dependency edges are published.</td></tr>`],
-      )}`,
-    )}${portfolioBacklogPanel()}${portfolioCadencePanel()}${portfolioCapacityPanel()}${portfolioMeteringPanel()}</div>`;
+
+      `The published programme snapshot${
+        programme.name ? ` · ${E(programme.name)}` : ""
+      }: duration, completion, portfolio issues and action items.`,
+      projectRows.length > 0,
+    )}${unknownProgramme}${provenanceBlock}${durationPanel}${completionPanel}${issuesPanel}${actionsPanel}</div>`;
+
   }
 
   /* ------------------------------------------------------------ Delivery (#2043) */
@@ -6834,6 +8852,1705 @@ window.installV2 = function (api, enterprise) {
     }
     return `${metricsPanel}${unitsPanel}`;
   }
+  /* -------------------------------------------------------- Risk dashboard (#2965) */
+  // The studio Risk page mirrors `risks.dashboard`: it reads `msp.register_items`
+  // (kind === "risk") and `msp.wbs_nodes` from the published snapshot and computes every
+  // figure on the client from the register's own fields. Probability maps 1..5 or the text
+  // vocabulary (case-insensitive; unknown text is unscored), impact 1..5, score = p × i,
+  // bands critical ≥ 20, high 12..19, medium 6..11, low ≤ 5. Residual exposure comes from
+  // probability_after/impact_after. An unmeasured side stays null, never zero.
+  const RISK_PROBABILITY = {
+    rare: 1,
+    improbable: 1,
+    remote: 1,
+    "very low": 1,
+    unlikely: 2,
+    low: 2,
+    possible: 3,
+    medium: 3,
+    moderate: 3,
+    occasional: 3,
+    likely: 4,
+    high: 4,
+    probable: 4,
+    "almost certain": 5,
+    "very high": 5,
+    frequent: 5,
+  };
+  const riskProbabilityRank = (raw) => {
+    if (raw == null) return null;
+    const text = String(raw).trim().toLowerCase();
+    if (!text) return null;
+    if (/^\d+$/.test(text)) {
+      const value = Number(text);
+      return value >= 1 && value <= 5 ? value : null;
+    }
+    const key = text
+      .replace(/[_-]+/g, " ")
+      .split(/\s+/)
+      .filter(Boolean)
+      .join(" ");
+    return Object.prototype.hasOwnProperty.call(RISK_PROBABILITY, key)
+      ? RISK_PROBABILITY[key]
+      : null;
+  };
+  const riskImpactRank = (raw) => {
+    if (raw == null || raw === "") return null;
+    const value = typeof raw === "number" ? raw : Number(raw);
+    return Number.isInteger(value) && value >= 1 && value <= 5 ? value : null;
+  };
+  const riskScoreOf = (probability, impact) =>
+    probability == null || impact == null ? null : probability * impact;
+  const riskBandOf = (score) =>
+    score == null
+      ? "unscored"
+      : score >= 20
+        ? "critical"
+        : score >= 12
+          ? "high"
+          : score >= 6
+            ? "medium"
+            : "low";
+  const riskBandTone = (band) =>
+    band === "critical"
+      ? "bad"
+      : band === "high"
+        ? "amber"
+        : band === "low"
+          ? "green"
+          : "";
+  const riskStatusOf = (status) => String(status == null ? "" : status).trim().toLowerCase();
+  const riskIsLive = (status) =>
+    ["open", "assessed", "mitigating", "accepted"].includes(riskStatusOf(status));
+  const riskToday = () => new Date().toISOString().slice(0, 10);
+  const riskIsUuid = (value) =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      String(value || ""),
+    );
+  const riskLabel = (value, n = 8) => {
+    const text = value == null ? "" : String(value).trim();
+    if (!text) return "—";
+    return riskIsUuid(text) ? short(text, n) : text;
+  };
+  const riskLinkedCardIds = (links) => {
+    const cards =
+      links && typeof links === "object" && !Array.isArray(links) ? list(links.cards) : [];
+    const ids = [];
+    for (const entry of cards) {
+      const raw =
+        typeof entry === "string"
+          ? entry
+          : entry && typeof entry === "object"
+            ? entry.id
+            : null;
+      if (typeof raw !== "string") continue;
+      const id = raw.trim();
+      if (id && !ids.includes(id)) ids.push(id);
+    }
+    return ids;
+  };
+  const riskWorkPackageClass = (status) => {
+    const value = riskStatusOf(status);
+    if (["done", "complete", "completed", "accepted", "closed"].includes(value)) {
+      return "done";
+    }
+    if (["in_progress", "active", "started", "in-progress"].includes(value)) {
+      return "active";
+    }
+    return "open";
+  };
+  const riskReviewOrder = (left, right) => {
+    if (left && right) return left < right ? -1 : left > right ? 1 : 0;
+    if (left) return -1;
+    if (right) return 1;
+    return 0;
+  };
+  const riskOwnerOf = (row) => {
+    if (row.owner_job_id) return String(row.owner_job_id);
+    const owner = row.meta && typeof row.meta === "object" ? row.meta.owner : null;
+    return typeof owner === "string" && owner.trim() ? owner.trim() : null;
+  };
+  const riskActionOwnerOf = (row) => {
+    if (row.action_owner_job_id) return String(row.action_owner_job_id);
+    const owner =
+      row.meta && typeof row.meta === "object" && typeof row.meta.action_owner === "string"
+        ? row.meta.action_owner
+        : null;
+    return owner && owner.trim() ? owner.trim() : null;
+  };
+  const riskStatusTone = (status, overdue) => {
+    const value = riskStatusOf(status);
+    if (value === "accepted" || value === "mitigated" || value === "mitigating") return "green";
+    if (["closed", "archived", "cancelled", "retired"].includes(value)) return "";
+    return overdue ? "bad" : "amber";
+  };
+  const riskHeatmapHtml = (risks, kind) => {
+    const counts = new Map();
+    for (const entry of risks) {
+      const probability =
+        kind === "inherent" ? entry.probabilityRank : entry.residualProbabilityRank;
+      const impact = kind === "inherent" ? entry.impactRank : entry.residualImpactRank;
+      if (probability == null || impact == null) continue;
+      const key = `${probability}:${impact}`;
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    const rows = [];
+    for (let probability = 5; probability >= 1; probability -= 1) {
+      const cells = [];
+      for (let impact = 1; impact <= 5; impact += 1) {
+        const count = counts.get(`${probability}:${impact}`) || 0;
+        const score = probability * impact;
+        const band = riskBandOf(score);
+        cells.push(
+          `<td data-heatmap-cell="${kind}" data-p="${probability}" data-i="${impact}" data-count="${count}" data-band="${band}" title="Probability ${probability} × impact ${impact} = ${score} (${band})">${
+            count
+              ? B(String(count), riskBandTone(band))
+              : `<span class="muted">0</span>`
+          }</td>`,
+        );
+      }
+      rows.push(
+        `<tr data-probability="${probability}"><th class="mono">P${probability}</th>${cells.join(
+          "",
+        )}</tr>`,
+      );
+    }
+    return `<div class="e-table-scroll"><table class="e-table risk-heatmap" data-heatmap="${kind}"><thead><tr><th>Probability / Impact</th>${[
+      1, 2, 3, 4, 5,
+    ]
+      .map((impact) => `<th class="mono">I${impact}</th>`)
+      .join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  };
+
+  function riskPage() {
+    const M = (live || {}).msp || {};
+    const allRisks = list(M.register_items).filter((row) => row && row.kind === "risk");
+    const wbsNodes = list(M.wbs_nodes);
+    const projects = snapshotProjects();
+    const projectIds = [];
+    for (const row of allRisks) {
+      if (row.project_id && !projectIds.includes(row.project_id)) {
+        projectIds.push(row.project_id);
+      }
+    }
+    const projectName = (id) => {
+      const row = projects.find((project) => project && project.id === id);
+      if (!row) return short(id || "", 8);
+      return row.key
+        ? `${row.key} · ${row.name || ""}`.replace(/ · $/, "")
+        : row.name || short(id || "", 8);
+    };
+    const segments = routeSegments();
+    const wanted = segments[1] || "";
+    const selectedProject = projectIds.includes(wanted) ? wanted : null;
+    const scoped = selectedProject
+      ? allRisks.filter((row) => row.project_id === selectedProject)
+      : allRisks;
+    const head = heading(
+      "Risk",
+      "Every risk in the published register: 5×5 exposure scores, overdue reviews, mitigation plans and the work packages that execute them.",
+      route("Plan & WBS", "plan", "", "board"),
+      "PORTFOLIO & PLAN",
+    );
+    const ribbonHtml = live
+      ? consoleRibbon(
+          "The risk register, scores, mitigation plans and linked work packages read from the published programme snapshot. Read-only: sign in at the app origin to operate the risks.",
+          true,
+        )
+      : "";
+    if (!live || !M || allRisks.length === 0) {
+      return `<div class="page enterprise">${head}${ribbonHtml}${note(
+        "No risk rows are published in this snapshot.",
+      )}</div>`;
+    }
+    const scopePicker = projectIds.length
+      ? `<div class="toolbar risk-scope" role="group" aria-label="Risk scope"><span class="mono muted">Scope</span><a class="btn small${
+          selectedProject ? "" : " primary"
+        }" data-risk-scope="all" href="#risk">All risks</a>${projectIds
+          .map(
+            (id) =>
+              `<a class="btn small${
+                selectedProject === id ? " primary" : ""
+              }" data-risk-scope="${E(id)}" href="#risk/${encodeURIComponent(
+                id,
+              )}">${E(projectName(id))}</a>`,
+          )
+          .join("")}</div>`
+      : "";
+    if (scoped.length === 0) {
+      return `<div class="page enterprise">${head}${ribbonHtml}${scopePicker}${note(
+        "No risk rows are published in this snapshot for this project.",
+      )}</div>`;
+    }
+    const today = riskToday();
+    const computed = scoped.map((row) => {
+      const probabilityRank = riskProbabilityRank(row.probability);
+      const impactRank = riskImpactRank(row.impact);
+      const score = riskScoreOf(probabilityRank, impactRank);
+      const band = riskBandOf(score);
+      const residualProbabilityRank = riskProbabilityRank(row.probability_after);
+      const residualImpactRank = riskImpactRank(row.impact_after);
+      const residualScore = riskScoreOf(residualProbabilityRank, residualImpactRank);
+      const residualBand = riskBandOf(residualScore);
+      const reviewAt = typeof row.review_at === "string" ? row.review_at.slice(0, 10) : "";
+      const overdue =
+        riskIsLive(row.status) && /^\d{4}-\d{2}-\d{2}$/.test(reviewAt) && reviewAt < today;
+      const cardIds = riskLinkedCardIds(row.links);
+      const linked =
+        row.project_id != null
+          ? wbsNodes.filter(
+              (node) =>
+                node &&
+                node.kind === "work_package" &&
+                node.project_id === row.project_id &&
+                cardIds.includes(node.card_id),
+            )
+          : [];
+      const wpDone = linked.filter((node) => riskWorkPackageClass(node.status) === "done").length;
+      const wpActive = linked.filter(
+        (node) => riskWorkPackageClass(node.status) === "active",
+      ).length;
+      return {
+        row,
+        probabilityRank,
+        impactRank,
+        score,
+        band,
+        residualProbabilityRank,
+        residualImpactRank,
+        residualScore,
+        residualBand,
+        overdue,
+        linked,
+        wpTotal: linked.length,
+        wpDone,
+        wpActive,
+        wpOpen: linked.length - wpDone - wpActive,
+        owner: riskOwnerOf(row),
+        actionOwner: riskActionOwnerOf(row),
+      };
+    });
+    const totals = {
+      total: computed.length,
+      open: computed.filter((entry) => riskStatusOf(entry.row.status) === "open").length,
+      overdue_reviews: computed.filter((entry) => entry.overdue).length,
+      accepted: computed.filter((entry) => riskStatusOf(entry.row.status) === "accepted").length,
+      mitigated: computed.filter((entry) => riskStatusOf(entry.row.status) === "mitigated")
+        .length,
+      unscored: computed.filter((entry) => entry.score == null).length,
+    };
+    const sorted = [...computed].sort((left, right) => {
+      if (left.score !== right.score) {
+        if (left.score == null) return 1;
+        if (right.score == null) return -1;
+        return right.score - left.score;
+      }
+      const review = riskReviewOrder(left.row.review_at || null, right.row.review_at || null);
+      if (review !== 0) return review;
+      return String(left.row.id || "").localeCompare(String(right.row.id || ""));
+    });
+    const topRisks = sorted.slice(0, 10);
+    const summary = `<div class="v2-split"><div>${panel(
+      "Risk totals",
+      `${kv([
+        ["Total risks", E(String(totals.total))],
+        ["Open", E(String(totals.open))],
+        ["Overdue reviews", E(String(totals.overdue_reviews))],
+        ["Accepted", E(String(totals.accepted))],
+        ["Mitigated", E(String(totals.mitigated))],
+        ["Unscored", E(String(totals.unscored))],
+      ])}${note(
+        "Open, Accepted and Mitigated count the register status; Overdue reviews counts a live risk (open, assessed, mitigating or accepted) whose review date has passed.",
+      )}`,
+    )}</div><div>${panel(
+      "Inherent 5×5 heatmap",
+      `${riskHeatmapHtml(computed, "inherent")}${note(
+        "Score = probability × impact. Bands: critical ≥ 20 · high 12–19 · medium 6–11 · low ≤ 5.",
+      )}${
+        totals.unscored
+          ? note(
+              `${totals.unscored} unscored ${
+                totals.unscored === 1 ? "risk has" : "risks have"
+              } an unknown probability or impact and are not placed on the heatmap.`,
+            )
+          : ""
+      }`,
+    )}</div></div>`;
+    const riskRows = topRisks.map((entry) => {
+      const row = entry.row;
+      const status = row.status || "—";
+      const scope = row.project_id
+        ? projectName(row.project_id)
+        : row.programme_id
+          ? "Programme"
+          : "";
+      const wpTitles = entry.linked
+        .map((node) => node.title || node.code || short(node.id || "", 8))
+        .filter(Boolean);
+      const progress = entry.wpTotal
+        ? `<strong>${entry.wpDone}/${entry.wpTotal} done</strong><small>${entry.wpActive} active${
+            entry.wpOpen ? ` · ${entry.wpOpen} open` : ""
+          }</small>${
+            wpTitles.length
+              ? `<small>${E(wpTitles.map((title) => short(title, 60)).join(" · "))}</small>`
+              : ""
+          }`
+        : `<span class="muted">No linked work package</span>`;
+      const planParts = [
+        row.response_category
+          ? `<div><strong>Response category</strong> ${E(row.response_category)}</div>`
+          : "",
+        row.response ? `<div><strong>Response</strong> ${E(row.response)}</div>` : "",
+        entry.actionOwner
+          ? `<div><strong>Action owner</strong> ${E(riskLabel(entry.actionOwner))}</div>`
+          : "",
+        row.residual_note
+          ? `<div><strong>Residual note</strong> ${E(row.residual_note)}</div>`
+          : "",
+      ].filter(Boolean);
+      const residual =
+        entry.residualScore == null
+          ? row.probability_after != null || row.impact_after != null
+            ? B("unscored")
+            : `<span class="muted">—</span>`
+          : `${E(String(entry.residualScore))} ${B(
+              entry.residualBand,
+              riskBandTone(entry.residualBand),
+            )}`;
+      return `<tr data-risk-id="${E(row.id || "")}"><td class="mono">${E(
+        row.code || short(row.id || "", 8) || "—",
+      )}</td><td><strong>${E(row.title || "—")}</strong>${
+        scope ? `<small>${E(scope)}</small>` : ""
+      }</td><td>${
+        entry.score == null ? `<span class="muted">—</span>` : E(String(entry.score))
+      }</td><td>${B(entry.band, riskBandTone(entry.band))}</td><td>${B(
+        status,
+        riskStatusTone(status, entry.overdue),
+      )}</td><td>${E(riskLabel(entry.owner))}</td><td>${E(row.review_at || "—")}</td><td>${
+        entry.overdue ? B("overdue", "bad") : "—"
+      }</td><td data-wp-total="${entry.wpTotal}" data-wp-done="${entry.wpDone}" data-wp-active="${
+        entry.wpActive
+      }">${progress}</td><td>${residual}</td><td><small>${
+        planParts.length
+          ? planParts.join("")
+          : `<span class="muted">No mitigation plan recorded</span>`
+      }</small></td></tr>`;
+    });
+    const topPanel = panel(
+      `Top risks${
+        sorted.length > topRisks.length ? ` · top ${topRisks.length} of ${sorted.length}` : ""
+      }`,
+      `${table(
+        [
+          "Code",
+          "Risk",
+          "Score",
+          "Band",
+          "Status",
+          "Owner",
+          "Review",
+          "Overdue",
+          "Mitigation progress",
+          "Residual",
+          "Mitigation plan",
+        ],
+        riskRows,
+      )}${note(
+        "Top risks are ordered by inherent score descending, then review date ascending. Mitigation work packages are the `work_package` WBS nodes whose `card_id` matches the risk's `links.cards`.",
+      )}`,
+      B(`${sorted.length} ${sorted.length === 1 ? "risk" : "risks"}`),
+    );
+    return `<div class="page enterprise">${head}${ribbonHtml}${scopePicker}${summary}${topPanel}</div>`;
+  }
+
+  /* ------------------------------------------------------------------ Governance & compliance */
+  // #2983 (GOV.3): the public governance & compliance dashboard. It renders ONLY the published
+  // snapshot and computes the posture client-side from the same definitions the app's
+  // `governance.dashboard` and `compliance.dashboard` actions serve: boards and board decisions,
+  // approvals by gate, policy review dates, waivers and compliance exceptions, obligations and
+  // controls with coverage, assessments and control tests by the six-value vocabulary, findings
+  // with age/overdue, CAPA aging and linkage, and the commitments calendar. An absent source is
+  // `unmeasured`/not published — never a fabricated zero — and no fixture renders on this path.
+  const GOV_TEST_RESULTS = ["pass", "fail", "partial", "not_tested", "not_applicable", "unmeasured"];
+  const govStatus = (value) => String(value == null ? "" : value).trim().toLowerCase();
+  const govDate = (value) => (value ? String(value).slice(0, 10) : "");
+  const govText = (value, n = 160) => {
+    if (value == null || value === "") return "—";
+    if (typeof value === "string") return short(value, n);
+    if (Array.isArray(value)) {
+      if (!value.length) return "—";
+      const parts = value.map((row) =>
+        row && typeof row === "object"
+          ? Object.entries(row)
+              .map(([key, val]) => `${key}: ${val && typeof val === "object" ? JSON.stringify(val) : val}`)
+              .join(", ")
+          : String(row),
+      );
+      return short(parts.join(" · "), n);
+    }
+    if (typeof value === "object") {
+      const parts = Object.entries(value).map(
+        ([key, val]) => `${key}: ${val && typeof val === "object" ? JSON.stringify(val) : val}`,
+      );
+      return parts.length ? short(parts.join(" · "), n) : "—";
+    }
+    return short(String(value), n);
+  };
+  const govEvidencePresent = (value) => {
+    if (value == null) return false;
+    if (typeof value === "string") return value.trim() !== "";
+    if (typeof value === "boolean") return value;
+    if (typeof value === "number") return true;
+    if (Array.isArray(value)) return value.length > 0;
+    if (typeof value === "object") return Object.keys(value).length > 0;
+    return false;
+  };
+  const govDateState = (dateText, today, soon) => {
+    const date = govDate(dateText);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "undated";
+    if (date < today) return "overdue";
+    if (date <= soon) return "due_soon";
+    return "upcoming";
+  };
+  const govTone = (status) => {
+    const value = govStatus(status);
+    if (
+      [
+        "active",
+        "approved",
+        "closed",
+        "verified",
+        "done",
+        "complete",
+        "completed",
+        "compliant",
+        "consistent",
+        "conformant",
+        "fully conformant",
+        "fully_conformant",
+        "pass",
+        "low",
+      ].includes(value)
+    ) {
+      return "green";
+    }
+    if (
+      ["expired", "overdue", "rejected", "non-conformant", "non_conformant", "fail", "critical", "high"].includes(
+        value,
+      )
+    ) {
+      return "bad";
+    }
+    if (
+      [
+        "expiring",
+        "due_soon",
+        "pending",
+        "in_progress",
+        "in_remediation",
+        "review_due",
+        "partial",
+        "not_tested",
+        "draft",
+        "medium",
+      ].includes(value)
+    ) {
+      return "amber";
+    }
+    return "";
+  };
+  const govWaiverStatus = (row, today, soon) => {
+    if (govStatus(row.status) === "closed") return "closed";
+    const raw = row.reassessment_at;
+    const at = Date.parse(String(raw == null ? "" : raw));
+    if (Number.isFinite(at)) {
+      const now = Date.now();
+      if (at <= now) return "expired";
+      if (at <= now + 30 * 86400000) return "expiring";
+      return "active";
+    }
+    const date = govDate(raw);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "active";
+    if (date < today) return "expired";
+    if (date <= soon) return "expiring";
+    return "active";
+  };
+  const govExceptionStatus = (row, approvalStatusById, today, soon) => {
+    if (govStatus(row.status) === "closed") return "closed";
+    const approvalStatus = row.approval_id
+      ? approvalStatusById.get(row.approval_id) || govStatus(row.approval_status)
+      : govStatus(row.approval_status);
+    if (approvalStatus !== "approved") return "open";
+    const date = govDate(row.expires_on);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "active";
+    if (date < today) return "expired";
+    if (date <= soon) return "expiring";
+    return "active";
+  };
+
+  function governanceCompliancePage() {
+    const S = live || {};
+    const A = S.architecture && typeof S.architecture === "object" ? S.architecture : {};
+    const W = S.work && typeof S.work === "object" ? S.work : {};
+    const M = S.msp && typeof S.msp === "object" ? S.msp : {};
+    const C = S.compliance && typeof S.compliance === "object" ? S.compliance : null;
+    const compl = C || {};
+    const rowsOf = (source, key) =>
+      source && Array.isArray(source[key]) ? source[key] : null;
+
+    const projects = snapshotProjects();
+    const projectName = (id) => {
+      const row = projects.find((project) => project && project.id === id);
+      if (!row) return id ? short(id, 8) : "—";
+      return row.key
+        ? `${row.key} · ${row.name || ""}`.replace(/ · $/, "")
+        : row.name || short(id, 8);
+    };
+    const today = new Date().toISOString().slice(0, 10);
+    const soon = new Date(Date.parse(today + "T00:00:00Z") + 30 * 86400000)
+      .toISOString()
+      .slice(0, 10);
+
+    // Raw rows. `null` means the source section/key is not published in this snapshot.
+    const boards = rowsOf(A, "board");
+    const reviewsAll = rowsOf(A, "compliance_reviews");
+    const waiversAll = rowsOf(A, "waivers");
+    const contracts = rowsOf(A, "contracts");
+    const approvalsAll = rowsOf(W, "approvals");
+    const approvalDecisions = rowsOf(W, "approval_decisions");
+    const boardDecisionsRaw = rowsOf(A, "board_decisions");
+    const obligationsAll = rowsOf(compl, "obligations");
+    const controlsAll = rowsOf(compl, "controls");
+    const linksAll = rowsOf(compl, "control_obligations");
+    const assessmentsAll = rowsOf(compl, "assessments");
+    const testsAll = rowsOf(compl, "control_tests");
+    const findingsAll = rowsOf(compl, "findings");
+    const capaAll = rowsOf(compl, "capa_actions");
+    const exceptionsAll = rowsOf(compl, "exceptions");
+    const compliancePolicies = rowsOf(compl, "policies");
+    const architecturePolicies = rowsOf(A, "policies");
+    const policiesAll = compliancePolicies !== null ? compliancePolicies : architecturePolicies;
+    const registerItems = rowsOf(M, "register_items");
+    const tranches = rowsOf(M, "tranches");
+
+    const boardGates = ["architecture_board", "design_board", "board"];
+    let boardDecisions = null;
+    if (boardDecisionsRaw !== null) {
+      boardDecisions = boardDecisionsRaw;
+    } else if (approvalsAll !== null) {
+      // Older snapshots omit `architecture.board_decisions`; derive the same rows from the
+      // approval rows gated on a governance board and their recorded decisions.
+      const decisions = approvalDecisions || [];
+      boardDecisions = approvalsAll
+        .filter((row) => row && boardGates.includes(govStatus(row.gate)))
+        .map((row) => ({
+          ...row,
+          decisions: decisions.filter((d) => d && d.approval_id === row.id),
+        }));
+    }
+
+    // Project filter: the route segment is matched against projects named by governance rows.
+    const projectIds = [];
+    const addProject = (id) => {
+      if (id && !projectIds.includes(id)) projectIds.push(id);
+    };
+    for (const rows of [reviewsAll, waiversAll, obligationsAll, assessmentsAll, approvalsAll, registerItems]) {
+      for (const row of rows || []) {
+        if (row && row.project_id) addProject(row.project_id);
+      }
+    }
+    const segments = routeSegments();
+    const wanted = segments[1] || "";
+    const selectedProject = projectIds.includes(wanted) ? wanted : null;
+    const inProject = (id) => !selectedProject || id === selectedProject;
+    const scopePicker = projectIds.length
+      ? `<div class="toolbar governance-scope" role="group" aria-label="Governance scope"><span class="mono muted">Scope</span><a class="btn small${
+          selectedProject ? "" : " primary"
+        }" data-governance-scope="all" href="#governance">All projects</a>${projectIds
+          .map(
+            (id) =>
+              `<a class="btn small${
+                selectedProject === id ? " primary" : ""
+              }" data-governance-scope="${E(id)}" href="#governance/${encodeURIComponent(
+                id,
+              )}">${E(projectName(id))}</a>`,
+          )
+          .join("")}</div>`
+      : "";
+
+    const reviews = reviewsAll === null ? null : reviewsAll.filter((row) => inProject(row.project_id));
+    const waivers = waiversAll === null ? null : waiversAll.filter((row) => inProject(row.project_id));
+    const obligations =
+      obligationsAll === null
+        ? null
+        : obligationsAll.filter((row) => !selectedProject || row.project_id === selectedProject);
+    const assessments =
+      assessmentsAll === null
+        ? null
+        : assessmentsAll.filter((row) => !selectedProject || row.project_id === selectedProject);
+    const links = linksAll || [];
+    const scopedObligationIdSet = new Set((obligations || []).map((row) => row.id));
+    const scopedControlIdSet = new Set();
+    if (selectedProject) {
+      for (const link of links) {
+        if (link && scopedObligationIdSet.has(link.obligation_id)) {
+          scopedControlIdSet.add(link.control_id);
+        }
+      }
+    }
+    const controls =
+      controlsAll === null
+        ? null
+        : selectedProject
+          ? controlsAll.filter((row) => scopedControlIdSet.has(row.id))
+          : controlsAll;
+    const assessmentIdSet = new Set((assessments || []).map((row) => row.id));
+    const tests =
+      testsAll === null
+        ? null
+        : selectedProject
+          ? testsAll.filter((row) => assessmentIdSet.has(row.assessment_id))
+          : testsAll;
+    const findings =
+      findingsAll === null
+        ? null
+        : findingsAll.filter((row) => {
+            if (!selectedProject) return true;
+            if (row.assessment_id && assessmentIdSet.has(row.assessment_id)) return true;
+            if (row.control_id && scopedControlIdSet.has(row.control_id)) return true;
+            return !row.assessment_id && !row.control_id;
+          });
+    const findingIdSet = new Set((findings || []).map((row) => row.id));
+    const capa =
+      capaAll === null
+        ? null
+        : selectedProject
+          ? capaAll.filter((row) => findingIdSet.has(row.finding_id))
+          : capaAll;
+    const exceptions =
+      exceptionsAll === null
+        ? null
+        : exceptionsAll.filter((row) => {
+            if (!selectedProject) return true;
+            if (row.obligation_id && scopedObligationIdSet.has(row.obligation_id)) return true;
+            if (row.control_id && scopedControlIdSet.has(row.control_id)) return true;
+            return !row.obligation_id && !row.control_id;
+          });
+    const approvals =
+      approvalsAll === null
+        ? null
+        : selectedProject
+          ? approvalsAll.filter((row) => !row.project_id || row.project_id === selectedProject)
+          : approvalsAll;
+
+    const unmeasured = [];
+    const allControlsById = new Map((controlsAll || []).map((row) => [row.id, row]));
+    const scopedObligationById = new Map((obligations || []).map((row) => [row.id, row]));
+    const contractsById = new Map((contracts || []).map((row) => [row.id, row]));
+
+    // ── Boards and board decisions ────────────────────────────────────────────────────────
+    const boardItems =
+      boards === null
+        ? null
+        : boards.map((row) => {
+            const missing = [];
+            if (!String(row.charter || "").trim()) missing.push("charter");
+            if (!String(row.commissioning_authority || "").trim()) missing.push("commissioning_authority");
+            const limits = row.decision_limits;
+            const hasLimits =
+              limits &&
+              typeof limits === "object" &&
+              (Array.isArray(limits) ? limits.length > 0 : Object.keys(limits).length > 0);
+            if (!hasLimits) missing.push("decision_limits");
+            return { row, missing, incomplete: missing.length > 0 };
+          });
+    if (boardItems === null) unmeasured.push("boards");
+    const boardDecisionItems =
+      boardDecisions === null
+        ? null
+        : boardDecisions.map((row) => {
+            const status = govStatus(row.status) || "pending";
+            return {
+              row,
+              status,
+              decisions: list(row.decisions),
+              pending: status === "pending",
+            };
+          });
+    if (boardDecisionItems === null) unmeasured.push("board decisions");
+
+    // ── Approvals ─────────────────────────────────────────────────────────────────────────
+    const approvalItems =
+      approvals === null
+        ? null
+        : approvals.map((row) => ({
+            row,
+            status: govStatus(row.status) || "pending",
+            expires: govDate(row.expires_at),
+          }));
+    if (approvalItems === null) unmeasured.push("approvals");
+    const gatesMap = new Map();
+    for (const item of approvalItems || []) {
+      const entry =
+        gatesMap.get(item.row.gate || "—") || { gate: item.row.gate || "—", pending: 0, approved: 0, rejected: 0, expired: 0, voided: 0, total: 0 };
+      entry.total += 1;
+      if (item.status === "pending") entry.pending += 1;
+      else if (item.status === "approved") entry.approved += 1;
+      else if (item.status === "rejected") entry.rejected += 1;
+      else if (item.status === "expired") entry.expired += 1;
+      else entry.voided += 1;
+      gatesMap.set(entry.gate, entry);
+    }
+    const gateItems = [...gatesMap.values()].sort((a, b) => a.gate.localeCompare(b.gate));
+    const pendingApprovals = (approvalItems || []).filter((item) => item.status === "pending");
+    const overdueApprovals = pendingApprovals.filter(
+      (item) => /^\d{4}-\d{2}-\d{2}$/.test(item.expires) && item.expires < today,
+    );
+
+    // ── Policies (published when the snapshot carries policy rows) ────────────────────────
+    const policyItems =
+      policiesAll === null
+        ? null
+        : policiesAll.map((row) => {
+            const meta = row.meta && typeof row.meta === "object" ? row.meta : {};
+            const reviewAt = govDate(row.review_at || meta.review_at);
+            const state = govDateState(reviewAt, today, soon);
+            const owner = row.owner || meta.owner || "";
+            return { row, reviewAt, state, owner, missingOwner: !String(owner).trim() };
+          });
+    if (policyItems === null) unmeasured.push("policies (not published in this snapshot)");
+    const policyCounts = {
+      total: (policyItems || []).length,
+      overdue: (policyItems || []).filter((item) => item.state === "overdue").length,
+      dueSoon: (policyItems || []).filter((item) => item.state === "due_soon").length,
+      current: (policyItems || []).filter((item) => item.state === "upcoming").length,
+      undated: (policyItems || []).filter((item) => item.state === "undated").length,
+      missingOwner: (policyItems || []).filter((item) => item.missingOwner).length,
+    };
+
+    // ── Architecture compliance reviews and waivers ───────────────────────────────────────
+    const reviewItems = reviews === null ? null : reviews.map((row) => ({ row }));
+    if (reviewItems === null) unmeasured.push("architecture compliance reviews");
+    const waiverItems =
+      waivers === null
+        ? null
+        : waivers.map((row) => ({ row, status: govWaiverStatus(row, today, soon) }));
+    if (waiverItems === null) unmeasured.push("architecture waivers");
+    const waiverCounts = {
+      total: (waiverItems || []).length,
+      active: (waiverItems || []).filter((item) => item.status === "active").length,
+      expiring: (waiverItems || []).filter((item) => item.status === "expiring").length,
+      expired: (waiverItems || []).filter((item) => item.status === "expired").length,
+      closed: (waiverItems || []).filter((item) => item.status === "closed").length,
+    };
+
+    // ── Compliance exceptions ─────────────────────────────────────────────────────────────
+    const approvalStatusById = new Map(
+      (approvalsAll || []).map((row) => [row.id, govStatus(row.status)]),
+    );
+    const exceptionItems =
+      exceptions === null
+        ? null
+        : exceptions.map((row) => ({
+            row,
+            status: govExceptionStatus(row, approvalStatusById, today, soon),
+          }));
+    if (exceptionItems === null) unmeasured.push("compliance exceptions");
+    const exceptionCounts = {
+      total: (exceptionItems || []).length,
+      open: (exceptionItems || []).filter((item) => item.status === "open").length,
+      active: (exceptionItems || []).filter((item) => item.status === "active").length,
+      expiring: (exceptionItems || []).filter((item) => item.status === "expiring").length,
+      expired: (exceptionItems || []).filter((item) => item.status === "expired").length,
+      closed: (exceptionItems || []).filter((item) => item.status === "closed").length,
+    };
+
+    // ── Obligations and controls ──────────────────────────────────────────────────────────
+    const obligationItems =
+      obligations === null
+        ? null
+        : obligations.map((row) => {
+            const status = govStatus(row.status) || "active";
+            const missing = [];
+            if (!String(row.framework || "").trim()) missing.push("framework");
+            if (!String(row.clause || "").trim()) missing.push("clause");
+            if (!String(row.source_ref || "").trim()) missing.push("source_ref");
+            if (!String(row.owner_user_id || "").trim()) missing.push("owner");
+            if (!govDate(row.review_at)) missing.push("review_at");
+            const mapped = links.filter((link) => link && link.obligation_id === row.id);
+            const mappedActive = mapped.filter((link) => {
+              const control = allControlsById.get(link.control_id);
+              return control && govStatus(control.status) === "active";
+            });
+            const reviewState = govDateState(row.review_at, today, soon);
+            const live = status !== "retired";
+            return {
+              row,
+              status,
+              live,
+              mappedActive,
+              mappedTotal: mapped.length,
+              missing,
+              overdue: live && reviewState === "overdue",
+              reviewState,
+            };
+          });
+    if (obligationItems === null) unmeasured.push("obligations");
+    const obligationLive = (obligationItems || []).filter((item) => item.live);
+    const obligationCovered = obligationLive.filter((item) => item.mappedActive.length > 0).length;
+    const obligationOverdue = obligationLive.filter((item) => item.overdue).length;
+    const obligationStats = {
+      total: (obligationItems || []).length,
+      live: obligationLive.length,
+      active: (obligationItems || []).filter((item) => item.status === "active").length,
+      reviewDue: (obligationItems || []).filter((item) => item.status === "review_due").length,
+      retired: (obligationItems || []).filter((item) => item.status === "retired").length,
+      overdue: obligationOverdue,
+      covered: obligationCovered,
+      denominator: obligationLive.length,
+      gaps: obligationLive.filter((item) => item.mappedActive.length === 0).length,
+      incomplete: (obligationItems || []).filter((item) => item.missing.length > 0).length,
+    };
+
+    const controlItems =
+      controls === null
+        ? null
+        : controls.map((row) => {
+            const status = govStatus(row.status) || "active";
+            const mappedLinks = links.filter(
+              (link) =>
+                link &&
+                link.control_id === row.id &&
+                scopedObligationIdSet.has(link.obligation_id),
+            );
+            const missing = [];
+            if (!String(row.title || "").trim()) missing.push("title");
+            if (!String(row.test_frequency || "").trim()) missing.push("test_frequency");
+            if (!govEvidencePresent(row.evidence)) missing.push("evidence");
+            if (!mappedLinks.length) missing.push("obligation");
+            const mappedLive = mappedLinks.some((link) => {
+              const obligation = scopedObligationById.get(link.obligation_id);
+              return obligation && govStatus(obligation.status) !== "retired";
+            });
+            const hasTest =
+              tests === null ? null : tests.some((test) => test && test.control_id === row.id);
+            return {
+              row,
+              status,
+              missing,
+              mappedLinks,
+              mappedLive,
+              covered: missing.length === 0,
+              dormant: status === "active" && !mappedLive,
+              hasTest,
+            };
+          });
+    if (controlItems === null) unmeasured.push("controls");
+    const controlCovered = (controlItems || []).filter((item) => item.covered).length;
+    const controlWithoutTests =
+      controlItems === null || tests === null
+        ? null
+        : controlItems.filter((item) => !item.hasTest).length;
+    const controlStats = {
+      total: (controlItems || []).length,
+      active: (controlItems || []).filter((item) => item.status === "active").length,
+      draft: (controlItems || []).filter((item) => item.status === "draft").length,
+      retired: (controlItems || []).filter((item) => item.status === "retired").length,
+      covered: controlCovered,
+      denominator: (controlItems || []).length,
+      gaps: (controlItems || []).filter((item) => !item.covered).length,
+      dormant: (controlItems || []).filter((item) => item.dormant).length,
+      withoutTests: controlWithoutTests,
+    };
+
+    // ── Control tests by the six-value vocabulary ─────────────────────────────────────────
+    const testCounts = {};
+    for (const result of GOV_TEST_RESULTS) testCounts[result] = 0;
+    const testsMeasured = tests !== null && tests.length > 0;
+    if (testsMeasured) {
+      for (const test of tests) {
+        const result = govStatus(test.result);
+        if (GOV_TEST_RESULTS.includes(result)) testCounts[result] += 1;
+        else testCounts.unmeasured += 1;
+      }
+    }
+    if (!testsMeasured) unmeasured.push("control tests (none recorded)");
+
+    // ── Findings, CAPA, assessments ───────────────────────────────────────────────────────
+    const findingItems =
+      findings === null
+        ? null
+        : findings.map((row) => {
+            const status = govStatus(row.status) || "open";
+            const live = status !== "closed";
+            const dueState = govDateState(row.due_on, today, soon);
+            const created = govDate(row.created_at);
+            let bucket = null;
+            if (/^\d{4}-\d{2}-\d{2}$/.test(created)) {
+              const days = Math.max(
+                0,
+                Math.floor(
+                  (Date.parse(today + "T00:00:00Z") - Date.parse(created + "T00:00:00Z")) /
+                    86400000,
+                ),
+              );
+              bucket = days <= 30 ? "0-30" : days <= 60 ? "31-60" : days <= 90 ? "61-90" : "90+";
+            }
+            return {
+              row,
+              status,
+              live,
+              severity: govStatus(row.severity) || "unmeasured",
+              dueState,
+              overdue: live && dueState === "overdue",
+              bucket,
+            };
+          });
+    if (findingItems === null) unmeasured.push("findings");
+    const findingSeverity = { low: 0, medium: 0, high: 0, critical: 0 };
+    const findingStatus = { open: 0, in_remediation: 0, closed: 0 };
+    const findingAge = { "0-30": 0, "31-60": 0, "61-90": 0, "90+": 0 };
+    for (const item of findingItems || []) {
+      findingStatus[item.status] = (findingStatus[item.status] || 0) + 1;
+      if (!item.live) continue;
+      if (Object.prototype.hasOwnProperty.call(findingSeverity, item.severity)) {
+        findingSeverity[item.severity] += 1;
+      }
+      if (item.bucket) findingAge[item.bucket] += 1;
+    }
+    const findingStats = {
+      total: (findingItems || []).length,
+      live: (findingItems || []).filter((item) => item.live).length,
+      closed: (findingItems || []).filter((item) => !item.live).length,
+      overdue: (findingItems || []).filter((item) => item.overdue).length,
+    };
+
+    const capaItems =
+      capa === null
+        ? null
+        : capa.map((row) => {
+            const status = govStatus(row.status) || "open";
+            const live = ["open", "in_progress"].includes(status);
+            const dueState = govDateState(row.due_on, today, soon);
+            const linked = !!(row.work_package_id || row.card_id);
+            return {
+              row,
+              status,
+              live,
+              dueState,
+              overdue: live && dueState === "overdue",
+              unlinked: live && !linked,
+            };
+          });
+    if (capaItems === null) unmeasured.push("CAPA actions");
+    const capaStatus = { open: 0, in_progress: 0, done: 0, verified: 0 };
+    for (const item of capaItems || []) {
+      capaStatus[item.status] = (capaStatus[item.status] || 0) + 1;
+    }
+    const capaStats = {
+      total: (capaItems || []).length,
+      live: (capaItems || []).filter((item) => item.live).length,
+      overdue: (capaItems || []).filter((item) => item.overdue).length,
+      unlinked: (capaItems || []).filter((item) => item.unlinked).length,
+    };
+
+    const assessmentItems =
+      assessments === null
+        ? null
+        : assessments.map((row) => {
+            const status = govStatus(row.status) || "in_progress";
+            const periodEnd = govDate(row.period_end);
+            const overdue =
+              status === "in_progress" &&
+              /^\d{4}-\d{2}-\d{2}$/.test(periodEnd) &&
+              periodEnd < today;
+            const testsFor =
+              tests === null ? null : tests.filter((test) => test && test.assessment_id === row.id);
+            return {
+              row,
+              status,
+              overdue,
+              testsFor,
+              withoutTests: testsFor !== null && testsFor.length === 0,
+            };
+          });
+    if (assessmentItems === null) unmeasured.push("assessments");
+    const assessmentStats = {
+      total: (assessmentItems || []).length,
+      inProgress: (assessmentItems || []).filter((item) => item.status === "in_progress").length,
+      complete: (assessmentItems || []).filter((item) => item.status === "complete").length,
+      closed: (assessmentItems || []).filter((item) => item.status === "closed").length,
+      overdue: (assessmentItems || []).filter((item) => item.overdue).length,
+      withoutTests: (assessmentItems || []).filter(
+        (item) => item.status === "in_progress" && item.withoutTests,
+      ).length,
+    };
+
+    // ── Commitments calendar ──────────────────────────────────────────────────────────────
+    const commitments = [];
+    const addCommitment = (kind, subjectKind, subjectId, title, dueOn) => {
+      const date = govDate(dueOn);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+      commitments.push({
+        kind,
+        subjectKind,
+        subjectId: String(subjectId || ""),
+        title: String(title || ""),
+        dueOn: date,
+        state: govDateState(date, today, soon),
+      });
+    };
+    for (const item of obligationItems || []) {
+      if (item.live) addCommitment("obligation_review", "obligation", item.row.id, item.row.title, item.row.review_at);
+    }
+    for (const item of waiverItems || []) {
+      if (item.status !== "closed") {
+        addCommitment(
+          "waiver_reassessment",
+          "waiver",
+          item.row.id,
+          item.row.reason,
+          item.row.reassessment_at,
+        );
+      }
+    }
+    for (const item of exceptionItems || []) {
+      if (item.status !== "closed") {
+        addCommitment("exception_expiry", "exception", item.row.id, item.row.reason, item.row.expires_on);
+      }
+    }
+    const riskRows =
+      registerItems === null
+        ? null
+        : registerItems
+            .filter((row) => row && row.kind === "risk" && inProject(row.project_id))
+            .filter(
+              (row) =>
+                !["closed", "archived", "cancelled", "deferred"].includes(govStatus(row.status)),
+            );
+    for (const row of riskRows || []) {
+      addCommitment(
+        "risk_review",
+        "risk",
+        row.id,
+        row.code && String(row.code).trim() ? `${row.code} ${row.title || ""}` : row.title,
+        row.review_at,
+      );
+    }
+    for (const item of findingItems || []) {
+      if (item.live) addCommitment("finding_due", "finding", item.row.id, item.row.title, item.row.due_on);
+    }
+    for (const item of capaItems || []) {
+      if (item.live) {
+        addCommitment("capa_due", "capa_action", item.row.id, item.row.description, item.row.due_on);
+      }
+    }
+    const trancheRows =
+      tranches === null
+        ? null
+        : selectedProject
+          ? tranches.filter((row) => {
+              const project = projects.find((p) => p && p.id === selectedProject);
+              return project && project.programme_id && row.programme_id === project.programme_id;
+            })
+          : tranches;
+    for (const row of trancheRows || []) {
+      if (row && row.review_at) {
+        addCommitment(
+          "tranche_review",
+          "tranche",
+          row.id,
+          `Tranche ${row.number} review (${row.state || "planned"})`,
+          row.review_at,
+        );
+      }
+    }
+    commitments.sort(
+      (left, right) =>
+        left.dueOn.localeCompare(right.dueOn) ||
+        left.kind.localeCompare(right.kind) ||
+        left.subjectId.localeCompare(right.subjectId),
+    );
+    const commitmentStats = {
+      total: commitments.length,
+      overdue: commitments.filter((item) => item.state === "overdue").length,
+      dueSoon: commitments.filter((item) => item.state === "due_soon").length,
+      upcoming: commitments.filter((item) => item.state === "upcoming").length,
+    };
+    const commitmentsPublished =
+      obligationItems !== null ||
+      waiverItems !== null ||
+      exceptionItems !== null ||
+      riskRows !== null ||
+      findingItems !== null ||
+      capaItems !== null ||
+      trancheRows !== null;
+    if (!commitmentsPublished) unmeasured.push("commitments calendar");
+
+    const hasRows =
+      (boardItems || []).length > 0 ||
+      (boardDecisionItems || []).length > 0 ||
+      (approvalItems || []).length > 0 ||
+      (policyItems || []).length > 0 ||
+      (reviewItems || []).length > 0 ||
+      (waiverItems || []).length > 0 ||
+      (obligationItems || []).length > 0 ||
+      (controlItems || []).length > 0 ||
+      (assessmentItems || []).length > 0 ||
+      (testsAll || []).length > 0 ||
+      (findingItems || []).length > 0 ||
+      (capaItems || []).length > 0 ||
+      (exceptionItems || []).length > 0 ||
+      commitments.length > 0;
+
+    const head = heading(
+      "Governance & compliance",
+      "Governance and compliance posture from the published programme snapshot: boards and board decisions, approvals, policies, waivers and exceptions, obligations, controls, assessments, findings, CAPA and the commitments calendar. Read-only: sign in at the app origin to operate the registers.",
+      `${route("Standards", "standards", "", "check")}${route("Documents", "documents", "", "file")}`,
+      "GOVERN & DESIGN",
+    );
+    const ribbonHtml = live
+      ? consoleRibbon(
+          "Governance and compliance rows, decisions, registers and the commitments calendar read from the published programme snapshot. Read-only: sign in at the app origin to operate the registers.",
+          true,
+        )
+      : "";
+    const sessionDocs = list(((window.CONVEYOR_DOCUMENTS || {}).documents))
+      .filter(
+        (doc) =>
+          doc &&
+          typeof doc.path === "string" &&
+          /^docs\/evidence\/sessions\//.test(doc.path),
+      )
+      .sort((left, right) =>
+        String(right.source || right.path).localeCompare(String(left.source || left.path)),
+      );
+    const sessionPanel = panel(
+      "Session records",
+      sessionDocs.length
+        ? `${table(
+            ["Session record", "Source", "Section"],
+            sessionDocs.map(
+              (doc) =>
+                `<tr><td><a class="e-project-link" data-session-record href="${E(doc.path)}">${E(
+                  doc.title || doc.path,
+                )}</a></td><td class="mono"><small>${E(doc.source || doc.path)}</small></td><td>${E(
+                  doc.section || "Evidence",
+                )}</td></tr>`,
+            ),
+          )}${note(
+            "Claude session records are tracked Markdown under <span class=\"mono\">docs/evidence/sessions/</span> and rendered under Documents → Evidence.",
+          )}`
+        : note(
+            "No session record is indexed in this pack's document index. Session records are tracked Markdown under docs/evidence/sessions/ and rendered under Documents → Evidence when build-docs runs.",
+          ),
+      B(`${sessionDocs.length}`),
+    );
+
+    if (!live || !hasRows) {
+      return `<div class="page enterprise">${head}${ribbonHtml}${note(
+        "No governance or compliance rows are published in this snapshot.",
+      )}${sessionPanel}</div>`;
+    }
+
+    const section = (title, published, items, heads, rowFn, emptyText, right = "") =>
+      panel(
+        title,
+        published
+          ? items.length
+            ? table(heads, items.map(rowFn))
+            : note(emptyText)
+          : note("This section is not published in this snapshot."),
+        right,
+      );
+    const coverageText = (numerator, denominator) =>
+      denominator > 0
+        ? `${numerator}/${denominator} (${Math.round((numerator / denominator) * 100)}%)`
+        : `<span class="muted">unmeasured</span>`;
+
+    const governancePairs = [];
+    if (boardItems !== null) {
+      governancePairs.push(["Boards", E(String(boardItems.length))]);
+      governancePairs.push([
+        "Incomplete boards",
+        E(String(boardItems.filter((item) => item.incomplete).length)),
+      ]);
+    }
+    if (boardDecisionItems !== null) {
+      const pending = boardDecisionItems.filter((item) => item.pending).length;
+      governancePairs.push([
+        "Board decisions",
+        `${boardDecisionItems.length - pending} decided · ${pending} pending`,
+      ]);
+    }
+    if (approvalItems !== null) {
+      governancePairs.push(["Approvals", E(String(approvalItems.length))]);
+      governancePairs.push(["Pending approvals", E(String(pendingApprovals.length))]);
+      governancePairs.push(["Overdue approvals", E(String(overdueApprovals.length))]);
+    }
+    if (policyItems !== null) {
+      governancePairs.push([
+        "Policies",
+        `${policyCounts.total} · ${policyCounts.overdue} overdue · ${policyCounts.dueSoon} due soon`,
+      ]);
+      governancePairs.push([
+        "Policies undated",
+        E(String(policyCounts.undated)),
+      ]);
+      governancePairs.push([
+        "Policies missing owner",
+        E(String(policyCounts.missingOwner)),
+      ]);
+    }
+    if (reviewItems !== null) {
+      governancePairs.push(["Architecture reviews", E(String(reviewItems.length))]);
+    }
+    if (waiverItems !== null) {
+      governancePairs.push(["Waivers", E(String(waiverCounts.total))]);
+      governancePairs.push(["Waivers active", E(String(waiverCounts.active))]);
+      governancePairs.push(["Waivers expiring", E(String(waiverCounts.expiring))]);
+      governancePairs.push(["Waivers expired", E(String(waiverCounts.expired))]);
+      governancePairs.push(["Waivers closed", E(String(waiverCounts.closed))]);
+    }
+    if (exceptionItems !== null) {
+      governancePairs.push(["Compliance exceptions", E(String(exceptionCounts.total))]);
+      governancePairs.push(["Exceptions open", E(String(exceptionCounts.open))]);
+      governancePairs.push(["Exceptions active", E(String(exceptionCounts.active))]);
+      governancePairs.push(["Exceptions expiring", E(String(exceptionCounts.expiring))]);
+      governancePairs.push(["Exceptions expired", E(String(exceptionCounts.expired))]);
+      governancePairs.push(["Exceptions closed", E(String(exceptionCounts.closed))]);
+    }
+    const compliancePairs = [];
+    if (obligationItems !== null) {
+      compliancePairs.push(["Total obligations", E(String(obligationStats.total))]);
+      compliancePairs.push(["Live obligations", E(String(obligationStats.live))]);
+      compliancePairs.push(["Overdue obligation reviews", E(String(obligationStats.overdue))]);
+      compliancePairs.push([
+        "Obligation coverage",
+        coverageText(obligationStats.covered, obligationStats.denominator),
+      ]);
+      compliancePairs.push(["Obligation gaps", E(String(obligationStats.gaps))]);
+      compliancePairs.push(["Incomplete obligations", E(String(obligationStats.incomplete))]);
+    }
+    if (controlItems !== null) {
+      compliancePairs.push(["Total controls", E(String(controlStats.total))]);
+      compliancePairs.push([
+        "Control coverage",
+        coverageText(controlStats.covered, controlStats.denominator),
+      ]);
+      compliancePairs.push(["Control gaps", E(String(controlStats.gaps))]);
+      compliancePairs.push(["Dormant controls", E(String(controlStats.dormant))]);
+      compliancePairs.push([
+        "Controls without tests",
+        controlStats.withoutTests == null
+          ? `<span class="muted">unmeasured</span>`
+          : E(String(controlStats.withoutTests)),
+      ]);
+    }
+    if (testsMeasured) {
+      compliancePairs.push(["Tests total", E(String(tests.length))]);
+      compliancePairs.push(["Tests pass", E(String(testCounts.pass))]);
+      compliancePairs.push(["Tests fail", E(String(testCounts.fail))]);
+    }
+    if (assessmentItems !== null) {
+      compliancePairs.push(["Assessments", E(String(assessmentStats.total))]);
+      compliancePairs.push(["Assessments in progress", E(String(assessmentStats.inProgress))]);
+      compliancePairs.push(["Assessments overdue", E(String(assessmentStats.overdue))]);
+      compliancePairs.push([
+        "Assessments without tests",
+        E(String(assessmentStats.withoutTests)),
+      ]);
+    }
+    if (findingItems !== null) {
+      compliancePairs.push(["Total findings", E(String(findingStats.total))]);
+      compliancePairs.push(["Live findings", E(String(findingStats.live))]);
+      compliancePairs.push(["Findings closed", E(String(findingStats.closed))]);
+      compliancePairs.push(["Overdue findings", E(String(findingStats.overdue))]);
+    }
+    if (capaItems !== null) {
+      compliancePairs.push(["Total CAPA", E(String(capaStats.total))]);
+      compliancePairs.push(["Live CAPA", E(String(capaStats.live))]);
+      compliancePairs.push(["CAPA overdue", E(String(capaStats.overdue))]);
+      compliancePairs.push(["CAPA unlinked", E(String(capaStats.unlinked))]);
+    }
+
+    const summary = `<div class="v2-split"><div>${panel(
+      "Governance posture",
+      governancePairs.length
+        ? `${kv(governancePairs)}${note(
+            "Board decisions are approval rows gated architecture_board, design_board or board. A waiver and an exception carry their status computed from the reassessment/expiry date, never hand-entered.",
+          )}`
+        : note("No governance rows are published in this snapshot."),
+    )}</div><div>${panel(
+      "Compliance posture",
+      compliancePairs.length
+        ? `${kv(compliancePairs)}${note(
+            "Coverage ratios are measured only when the denominator is non-zero; an empty denominator is unmeasured, never 100% and never 0. Test results use the six-value vocabulary: pass, fail, partial, not_tested, not_applicable, unmeasured.",
+          )}`
+        : note("The compliance section is not published in this snapshot."),
+    )}</div></div>${
+      unmeasured.length
+        ? note(`Unmeasured in this snapshot: ${E(unmeasured.join(", "))}.`)
+        : ""
+    }`;
+
+    const boardsPanel = section(
+      "Governance boards",
+      boardItems !== null,
+      boardItems || [],
+      ["Key", "Body", "Kind", "Status", "Commissioning authority", "Members", "Decision limits", "Gaps"],
+      (item) =>
+        `<tr data-governance-board="${E(item.row.id || item.row.key || "")}"><td class="mono">${E(
+          item.row.key || "—",
+        )}</td><td><strong>${E(item.row.name || "—")}</strong></td><td>${E(
+          item.row.kind || "—",
+        )}</td><td>${B(item.row.status || "—", govTone(item.row.status))}</td><td><small>${E(
+          govText(item.row.commissioning_authority, 80),
+        )}</small></td><td><small>${E(govText(item.row.members, 80))}</small></td><td><small>${E(
+          govText(item.row.decision_limits, 80),
+        )}</small></td><td>${
+          item.missing.length
+            ? B(`missing ${item.missing.join(", ")}`, "amber")
+            : `<span class="muted">—</span>`
+        }</td></tr>`,
+      "No governance board is recorded in this snapshot.",
+      B(`${boardItems ? boardItems.length : 0} boards`),
+    );
+    const boardDecisionsPanel = section(
+      "Board decisions",
+      boardDecisionItems !== null,
+      boardDecisionItems || [],
+      ["ID", "Gate", "Kind", "Status", "Requested by", "Created", "Decisions"],
+      (item) =>
+        `<tr data-board-decision-id="${E(item.row.id || "")}"><td class="mono">${E(
+          short(item.row.id || "", 8) || "—",
+        )}</td><td class="mono">${E(item.row.gate || "—")}</td><td>${E(
+          item.row.kind || "—",
+        )}</td><td>${B(item.row.status || "—", govTone(item.status))}</td><td><small>${E(
+          item.row.requested_by ? short(item.row.requested_by, 8) : "—",
+        )}</small></td><td>${E(govDate(item.row.created_at) || "—")}</td><td><small>${E(
+          item.decisions.length
+            ? item.decisions
+                .map(
+                  (decision) =>
+                    `${decision.approver_name || decision.approver_id || "approver"} ${
+                      decision.decision || "decided"
+                    }${decision.note ? ` — ${decision.note}` : ""}`,
+                )
+                .join(" · ")
+            : "—",
+        )}</small></td></tr>`,
+      "No board decision is recorded in this snapshot.",
+      B(`${boardDecisionItems ? boardDecisionItems.length : 0}`),
+    );
+    const approvalsPanel = section(
+      "Approvals by gate",
+      approvalItems !== null,
+      gateItems,
+      ["Gate", "Pending", "Approved", "Rejected", "Expired", "Voided", "Decided", "Total"],
+      (entry) =>
+        `<tr data-approval-gate="${E(entry.gate)}"><td class="mono">${E(entry.gate)}</td><td>${entry.pending}</td><td>${entry.approved}</td><td>${entry.rejected}</td><td>${entry.expired}</td><td>${entry.voided}</td><td>${
+          entry.approved + entry.rejected
+        }</td><td>${entry.total}</td></tr>`,
+      "No approval rows are published in this snapshot.",
+      B(`${approvalItems ? approvalItems.length : 0}`),
+    );
+    const pendingApprovalsPanel = section(
+      "Pending approvals",
+      approvalItems !== null,
+      pendingApprovals,
+      ["ID", "Gate", "Kind", "Project", "Requested by", "Expires", "Overdue", "Status"],
+      (item) =>
+        `<tr data-approval-id="${E(item.row.id || "")}"><td class="mono">${E(
+          short(item.row.id || "", 8) || "—",
+        )}</td><td>${E(item.row.gate || "—")}</td><td>${E(
+          item.row.kind || "—",
+        )}</td><td><small>${E(item.row.project_id ? projectName(item.row.project_id) : "—")}</small></td><td><small>${E(
+          item.row.requested_by ? short(item.row.requested_by, 8) : "—",
+        )}</small></td><td>${E(govDate(item.row.expires_at) || "—")}</td><td>${
+          /^\d{4}-\d{2}-\d{2}$/.test(item.expires) && item.expires < today
+            ? B("overdue", "bad")
+            : "—"
+        }</td><td>${B(item.row.status || "pending", govTone(item.status))}</td></tr>`,
+      "No pending approval is published in this snapshot.",
+      B(`${pendingApprovals.length} pending${overdueApprovals.length ? ` · ${overdueApprovals.length} overdue` : ""}`),
+    );
+    const policiesPanel = section(
+      "Policies · review register",
+      policyItems !== null,
+      policyItems || [],
+      ["Kind", "Policy", "Status", "Review date", "Owner", "Review state", "Note"],
+      (item) =>
+        `<tr data-policy-id="${E(item.row.id || `${item.row.kind || ""}:${item.row.key || ""}`)}"><td class="mono">${E(
+          item.row.kind || "—",
+        )}</td><td><strong>${E(item.row.name || item.row.key || "—")}</strong></td><td>${B(
+          item.row.status || "—",
+          govTone(item.row.status),
+        )}</td><td>${E(item.reviewAt || "—")}</td><td>${E(item.owner || "—")}</td><td>${B(
+          item.state === "upcoming" ? "current" : item.state,
+          item.state === "overdue" ? "bad" : item.state === "due_soon" ? "amber" : item.state === "undated" ? "amber" : "green",
+        )}</td><td><small>${E(govText((item.row.meta || {}).note, 80))}</small></td></tr>`,
+      "No policy row is published in this snapshot.",
+      B(`${policyItems ? policyItems.length : 0}`),
+    );
+    const reviewsPanel = section(
+      "Compliance reviews · six levels",
+      reviewItems !== null,
+      reviewItems || [],
+      ["Project", "Contract", "Level", "Findings", "Outcome", "Reviewed by", "Reviewed at"],
+      (item) => {
+        const row = item.row;
+        const contract = contractsById.get(row.contract_id);
+        return `<tr data-compliance-review-id="${E(row.id || "")}"><td><strong>${E(
+          row.project_id ? projectName(row.project_id) : "—",
+        )}</strong></td><td class="mono"><small>${E(
+          contract
+            ? `${contract.kind || "contract"} · ${short(row.contract_id || contract.id || "", 8)}`
+            : short(row.contract_id || "", 8) || "—",
+        )}</small></td><td>${B(row.level || "—", govTone(row.level))}</td><td><small>${E(
+          govText(row.findings, 120),
+        )}</small></td><td><small>${E(govText(row.outcome, 80))}</small></td><td><small>${E(
+          row.reviewed_by_name || (row.reviewed_by ? short(row.reviewed_by, 8) : "—"),
+        )}</small></td><td>${E(govDate(row.reviewed_at) || "—")}</td></tr>`;
+      },
+      "No compliance review is recorded in this snapshot.",
+      B(`${reviewItems ? reviewItems.length : 0}`),
+    );
+    const waiversPanel = section(
+      "Architecture waivers",
+      waiverItems !== null,
+      waiverItems || [],
+      ["ID", "Project", "Accepting owner", "Reason", "Cost impact", "Risk impact", "Reassessment", "Status", "Closure"],
+      (item) => {
+        const row = item.row;
+        return `<tr data-waiver-id="${E(row.id || "")}"><td class="mono">${E(
+          short(row.id || "", 8) || "—",
+        )}</td><td><small>${E(row.project_id ? projectName(row.project_id) : "—")}</small></td><td><small>${E(
+          row.owner_name || (row.owner_user_id ? short(row.owner_user_id, 8) : "—"),
+        )}</small></td><td><small>${E(govText(row.reason, 100))}</small></td><td><small>${E(
+          govText(row.cost_impact, 60),
+        )}</small></td><td><small>${E(govText(row.risk_impact, 60))}</small></td><td>${E(
+          govDate(row.reassessment_at) || "—",
+        )}</td><td>${B(item.status, govTone(item.status))}</td><td><small>${E(
+          row.closed_by
+            ? `${short(row.closed_by, 8)} ${govDate(row.closed_at)} ${govText(row.closure_evidence, 60)}`
+            : "—",
+        )}</small></td></tr>`;
+      },
+      "No architecture waiver is recorded in this snapshot.",
+      B(`${waiverItems ? waiverItems.length : 0}`),
+    );
+    const exceptionsPanel = section(
+      "Compliance exceptions",
+      exceptionItems !== null,
+      exceptionItems || [],
+      ["ID", "Control / obligation", "Risk", "Accepting owner", "Compensating control", "Reason", "Expires", "Status", "Approval"],
+      (item) => {
+        const row = item.row;
+        const approvalStatus = row.approval_id
+          ? approvalStatusById.get(row.approval_id) || row.approval_status || "—"
+          : row.approval_status || "—";
+        return `<tr data-exception-id="${E(row.id || "")}"><td class="mono">${E(
+          short(row.id || "", 8) || "—",
+        )}</td><td class="mono"><small>${E(
+          [row.control_id ? `control ${short(row.control_id, 8)}` : "", row.obligation_id ? `obligation ${short(row.obligation_id, 8)}` : ""]
+            .filter(Boolean)
+            .join(" · ") || "—",
+        )}</small></td><td>${B(row.risk_level || "—", govTone(row.risk_level))}</td><td><small>${E(
+          row.accepting_owner_user_id ? short(row.accepting_owner_user_id, 8) : "—",
+        )}</small></td><td><small>${E(govText(row.compensating_control, 80))}</small></td><td><small>${E(
+          govText(row.reason, 100),
+        )}</small></td><td>${E(govDate(row.expires_on) || "—")}</td><td>${B(
+          item.status,
+          govTone(item.status),
+        )}</td><td><small>${E(
+          row.approval_id ? `${short(row.approval_id, 8)} · ${approvalStatus}` : approvalStatus,
+        )}</small></td></tr>`;
+      },
+      "No compliance exception is recorded in this snapshot.",
+      B(`${exceptionItems ? exceptionItems.length : 0}`),
+    );
+    const obligationsPanel = section(
+      "Obligations",
+      obligationItems !== null,
+      obligationItems || [],
+      ["Framework", "Clause", "Obligation", "Owner", "Review", "Status", "Overdue", "Mapped controls", "Gaps"],
+      (item) => {
+        const row = item.row;
+        return `<tr data-obligation-id="${E(row.id || "")}"><td class="mono">${E(
+          row.framework || "—",
+        )}</td><td class="mono">${E(row.clause || "—")}</td><td><strong>${E(
+          row.title || "—",
+        )}</strong>${row.project_id ? `<small>${E(projectName(row.project_id))}</small>` : ""}</td><td><small>${E(
+          row.owner_user_id ? short(row.owner_user_id, 8) : "—",
+        )}</small></td><td>${E(govDate(row.review_at) || "—")}</td><td>${B(
+          item.status,
+          govTone(item.status),
+        )}</td><td>${item.overdue ? B("overdue", "bad") : "—"}</td><td><strong>${item.mappedActive.length} active</strong><small>${item.mappedTotal} mapped</small></td><td><small>${
+          item.missing.length ? B(`missing ${item.missing.join(", ")}`, "amber") : "—"
+        }</small></td></tr>`;
+      },
+      "No compliance obligation is recorded in this snapshot.",
+      B(`${obligationItems ? obligationItems.length : 0}`),
+    );
+    const controlsPanel = section(
+      "Controls",
+      controlItems !== null,
+      controlItems || [],
+      ["Control", "Owner", "Test frequency", "Status", "Mapped obligations", "Evidence", "Tests", "Gaps"],
+      (item) => {
+        const row = item.row;
+        return `<tr data-control-id="${E(row.id || "")}"><td><strong>${E(
+          row.title || "—",
+        )}</strong></td><td><small>${E(
+          row.owner_user_id ? short(row.owner_user_id, 8) : "—",
+        )}</small></td><td>${E(row.test_frequency || "—")}</td><td>${B(
+          item.status,
+          govTone(item.status),
+        )}</td><td>${item.mappedLinks.length}</td><td>${
+          govEvidencePresent(row.evidence) ? "recorded" : B("missing", "amber")
+        }</td><td>${
+          item.hasTest == null ? `<span class="muted">unmeasured</span>` : item.hasTest ? "recorded" : "none"
+        }</td><td><small>${
+          item.missing.length ? B(`missing ${item.missing.join(", ")}`, "amber") : "—"
+        }</small></td></tr>`;
+      },
+      "No compliance control is recorded in this snapshot.",
+      B(`${controlItems ? controlItems.length : 0}`),
+    );
+    const assessmentsPanel = section(
+      "Assessments",
+      assessmentItems !== null,
+      assessmentItems || [],
+      ["Period", "Criteria", "Status", "Assessor", "Tests", "Overdue"],
+      (item) => {
+        const row = item.row;
+        return `<tr data-assessment-id="${E(row.id || "")}"><td class="mono"><small>${E(
+          `${govDate(row.period_start) || "—"} → ${govDate(row.period_end) || "—"}`,
+        )}</small></td><td>${E(govText(row.criteria, 100))}</td><td>${B(
+          item.status,
+          govTone(item.status),
+        )}${item.withoutTests ? `<small> · no tests recorded</small>` : ""}</td><td><small>${E(
+          row.assessor_user_id ? short(row.assessor_user_id, 8) : "—",
+        )}</small></td><td>${
+          item.testsFor === null ? `<span class="muted">unmeasured</span>` : item.testsFor.length
+        }</td><td>${item.overdue ? B("overdue", "bad") : "—"}</td></tr>`;
+      },
+      "No compliance assessment is recorded in this snapshot.",
+      B(`${assessmentItems ? assessmentItems.length : 0}`),
+    );
+    const testsPanel = panel(
+      "Tests by result",
+      testsMeasured
+        ? `${table(
+            ["Result", "Count"],
+            GOV_TEST_RESULTS.map(
+              (result) =>
+                `<tr><td class="mono">${E(result)}</td><td data-test-result="${E(
+                  result,
+                )}">${testCounts[result]}</td></tr>`,
+            ),
+          )}${note(
+            "The six-value result vocabulary is exact; an unknown or blank result is counted under unmeasured. Absence of a test is never folded into pass.",
+          )}`
+        : note(
+            tests === null
+              ? "Control tests are not published in this snapshot."
+              : "No control tests are recorded in this snapshot.",
+          ),
+      testsMeasured ? B(`${tests.length} tests`) : B("unmeasured"),
+    );
+    const findingsPanel = section(
+      "Findings",
+      findingItems !== null,
+      findingItems || [],
+      ["Finding", "Severity", "Status", "Owner", "Due", "Overdue", "Root cause", "Closure"],
+      (item) => {
+        const row = item.row;
+        return `<tr data-finding-id="${E(row.id || "")}"><td><strong>${E(
+          row.title || "—",
+        )}</strong></td><td>${B(row.severity || "—", govTone(row.severity))}</td><td>${B(
+          item.status,
+          govTone(item.status),
+        )}</td><td><small>${E(
+          row.owner_user_id ? short(row.owner_user_id, 8) : "—",
+        )}</small></td><td>${E(govDate(row.due_on) || "—")}</td><td>${
+          item.overdue ? B("overdue", "bad") : "—"
+        }</td><td><small>${E(govText(row.root_cause, 80))}</small></td><td><small>${E(
+          row.closed_by
+            ? `${short(row.closed_by, 8)} ${govDate(row.closed_at)} ${govText(row.closure_evidence, 60)}`
+            : "—",
+        )}</small></td></tr>`;
+      },
+      "No compliance finding is recorded in this snapshot.",
+      B(`${findingItems ? findingItems.length : 0}`),
+    );
+    const capaPanel = section(
+      "CAPA actions",
+      capaItems !== null,
+      capaItems || [],
+      ["Action", "Finding", "Owner", "Due", "Status", "Overdue", "Linked", "Verified"],
+      (item) => {
+        const row = item.row;
+        return `<tr data-capa-id="${E(row.id || "")}"><td><strong>${E(
+          row.description || "—",
+        )}</strong></td><td class="mono"><small>${E(
+          row.finding_id ? short(row.finding_id, 8) : "—",
+        )}</small></td><td><small>${E(
+          row.owner_user_id ? short(row.owner_user_id, 8) : "—",
+        )}</small></td><td>${E(govDate(row.due_on) || "—")}</td><td>${B(
+          item.status,
+          govTone(item.status),
+        )}</td><td>${item.overdue ? B("overdue", "bad") : "—"}</td><td><small>${E(
+          [row.work_package_id ? `wp ${short(row.work_package_id, 8)}` : "", row.card_id ? `card ${short(row.card_id, 8)}` : ""]
+            .filter(Boolean)
+            .join(" · ") || "unlinked",
+        )}</small></td><td><small>${E(
+          row.verified_by
+            ? `${short(row.verified_by, 8)} ${govDate(row.verified_at)}`
+            : "—",
+        )}</small></td></tr>`;
+      },
+      "No CAPA action is recorded in this snapshot.",
+      B(`${capaItems ? capaItems.length : 0}`),
+    );
+    const calendarPanel = panel(
+      "Commitments calendar",
+      commitmentsPublished
+        ? `${
+            commitments.length
+              ? table(
+                  ["Kind", "Subject", "Title", "Due", "State"],
+                  commitments.map(
+                    (item) =>
+                      `<tr data-commitment-kind="${E(item.kind)}" data-commitment-id="${E(
+                        item.subjectId,
+                      )}"><td class="mono">${E(item.kind)}</td><td>${E(
+                        item.subjectKind,
+                      )}</td><td><small>${E(govText(item.title, 100))}</small></td><td>${E(
+                        item.dueOn,
+                      )}</td><td>${B(
+                        item.state === "due_soon" ? "due soon" : item.state,
+                        item.state === "overdue" ? "bad" : item.state === "due_soon" ? "amber" : "",
+                      )}</td></tr>`,
+                  ),
+                )
+              : note("No dated commitments are published in this snapshot.")
+          }${kv([
+            ["Commitments", E(String(commitmentStats.total))],
+            ["Overdue", E(String(commitmentStats.overdue))],
+            ["Due soon", E(String(commitmentStats.dueSoon))],
+            ["Upcoming", E(String(commitmentStats.upcoming))],
+          ])}${note(
+            "Overdue is before today; due soon is today through today + 30 days inclusive; upcoming is after that. Sources: obligation and risk reviews, waiver and exception reassessment, finding and CAPA due dates, and tranche reviews.",
+          )}`
+        : note("Commitments calendar sources are not published in this snapshot."),
+      B(`${commitments.length} dated`),
+    );
+
+    return `<div class="page enterprise">${head}${ribbonHtml}${scopePicker}${summary}<div class="v2-split"><div>${boardsPanel}</div><div>${boardDecisionsPanel}</div></div><div class="v2-split"><div>${approvalsPanel}</div><div>${pendingApprovalsPanel}</div></div>${policiesPanel}<div class="v2-split"><div>${reviewsPanel}</div><div>${waiversPanel}</div></div>${exceptionsPanel}<div class="v2-split"><div>${obligationsPanel}</div><div>${controlsPanel}</div></div><div class="v2-split"><div>${assessmentsPanel}</div><div>${testsPanel}</div></div><div class="v2-split"><div>${findingsPanel}</div><div>${capaPanel}</div></div>${calendarPanel}${sessionPanel}</div>`;
+  }
+
   function publicDeliveryPage(level, id) {
     // Signed in, the page reads the tenant's own units and metrics; signed out it keeps the
     // published snapshot below.
@@ -6923,7 +10640,7 @@ window.installV2 = function (api, enterprise) {
   // #2165 slice 3: signed out, Build control keeps the published `docs/control.json` snapshot the
   // design-pack publish writes, and says so. Signed in, it reads the tenant's live in-flight work
   // — `workers.leases`, each board's `cards.list`, each seat's `queues.working_set` — and probes
-  // `ops.ci_status`, whose typed "unconfigured" refusal is an honest line, never an error and
+  // `ops.git_ci_status`, whose typed "unconfigured" refusal is an honest line, never an error and
   // never a fixture. A refused read is named; no fixture stands in for a live row.
   function controlPage() {
     if (!consoleOn()) {
@@ -6938,7 +10655,7 @@ window.installV2 = function (api, enterprise) {
       "",
       "PROGRAMME / BUILD CONTROL",
     )}${consoleRibbon(
-      "workers.leases, cards.list and queues.working_set are the store's own rows; ops.ci_status is probed for the build's CI.",
+      "workers.leases, cards.list and queues.working_set are the store's own rows; ops.git_ci_status is probed for the build's CI.",
       true,
     )}`;
     if (cs.control.error) {
@@ -7094,11 +10811,11 @@ window.installV2 = function (api, enterprise) {
       `${
         ci && ci.error && consoleUnconfigured(ci.error)
           ? note(
-              "<strong>ops.ci_status · not configured</strong> · this origin serves no cluster CI credential, so there is no run to show. This is an honest gap, never an error or a fixture.",
+              "<strong>ops.git_ci_status · not configured</strong> · this origin serves no cluster CI credential, so there is no run to show. This is an honest gap, never an error or a fixture.",
             )
           : ci && ci.error
             ? note(
-                `<strong>ops.ci_status read refused</strong> · ${E(
+                `<strong>ops.git_ci_status read refused</strong> · ${E(
                   consoleError(ci.error),
                 )}. No fixture stands in for the live runs.`,
                 "bad",
@@ -7118,7 +10835,7 @@ window.installV2 = function (api, enterprise) {
                   : `<p class="muted">No run in this read. This is the empty state, not an error.</p>`;
               })()
       }${note(
-        "Read from ops.ci_status: the build's own check runs, dispatched under the worker's identity. The ops reads carry the cluster credential; its absence is the one honest gate this page shows.",
+        "Read from ops.git_ci_status: the build's own check runs, dispatched under the worker's identity. The ops reads carry the cluster credential; its absence is the one honest gate this page shows.",
       )}`,
     );
     return `<div class="page enterprise">${head}${runtimePanel}${workingPanel}${boardsPanel}${ciPanel}</div>`;
@@ -7270,7 +10987,9 @@ window.installV2 = function (api, enterprise) {
               ? realization
               : tab === "Dossier"
                 ? mspDossier(mspSource())
-                : stakeholdersPanel;
+                : tab === "Progress"
+                  ? mspProgress(mspSnapshotSource(), { study: true })
+                  : stakeholdersPanel;
 
     return `<div class="page enterprise">${heading(
       "Programme definition",
@@ -7353,6 +11072,8 @@ window.installV2 = function (api, enterprise) {
       artifacts,
       contracts,
       boards,
+      reviews,
+      waivers,
       maturity,
       skills,
       errors = {},
@@ -7779,7 +11500,71 @@ window.installV2 = function (api, enterprise) {
             ["Status", B(board.status, admTone(board.status))],
             ["Version", E(board.version)],
           ])}${note("The board cannot approve a delivery gate it requested and cannot waive a deviation it owns. This screen reads the rows; the decision controls are the next unit.")}`,
-    )}</div></div>`;
+    )}</div></div>` +
+      `<div class="v2-split"><div>${panel(
+        "Compliance reviews · six levels",
+        errors.reviews
+          ? failure("compliance reviews", errors.reviews)
+          : list(reviews).length
+            ? `${table(
+                ["Project", "Contract", "Level", "Findings", "Outcome", "Reviewed by", "Reviewed at"],
+                list(reviews).map(
+                  (row) =>
+                    `<tr data-adm-review-id="${E(row.id || "")}"><td><small>${E(
+                      row.project_id ? short(row.project_id, 8) : "—",
+                    )}</small></td><td class="mono"><small>${E(
+                      short(row.contract_id || "", 8) || "—",
+                    )}</small></td><td>${B(
+                      row.level || "—",
+                      admTone(String(row.level || "").toLowerCase() === "non-conformant" ||
+                        String(row.level || "").toLowerCase() === "non_conformant"
+                        ? "bad"
+                        : ["compliant", "fully conformant", "fully_conformant", "consistent"].includes(
+                            String(row.level || "").toLowerCase(),
+                          )
+                          ? "approved"
+                          : "in_review"),
+                    )}</td><td><small>${E(admText(row.findings))}</small></td><td><small>${E(
+                      admText(row.outcome),
+                    )}</small></td><td><small>${E(
+                      row.reviewed_by_name || short(row.reviewed_by || "", 8) || "—",
+                    )}</small></td><td>${E(admWhen(row.reviewed_at))}</td></tr>`,
+                ),
+              )}${note("The levels describe different relationships, not a maturity ladder: irrelevant, consistent, compliant, conformant, fully conformant, non-conformant.")}`
+            : note("No compliance review is recorded yet."),
+        B(`${list(reviews).length}`),
+      )}</div><div>${panel(
+        "Waivers",
+        errors.waivers
+          ? failure("waivers", errors.waivers)
+          : list(waivers).length
+            ? `${table(
+                ["ID", "Project", "Accepting owner", "Reason", "Cost / risk", "Reassessment", "State"],
+                list(waivers).map(
+                  (row) =>
+                    `<tr data-adm-waiver-id="${E(row.id || "")}"><td class="mono">${E(
+                      short(row.id || "", 8) || "—",
+                    )}</td><td><small>${E(
+                      row.project_id ? short(row.project_id, 8) : "—",
+                    )}</small></td><td><small>${E(
+                      row.owner_name || short(row.owner_user_id || "", 8) || "—",
+                    )}</small></td><td><small>${E(admText(row.reason))}</small></td><td><small>${E(
+                      [admText(row.cost_impact), admText(row.risk_impact)].join(" / "),
+                    )}</small></td><td>${E(admWhen(row.reassessment_at))}</td><td>${B(
+                      row.status || "—",
+                      admTone(row.status),
+                    )}${
+                      row.closure_evidence
+                        ? `<small>closed ${E(
+                            row.closed_by ? short(row.closed_by, 8) : "",
+                          )} ${E(admWhen(row.closed_at))} · ${E(admText(row.closure_evidence))}</small>`
+                        : ""
+                    }</td></tr>`,
+                ),
+              )}${note("A deviation is rejected, mitigated, or accepted for a defined period. The accepting owner accepts the risk — outages, maintenance and additional cost; the reassessment date is mandatory.")}`
+            : note("No waiver is recorded yet."),
+        B(`${list(waivers).length}`),
+      )}</div></div>`;
 
     return tab === "Capability"
       ? capability
@@ -7809,6 +11594,8 @@ window.installV2 = function (api, enterprise) {
       artifacts,
       contracts: cs.adm.contracts.items,
       boards: cs.adm.boards.items,
+      reviews: cs.adm.reviews.items,
+      waivers: cs.adm.waivers.items,
       maturity: list(cs.adm.maturity.items)[0] || null,
       skills,
       errors: {
@@ -7817,6 +11604,8 @@ window.installV2 = function (api, enterprise) {
         artifacts: cs.adm.artifacts.error,
         contracts: cs.adm.contracts.error,
         boards: cs.adm.boards.error,
+        reviews: cs.adm.reviews.error,
+        waivers: cs.adm.waivers.error,
         maturity: cs.adm.maturity.error,
         skills: cs.adm.skills.error,
       },
@@ -7870,6 +11659,8 @@ window.installV2 = function (api, enterprise) {
       artifacts,
       contracts: list(A.contracts),
       boards: list(A.board),
+      reviews: list(A.compliance_reviews),
+      waivers: list(A.waivers),
       maturity: maturityGroups[0] || null,
       skills,
       errors: {},
@@ -8108,6 +11899,23 @@ window.installV2 = function (api, enterprise) {
   // `scripts/build-coverage.py` derives from the slice frontmatter, the migrations, the
   // compiled registry dump and this file. The page renders the data; it never computes a
   // status, so the published claim and the gate cannot disagree.
+  // #3026: the proof tier's published certificates and named gaps. The renderer is the pure
+  // `window.ProofsPack` (proofs.js) so the offline check drives the same markup; the page reads
+  // the snapshot's top-level `proofs` section (or the console's loaded one) and never invents a
+  // certificate or a gap.
+  function proofsPage() {
+    const P = mspSource().proofs || {};
+    const pack = window.ProofsPack;
+    const body = pack
+      ? pack.renderProofs(
+          list(P.certificates),
+          list(P.gaps),
+          P.generated_at || (live && live.generated_at) || "",
+        )
+      : `<div class="v2-gate" data-proofs-empty>No proofs renderer is loaded in this pack.</div>`;
+    return `<div class="page enterprise" data-page="proofs">${heading("Proofs", "Published proof certificates — verdict, link grade, theorem, trust, subject and specification — with named gaps kept separate from proofs.", `${route("Validation", "validation", "", "check")}${route("Outputs", "outputs", "", "file")}`, "PROOF TIER")}${body}</div>`;
+  }
+
   function validation() {
     const cov = window.CONVEYOR_COVERAGE || null;
     const tab = v.tab.validation || "Programme";
@@ -8824,6 +12632,7 @@ window.installV2 = function (api, enterprise) {
       if (output && output.process_id) v.procProcess = String(output.process_id);
       if (output && output.procedure_id) v.procProcedure = String(output.procedure_id);
       consoleRefreshProcedures();
+      render();
       toast("Draft created · nothing is published and no tool was granted");
     } catch (error) {
       p.actionError = error;
@@ -10041,10 +13850,10 @@ window.installV2 = function (api, enterprise) {
     let content = "";
     if (tab === "Toolkits") {
       const rows = F.toolkits.map((t) =>
-        `<tr class="${t.key === v.toolkit ? "selected" : ""}"><td><button class="e-project-link" data-v2="toolkit" data-key="${t.key}"><span><strong>${E(t.key)}@${t.version}</strong><small>${E(t.service)}</small></span></button></td><td>${t.ops}</td><td>${B(t.status, t.status === "live" ? "green" : "amber")}</td><td>${B(v.probe[t.key] === "failed" ? "failed" : t.probe, v.probe[t.key] === "failed" ? "bad" : t.probe === "green" ? "green" : "amber")}</td><td>${E(t.licence)}</td></tr>`
+        `<tr class="${t.key === v.toolkit ? "selected" : ""}"><td><button class="e-project-link" data-v2="toolkit" data-key="${t.key}"><span><strong>${E(t.key)}@${t.version}</strong><small>${E(t.service)}</small></span></button></td><td>${t.ops}</td><td>${B(t.status, (t.status === "published" || t.status === "live") ? "green" : "amber")}</td><td>${B(v.probe[t.key] === "failed" ? "failed" : t.probe, v.probe[t.key] === "failed" ? "bad" : t.probe === "green" ? "green" : "amber")}</td><td>${E(t.licence)}</td></tr>`
       ).join("");
       content =
-        `<div class="v2-split"><div>${panel("Toolkits", `${table(["Toolkit", "Ops", "Status", "Probe", "Licence app"], [rows])}`)}</div><div>${panel(E(tk.key) + "@" + tk.version, `${kv([["Service", E(tk.service)], ["Operations", tk.ops], ["Status", B(tk.status, tk.status === "live" ? "green" : "amber")], ["Probe", B(v.probe[tk.key] || tk.probe, "green")], ["Licence app", E(tk.licence)], ["Immutability", "published key@version · never patched in place"]])}${note(E(tk.note))}${note("A toolkit is an immutable, versioned bundle of one service's tools plus an auth adapter, licence app and destination. A port is not an identity: 8812 is two distinct services on different hosts.")}`)}</div></div>`;
+        `<div class="v2-split"><div>${panel("Toolkits", `${table(["Toolkit", "Ops", "Status", "Probe", "Licence app"], [rows])}`)}</div><div>${panel(E(tk.key) + "@" + tk.version, `${kv([["Service", E(tk.service)], ["Operations", tk.ops], ["Status", B(tk.status, (tk.status === "published" || tk.status === "live") ? "green" : "amber")], ["Probe", B(v.probe[tk.key] || tk.probe, (v.probe[tk.key] || tk.probe) === "green" ? "green" : "amber")], ["Licence app", E(tk.licence)], ["Immutability", "published key@version · never patched in place"]])}${note(E(tk.note))}${note("A toolkit is an immutable, versioned bundle of one service's tools plus an auth adapter, licence app and destination. A port is not an identity: 8812 is two distinct services on different hosts.")}`)}</div></div>`;
     } else if (tab === "Bindings & grants") {
       const rows = F.toolBindings.map((b) =>
         `<tr class="${b.id === tb.id ? "selected" : ""}"><td class="mono">${E(b.id)}</td><td>${E(b.job)}</td><td class="mono">${E(b.pin)}</td><td>${B(b.ceiling, b.ceiling === "destructive" ? "bad" : b.ceiling === "write" ? "purple" : "green")}</td><td>${E(b.credential)}</td><td>${E(b.rate)}</td></tr>`
@@ -10084,7 +13893,7 @@ window.installV2 = function (api, enterprise) {
         panel("Credential profiles", `${table(["Alias", "Sealed secret", "Holder", "Fingerprint", "State"], [rows])}${note("The broker resolves the credential by alias and injects it into the call. The prompt never carries it and the <span class='mono'>tool_call</span> row never records it. Only metadata is read back; no action reveals a value.")}${note("A missing credential is a refusal, never a silent fallback. Tenant BYO tokens live in the conveyor database; deployment configuration holds service base URLs, not secrets.")}`, B("metadata only", "green")) +
         note("V1's wired names are strata_ingest.token, strata_rag.token and laya.token; the planned services are listed with disabled controls until their consumers exist.");
     }
-    return `<div class="page enterprise">${heading("Tools", "The governed tool estate: toolkit versions, bindings, effect ceilings, the call ledger, probes, BYO tools, authoring and direct MinIO storage.", `${route("Organisation", "organisation", "", "layers")}${route("Operations", "operations", "", "run")}`, "ORGANISATION")}${ribbon("V2 tool estate: tool, toolkit, tool_binding, tool_call, the broker, effect classes and the MinIO adapter. Proposed in T13/T14/T15; V1's twelve external actions are the seed.")}${tabs(["Toolkits", "Bindings & grants", "Calls ledger", "Probes", "BYO import", "Tool authoring", "Storage", "Credential profiles"], tab, "toolkits")}${content}<div class="toolbar" style="margin-top:16px"><span class="mono muted">V1 surface:</span>${route("Coding action catalogue (367 operations)", "tools", "small", "code")}</div></div>`;
+    return `<div class="page enterprise">${heading("Tools", "The governed tool estate: toolkit versions, bindings, effect ceilings, the call ledger, probes, BYO tools, authoring and direct MinIO storage.", `${route("Organisation", "organisation", "", "layers")}${route("Operations", "operations", "", "run")}`, "ORGANISATION")}${ribbon("V2 tool estate — implemented in the app at /tools (T13/T14) over the 15 published and 2 draft seed toolkits (jeveration, youtube), including the github@1 gateway toolkit and the conveyor tenant bindings; this page is the design-study mock. V1's twelve external actions were the seed.")}${tabs(["Toolkits", "Bindings & grants", "Calls ledger", "Probes", "BYO import", "Tool authoring", "Storage", "Credential profiles"], tab, "toolkits")}${content}<div class="toolbar" style="margin-top:16px"><span class="mono muted">V1 surface:</span>${route("Coding action catalogue (367 operations)", "tools", "small", "code")}</div></div>`;
   }
 
   /* ------------------------------------------------------------------ Metering */
@@ -11065,6 +14874,10 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
 
   const pages = {
     portfolio,
+    // #2965: the public risk dashboard over the published snapshot's msp register and WBS.
+    risk: riskPage,
+    // #2983: the public governance & compliance dashboard over the published snapshot only.
+    governance: governanceCompliancePage,
     // #782 P2: one delivery unit's real evidence, read from the snapshot's `delivery` section.
     // The route id is user input, matched against the rows by `unitDetail`, never a selector.
     delivery: () => {
@@ -11093,6 +14906,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     adm: architectureCapabilityPage,
     plan,
     validation,
+    proofs: proofsPage,
     standards: standardsPage,
     projects: projectsPage,
     outputs: outputsPage,
@@ -11162,10 +14976,13 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
   const titles = {
     portfolio: "Portfolio",
     delivery: "Delivery",
+    risk: "Risk",
+    governance: "Governance & compliance",
     programme: "Programme definition",
     adm: "Architecture capability",
     plan: "Plan & WBS",
     validation: "Validation",
+    proofs: "Proofs",
     standards: "Standards",
     projects: "Projects",
     outputs: "Outputs",
@@ -11242,7 +15059,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
   // Signed out, a design-study destination is not part of the public site — even by direct
   // hash. The public pages are the programme; the rest is the operator console's after sign-in.
   const signInGate = (title) =>
-    `<div class="page enterprise">${heading(title, "This destination is part of the conveyor design study and is available after sign-in.", "", "DESIGN STUDY")}${note("The public site carries the programme: Portfolio, Projects, Plan, Validation, Procedures, Execution, Documents, Contribute and the system architecture. Sign in at the top of the page to open the operator console's design destinations.")}</div>`;
+    `<div class="page enterprise">${heading(title, "This destination is part of the conveyor design study and is available after sign-in.", "", "DESIGN STUDY")}${note("The public site carries the programme: Portfolio, Projects, Plan, Validation, Proofs, Procedures, Execution, Documents, Contribute and the system architecture. Sign in at the top of the page to open the operator console's design destinations.")}</div>`;
   for (const key of Object.keys(pages)) {
     if (PUBLIC_PAGES.has(key)) continue;
     const inner = pages[key];
@@ -11527,6 +15344,18 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
         render();
         consoleLoad();
         break;
+      case "page-read": {
+        // #2597: exercise the destination's own manifest read action; a 2xx is the screen proof.
+        if (C && consoleOn()) {
+          const action = pageReadAction(d.page);
+          if (action) {
+            Promise.resolve(C.action(action, {}))
+              .then(() => render())
+              .catch(() => render());
+          }
+        }
+        break;
+      }
       case "console-intake":
         consoleIntake(d.project, d.issue);
         break;

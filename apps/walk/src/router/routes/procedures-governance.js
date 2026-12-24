@@ -97,6 +97,14 @@ export default [
     spec: "e2e/procedures-governance/architecture.spec.ts",
     load: () => import("../../destinations/architecture.js"),
   },
+  // conveyor#2796 — the C2 Data governance destination.
+  {
+    walk: "/data",
+    app: "/data",
+    room: "governance",
+    spec: "e2e/procedures-governance/data-governance.spec.ts",
+    load: () => import("../../destinations/data-governance.js"),
+  },
   {
     walk: "/design/requirements",
     app: "/design/requirements",
@@ -131,6 +139,15 @@ export default [
     room: "governance",
     spec: "e2e/procedures-governance/copilot.spec.ts",
     load: () => import("../../destinations/copilot.js"),
+  },
+  // conveyor#2983 — the governance and compliance screen is a web-first surface; the
+  // destination renders the planned state that names the console, never a second screen.
+  {
+    walk: "/governance",
+    app: "/governance",
+    room: "governance",
+    spec: "e2e/procedures-governance/governance.spec.ts",
+    load: () => import("../../destinations/governance.js"),
   },
   // conveyor#2377 U2 — the autonomy console's Modes and Audit screens.
   {

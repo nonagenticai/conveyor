@@ -52,6 +52,11 @@
 //!   `xfade` join (the captured `cut`/`fade`/`smart` names included); `subtitles` burns (libass)
 //!   or embeds a caption track; `watermark` overlays an image with the requested position,
 //!   scale and opacity.
+//! * **Animation themes are painted on every frame.** An animation request's `theme_name` (or its
+//!   template catalogue entry's `theme_name`) resolves from the request's `catalogue` and applies
+//!   the full theme — background/gradient/image, text/subtitle/primary/accent colours, fonts, logo
+//!   and animation — through the shared title-card asset code to every frame (owner decision
+//!   2026-12-17, #2961 RUP-SHORTCUT.14).
 //! * **Title-card layout is this port's own.** The capture pins the request schema, the theme field
 //!   set and the catalogue's default theme values, not the card's pixels. The mapping used here is
 //!   documented at [`card_html`]: background from `gradient_start`/`gradient_end` (or
@@ -2744,6 +2749,103 @@ impl Theme {
     }
 }
 
+/// The `@font-face` rules and font stacks a theme selects.
+fn theme_fonts(theme: &Theme) -> (String, String, String) {
+    let mut font_faces = String::new();
+    let mut body_font =
+        "system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif".to_string();
+    let mut title_font = body_font.clone();
+    if let Some(path) = &theme.font_path {
+        font_faces.push_str(&format!(
+            "@font-face {{ font-family: 'ConveyorCard'; src: url('{}'); }}\n",
+            css_url(path)
+        ));
+        body_font = "'ConveyorCard', system-ui, sans-serif".to_string();
+        title_font = body_font.clone();
+    }
+    if let Some(path) = &theme.font_bold_path {
+        font_faces.push_str(&format!(
+            "@font-face {{ font-family: 'ConveyorCardBold'; src: url('{}'); font-weight: 700; }}\n",
+            css_url(path)
+        ));
+        title_font = "'ConveyorCardBold', 'ConveyorCard', system-ui, sans-serif".to_string();
+    }
+    (font_faces, body_font, title_font)
+}
+
+/// The CSS `background` value including an optional background image.
+fn theme_background(theme: &Theme) -> String {
+    match &theme.background_image {
+        Some(path) => format!(
+            "url('{}') center / cover no-repeat, {}",
+            css_url(path),
+            theme.background()
+        ),
+        None => theme.background(),
+    }
+}
+
+/// The `<style>` and logo `<img>` that paint a resolved theme over an animation frame. Reuses
+/// the title card's asset encoding and placement so both modes render one theme the same way.
+fn animation_theme_parts(theme: &Theme, width: u32, height: u32) -> (String, String) {
+    let (font_faces, body_font, title_font) = theme_fonts(theme);
+    let background = theme_background(theme);
+    let style = format!(
+        "<style data-conveyor-theme=\"1\">\n{font_faces}\
+         html, body {{ background: {background} !important; min-height: 100%; }}\n\
+         body {{ color: {} !important; font-family: {body_font} !important; }}\n\
+         h1, h2, h3, h4, h5, h6 {{ color: {} !important; font-family: {title_font} !important; }}\n\
+         p, .subtitle {{ color: {} !important; }}\n\
+         .primary {{ color: {} !important; }}\n\
+         .accent {{ color: {} !important; }}\n\
+         </style>\n",
+        theme.text, theme.text, theme.subtitle, theme.primary, theme.accent
+    );
+    let logo = match &theme.logo_path {
+        Some(path) => {
+            let logo_width = ((width as f64) * theme.logo_scale).round().max(8.0) as u32;
+            let src = logo_data_url(path).unwrap_or_else(|| css_url(path));
+            format!(
+                "<img class=\"conveyor-theme-logo\" src=\"{src}\" alt=\"\" \
+                 style=\"{} width: {logo_width}px; z-index: 2147483647;\">",
+                animation_logo_position_css(&theme.logo_position, width, height)
+            )
+        }
+        None => String::new(),
+    };
+    (style, logo)
+}
+
+/// Position the animation logo in requested-frame pixels. Chrome on macOS headless clamps its
+/// layout viewport (minimum width / window chrome), so viewport-relative `bottom`/`right`
+/// percentages can place a logo outside the requested screenshot; anchoring to the requested
+/// width and height with `translate(-100%, -100%)` is identical on every platform.
+fn animation_logo_position_css(position: &str, width: u32, height: u32) -> String {
+    let margin_x = (f64::from(width) * 0.04).round() as u32;
+    let margin_y = (f64::from(height) * 0.04).round() as u32;
+    match position {
+        "top-left" => format!("position: absolute; left: {margin_x}px; top: {margin_y}px;"),
+        "top-right" => format!(
+            "position: absolute; left: {}px; top: {margin_y}px; transform: translateX(-100%);",
+            width.saturating_sub(margin_x)
+        ),
+        "bottom-left" => format!(
+            "position: absolute; left: {margin_x}px; top: {}px; transform: translateY(-100%);",
+            height.saturating_sub(margin_y)
+        ),
+        "bottom-right" => format!(
+            "position: absolute; left: {}px; top: {}px; transform: translate(-100%, -100%);",
+            width.saturating_sub(margin_x),
+            height.saturating_sub(margin_y)
+        ),
+        _ => format!(
+            "position: absolute; left: {}px; top: {}px; transform: translate(-50%, -50%);",
+            width / 2,
+            height / 2
+        ),
+    }
+}
+
 /// Render a title card into `params`' own shape.
 async fn produce_title_card(
     map: &Map<String, Value>,
@@ -3052,34 +3154,8 @@ fn card_html(card: &Card, width: u32, height: u32) -> String {
         format!("<ul class=\"bullets\">{items}</ul>")
     };
 
-    let mut font_faces = String::new();
-    let mut body_font =
-        "system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif".to_string();
-    let mut title_font = body_font.clone();
-    if let Some(path) = &card.theme.font_path {
-        font_faces.push_str(&format!(
-            "@font-face {{ font-family: 'ConveyorCard'; src: url('{}'); }}\n",
-            css_url(path)
-        ));
-        body_font = "'ConveyorCard', system-ui, sans-serif".to_string();
-        title_font = body_font.clone();
-    }
-    if let Some(path) = &card.theme.font_bold_path {
-        font_faces.push_str(&format!(
-            "@font-face {{ font-family: 'ConveyorCardBold'; src: url('{}'); font-weight: 700; }}\n",
-            css_url(path)
-        ));
-        title_font = "'ConveyorCardBold', 'ConveyorCard', system-ui, sans-serif".to_string();
-    }
-
-    let background = match &card.theme.background_image {
-        Some(path) => format!(
-            "url('{}') center / cover no-repeat, {}",
-            css_url(path),
-            card.theme.background()
-        ),
-        None => card.theme.background(),
-    };
+    let (font_faces, body_font, title_font) = theme_fonts(&card.theme);
+    let background = theme_background(&card.theme);
 
     let logo = match &card.theme.logo_path {
         Some(path) => {
@@ -3163,7 +3239,8 @@ async fn produce_animation(
         match key.as_str() {
             "part_id" | "html" | "duration_ms" | "fps" | "width" | "height" | "params" | "name"
             | "template_id" | "quality_preset" | "webhook_url" | "webhook_secret"
-            | "transparent" | "output_format" | "theme_name" | "animation" | "catalogue" => {}
+            | "transparent" | "output_format" | "theme_name" | "animation" | "theme"
+            | "catalogue" => {}
             other => {
                 return Err(CapabilityError::Invalid(format!(
                     "unknown parameter {other:?}"
@@ -3230,17 +3307,37 @@ async fn produce_animation(
     }
     let html = html_owned.as_str();
 
-    let theme_name = optional_text(map, "theme_name")?;
+    let mut theme_name = optional_text(map, "theme_name")?;
+    let mut theme = Theme::default();
+    let mut theme_requested = false;
+    if let Some(entry) = &template_entry {
+        if let Some(name) = entry.get("theme_name").and_then(Value::as_str) {
+            let theme_entry =
+                Catalogue::entry(catalogue.as_ref(), "themes", "templates.theme_name", name)?;
+            theme = Theme::parse_with(theme_entry, theme, &config.work_dir, catalogue.as_ref())?;
+            theme.theme_name = Some(name.to_string());
+            if theme_name.is_none() {
+                theme_name = Some(name.to_string());
+            }
+            theme_requested = true;
+        }
+        if let Some(theme_config) = entry.get("theme").filter(|value| !value.is_null()) {
+            theme = Theme::parse_with(theme_config, theme, &config.work_dir, catalogue.as_ref())?;
+            theme_requested = true;
+        }
+    }
     if let Some(name) = &theme_name {
         let entry = Catalogue::entry(catalogue.as_ref(), "themes", "theme_name", name)?;
-        let _ = Theme::parse_with(
-            entry,
-            Theme::default(),
-            &config.work_dir,
-            catalogue.as_ref(),
-        )?;
+        theme = Theme::parse_with(entry, theme, &config.work_dir, catalogue.as_ref())?;
+        theme.theme_name = Some(name.clone());
+        theme_requested = true;
+    }
+    if let Some(value) = map.get("theme").filter(|value| !value.is_null()) {
+        theme = Theme::parse_with(value, theme, &config.work_dir, catalogue.as_ref())?;
+        theme_requested = true;
     }
     let animation = optional_text(map, "animation")?;
+    let effective_animation = animation.or_else(|| theme.animation.clone());
 
     let quality = match map.get("quality_preset").filter(|value| !value.is_null()) {
         Some(value) => quality_preset(value, "quality_preset")?,
@@ -3353,6 +3450,13 @@ async fn produce_animation(
     for frame in 0..frame_count {
         let time_ms = frame as f64 * 1000.0 / f64::from(fps);
         let mut document = html.to_string();
+        if theme_requested {
+            let (theme_style, logo) = animation_theme_parts(&theme, width, height);
+            document = inject_head(&document, &theme_style);
+            if !logo.is_empty() {
+                document = inject_tail(&document, &logo);
+            }
+        }
         if let Some(params) = &injected_params {
             document = inject_head(
                 &document,
@@ -3363,7 +3467,7 @@ async fn produce_animation(
             "<script>(function(){{function go(){{if(typeof window.render === 'function'){{\
              window.render({time_ms:.3});}}",
         );
-        let animation_style = match &animation {
+        let animation_style = match &effective_animation {
             Some(name) => format!(
                 "var p=Math.max(0,Math.min(1,{time_ms:.3}/{duration_ms}));\
                  var s=document.body.style; var n={};\
@@ -3422,10 +3526,10 @@ async fn produce_animation(
     if let Some((name, _)) = quality {
         result["quality_preset"] = json!(name);
     }
-    if let Some(theme_name) = theme_name {
+    if let Some(theme_name) = &theme_name {
         result["theme_name"] = json!(theme_name);
     }
-    if let Some(animation) = animation {
+    if let Some(animation) = &effective_animation {
         result["animation"] = json!(animation);
     }
     if transparent {
@@ -3524,6 +3628,7 @@ impl Chrome {
             format!("--user-data-dir={}", profile.display()),
             format!("--virtual-time-budget={SETTLE_MS}"),
         ];
+        crate::browser::append_chrome_keychain_args(&mut args);
         args.extend(extra);
         let finished = process::run(&self.binary, &args).await;
         // Best effort: a profile that cannot be removed is scratch bytes in the job's emptyDir,
@@ -3827,14 +3932,37 @@ async fn encode_frames(
         "-i",
         &pattern,
     ]);
-    if format == "mp4" && with_silent_audio {
+    // `anullsrc` is an infinite source. `-shortest` alone is not deterministic with one: ffmpeg
+    // can buffer audio ahead of the video encoder and carry the surplus into the container
+    // (measured on ffmpeg 8.0.1: 1.386 s for a 1.0 s 10-frame animation). Bound the silence to
+    // the frame sequence's own duration and cut the output at the same point, like
+    // `push_silence` bounds its input.
+    let silent_duration = if format == "mp4" && with_silent_audio {
+        let frames = std::fs::read_dir(frames_dir)
+            .map_err(|error| {
+                CapabilityError::Failed(format!("cannot read {frames_dir:?}: {error}"))
+            })?
+            .filter_map(Result::ok)
+            .filter(|entry| {
+                let name = entry.file_name();
+                let name = name.to_string_lossy();
+                name.starts_with("frame-") && name.ends_with(".png")
+            })
+            .count()
+            .max(1);
+        let seconds = seconds_text(frames as f64 / f64::from(fps));
         args.extend(strings(&[
             "-f",
             "lavfi",
+            "-t",
+            seconds.as_str(),
             "-i",
             "anullsrc=r=48000:cl=stereo",
         ]));
-    }
+        Some(seconds)
+    } else {
+        None
+    };
     let crf_text = crf.to_string();
     match format {
         "webm" => {
@@ -3870,7 +3998,7 @@ async fn encode_frames(
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", &crf_text, "-pix_fmt", "yuv420p",
                 "-r", &fps_text,
             ]));
-            if with_silent_audio {
+            if let Some(seconds) = &silent_duration {
                 args.extend(strings(&[
                     "-c:a",
                     "aac",
@@ -3880,7 +4008,8 @@ async fn encode_frames(
                     "48000",
                     "-ac",
                     "2",
-                    "-shortest",
+                    "-t",
+                    seconds.as_str(),
                 ]));
             }
             args.push("-movflags".to_string());
@@ -4116,9 +4245,10 @@ mod tests {
     /// The macOS Chrome this workstation has; the image's binary is `/usr/bin/chromium`.
     const MAC_CHROME: &str = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
-    /// Resolve a browser once and point `CHROME_BIN` at it, so a case that needs Chromium skips
-    /// only when the host genuinely has none. `set_var` is unsafe in edition 2024; the call is
-    /// serialised by the `OnceLock` and completed before any test dispatches a browser job.
+    /// Resolve a browser once and point `CHROME_BIN` at it; a missing browser fails the test's
+    /// precondition by name (owner decision 2026-12-17, D8). `set_var` is unsafe in edition
+    /// 2024; the call is serialised by the `OnceLock` and completed before any test dispatches a
+    /// browser job.
     fn ensure_chrome() -> Option<String> {
         static RESOLVED: OnceLock<Option<String>> = OnceLock::new();
         RESOLVED
@@ -4139,6 +4269,34 @@ mod tests {
                 None
             })
             .clone()
+    }
+
+    /// Hard-fail when a required media tool is missing (owner decision 2026-12-17, D8).
+    fn require_media_tools() {
+        let mut missing = Vec::new();
+        for tool in ["ffmpeg", "ffprobe"] {
+            if !process::available(tool) {
+                missing.push(tool);
+            }
+        }
+        assert!(
+            missing.is_empty(),
+            "precondition failed: missing required tool(s): {}",
+            missing.join(", ")
+        );
+    }
+
+    /// Hard-fail when Chromium is missing; browser renders must never pass without running.
+    fn require_chrome() {
+        assert!(
+            ensure_chrome().is_some(),
+            "precondition failed: missing required tool(s): Chrome/Chromium (set CHROME_BIN or install chromium)"
+        );
+    }
+
+    fn require_browser_tools() {
+        require_media_tools();
+        require_chrome();
     }
 
     fn scratch(tag: &str) -> Config {
@@ -4223,10 +4381,7 @@ mod tests {
 
     #[tokio::test]
     async fn two_shots_produce_one_encoded_video() {
-        if !(process::available("ffmpeg") && process::available("ffprobe")) {
-            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
-            return;
-        }
+        require_media_tools();
         let config = scratch("two-shots");
         colour_clip(&config.work_dir, "red.mp4", "red").await;
         colour_clip(&config.work_dir, "blue.mp4", "blue").await;
@@ -4276,13 +4431,7 @@ mod tests {
 
     #[tokio::test]
     async fn an_animation_renders_the_requested_duration() {
-        if ensure_chrome().is_none() {
-            return;
-        }
-        if !(process::available("ffmpeg") && process::available("ffprobe")) {
-            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
-            return;
-        }
+        require_browser_tools();
         let config = scratch("animation");
         // The captured animation fixture: a self-contained page with RENDER_DURATION_MS and
         // render(t). 320x240 @ 10 fps for 1 s is the measured reference request.
@@ -4325,13 +4474,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_title_card_renders_its_text_for_the_requested_duration() {
-        if ensure_chrome().is_none() {
-            return;
-        }
-        if !(process::available("ffmpeg") && process::available("ffprobe")) {
-            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
-            return;
-        }
+        require_browser_tools();
         let config = scratch("title-card");
         let params = json!({
             "title": "Capture Title Card",
@@ -4361,13 +4504,7 @@ mod tests {
 
     #[tokio::test]
     async fn an_animation_duration_may_come_from_the_page() {
-        if ensure_chrome().is_none() {
-            return;
-        }
-        if !process::available("ffmpeg") {
-            eprintln!("ffmpeg not installed; skipping the end-to-end case");
-            return;
-        }
+        require_browser_tools();
         let config = scratch("animation-page-duration");
         let html = "<!doctype html><html><head><style>html,body{margin:0;background:#000}\
                     </style></head><body><script>window.RENDER_DURATION_MS = 500;\
@@ -4387,9 +4524,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_page_without_a_duration_is_refused_by_name() {
-        if ensure_chrome().is_none() {
-            return;
-        }
+        require_chrome();
         let config = scratch("animation-no-duration");
         let params = json!({
             "part_id": "page002",
@@ -4503,4 +4638,59 @@ mod tests {
             "llm_config": {"model": "x"}
         })
     );
+
+    #[test]
+    fn animation_theme_parts_apply_fonts_logo_and_background() {
+        let theme = Theme {
+            background: None,
+            gradient_start: Some("#111111".to_string()),
+            gradient_end: Some("#222222".to_string()),
+            text: "#aaaaaa".to_string(),
+            subtitle: "#bbbbbb".to_string(),
+            primary: "#cccccc".to_string(),
+            accent: "#dddddd".to_string(),
+            font_path: Some(PathBuf::from("/tmp/conveyor-font.ttf")),
+            font_bold_path: Some(PathBuf::from("/tmp/conveyor-font-bold.ttf")),
+            logo_path: Some(PathBuf::from("/tmp/conveyor-logo.png")),
+            logo_position: "bottom-right".to_string(),
+            logo_scale: 0.25,
+            background_image: Some(PathBuf::from("/tmp/conveyor-bg.png")),
+            animation: None,
+            theme_name: Some("brand".to_string()),
+        };
+        let (style, logo) = animation_theme_parts(&theme, 320, 180);
+        assert!(style.contains("@font-face"), "{style}");
+        assert!(style.contains("ConveyorCardBold"), "{style}");
+        assert!(style.contains("font-weight: 700"), "{style}");
+        assert!(style.contains("conveyor-font.ttf"), "{style}");
+        assert!(style.contains("conveyor-font-bold.ttf"), "{style}");
+        assert!(style.contains("conveyor-bg.png"), "{style}");
+        for colour in ["#aaaaaa", "#bbbbbb", "#cccccc", "#dddddd"] {
+            assert!(style.contains(colour), "{colour} missing from {style}");
+        }
+        assert!(logo.contains("conveyor-theme-logo"), "{logo}");
+        assert!(logo.contains("left: 307px; top: 173px;"), "{logo}");
+        assert!(
+            logo.contains("transform: translate(-100%, -100%)"),
+            "{logo}"
+        );
+        assert!(logo.contains("width: 80px;"), "{logo}");
+        assert!(
+            logo.contains("conveyor-logo.png") || logo.contains("data:image/png;base64,"),
+            "{logo}"
+        );
+        let plain = Theme {
+            background_image: None,
+            font_path: None,
+            font_bold_path: None,
+            logo_path: None,
+            ..Theme::default()
+        };
+        let (plain_style, plain_logo) = animation_theme_parts(&plain, 320, 180);
+        assert!(
+            plain_style.contains("linear-gradient(135deg"),
+            "{plain_style}"
+        );
+        assert!(plain_logo.is_empty(), "{plain_logo}");
+    }
 }

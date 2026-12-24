@@ -27,7 +27,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test spine_gates`.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::spine::TRANCHE_RESUME_GATE;
 use conveyor_actions::{Authority, InvokeRequest, Precondition, invoke, registry};
@@ -1704,6 +1704,9 @@ async fn contract(
                 "kind": "delivery_contract",
                 "phase_code": "f",
                 "title": "Delivery contract",
+                "purpose": "govern the delivery",
+                "scope": "the phase's acceptance",
+                "review_date": "2027-01-15",
                 "body": {
                     "compliance": "the acceptance manifest at the published SHA",
                     "enacting_actions": ["architecture.contracts_approve"],

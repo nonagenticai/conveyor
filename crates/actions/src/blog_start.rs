@@ -79,7 +79,7 @@ pub struct BriefIn {
     /// The falsifiable claim the article tests, verbatim.
     #[serde(default)]
     pub claim: String,
-    /// The research questions and stances (`RQ-3:supports`).
+    /// The research questions and stances (`RQ-3:supports`); empty for a zero-RQ article.
     #[serde(default)]
     pub rqs: Vec<String>,
     /// The source ids the article rests on.
@@ -123,7 +123,10 @@ pub struct BlogStartIn {
     /// The pinned homepage ref. Absent means `main`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_ref: Option<String>,
-    /// The commissioner's brief; absent derives the row-bearing fields from the register.
+    /// The commissioner's brief; a fresh start requires it with a non-empty `claim`, an
+    /// `audience` and a `word_target`, and any `rqs` entries in `RQ-n:stance` form (an empty
+    /// list is allowed for a zero-RQ article) so `blog.contract_build` and Commission receive
+    /// complete inputs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brief: Option<BriefIn>,
     /// How many independent claim batches the brief carries. Default 1.
@@ -132,8 +135,10 @@ pub struct BlogStartIn {
     /// The argument shape. Default [`SEVEN_BEAT_SHAPE`]; anything else is `needs_split`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape: Option<String>,
-    /// The publication date frozen into the run (`YYYY-MM-DD`). Absent takes the commission
-    /// date; the orchestration's `blog.contract_build` consumes this stored value, never a clock.
+    /// The planned publication date frozen into the run (`YYYY-MM-DD`). Absent takes the
+    /// commission date; the orchestration's `blog.contract_build` consumes this stored value and
+    /// advances it to the research hand-off's latest evidence date when the planned date is
+    /// earlier, never reading a clock.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub published: Option<String>,
     /// The spend ceiling (USD) forwarded as `run.inputs.limits.cost_budget_usd` to the research,
@@ -322,17 +327,18 @@ fn refuse_claimed(out: &blog_commission::CommissionCheckOut) -> ActionError {
                 out.assignment_count
             ),
         ),
-        VERDICT_CLAIMED => {
-            let (signal, evidence) = out
-                .signals
-                .first_match()
-                .unwrap_or(("artefact", "a matching artefact"));
-            ActionError::new(
+        VERDICT_CLAIMED => match out.signals.first_match() {
+            Some((signal, evidence)) => ActionError::new(
                 422,
                 "blog.claimed",
                 format!("the slug is already claimed by {signal}: {evidence}"),
-            )
-        }
+            ),
+            None => ActionError::new(
+                422,
+                "blog.claimed",
+                "the backlog row is not open for commissioning (only an open row is claimable)",
+            ),
+        },
         _ => ActionError::new(
             422,
             "blog.unknown",
@@ -341,36 +347,39 @@ fn refuse_claimed(out: &blog_commission::CommissionCheckOut) -> ActionError {
     }
 }
 
-/// Build the nine-field brief plus `claim_batches`; the register fills what the caller omits.
+/// Build the nine-field brief plus `claim_batches` from the validated commissioner brief.
 fn build_brief(
     input: &BlogStartIn,
     row: &blog_commission::BacklogRow,
+    brief: &BriefIn,
     claim_batches: u32,
 ) -> Value {
-    let dependency = input
-        .brief
-        .as_ref()
-        .and_then(|brief| brief.dependency.clone())
-        .unwrap_or_else(|| {
-            if row.status.starts_with("blocked") {
-                row.status.clone()
-            } else {
-                "none".to_owned()
-            }
-        });
+    let dependency = brief.dependency.clone().unwrap_or_else(|| {
+        if row.status.starts_with("blocked") {
+            row.status.clone()
+        } else {
+            "none".to_owned()
+        }
+    });
+    let rqs: Vec<String> = brief
+        .rqs
+        .iter()
+        .map(|entry| entry.trim().to_owned())
+        .filter(|entry| !entry.is_empty())
+        .collect();
     json!({
         "row": input.backlog_row.trim(),
         "slug": input.slug.trim().to_ascii_lowercase(),
         "series": input.series.trim(),
-        "claim": input.brief.as_ref().map(|brief| brief.claim.clone()).unwrap_or_default(),
-        "rqs": input.brief.as_ref().map(|brief| brief.rqs.clone()).unwrap_or_else(|| row.rqs.clone()),
-        "sources": input.brief.as_ref().map(|brief| brief.sources.clone()).unwrap_or_else(|| row.sources.clone()),
-        "artefacts": input.brief.as_ref().map(|brief| brief.artefacts.clone()).unwrap_or_default(),
+        "claim": brief.claim.clone(),
+        "rqs": rqs,
+        "sources": brief.sources.clone(),
+        "artefacts": brief.artefacts.clone(),
         "dependency": dependency,
-        "why_now": input.brief.as_ref().and_then(|brief| brief.why_now.clone()).unwrap_or_default(),
+        "why_now": brief.why_now.clone().unwrap_or_default(),
         // B05 authors from these; the brief carries them so the commission is not re-derived.
-        "audience": input.brief.as_ref().and_then(|brief| brief.audience.clone()),
-        "word_target": input.brief.as_ref().and_then(|brief| brief.word_target),
+        "audience": brief.audience.as_deref().map(str::trim).unwrap_or(""),
+        "word_target": brief.word_target.unwrap_or(0),
         "claim_batches": claim_batches,
     })
 }
@@ -417,32 +426,100 @@ async fn read_taxonomy(
     })
 }
 
-/// Validate the brief's `audience` and `word_target` against the pinned taxonomy.
+/// Require the commissioner's brief on a fresh start.
 ///
-/// A brief that names neither needs no taxonomy read (the register-derived default), so an
-/// existing start is unaffected. An audience outside the taxonomy, or a word target outside the
-/// series band, is a `422` before any project, card or run is written.
-async fn validate_brief_targets(
+/// Downstream `blog.contract_build` and B05's `Commission` need the claim, `id:stance` RQ pairs,
+/// audience and word target. A register-derived start cannot supply those from `BACKLOG.md`
+/// (which carries only bare RQ ids and no claim/audience), so an absent brief is a typed input
+/// refusal before any project, card or run is written.
+fn require_brief(brief: Option<&BriefIn>) -> Result<&BriefIn, ActionError> {
+    brief.ok_or_else(|| {
+        ActionError::invalid_input(vec![FieldError {
+            field: "brief".to_owned(),
+            code: "brief_required".to_owned(),
+            detail: "blog.start requires a brief with claim, audience and word_target, and any \
+                     rqs entries as RQ-n:stance, so downstream contract_build and Commission \
+                     inputs are complete"
+                .to_owned(),
+        }])
+    })
+}
+
+/// Validate the brief's required fields and its taxonomy-backed audience, word target and stances.
+///
+/// Local presence and `RQ-n:stance` syntax are checked before the taxonomy read; an unknown
+/// audience, out-of-band word target or unknown stance is a `422` before any project, card or run
+/// is written.
+async fn validate_brief(
     github: &GitHub,
     reference: &str,
     series: &str,
-    brief: Option<&BriefIn>,
+    brief: &BriefIn,
 ) -> Result<(), ActionError> {
-    let Some(brief) = brief else {
-        return Ok(());
-    };
-    if brief.audience.is_none() && brief.word_target.is_none() {
-        return Ok(());
+    let mut errors = Vec::new();
+    if brief.claim.trim().is_empty() {
+        errors.push(FieldError {
+            field: "brief.claim".to_owned(),
+            code: "claim_empty".to_owned(),
+            detail: "the brief carries no claim".to_owned(),
+        });
+    }
+    let audience = brief.audience.as_deref().map(str::trim);
+    let audience_ok = matches!(audience, Some(value) if !value.is_empty());
+    if !audience_ok {
+        errors.push(FieldError {
+            field: "brief.audience".to_owned(),
+            code: "audience_required".to_owned(),
+            detail:
+                "the brief must name a taxonomy audience id (`leader`, `consultant`, `technical`)"
+                    .to_owned(),
+        });
+    }
+    if brief.word_target.is_none() {
+        errors.push(FieldError {
+            field: "brief.word_target".to_owned(),
+            code: "word_target_required".to_owned(),
+            detail: "the brief must carry a word_target inside the series word band".to_owned(),
+        });
+    }
+    let mut stances = Vec::new();
+    for raw in &brief.rqs {
+        let entry = raw.trim();
+        if entry.is_empty() {
+            continue;
+        }
+        let Some((id, stance)) = entry.split_once(':') else {
+            errors.push(FieldError {
+                field: "brief.rqs".to_owned(),
+                code: "pair_format".to_owned(),
+                detail: format!("rqs entry {entry:?} is not an id:stance pair"),
+            });
+            continue;
+        };
+        let id = id.trim();
+        let stance = stance.trim();
+        if id.is_empty() || stance.is_empty() {
+            errors.push(FieldError {
+                field: "brief.rqs".to_owned(),
+                code: "pair_format".to_owned(),
+                detail: format!("rqs entry {entry:?} has an empty id or stance"),
+            });
+            continue;
+        }
+        stances.push(stance.to_owned());
+    }
+    if !errors.is_empty() {
+        return Err(ActionError::invalid_input(errors));
     }
     let taxonomy = read_taxonomy(github, reference).await?;
-    if let Some(audience) = brief.audience.as_deref()
+    if let Some(audience) = audience
         && !taxonomy.knows_audience(audience)
     {
-        return Err(ActionError::invalid_input(vec![FieldError {
+        errors.push(FieldError {
             field: "brief.audience".to_owned(),
             code: "vocab_unknown_audience".to_owned(),
             detail: format!("audience {audience:?} is not one of the taxonomy's audience ids"),
-        }]));
+        });
     }
     if let Some(target) = brief.word_target {
         let band = taxonomy.word_band(series).ok_or_else(|| {
@@ -453,15 +530,29 @@ async fn validate_brief_targets(
             }])
         })?;
         if !(band[0]..=band[1]).contains(&u64::from(target)) {
-            return Err(ActionError::invalid_input(vec![FieldError {
+            errors.push(FieldError {
                 field: "brief.word_target".to_owned(),
                 code: "word_target_out_of_band".to_owned(),
                 detail: format!(
                     "word_target {target} is outside the {series} band {}–{}",
                     band[0], band[1]
                 ),
-            }]));
+            });
         }
+    }
+    for stance in stances {
+        if !taxonomy.stance.contains(stance.as_str()) {
+            errors.push(FieldError {
+                field: "brief.rqs".to_owned(),
+                code: "vocab_unknown_stance".to_owned(),
+                detail: format!(
+                    "research question stance {stance:?} is not one of the taxonomy's stance ids"
+                ),
+            });
+        }
+    }
+    if !errors.is_empty() {
+        return Err(ActionError::invalid_input(errors));
     }
     Ok(())
 }
@@ -657,11 +748,12 @@ async fn blog_start(
         ));
     }
 
-    // ── the brief's audience and word target, before any write ──────────────────────────
-    // B05's Commission authors from these; validating them against the pinned taxonomy here
-    // closes the B02→B05 seam and refuses an out-of-band target before a card or run exists.
-    // The register's series spelling selects the band (the caller's case was matched above).
-    validate_brief_targets(&github, &reference, &row.series, input.brief.as_ref()).await?;
+    // ── the brief, before any write ─────────────────────────────────────────────────────
+    // Downstream contract_build and B05's Commission need the claim, id:stance RQ pairs,
+    // audience and word target from the brief. Refuse an absent or incomplete brief before a
+    // project, card or run exists; the register's series spelling selects the word band.
+    let brief_in = require_brief(input.brief.as_ref())?;
+    validate_brief(&github, &reference, &row.series, brief_in).await?;
 
     // ── the project, resolved by its deterministic tenant-scoped key ────────────────────
     // The insert carries NO binding: the binding is written only after the project's card and
@@ -746,7 +838,7 @@ async fn blog_start(
         .map_err(|error| store_error(error, "create the article card"))?;
 
     let claim_batches = input.claim_batches.unwrap_or(1);
-    let brief = build_brief(&input, &row, claim_batches);
+    let brief = build_brief(&input, &row, brief_in, claim_batches);
     let body = serde_json::to_string_pretty(&brief).map_err(|_| ActionError::internal())?;
     let content_hash = sha256_hex(body.as_bytes());
     let brief_document_id = Uuid::now_v7();
@@ -827,7 +919,9 @@ async fn blog_start(
     // The orchestration process addresses the brief through the run's inputs; the card is the
     // run's scope and already exists (0097). `rqs` stays an array (the research plan takes it
     // typed); `rqs_text` is its scalar rendering for the outline prompt; `published` freezes the
-    // contract date into the run so `blog.contract_build` is deterministic, never the clock.
+    // planned contract date into the run so `blog.contract_build` is deterministic, never the
+    // clock, and the contract advances it to the research hand-off's latest evidence date when a
+    // copied run input is stale.
     let cost_budget_usd = input
         .cost_budget_usd
         .unwrap_or(DEFAULT_ARTICLE_COST_BUDGET_USD);

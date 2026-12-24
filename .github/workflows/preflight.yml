@@ -1,19 +1,23 @@
 # The GitHub-hosted compile gate (rbuild retired 2026-11-20).
 #
-# WHY: a session learns "does it compile, is it formatted, is clippy clean?" from a push, on a
+# WHY: a session learns "does it compile, is it formatted, is it lint clean?" from a push, on a
 # free GitHub-hosted runner, per branch, in parallel — instead of shipping the tree to a build
-# host. The reusable workflow below runs `cargo fmt --check` and
-# `cargo clippy --all-targets --locked -- -D warnings`, the two steps a Rust PR fails on first.
+# host. The reusable workflow below runs the repository's fmt and lint checks, the two steps a
+# Rust PR fails on first.
 #
 # NOT a second CI and NOT the "never push to see what CI says" rule: this fires on the branch a
-# session must push anyway, writes no required status, and runs no test suite. `ci-public.yml`
-# remains the verdict, and the merge queue never waits on this.
+# session must push anyway, writes no required status, and is not the required PR suite.
+# `ci-public.yml` remains the verdict, and the merge queue never waits on this.
 #
 # The reusable workflow is the PUBLIC archetype, pinned by SHA. `cache_shared_key: checks` is
 # conveyor's PR-CI shared key, so the dependency cache the last `main` run saved is restored; a
 # preflight never saves (`save-if` is main-only), so it cannot evict the cache it borrows.
-# `needs_postgres` stays at its false default: conveyor has no `sqlx::query!` macros, so a
-# database is not needed to COMPILE.
+# #3332: preflight is LINT/COMPILE ONLY. The #3281 test-after-lint phase ran conveyor's
+# diff-scoped affected tests (scripts/ci/preflight-affected-tests.sh) after every push, which
+# duplicated the ci-public shards (measured 2026-12-23: 32.9 h/day / ~9,900 min/wk). The test
+# verdict belongs to ci-public; the local affected-test script remains for gate-affected.sh. The
+# reusable workflow's `test_after_lint` defaults to false and no test command or service images
+# are passed here, so the job pays only the fmt + lint compile.
 name: preflight
 
 on:
@@ -30,6 +34,7 @@ permissions:
 
 jobs:
   preflight:
-    uses: nonagenticai/ci-workflows/.github/workflows/rust-preflight.yml@d2ae87a417b00013838ba18841cdd1642b83fb89
+    uses: nonagenticai/ci-workflows/.github/workflows/rust-preflight.yml@8a486b5a65243882d96d9f84772597016b87f927
     with:
       cache_shared_key: checks
+      timeout_minutes: 75

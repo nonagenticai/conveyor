@@ -26,7 +26,9 @@ worktree's `conveyor-gate-ok` stamp. A normal run without the variable stays loc
 The **compile/lint verdict** is the repo's `preflight.yml`, not a local build: a push to
 `issue/**`, `lane/**` or `slice/**` runs it automatically (or `gh workflow run preflight.yml
 --ref <branch>`), and you read its conclusion once with a bounded check (≤10 min). It writes no
-required status and runs no test suite. `~/.claude/scripts/cargo-guard.py` is interactive-only on
+required status; after fmt + clippy it runs the diff-scoped affected Rust tests via
+`scripts/ci/preflight-affected-tests.sh` with Postgres 19 and Redis (docs/scripts-only diffs
+skip without compiling). `~/.claude/scripts/cargo-guard.py` is interactive-only on
 m4 (debugger, local binary, bisect) and never a gate route for arbitrary compile.
 `gate-affected.sh` stays the repo's diff-scoped pre-PR gate (open question default: its internal
 local compile route is the recorded contradiction with the 2026-11-20 direction — do not weaken
@@ -39,8 +41,19 @@ enters this context. Run it inline when the answer is already known to be short.
 - It is the diff-scoped pre-PR gate: clippy `--all-targets` on the affected crates, their tests,
   a changed constant's old value across the tests that still expect it, the migration version
   collision against `origin/main`, the migration-ledger name check, the stale-rlib retry. It
-  **refuses a branch that does not include `origin/main`** (CI checks the merge ref) and runs the
-  design-pack data checks CI runs.
+  **refuses a branch whose merge with `origin/main` conflicts** (a branch behind main passes when
+  `git merge-tree --write-tree` is clean, #3464) and runs the design-pack data checks CI runs
+  only when the diff touches a design input, pinned to the base commit (`PACK_DATA_PIN=1`).
+- **Main moving during a long run no longer refuses a clean branch.** Since #3464 check 1a admits
+  a branch behind `origin/main` when its merge is clean and refuses only a real conflict, naming
+  the conflicted paths; rebasing is no longer a precondition for starting the gate. **Checks run
+  cheapest-first and fail fast**: 1a base, 3/3b migrations,
+  design-pack data, check 5 statics, walk coverage, served-spec lock (before clippy; a stale
+  lock is regenerated in place and the refusal stops before the tests), clippy, changed-constant
+  tests, then the affected-package suite. Once any check fails, no later check runs — a stale
+  lock no longer costs the 3h45m test suite (measured 2026-12-20: #3149 failed check 1c after
+  15235 s because it kept going). Check 2 ignores an array-literal growth whose old numbers are
+  still present and runs only the matched test targets, not the reverse-dependency closure.
 - `gate.sh` is the full gate; on m4, `GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh` (or
   `bash scripts/ci/gate-remote-full.sh --host m1`) runs it on m1 over tailnet with host
   PostgreSQL 19 + two Redis instances, bounded concurrency, required betterleaks 1.10.1 and one

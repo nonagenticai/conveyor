@@ -93,31 +93,277 @@ def migration_text() -> str:
     return "\n".join(path.read_text() for path in sorted(MIGRATIONS.glob("*.sql")))
 
 
+# A served action is declared in four shapes in crates/actions: the `#[crate::action(name = "…")]`
+# attribute, a manual `ActionSpec` with `name: Cow::Borrowed("…")`, a manual spec whose name is a
+# module constant (`name: Cow::Borrowed(TOOLS_CALL)`), or an external `Target { name: "…", … }`
+# struct literal that the helper turns into an ActionSpec. All four are read; a local variable
+# (`Cow::Borrowed(name)`) is resolved by its call sites, not by guessing the parameter.
+ACTION_ATTRIBUTE = re.compile(r'\bname\s*=\s*"([a-z][\w]*\.[\w*.]+)"')
+ACTION_COW_LITERAL = re.compile(r'\bname:\s*Cow::Borrowed\("([a-z][\w]*\.[\w*.]+)"\)')
+ACTION_COW_CONST = re.compile(r'\bname:\s*Cow::Borrowed\(([A-Z][A-Z0-9_]*)\)')
+ACTION_TARGET_LITERAL = re.compile(
+    r'\bTarget\s*\{[^{}]*?\bname:\s*"([a-z][\w]*\.[\w*.]+)"', re.S
+)
+# Builder helpers pass the action name as the first argument: `spec("lean4.check", …)`,
+# `action("github.issues_list", …)` and `chat_spec("inference.chat", …)`.
+ACTION_HELPER_CALL = re.compile(
+    r'\b(?:action|spec|chat_spec)\s*\(\s*"([a-z][\w]*\.[\w*.]+)"'
+)
+STR_CONST = re.compile(
+    r'(?:pub\s+)?const\s+([A-Z][A-Z0-9_]*)\s*:\s*&\s*(?:\'static\s+)?str\s*=\s*"([^"]+)"'
+)
+
+
+def action_names_in_text(text: str) -> set[str]:
+    """Every served action name a Rust source file declares, in the four declaration shapes."""
+    names = set(ACTION_ATTRIBUTE.findall(text))
+    names.update(ACTION_COW_LITERAL.findall(text))
+    names.update(ACTION_TARGET_LITERAL.findall(text))
+    names.update(ACTION_HELPER_CALL.findall(text))
+    constants: dict[str, set[str]] = {}
+    for identifier, value in STR_CONST.findall(text):
+        constants.setdefault(identifier, set()).add(value)
+    for identifier in ACTION_COW_CONST.findall(text):
+        names.update(constants.get(identifier, set()))
+    return names
+
+
 def action_names() -> list[str]:
-    names = []
+    names: set[str] = set()
     for path in sorted(ACTIONS.rglob("*.rs")):
-        text = path.read_text()
-        names.extend(re.findall(r'name = "([a-z][\w]*\.[\w*.]+)"', text))
-        # A manual `ActionSpec` spells its name as `name: Cow::Borrowed("…")`; the attribute
-        # form alone leaves those served actions (analyse.inspect, media.generate_image,
-        # produce.speech, …) invisible to the §10.4 verdicts.
-        names.extend(
-            re.findall(r'name: Cow::Borrowed\("([a-z][\w]*\.[\w*.]+)"\)', text)
-        )
-    return sorted(set(names))
+        names.update(action_names_in_text(path.read_text()))
+    return sorted(names)
+
+
+# The V2 spine every table in SPEC_V2 §10.3 carries is a primary key, tenant scoping and at
+# least one domain column. A bare `CREATE TABLE` stub has none of the last two; the RLS
+# `ALTER TABLE … ENABLE ROW LEVEL SECURITY` every migration carries is not the V2 shape.
+TABLE_SPINE = {"id", "tenant_id", "meta", "version", "created_at", "updated_at", "updated_by"}
+CREATE_TABLE_DEF = re.compile(
+    r'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"?[a-z_][\w]*"?\.)?'
+    r'("?)([a-z_][\w]*)\1\s*\(',
+    re.I,
+)
+ALTER_TABLE_DEF = re.compile(
+    r'ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(?:"?[a-z_][\w]*"?\.)?'
+    r'("?)([a-z_][\w]*)\1\s+([^;]*);',
+    re.I | re.S,
+)
+DROP_TABLE_DEF = re.compile(
+    r'DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:"?[a-z_][\w]*"?\.)?'
+    r'("?)([a-z_][\w]*)\1',
+    re.I,
+)
+RENAME_TO_DEF = re.compile(r'\bRENAME\s+TO\s+("?)([a-z_][\w]*)\1', re.I)
+ADD_COLUMN_DEF = re.compile(
+    r'\bADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?("?)([a-z_][\w]*)\1\s+', re.I
+)
+RENAME_COLUMN_DEF = re.compile(
+    r'\bRENAME\s+COLUMN\s+("?)([a-z_][\w]*)\1\s+TO\s+("?)([a-z_][\w]*)\3', re.I
+)
+DROP_COLUMN_DEF = re.compile(
+    r'\bDROP\s+COLUMN\s+(?:IF\s+EXISTS\s+)?("?)([a-z_][\w]*)\1', re.I
+)
+CONSTRAINT_DEF = re.compile(r'\bADD\s+CONSTRAINT\b[^;]*(PRIMARY\s+KEY|UNIQUE)', re.I)
+
+
+def _split_top_level(body: str) -> list[str]:
+    parts: list[str] = []
+    depth = 0
+    quote = ""
+    start = 0
+    index = 0
+    while index < len(body):
+        char = body[index]
+        if quote:
+            if char == quote:
+                if index + 1 < len(body) and body[index + 1] == quote:
+                    index += 2
+                    continue
+                quote = ""
+        elif char in ("'", '"'):
+            quote = char
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth = max(0, depth - 1)
+        elif char == "," and depth == 0:
+            parts.append(body[start:index])
+            start = index + 1
+        index += 1
+    parts.append(body[start:])
+    return parts
+
+
+def _create_body(sql: str, start: int) -> tuple[str, int]:
+    """The parenthesised body after a CREATE TABLE match and the index after its close paren."""
+    open_at = sql.index("(", start)
+    depth = 0
+    quote = ""
+    index = open_at
+    while index < len(sql):
+        char = sql[index]
+        if quote:
+            if char == quote:
+                if index + 1 < len(sql) and sql[index + 1] == quote:
+                    index += 2
+                    continue
+                quote = ""
+        elif char in ("'", '"'):
+            quote = char
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return sql[open_at + 1:index], index + 1
+        index += 1
+    return sql[open_at + 1:], len(sql)
+
+
+def _parse_columns(body: str) -> tuple[set[str], bool]:
+    columns: set[str] = set()
+    has_key = bool(re.search(r"\bPRIMARY\s+KEY\b|\bUNIQUE\b", body, re.I))
+    for part in _split_top_level(body):
+        stripped = part.strip()
+        if not stripped or stripped.startswith("--"):
+            continue
+        head = stripped.split(None, 1)[0].upper()
+        if head in {"CONSTRAINT", "PRIMARY", "UNIQUE", "CHECK", "FOREIGN", "EXCLUDE"}:
+            continue
+        match = re.match(r'^("?)([a-z_][\w]*)\1\s+', stripped, re.I)
+        if match:
+            columns.add(match.group(2).lower())
+    return columns, has_key
+
+
+def table_shape(name: str, migrations: str) -> dict:
+    """The table's effective shape after its migrations: columns, key, drift and addition log."""
+    created = False
+    columns: set[str] = set()
+    has_key = False
+    dropped = False
+    renamed_away = False
+    added_columns: list[str] = []
+    drift: list[str] = []
+    events: list[tuple[int, str, object]] = []
+
+    for match in CREATE_TABLE_DEF.finditer(migrations):
+        if match.group(2).lower() != name:
+            continue
+        body, _ = _create_body(migrations, match.start())
+        cols, key = _parse_columns(body)
+        events.append((match.start(), "create", (cols, key)))
+    for match in ALTER_TABLE_DEF.finditer(migrations):
+        if match.group(2).lower() == name:
+            events.append((match.start(), "alter", match.group(3)))
+    for match in DROP_TABLE_DEF.finditer(migrations):
+        if match.group(2).lower() == name:
+            events.append((match.start(), "drop", None))
+    events.sort(key=lambda item: item[0])
+
+    for _, kind, payload in events:
+        if kind == "create":
+            created = True
+            dropped = False
+            renamed_away = False
+            cols, key = payload  # type: ignore[misc]
+            columns = set(cols)
+            has_key = bool(key)
+        elif kind == "drop":
+            if created:
+                dropped = True
+                columns = set()
+        elif kind == "alter":
+            clause = str(payload)
+            rename_table = RENAME_TO_DEF.search(clause)
+            if rename_table:
+                new_name = rename_table.group(2).lower()
+                if new_name != name:
+                    renamed_away = True
+                    columns = set()
+                continue
+            if constraint := CONSTRAINT_DEF.search(clause):
+                has_key = True
+            for m in RENAME_COLUMN_DEF.finditer(clause):
+                old = m.group(2).lower()
+                new = m.group(4).lower()
+                if old in columns:
+                    columns.discard(old)
+                    columns.add(new)
+                else:
+                    drift.append(f"RENAME COLUMN {old} on a missing column")
+            for m in DROP_COLUMN_DEF.finditer(clause):
+                column = m.group(2).lower()
+                if column in columns:
+                    columns.discard(column)
+                elif not re.search(r"DROP\s+COLUMN\s+IF\s+EXISTS", m.group(0), re.I):
+                    drift.append(f"DROP COLUMN {column} on a missing column")
+            for m in ADD_COLUMN_DEF.finditer(clause):
+                column = m.group(2).lower()
+                if column in columns:
+                    if not re.search(r"ADD\s+COLUMN\s+IF\s+NOT\s+EXISTS", m.group(0), re.I):
+                        drift.append(f"ADD COLUMN {column} twice")
+                else:
+                    columns.add(column)
+                    added_columns.append(column)
+            if re.search(r"\bADD\s+(?:CONSTRAINT\b|PRIMARY\s+KEY|UNIQUE\b)", clause, re.I):
+                if "PRIMARY KEY" in clause.upper() or "UNIQUE" in clause.upper():
+                    has_key = True
+
+    return {
+        "created": created,
+        "dropped": dropped,
+        "renamed_away": renamed_away,
+        "columns": columns,
+        "has_key": has_key,
+        "added_columns": added_columns,
+        "drift": drift,
+    }
 
 
 def table_verdict(name: str, migrations: str) -> tuple[str, list[str]]:
-    created = re.search(rf"CREATE TABLE\s+{re.escape(name)}\b", migrations)
-    altered = re.search(rf"ALTER TABLE\s+{re.escape(name)}\b", migrations)
-    if created:
-        evidence = [f"migrations: CREATE TABLE {name}"]
+    shape = table_shape(name, migrations)
+    if not shape["created"] or shape["dropped"] or shape["renamed_away"]:
+        altered = re.search(
+            rf"ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(?:\"?[a-z_][\w]*\"?\.)?\"?{re.escape(name)}\"?\b",
+            migrations,
+            re.I,
+        )
         if altered:
-            evidence.append(f"migrations: ALTER TABLE {name} (the V2 shape)")
-        return "exists", evidence
-    if altered:
-        return "extend", [f"migrations: ALTER TABLE {name} (the table exists, the V2 columns do not)"]
-    return "new", [f"migrations: no CREATE/ALTER TABLE {name}"]
+            return (
+                "extend",
+                [f"migrations: ALTER TABLE {name} only (no V2 table shape is present)"],
+            )
+        return "new", [f"migrations: no CREATE/ALTER TABLE {name}"]
+    columns = shape["columns"]
+    problems: list[str] = []
+    if not shape["has_key"]:
+        problems.append("no primary key or unique constraint")
+    if "tenant_id" not in columns:
+        problems.append("no tenant_id column")
+    domain = sorted(columns - TABLE_SPINE)
+    if not domain:
+        problems.append("no domain columns beyond the spine")
+    if shape["drift"]:
+        problems.append("column drift: " + ", ".join(shape["drift"]))
+    evidence = [f"migrations: CREATE TABLE {name}"]
+    if problems:
+        evidence.append(
+            f"migrations: CREATE TABLE {name} is a bare stub or drifted — " + "; ".join(problems)
+        )
+        return "extend", evidence
+    evidence.append(
+        f"migrations: V2 shape present ({len(columns)} columns, primary key, tenant_id)"
+    )
+    if shape["added_columns"]:
+        evidence.append(
+            "migrations: ALTER TABLE "
+            + name
+            + " ADD COLUMN "
+            + ", ".join(shape["added_columns"])
+        )
+    return "exists", evidence
 
 
 def action_requirements(cell: str, names: set[str]) -> list[tuple[str, str]]:
@@ -707,6 +953,31 @@ def self_test() -> None:
     for definition in VERDICT_DEFINITIONS.values():
         for kind in ("tables", "actions", "destinations"):
             assert kind in definition, (kind, definition)
+
+    # P2.2 — every manual ActionSpec spelling is read (attribute, Cow literal, const, Target,
+    # builder helper), and a bare CREATE TABLE is not the V2 table shape.
+    fixture = """
+    #[crate::action(name = "alpha.one")] fn one() {}
+    fn two() -> ActionSpec { ActionSpec { name: Cow::Borrowed("alpha.two"), .. } }
+    const ALPHA_THREE: &str = "alpha.three";
+    fn three() -> ActionSpec { ActionSpec { name: Cow::Borrowed(ALPHA_THREE), .. } }
+    fn four() -> ActionSpec { spec(Target { name: "alpha.four", method: "GET" }, no_input) }
+    fn five() -> ActionSpec { spec("alpha.five", "/api/five", 1000, input) }
+    """
+    assert action_names_in_text(fixture) == {
+        "alpha.one", "alpha.two", "alpha.three", "alpha.four", "alpha.five",
+    }, action_names_in_text(fixture)
+    assert table_verdict("alpha", "CREATE TABLE alpha (id uuid);")[0] == "extend"
+    assert table_verdict(
+        "alpha",
+        "CREATE TABLE alpha (id uuid, tenant_id uuid);"
+        "ALTER TABLE alpha ENABLE ROW LEVEL SECURITY;",
+    )[0] == "extend"
+    assert table_verdict(
+        "alpha",
+        "CREATE TABLE alpha (id uuid PRIMARY KEY, tenant_id uuid, key text NOT NULL);"
+        "ALTER TABLE alpha ENABLE ROW LEVEL SECURITY;",
+    )[0] == "exists"
     print("build-v2-coverage: self-test OK")
 
 

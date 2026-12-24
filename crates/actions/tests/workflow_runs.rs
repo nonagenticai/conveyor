@@ -4,7 +4,7 @@
 //! start creates the run and its tick, the tick advances the engine and invokes the action, the
 //! next tick settles the run — with the trace (`run_step`) as the only state between ticks.
 
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
@@ -213,7 +213,10 @@ async fn a_workflow_run_against_an_unpublished_required_pack_is_refused() {
         )
         .await;
     assert_eq!(status, 201, "{body}");
-    support::set_env("CONVEYOR_STRATA_RAG_URL", &unpublished_strata_stub().await);
+    support::set_env(
+        "CONVEYOR_EXTERNAL_STRATA_RAG_URL",
+        &unpublished_strata_stub().await,
+    );
 
     let (status, _headers, body) = running
         .invoke_full(

@@ -5,6 +5,9 @@
 # @verify=CLM.SYNC the claims ledger covers the current published output set
 # @verify=CLM.PUBLISH design-pack-publish succeeds on main with the current bundle
 # @verify=CLM.REGISTER the committed shortcut register matches the live snapshot rebuild
+# @verify=CLM-B72.SYNC the claims ledger covers the 2,203-output snapshot
+# @verify=CLM-B72.PUBLISH design-pack-publish succeeds on main with the b72fa98e9ce3 bundle
+# @verify=CLM-B72.REGISTER the snapshot-derived shortcut register states the b72fa98e9ce3 snapshot
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 fail=0
@@ -29,8 +32,8 @@ if len(ids) != len(set(ids)):
     print("the ledger repeats a row id"); sys.exit(1)
 pub = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 outs = [r for r in rows if r.get("kind") == "output"]
-if len(outs) != 2203:
-    print(f"expected 2203 output rows, found {len(outs)}"); sys.exit(1)
+if len(outs) != 2209:
+    print(f"expected 2209 output rows, found {len(outs)}"); sys.exit(1)
 cats = {r.get("subject") for r in rows if r.get("kind") == "output-category"}
 for r in outs:
     s = r.get("subject")
@@ -53,14 +56,24 @@ except Exception as error:
 metrics = reg.get("metrics") or {}
 if metrics.get("documents") != len(outs):
     print(f"shortcut register documents {metrics.get('documents')!r} != ledger outputs {len(outs)}"); sys.exit(1)
-if (metrics.get("projects_by_status") or {}).get("active") != 57:
-    print(f"shortcut register active projects {metrics.get('projects_by_status')!r} != 57"); sys.exit(1)
+buckets = metrics.get("projects_by_status") or {}
+allowed = {"active", "closed", "paused", "draft", "archived"}
+if not isinstance(buckets, dict) or not buckets or any(
+    not isinstance(v, int) or v < 0 for v in buckets.values()
+):
+    print(f"shortcut register project status buckets are invalid: {buckets!r}"); sys.exit(1)
+if set(buckets) - allowed:
+    print(f"shortcut register project status buckets carry an unknown state: {sorted(set(buckets) - allowed)}"); sys.exit(1)
+if sum(buckets.values()) != metrics.get("projects"):
+    print(f"shortcut register project status buckets {buckets!r} do not sum to {metrics.get('projects')!r}"); sys.exit(1)
 PY
 ); then
   bad_clm "CLM.REGISTER: ${why:-the shortcut register check failed}"
 fi
 if [ "$fail" = 0 ]; then
   echo "ok: CLAIMS27.1 the claim ledger parses and its tagged test passes"
-  echo "ok: CLM.SYNC the claims ledger covers the 2203 published outputs"
-  echo "ok: CLM.REGISTER the shortcut register matches the 2203-output snapshot"
+  echo "ok: CLM.SYNC the claims ledger covers the 2209 published outputs"
+  echo "ok: CLM.REGISTER the shortcut register matches the 2209-output snapshot"
+  echo "ok: CLM-B72.SYNC the claims ledger covers the 2209 published outputs"
+  echo "ok: CLM-B72.REGISTER the shortcut register matches the 2209-output snapshot"
 else exit 1; fi

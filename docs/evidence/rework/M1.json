@@ -1,0 +1,102 @@
+{
+  "checks": [
+    {
+      "check": "project",
+      "description": "M1's live project row records the measured snapshot status (closed)",
+      "detail": "no published closure review for the project; no approved closure gate for the project",
+      "id": "M1-project",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "closure_outputs",
+      "description": "the project's declared closure outputs are published",
+      "detail": "declared closure outputs are not published: closure-review",
+      "id": "M1-closure-outputs",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "review",
+      "description": "the Phase-G review cites a published standing delegation",
+      "detail": "no Phase-G compliance review for the project's live contract",
+      "id": "M1-review",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "closure_gate",
+      "description": "the closure gate was decided by an approver other than its requester",
+      "detail": "no approved closure gate for the project",
+      "id": "M1-closure-gate",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "waivers",
+      "description": "no active waiver is expired or owned by its reviewer",
+      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
+      "id": "M1-waivers",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\nbase = pathlib.Path(\"docs/plans/merqi/M1\")\ninventory = base / \"capability-inventory.md\"\nassert inventory.is_file(), \"missing M1 capability inventory\"\ntext = inventory.read_text(encoding=\"utf-8\")\nfor needle in (\"## 1. Scope and measured baseline\", \"## 2. Actions\", \"## 3. Blueprints\", \"## 6. What this unit did not measure\"):\n    assert needle in text, \"capability inventory lacks \" + repr(needle)\nfor name in (\"disposition-register.md\", \"drop-register.md\", \"duplication-map.md\", \"procedure-inventory.md\", \"benefit-baselines.md\"):\n    p = base / name\n    assert p.is_file() and p.stat().st_size > 200, \"missing or empty M1 register: \" + name\nprint(\"M1-inventory: the inventory and its disposition, drop, duplication, procedure and baseline registers are published\")\n'",
+      "description": "docs/plans/merqi/M1/capability-inventory.md and its disposition, drop, duplication, procedure and baseline registers are published with rows",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "M1-inventory",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "M1-inventory: the inventory and its disposition, drop, duplication, procedure and baseline registers are published\n"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "the gate check 'M1-project' did not pass; the gate check 'M1-closure-outputs' did not pass; the gate check 'M1-review' did not pass; the gate check 'M1-closure-gate' did not pass",
+      "id": "gate",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    }
+  ],
+  "failures": [
+    "M1-project (P0): no published closure review for the project; no approved closure gate for the project",
+    "M1-closure-outputs (P0): declared closure outputs are not published: closure-review",
+    "M1-review (P0): no Phase-G compliance review for the project's live contract",
+    "M1-closure-gate (P0): no approved closure gate for the project",
+    "gate (P0): the gate check 'M1-project' did not pass; the gate check 'M1-closure-outputs' did not pass; the gate check 'M1-review' did not pass; the gate check 'M1-closure-gate' did not pass",
+    "closed-on-red (P0): the project is closed on a red manifest"
+  ],
+  "gate": "the inventory, dispositions, drops and baselines are published and adopted at the tranche-14 review. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check.",
+  "generated_at": "2026-12-20T17:33:24.387356+00:00",
+  "kind": "all",
+  "manifest": "acceptance/programme/M1.toml",
+  "name": "As-is audit of the merqi applications",
+  "project": "M1",
+  "schema": "project-acceptance/v1",
+  "snapshot": {
+    "generated_at": "2026-12-20T12:31:54.326933+00:00",
+    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+    "path": "docs/design/data"
+  },
+  "verdict": "red",
+  "warnings": []
+}

@@ -19,7 +19,7 @@
 //! `repull` queues the board's `wip.pull`, `move` / `block` move the card through `cards.move`,
 //! and `ask` starts `ask_fr` before the gate. A failed effect rolls the remedy back.
 
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 
@@ -2147,7 +2147,7 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "laya.token",
+        "decision_model.token",
         b"test-laya-token",
         "tenant",
     )
@@ -2172,9 +2172,11 @@ async fn the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy() {
         .expect("apply the shipped catalogue");
     let running = support::Running::start(&pg).await;
     let inference = inference_stub().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &inference.base, None)
+        .await;
     let laya = laya_stub().await;
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya.base, None)
+        .await;
     seal_laya_token(&pg, &seeded).await;
 
     // Only the interrupted card's process is a stand-in: the coach, kata and ask processes are
@@ -2255,9 +2257,11 @@ async fn the_interrupt_carries_the_interrupted_card() {
         .expect("apply the shipped catalogue");
     let running = support::Running::start(&pg).await;
     let inference = inference_stub().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &inference.base, None)
+        .await;
     let laya = laya_stub().await;
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya.base, None)
+        .await;
     seal_laya_token(&pg, &seeded).await;
 
     // Only the interrupted card's process is a stand-in; the coach process is the shipped one.
@@ -2362,9 +2366,11 @@ async fn the_judge_request_carries_the_triage_the_agent_step_committed() {
         .expect("apply the shipped catalogue");
     let running = support::Running::start(&pg).await;
     let inference = inference_stub().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &inference.base, None)
+        .await;
     let (laya, recorded) = laya_stub_recording().await;
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya.base, None)
+        .await;
     seal_laya_token(&pg, &seeded).await;
 
     // The shipped coach SOPs are checker-judged (#1609). This test proves the laya judge-evidence
@@ -3160,7 +3166,7 @@ async fn copilot_proposal_gate_honours_tenant_quorum() {
         "INSERT INTO approval_policy
              (tenant_id, action, approval, self_approval, approver_kind, conditions,
               required_decisions, updated_by)
-         VALUES ($1, 'ops.scale', 'required', 'forbidden', 'human', '{}'::jsonb, 3, $2)",
+         VALUES ($1, 'ops.k8s_scale', 'required', 'forbidden', 'human', '{}'::jsonb, 3, $2)",
     )
     .bind(seeded.tenant_id)
     .bind(seeded.user_id)
@@ -3172,7 +3178,7 @@ async fn copilot_proposal_gate_honours_tenant_quorum() {
     let target = "conveyor/deployment/conveyor/scale/3".to_owned();
     let proposal_id: Uuid = sqlx::query_scalar(
         "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
-         VALUES ($1, 'ops.scale', 'gate', 'approved', 2, $2)
+         VALUES ($1, 'ops.k8s_scale', 'gate', 'approved', 2, $2)
          RETURNING id",
     )
     .bind(seeded.tenant_id)
@@ -3185,7 +3191,7 @@ async fn copilot_proposal_gate_honours_tenant_quorum() {
     // client is built, naming the three decisions the tenant requires.
     let request = conveyor_actions::InvokeRequest {
         credential_alias: None,
-        action: "ops.scale".to_owned(),
+        action: "ops.k8s_scale".to_owned(),
         input: json!({
             "namespace": "conveyor",
             "deployment": "conveyor",

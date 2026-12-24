@@ -28,7 +28,8 @@
 //! S11's `process.step`, and S10's copilot kinds `copilot.turn.reap`,
 //! `copilot.proposal.sweep` and `copilot.proposal.execute`, S16's `prompt_audit.run` and its two
 //! prunes, S17's `benchmark.run.poll` (the per-tick driver) and `benchmark.reap`, S15's
-//! `memory.consolidate` (one digest per card, on run completion only), S13 §5.8's `err.card` (a
+//! `memory.consolidate` (one digest per card, on run completion and on memory-record lifecycle
+//! changes — exclude, supersede, expire), S13 §5.8's `err.card` (a
 //! failed run's move → comment → coach), and S19/S20's eval kinds `eval.case.run`,
 //! `eval.regrade`, `eval.grade` (the one-shot per-output grade), `eval.run.tick`,
 //! `eval.reap`, and T16's `procedure.ingest` (one recorded SOP source converted into its
@@ -332,6 +333,11 @@ impl Worker {
             if let Err(error) = crate::cadence::tick(&self.pool, &self.config.app_key, tenant).await
             {
                 tracing::warn!(%error, %tenant, "cadence tick failed");
+            }
+            // Orphaned audit rows: a `running` eval or prompt audit whose owning job died is
+            // failed after the stale window so it cannot stay running forever.
+            if let Err(error) = crate::audit_reconciler::reconcile(&self.pool, tenant).await {
+                tracing::warn!(%error, %tenant, "audit reconciler failed");
             }
             // Read the cord before claiming, every tick: the state is a row, so a release
             // takes effect on the next pass without restarting any process.
@@ -732,12 +738,103 @@ pub async fn run_kind(
     dispatch(pool, config, licence, tenant, None, kind, payload).await
 }
 
+/// Box `memory.consolidate`'s future in a separate stack frame.
+///
+/// `memory_consolidate::run` grew into the largest arm of `dispatch`'s future. In a debug build
+/// the inline `Box::pin(run(..))` temporary stayed in `dispatch`'s poll frame and overflowed the
+/// 2 MiB test thread stack in `conveyor-server::process_step`; `#[inline(never)]` keeps the
+/// future's construction in this helper's frame and only the boxed pointer in `dispatch`.
+#[inline(never)]
+fn boxed_memory_consolidate<'a>(
+    pool: &'a PgPool,
+    tenant: TenantId,
+    payload: &'a serde_json::Value,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), JobFailure>> + Send + 'a>> {
+    Box::pin(crate::memory_consolidate::run(pool, tenant, payload))
+}
+
 async fn dispatch(
     pool: &PgPool,
     config: &Config,
     licence: Option<&LicenceSyncClient>,
     tenant: TenantId,
     job_id: Option<Uuid>,
+    kind: &str,
+    payload: &serde_json::Value,
+) -> Result<(), JobFailure> {
+    match kind {
+        "event.prune" | "run.prune" | "run.resume" | "prompt_audit.run" | "eval.audit.run"
+        | "delivery.send" | "copilot.turn.reap" | "book.followup.run" => {
+            dispatch_group_1(pool, config, tenant, kind, payload).await?
+        }
+        "job.prune"
+        | "delivery.prune"
+        | "run.reap"
+        | "memory.consolidate"
+        | "eval.prune"
+        | "approval.closed.emit"
+        | "copilot.turn.drain"
+        | "book.downloads.expire" => dispatch_group_2(pool, config, tenant, kind, payload).await?,
+        "model.prune"
+        | "idempotency.sweep"
+        | "process.step"
+        | "eval.case.run"
+        | "inference_call.prune"
+        | "project_request.timeout"
+        | "copilot.proposal.sweep"
+        | "book.coaching.reap" => dispatch_group_3(pool, config, tenant, kind, payload).await?,
+        "validation.prune"
+        | "licence.sync"
+        | "workflow.node"
+        | "eval.regrade"
+        | "prompt_audit.prune"
+        | "interaction.dispatch"
+        | "copilot.proposal.execute"
+        | "benchmark.case.produce" => {
+            dispatch_group_4(pool, config, licence, tenant, kind, payload).await?
+        }
+        "document.purge"
+        | "upstream_token.refresh"
+        | "workflow.start"
+        | "eval.grade"
+        | "card.lease_sweep"
+        | "interaction.close"
+        | "benchmark.run.poll"
+        | "benchmark.improvement.run" => {
+            dispatch_group_5(pool, config, tenant, kind, payload).await?
+        }
+        "publish.design" | "webhook.deliver" | "wip.pull" | "eval.run.tick" | "card.claim"
+        | "quality.score" | "benchmark.reap" | "youtube.upload" => {
+            dispatch_group_6(pool, config, tenant, job_id, kind, payload).await?
+        }
+        "action_invocation.prune"
+        | "run.execute"
+        | store::run::ERR_CARD_KIND
+        | "eval.reap"
+        | "approval.expire"
+        | "model.validate"
+        | "runner.reap" => dispatch_group_7(pool, config, tenant, kind, payload).await?,
+        other => {
+            return Err(JobFailure::permanent(format!(
+                "unknown job kind {other:?}: this build registers event.prune, job.prune, \
+                 model.prune, validation.prune, idempotency.sweep, licence.sync, \
+                 webhook.deliver, run.execute, run.resume, run.reap, process.step, workflow.node, card.lease_sweep, \
+                 card.claim, approval.expire, delivery.send, approval.closed.emit, \
+                 quality.score, model.validate, copilot.turn.reap, copilot.proposal.sweep, \
+                 copilot.proposal.execute, benchmark.run.poll, benchmark.reap, \
+                 eval.case.run, eval.regrade, eval.grade, eval.run.tick, eval.reap, \
+                 document.purge, publish.design, procedure.ingest, youtube.upload and \
+                 memory.consolidate"
+            )));
+        }
+    }
+    Ok(())
+}
+
+async fn dispatch_group_1(
+    pool: &PgPool,
+    config: &Config,
+    tenant: TenantId,
     kind: &str,
     payload: &serde_json::Value,
 ) -> Result<(), JobFailure> {
@@ -754,6 +851,57 @@ async fn dispatch(
             .map_err(db)?;
             tracing::info!(tenant = %tenant, deleted, "event.prune");
         }
+        "run.prune" => {
+            let deleted = store::prune::run_prune(
+                pool,
+                tenant,
+                store::prune::RUN_RETENTION_DAYS,
+                store::prune::PRUNE_BATCH,
+            )
+            .await
+            .map_err(db)?;
+            tracing::info!(tenant = %tenant, deleted, "run.prune");
+        }
+        "run.resume" => run_resume(pool, tenant, &config.app_key, payload).await?,
+        // S16: one bounded model call over the deterministic inventory.
+        "prompt_audit.run" => {
+            crate::prompt_audit_run::run(pool, tenant, &config.app_key, payload).await?
+        }
+        // S19 Part C: one health audit; `eval_audits.start` enqueues it.
+        "eval.audit.run" => crate::eval_audit::run(pool, tenant, &config.app_key, payload).await?,
+        "delivery.send" => delivery_send(pool, tenant, payload).await?,
+        // S10 — the copilot. The reap and the sweep are schedule rows; the execute kind is one job
+        // per approved proposal, queued by the sweep with `dedupe_key = proposal:<id>`.
+        "copilot.turn.reap" => copilot_turn_reap(pool, tenant).await?,
+        // #2377 U2: the book campaign's schedule ticks. The due card is chosen by `card.start_at`
+        // inside the action, never by the cron; each tick is bounded and idempotent.
+        "book.followup.run" => {
+            invoke_scheduled_action(
+                pool,
+                &config.app_key,
+                tenant,
+                "book.followup_run",
+                serde_json::json!({ "limit": 100 }),
+            )
+            .await?
+        }
+        _ => {
+            return Err(JobFailure::permanent(format!(
+                "unknown job kind {kind:?}: not routed to this dispatch group"
+            )));
+        }
+    }
+    Ok(())
+}
+async fn dispatch_group_2(
+    pool: &PgPool,
+    config: &Config,
+    tenant: TenantId,
+    kind: &str,
+    payload: &serde_json::Value,
+) -> Result<(), JobFailure> {
+    let db = |error: sqlx::Error| JobFailure::retryable(format!("database: {error}"));
+    match kind {
         "job.prune" => {
             let deleted = store::prune::job_prune(
                 pool,
@@ -765,6 +913,67 @@ async fn dispatch(
             .map_err(db)?;
             tracing::info!(tenant = %tenant, deleted, "job.prune");
         }
+        "delivery.prune" => {
+            let deleted = store::prune::delivery_prune(
+                pool,
+                tenant,
+                store::prune::DELIVERY_RETENTION_DAYS,
+                store::prune::PRUNE_BATCH,
+            )
+            .await
+            .map_err(db)?;
+            tracing::info!(tenant = %tenant, deleted, "delivery.prune");
+        }
+        "run.reap" => run_reap(pool, tenant).await?,
+        // S15: one digest per card, enqueued by the terminal run transition (no sweep).
+        "memory.consolidate" => boxed_memory_consolidate(pool, tenant, payload).await?,
+        // The eval transcript is the bulk of a run; 90 days (data-architecture §6).
+        "eval.prune" => {
+            let deleted = store::prune::eval_trace_prune(
+                pool,
+                tenant,
+                store::prune::EVAL_TRACE_RETENTION_DAYS,
+                store::prune::PRUNE_BATCH,
+            )
+            .await
+            .map_err(db)?;
+            tracing::info!(tenant = %tenant, deleted, "eval.prune");
+        }
+        "approval.closed.emit" => approval_closed_emit(pool, tenant).await?,
+        // S10 — a turn accepted with `?mode=async`: run it once, here, and publish its terminal
+        // state. A second delivery of a finished turn is a no-op (the terminal write is guarded).
+        "copilot.turn.drain" => {
+            conveyor_api::copilot::turns::drain(pool, &config.app_key, tenant, payload)
+                .await
+                .map_err(JobFailure::retryable)?
+        }
+        "book.downloads.expire" => {
+            invoke_scheduled_action(
+                pool,
+                &config.app_key,
+                tenant,
+                "book.downloads_expire",
+                serde_json::json!({}),
+            )
+            .await?
+        }
+        _ => {
+            return Err(JobFailure::permanent(format!(
+                "unknown job kind {kind:?}: not routed to this dispatch group"
+            )));
+        }
+    }
+    Ok(())
+}
+async fn dispatch_group_3(
+    pool: &PgPool,
+    config: &Config,
+    tenant: TenantId,
+    kind: &str,
+    payload: &serde_json::Value,
+) -> Result<(), JobFailure> {
+    let db = |error: sqlx::Error| JobFailure::retryable(format!("database: {error}"));
+    match kind {
         "model.prune" => {
             let deleted = store::prune::model_revision_prune(
                 pool,
@@ -784,6 +993,69 @@ async fn dispatch(
             .map_err(db)?;
             tracing::info!(tenant = %tenant, deleted, documents, "model.prune");
         }
+        "idempotency.sweep" => {
+            let deleted = store::prune::idempotency_sweep(pool, tenant, store::prune::PRUNE_BATCH)
+                .await
+                .map_err(db)?;
+            tracing::info!(tenant = %tenant, deleted, "idempotency.sweep");
+        }
+        "process.step" => process_step(pool, tenant, &config.app_key, payload).await?,
+        // S19 Part B: one `(case, rep)` of one eval run, and the two supervisors that finalise
+        // and abandon it. The driver writes the slot or an `eval_attempt_error`, never both.
+        "eval.case.run" => {
+            let run_id = payload_uuid(payload, "run_id")?;
+            let case_id = payload_uuid(payload, "case_id")?;
+            let rep = payload
+                .get("rep")
+                .and_then(serde_json::Value::as_i64)
+                .and_then(|rep| i32::try_from(rep).ok())
+                .unwrap_or(0);
+            crate::eval_runner::run_case(pool, &config.app_key, tenant, run_id, case_id, rep)
+                .await?
+        }
+        "inference_call.prune" => {
+            let deleted = store::prune::inference_call_prune(
+                pool,
+                tenant,
+                store::prune::INFERENCE_CALL_RETENTION_DAYS,
+                store::prune::PRUNE_BATCH,
+            )
+            .await
+            .map_err(db)?;
+            tracing::info!(tenant = %tenant, deleted, "inference_call.prune");
+        }
+        // S07 §5.4: a `draft` intake still unresolved after the 24 h window is expired in
+        // place and announced on its own topic (S06 §5.3's `project_request.timeout`).
+        "project_request.timeout" => project_request_timeout(pool, tenant).await?,
+        "copilot.proposal.sweep" => copilot_proposal_sweep(pool, tenant).await?,
+        "book.coaching.reap" => {
+            invoke_scheduled_action(
+                pool,
+                &config.app_key,
+                tenant,
+                "book.coaching_reap",
+                serde_json::json!({ "idle_minutes": 15, "batch": 200 }),
+            )
+            .await?
+        }
+        _ => {
+            return Err(JobFailure::permanent(format!(
+                "unknown job kind {kind:?}: not routed to this dispatch group"
+            )));
+        }
+    }
+    Ok(())
+}
+async fn dispatch_group_4(
+    pool: &PgPool,
+    config: &Config,
+    licence: Option<&LicenceSyncClient>,
+    tenant: TenantId,
+    kind: &str,
+    payload: &serde_json::Value,
+) -> Result<(), JobFailure> {
+    let db = |error: sqlx::Error| JobFailure::retryable(format!("database: {error}"));
+    match kind {
         "validation.prune" => {
             let deleted = store::prune::validation_run_prune(
                 pool,
@@ -795,6 +1067,97 @@ async fn dispatch(
             .map_err(db)?;
             tracing::info!(tenant = %tenant, deleted, "validation.prune");
         }
+        "licence.sync" => {
+            let Some(client) = licence else {
+                return Err(JobFailure::permanent(
+                    "LICENCES_BASE_URL is not set; licence.sync cannot run",
+                ));
+            };
+            let outcome = client
+                .fetch(tenant, &config.app_key)
+                .await
+                .map_err(|error| JobFailure::retryable(format!("licence sync: {error}")))?;
+            store::licence::upsert(
+                pool,
+                tenant,
+                &config.app_key,
+                &store::LicenceUpsert {
+                    status: outcome.status.clone(),
+                    expires_at: outcome.expires_at,
+                    raw: outcome.raw,
+                },
+            )
+            .await
+            .map_err(db)?;
+            tracing::info!(
+                tenant = %tenant,
+                status = outcome.status,
+                expires_at = ?outcome.expires_at,
+                "licence.sync"
+            );
+        }
+        // S13: one node attempt of a workflow run (the run's single driving tick).
+        "workflow.node" => workflow_node(pool, tenant, &config.app_key, payload).await?,
+        // S20: re-grade one STORED slot under the run's (new) version. No pipeline call — the
+        // output comes from the source transcript, so no subject tokens are billed.
+        "eval.regrade" => {
+            let run_id = payload_uuid(payload, "run_id")?;
+            let case_id = payload_uuid(payload, "case_id")?;
+            let source_run_id = payload_uuid(payload, "source_run_id")?;
+            let source_case_id = payload_uuid(payload, "source_case_id")?;
+            let rep = payload
+                .get("rep")
+                .and_then(serde_json::Value::as_i64)
+                .and_then(|rep| i32::try_from(rep).ok())
+                .unwrap_or(0);
+            crate::eval_runner::regrade_case(
+                pool,
+                &config.app_key,
+                tenant,
+                run_id,
+                case_id,
+                rep,
+                source_run_id,
+                source_case_id,
+            )
+            .await?
+        }
+        "prompt_audit.prune" => {
+            let deleted = store::prune::prompt_audit_prune(
+                pool,
+                tenant,
+                store::prune::PROMPT_AUDIT_RETENTION_DAYS,
+                store::prune::PRUNE_BATCH,
+            )
+            .await
+            .map_err(db)?;
+            tracing::info!(tenant = %tenant, deleted, "prompt_audit.prune");
+        }
+        "interaction.dispatch" => interaction_dispatch(pool, tenant).await?,
+        "copilot.proposal.execute" => {
+            copilot_proposal_execute(pool, config, tenant, payload).await?
+        }
+        // S18 — the conveyor arm's producer (one case per job) and the improvement loop's verdict.
+        "benchmark.case.produce" => {
+            crate::benchmark_producer::produce(pool, tenant, &config.app_key, payload).await?
+        }
+        _ => {
+            return Err(JobFailure::permanent(format!(
+                "unknown job kind {kind:?}: not routed to this dispatch group"
+            )));
+        }
+    }
+    Ok(())
+}
+async fn dispatch_group_5(
+    pool: &PgPool,
+    config: &Config,
+    tenant: TenantId,
+    kind: &str,
+    payload: &serde_json::Value,
+) -> Result<(), JobFailure> {
+    let db = |error: sqlx::Error| JobFailure::retryable(format!("database: {error}"));
+    match kind {
         // The purge half of `documents.delete`: the action writes the tombstone and enqueues this; the job
         // removes the object and clears the pointer. Split this way, a bucket outage cannot make a delete
         // fail — it makes the purge retry.
@@ -877,83 +1240,6 @@ async fn dispatch(
             }
             tx.commit().await.map_err(db)?;
         }
-        // The console's Publish button: build the public pack and open the pack PR. The job
-        // has one attempt (the action enqueues `max_attempts = 1`), so a failure after the PR is
-        // opened is dead with the URL in `last_error`, never a second PR.
-        "publish.design" => {
-            crate::publish::run(pool, tenant, payload).await?;
-        }
-        // T16/v1-p57-1: the SOP conversion is no longer a bespoke job arm. It runs as the
-        // `procedure.author` process's computed step (`process.step`), so every intake is a run
-        // row on the published process; there is deliberately no `procedure.ingest` handler.
-        "action_invocation.prune" => {
-            let deleted = store::prune::action_invocation_prune(
-                pool,
-                tenant,
-                store::prune::ACTION_INVOCATION_RETENTION_DAYS,
-                store::prune::PRUNE_BATCH,
-            )
-            .await
-            .map_err(db)?;
-            tracing::info!(tenant = %tenant, deleted, "action_invocation.prune");
-        }
-        "run.prune" => {
-            let deleted = store::prune::run_prune(
-                pool,
-                tenant,
-                store::prune::RUN_RETENTION_DAYS,
-                store::prune::PRUNE_BATCH,
-            )
-            .await
-            .map_err(db)?;
-            tracing::info!(tenant = %tenant, deleted, "run.prune");
-        }
-        "delivery.prune" => {
-            let deleted = store::prune::delivery_prune(
-                pool,
-                tenant,
-                store::prune::DELIVERY_RETENTION_DAYS,
-                store::prune::PRUNE_BATCH,
-            )
-            .await
-            .map_err(db)?;
-            tracing::info!(tenant = %tenant, deleted, "delivery.prune");
-        }
-        "idempotency.sweep" => {
-            let deleted = store::prune::idempotency_sweep(pool, tenant, store::prune::PRUNE_BATCH)
-                .await
-                .map_err(db)?;
-            tracing::info!(tenant = %tenant, deleted, "idempotency.sweep");
-        }
-        "licence.sync" => {
-            let Some(client) = licence else {
-                return Err(JobFailure::permanent(
-                    "LICENCES_BASE_URL is not set; licence.sync cannot run",
-                ));
-            };
-            let outcome = client
-                .fetch(tenant, &config.app_key)
-                .await
-                .map_err(|error| JobFailure::retryable(format!("licence sync: {error}")))?;
-            store::licence::upsert(
-                pool,
-                tenant,
-                &config.app_key,
-                &store::LicenceUpsert {
-                    status: outcome.status.clone(),
-                    expires_at: outcome.expires_at,
-                    raw: outcome.raw,
-                },
-            )
-            .await
-            .map_err(db)?;
-            tracing::info!(
-                tenant = %tenant,
-                status = outcome.status,
-                expires_at = ?outcome.expires_at,
-                "licence.sync"
-            );
-        }
         "upstream_token.refresh" => {
             // #1768: the licences mint caps a token at 60 minutes, so this job re-mints the
             // tenant's existing minted rows every 15 minutes. A missing minter is a deployment
@@ -1021,6 +1307,46 @@ async fn dispatch(
                 );
             }
         }
+        // S13 named flows: a schedule starts a published workflow by key. This is the one
+        // non-action start path, and it shares `start_published_tx`. (`run.failed` no longer
+        // comes through here: S13 §5.8 enqueues `err.card` instead.)
+        "workflow.start" => workflow_start(pool, config, tenant, payload).await?,
+        // S19's per-output path (migration 0034): one stored output graded once against the
+        // eval's current instrument. `eval_grades.create` writes the pending row and queues it.
+        "eval.grade" => {
+            crate::eval_worker::grade_output(pool, &config.app_key, tenant, payload).await?
+        }
+        "card.lease_sweep" => card_lease_sweep(pool, tenant, &config.app_key).await?,
+        "interaction.close" => interaction_close(pool, tenant).await?,
+        // S17 — one bounded benchmark driver tick, and the reaper that fails a stalled one.
+        "benchmark.run.poll" => crate::benchmark_worker::poll(pool, tenant, payload).await?,
+        "benchmark.improvement.run" => {
+            crate::benchmark_improvement::run(pool, tenant, &config.app_key, payload).await?
+        }
+        _ => {
+            return Err(JobFailure::permanent(format!(
+                "unknown job kind {kind:?}: not routed to this dispatch group"
+            )));
+        }
+    }
+    Ok(())
+}
+async fn dispatch_group_6(
+    pool: &PgPool,
+    config: &Config,
+    tenant: TenantId,
+    job_id: Option<Uuid>,
+    kind: &str,
+    payload: &serde_json::Value,
+) -> Result<(), JobFailure> {
+    let db = |error: sqlx::Error| JobFailure::retryable(format!("database: {error}"));
+    match kind {
+        // The console's Publish button: build the public pack and open the pack PR. The job
+        // has one attempt (the action enqueues `max_attempts = 1`), so a failure after the PR is
+        // opened is dead with the URL in `last_error`, never a second PR.
+        "publish.design" => {
+            crate::publish::run(pool, tenant, payload).await?;
+        }
         "webhook.deliver" => {
             // The job carries `{subscription_id, body}`; URL and secret are read again at
             // send time, so an update or a deletion takes effect for queued jobs.
@@ -1086,178 +1412,12 @@ async fn dispatch(
                 "webhook delivered"
             );
         }
-        "run.execute" => run_execute(pool, tenant, &config.app_key, payload).await?,
-        "run.resume" => run_resume(pool, tenant, &config.app_key, payload).await?,
-        "run.reap" => run_reap(pool, tenant).await?,
-        "process.step" => process_step(pool, tenant, &config.app_key, payload).await?,
-        // S13: one node attempt of a workflow run (the run's single driving tick).
-        "workflow.node" => workflow_node(pool, tenant, &config.app_key, payload).await?,
-        // S13 named flows: a schedule starts a published workflow by key. This is the one
-        // non-action start path, and it shares `start_published_tx`. (`run.failed` no longer
-        // comes through here: S13 §5.8 enqueues `err.card` instead.)
-        "workflow.start" => workflow_start(pool, config, tenant, payload).await?,
         // S13 named flows: the old `wip.pull` platform job (a schedule carries the board).
         "wip.pull" => wip_pull(pool, config, tenant, payload).await?,
-        // S13 §5.8: a failed run's handler — move the card to waiting, comment, start the coach.
-        store::run::ERR_CARD_KIND => err_card(pool, config, tenant, payload).await?,
-        // S16: one bounded model call over the deterministic inventory.
-        "prompt_audit.run" => {
-            crate::prompt_audit_run::run(pool, tenant, &config.app_key, payload).await?
-        }
-        // S15: one digest per card, enqueued by the terminal run transition (no sweep).
-        "memory.consolidate" => crate::memory_consolidate::run(pool, tenant, payload).await?,
-        // S19 Part B: one `(case, rep)` of one eval run, and the two supervisors that finalise
-        // and abandon it. The driver writes the slot or an `eval_attempt_error`, never both.
-        "eval.case.run" => {
-            let run_id = payload_uuid(payload, "run_id")?;
-            let case_id = payload_uuid(payload, "case_id")?;
-            let rep = payload
-                .get("rep")
-                .and_then(serde_json::Value::as_i64)
-                .and_then(|rep| i32::try_from(rep).ok())
-                .unwrap_or(0);
-            crate::eval_runner::run_case(pool, &config.app_key, tenant, run_id, case_id, rep)
-                .await?
-        }
-        // S20: re-grade one STORED slot under the run's (new) version. No pipeline call — the
-        // output comes from the source transcript, so no subject tokens are billed.
-        "eval.regrade" => {
-            let run_id = payload_uuid(payload, "run_id")?;
-            let case_id = payload_uuid(payload, "case_id")?;
-            let source_run_id = payload_uuid(payload, "source_run_id")?;
-            let source_case_id = payload_uuid(payload, "source_case_id")?;
-            let rep = payload
-                .get("rep")
-                .and_then(serde_json::Value::as_i64)
-                .and_then(|rep| i32::try_from(rep).ok())
-                .unwrap_or(0);
-            crate::eval_runner::regrade_case(
-                pool,
-                &config.app_key,
-                tenant,
-                run_id,
-                case_id,
-                rep,
-                source_run_id,
-                source_case_id,
-            )
-            .await?
-        }
-        // S19's per-output path (migration 0034): one stored output graded once against the
-        // eval's current instrument. `eval_grades.create` writes the pending row and queues it.
-        "eval.grade" => {
-            crate::eval_worker::grade_output(pool, &config.app_key, tenant, payload).await?
-        }
         "eval.run.tick" => crate::eval_worker::tick(pool, tenant).await?,
-        "eval.reap" => crate::eval_worker::reap(pool, tenant).await?,
-        // S19 Part C: one health audit; `eval_audits.start` enqueues it.
-        "eval.audit.run" => crate::eval_audit::run(pool, tenant, &config.app_key, payload).await?,
-        // The eval transcript is the bulk of a run; 90 days (data-architecture §6).
-        "eval.prune" => {
-            let deleted = store::prune::eval_trace_prune(
-                pool,
-                tenant,
-                store::prune::EVAL_TRACE_RETENTION_DAYS,
-                store::prune::PRUNE_BATCH,
-            )
-            .await
-            .map_err(db)?;
-            tracing::info!(tenant = %tenant, deleted, "eval.prune");
-        }
-        "inference_call.prune" => {
-            let deleted = store::prune::inference_call_prune(
-                pool,
-                tenant,
-                store::prune::INFERENCE_CALL_RETENTION_DAYS,
-                store::prune::PRUNE_BATCH,
-            )
-            .await
-            .map_err(db)?;
-            tracing::info!(tenant = %tenant, deleted, "inference_call.prune");
-        }
-        "prompt_audit.prune" => {
-            let deleted = store::prune::prompt_audit_prune(
-                pool,
-                tenant,
-                store::prune::PROMPT_AUDIT_RETENTION_DAYS,
-                store::prune::PRUNE_BATCH,
-            )
-            .await
-            .map_err(db)?;
-            tracing::info!(tenant = %tenant, deleted, "prompt_audit.prune");
-        }
-        "card.lease_sweep" => card_lease_sweep(pool, tenant, &config.app_key).await?,
         "card.claim" => card_claim(pool, tenant, payload).await?,
-        "approval.expire" => approval_expire(pool, tenant, &config.app_key).await?,
-        "delivery.send" => delivery_send(pool, tenant, payload).await?,
-        "approval.closed.emit" => approval_closed_emit(pool, tenant).await?,
-        // S07 §5.4: a `draft` intake still unresolved after the 24 h window is expired in
-        // place and announced on its own topic (S06 §5.3's `project_request.timeout`).
-        "project_request.timeout" => project_request_timeout(pool, tenant).await?,
-        "interaction.dispatch" => interaction_dispatch(pool, tenant).await?,
-        "interaction.close" => interaction_close(pool, tenant).await?,
         "quality.score" => quality_score(pool, tenant, payload).await?,
-        "model.validate" => model_validate(pool, tenant, payload).await?,
-        // S10 — the copilot. The reap and the sweep are schedule rows; the execute kind is one job
-        // per approved proposal, queued by the sweep with `dedupe_key = proposal:<id>`.
-        "copilot.turn.reap" => copilot_turn_reap(pool, tenant).await?,
-        // S10 — a turn accepted with `?mode=async`: run it once, here, and publish its terminal
-        // state. A second delivery of a finished turn is a no-op (the terminal write is guarded).
-        "copilot.turn.drain" => {
-            conveyor_api::copilot::turns::drain(pool, &config.app_key, tenant, payload)
-                .await
-                .map_err(JobFailure::retryable)?
-        }
-        "copilot.proposal.sweep" => copilot_proposal_sweep(pool, tenant).await?,
-        "copilot.proposal.execute" => {
-            copilot_proposal_execute(pool, config, tenant, payload).await?
-        }
-        // S17 — one bounded benchmark driver tick, and the reaper that fails a stalled one.
-        "benchmark.run.poll" => crate::benchmark_worker::poll(pool, tenant, payload).await?,
         "benchmark.reap" => crate::benchmark_worker::reap(pool, tenant).await?,
-        // #144 — the runner's housekeeping. Dispatching and polling are not string kinds: a job
-        // whose kind has an image in `CONVEYOR_RUNNER_IMAGES` is handled by `runner_dispatch`
-        // BEFORE this match (see `tick`), because the step needs the job row and its lease.
-        "runner.reap" => crate::runner_dispatch::reap(pool, config, tenant).await?,
-        // #2377 U2: the book campaign's schedule ticks. The due card is chosen by `card.start_at`
-        // inside the action, never by the cron; each tick is bounded and idempotent.
-        "book.followup.run" => {
-            invoke_scheduled_action(
-                pool,
-                &config.app_key,
-                tenant,
-                "book.followup_run",
-                serde_json::json!({ "limit": 100 }),
-            )
-            .await?
-        }
-        "book.downloads.expire" => {
-            invoke_scheduled_action(
-                pool,
-                &config.app_key,
-                tenant,
-                "book.downloads_expire",
-                serde_json::json!({}),
-            )
-            .await?
-        }
-        "book.coaching.reap" => {
-            invoke_scheduled_action(
-                pool,
-                &config.app_key,
-                tenant,
-                "book.coaching_reap",
-                serde_json::json!({ "idle_minutes": 15, "batch": 200 }),
-            )
-            .await?
-        }
-        // S18 — the conveyor arm's producer (one case per job) and the improvement loop's verdict.
-        "benchmark.case.produce" => {
-            crate::benchmark_producer::produce(pool, tenant, &config.app_key, payload).await?
-        }
-        "benchmark.improvement.run" => {
-            crate::benchmark_improvement::run(pool, tenant, &config.app_key, payload).await?
-        }
         // #182 slice B: upload one document to the tenant's own YouTube channel. The row id is
         // required, not optional: the recorded `video_id` lives on this job's own payload and is
         // the retry's evidence that the upload already happened.
@@ -1269,17 +1429,50 @@ async fn dispatch(
             })?;
             crate::youtube_upload::run(pool, tenant, job_id, payload).await?
         }
-        other => {
+        _ => {
             return Err(JobFailure::permanent(format!(
-                "unknown job kind {other:?}: this build registers event.prune, job.prune, \
-                 model.prune, validation.prune, idempotency.sweep, licence.sync, \
-                 webhook.deliver, run.execute, run.resume, run.reap, process.step, workflow.node, card.lease_sweep, \
-                 card.claim, approval.expire, delivery.send, approval.closed.emit, \
-                 quality.score, model.validate, copilot.turn.reap, copilot.proposal.sweep, \
-                 copilot.proposal.execute, benchmark.run.poll, benchmark.reap, \
-                 eval.case.run, eval.regrade, eval.grade, eval.run.tick, eval.reap, \
-                 document.purge, publish.design, procedure.ingest, youtube.upload and \
-                 memory.consolidate"
+                "unknown job kind {kind:?}: not routed to this dispatch group"
+            )));
+        }
+    }
+    Ok(())
+}
+async fn dispatch_group_7(
+    pool: &PgPool,
+    config: &Config,
+    tenant: TenantId,
+    kind: &str,
+    payload: &serde_json::Value,
+) -> Result<(), JobFailure> {
+    let db = |error: sqlx::Error| JobFailure::retryable(format!("database: {error}"));
+    match kind {
+        // T16/v1-p57-1: the SOP conversion is no longer a bespoke job arm. It runs as the
+        // `procedure.author` process's computed step (`process.step`), so every intake is a run
+        // row on the published process; there is deliberately no `procedure.ingest` handler.
+        "action_invocation.prune" => {
+            let deleted = store::prune::action_invocation_prune(
+                pool,
+                tenant,
+                store::prune::ACTION_INVOCATION_RETENTION_DAYS,
+                store::prune::PRUNE_BATCH,
+            )
+            .await
+            .map_err(db)?;
+            tracing::info!(tenant = %tenant, deleted, "action_invocation.prune");
+        }
+        "run.execute" => run_execute(pool, tenant, &config.app_key, payload).await?,
+        // S13 §5.8: a failed run's handler — move the card to waiting, comment, start the coach.
+        store::run::ERR_CARD_KIND => err_card(pool, config, tenant, payload).await?,
+        "eval.reap" => crate::eval_worker::reap(pool, tenant).await?,
+        "approval.expire" => approval_expire(pool, tenant, &config.app_key).await?,
+        "model.validate" => model_validate(pool, tenant, payload).await?,
+        // #144 — the runner's housekeeping. Dispatching and polling are not string kinds: a job
+        // whose kind has an image in `CONVEYOR_RUNNER_IMAGES` is handled by `runner_dispatch`
+        // BEFORE this match (see `tick`), because the step needs the job row and its lease.
+        "runner.reap" => crate::runner_dispatch::reap(pool, config, tenant).await?,
+        _ => {
+            return Err(JobFailure::permanent(format!(
+                "unknown job kind {kind:?}: not routed to this dispatch group"
             )));
         }
     }
@@ -1403,14 +1596,14 @@ async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
     let reaped = store::run::reap_dead_runs_tx(&mut tx, tenant)
         .await
         .map_err(run_failure)?;
-    for (run_id, _dead_job_id) in reaped {
-        let attempt = match store::run::get_run_tx(&mut tx, tenant, run_id)
+    for (run_id, dead_job_id) in reaped {
+        let Some(run) = store::run::get_run_tx(&mut tx, tenant, run_id)
             .await
             .map_err(run_failure)?
-        {
-            Some(run) => run.attempt,
-            None => continue,
+        else {
+            continue;
         };
+        let attempt = run.attempt;
         emit_event(
             &mut tx,
             tenant,
@@ -1430,6 +1623,29 @@ async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
         store::run::enqueue_run_failed_trigger_tx(&mut tx, tenant, run_id)
             .await
             .map_err(retryable)?;
+        // S7.2 (CD-5.3): an ask-bound run whose driving job died gets its terminal failure
+        // answer in the same reap transaction, so the question is never left hanging.
+        let detail = run
+            .error_message
+            .clone()
+            .unwrap_or_else(|| format!("the job {dead_job_id} died"));
+        conveyor_actions::executor::write_back_ask_failure_tx(
+            &mut tx,
+            tenant,
+            run_id,
+            "run.crashed",
+            &detail,
+        )
+        .await
+        .map_err(|failure| {
+            tracing::error!(
+                run = %run_id,
+                error = %failure.detail,
+                retryable = failure.retryable,
+                "run.reap: write back the crashed-run failure answer"
+            );
+            ask_write_back_failure(failure)
+        })?;
     }
 
     // conveyor#2359 P6: a run-level sweep, distinct from the dead-job reap above. A `running`
@@ -1441,13 +1657,14 @@ async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
         .await
         .map_err(run_failure)?;
     for run in overdue {
-        let attempt = match store::run::get_run_tx(&mut tx, tenant, run.run_id)
+        let Some(run_row) = store::run::get_run_tx(&mut tx, tenant, run.run_id)
             .await
             .map_err(run_failure)?
-        {
-            Some(run) => run.attempt,
-            None => continue,
+        else {
+            continue;
         };
+        let attempt = run_row.attempt;
+        let detail = run.error_message;
         emit_event(
             &mut tx,
             tenant,
@@ -1458,7 +1675,7 @@ async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
             serde_json::json!({
                 "run_id": run.run_id,
                 "error_class": "overdue",
-                "error_message": run.error_message,
+                "error_message": detail.as_str(),
                 "attempt": attempt,
             }),
         )
@@ -1466,6 +1683,24 @@ async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
         store::run::enqueue_run_failed_trigger_tx(&mut tx, tenant, run.run_id)
             .await
             .map_err(retryable)?;
+        // S7.2 (CD-5.3): an ask-bound overdue run gets its terminal failure answer too.
+        conveyor_actions::executor::write_back_ask_failure_tx(
+            &mut tx,
+            tenant,
+            run.run_id,
+            "run.overdue",
+            &detail,
+        )
+        .await
+        .map_err(|failure| {
+            tracing::error!(
+                run = %run.run_id,
+                error = %failure.detail,
+                retryable = failure.retryable,
+                "run.reap: write back the overdue-run failure answer"
+            );
+            ask_write_back_failure(failure)
+        })?;
     }
 
     // S11 step 8: a process run is driven by `process.step` jobs, never by `run.execute`, so
@@ -1514,6 +1749,42 @@ async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
         store::run::enqueue_run_failed_trigger_tx(&mut tx, tenant, reaped.run_id)
             .await
             .map_err(retryable)?;
+        // S7.2 (CD-5.3): an ask-bound process run reaped as failed still answers its question.
+        let run_row = store::run::get_run_tx(&mut tx, tenant, reaped.run_id)
+            .await
+            .map_err(run_failure)?;
+        let (error_class, detail) = match run_row {
+            Some(row) => {
+                let class = if row.error_class.as_deref() == Some("timeout") {
+                    "run.timeout"
+                } else {
+                    "run.crashed"
+                };
+                (
+                    class,
+                    row.error_message
+                        .unwrap_or_else(|| "the process.step job died".to_owned()),
+                )
+            }
+            None => ("run.crashed", "the process.step job died".to_owned()),
+        };
+        conveyor_actions::executor::write_back_ask_failure_tx(
+            &mut tx,
+            tenant,
+            reaped.run_id,
+            error_class,
+            &detail,
+        )
+        .await
+        .map_err(|failure| {
+            tracing::error!(
+                run = %reaped.run_id,
+                error = %failure.detail,
+                retryable = failure.retryable,
+                "run.reap: write back the failed-process-run failure answer"
+            );
+            ask_write_back_failure(failure)
+        })?;
     }
     tx.commit().await.map_err(retryable)?;
     Ok(())
@@ -1909,6 +2180,31 @@ async fn approval_expire(pool: &PgPool, tenant: TenantId, app_key: &str) -> Resu
                     serde_json::json!({ "run_id": run_id, "reason": "approval_expired" }),
                 )
                 .await?;
+                // S7.2: an ask-bound run cancelled by its gate's expiry gets its terminal failure
+                // answer in the same transaction, so the asking conversation is not left with a
+                // notice and no answer.
+                conveyor_actions::executor::write_back_ask_failure_tx(
+                    &mut tx,
+                    tenant,
+                    run_id,
+                    "approval.expired",
+                    &format!("approval {approval_id} expired"),
+                )
+                .await
+                .map_err(|failure| {
+                    tracing::error!(
+                        run = %run_id,
+                        %approval_id,
+                        error = %failure.detail,
+                        retryable = failure.retryable,
+                        "approval.expire: write back the failure answer"
+                    );
+                    if failure.retryable {
+                        JobFailure::retryable(failure.detail)
+                    } else {
+                        JobFailure::permanent(failure.detail)
+                    }
+                })?;
             }
             Ok(None) => {}
             Err(error) => return Err(run_failure(error)),
@@ -2463,6 +2759,25 @@ async fn interaction_dispatch(pool: &PgPool, tenant: TenantId) -> Result<(), Job
             if !allowed {
                 continue;
             }
+            // A `card_done` gate is only offered to humans eligible to decide it: never its
+            // requester, the card's builder (assignee/creator), or an excluded-role holder.
+            if approval.gate == store::approval::CARD_DONE_GATE {
+                let Some(card_id) = approval.card_id else {
+                    continue;
+                };
+                if !store::approval::card_done_human_eligible_tx(
+                    &mut tx,
+                    tenant,
+                    card_id,
+                    user.user_id,
+                    approval.requested_by,
+                )
+                .await
+                .map_err(retryable)?
+                {
+                    continue;
+                }
+            }
             // The web inbox's key is the bare `app_user.id` (`notifications.list` compares
             // `recipient_ref` to the caller id); a `user:` prefix would never match it.
             let recipient = user.user_id.to_string();
@@ -2984,6 +3299,16 @@ fn process_gate_failure(failure: conveyor_actions::process::step::StepFailure) -
         JobFailure::retryable(failure.message)
     } else {
         JobFailure::permanent(failure.message)
+    }
+}
+
+/// An ask write-back failure: preserve the executor's retryable/permanent split so a transient
+/// database fault retries the whole sweep and a permanent one dead-letters it.
+fn ask_write_back_failure(failure: conveyor_actions::executor::ExecutorFailure) -> JobFailure {
+    if failure.retryable {
+        JobFailure::retryable(failure.detail)
+    } else {
+        JobFailure::permanent(failure.detail)
     }
 }
 
@@ -3887,5 +4212,356 @@ mod tick_claim_tests {
             MAX_IN_FLIGHT_JOBS,
             "the whole budget came back"
         );
+    }
+}
+
+// S7.2 / CD-5.3: the reap sweeps and the approval-expiry worker are terminal failure paths too;
+// an ask-bound run closed by either must answer the asking conversation in the same transaction.
+#[cfg(test)]
+mod ask_terminal_tests {
+    use super::tick_test_db as common;
+    use super::*;
+    use serde_json::{Value, json};
+
+    struct AskFixture {
+        db: common::TestDb,
+        tenant: TenantId,
+        card: Uuid,
+        conversation: Uuid,
+        run: Uuid,
+    }
+
+    /// A minimal card-scoped run with an asking conversation and its `meta.asks` link.
+    async fn ask_fixture() -> AskFixture {
+        let db = common::TestDb::fresh().await;
+        let suffix = Uuid::now_v7().simple().to_string();
+        let tenant_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO tenant (slug, name) VALUES ($1, 'Ask terminal') RETURNING id",
+        )
+        .bind(format!("ask-{}", &suffix[..8]))
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed the tenant");
+        let tenant = TenantId::from_uuid(tenant_id).expect("a non-nil tenant");
+        let project: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name)
+             VALUES ($1, $2, 'Ask terminal') RETURNING id",
+        )
+        .bind(tenant_id)
+        .bind(format!("ask-{}", &suffix[..8]))
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed the project");
+        let board: Uuid = sqlx::query_scalar(
+            "INSERT INTO board (tenant_id, project_id, name) VALUES ($1, $2, 'Board') RETURNING id",
+        )
+        .bind(tenant_id)
+        .bind(project)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed the board");
+        let lane: Uuid = sqlx::query_scalar(
+            "INSERT INTO list (tenant_id, board_id, name, position, kind)
+             VALUES ($1, $2, 'Active', 0, 'active') RETURNING id",
+        )
+        .bind(tenant_id)
+        .bind(board)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed the lane");
+        let card_type: Uuid = sqlx::query_scalar(
+            "INSERT INTO card_type (tenant_id, code, label)
+             VALUES ($1, 'feature', 'Feature') RETURNING id",
+        )
+        .bind(tenant_id)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed the card type");
+        let card: Uuid = sqlx::query_scalar(
+            "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+             VALUES ($1, $2, $3, $4, 'Ask work', 0) RETURNING id",
+        )
+        .bind(tenant_id)
+        .bind(board)
+        .bind(lane)
+        .bind(card_type)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed the card");
+
+        let mut tx = store::begin_scoped(&db.runtime, tenant)
+            .await
+            .expect("scope the fixture");
+        let run = store::run::insert_run_tx(
+            &mut tx,
+            tenant,
+            &store::run::NewRun::new(project, Some(card)),
+        )
+        .await
+        .expect("insert the run")
+        .id;
+        let conversation = store::copilot::insert_conversation_tx(
+            &mut tx,
+            tenant,
+            &store::copilot::NewConversation {
+                user_id: None,
+                project_id: Some(project),
+                subject_kind: None,
+                subject_id: None,
+                position_id: None,
+                title: "Ask terminal".to_owned(),
+            },
+        )
+        .await
+        .expect("insert the conversation")
+        .id;
+        store::copilot::record_ask_link_tx(
+            &mut tx,
+            tenant,
+            conversation,
+            card,
+            run,
+            Uuid::now_v7(),
+        )
+        .await
+        .expect("record the ask link");
+        tx.commit().await.expect("commit the fixture");
+
+        AskFixture {
+            db,
+            tenant,
+            card,
+            conversation,
+            run,
+        }
+    }
+
+    async fn turns(fx: &AskFixture) -> Vec<(String, String, Value)> {
+        sqlx::query_as(
+            "SELECT role, body, meta FROM conversation_turn
+              WHERE tenant_id = $1 AND conversation_id = $2 ORDER BY seq",
+        )
+        .bind(fx.tenant.as_uuid())
+        .bind(fx.conversation)
+        .fetch_all(&fx.db.super_pool)
+        .await
+        .expect("read the conversation turns")
+    }
+
+    async fn conversation_events(fx: &AskFixture) -> Vec<(String, Value)> {
+        sqlx::query_as(
+            "SELECT type, payload FROM event
+              WHERE tenant_id = $1 AND topic = $2 ORDER BY seq",
+        )
+        .bind(fx.tenant.as_uuid())
+        .bind(format!("conversation:{}", fx.conversation))
+        .fetch_all(&fx.db.super_pool)
+        .await
+        .expect("read the conversation events")
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_reaped_dead_ask_run_writes_its_failure_answer_once() {
+        let fx = ask_fixture().await;
+        sqlx::query(
+            "INSERT INTO job (tenant_id, kind, dedupe_key, status, payload)
+             VALUES ($1, 'run.execute', $2, 'dead', $3)",
+        )
+        .bind(fx.tenant.as_uuid())
+        .bind(format!("run:{}", fx.run))
+        .bind(json!({"run_id": fx.run}))
+        .execute(&fx.db.super_pool)
+        .await
+        .expect("insert the dead driving job");
+
+        run_reap(&fx.db.runtime, fx.tenant)
+            .await
+            .expect("the reap sweep runs");
+
+        let (status, error_class, error_message): (String, Option<String>, Option<String>) =
+            sqlx::query_as(
+                "SELECT status, error_class, error_message FROM run
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(fx.tenant.as_uuid())
+            .bind(fx.run)
+            .fetch_one(&fx.db.super_pool)
+            .await
+            .expect("read the reaped run");
+        assert_eq!(status, "failed");
+        assert_eq!(error_class.as_deref(), Some("crashed"));
+        let detail = error_message.expect("the run records its crash detail");
+        assert_eq!(detail, "the run.execute job died");
+
+        let recorded = turns(&fx).await;
+        assert_eq!(recorded.len(), 1, "one failure answer: {recorded:?}");
+        assert_eq!(recorded[0].0, "assistant");
+        assert_eq!(
+            recorded[0].1,
+            format!("The agent could not answer: run.crashed: {detail}")
+        );
+        assert_eq!(
+            recorded[0].2,
+            json!({"card_id": fx.card.to_string(), "run_id": fx.run.to_string()}),
+            "the failure answer names its card and run"
+        );
+        let events = conversation_events(&fx).await;
+        assert_eq!(events.len(), 1, "{events:?}");
+        assert_eq!(events[0].0, "conversation_turn.created");
+        assert_eq!(events[0].1["card_id"], json!(fx.card));
+        assert_eq!(events[0].1["run_id"], json!(fx.run));
+
+        // A second sweep finds nothing and writes no duplicate answer or event.
+        run_reap(&fx.db.runtime, fx.tenant)
+            .await
+            .expect("the second reap sweep runs");
+        assert_eq!(turns(&fx).await.len(), 1);
+        assert_eq!(conversation_events(&fx).await.len(), 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_reaped_overdue_ask_run_writes_its_failure_answer_once() {
+        let fx = ask_fixture().await;
+        sqlx::query(
+            "UPDATE run SET status = 'running', progress_at = now() - interval '1 hour'
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(fx.tenant.as_uuid())
+        .bind(fx.run)
+        .execute(&fx.db.super_pool)
+        .await
+        .expect("make the run live and stale");
+
+        run_reap(&fx.db.runtime, fx.tenant)
+            .await
+            .expect("the reap sweep runs");
+
+        let (status, error_class, error_message): (String, Option<String>, Option<String>) =
+            sqlx::query_as(
+                "SELECT status, error_class, error_message FROM run
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(fx.tenant.as_uuid())
+            .bind(fx.run)
+            .fetch_one(&fx.db.super_pool)
+            .await
+            .expect("read the overdue run");
+        assert_eq!(status, "failed");
+        assert_eq!(error_class.as_deref(), Some("overdue"));
+        let detail = error_message.expect("the run records its overdue detail");
+        assert!(
+            detail.starts_with("overdue: no agent-loop progress since "),
+            "{detail}"
+        );
+        assert!(detail.contains("cap 300s"), "{detail}");
+
+        let recorded = turns(&fx).await;
+        assert_eq!(recorded.len(), 1, "one failure answer: {recorded:?}");
+        assert_eq!(recorded[0].0, "assistant");
+        assert_eq!(
+            recorded[0].1,
+            format!("The agent could not answer: run.overdue: {detail}")
+        );
+        assert_eq!(
+            recorded[0].2,
+            json!({"card_id": fx.card.to_string(), "run_id": fx.run.to_string()}),
+            "the failure answer names its card and run"
+        );
+        let events = conversation_events(&fx).await;
+        assert_eq!(events.len(), 1, "{events:?}");
+        assert_eq!(events[0].0, "conversation_turn.created");
+
+        run_reap(&fx.db.runtime, fx.tenant)
+            .await
+            .expect("the second reap sweep runs");
+        assert_eq!(turns(&fx).await.len(), 1);
+        assert_eq!(conversation_events(&fx).await.len(), 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_expired_gate_on_an_ask_run_writes_its_failure_answer_once() {
+        let fx = ask_fixture().await;
+        let approval_id = {
+            let mut tx = store::begin_scoped(&fx.db.runtime, fx.tenant)
+                .await
+                .expect("scope the gate seed");
+            store::run::transition_run_tx(&mut tx, fx.tenant, fx.run, RunStatus::Running)
+                .await
+                .expect("start the run");
+            let approval = store::approval::open_gate_tx(
+                &mut tx,
+                fx.tenant,
+                fx.run,
+                "review",
+                "gate",
+                1,
+                Some(chrono::Utc::now() - chrono::Duration::minutes(5)),
+                None,
+            )
+            .await
+            .expect("open the due gate");
+            // The escalation notice written when the run parked (CD-5.4) keeps its approval id;
+            // the terminal failure answer must still land after it.
+            store::copilot::append_turn_tx(
+                &mut tx,
+                fx.tenant,
+                &store::copilot::NewTurn {
+                    conversation_id: fx.conversation,
+                    role: "assistant".to_owned(),
+                    body: format!(
+                        "The agent needs a decision before it can answer: approval {} is waiting for review.",
+                        approval.id
+                    ),
+                    meta: json!({
+                        "card_id": fx.card.to_string(),
+                        "run_id": fx.run.to_string(),
+                        "approval_id": approval.id.to_string(),
+                    }),
+                    trace_id: None,
+                },
+            )
+            .await
+            .expect("append the parked notice turn");
+            tx.commit().await.expect("commit the gate seed");
+            approval.id
+        };
+
+        approval_expire(&fx.db.runtime, fx.tenant, "conveyor")
+            .await
+            .expect("approval.expire runs");
+
+        let (status, error_class): (String, Option<String>) =
+            sqlx::query_as("SELECT status, error_class FROM run WHERE tenant_id = $1 AND id = $2")
+                .bind(fx.tenant.as_uuid())
+                .bind(fx.run)
+                .fetch_one(&fx.db.super_pool)
+                .await
+                .expect("read the expired run");
+        assert_eq!(status, "cancelled");
+        assert_eq!(error_class.as_deref(), Some("approval_expired"));
+
+        let recorded = turns(&fx).await;
+        assert_eq!(recorded.len(), 2, "notice + failure answer: {recorded:?}");
+        assert_eq!(recorded[1].0, "assistant");
+        assert_eq!(
+            recorded[1].1,
+            format!("The agent could not answer: approval.expired: approval {approval_id} expired")
+        );
+        assert_eq!(
+            recorded[1].2,
+            json!({"card_id": fx.card.to_string(), "run_id": fx.run.to_string()}),
+            "the failure answer names its card and run (not the approval)"
+        );
+        let events = conversation_events(&fx).await;
+        assert_eq!(events.len(), 1, "{events:?}");
+        assert_eq!(events[0].0, "conversation_turn.created");
+        assert_eq!(events[0].1["card_id"], json!(fx.card));
+        assert_eq!(events[0].1["run_id"], json!(fx.run));
+
+        approval_expire(&fx.db.runtime, fx.tenant, "conveyor")
+            .await
+            .expect("a second approval.expire is a no-op");
+        assert_eq!(turns(&fx).await.len(), 2);
+        assert_eq!(conversation_events(&fx).await.len(), 1);
     }
 }

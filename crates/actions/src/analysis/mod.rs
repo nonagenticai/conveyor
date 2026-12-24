@@ -17,14 +17,20 @@ pub mod actions;
 pub mod app;
 pub mod assess;
 pub mod brand;
+pub mod brand_extract;
 pub mod content;
 pub mod critique;
 pub mod design_tokens;
 pub mod environment;
 pub mod frames;
+pub mod icp;
 pub mod inspect;
+pub mod ocr;
 pub mod report;
 pub mod video;
+pub mod vision;
+
+use base64::Engine as _;
 
 use crate::control::invalid;
 use crate::invoke::ActionError;
@@ -76,6 +82,60 @@ pub(crate) fn validate_competitor_urls(urls: &[String]) -> Result<Vec<String>, A
         validated.push(candidate.to_owned());
     }
     Ok(validated)
+}
+
+/// The provider model a registered external analysis service uses.
+///
+/// The registration's `settings.model` (the catalogue's required top-level `model`, folded into
+/// settings by the engine) is required. There is no platform default: a missing or malformed
+/// model is a typed refusal by name before a call is spent, matching the image-generation
+/// registration's contract.
+pub(crate) fn provider_model(
+    service: &str,
+    settings: Option<&serde_json::Value>,
+) -> Result<String, ActionError> {
+    let Some(settings) = settings else {
+        return Err(invalid(
+            "settings.model",
+            "invalid_setting",
+            format!(
+                "the {service} registration has no model; the catalogue requires settings.model"
+            ),
+        ));
+    };
+    let Some(object) = settings.as_object() else {
+        return Err(invalid(
+            "settings",
+            "invalid_setting",
+            format!("the {service} registration's settings must be an object"),
+        ));
+    };
+    let raw = object.get("model").ok_or_else(|| {
+        invalid(
+            "settings.model",
+            "invalid_setting",
+            format!("the {service} registration's model is required"),
+        )
+    })?;
+    raw.as_str()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .ok_or_else(|| {
+            invalid(
+                "settings.model",
+                "invalid_setting",
+                format!("the {service} registration's model must be a non-empty string"),
+            )
+        })
+}
+
+/// One stored document encoded as the base64 `data:` URI the provider contracts accept.
+pub(crate) fn document_data_uri(content_type: &str, bytes: &[u8]) -> String {
+    format!(
+        "data:{content_type};base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    )
 }
 
 /// Record a review lens on every finding in a report (and as the report's intent when no intent

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "note": "S5.2 definition-meeting orchestration data (D92, SPEC_V2 §6.9). `meeting_types` are the forum policies used when a tenant has no row yet for the key; `panel` is the deterministic expert-panel rule from the request's size_estimate, complexity and outputs. A panel rule selects its role when `always` is true, or when its `scopes` match the request scope (empty = any) and any declared trigger matches: size_estimate rank >= min_size, complexity rank >= min_complexity (ranks xs<s<m<l<xl and low<moderate<unknown<high), or an output keyword appears in the outputs' titles/notes; a rule with no triggers is selected by scope alone. `expert_card_type` is the tenant card type the expert contribution cards are born as.",
+  "expert_card_type": "meeting_action",
+  "meeting_types": {
+    "programme_definition": {
+      "name": "Programme definition",
+      "purpose": "Decide the programme definition: the expert panel's contributions, the definition assets, the WBS draft and the output list.",
+      "agenda_sources": [],
+      "required_participation": [],
+      "quorum": 1,
+      "decision_rule": "majority",
+      "evidence_minimum": 0,
+      "decision_window_seconds": 604800,
+      "timebox_seconds": 3600,
+      "allowed_outcomes": ["decision", "commitment", "action", "information", "deferred"],
+      "convener_authority": {"kinds": ["job_binding"]}
+    },
+    "project_definition": {
+      "name": "Project definition",
+      "purpose": "Decide the project definition: the expert panel's contributions, the definition assets, the WBS draft and the output list.",
+      "agenda_sources": [],
+      "required_participation": [],
+      "quorum": 1,
+      "decision_rule": "majority",
+      "evidence_minimum": 0,
+      "decision_window_seconds": 604800,
+      "timebox_seconds": 3600,
+      "allowed_outcomes": ["decision", "commitment", "action", "information", "deferred"],
+      "convener_authority": {"kinds": ["job_binding"]}
+    }
+  },
+  "panel": [
+    {
+      "role": "business_analyst",
+      "always": true,
+      "min_size": null,
+      "min_complexity": null,
+      "scopes": [],
+      "output_keywords": []
+    },
+    {
+      "role": "solution_architect",
+      "always": false,
+      "min_size": "s",
+      "min_complexity": null,
+      "scopes": [],
+      "output_keywords": []
+    },
+    {
+      "role": "benefits_manager",
+      "always": false,
+      "min_size": null,
+      "min_complexity": null,
+      "scopes": ["programme"],
+      "output_keywords": ["benefit", "business case", "value", "outcome"]
+    },
+    {
+      "role": "risk_manager",
+      "always": false,
+      "min_size": null,
+      "min_complexity": "moderate",
+      "scopes": [],
+      "output_keywords": ["risk", "security", "compliance", "threat"]
+    },
+    {
+      "role": "quality_manager",
+      "always": false,
+      "min_size": "l",
+      "min_complexity": "high",
+      "scopes": [],
+      "output_keywords": ["quality", "assurance", "acceptance", "test", "closure"]
+    },
+    {
+      "role": "architect",
+      "always": false,
+      "min_size": null,
+      "min_complexity": "high",
+      "scopes": [],
+      "output_keywords": ["architecture", "design", "blueprint", "integration"]
+    },
+    {
+      "role": "product_owner",
+      "always": false,
+      "min_size": null,
+      "min_complexity": null,
+      "scopes": ["project"],
+      "output_keywords": ["product", "story", "stories", "acceptance", "user"]
+    }
+  ]
+}

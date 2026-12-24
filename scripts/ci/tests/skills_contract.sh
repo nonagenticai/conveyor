@@ -486,7 +486,6 @@ while IFS='|' read -r file phrase; do
   if grep -qiF -- "$phrase" "$file"; then docs_stale="$docs_stale [$file:$phrase]"; fi
 done <<'EOF'
 docs/plans/03-DELIVERY.md|Two repo-level
-docs/plans/03-DELIVERY.md|grouping strategy **ALLGREEN**
 docs/plans/03-DELIVERY.md|issue-registry.yml
 docs/plans/03-DELIVERY.md|and it is a required context
 docs/plans/03-DELIVERY.md|branch pushes run no CI
@@ -500,6 +499,212 @@ if [ -z "$docs_missing" ] && [ -z "$docs_stale" ]; then
   ok "claude-flow.docs.1 the contract docs carry the live flow and stale text is refused"
 else
   bad "claude-flow.docs.1 missing:$docs_missing stale:$docs_stale"
+fi
+
+# ---- #2917 P5: docs and skills record the restored sweep and the head-only target ------------
+# @verify=ci-followup.docs.1 03-DELIVERY records the HEADGREEN target/rollback tuple, restored sweep and one validation per group
+# @verify=ci-followup.docs.2 conveyor-ci-flow and queue-operations state the restored sweep flow
+# @verify=ci-followup.docs.3 the skills contract fixture enforces the restored statuses and rejects absence claims
+p5_gaps() { # mode delivery|skills <files...> — prints one gap per line, empty when valid
+  python3 - "$@" <<'PY'
+import sys
+from pathlib import Path
+
+mode = sys.argv[1]
+files = [Path(p) for p in sys.argv[2:]]
+gaps = []
+
+
+def flat(text):
+    return " ".join(text.split())
+
+
+STALE = (
+    "no live sweep",
+    "no workflow cancels a `merge_group` run",
+    "sweep job are removed",
+    "sweep script (`queue_sweep.py`) and the",
+    "planned, not live",
+    "tracked in #2844",
+)
+LANDED = ("#2804", "#2844", "#2846", "#2803", "#2805", "#2852", "#2917")
+RULESET_TOKENS = (
+    "HEADGREEN",
+    "`max_entries_to_build: 1`",
+    "ALLGREEN",
+    "`max_entries_to_build: 3`",
+    "`min_entries_to_merge: 3`",
+    "`min_entries_to_merge_wait_minutes: 10`",
+    "`max_entries_to_merge: 5`",
+    "`check_response_timeout_minutes: 300`",
+)
+SWEEP_TOKENS = (
+    "scripts/ci/queue_sweep.py",
+    "`sweep` job",
+    "compare(H_old...H_new)",
+    "merge_base_commit.sha == H_old",
+    "one validation",
+    "never cancels the newest head",
+    "any `push` run",
+    "fails closed",
+    "rollback",
+    "ruleset gate",
+    "queue-sweep",
+    "active or successful",
+)
+
+
+def stale_gaps(label, text):
+    low = text.lower()
+    for phrase in STALE:
+        if phrase.lower() in low:
+            gaps.append(f"{label}: stale text {phrase!r}")
+
+
+if mode == "delivery":
+    text = files[0].read_text(encoding="utf-8")
+    if "## CI budget" not in text:
+        gaps.append("delivery: missing ## CI budget")
+        budget = ""
+    else:
+        budget = text.split("## CI budget", 1)[1].split("\n## ", 1)[0]
+    fb = flat(budget)
+    for tok in (
+        "Ruleset 27178695",
+        "merge method `SQUASH`",
+        *RULESET_TOKENS,
+        *SWEEP_TOKENS,
+        *LANDED,
+        "PR #2919",
+        "U1–U6",
+        "49980004085",
+        "#2946",
+        "required contexts",
+        "cancelled",
+        "full push rerun",
+    ):
+        if tok not in fb:
+            gaps.append(f"delivery CI budget missing {tok!r}")
+    stale_gaps("delivery", text)
+elif mode == "skills":
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        fb = flat(text)
+        label = path.name
+        for tok in (
+            "SQUASH",
+            *RULESET_TOKENS,
+            *SWEEP_TOKENS,
+            *LANDED,
+            "PR #2919",
+            "U1–U6",
+            "49980004085",
+            "#2946",
+        ):
+            if tok not in fb:
+                gaps.append(f"{label}: missing {tok!r}")
+        if "sweep" not in fb.lower():
+            gaps.append(f"{label}: does not mention the restored sweep")
+        stale_gaps(label, text)
+else:
+    gaps.append(f"unknown mode {mode!r}")
+
+for gap in gaps:
+    print(gap)
+PY
+}
+
+p5_doc_gaps="$(p5_gaps delivery docs/plans/03-DELIVERY.md)"
+if [ -z "$p5_doc_gaps" ]; then
+  ok "ci-followup.docs.1 03-DELIVERY records the HEADGREEN target/rollback tuple, restored sweep and one validation per group"
+else
+  bad "ci-followup.docs.1 ${p5_doc_gaps//$'\n'/; }"
+fi
+
+p5_skill_gaps="$(p5_gaps skills .claude/skills/conveyor-ci-flow/SKILL.md .claude/skills/queue-operations/SKILL.md)"
+if [ -z "$p5_skill_gaps" ]; then
+  ok "ci-followup.docs.2 conveyor-ci-flow and queue-operations state the restored sweep flow"
+else
+  bad "ci-followup.docs.2 ${p5_skill_gaps//$'\n'/; }"
+fi
+
+# Mutation controls: removing the sweep or HEADGREEN/rollback tokens, or restoring a stale
+# no-sweep / planned-not-live claim, must fail the checks the fixture runs above.
+p5_mut="$tmp/p5"
+mkdir -p "$p5_mut"
+python3 - "$p5_mut" <<'PY'
+import sys
+from pathlib import Path
+
+out = Path(sys.argv[1])
+doc = Path("docs/plans/03-DELIVERY.md").read_text(encoding="utf-8")
+ci = Path(".claude/skills/conveyor-ci-flow/SKILL.md").read_text(encoding="utf-8")
+queue = Path(".claude/skills/queue-operations/SKILL.md").read_text(encoding="utf-8")
+
+(out / "doc-missing-sweep.md").write_text(
+    doc.replace("queue_sweep", "removed_sweep"), encoding="utf-8"
+)
+(out / "doc-missing-headgreen.md").write_text(
+    doc.replace("HEADGREEN", "OTHERGREEN"), encoding="utf-8"
+)
+(out / "doc-stale-nosweep.md").write_text(
+    doc + "\nThere is no live sweep and no workflow cancels a `merge_group` run.\n",
+    encoding="utf-8",
+)
+(out / "ci-missing-sweep.md").write_text(
+    ci.replace("queue_sweep.py", "removed.py"), encoding="utf-8"
+)
+(out / "ci-missing-headgreen.md").write_text(
+    ci.replace("HEADGREEN", "OTHERGREEN"), encoding="utf-8"
+)
+(out / "queue-missing-sweep.md").write_text(
+    queue.replace("queue_sweep.py", "removed.py"), encoding="utf-8"
+)
+(out / "queue-missing-failclosed.md").write_text(
+    queue.replace("fails closed", "best effort"), encoding="utf-8"
+)
+(out / "queue-stale-nosweep.md").write_text(
+    queue + "\nThere is no live sweep and no workflow cancels a `merge_group` run.\n",
+    encoding="utf-8",
+)
+(out / "ci-planned-2803.md").write_text(
+    ci.replace("**Landed units U1–U6 (all live):**",
+               "**Planned, not live** (open units): #2803 service-image path gate."),
+    encoding="utf-8",
+)
+PY
+p5_mut_failed=""
+if [ -z "$(p5_gaps delivery "$p5_mut/doc-missing-sweep.md")" ]; then
+  p5_mut_failed="$p5_mut_failed [doc missing sweep accepted]"
+fi
+if [ -z "$(p5_gaps delivery "$p5_mut/doc-missing-headgreen.md")" ]; then
+  p5_mut_failed="$p5_mut_failed [doc missing HEADGREEN accepted]"
+fi
+if [ -z "$(p5_gaps delivery "$p5_mut/doc-stale-nosweep.md")" ]; then
+  p5_mut_failed="$p5_mut_failed [doc stale no-sweep accepted]"
+fi
+if [ -z "$(p5_gaps skills "$p5_mut/ci-missing-sweep.md" .claude/skills/queue-operations/SKILL.md)" ]; then
+  p5_mut_failed="$p5_mut_failed [skill ci missing sweep accepted]"
+fi
+if [ -z "$(p5_gaps skills "$p5_mut/ci-missing-headgreen.md" .claude/skills/queue-operations/SKILL.md)" ]; then
+  p5_mut_failed="$p5_mut_failed [skill ci missing HEADGREEN accepted]"
+fi
+if [ -z "$(p5_gaps skills .claude/skills/conveyor-ci-flow/SKILL.md "$p5_mut/queue-missing-sweep.md")" ]; then
+  p5_mut_failed="$p5_mut_failed [skill queue missing sweep accepted]"
+fi
+if [ -z "$(p5_gaps skills .claude/skills/conveyor-ci-flow/SKILL.md "$p5_mut/queue-missing-failclosed.md")" ]; then
+  p5_mut_failed="$p5_mut_failed [skill queue missing fail-closed accepted]"
+fi
+if [ -z "$(p5_gaps skills .claude/skills/conveyor-ci-flow/SKILL.md "$p5_mut/queue-stale-nosweep.md")" ]; then
+  p5_mut_failed="$p5_mut_failed [skill stale no-sweep accepted]"
+fi
+if [ -z "$(p5_gaps skills "$p5_mut/ci-planned-2803.md" .claude/skills/queue-operations/SKILL.md)" ]; then
+  p5_mut_failed="$p5_mut_failed [skill planned-not-live #2803 accepted]"
+fi
+if [ -z "$p5_doc_gaps" ] && [ -z "$p5_skill_gaps" ] && [ -z "$p5_mut_failed" ]; then
+  ok "ci-followup.docs.3 the fixture passes on the corrected docs/skills and refuses stale no-sweep, missing HEADGREEN and planned-not-live mutants"
+else
+  bad "ci-followup.docs.3 mutants:$p5_mut_failed"
 fi
 
 # The whole set still passes.

@@ -65,6 +65,33 @@ Each slot holds one `agent.run` for one `blog-argument-writer` and writes one
 `classical` (2), `evidence` (5), `action` (7), the questions block, or front matter. Five cores
 are not five drafts; they are the contested middle of one article.
 
+The writer, judge and synthesiser prompts (`crates/workflow/src/blog.rs, WRITER_SYSTEM,
+JUDGE_SYSTEM, SYNTHESISER_SYSTEM` and the seeded `blog.divergent_authoring` nodes) require one
+JSON-only object with no prose or code fences: the writer returns `ArgumentCore` (`slot`, `framing`,
+`sections`, `boundary`, `falsifier`); the judge returns `Judgement` (`ranking`, `scores`,
+`disqualifications`, `merge_plan` with all seven beats, `reconciliation_notes`); the synthesiser
+returns `ArticleDraft` (`sections` in beat order and `questions`). The drift test keeps the seeded
+prompts equal to the Rust builders. The writer echoes the exact plan seed identifiers (`slot` is
+the single capital letter and `framing` is the hyphenated framing id); `blog.cores_compose` and
+`blog.check_merge_plan` also repair each collected core's identity from the planned seed of its
+writer invocation when a local model echoes the article slug as `slot` or the slot letter as
+`framing`, refusing a seed count mismatch (`core_plan_mismatch`) or a core naming another planned
+seed (`core_identity_conflict`) without weakening the boundary/falsifier validation.
+
+The authoring prompts also carry the publication-integrity contract (B-023 validator audit):
+a dossier slice's `[[artefact]]` note records `capture_status` and `capture_date` extracted
+deterministically from the stored capture body (`Status: design, 2026-12-02`), and the artefact
+`date` is only the observation date. Design, planned, proposed, draft or unbuilt material must be
+attributed to the design or proposal and never stated as built, working, live, implemented,
+deployed or "works as designed". The prompts forbid process commentary (truncation, extraction,
+word count, internal spec identifiers or paths, dossier/checker/agent/beat/skill, what was
+read/fetched) and require the manifest `evidence` level to be coherent with the brief `rqs`
+stances (`hypothesis` with `supports`/`refutes` is refused at review). The writer and synthesiser
+prompts require natural design attribution (`a design document dated 2026-12-02 proposes …`,
+`is designed as …`) and forbid capture-status/metadata vocabulary in prose (`capture status`,
+`captured as of`, `capture_status`, `capture_date`, `capture metadata`); the claim map fails that
+vocabulary deterministically as `process_leak`. The seeded catalogue mirrors the Rust prompts.
+
 ### Node chain
 
 All nodes are procedure nodes around a single `agent.run` or a single deterministic tool, matching
@@ -88,7 +115,19 @@ the call boundary in `crates/actions/src/process/call.rs` (`process.call` starts
 5. `synthesise` — one `agent.run` (`blog-synthesiser`). Writes the single
    `blog.article_draft`: beats 1/3/4/6 from the merge plan's slots, beat 2 from the classical
    slice, beat 5 from the evidence slice, beat 7 from the audience/action row, then the closing
-   `questions` block.
+   `questions` block. When an optional slice (classical, evidence or action) is absent, the
+   prompt still requires that beat in the fixed seven-beat order, derived from the merge plan and
+   winning core without inventing a claim marker or citation. The writer and synthesiser carry
+   the live v17 grounding and citation rules: every sentence that makes a factual claim about
+   conveyor must be supported by a claim in the slices (prefer omitting a detail to overclaiming);
+   every source id in the manifest contract `sources` must appear at least once as a proper
+   citation marker (`{{cite:<source-id>, § <heading>}}` or `{{cite:<source-id>, <capture URL>}}`
+   for a secondary source, `ch. N, pp. X–Y` for a primary source; never `ch. N` for a secondary
+   source); a file-path locator is converted to its `§ <heading>` form and a citation is never
+   dropped; a citation is attached to the sentence discussing that source's idea; a `{{claim:…}}`
+   marker is not a citation and does not satisfy the rule; an `origins` article meets the
+   commission word target inside the 1400–2200-word band; and prose carries no raw HTML or `<`/`>`
+   characters (the mandatory `PROSE FORMAT RULE` on both prompts).
 6. `shape.guard` — tool `blog.check_shape`. Asserts the seven `<section id>`s in fixed order:
    `claim`, `classical`, `transfer`, `mechanism`, `evidence`, `frontier`, `action`; then a
    `questions` section of 3–5 Q&A pairs, each answer ≤60 words; and that `claim` is verbatim the
@@ -110,8 +149,9 @@ the call boundary in `crates/actions/src/process/call.rs` (`process.call` starts
   back to a single unframed writer.
 - **Context is sliced.** A writer's prompt is the outline plus one `blog.dossier_slice` per beat it
   writes. It never receives the whole dossier. The judge gets the cores, not the dossier. The
-  synthesiser gets the merge plan, the winning core and the three remaining slices. Slice
-  granularity is B04's contract.
+  synthesiser gets the merge plan, the winning core and the three remaining slices when the
+  dossier supplies them; an absent optional slice still requires its beat from the merge plan and
+  winning core. Slice granularity is B04's contract.
 - **Over budget refuses.** `crates/actions/src/prompt/mod.rs` (`PromptError::BudgetExceeded`,
   `prompt_over_budget`) refuses, never truncates. A slice that does not fit fails the run; the
   remedy is a narrower slice in B04, not a larger budget or a shortened prompt.
@@ -139,8 +179,9 @@ framing seed item from R06's item-binding `foreach`.
   failure, but it makes B05's quality a function of B04's slice design.
 - **Agent caps bound the argument.** `agent.run` takes its bounds from the release anatomy and lets
   a node lower, never raise them (`cap_exceeds_bound`, `crates/actions/src/workflow/agent.rs`); the
-  estate profiles are 8 turns / 20 tool calls / 300 s and 20 turns / 50 tool calls / 1200 s. v1 runs
-  writers on the narrow profile and the judge and synthesiser on the wide one. A writer therefore
+  estate profiles are 8 turns / 20 tool calls / 300 s and 20 turns / 50 tool calls / 600 s (the
+  scheduler node cap). v1 runs writers on the narrow profile and the judge and synthesiser on the
+  wide one. A writer therefore
   cannot go looking for an artefact its slice omitted; the `mechanism` beat is bounded by evidence
   it was given. Thin slice means an open question in `frontier` or a refusal, never invention.
 - **The judge is not independent in the epistemic sense.** It is a fresh run with no writer
@@ -219,6 +260,12 @@ this plan.
 - **A coarse B04 dossier slice.** The writer either receives more than its beat or overruns the
   prompt budget and is refused. Mitigation: both outcomes are visible, never silently patched by
   truncation; the remedy is a narrower slice in B04.
+- **A repository-path claim is an artefact, not an external citation.** The writer and
+  synthesiser prompts cite a claim whose locator names a conveyor repository path by its
+  repository path or typed artefact ref in the mechanism/evidence beat, never as
+  `{{cite:<source-id>, § ...}}`; an external citation uses only a section heading or capture URL
+  of the captured external source, and the article gate refuses a repository-path section as a
+  source section citation.
 - **A thin slice bounds the argument.** The writer cannot fetch an omitted artefact, so the
   `mechanism` beat is limited to the evidence it was given. Mitigation: an open question in
   `frontier` or a refusal, never invention.

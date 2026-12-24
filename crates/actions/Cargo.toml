@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+autotests = false
 
 [dependencies]
 conveyor-actions-derive = { path = "../actions-derive" }
@@ -42,6 +43,9 @@ conveyor-analysis = { path = "../analysis" }
 # The three exchange actions (S08 B2) call the pure renderer; CONTRACT §1 records the edge.
 conveyor-render = { path = "../render" }
 conveyor-store = { path = "../store" }
+# #2649/#2679: the acceptance-contract compiler and embedded bindings behind the work-package
+# scenario-contract facts. One-way (actions -> spec-ir -> domain); no transport or action edge.
+conveyor-spec-ir = { path = "../spec-ir" }
 # #2748: the deterministic stored-ZIP writer behind the package archive export.
 conveyor-zipstore = { path = "../zipstore" }
 # #1735 P2/P3: the per-case benchmark session's exec transport (Session/ExecOut). The sandbox
@@ -70,6 +74,8 @@ serde_json = { workspace = true }
 sha2 = { workspace = true }
 # The GitHub blob SHA in the publish delta.
 sha1 = { workspace = true }
+# GitHub App JWT signing (RS256) for installation tokens, same crate the workspace already pins.
+jsonwebtoken = { workspace = true }
 # T16's BPMN 2.0 reader: a pull parser that never resolves an external entity (the same pin
 # crates/render uses for XMI).
 quick-xml = { workspace = true }
@@ -109,3 +115,27 @@ tower = { workspace = true }
 # #412: the metered-drain tests build a slow SSE-style body from a channel, so the drop of the
 # reader is observable as a failed send rather than inferred.
 tokio-stream = { workspace = true }
+
+# One merged integration-test binary per crate (#1893): tests/all.rs declares every
+# direct tests/*.rs file as a module.
+[[test]]
+name = "integration"
+path = "tests/all.rs"
+
+# Three test files cannot share the merged `integration` binary (issue #1893):
+# - `detached_handler` and `inspection_action` register test-only actions through `inventory`,
+#   which collects per final binary; keeping them as their own targets stops their probe actions
+#   leaking into every other test of the merged binary.
+# - `duplicate` sets `CONVEYOR_TEST_DUPLICATE`, which the process-wide registry reads once when
+#   first built; it must be its own binary so the environment is set before any registry access.
+[[test]]
+name = "detached_handler"
+path = "tests/detached_handler.rs"
+
+[[test]]
+name = "inspection_action"
+path = "tests/inspection_action.rs"
+
+[[test]]
+name = "duplicate"
+path = "tests/duplicate.rs"

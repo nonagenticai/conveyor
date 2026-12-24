@@ -22,7 +22,6 @@ pub mod licence_tokens;
 pub mod licenses;
 pub mod observability;
 pub mod schemas;
-pub mod tenant_byo;
 pub mod tenant_erase;
 pub mod tenant_offerings;
 pub mod tenants_crud;
@@ -46,6 +45,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/apps/{app_id}"),
     ("GET", "/apps/{app_id}/licenses"),
     ("GET", "/apps/{app_id}/plans"),
+    ("PATCH", "/apps/{app_id}"),
     ("POST", "/apps"),
     ("GET", "/health"),
     ("GET", "/health/live"),
@@ -87,6 +87,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("PATCH", "/plans/{plan_id}"),
     ("POST", "/plans"),
     ("GET", "/regions"),
+    ("PATCH", "/regions/{region_id}"),
     ("POST", "/regions"),
     ("GET", "/tenants"),
     ("POST", "/tenants"),
@@ -102,11 +103,6 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/tenants/{name_or_id}/offerings"),
     ("POST", "/tenants/{name_or_id}/offerings/{app_key}/{code}"),
     ("DELETE", "/tenants/{name_or_id}/offerings/{app_key}/{code}"),
-    ("GET", "/tenants/{name_or_id}/byo-mode"),
-    ("PATCH", "/tenants/{name_or_id}/byo-mode"),
-    ("GET", "/tenants/{name_or_id}/apps/{app_key}/byo-mode"),
-    ("PUT", "/tenants/{name_or_id}/apps/{app_key}/byo-mode"),
-    ("DELETE", "/tenants/{name_or_id}/apps/{app_key}/byo-mode"),
 ];
 
 #[derive(utoipa::OpenApi)]
@@ -118,6 +114,7 @@ pub const ROUTES: &[(&str, &str)] = &[
         catalogue_apps::list_app_licenses,
         catalogue_apps::list_app_plans,
         catalogue_apps::list_apps,
+        catalogue_apps::update_app,
         catalogue_offerings::create_offering,
         catalogue_offerings::delete_offering,
         catalogue_offerings::get_offering,
@@ -129,6 +126,7 @@ pub const ROUTES: &[(&str, &str)] = &[
         catalogue_plans::list_plans,
         catalogue_plans::list_regions,
         catalogue_plans::update_plan,
+        catalogue_plans::update_region,
         health::health,
         health::liveness,
         health::readiness,
@@ -142,11 +140,6 @@ pub const ROUTES: &[(&str, &str)] = &[
         internal_seat::internal_tenant_seat_count,
         tenant_erase::internal_tenant_erase_execute,
         tenant_erase::internal_tenant_erase_plan,
-        tenant_byo::clear_tenant_app_byo_mode,
-        tenant_byo::get_tenant_app_byo_mode,
-        tenant_byo::get_tenant_byo_mode,
-        tenant_byo::set_tenant_app_byo_mode,
-        tenant_byo::set_tenant_byo_mode,
         licence_admin::list_admin_licenses,
         licence_admin::list_licenses,
         licence_admin::reconcile_metering_provisioning,
@@ -179,6 +172,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     components(schemas(
         catalogue_apps::AppCreate,
         catalogue_apps::AppResponse,
+        catalogue_apps::AppUpdate,
         catalogue_apps::PlanResponse,
         catalogue_offerings::OfferingCreate,
         catalogue_offerings::OfferingDeleteResponse,
@@ -188,6 +182,7 @@ pub const ROUTES: &[(&str, &str)] = &[
         catalogue_plans::PlanUpdate,
         catalogue_plans::RegionCreate,
         catalogue_plans::RegionResponse,
+        catalogue_plans::RegionUpdate,
         health::ErrorResponse,
         health::HealthResponse,
         health::LivenessResponse,
@@ -197,6 +192,7 @@ pub const ROUTES: &[(&str, &str)] = &[
         internal_ensure::BundleEnsureRefusal,
         internal_ensure::BundleEnsureRequest,
         internal_ensure::BundleEnsureResponse,
+        internal_reads::Audience,
         internal_reads::InternalAppResponse,
         internal_reads::InternalLicenseResponse,
         internal_reads::InternalSubjectResponse,
@@ -214,10 +210,6 @@ pub const ROUTES: &[(&str, &str)] = &[
         tenant_erase::TenantErasePlanResponse,
         tenant_erase::TenantEraseRequest,
         tenant_erase::TenantEraseResultResponse,
-        tenant_byo::TenantAppByoModeClearResponse,
-        tenant_byo::TenantAppByoModeResponse,
-        tenant_byo::TenantByoModeResponse,
-        tenant_byo::TenantByoModeUpdate,
         tenant_offerings::TenantGrantResponse,
         tenant_offerings::TenantOfferingProvisionResponse,
         tenant_offerings::TenantOfferingRecord,
@@ -262,7 +254,9 @@ pub fn router(state: AppState) -> Router {
         )
         .route(
             "/apps/{app_id}",
-            get(catalogue_apps::get_app).delete(catalogue_apps::delete_app),
+            get(catalogue_apps::get_app)
+                .patch(catalogue_apps::update_app)
+                .delete(catalogue_apps::delete_app),
         )
         .route(
             "/apps/{app_id}/licenses",
@@ -290,6 +284,10 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/regions",
             get(catalogue_plans::list_regions).post(catalogue_plans::create_region),
+        )
+        .route(
+            "/regions/{region_id}",
+            patch(catalogue_plans::update_region),
         )
         .route("/health", get(health::health))
         .route("/health/live", get(health::liveness))
@@ -409,16 +407,6 @@ pub fn router(state: AppState) -> Router {
             "/tenants/{name_or_id}/offerings/{app_key}/{code}",
             post(tenant_offerings::provision_tenant_offering)
                 .delete(tenant_offerings::unprovision_tenant_offering),
-        )
-        .route(
-            "/tenants/{name_or_id}/byo-mode",
-            get(tenant_byo::get_tenant_byo_mode).patch(tenant_byo::set_tenant_byo_mode),
-        )
-        .route(
-            "/tenants/{name_or_id}/apps/{app_key}/byo-mode",
-            get(tenant_byo::get_tenant_app_byo_mode)
-                .put(tenant_byo::set_tenant_app_byo_mode)
-                .delete(tenant_byo::clear_tenant_app_byo_mode),
         )
         // The live service also answers `/licenses/health` (a gateway-prefix alias it registers
         // with `include_in_schema=False`), so it is registered here but is not in `ROUTES`.

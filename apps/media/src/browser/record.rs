@@ -38,6 +38,30 @@
 //! deterministic failure. A missing frame is now a [`CapabilityError::Permanent`] carrying the
 //! browser's own tail — never a transient "try again".
 //!
+//! ## Headed recording is refused
+//!
+//! `headful: true` and `headless: false` (top-level or `recording_config.headless`) are refused
+//! with [`code::HEADFUL`] (`headful_not_supported`): the image has no display and this port never
+//! silently downgrades a headed request to headless. Owner decision 2026-12-17 narrowed #2438 to
+//! this typed refusal; the action layer refuses the same code before a job is enqueued.
+//!
+//! ## Remote pages and interaction options
+//!
+//! A local document's `scroll_config` and `interaction_steps` are injected into each virtual-time
+//! frame. A remote (`http(s)`) page cannot be rewritten, so a remote recording carrying either
+//! option runs through the live CDP path instead, where the auto-scroll timeline and the
+//! translated interaction steps are actually applied.
+//!
+//! ## Warnings
+//!
+//! Interaction steps are scheduled deterministically with `setTimeout` under virtual time:
+//! `click` and `wait` with a selector poll for it up to `timeout_ms` (a `wait` without a selector
+//! simply holds for `hold_ms`), `scroll` moves by `pixels`, and each step waits `hold_ms` before
+//! the next. A selector that never appears is skipped with a warning naming its step index,
+//! action, selector and timeout. Scripted screen-capture failures are collected the same way.
+//! Warnings are logged to stderr and returned in the result's `warnings` array (omitted when
+//! empty); the step's screenshot still lands.
+//!
 //! ## What this port serves
 //!
 //! | field | meaning |
@@ -47,14 +71,14 @@
 //! | `url` | a `file://` document, or an `http(s)` URL with `allow_network: true` |
 //! | `part_id` | the captured part identifier; also the output name (pattern `^[a-zA-Z0-9_\-\.]+$`) |
 //! | `name` | the output base name (`name` wins when both are given) |
-//! | `duration_ms` / `duration_seconds` | the clip's length (100–120000 ms; exactly one) |
+//! | `duration_ms` / `duration_seconds` | the clip's length (100–600000 ms; exactly one) |
 //! | `fps` | 1–60; defaults to 25, the reference's own measured recording cadence |
 //! | `session` | a work-directory file holding a Playwright `storageState` JSON; its cookies are applied before the first frame and the file is deleted after the read |
 //! | `login` | a work-directory file holding `{url, username, password, selectors, otp?}`; the executor drives the form over CDP before the first frame and deletes the file after the read |
 //! | `otp` | the work-directory file (`inputs/otp.json`) the one-time code is served into when `login.otp` declares a challenge; it does not exist until a person answers |
 //! | `width` / `height`, `recording_config.viewport_{width,height}` | the viewport (required, even pixels) |
 //! | `recording_config.output_format` | `mp4` (default), `webm` or `gif` |
-//! | `recording_config.headless` | `true`/absent, or `false` where a display exists |
+//! | `recording_config.headless` | `true`/absent; `false` is refused (`headful_not_supported`) |
 //! | `recording_config.color_scheme` | `light`/absent or `dark` |
 //! | `recording_config` | `capture_scale`, `quality_preset`, `timeout_ms`, `slow_mo_ms`, `wait_for_selector`, `interaction_steps`, `post_load_delay_ms`, `max_retries` |
 //! | `scroll_config` / `steps` / `record_clips` / `clip_dwell_ms` | auto-scroll capture or scripted per-screen clips |
@@ -169,6 +193,11 @@ pub mod code {
 /// this at whatever Chrome it has.
 const CHROME_ENV: &str = "CHROME_BIN";
 const CHROME_DEFAULT: &str = "/usr/bin/chromium";
+/// The stock Google Chrome binary names on Linux.
+const CHROME_GOOGLE: &str = "/usr/bin/google-chrome";
+const CHROME_GOOGLE_STABLE: &str = "/usr/bin/google-chrome-stable";
+/// The stock Google Chrome install path on some Linux distributions.
+const CHROME_GOOGLE_OPT: &str = "/opt/google/chrome/google-chrome";
 /// The developer fallback: a stock Chrome installation under the system Applications directory.
 const CHROME_DEVELOPER: &str = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
@@ -179,7 +208,7 @@ const DEFAULT_FPS: u32 = 25;
 /// The captured ranges: `RecordAnimationRequest.duration_ms` / `.fps`, and
 /// `RecordingConfigInput.viewport_{width,height}`.
 const DURATION_MIN_MS: u64 = 100;
-const DURATION_MAX_MS: u64 = 120_000;
+const DURATION_MAX_MS: u64 = 600_000;
 const MIN_FPS: u32 = 1;
 const MAX_FPS: u32 = 60;
 const WIDTH_MIN: u32 = 320;
@@ -245,7 +274,11 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
             .await?;
     }
 
-    if !plan.live_steps.is_empty() {
+    let virtual_injection = plan.scroll.as_ref().is_some_and(|scroll| scroll.enabled)
+        || !plan.interaction_steps.is_empty();
+    let remote_live =
+        plan.steps.is_none() && matches!(&plan.page, Page::Remote(_)) && virtual_injection;
+    if !plan.live_steps.is_empty() || remote_live {
         return record_live(&plan, page, &chrome, &profile, config).await;
     }
     let page = page.expect("the non-steps path always has a page source");
@@ -295,7 +328,10 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         Page::Remote(_) | Page::Blank => None,
     };
     let inject_needed = plan.scroll.as_ref().is_some_and(|scroll| scroll.enabled)
-        || !plan.interaction_steps.is_empty();
+        || !plan.interaction_steps.is_empty()
+        || plan.hide_css.is_some()
+        || !plan.hide_selectors.is_empty()
+        || plan.bypass_csp;
     let out_width = even_dimension((f64::from(plan.width) * plan.capture_scale).round() as u32);
     let out_height = even_dimension((f64::from(plan.height) * plan.capture_scale).round() as u32);
     for index in 0..plan.frames {
@@ -304,7 +340,12 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         let frame_page = if inject_needed {
             match &base_html {
                 Some(html) => {
-                    let document = inject_record_script(html, &plan, time_ms);
+                    let html = if plan.bypass_csp {
+                        strip_csp_meta(html)
+                    } else {
+                        html.clone()
+                    };
+                    let document = inject_record_script(&html, &plan, time_ms);
                     let path = config
                         .work_dir
                         .join(format!("{}-frame-{index:05}.html", plan.stem));
@@ -331,7 +372,6 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
                 &frame_page,
                 plan.capture_scale,
                 &plan.color_scheme,
-                plan.headless,
             );
             let finished = process::run(&chrome, &args).await?;
             let written = std::fs::metadata(&frame)
@@ -352,6 +392,32 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
                 )));
             }
             let _ = std::fs::remove_file(&frame);
+        }
+    }
+
+    // The injected script accumulates interaction-step warnings on `document.documentElement`.
+    // The last frame carries the largest virtual-time budget, so one `--dump-dom` probe of its
+    // page returns every warning the recording produced.
+    let mut warnings: Vec<Value> = Vec::new();
+    if inject_needed && !plan.interaction_steps.is_empty() && base_html.is_some() && plan.frames > 0
+    {
+        let last_index = plan.frames - 1;
+        let last_page = config
+            .work_dir
+            .join(format!("{}-frame-{last_index:05}.html", plan.stem));
+        warnings = read_injected_warnings(
+            &chrome,
+            &profile,
+            plan.width,
+            plan.height,
+            plan.capture_scale,
+            &plan.color_scheme,
+            budget_ms(last_index, plan.fps),
+            &last_page,
+        )
+        .await?;
+        for warning in &warnings {
+            eprintln!("media.record_browser warning: {warning}");
         }
     }
 
@@ -401,7 +467,7 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
     if let Some((name, _)) = &plan.quality_preset {
         result["quality_preset"] = json!(name);
     }
-    if let Some(scroll) = &plan.scroll {
+    if let Some(scroll) = plan.scroll.as_ref().filter(|scroll| scroll.enabled) {
         result["scroll_config"] = json!({
             "enabled": scroll.enabled,
             "speed_px_per_second": scroll.speed_px_per_second,
@@ -412,16 +478,11 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
     if let Some(selector) = &plan.wait_for_selector {
         result["wait_for_selector"] = json!(selector);
     }
-    if let Some(scroll) = &plan.scroll {
-        result["scroll_config"] = json!({
-            "enabled": scroll.enabled,
-            "speed_px_per_second": scroll.speed_px_per_second,
-            "start_delay_seconds": scroll.start_delay_ms as f64 / 1000.0,
-            "end_delay_seconds": scroll.end_delay_ms as f64 / 1000.0,
-        });
-    }
     if !plan.interaction_steps.is_empty() {
         result["interaction_steps"] = json!(plan.interaction_steps.len());
+    }
+    if !warnings.is_empty() {
+        result["warnings"] = json!(warnings);
     }
     if let Some(session) = &plan.session {
         let mut summary = json!({"applied": true, "cookies": session.cookies.len()});
@@ -470,6 +531,14 @@ async fn record_live(
         format!("--window-size={},{}", plan.width, plan.height),
         "--hide-scrollbars".to_string(),
     ];
+    let translated_interactions = live_interaction_steps(plan)?;
+    let applied_interactions = translated_interactions.len();
+    let mut live_steps = plan.live_steps.clone();
+    live_steps.extend(translated_interactions);
+    let fill_duration = plan.live_steps.is_empty()
+        && matches!(&plan.page, Page::Remote(_))
+        && (plan.scroll.as_ref().is_some_and(|scroll| scroll.enabled)
+            || !plan.interaction_steps.is_empty());
     let (mut child, mut browser) = cdp::Session::launch(chrome, profile, &headless_args).await?;
     let options = steps::LiveOptions {
         width: plan.width,
@@ -494,9 +563,10 @@ async fn record_live(
                 start_delay_ms: scroll.start_delay_ms,
                 end_delay_ms: scroll.end_delay_ms,
             }),
+        fill_duration,
     };
     let executed =
-        steps::execute_scripted(&mut browser, page.as_deref(), &plan.live_steps, &options).await;
+        steps::execute_scripted(&mut browser, page.as_deref(), &live_steps, &options).await;
     let closed = close_and_wait(
         &mut child,
         &mut browser,
@@ -601,7 +671,7 @@ async fn record_live(
     if let Some((name, _)) = &plan.quality_preset {
         result["quality_preset"] = json!(name);
     }
-    if let Some(scroll) = &plan.scroll {
+    if let Some(scroll) = plan.scroll.as_ref().filter(|scroll| scroll.enabled) {
         result["scroll_config"] = json!({
             "enabled": scroll.enabled,
             "speed_px_per_second": scroll.speed_px_per_second,
@@ -611,6 +681,9 @@ async fn record_live(
     }
     if let Some(selector) = &plan.wait_for_selector {
         result["wait_for_selector"] = json!(selector);
+    }
+    if !plan.interaction_steps.is_empty() {
+        result["interaction_steps"] = json!(applied_interactions);
     }
     if let Some(session) = &plan.session {
         let mut summary = json!({"applied": true, "cookies": session.cookies.len()});
@@ -674,6 +747,7 @@ async fn record_screens(
         let mut current_h = plan.height;
         let mut captures = Vec::new();
         let mut clips = Vec::new();
+        let mut warnings: Vec<Value> = Vec::new();
         for (index, step) in steps.iter().enumerate() {
             if let Some(viewport) = &step.viewport {
                 let (w, h) = match viewport.as_str() {
@@ -707,19 +781,49 @@ async fn record_screens(
                     }
                     network_target(goto, plan.allow_private_network)?;
                 }
-                let _ = browser.navigate(goto).await;
+                if let Err(error) = browser.navigate(goto).await {
+                    push_warning(
+                        &mut warnings,
+                        index,
+                        "goto",
+                        None,
+                        None,
+                        Some(goto.as_str()),
+                        &error.to_string(),
+                    );
+                }
             }
             match step.action.as_str() {
                 "click" => {
-                    if let Some(selector) = &step.selector {
-                        let _ = browser.click(selector).await;
+                    if let Some(selector) = &step.selector
+                        && let Err(error) = browser.click(selector).await
+                    {
+                        push_warning(
+                            &mut warnings,
+                            index,
+                            "click",
+                            Some(selector.as_str()),
+                            None,
+                            None,
+                            &error.to_string(),
+                        );
                     }
                 }
                 "wait" => {
-                    if let Some(selector) = &step.selector {
-                        let _ = browser
+                    if let Some(selector) = &step.selector
+                        && let Err(error) = browser
                             .wait_for(selector, Duration::from_millis(plan.timeout_ms))
-                            .await;
+                            .await
+                    {
+                        push_warning(
+                            &mut warnings,
+                            index,
+                            "wait",
+                            Some(selector.as_str()),
+                            Some(plan.timeout_ms),
+                            None,
+                            &error.to_string(),
+                        );
                     }
                 }
                 _ => {}
@@ -733,12 +837,32 @@ async fn record_screens(
                         serde_json::to_string(scroll_to).unwrap_or_else(|_| "\"\"".to_string())
                     )
                 };
-                let _ = browser.evaluate(&expression, "scroll_to").await;
+                if let Err(error) = browser.evaluate(&expression, "scroll_to").await {
+                    push_warning(
+                        &mut warnings,
+                        index,
+                        "scroll_to",
+                        None,
+                        None,
+                        Some(scroll_to.as_str()),
+                        &error.to_string(),
+                    );
+                }
             }
-            if let Some(wait_for) = &step.wait_for {
-                let _ = browser
+            if let Some(wait_for) = &step.wait_for
+                && let Err(error) = browser
                     .wait_for(wait_for, Duration::from_millis(plan.timeout_ms))
-                    .await;
+                    .await
+            {
+                push_warning(
+                    &mut warnings,
+                    index,
+                    "wait_for",
+                    Some(wait_for.as_str()),
+                    Some(plan.timeout_ms),
+                    None,
+                    &error.to_string(),
+                );
             }
             if step.settle_ms > 0 {
                 tokio::time::sleep(Duration::from_millis(step.settle_ms)).await;
@@ -749,7 +873,34 @@ async fn record_screens(
             if let Some(id) = &step.capture_id {
                 let png_name = format!("{id}.png");
                 let png = config.out_dir.join(&png_name);
-                browser.screenshot(&png).await?;
+                if let Err(error) = browser.screenshot(&png).await {
+                    push_warning(
+                        &mut warnings,
+                        index,
+                        "screenshot",
+                        None,
+                        None,
+                        Some(id.as_str()),
+                        &error.to_string(),
+                    );
+                    // A failed navigation can detach the page target; rebuild one and capture
+                    // the original page so the named screenshot still lands (#2961 RUP-SHORTCUT.5).
+                    if browser.recover().await.is_ok()
+                        && browser.navigate(page).await.is_ok()
+                        && let Err(error) = browser.screenshot(&png).await
+                    {
+                        push_warning(
+                            &mut warnings,
+                            index,
+                            "screenshot",
+                            None,
+                            None,
+                            Some(id.as_str()),
+                            &error.to_string(),
+                        );
+                    }
+                }
+                let captured = png.is_file();
                 let mut capture = json!({
                     "capture_id": id,
                     "png": png_name,
@@ -774,10 +925,12 @@ async fn record_screens(
                     capture["clip"] = json!(clip_name.clone());
                     clips.push(clip_name);
                 }
-                captures.push(capture);
+                if captured {
+                    captures.push(capture);
+                }
             }
         }
-        Ok::<_, CapabilityError>((captures, clips))
+        Ok::<_, CapabilityError>((captures, clips, warnings))
     }
     .await;
     let _ = browser.call("Browser.close", json!({})).await;
@@ -787,7 +940,7 @@ async fn record_screens(
             let _ = child.start_kill();
         }
     }
-    let (captures, clips) = outcome?;
+    let (captures, clips, warnings) = outcome?;
     let mut result = json!({
         "status": "completed",
         "mode": "screens",
@@ -818,6 +971,9 @@ async fn record_screens(
     }
     if let Some((name, _)) = &plan.quality_preset {
         result["quality_preset"] = json!(name);
+    }
+    if !warnings.is_empty() {
+        result["warnings"] = json!(warnings);
     }
     if let Some(session) = &plan.session {
         let mut summary = json!({"applied": true, "cookies": session.cookies.len()});
@@ -1001,29 +1157,237 @@ fn inject_record_script(html: &str, plan: &Plan, time_ms: f64) -> String {
         "scroll": scroll,
         "steps": steps,
     });
-    let script = format!(
-        "<script>(function(){{var cfg={cfg};function q(s){{if(!s)return null;try{{\
-         if(s.indexOf('text=')===0){{var t=s.slice(5).replace(/^[\"']|[\"']$/g,'');\
-         var els=document.querySelectorAll('*');for(var i=0;i<els.length;i++){{\
-         var tx=(els[i].textContent||'').trim();if(tx===t||tx.indexOf(t)>=0)return els[i];}}return null;}}\
-         return document.querySelector(s);}}catch(e){{return null;}}}}\
-         function apply(){{var t=cfg.t;var delay=cfg.post_load_delay_ms||0;\
-         if(cfg.steps&&cfg.steps.length){{var offset=delay;var sy=0;for(var i=0;i<cfg.steps.length;i++){{\
-         var st=cfg.steps[i];if(t<offset)break;if(st.action==='click'&&st.selector){{var el=q(st.selector);\
-         if(el&&typeof el.click==='function'){{el.click();}}}}else if(st.action==='scroll'){{\
-         sy=Math.max(0,sy+(st.pixels||0));document.documentElement.style.transform='translateY(-'+sy+'px)';}}\
-         offset+=(st.hold_ms!==undefined?st.hold_ms:2500)+(cfg.slow_mo_ms||0);}}}}\
-         else if(cfg.scroll&&cfg.scroll.enabled){{var start=delay+cfg.scroll.start_delay_ms;\
-         if(t>start){{var max=Math.max(0,Math.max(document.documentElement?document.documentElement.scrollHeight:0,\
-         document.body?document.body.scrollHeight:0)-window.innerHeight);\
-         var y=(t-start)/1000*cfg.scroll.speed;\
-         document.documentElement.style.transform='translateY(-'+Math.min(y,max)+'px)';}}}}\
-         window.__conveyorFrameApplied=t;}}\
-         if(document.readyState==='loading'){{document.addEventListener('DOMContentLoaded',apply);}}else{{apply();}}\
-         }})();</script>",
-        cfg = script_safe_value(&cfg)
-    );
-    inject_before_body_end(html, &script)
+    let template = r###"<script>(function(){var cfg=__CONVEYOR_CFG__;
+var warnings=[];
+function publish(){try{document.documentElement.setAttribute('data-conveyor-warnings',encodeURIComponent(JSON.stringify(warnings)));}catch(e){}}
+publish();
+function q(s){if(!s)return null;try{
+ if(s.indexOf('text=')===0){var t=s.slice(5).replace(/^["']|["']$/g,'');
+ var els=document.querySelectorAll('*');for(var i=0;i<els.length;i++){
+ var tx=(els[i].textContent||'').trim();if(tx===t||tx.indexOf(t)>=0)return els[i];}return null;}
+ return document.querySelector(s);}catch(e){return null;}}
+function warn(i,st,reason){warnings.push({step:i,action:st.action,selector:st.selector||null,timeout_ms:st.timeout_ms,reason:reason});publish();}
+var sy=0;
+function schedule(i,wait){if(i+1<(cfg.steps||[]).length){setTimeout(function(){runStep(i+1);},wait);}}
+function runStep(i){var steps=cfg.steps||[];if(i>=steps.length)return;var st=steps[i];
+ var hold=(st.hold_ms!==undefined?st.hold_ms:2500)+(cfg.slow_mo_ms||0);
+ if(st.action==='scroll'){sy=Math.max(0,sy+(st.pixels||0));document.documentElement.style.transform='translateY(-'+sy+'px)';schedule(i,hold);return;}
+ if(st.action==='click'||st.action==='wait'){
+  if(!st.selector){if(st.action==='click')warn(i,st,'missing_selector');schedule(i,hold);return;}
+  var timeout=(st.timeout_ms!==undefined?st.timeout_ms:8000);
+  var waited=0;
+  var poll=function(){
+   var el=q(st.selector);
+   if(el){if(st.action==='click'&&typeof el.click==='function'){el.click();}schedule(i,hold);return;}
+   if(waited>=timeout){warn(i,st,'timeout');schedule(i,hold);return;}
+   var delay=Math.min(50,timeout-waited);waited+=delay;setTimeout(poll,delay);
+  };
+  poll();return;
+ }
+ schedule(i,hold);
+}
+function applyScroll(){var t=cfg.t;var delay=cfg.post_load_delay_ms||0;
+ var start=delay+cfg.scroll.start_delay_ms;
+ if(t>start){var max=Math.max(0,Math.max(document.documentElement?document.documentElement.scrollHeight:0,document.body?document.body.scrollHeight:0)-window.innerHeight);
+ var y=(t-start)/1000*cfg.scroll.speed;
+ document.documentElement.style.transform='translateY(-'+Math.min(y,max)+'px)';}}
+function start(){
+ if(cfg.steps&&cfg.steps.length){setTimeout(function(){runStep(0);},cfg.post_load_delay_ms||0);}
+ else if(cfg.scroll&&cfg.scroll.enabled){applyScroll();}
+ window.__conveyorFrameApplied=cfg.t;
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',start);}else{start();}
+})();</script>"###;
+    let script = template.replace("__CONVEYOR_CFG__", &script_safe_value(&cfg));
+    let mut css = plan.hide_css.clone().unwrap_or_default();
+    for selector in &plan.hide_selectors {
+        css.push_str(&format!("{selector}{{display:none!important}}"));
+    }
+    let fragment = if css.trim().is_empty() {
+        script
+    } else {
+        format!("<style>{css}</style>{script}")
+    };
+    inject_before_body_end(html, &fragment)
+}
+
+/// Remove `<meta http-equiv="Content-Security-Policy" ...>` tags from a caller-supplied page so
+/// `bypass_csp` lets injected styles apply on the virtual-time capture path.
+fn strip_csp_meta(html: &str) -> String {
+    let lowered = html.to_ascii_lowercase();
+    let mut out = String::with_capacity(html.len());
+    let mut cursor = 0;
+    while let Some(relative) = lowered[cursor..].find("<meta") {
+        let start = cursor + relative;
+        let Some(end_relative) = lowered[start..].find('>') else {
+            break;
+        };
+        let end = start + end_relative + 1;
+        let tag = &lowered[start..end];
+        if tag.contains("http-equiv") && tag.contains("content-security-policy") {
+            out.push_str(&html[cursor..start]);
+        } else {
+            out.push_str(&html[cursor..end]);
+        }
+        cursor = end;
+    }
+    out.push_str(&html[cursor..]);
+    out
+}
+
+/// Translate the recording-config `interaction_steps` into the live step model so the CDP path
+/// performs the same click/wait/scroll actions a local virtual-time page receives.
+fn live_interaction_steps(plan: &Plan) -> Result<Vec<steps::Step>, CapabilityError> {
+    let mut translated = Vec::with_capacity(plan.interaction_steps.len());
+    for (index, step) in plan.interaction_steps.iter().enumerate() {
+        let action = match step.action.as_str() {
+            "click" => match &step.selector {
+                Some(selector) => steps::StepAction::Click {
+                    selector: parse_interaction_selector(selector, index)?,
+                },
+                None => continue,
+            },
+            "wait" => match &step.selector {
+                Some(selector) => steps::StepAction::WaitForSelector {
+                    selector: parse_interaction_selector(selector, index)?,
+                    timeout_ms: Some(step.timeout_ms),
+                },
+                None if step.hold_ms > 0 => steps::StepAction::WaitMs { ms: step.hold_ms },
+                None => continue,
+            },
+            "scroll" => steps::StepAction::Scroll { dy: step.pixels },
+            other => {
+                return Err(CapabilityError::Invalid(format!(
+                    "recording_config.interaction_steps[{index}].action {other:?} is not one of \
+                     click, wait, scroll"
+                )));
+            }
+        };
+        translated.push(steps::Step { action });
+    }
+    Ok(translated)
+}
+
+fn parse_interaction_selector(
+    selector: &str,
+    index: usize,
+) -> Result<steps::Locator, CapabilityError> {
+    steps::Locator::parse(selector).map_err(|error| {
+        CapabilityError::Invalid(format!(
+            "recording_config.interaction_steps[{index}].selector: {error}"
+        ))
+    })
+}
+
+/// Record one screen-capture warning and echo it to stderr.
+#[allow(clippy::too_many_arguments)]
+fn push_warning(
+    warnings: &mut Vec<Value>,
+    step: usize,
+    action: &str,
+    selector: Option<&str>,
+    timeout_ms: Option<u64>,
+    target: Option<&str>,
+    error: &str,
+) {
+    let mut warning = json!({
+        "step": step,
+        "action": action,
+        "error": error,
+    });
+    if let Some(selector) = selector {
+        warning["selector"] = json!(selector);
+    }
+    if let Some(timeout_ms) = timeout_ms {
+        warning["timeout_ms"] = json!(timeout_ms);
+    }
+    if let Some(target) = target {
+        warning["target"] = json!(target);
+    }
+    eprintln!("media.record_browser warning: {warning}");
+    warnings.push(warning);
+}
+
+/// Decode the `encodeURIComponent` payload the injected script writes into the DOM.
+fn percent_decode(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let hex = |byte: u8| match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        b'A'..=b'F' => Some(byte - b'A' + 10),
+        _ => None,
+    };
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%'
+            && index + 2 < bytes.len()
+            && let (Some(high), Some(low)) = (hex(bytes[index + 1]), hex(bytes[index + 2]))
+        {
+            out.push(high * 16 + low);
+            index += 3;
+            continue;
+        }
+        out.push(bytes[index]);
+        index += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Read the `data-conveyor-warnings` attribute out of a `--dump-dom` document.
+fn parse_injected_warnings(dom: &str) -> Vec<Value> {
+    let marker = "data-conveyor-warnings=\"";
+    let Some(start) = dom.find(marker).map(|position| position + marker.len()) else {
+        return Vec::new();
+    };
+    let Some(length) = dom[start..].find('"') else {
+        return Vec::new();
+    };
+    let decoded = percent_decode(&dom[start..start + length]);
+    serde_json::from_str::<Vec<Value>>(&decoded).unwrap_or_default()
+}
+
+/// One `--dump-dom` probe of the finished page, returning the interaction-step warnings.
+#[allow(clippy::too_many_arguments)]
+async fn read_injected_warnings(
+    chrome: &str,
+    profile: &Path,
+    width: u32,
+    height: u32,
+    capture_scale: f64,
+    color_scheme: &str,
+    budget_ms: u64,
+    page: &Path,
+) -> Result<Vec<Value>, CapabilityError> {
+    let mut args = strings(&[
+        "--headless=new",
+        "--disable-gpu",
+        "--no-sandbox",
+        "--no-first-run",
+        "--disable-extensions",
+        "--hide-scrollbars",
+        "--disable-dev-shm-usage",
+        "--run-all-compositor-stages-before-draw",
+    ]);
+    args.push(format!("--force-device-scale-factor={capture_scale}"));
+    if color_scheme == "dark" {
+        args.push("--force-dark-mode".to_string());
+    }
+    args.push(format!("--virtual-time-budget={budget_ms}"));
+    args.push(format!("--user-data-dir={}", profile.display()));
+    args.push(format!("--window-size={width},{height}"));
+    args.push("--dump-dom".to_string());
+    crate::browser::append_chrome_keychain_args(&mut args);
+    args.push(format!("file://{}", page.display()));
+    let finished = process::run(chrome, &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "the browser could not read the recording warnings: {}",
+            finished.tail()
+        )));
+    }
+    let dom = String::from_utf8_lossy(&finished.stdout);
+    Ok(parse_injected_warnings(&dom))
 }
 
 fn script_safe_value(value: &Value) -> String {
@@ -1299,18 +1663,6 @@ impl Plan {
             })?),
         };
         let options = recording_config(map, recording)?;
-        if options.bypass_csp && !has_live_steps {
-            return Err(refuse(
-                code::BYPASS_CSP,
-                "bypass_csp requires a scripted steps recording",
-            ));
-        }
-        if (options.hide_css.is_some() || !options.hide_selectors.is_empty()) && !has_live_steps {
-            return Err(refuse(
-                code::HIDE_CSS,
-                "hide_css/hide_selectors require a scripted steps recording",
-            ));
-        }
         for (index, step) in live_steps.iter().enumerate() {
             if let steps::StepAction::Goto { url } = &step.action {
                 if !allow_network {
@@ -1332,6 +1684,22 @@ impl Plan {
             allow_private_network,
             has_live_steps,
         )?;
+        let injectable_page = matches!(&page, Page::Html(_) | Page::File(_));
+        if options.bypass_csp && !has_live_steps && !injectable_page {
+            return Err(refuse(
+                code::BYPASS_CSP,
+                "bypass_csp requires a scripted steps recording or an html/input page source",
+            ));
+        }
+        if (options.hide_css.is_some() || !options.hide_selectors.is_empty())
+            && !has_live_steps
+            && !injectable_page
+        {
+            return Err(refuse(
+                code::HIDE_CSS,
+                "hide_css/hide_selectors require a scripted steps recording or an html/input page source",
+            ));
+        }
         let (width, height) = viewport(map, recording)?;
         let has_duration = map.get("duration_ms").filter(|v| !v.is_null()).is_some()
             || map
@@ -1982,7 +2350,7 @@ fn is_private_host(host: &str) -> bool {
 /// Playwright exports session cookies with `expires: -1`; CDP would keep those in the bootstrap
 /// browser's memory and lose them when it closes. The cookie store is flushed to the profile the
 /// frame launches share, so the bootstrap cookie must be persistent — one hour outlives any
-/// recording (120 s ceiling) and dies with the profile, which [`SessionProfile`] deletes.
+/// recording (600 s ceiling) and dies with the profile, which [`SessionProfile`] deletes.
 const SESSION_COOKIE_SECS: i64 = 3600;
 
 /// How long the bootstrap browser has to close and flush the cookie store.
@@ -3301,11 +3669,21 @@ fn recording_config(
                 }
                 "headless" => {
                     if !value.is_null() {
-                        options.headless = value.as_bool().ok_or_else(|| {
+                        let headless = value.as_bool().ok_or_else(|| {
                             CapabilityError::Invalid(
                                 "recording_config.headless must be a boolean".to_string(),
                             )
                         })?;
+                        if !headless {
+                            return Err(refuse(
+                                code::HEADFUL,
+                                "a headed recording is not supported: recording_config.headless \
+                                 is false, the image has no display and this port does not open \
+                                 a window; omit it or pass true (#2438 narrowed to a typed \
+                                 refusal, owner decision 2026-12-17)",
+                            ));
+                        }
+                        options.headless = headless;
                     }
                 }
                 "color_scheme" => {
@@ -3437,7 +3815,9 @@ fn recording_config(
             Some(true) => {
                 return Err(refuse(
                     code::HEADFUL,
-                    "headful is not implemented; the image has no display",
+                    "headful is not supported: the image has no display and this port does not \
+                     open a window (#2438 narrowed to a typed refusal, owner decision \
+                     2026-12-17)",
                 ));
             }
             None => {
@@ -3448,9 +3828,18 @@ fn recording_config(
         }
     }
     if let Some(value) = top("headless") {
-        options.headless = value
+        let headless = value
             .as_bool()
             .ok_or_else(|| CapabilityError::Invalid("headless must be a boolean".to_string()))?;
+        if !headless {
+            return Err(refuse(
+                code::HEADFUL,
+                "a headed recording is not supported: headless is false, the image has no \
+                 display and this port does not open a window; omit it or pass true (#2438 \
+                 narrowed to a typed refusal, owner decision 2026-12-17)",
+            ));
+        }
+        options.headless = headless;
     }
     if let Some(value) = top("capture_scale") {
         options.capture_scale = value
@@ -3703,14 +4092,9 @@ fn chrome_args(
     page: &str,
     capture_scale: f64,
     color_scheme: &str,
-    headless: bool,
 ) -> Vec<String> {
     let mut args = Vec::new();
-    let has_display =
-        std::env::var_os("DISPLAY").is_some() || std::env::var_os("WAYLAND_DISPLAY").is_some();
-    if headless || !has_display {
-        args.push("--headless=new".to_string());
-    }
+    args.push("--headless=new".to_string());
     args.extend(strings(&[
         "--disable-gpu",
         "--no-sandbox",
@@ -3730,6 +4114,7 @@ fn chrome_args(
     args.push(format!("--user-data-dir={}", profile.display()));
     args.push(format!("--window-size={width},{height}"));
     args.push(format!("--screenshot={}", screenshot.display()));
+    crate::browser::append_chrome_keychain_args(&mut args);
     args.push(page.to_string());
     args
 }
@@ -3743,14 +4128,24 @@ fn strings(values: &[&str]) -> Vec<String> {
 /// to the candidates rather than failing the launch. `None` is the "no browser is installed"
 /// refusal.
 pub(crate) fn chrome_binary() -> Option<PathBuf> {
-    std::env::var_os(CHROME_ENV)
-        .map(PathBuf::from)
+    let configured = std::env::var_os(CHROME_ENV);
+    chrome_candidates(configured.as_deref())
         .into_iter()
-        .chain([
-            PathBuf::from(CHROME_DEFAULT),
-            PathBuf::from(CHROME_DEVELOPER),
-        ])
         .find(|candidate| candidate.is_file())
+}
+
+/// The browser candidates in resolution order: a configured `CHROME_BIN`, then the image's
+/// Chromium, the stock Google Chrome paths, and the macOS developer fallback.
+pub fn chrome_candidates(configured: Option<&std::ffi::OsStr>) -> Vec<PathBuf> {
+    let mut candidates: Vec<PathBuf> = configured.map(PathBuf::from).into_iter().collect();
+    candidates.extend([
+        PathBuf::from(CHROME_DEFAULT),
+        PathBuf::from(CHROME_GOOGLE),
+        PathBuf::from(CHROME_GOOGLE_STABLE),
+        PathBuf::from(CHROME_GOOGLE_OPT),
+        PathBuf::from(CHROME_DEVELOPER),
+    ]);
+    candidates
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -3789,9 +4184,31 @@ fn string_field<'a>(
 }
 
 #[cfg(test)]
+mod keybind_gap_media;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    /// Hard-fail when a test's required browser or media tool is absent: a silent `return` made a
+    /// missing Chromium/ffmpeg look like a passing recording (owner decision 2026-12-17, D8).
+    fn require_chrome_and_media_tools() {
+        let mut missing = Vec::new();
+        if chrome_binary().is_none() {
+            missing.push("Chrome/Chromium (set CHROME_BIN or install chromium)");
+        }
+        for tool in ["ffmpeg", "ffprobe"] {
+            if !process::available(tool) {
+                missing.push(tool);
+            }
+        }
+        assert!(
+            missing.is_empty(),
+            "precondition failed: missing required tool(s): {}",
+            missing.join(", ")
+        );
+    }
 
     /// A fresh work/out pair under the system temp directory, unique to one test invocation.
     fn scratch(tag: &str) -> Config {
@@ -3888,15 +4305,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_two_frame_animation_is_recorded_at_the_requested_cadence() {
-        // The only Chromium-dependent test gate: a box without a browser cannot run this, and a
-        // silent pass is better than a red test over a missing third-party binary.
-        if chrome_binary().is_none() {
-            return;
-        }
-        if !(process::available("ffmpeg") && process::available("ffprobe")) {
-            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
-            return;
-        }
+        require_chrome_and_media_tools();
         let config = scratch("animation");
         // 500 ms at 4 fps is exactly two frames; one frame is 250 ms.
         let params = json!({
@@ -3955,13 +4364,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_local_file_url_is_recorded_without_allow_network() {
-        if chrome_binary().is_none() {
-            return;
-        }
-        if !process::available("ffmpeg") {
-            eprintln!("ffmpeg not installed; skipping the end-to-end case");
-            return;
-        }
+        require_chrome_and_media_tools();
         let config = scratch("file-url");
         std::fs::write(
             config.work_dir.join("page.html"),
@@ -4165,7 +4568,7 @@ mod tests {
         assert_eq!(cdp["cookies"][0]["secure"], json!(true));
         assert_eq!(cdp["cookies"][0]["sameSite"], json!("Lax"));
         // A session cookie is made persistent for the bootstrap profile; one hour outlives the
-        // 120 s recording ceiling.
+        // 600 s recording ceiling.
         let expires = cdp["cookies"][0]["expires"]
             .as_i64()
             .expect("expires is a number");
@@ -4590,13 +4993,7 @@ mod tests {
 
     #[tokio::test]
     async fn an_authenticated_page_is_recorded_with_the_session() {
-        if chrome_binary().is_none() {
-            return;
-        }
-        if !(process::available("ffmpeg") && process::available("ffprobe")) {
-            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
-            return;
-        }
+        require_chrome_and_media_tools();
         let port = spawn_page_server(COOKIE_GATED_PAGE);
         let config = scratch("session-applied");
         write_session(
@@ -4664,13 +5061,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_page_is_recorded_after_the_login_flow() {
-        if chrome_binary().is_none() {
-            return;
-        }
-        if !(process::available("ffmpeg") && process::available("ffprobe")) {
-            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
-            return;
-        }
+        require_chrome_and_media_tools();
         let port = spawn_page_server(LOGIN_GATED_PAGE);
         let config = scratch("login-applied");
         let url = format!("http://127.0.0.1:{port}/");
@@ -4773,13 +5164,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_page_is_recorded_after_the_login_and_a_late_otp() {
-        if chrome_binary().is_none() {
-            return;
-        }
-        if !(process::available("ffmpeg") && process::available("ffprobe")) {
-            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
-            return;
-        }
+        require_chrome_and_media_tools();
         let port = spawn_page_server(OTP_GATED_PAGE);
         let config = scratch("otp-applied");
         let url = format!("http://127.0.0.1:{port}/");
@@ -4810,7 +5195,9 @@ mod tests {
         let work = config.work_dir.clone();
         let answer = tokio::spawn(async move {
             let pending = work.join(OTP_PENDING_FILE);
-            for _ in 0..200 {
+            // Wait past the executor's own 15 s challenge wait so a loaded CI runner that takes
+            // >10 s to reach the pause still gets the answer instead of tripping this poll.
+            for _ in 0..600 {
                 if pending.exists() {
                     break;
                 }
@@ -4985,5 +5372,218 @@ mod tests {
                 "no refusal may echo the secret: {message}"
             );
         }
+    }
+
+    #[test]
+    fn duration_ceiling_is_ten_minutes() {
+        let config = scratch("duration-ceiling");
+        let mut params = json!({
+            "html": "<p>duration</p>",
+            "part_id": "dur001",
+            "duration_ms": 600_000,
+            "width": 320,
+            "height": 240,
+        });
+        let plan = Plan::parse(&params, &config.work_dir).expect("600000 ms is accepted");
+        assert_eq!(plan.duration_ms, 600_000);
+
+        params["duration_ms"] = json!(600_001);
+        let error = Plan::parse(&params, &config.work_dir)
+            .err()
+            .expect("600001 ms is refused");
+        assert!(
+            error.to_string().contains("100 and 600000"),
+            "the refusal names the new range: {error}"
+        );
+    }
+
+    #[test]
+    fn virtual_frames_apply_hide_css_and_selectors() {
+        let config = scratch("virtual-hide");
+        let params = json!({
+            "html": "<html><body><div class=\"banner\">x</div></body></html>",
+            "part_id": "hide001",
+            "duration_ms": 100,
+            "width": 320,
+            "height": 240,
+            "hide_css": ".env-bar{display:none}",
+            "hide_selectors": [".banner"],
+        });
+        let plan = Plan::parse(&params, &config.work_dir).expect("hide controls parse");
+        let Page::Html(html) = &plan.page else {
+            panic!("the inline html page is the source");
+        };
+        let document = inject_record_script(html, &plan, 0.0);
+        assert!(document.contains(".env-bar{display:none}"), "{document}");
+        assert!(
+            document.contains(".banner{display:none!important}"),
+            "{document}"
+        );
+    }
+
+    #[test]
+    fn virtual_frames_strip_csp_when_bypassing() {
+        let config = scratch("virtual-csp");
+        let params = json!({
+            "html": "<html><head><meta http-equiv=\"Content-Security-Policy\" content=\"style-src 'none'\"></head><body><p>x</p></body></html>",
+            "part_id": "csp001",
+            "duration_ms": 100,
+            "width": 320,
+            "height": 240,
+            "bypass_csp": true,
+        });
+        let plan = Plan::parse(&params, &config.work_dir).expect("bypass_csp parses");
+        let Page::Html(html) = &plan.page else {
+            panic!("the inline html page is the source");
+        };
+        let document = inject_record_script(&strip_csp_meta(html), &plan, 0.0);
+        assert!(
+            !document
+                .to_ascii_lowercase()
+                .contains("content-security-policy"),
+            "{document}"
+        );
+    }
+
+    #[test]
+    fn remote_url_banner_controls_stay_refused() {
+        let config = scratch("remote-hide");
+        let params = json!({
+            "url": "https://example.com/",
+            "allow_network": true,
+            "part_id": "remote001",
+            "duration_ms": 1000,
+            "width": 320,
+            "height": 240,
+            "hide_css": ".env-bar{display:none}",
+        });
+        let error = Plan::parse(&params, &config.work_dir)
+            .err()
+            .expect("a remote url has no page source to inject into");
+        assert!(
+            error.to_string().contains("hide_css_not_supported"),
+            "{error}"
+        );
+    }
+
+    // @verify=RES-1.3
+    #[test]
+    fn chrome_candidates_include_the_opt_google_install() {
+        let candidates = chrome_candidates(None);
+        let opt_google = PathBuf::from("/opt/google/chrome/google-chrome");
+        assert!(candidates.contains(&PathBuf::from("/usr/bin/chromium")));
+        assert!(candidates.contains(&opt_google));
+        assert!(candidates.contains(&PathBuf::from(CHROME_DEVELOPER)));
+        let opt_index = candidates
+            .iter()
+            .position(|candidate| candidate == &opt_google)
+            .expect("the opt Google Chrome candidate is listed");
+        let stable_index = candidates
+            .iter()
+            .position(|candidate| candidate == &PathBuf::from(CHROME_GOOGLE_STABLE))
+            .expect("the google-chrome-stable candidate is listed");
+        let developer_index = candidates
+            .iter()
+            .position(|candidate| candidate == &PathBuf::from(CHROME_DEVELOPER))
+            .expect("the developer fallback candidate is listed");
+        assert!(stable_index < opt_index && opt_index < developer_index);
+
+        let configured = chrome_candidates(Some(std::ffi::OsStr::new("/nonexistent/chrome-bin")));
+        assert_eq!(
+            configured.first().map(PathBuf::as_path),
+            Some(Path::new("/nonexistent/chrome-bin"))
+        );
+        assert!(configured.contains(&opt_google));
+        assert!(configured.contains(&PathBuf::from("/usr/bin/chromium")));
+        assert!(configured.contains(&PathBuf::from(CHROME_DEVELOPER)));
+    }
+
+    #[test]
+    fn headful_and_headless_false_are_refused_with_the_typed_code() {
+        let config = scratch("headful-refusal");
+        let base = json!({
+            "html": "<p>synthetic</p>",
+            "duration_ms": 400,
+            "width": 320,
+            "height": 240,
+        });
+        // Mutation control: if headful were accepted (the old shortcut), `Plan::parse` would
+        // succeed and each `expect_err` below would fail.
+        for (name, extra) in [
+            ("headful", json!({"headful": true})),
+            ("headless", json!({"headless": false})),
+            (
+                "recording_config.headless",
+                json!({"recording_config": {"headless": false}}),
+            ),
+        ] {
+            let mut params = base.clone();
+            for (key, value) in extra.as_object().expect("an object") {
+                params[key.as_str()] = value.clone();
+            }
+            let error = Plan::parse(&params, &config.work_dir)
+                .err()
+                .unwrap_or_else(|| panic!("{name}: headed recording must be refused"));
+            assert!(error.to_string().contains(code::HEADFUL), "{name}: {error}");
+        }
+        // Explicit headful:false is the headless default and still parses.
+        let mut params = base;
+        params["headful"] = json!(false);
+        let plan = Plan::parse(&params, &config.work_dir).expect("headful:false is accepted");
+        assert!(plan.headless);
+    }
+
+    #[test]
+    fn live_interaction_translation_maps_click_wait_and_scroll() {
+        let config = scratch("interaction-translation");
+        let params = json!({
+            "html": "<p>synthetic</p>",
+            "duration_ms": 1000,
+            "width": 320,
+            "height": 240,
+            "recording_config": {
+                "interaction_steps": [
+                    {"action": "click", "selector": "#go", "timeout_ms": 500, "hold_ms": 100},
+                    {"action": "wait", "selector": "#ready", "timeout_ms": 700},
+                    {"action": "scroll", "pixels": 120},
+                    {"action": "wait", "hold_ms": 50},
+                ],
+            },
+        });
+        let plan = Plan::parse(&params, &config.work_dir).expect("the plan parses");
+        let translated = live_interaction_steps(&plan).expect("the steps translate");
+        assert_eq!(translated.len(), 4, "{translated:?}");
+        assert!(matches!(
+            &translated[0].action,
+            steps::StepAction::Click { .. }
+        ));
+        match &translated[1].action {
+            steps::StepAction::WaitForSelector { timeout_ms, .. } => {
+                assert_eq!(*timeout_ms, Some(700));
+            }
+            other => panic!("expected wait_for_selector, got {other:?}"),
+        }
+        assert!(matches!(
+            &translated[2].action,
+            steps::StepAction::Scroll { dy: 120 }
+        ));
+        assert!(matches!(
+            &translated[3].action,
+            steps::StepAction::WaitMs { ms: 50 }
+        ));
+    }
+
+    #[test]
+    fn injected_warnings_parse_from_a_dumped_document() {
+        // encodeURIComponent(JSON.stringify([{step:0,action:"click",selector:"#missing",timeout_ms:200}]))
+        let encoded = "%5B%7B%22step%22%3A0%2C%22action%22%3A%22click%22%2C%22selector%22%3A%22%23missing%22%2C%22timeout_ms%22%3A200%7D%5D";
+        let dom = format!("<html data-conveyor-warnings=\"{encoded}\"><body>x</body></html>");
+        let warnings = parse_injected_warnings(&dom);
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert_eq!(warnings[0]["step"], json!(0));
+        assert_eq!(warnings[0]["action"], json!("click"));
+        assert_eq!(warnings[0]["selector"], json!("#missing"));
+        assert_eq!(warnings[0]["timeout_ms"], json!(200));
+        assert!(parse_injected_warnings("<html><body>none</body></html>").is_empty());
     }
 }

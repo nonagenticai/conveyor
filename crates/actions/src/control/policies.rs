@@ -46,8 +46,19 @@ impl From<&ApprovalPolicy> for ApprovalPolicyOut {
 /// A gate is not an action: nothing in the registry carries its name, yet its decision is
 /// tenant policy data all the same. These are the gate names the `open_gate` call sites use
 /// (`charter`, `baseline`, `closure`, `change`, and `design` through `pm.route_gate`).
-pub(crate) const GATE_POLICY_NAMES: &[&str] =
-    &["charter", "baseline", "design", "closure", "change"];
+pub(crate) const GATE_POLICY_NAMES: &[&str] = &[
+    "charter",
+    "baseline",
+    "design",
+    "closure",
+    "change",
+    // The work package's close gate (SPEC_V2 §5.8): its policy names the human quorum. The
+    // laya gate and reviewer-agent recommendations are enforced by the close chain itself.
+    "card_done",
+    // The compliance exception gate opened by `compliance.exceptions_request`: a gate name,
+    // not a registry action, whose policy sets the quorum and deciding kind.
+    "compliance_exception",
+];
 
 /// The development review gate has no registry action of its own (`development_projects.review_gate`
 /// opens it), but it is a policy name like the project gates: required, human, and — since D77 —
@@ -61,6 +72,7 @@ fn is_gate_policy(name: &str) -> bool {
     GATE_POLICY_NAMES.contains(&name)
         || name == crate::development::REVIEW_GATE
         || name == crate::development::MERGE_GATE
+        || name == crate::development::DEPLOY_GATE
 }
 
 /// The action this policy names, refused unless the registry carries it.
@@ -170,7 +182,7 @@ async fn approval_policies_set(
     let governed = spec.is_some_and(|spec| {
         crate::development::is_governed_gate(&spec.name)
             || crate::tool_authoring::is_governed_gate(&spec.name)
-    });
+    }) || input.action == crate::development::MERGE_GATE;
     if let Some(spec) = spec
         && spec.effect != Effect::Destructive
         && !governed
@@ -243,7 +255,18 @@ async fn approval_policies_set(
     };
     if gate_policy {
         // A project gate's policy names who decides and how many decisions resolve it; it can
-        // neither waive the gate nor carry an auto-merge condition set.
+        // neither waive the gate nor carry an auto-merge condition set. The development merge
+        // gate is the one exception: §6.4's earned auto-merge policy is its `auto` row. The
+        // review and deploy gates stay human (§9.3), and the refusal names `approver_kind` even
+        // when an `approval = waived` shield was supplied.
+        if approver_kind == ApproverKind::Auto && input.action != crate::development::MERGE_GATE {
+            return Err(invalid(
+                "approver_kind",
+                "invalid_value",
+                "auto-merge belongs to the development merge gate only; the review and deploy \
+                 gates stay human (SPEC_V2 §9.3)",
+            ));
+        }
         if approval != ApprovalRequirement::Required {
             return Err(invalid(
                 "approval",
@@ -251,12 +274,15 @@ async fn approval_policies_set(
                 "a project gate is always required; its policy sets the quorum, never a waiver",
             ));
         }
-        if approver_kind == ApproverKind::Auto {
+        if input.action == crate::board::CARD_DONE_GATE && self_approval == SelfApproval::Allowed {
+            // The work-package close chain always needs an independent human approver after an
+            // independent reviewer agent; the tenant may set its human quorum, never a
+            // self-approval waiver.
             return Err(invalid(
-                "approver_kind",
+                "self_approval",
                 "invalid_value",
-                "a project gate names a deciding kind; `auto` is a development-gate auto-merge \
-                 policy",
+                "a card_done gate requires an independent human approval; self-approval \
+                 cannot be allowed",
             ));
         }
     }

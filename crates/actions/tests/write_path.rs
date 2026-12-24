@@ -13,7 +13,7 @@
 //! `rbuild -- test -p conveyor-actions --test write_path` (preflight gives the verdict on this
 //! estate; no local gate compiles).
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -192,6 +192,9 @@ async fn request_contract(running: &support::Running, project: &str) -> Value {
                 "kind": "delivery_contract",
                 "phase_code": "f",
                 "title": "Delivery contract",
+                "purpose": "govern the delivery",
+                "scope": "the phase's acceptance",
+                "review_date": "2027-01-15",
                 "body": {
                     "acceptance_criteria": ["the gate text, executable"],
                     "enacting_actions": ["architecture.contracts_approve"],

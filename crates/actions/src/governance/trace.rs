@@ -31,8 +31,8 @@ use crate::spec::HandlerOutput;
 
 use super::{
     IdIn, Page, TraceLinkCreateIn, TraceLinkListIn, TraceLinkOut, TraceViewArtefactOut,
-    TraceViewCardOut, TraceViewEvidenceOut, TraceViewIn, TraceViewOut, TraceViewRootOut,
-    TraceViewRunOut, TraceViewStepOut, invalid, store_error,
+    TraceViewCardOut, TraceViewEvidenceOut, TraceViewIn, TraceViewNodeOut, TraceViewOut,
+    TraceViewRootOut, TraceViewRunOut, TraceViewStepOut, invalid, store_error,
 };
 
 /// One trace edge as every trace action returns it.
@@ -44,6 +44,7 @@ fn trace_link_out(record: &TraceLinkRecord) -> TraceLinkOut {
         to_type: record.to_type.clone(),
         to_id: record.to_id.to_string(),
         kind: record.kind.clone(),
+        meta: record.meta.clone(),
         created_at: record.created_at,
     }
 }
@@ -144,6 +145,17 @@ async fn trace_links_create(
     check_end_type("to_type", &input.to_type)?;
     let kind = input.kind.as_deref().unwrap_or("traces");
     check_kind(kind)?;
+    let meta = match input.meta {
+        Some(meta) if meta.is_object() => meta,
+        Some(_) => {
+            return Err(invalid(
+                "meta",
+                "invalid_value",
+                "meta must be a JSON object",
+            ));
+        }
+        None => serde_json::json!({}),
+    };
 
     let record = store::trace_link::insert_trace_link_tx(
         &mut *tx,
@@ -154,6 +166,7 @@ async fn trace_links_create(
             to_type: input.to_type,
             to_id: input.to_id,
             kind: kind.to_owned(),
+            meta,
         },
     )
     .await
@@ -313,6 +326,14 @@ fn trace_view_out(view: TraceView) -> TraceViewOut {
             status: view.root.status,
             card_id: view.root.card_id.map(|id| id.to_string()),
         },
+        nodes: view
+            .nodes
+            .into_iter()
+            .map(|node| TraceViewNodeOut {
+                node_type: node.node_type,
+                id: node.id.to_string(),
+            })
+            .collect(),
         cards: view
             .cards
             .into_iter()

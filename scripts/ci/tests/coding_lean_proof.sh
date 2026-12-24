@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-# Committed coding-surface proof artefacts: 28 CodingAction constructors, generated spec,
+# Committed coding-surface proof artefacts: 29 CodingAction constructors, generated spec,
 # proof theorem with no forbidden token, and the obligation in vocabulary/manifest.
 bash scripts/ci/tests/coding_surface_proof.sh
 

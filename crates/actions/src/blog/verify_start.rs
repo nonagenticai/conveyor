@@ -20,7 +20,10 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
 use super::pr_status::{BlogPrStatusIn, PrCheckOut, read_pr_status};
-use super::verify::{ChatCheckIn, VerifyRetrievalIn, VerifyRetrievalOut, verify_retrieval_core};
+use super::verify::{
+    ChatCheckIn, VerifyRetrievalIn, VerifyRetrievalOut, preflight_verify_endpoints,
+    validate_verify_fields, verify_retrieval_core,
+};
 
 /// `blog.verify_start` input: the publish PR plus the retrieval-verification fields forwarded to
 /// `blog.verify_retrieval` once the PR is merged and its checks finish.
@@ -35,11 +38,16 @@ pub struct VerifyStartIn {
     pub slug: String,
     /// The canonical page URL the sitemap must carry and the answer must cite.
     pub page_url: String,
-    /// The `site-blog` knowledge source id.
+    /// The care-bus knowledge source id (a UUID).
     pub knowledge_source_id: String,
-    /// The knowledge service base URL.
+    /// The care-bus tenant the knowledge source lives in (the site's `KNOWLEDGE_TENANT_ID`),
+    /// sent as `X-Active-Tenant-Id`; a bare non-nil UUID distinct from conveyor's tenant.
+    pub knowledge_tenant_id: String,
+    /// The care-bus knowledge service base URL; must be https on the allowed site origin
+    /// (`https://cust.nonagentic.ai`).
     pub site_base: String,
-    /// The sealed tenant secret (by name) whose value is the service bearer.
+    /// The sealed tenant secret (by name) whose value is the care-bus knowledge refresh key
+    /// (`Authorization: Bearer`); must name an allowed site secret (`site.token`).
     pub bearer_secret: String,
     /// The site chat check; without it verification records `UNVERIFIED` rather than success.
     #[serde(default)]
@@ -57,6 +65,7 @@ impl VerifyStartIn {
             slug: self.slug,
             page_url: self.page_url,
             knowledge_source_id: self.knowledge_source_id,
+            knowledge_tenant_id: self.knowledge_tenant_id,
             site_base: self.site_base,
             bearer_secret: self.bearer_secret,
             chat: self.chat,
@@ -86,14 +95,6 @@ pub struct VerifyStartOut {
     pub reason: Option<String>,
 }
 
-fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
-    ActionError::invalid_input(vec![crate::spec::FieldError {
-        field: field.to_owned(),
-        code: code.to_owned(),
-        detail: detail.into(),
-    }])
-}
-
 /// Read the publish PR and start retrieval verification once the merge SHA exists.
 #[crate::action(
     name = "blog.verify_start",
@@ -111,27 +112,15 @@ async fn blog_verify_start(
     ctx: HandlerCtx,
     input: VerifyStartIn,
 ) -> Result<HandlerOutput<VerifyStartOut>, ActionError> {
-    if input.slug.trim().is_empty() || input.slug.contains('/') {
-        return Err(invalid(
-            "slug",
-            "invalid_slug",
-            "the slug is a path segment",
-        ));
-    }
-    if input.knowledge_source_id.trim().is_empty() || input.knowledge_source_id.contains('/') {
-        return Err(invalid(
-            "knowledge_source_id",
-            "invalid_source_id",
-            "the source id is a path segment",
-        ));
-    }
-    if input.page_url.trim().is_empty() {
-        return Err(invalid(
-            "page_url",
-            "required",
-            "the canonical page URL is required",
-        ));
-    }
+    validate_verify_fields(
+        &input.slug,
+        &input.knowledge_source_id,
+        &input.knowledge_tenant_id,
+        &input.page_url,
+        &input.bearer_secret,
+        ctx.tenant.as_uuid(),
+    )?;
+    let _ = preflight_verify_endpoints(&input.site_base, input.chat.as_ref()).await?;
 
     let status = read_pr_status(
         &mut *tx,

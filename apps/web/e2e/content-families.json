@@ -202,6 +202,102 @@
         "state": "the review inbox's decision controls (#1821) call review.waive on a requested review"
       },
       "note": "registered outside crates/actions/src/review.rs; no live screen exercises it on this branch, so the review-inbox unit owns the planned state"
+    },
+    {
+      "action": "storyboards.asset_create",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2433",
+        "state": "the console's storyboard authoring surface calls storyboards.asset_create to create a board-scoped character, location or prop; #2433 delivered only the internal action and defers the console control"
+      }
+    },
+    {
+      "action": "storyboards.asset_delete",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2433",
+        "state": "the console's storyboard authoring surface calls storyboards.asset_delete to remove an unreferenced board-scoped asset; #2433 delivered only the internal action and defers the console control"
+      }
+    },
+    {
+      "action": "storyboards.asset_list",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2433",
+        "state": "the console's storyboard authoring surface calls storyboards.asset_list to show the board's cast; #2433 delivered only the internal action and defers the console control"
+      }
+    },
+    {
+      "action": "storyboards.asset_update",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2433",
+        "state": "the console's storyboard authoring surface calls storyboards.asset_update to rename or re-describe a board-scoped asset; #2433 delivered only the internal action and defers the console control"
+      }
+    },
+    {
+      "action": "storyboards.draft",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2433",
+        "state": "the console's storyboard authoring surface calls storyboards.draft to turn a brief into a draft board; #2433 delivered only the internal action and defers the console control"
+      }
+    },
+    {
+      "action": "storyboards.events",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2433",
+        "state": "the console's storyboard authoring surface calls storyboards.events to read a panel's or a scene's edit history; #2433 delivered only the internal action and defers the console control"
+      }
+    },
+    {
+      "action": "storyboards.panel_image",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2433",
+        "state": "the console's storyboard authoring surface calls storyboards.panel_image to generate and attach a panel image; #2433 delivered only the internal action and defers the console control"
+      }
+    },
+    {
+      "action": "storyboards.panel_rewrite",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2433",
+        "state": "the console's storyboard authoring surface calls storyboards.panel_rewrite to rewrite one panel under its lock; #2433 delivered only the internal action and defers the console control"
+      }
+    },
+    {
+      "action": "storyboards.snapshot_create",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2433",
+        "state": "the console's storyboard authoring surface calls storyboards.snapshot_create to name a board snapshot; #2433 delivered only the internal action and defers the console control"
+      }
+    },
+    {
+      "action": "storyboards.snapshot_delete",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2433",
+        "state": "the console's storyboard authoring surface calls storyboards.snapshot_delete to remove one named snapshot; #2433 delivered only the internal action and defers the console control"
+      }
+    },
+    {
+      "action": "storyboards.snapshot_list",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2433",
+        "state": "the console's storyboard authoring surface calls storyboards.snapshot_list to list the board's snapshots; #2433 delivered only the internal action and defers the console control"
+      }
+    },
+    {
+      "action": "storyboards.snapshot_restore",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2433",
+        "state": "the console's storyboard authoring surface calls storyboards.snapshot_restore to roll a draft back to a snapshot; #2433 delivered only the internal action and defers the console control"
+      }
     }
   ]
 }

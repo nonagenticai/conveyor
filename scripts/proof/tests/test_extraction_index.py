@@ -7,6 +7,8 @@ Two checks, tagged with the issue's `@verify` id:
   named it) and is never rendered as a proof.
 - the `--check` contract — an absent index and a stale/hand-edited one both fail, naming the
   file; the current bytes pass.
+- the `links` array — the declared `proof/links/*.toml` descriptors are flattened deterministically
+  beside `extractions`/`gaps`, with each descriptor's present fields and sorted order.
 
 Run directly (`python3 scripts/proof/tests/test_extraction_index.py`) or under pytest.
 """
@@ -52,11 +54,37 @@ def _write_manifest(root: pathlib.Path, relative: str, scenarios: list, gaps: li
     )
 
 
+def _write_descriptor(root: pathlib.Path, relative: str, body: str) -> None:
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body, encoding="utf-8")
+
+
 def _fixture(root: pathlib.Path) -> None:
     _write_manifest(root, "proof/generated/manifest.json", [PROVEN], [UNMAPPED])
     # A second committed manifest (unit D's shape): the index merges every one it finds.
     second = {**PROVEN, "verify": "CATA-CERT", "theorem": "cata_cert"}
     _write_manifest(root, "proof/generated/extra/manifest.json", [second], [])
+    # Declared extraction links (#2912): one legacy descriptor and one scenario descriptor.
+    _write_descriptor(
+        root,
+        "proof/links/legacy.toml",
+        'schema = "conveyor-extraction-link/v1"\n'
+        'kind = "legacy"\n'
+        'source = "crates/proof-core/src/lib.rs"\n'
+        'items = ["conveyor_proof_core::Step::requires"]\n',
+    )
+    _write_descriptor(
+        root,
+        "proof/links/svc-10.2.toml",
+        'schema = "conveyor-extraction-link/v1"\n'
+        'kind = "rust-aeneas"\n'
+        'verify = "svc-10.2"\n'
+        'theorem = "svc_10_2_holds"\n'
+        'source = "crates/proof-core/src/board.rs"\n'
+        'theory = "Conveyor.Domain.Board"\n'
+        'items = ["conveyor_proof_core::board::decide_move"]\n',
+    )
 
 
 def test_the_index_is_rebuilt_from_the_manifests_and_a_gap_stays_a_gap():
@@ -98,6 +126,28 @@ def test_the_index_is_rebuilt_from_the_manifests_and_a_gap_stays_a_gap():
         # The CI identity is null when the variables are absent (a local run).
         local = ei.build(root, environ={})
         assert local["ci"] == {"repository": None, "run_id": None, "sha": None}
+
+        # The declared link descriptors are flattened deterministically beside extractions/gaps.
+        assert [row["descriptor"] for row in document["links"]] == [
+            "proof/links/legacy.toml",
+            "proof/links/svc-10.2.toml",
+        ]
+        legacy, board = document["links"]
+        assert legacy == {
+            "descriptor": "proof/links/legacy.toml",
+            "kind": "legacy",
+            "source": "crates/proof-core/src/lib.rs",
+            "items": ["conveyor_proof_core::Step::requires"],
+        }
+        assert board == {
+            "descriptor": "proof/links/svc-10.2.toml",
+            "kind": "rust-aeneas",
+            "verify": "svc-10.2",
+            "theorem": "svc_10_2_holds",
+            "source": "crates/proof-core/src/board.rs",
+            "theory": "Conveyor.Domain.Board",
+            "items": ["conveyor_proof_core::board::decide_move"],
+        }
 
 
 def test_check_refuses_an_absent_or_stale_index():

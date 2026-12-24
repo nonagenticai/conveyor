@@ -79,7 +79,7 @@ pub struct NewEval<'a> {
     pub name: &'a str,
     /// What the eval is for; `""` is legal.
     pub purpose: &'a str,
-    /// One of `completions | copilot | process | external | agent_run`.
+    /// One of `completions | copilot | process | external | agent_run | prompt`.
     pub subject_kind: &'a str,
     /// The registered action name the run enters through.
     pub entry_action: &'a str,

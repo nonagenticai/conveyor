@@ -1,0 +1,210 @@
+{
+  "kinds": [
+    {
+      "effect": "read",
+      "inputs": [],
+      "kind": "media.analyze_audio"
+    },
+    {
+      "effect": "read",
+      "inputs": [],
+      "kind": "media.analyze_video"
+    },
+    {
+      "effect": "spend",
+      "inputs": [],
+      "kind": "media.captions"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.capture_static_insert"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.compile_video"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.concat_audio"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.export_captions"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.generate_deck"
+    },
+    {
+      "effect": "spend",
+      "inputs": [],
+      "kind": "media.generate_image"
+    },
+    {
+      "effect": "spend",
+      "inputs": [],
+      "kind": "media.generate_svg"
+    },
+    {
+      "effect": "spend",
+      "inputs": [],
+      "kind": "media.generate_video"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.inspect_app"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.mux_video"
+    },
+    {
+      "effect": "read",
+      "inputs": [],
+      "kind": "media.ocr"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.prepare_image"
+    },
+    {
+      "effect": "read",
+      "inputs": [],
+      "kind": "media.probe_video"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.produce_video"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.proxy"
+    },
+    {
+      "effect": "write",
+      "inputs": [
+        "documents",
+        "session",
+        "login",
+        "html",
+        "input",
+        "url",
+        "part_id",
+        "duration_ms",
+        "fps",
+        "width",
+        "height",
+        "allow_network",
+        "allow_private_network",
+        "steps",
+        "crf",
+        "quality_preset",
+        "output_format",
+        "recording_config",
+        "capture_scale",
+        "color_scheme",
+        "headful",
+        "slow_mo",
+        "slow_mo_ms",
+        "timeout_ms",
+        "scroll_config",
+        "record_clips",
+        "clip_dwell_ms",
+        "webhook_url",
+        "bypass_csp",
+        "hide_css",
+        "hide_selectors",
+        "wait_until"
+      ],
+      "kind": "media.record_browser"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.render_html"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.render_segment"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.render_static_insert"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.render_timeline"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.run_gherkin"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.thumbnail"
+    },
+    {
+      "effect": "spend",
+      "inputs": [],
+      "kind": "media.transcribe"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.verify_recording"
+    },
+    {
+      "effect": "write",
+      "inputs": [
+        "pages",
+        "selectors",
+        "hidden_selectors",
+        "hide_css",
+        "bypass_csp",
+        "allow_network",
+        "allow_private_network",
+        "session",
+        "login",
+        "deployed_sha"
+      ],
+      "kind": "media.verify_selectors"
+    },
+    {
+      "effect": "write",
+      "inputs": [],
+      "kind": "media.waveform"
+    },
+    {
+      "effect": "spend",
+      "inputs": [
+        "chapters",
+        "timeline_document",
+        "deck",
+        "output",
+        "width",
+        "height",
+        "fps",
+        "caption_mode",
+        "loudness_lufs",
+        "true_peak_db",
+        "subtitle_language"
+      ],
+      "kind": "produce.demo_film"
+    }
+  ]
+}

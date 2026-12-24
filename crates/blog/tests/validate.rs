@@ -115,3 +115,66 @@ fn verify_citation_coverage() {
         vec!["goldratt-goal".to_owned()]
     );
 }
+
+const SECONDARY_NO_URL: &str = r#"
+[meta]
+slug = "secondary-no-url"
+title = "Secondary without url"
+
+[[source]]
+id = "msp-5"
+
+[[source.claim]]
+text = "A claim read second-hand."
+kind = "secondary"
+sections = "§ Results"
+"#;
+
+/// B04 validation agrees with the homepage `check_dossier` ledger: a secondary claim must carry
+/// its captured `url`, and the url (with a section locator) clears the rule.
+#[test]
+fn verify_secondary_claim_requires_captured_url() {
+    let dossier = Dossier::parse_toml(SECONDARY_NO_URL).expect("fixture parses");
+    let out = validate(&ValidateInput {
+        dossier: &dossier,
+        sources_registry: None,
+        article: None,
+    });
+    assert!(!out.ok, "a secondary claim without a url is not ok");
+    let error = out
+        .errors
+        .iter()
+        .find(|error| error.code == "claim_url_missing")
+        .unwrap_or_else(|| panic!("claim_url_missing expected: {:?}", out.errors));
+    assert_eq!(error.path, "source.msp-5.claim[0]");
+    assert!(
+        error
+            .message
+            .contains("a secondary claim needs the captured url")
+            && error.message.contains("--slug secondary-no-url"),
+        "the homepage secondary-url rule is named: {}",
+        error.message
+    );
+    assert_eq!(
+        out.errors.len(),
+        1,
+        "the url rule is the only violation: {:?}",
+        out.errors
+    );
+
+    let with_url = SECONDARY_NO_URL.replace(
+        "sections = \"§ Results\"",
+        "sections = \"§ Results\"\nurl = \"https://example.test/secondary\"",
+    );
+    let dossier = Dossier::parse_toml(&with_url).expect("with-url fixture parses");
+    let out = validate(&ValidateInput {
+        dossier: &dossier,
+        sources_registry: None,
+        article: None,
+    });
+    assert!(
+        out.ok,
+        "a secondary claim with its captured url is ok: {:?}",
+        out.errors
+    );
+}

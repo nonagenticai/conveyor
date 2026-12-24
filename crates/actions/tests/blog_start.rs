@@ -5,10 +5,9 @@
 //! tag on the test function. The GitHub/path reads are faked by a local listener supplied through
 //! `IntegrationSources`; the project, card, brief document and run are real DB rows.
 
-mod support;
+use crate::support;
 
-#[path = "support/blog_claim.rs"]
-mod blog_claim;
+use crate::blog_claim;
 
 use conveyor_actions::{ActionError, InvokeOutcome, InvokeRequest, invoke_with_build, registry};
 use conveyor_auth::Role;
@@ -43,6 +42,7 @@ async fn fixture(catalogue: bool, processes: bool) -> Fixture {
             .expect("the blog_article processes publish");
     }
     let stub = blog_claim::BlogStub::start().await;
+    stub.set_taxonomy(TAXONOMY);
     Fixture { pg, seeded, stub }
 }
 
@@ -109,11 +109,22 @@ fn register_one_row(stub: &blog_claim::BlogStub) {
     )]));
 }
 
+fn start_brief() -> Value {
+    json!({
+        "claim": "Rework, not utilisation, predicts the week a card takes.",
+        "rqs": ["RQ-1:context"],
+        "sources": ["goldratt-goal"],
+        "audience": "leader",
+        "word_target": 1500
+    })
+}
+
 fn start_input() -> Value {
     json!({
         "backlog_row": ROW,
         "slug": SLUG,
         "series": "research",
+        "brief": start_brief(),
         "claim_batches": 1
     })
 }
@@ -168,11 +179,11 @@ async fn claimed_signal_blocks() {
         check.body
     );
 
-    // pull requests, in any state
+    // open pull requests
     fixture
         .stub
         .clear_artefacts()
-        .pull(7, format!("Draft: {SLUG}"), "publish/article", None);
+        .open_pull(7, format!("Draft: {SLUG}"), "publish/article", None);
     let check = call(
         &fixture,
         "blog.commission_check",
@@ -208,11 +219,11 @@ async fn claimed_signal_blocks() {
         check.body
     );
 
-    // article/research paths
+    // article paths
     fixture
         .stub
         .clear_artefacts()
-        .path(format!("docs/blog/research/{SLUG}.toml"));
+        .path(format!("blog/{SLUG}.html"));
     let check = call(
         &fixture,
         "blog.commission_check",
@@ -550,6 +561,7 @@ async fn needs_split_without_run() {
             "backlog_row": ROW,
             "slug": SLUG,
             "series": "research",
+            "brief": start_brief(),
             "claim_batches": 9
         }),
     )
@@ -573,6 +585,7 @@ async fn needs_split_without_run() {
             "backlog_row": OTHER_ROW,
             "slug": OTHER_SLUG,
             "series": "research",
+            "brief": start_brief(),
             "shape": "two_beat",
             "claim_batches": 1
         }),
@@ -634,6 +647,7 @@ async fn source_ref_is_pinned_to_a_commit() {
             "backlog_row": ROW,
             "slug": SLUG,
             "series": "research",
+            "brief": start_brief(),
             "claim_batches": 1,
             "source_ref": branch
         }),
@@ -682,4 +696,87 @@ async fn source_ref_is_pinned_to_a_commit() {
     assert_eq!(count(&fresh_fixture, "project").await, 0);
     assert_eq!(count(&fresh_fixture, "card").await, 0);
     assert_eq!(count(&fresh_fixture, "run").await, 0);
+}
+
+/// `@verify=SEEDPLAN.3` — the shipped `blog_article.article` seed definition passes
+/// `processes.publish` plan validation: a draft forked from the seeded published version publishes
+/// as version 2 with the expanded templates and declared outputs intact.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seed_blog_article_publishes_through_processes_publish() {
+    let fixture = fixture(true, true).await;
+
+    let created = call(
+        &fixture,
+        "processes.create",
+        json!({
+            "key": "blog_article.article",
+            "title": "Blog article — seed publish validation"
+        }),
+    )
+    .await
+    .expect("the seed process forks into a draft");
+    assert_eq!(created.status, 201, "{}", created.body);
+    let draft_id = output(&created)["id"]
+        .as_str()
+        .expect("the draft id")
+        .to_owned();
+
+    let published = call(
+        &fixture,
+        "processes.publish",
+        json!({"process_id": &draft_id}),
+    )
+    .await
+    .expect("the seed definition passes processes.publish plan validation");
+    assert_eq!(published.status, 200, "{}", published.body);
+    assert_eq!(
+        output(&published)["version"],
+        json!(2),
+        "the fork publishes as version 2: {}",
+        published.body
+    );
+
+    let rows: Vec<(i32, Value, Value)> = sqlx::query_as(
+        "SELECT position, input_template, outputs FROM process_step
+          WHERE tenant_id = $1 AND process_id = $2 ORDER BY position",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(Uuid::parse_str(&draft_id).expect("draft uuid"))
+    .fetch_all(&fixture.pg.super_pool)
+    .await
+    .expect("the published steps");
+    assert_eq!(rows.len(), 9, "all nine steps are published");
+    let step = |position: i32| {
+        rows.iter()
+            .find(|(pos, _, _)| *pos == position)
+            .unwrap_or_else(|| panic!("published process has a step {position}"))
+    };
+    assert_eq!(
+        step(2).1["vocabulary"]["taxonomy"],
+        json!("{{steps.1.output.taxonomy}}"),
+        "step 2 keeps the expanded vocabulary map"
+    );
+    assert_eq!(
+        step(2).2,
+        json!([
+            "child_output.manifest",
+            "child_output.outline",
+            "child_output.beat_slices",
+            "child_output.dossier.toml",
+            "child_output.dossier.document_id",
+            "child_output.captures",
+            "child_output.latest_evidence_date"
+        ]),
+        "step 2 declares its research outputs"
+    );
+    assert_eq!(
+        step(3).2.as_array().map(|items| items.len()),
+        Some(25),
+        "step 3 declares all 25 contract fields"
+    );
+    assert_eq!(
+        step(4).1["contract"]["title"],
+        json!("{{steps.3.output.title}}"),
+        "step 4 keeps the expanded contract map"
+    );
 }

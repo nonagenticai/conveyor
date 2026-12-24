@@ -1,0 +1,21 @@
+== S12 ==
+PASS  S12-project  project S12 is active
+PASS  S12-baseline  baseline 01a22b5b-765b-7d30-9769-5f53d16ca02a approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e, snapshot frozen
+PASS  S12-charter  exit 0
+PASS  S12-closure-outputs  1 closure outputs published
+PASS  S12-contract  contract 01a28010-3d59-7972-ad2f-96fb0e581873 approved by board decision 01a28010-4d07-70ba-8b54-3ea392749aa0 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc
+PASS  S12-review  review 01a28010-7671-73f2-a476-747d0ba5f01f (consistent) of the live contract cites the published delegation 01a2757d-b30b-7256-990c-b6bed029befa
+PASS  S12-closure-gate  latest closure gate 01a22b5e-8b2e-78c2-8fa0-c6d0a5151443 decided by a distinct approver
+PASS  S12-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  S12-pi-cadence  PI cadence 01a22b54-b5d7-7944-804f-799bbdf0a411 and refinement 01a22b54-c248-7ca0-8368-95ff2ab83a00 for tranche-10
+PASS  S12-pi-plan  the tranche-10 PI plan is published
+PASS  S12-pi-objectives  the tranche-10 PI objectives are published
+PASS  S12-lessons  lesson 01a22b55-4114-7f05-992e-9863836b9232 carries a statement and evidence from the tranche-10 retro
+PASS  S12-wsjf  1 WBS node(s) carry the four WSJF inputs
+PASS  S12-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  S12-product  no open P0 package for this project
+PASS  S12-artefact-standard  no open standard artefact package for this project
+FAIL  S12-rework  1 unresolved P0/P1 package(s): seed_live_drift:S12 (P1)
+PASS  S12-ui-gate  exit 0
+FAIL  gate  the gate check 'S12-rework' did not pass
+S12: red — 19 checks, 2 failures, 0 warnings

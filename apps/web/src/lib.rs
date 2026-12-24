@@ -20,6 +20,9 @@ mod approvals;
 mod auth;
 #[cfg(target_arch = "wasm32")]
 mod components;
+pub mod decks_client;
+#[cfg(target_arch = "wasm32")]
+mod evidence;
 mod idempotency;
 pub mod jobs_start;
 #[cfg(target_arch = "wasm32")]
@@ -31,6 +34,7 @@ mod records;
 mod schema;
 #[cfg(target_arch = "wasm32")]
 mod screens;
+pub mod services_model;
 #[cfg(target_arch = "wasm32")]
 mod sheet;
 #[cfg(target_arch = "wasm32")]
@@ -39,6 +43,7 @@ mod sse;
 mod state;
 #[cfg(target_arch = "wasm32")]
 mod status;
+pub mod surface;
 
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen::prelude::wasm_bindgen(start)]

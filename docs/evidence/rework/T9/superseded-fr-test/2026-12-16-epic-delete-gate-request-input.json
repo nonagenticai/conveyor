@@ -1,0 +1,14 @@
+{
+  "gate": "documents.delete",
+  "kind": "destructive",
+  "description": "Delete the superseded T9 SAFe epic document 01a28029-3365-7446-aa26-6c2005250942 composed under the FR Test admin account; it is replaced by 01a28035-41d1-748e-83a5-3c533295e31b composed under georgiedekker (issue #2909).",
+  "action": "documents.delete",
+  "input": {
+    "id": "01a28029-3365-7446-aa26-6c2005250942"
+  },
+  "proposed_input": {
+    "id": "01a28029-3365-7446-aa26-6c2005250942"
+  },
+  "required_decisions": 1,
+  "evidence_waiver_reason": "Record cleanup: the superseded epic was composed under the FR Test admin account and replaced by the same content composed under georgiedekker."
+}

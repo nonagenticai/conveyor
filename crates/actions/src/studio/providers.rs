@@ -11,16 +11,16 @@
 //! [`crate::integrations::video::generate_video`] is called directly, so the submit → poll →
 //! result contract exists exactly once.
 //!
-//! **Destination resolution** is the engine's order (conveyor#1725 P6):
-//! tenant `service_endpoint` row → `CONVEYOR_EXTERNAL_<SERVICE>_URL` → typed `unconfigured`.
-//! The store never invents a host.
+//! **Destination resolution** is the canonical v2 registry row alone (`conveyor#3209`): the
+//! tenant's `tenant_service_endpoint` row supplies the destination, top-level model and closed
+//! settings; there is no deployment environment fallback. The store never invents a host.
 //!
 //! **Credential order** is the engine's, minus the run's `credential_alias` (which only the
 //! broker can set, and only for a declared external action): the tenant's sealed
 //! `<service>.token` first, then the action's declared secret (the licence-gated speech host's
-//! `licence.token`), then — where the service gates nothing — no bearer at all. No credential is
-//! ever formatted into a response, an event or a log; a provider's error body is redacted of the
-//! bearer before it is logged.
+//! `licence.token`, the image host's `image_gen.token`), then — where the service gates nothing —
+//! no bearer at all. No credential is ever formatted into a response, an event or a log; a
+//! provider's error body is redacted of the bearer before it is logged.
 //!
 //! **The caption transcription leg** dials the tenant's ASR destination's word-timing route,
 //! `POST {base}/api/transcribe` with `word_timestamps`. The estate host's OpenAI-compatible
@@ -31,11 +31,12 @@
 //!
 //! **URL ingest** fetches one caller-supplied URL for `studio.media_import`. It is a bounded GET
 //! (20 s, the document upload cap) that never follows a redirect and refuses the addresses an
-//! outbound fetch has no business reaching: loopback (unless the test harness opens it),
+//! outbound fetch has no business reaching: loopback (unless a test/local build opens the hatch),
 //! link-local/metadata, multicast, broadcast and the unspecified address. Private targets stay
 //! allowed — the product's own media lives there — exactly as the webhook transport's policy
-//! states. As with `integrations/registry.rs`, the check reads the literal host and the DNS
-//! addresses resolved immediately before the request; it is not pinned to the dial.
+//! states. The request goes through the shared destination-guarded, address-pinned client
+//! (`service_endpoint::probe::guarded_client`), so the resolved addresses are checked and pinned
+//! to the dial (the request URL itself may carry a signed query string).
 
 use std::net::IpAddr;
 use std::time::Duration;
@@ -50,10 +51,15 @@ use crate::documents::MAX_UPLOAD_BYTES;
 use crate::integrations::audio::{
     LICENCE_TOKEN_SECRET, SPEECH_SERVICE, SpeechIn, TRANSCRIBE_SERVICE,
 };
-use crate::integrations::imagegen::{GenerateImageIn, SERVICE as IMAGE_SERVICE};
-use crate::invoke::{
-    ActionError, HandlerCtx, bearer_from_secret, licence_refusal_marker, service_url,
+use crate::integrations::imagegen::{
+    GenerateImageIn, SERVICE as IMAGE_SERVICE, TOKEN_SECRET as IMAGE_TOKEN_SECRET,
 };
+use crate::invoke::{
+    ActionError, HandlerCtx, bearer_from_secret, licence_refusal_marker, registration_settings,
+};
+use crate::service_endpoint::gateway::join_endpoint;
+use crate::service_endpoint::probe::{ClientError, guarded_client};
+use crate::service_endpoint::registry;
 use crate::service_endpoint::service::normalise;
 
 /// The generation legs share the target actions' 1,200 s budget: the slowest provider (the video
@@ -77,11 +83,6 @@ pub(crate) const TRANSCRIBE_TIMEOUT_MS: u32 = 600_000;
 
 /// URL ingest is a bounded fetch, not a media job; the document upload cap is its ceiling.
 const URL_TIMEOUT_MS: u32 = 20_000;
-
-/// The test-only escape hatch: the URL-ingest test fetches from a loopback stub, and the deployed
-/// address policy refuses loopback. `tests/support::init_s09_env` sets it for the test process;
-/// the refusal itself is proved by this module's unit test, which runs without it.
-const URL_LOOPBACK_ENV: &str = "CONVEYOR_MEDIA_INGEST_ALLOW_LOOPBACK";
 
 /// The service key URL ingest reports an upstream failure under; there is no registered service
 /// (the caller supplied the URL), so the name says exactly that.
@@ -180,24 +181,67 @@ pub(crate) struct GeneratedBytes {
     pub content_type: &'static str,
     /// Milliseconds the provider call took, for the media document's provenance.
     pub duration_ms: u64,
+    /// The effective image canvas (caller size or registered default), for image provenance.
+    pub image_size: Option<crate::integrations::imagegen::ImageSize>,
 }
 
-/// Resolve a service's base URL: the tenant's registered row, then the process environment.
-pub(crate) async fn destination_tx(
+/// Read the tenant's canonical v2 registration row for `service`; a missing row is the typed
+/// `unconfigured` refusal.
+async fn endpoint_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     service: &str,
-) -> Result<String, ActionError> {
+) -> Result<registry::EndpointRecord, ActionError> {
     let service = normalise(service);
-    let registered = store::tenant_service_endpoint::destination(&mut *tx, ctx.tenant, service)
+    registry::read_row(&mut *tx, ctx.tenant, service)
         .await
         .map_err(|error| {
-            tracing::error!(%error, %service, "studio.media_generate: read the tenant destination");
+            tracing::error!(%error, %service, "studio.media_generate: read the tenant registration");
             ActionError::internal()
-        })?;
-    registered
-        .or_else(|| service_url(service))
-        .ok_or_else(|| ActionError::unconfigured(service))
+        })?
+        .ok_or_else(|| ActionError::tenant_service_unconfigured(service))
+}
+
+/// The registered destination of a canonical row, or the typed `unconfigured` refusal.
+fn destination_of<'a>(
+    record: &'a registry::EndpointRecord,
+    service: &str,
+) -> Result<&'a str, ActionError> {
+    let service = normalise(service);
+    record
+        .destination_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|url| !url.is_empty())
+        .ok_or_else(|| ActionError::tenant_service_unconfigured(service))
+}
+
+/// Build the guarded, redirect-disabled, address-pinned client for a catalogued service
+/// destination, mapping a policy refusal to the contract's `destination_not_allowed` refusal.
+async fn guarded(
+    base: &str,
+    timeout_ms: u32,
+    service: &str,
+    action: &'static str,
+) -> Result<reqwest::Client, ActionError> {
+    match guarded_client(base, Some(Duration::from_millis(u64::from(timeout_ms)))).await {
+        Ok(client) => Ok(client),
+        Err(ClientError::Refused(refusal)) => {
+            tracing::warn!(
+                service,
+                %action,
+                reason = refusal.reason_code,
+                "the service destination was refused by policy"
+            );
+            Err(crate::service_endpoint::probe::refusal_action_error(
+                &refusal,
+            ))
+        }
+        Err(ClientError::Unreachable(detail)) => {
+            tracing::warn!(service, %action, %detail, "the service destination is unreachable");
+            Err(ActionError::upstream_unreachable(service))
+        }
+    }
 }
 
 /// The bearer the engine would send for `service`, by the same order it uses.
@@ -239,7 +283,10 @@ pub(crate) async fn bearer_tx(
         Some(name) if name == LICENCE_TOKEN_SECRET => {
             Err(ActionError::licence_unconfigured(ctx.tenant))
         }
-        Some(_) => Err(ActionError::unconfigured(service)),
+        Some(name) if name == IMAGE_TOKEN_SECRET => {
+            Err(ActionError::licence_unconfigured_for(service, ctx.tenant))
+        }
+        Some(_) => Err(ActionError::tenant_credential_unconfigured(service)),
         None => Ok(None),
     }
 }
@@ -254,51 +301,89 @@ fn licence_headers(builder: reqwest::RequestBuilder, token: &str) -> reqwest::Re
 }
 
 /// `media.generate_image`: `POST {base}/v1/images/generations`, JSON answer with `data[].b64_json`.
+///
+/// `action` is the composing action's name (`studio.media_generate` or
+/// `storyboards.panel_image`): the transport is shared, so the error a caller sees must name
+/// the action it actually invoked.
 pub(crate) async fn generate_image(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
+    action: &'static str,
     input: GenerateImageIn,
 ) -> Result<GeneratedBytes, ActionError> {
-    let base = destination_tx(&mut *tx, ctx, IMAGE_SERVICE).await?;
-    let bearer = bearer_tx(&mut *tx, ctx, IMAGE_SERVICE, None).await?;
+    let record = endpoint_tx(&mut *tx, ctx, IMAGE_SERVICE).await?;
+    let base = destination_of(&record, IMAGE_SERVICE)?.to_owned();
+    let token = bearer_tx(&mut *tx, ctx, IMAGE_SERVICE, Some(IMAGE_TOKEN_SECRET))
+        .await?
+        .ok_or_else(|| ActionError::tenant_credential_unconfigured(IMAGE_SERVICE))?;
+    // Fold the v2 top-level model into the closed settings object the image request builder
+    // reads; the registered size stays the default canvas.
+    let settings = registration_settings(Some(&record));
+    let body = crate::integrations::imagegen::request_body(&input, settings.as_ref())?;
+    let image_size = input.size.or_else(|| {
+        settings
+            .as_ref()
+            .and_then(|value| value.get("size"))
+            .and_then(serde_json::Value::as_str)
+            .and_then(crate::integrations::imagegen::ImageSize::parse)
+    });
+    let client = guarded(&base, TIMEOUT_MS, IMAGE_SERVICE, action).await?;
     let started = std::time::Instant::now();
-    let mut request = reqwest::Client::new()
-        .post(format!("{}{IMAGES_PATH}", base.trim_end_matches('/')))
-        // A declared artefact is carried in the JSON answer; ask for it explicitly.
-        .header(reqwest::header::ACCEPT, "application/json")
-        // The image host is not licence-gated, but every tenant-scoped external call carries
-        // the attribution header; it is the bare tenant id, never the bearer.
-        .header("X-Tenant-Id", ctx.tenant.to_string())
-        .timeout(Duration::from_millis(u64::from(TIMEOUT_MS)))
-        .json(&input);
-    if let Some(token) = bearer.as_deref() {
-        request = request.bearer_auth(token);
-    }
-    let response = request.send().await.map_err(|error| {
+    let response = licence_headers(
+        client
+            .post(join_endpoint(&base, IMAGES_PATH))
+            // A declared artefact is carried in the JSON answer; ask for it explicitly.
+            .header(reqwest::header::ACCEPT, "application/json")
+            .json(&body),
+        &token,
+    )
+    .send()
+    .await
+    .map_err(|error| {
         if error.is_timeout() {
-            ActionError::timeout("studio.media_generate", TIMEOUT_MS)
+            ActionError::timeout(action, TIMEOUT_MS)
         } else {
-            tracing::warn!(%error, service = IMAGE_SERVICE, "studio.media_generate: the image transport failed");
+            tracing::warn!(%error, service = IMAGE_SERVICE, %action, "the image transport failed");
             ActionError::upstream_unreachable(IMAGE_SERVICE)
         }
     })?;
     let status = response.status();
+    if status.is_redirection() {
+        return Err(crate::service_endpoint::probe::redirect_action_error());
+    }
     let body = response
         .bytes()
         .await
         .map_err(|_| ActionError::upstream_failed(IMAGE_SERVICE, status.as_u16()))?;
     if !status.is_success() {
-        let upstream = redact(&String::from_utf8_lossy(&body), bearer.as_deref());
+        let upstream = redact(&String::from_utf8_lossy(&body), Some(&token));
+        if let Some(marker) =
+            licence_refusal_marker(Some(IMAGE_TOKEN_SECRET), status.as_u16(), &body)
+        {
+            tracing::warn!(
+                service = IMAGE_SERVICE,
+                status = status.as_u16(),
+                marker,
+                upstream,
+                "studio.media_generate: the image licence gate did not admit the tenant's credential"
+            );
+            return Err(ActionError::licence_refused(
+                IMAGE_SERVICE,
+                ctx.tenant,
+                marker,
+            ));
+        }
         tracing::warn!(
             service = IMAGE_SERVICE,
             status = status.as_u16(),
             upstream,
-            "studio.media_generate: the image host refused the call"
+            %action,
+            "the image host refused the call"
         );
         return Err(ActionError::upstream_failed(IMAGE_SERVICE, status.as_u16()));
     }
     let answer: ImageAnswer = serde_json::from_slice(&body).map_err(|error| {
-        tracing::warn!(%error, service = IMAGE_SERVICE, "studio.media_generate: the image answer is not a document");
+        tracing::warn!(%error, service = IMAGE_SERVICE, %action, "the image answer is not a document");
         ActionError::upstream_failed(IMAGE_SERVICE, 502)
     })?;
     let encoded = answer
@@ -308,7 +393,8 @@ pub(crate) async fn generate_image(
         .ok_or_else(|| {
             tracing::warn!(
                 service = IMAGE_SERVICE,
-                "studio.media_generate: the image answer carries no data.0.b64_json"
+                %action,
+                "the image answer carries no data.0.b64_json"
             );
             ActionError::upstream_failed(IMAGE_SERVICE, 502)
         })?;
@@ -317,6 +403,7 @@ pub(crate) async fn generate_image(
         bytes,
         content_type: "image/png",
         duration_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+        image_size,
     })
 }
 
@@ -326,17 +413,20 @@ pub(crate) async fn generate_speech(
     ctx: &HandlerCtx,
     input: SpeechIn,
 ) -> Result<GeneratedBytes, ActionError> {
-    let base = destination_tx(&mut *tx, ctx, SPEECH_SERVICE).await?;
+    let record = endpoint_tx(&mut *tx, ctx, SPEECH_SERVICE).await?;
+    let base = destination_of(&record, SPEECH_SERVICE)?.to_owned();
     let token = bearer_tx(&mut *tx, ctx, SPEECH_SERVICE, Some(LICENCE_TOKEN_SECRET))
         .await?
         .ok_or_else(|| ActionError::licence_unconfigured(ctx.tenant))?;
+    let settings = registration_settings(Some(&record));
+    let body = crate::integrations::audio::speech_body_from_settings(&input, settings.as_ref())?;
+    let client = guarded(&base, TIMEOUT_MS, SPEECH_SERVICE, "studio.media_generate").await?;
     let started = std::time::Instant::now();
     let response = licence_headers(
-        reqwest::Client::new()
-            .post(format!("{}{SPEECH_PATH}", base.trim_end_matches('/')))
+        client
+            .post(join_endpoint(&base, SPEECH_PATH))
             .header(reqwest::header::ACCEPT, "application/json")
-            .timeout(Duration::from_millis(u64::from(TIMEOUT_MS)))
-            .json(&input),
+            .json(&body),
         &token,
     )
     .send()
@@ -350,6 +440,9 @@ pub(crate) async fn generate_speech(
         }
     })?;
     let status = response.status();
+    if status.is_redirection() {
+        return Err(crate::service_endpoint::probe::redirect_action_error());
+    }
     let body = response
         .bytes()
         .await
@@ -399,13 +492,14 @@ pub(crate) async fn generate_speech(
         bytes,
         content_type: "audio/wav",
         duration_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+        image_size: None,
     })
 }
 
 /// `studio.caption_transcribe`: upload one media document to the tenant's ASR destination and
 /// read back its timestamped segments.
 ///
-/// The destination and the credential are resolved by [`destination_tx`] and [`bearer_tx`] — the
+/// The destination and the credential are resolved by [`endpoint_tx`] and [`bearer_tx`] — the
 /// same BYO order `studio.media_generate` uses, under the same `asr` service key
 /// `media.transcribe` declares; there is no second resolution path. The route is the host's
 /// word-timing contract ([`TRANSCRIBE_PATH`]); `word_timing` maps to `word_timestamps`, which the
@@ -418,7 +512,14 @@ pub(crate) async fn transcribe(
     language: &str,
     word_timing: bool,
 ) -> Result<Vec<TranscribedSegment>, ActionError> {
-    let base = destination_tx(&mut *tx, ctx, TRANSCRIBE_SERVICE).await?;
+    let record = endpoint_tx(&mut *tx, ctx, TRANSCRIBE_SERVICE).await?;
+    let base = destination_of(&record, TRANSCRIBE_SERVICE)?.to_owned();
+    let model = record
+        .model
+        .as_deref()
+        .map(str::trim)
+        .filter(|model| !model.is_empty())
+        .map(str::to_owned);
     let token = bearer_tx(
         &mut *tx,
         ctx,
@@ -431,18 +532,27 @@ pub(crate) async fn transcribe(
         .file_name("upload")
         .mime_str(content_type)
         .map_err(|_| ActionError::internal())?;
-    let form = reqwest::multipart::Form::new()
+    let mut form = reqwest::multipart::Form::new()
         .part("file", part)
         .text("language", language.to_owned())
         .text(
             "word_timestamps",
             if word_timing { "true" } else { "false" },
         );
+    if let Some(model) = model {
+        form = form.text("model", model);
+    }
+    let client = guarded(
+        &base,
+        TRANSCRIBE_TIMEOUT_MS,
+        TRANSCRIBE_SERVICE,
+        "studio.caption_transcribe",
+    )
+    .await?;
     let response = licence_headers(
-        reqwest::Client::new()
-            .post(format!("{}{TRANSCRIBE_PATH}", base.trim_end_matches('/')))
+        client
+            .post(join_endpoint(&base, TRANSCRIBE_PATH))
             .header(reqwest::header::ACCEPT, "application/json")
-            .timeout(Duration::from_millis(u64::from(TRANSCRIBE_TIMEOUT_MS)))
             .multipart(form),
         &token,
     )
@@ -457,6 +567,9 @@ pub(crate) async fn transcribe(
         }
     })?;
     let status = response.status();
+    if status.is_redirection() {
+        return Err(crate::service_endpoint::probe::redirect_action_error());
+    }
     let body = response
         .bytes()
         .await
@@ -553,12 +666,30 @@ pub(crate) async fn fetch_url(url: &str) -> Result<(Vec<u8>, String), ActionErro
         }
     }
 
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_millis(u64::from(URL_TIMEOUT_MS)))
-        // A redirect would move the fetch to a target the caller never named.
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .map_err(|_| ActionError::internal())?;
+    // Guard and pin the origin through the shared destination client; the request itself keeps
+    // the full caller URL (including any signed query string). A redirect is never followed.
+    let mut origin = parsed.clone();
+    origin.set_path("/");
+    origin.set_query(None);
+    origin.set_fragment(None);
+    let client = match guarded_client(
+        origin.as_str(),
+        Some(Duration::from_millis(u64::from(URL_TIMEOUT_MS))),
+    )
+    .await
+    {
+        Ok(client) => client,
+        Err(ClientError::Refused(refusal)) => {
+            return Err(invalid_url(&format!(
+                "the source URL is refused by the destination policy: {}: {}",
+                refusal.reason_code, refusal.detail
+            )));
+        }
+        Err(ClientError::Unreachable(_)) => {
+            tracing::warn!("studio.media_import: the source URL could not be resolved");
+            return Err(ActionError::upstream_unreachable(URL_INGEST));
+        }
+    };
     let response = client.get(parsed).send().await.map_err(|error| {
         if error.is_timeout() {
             ActionError::timeout("studio.media_import", URL_TIMEOUT_MS)
@@ -648,9 +779,10 @@ pub(crate) fn redact(text: &str, secret: Option<&str>) -> String {
     }
 }
 
-/// The test-only loopback opening, mirroring the webhook transport's.
+/// The test-only loopback opening, shared with the service destination guard and compiled only
+/// into test/local (debug) builds: a release binary cannot open it from the environment.
 fn loopback_allowed() -> bool {
-    std::env::var(URL_LOOPBACK_ENV).is_ok_and(|value| value == "1")
+    crate::service_endpoint::destination::loopback_hatch_enabled()
 }
 
 /// A literal host an outbound media fetch must not reach, with the reason named for the refusal.

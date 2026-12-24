@@ -18,7 +18,10 @@ use crate::ui::render::{
     widgets::button::{self, ButtonKind, ButtonSpec},
 };
 
-use super::{BuildingData, Selection};
+use super::{BuildingData, Selection, WorldPrompt, input, toolbox};
+
+use crate::model::navigation::ClickWalk;
+use crate::ui::render::widgets::{form::Forms, modal::ModalStack};
 
 /// The work sheet's root (rebuilt on a selection change).
 #[derive(Component)]
@@ -30,9 +33,10 @@ fn spawn_sheet(
     room: &Room,
     theme: &Theme,
     narrow: bool,
+    next: Option<&Room>,
 ) {
     let tokens = &theme.tokens;
-    let (background, border) = style::panel_colours(tokens);
+    let (_, border) = style::panel_colours(tokens);
     let panel = commands
         .spawn((
             Node {
@@ -40,13 +44,13 @@ fn spawn_sheet(
                 right: Val::Px(16.0),
                 top: if narrow { Val::Auto } else { Val::Px(186.0) },
                 bottom: if narrow { Val::Px(16.0) } else { Val::Auto },
-                width: Val::Px(320.0),
+                width: Val::Px(352.0),
                 max_width: Val::Percent(88.0),
-                max_height: Val::Vh(48.0),
+                max_height: Val::Vh(58.0),
                 overflow: Overflow::scroll_y(),
                 ..style::panel_node(tokens, 14.0)
             },
-            background,
+            BackgroundColor(Color::srgb(tokens.panel.r, tokens.panel.g, tokens.panel.b)),
             border,
             GlobalZIndex(22),
             TabGroup::new(1),
@@ -66,13 +70,17 @@ fn spawn_sheet(
     }
     style::spawn_line(commands, panel, tokens, TextRole::Subtitle, &room.role);
     style::spawn_line(commands, panel, tokens, TextRole::Body, &room.task);
-    style::spawn_line(
+    let agent = style::spawn_line(
         commands,
         panel,
         tokens,
         TextRole::Hint,
         format!("Agent · {}", room.agent),
     );
+    commands.entity(agent).insert((
+        super::pulse::JobLine(room.id.clone(), room.agent.clone()),
+        UiKey::new("world.sheet.job"),
+    ));
     if !room.dept.is_empty() {
         style::spawn_line(
             commands,
@@ -103,6 +111,130 @@ fn spawn_sheet(
             },
         );
     }
+    let row = commands
+        .spawn(Node {
+            column_gap: Val::Px(6.),
+            ..default()
+        })
+        .id();
+    commands.entity(panel).add_child(row);
+    let mut action = |key: &str, label: &str| {
+        let button = button::spawn_button(
+            commands,
+            row,
+            tokens,
+            &ButtonSpec {
+                key: format!("world.sheet.{key}"),
+                label: label.into(),
+                kind: ButtonKind::Default,
+            },
+        );
+        commands
+            .entity(button)
+            .entry::<Node>()
+            .and_modify(|mut node| {
+                node.flex_grow = 1.;
+                node.min_height = Val::Px(44.);
+            });
+        button
+    };
+    let visit = action("visit", "Walk over");
+    let ask = action("ask", "Ask");
+    let tools = action("tools", "Tools");
+    let (id, name, floor) = (room.id.clone(), room.agent.clone(), room.level);
+    let code = building
+        .level(floor)
+        .map(|l| l.code.clone())
+        .unwrap_or_default();
+    let station_code = code.clone();
+    commands.entity(visit).observe(
+        move |_: On<Activate>,
+              mut walk: ResMut<ClickWalk>,
+              mut selection: ResMut<Selection>,
+              mut prompt: ResMut<WorldPrompt>| {
+            // Queue through the directory's guide so a final frame of UI capture
+            // cannot cancel the request before the first movement tick.
+            prompt.clear_dialogue();
+            selection.room = None;
+            walk.guide(floor, &id, &name, &code);
+        },
+    );
+    let (id, name) = (room.id.clone(), room.agent.clone());
+    commands.entity(ask).observe(
+        move |_: On<Activate>,
+              mut commands: Commands,
+              theme: Res<Theme>,
+              mut stack: ResMut<ModalStack>,
+              mut forms: ResMut<Forms>| {
+            input::open_thread(
+                &mut commands,
+                &theme,
+                &mut stack,
+                &mut forms,
+                &id,
+                &name,
+                None,
+            );
+        },
+    );
+    let (id, name) = (room.id.clone(), room.agent.clone());
+    commands.entity(tools).observe(
+        move |_: On<Activate>,
+              mut commands: Commands,
+              theme: Res<Theme>,
+              mut stack: ResMut<ModalStack>| {
+            toolbox::open(&mut commands, &theme, &mut stack, &id, &name);
+        },
+    );
+    if let Some(next) = next {
+        let resume = button::spawn_button(
+            commands,
+            panel,
+            tokens,
+            &ButtonSpec {
+                key: "world.sheet.next".into(),
+                label: format!("Next stop   /   {}", next.agent),
+                kind: ButtonKind::Default,
+            },
+        );
+        commands.entity(resume).observe(
+            |_: On<Activate>,
+             mut round: ResMut<crate::model::round::Round>,
+             mut selection: ResMut<Selection>,
+             mut walk: ResMut<ClickWalk>,
+             building: Res<BuildingData>,
+             seat: Res<crate::model::seating::PlayerSeat>,
+             travel: Res<super::travel::Travel>,
+             stack: Res<ModalStack>,
+             mut prompt: ResMut<WorldPrompt>| {
+                if stack.top().is_none()
+                    && seat.walks()
+                    && travel.stairs.is_none()
+                    && !travel.lift.locks_movement()
+                    && round.resume(&building.0, &mut walk)
+                {
+                    selection.room = None;
+                    prompt.clear_dialogue();
+                }
+            },
+        );
+    }
+    let notebook = button::spawn_button(
+        commands,
+        panel,
+        tokens,
+        &ButtonSpec {
+            key: "world.sheet.notebook".into(),
+            label: "Field notebook".into(),
+            kind: ButtonKind::Default,
+        },
+    );
+    super::notebook::attach(
+        commands,
+        notebook,
+        room.id.clone(),
+        format!("{} · {}", station_code, room.label),
+    );
     let close = button::spawn_button(
         commands,
         panel,
@@ -128,13 +260,20 @@ pub(super) fn sync_sheet(
     sheet: Query<Entity, With<SheetRoot>>,
     windows: Query<&Window>,
     scale: Res<UiScale>,
-    mut last_compact: Local<Option<bool>>,
+    mut last_layout: Local<Option<(bool, bool)>>,
+    round: Res<crate::model::round::Round>,
+    seat: Res<crate::model::seating::PlayerSeat>,
 ) {
     let narrow = style::compact_viewport(&windows, &scale);
-    if !selection.is_changed() && !theme.is_changed() && *last_compact == Some(narrow) {
+    let layout = (narrow, seat.walks());
+    if !selection.is_changed()
+        && !theme.is_changed()
+        && !round.is_changed()
+        && *last_layout == Some(layout)
+    {
         return;
     }
-    *last_compact = Some(narrow);
+    *last_layout = Some(layout);
     for entity in &sheet {
         commands.entity(entity).despawn();
     }
@@ -144,5 +283,10 @@ pub(super) fn sync_sheet(
     let Some(room) = building.0.rooms.iter().find(|room| room.id == id) else {
         return;
     };
-    spawn_sheet(&mut commands, &building.0, room, &theme, narrow);
+    let next = if seat.walks() && round.last.as_deref() == Some(id) {
+        round.next(&building.0)
+    } else {
+        None
+    };
+    spawn_sheet(&mut commands, &building.0, room, &theme, narrow, next);
 }

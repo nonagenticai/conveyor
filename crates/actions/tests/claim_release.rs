@@ -9,7 +9,7 @@
 //! These two tests are the two halves of the rule: a cancelled call releases, and a completed one
 //! keeps its row so the replay contract still holds.
 
-mod support;
+use crate::support;
 
 use std::time::Duration;
 
@@ -89,13 +89,20 @@ fn request(user_id: Uuid, key: &str) -> InvokeRequest {
             run_step_id: None,
             conversation_turn_id: None,
             eval_run_id: None,
-            prompt_ref: Some("agent:image".to_owned()),
-            prompt_version: None,
+            prompt_ref: Some("agent@1".to_owned()),
+            prompt_version: Some("1".to_owned()),
             prompt_sha256: None,
             correlation_id: Some("corr-claim".to_owned()),
             benchmark_case_id: None,
+            call_role: Some("subject".to_owned()),
         }),
     }
+}
+
+/// Register the tenant's image_gen row at the stub and seal its required bearer.
+async fn seed_image_tenant(pg: &support::Pg, seeded: &support::Seeded, base: &str) {
+    support::register_service_endpoint(pg, seeded.tenant, "image_gen", base, None).await;
+    support::seal_tenant_secret(pg, seeded.tenant, "image_gen.token", "image-token-claim").await;
 }
 
 /// How many rows the tenant still holds for one key.
@@ -113,7 +120,7 @@ async fn a_cancelled_call_releases_its_claim() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let base = hanging_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_IMAGE_GEN_URL", &base);
+    seed_image_tenant(&pg, &seeded, &base).await;
     let key = "cancelled-call";
 
     // The claim is an INSERT inside the future under test, so an observer proves it existed
@@ -144,21 +151,33 @@ async fn a_cancelled_call_releases_its_claim() {
         })
     };
 
-    let invocation = conveyor_actions::invoke(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        request(seeded.user_id, key),
-    );
-    let abandoned = tokio::time::timeout(Duration::from_millis(400), invocation).await;
-    assert!(
-        abandoned.is_err(),
-        "the caller gave up before the host answered"
-    );
+    // Run the call on a task so the caller abandons it AFTER the claim is observed. A fixed
+    // 400 ms timeout raced the shard scheduler under load — the future could be dropped before
+    // it inserted the claim (measured on shard 3, 2026-12-17) — while the observation guard is
+    // exactly what makes this test prove the release rather than a row that never existed.
+    let runtime = pg.runtime.clone();
+    let call_key = key.to_owned();
+    let invocation = tokio::spawn(async move {
+        conveyor_actions::invoke(
+            &runtime,
+            registry(),
+            seeded.tenant,
+            request(seeded.user_id, &call_key),
+        )
+        .await
+    });
     watcher.await.expect("the observer task");
     assert!(
         observed.load(std::sync::atomic::Ordering::SeqCst),
         "the claim was never observed, so this test proves nothing about releasing it"
+    );
+    invocation.abort();
+    let abandoned = invocation
+        .await
+        .expect_err("the hanging call was cancelled");
+    assert!(
+        abandoned.is_cancelled(),
+        "the caller gave up before the host answered"
     );
 
     // The guard's release runs on a spawned task, so the assertion polls rather than sleeps once.
@@ -183,7 +202,7 @@ async fn a_successful_call_still_replays() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let base = answering_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_IMAGE_GEN_URL", &base);
+    seed_image_tenant(&pg, &seeded, &base).await;
     let key = "completed-call";
 
     let first = conveyor_actions::invoke(

@@ -32,9 +32,9 @@ use conveyor_domain::TenantId;
 use conveyor_domain::eval::climb::{
     BucketReport, ClimbError, Decision, Goal, Hold, Movement, PriorPattern, RoundOutcome,
     StopReason, Stopping, content_round_refused, delta_above_floor, keep_or_revert,
-    stopping_reached, triage_required,
+    prompt_climb_target, stopping_reached, triage_required,
 };
-use conveyor_domain::eval::{Readiness, RunStatus, Variant};
+use conveyor_domain::eval::{Readiness, RunStatus, SubjectKind, Variant};
 use conveyor_store as store;
 use conveyor_store::eval::climb as climb_store;
 use conveyor_store::eval::climb::Climb;
@@ -159,7 +159,8 @@ pub struct RoundIn {
     /// The patch under test.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub change_patch: Option<String>,
-    /// The surface being changed (a file, a prompt, a step); recorded, not enforced.
+    /// The surface being changed (a file, a prompt, a step); free prose except at the `prompt_climb`
+    /// lever, where it must be a `<key>@<version>` recipe pin and is enforced.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<String>,
     /// The pre-registered prediction. Required for a content round.
@@ -325,6 +326,7 @@ impl From<ClimbError> for ActionError {
             ClimbError::Prediction(detail) => invalid("prediction", "invalid_value", detail),
             ClimbError::Buckets(detail) => invalid("buckets", "invalid_value", detail),
             ClimbError::Delta => invalid("delta", "invalid_value", "delta must be positive"),
+            ClimbError::PromptTarget(detail) => invalid("target", "invalid_value", detail),
         }
     }
 }
@@ -1505,6 +1507,31 @@ async fn eval_climbs_round(
             ),
         ));
     }
+    // At the `prompt_climb` lever a round changes a prompt recipe, so its `target` is a bound
+    // `<key>@<version>` pin rather than free prose. The pure rule refuses an unbound or malformed
+    // target before any run row exists.
+    let prompt_target = prompt_climb_target(input.lever.as_deref(), input.target.as_deref())?;
+    if prompt_target.is_some() {
+        // The runner honours `environment.prompt` only for a `prompt` subject; on any other
+        // subject the bound recipe would be silently ignored and the round would measure the
+        // unchanged eval. Refuse before a run row exists instead.
+        let eval = store::eval::get_eval_tx(&mut *tx, ctx.tenant, climb.eval_id)
+            .await
+            .map_err(|error| eval_error(error, ctx.action))?;
+        if eval.subject_kind != SubjectKind::Prompt {
+            return Err(invalid(
+                "target",
+                "prompt_subject_required",
+                format!(
+                    "{}: a `prompt_climb` round binds `target` to a recipe version, but eval {} \
+                     has subject_kind `{}`; only a `prompt` subject compiles the bound prompt",
+                    ctx.action,
+                    eval.id,
+                    eval.subject_kind.as_str()
+                ),
+            ));
+        }
+    }
 
     // ── the guardrails ─────────────────────────────────────────────────────────────────
     if let Some(patch) = input.change_patch.as_deref() {
@@ -1583,7 +1610,42 @@ async fn eval_climbs_round(
     if case_ids.is_empty() {
         return Err(not_ready(ctx.action, "the version has no cases to run"));
     }
-    let environment = environment_of(tx, ctx.tenant, climb.eval_id, ctx.action).await?;
+    let mut environment = environment_of(tx, ctx.tenant, climb.eval_id, ctx.action).await?;
+    if let Some(target) = &prompt_target {
+        // Resolve the bound recipe version in this tenant before the run row exists, then
+        // snapshot the exact pin into the round's environment: the runner compiles
+        // `environment.prompt`, so a later catalogue edit cannot move what this round measured.
+        let record =
+            store::prompt::get_prompt_tx(&mut *tx, ctx.tenant, &target.key, target.version)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "resolve a prompt_climb round's target");
+                    ActionError::internal()
+                })?;
+        let Some(record) = record else {
+            return Err(invalid(
+                "target",
+                "prompt_unresolved",
+                format!(
+                    "{}: prompt {:?} is not in this tenant's catalogue",
+                    ctx.action, target.pin
+                ),
+            ));
+        };
+        if record.status != "active" {
+            return Err(invalid(
+                "target",
+                "prompt_not_active",
+                format!(
+                    "{}: prompt {:?} is {} and cannot be compiled for a round",
+                    ctx.action, target.pin, record.status
+                ),
+            ));
+        }
+        if let Some(object) = environment.as_object_mut() {
+            object.insert("prompt".to_owned(), json!(target.pin));
+        }
+    }
 
     // A categorisation round's prose IS its bucket table, in place of a diff.
     let change_md = match (&buckets, input.change_md.clone()) {

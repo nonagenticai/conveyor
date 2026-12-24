@@ -1,8 +1,7 @@
 #![forbid(unsafe_code)]
 //! T11 store: the `metrics.usage` aggregate separates the synthetic `other` caller from projects.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::{Duration, Utc};
 use conveyor_domain::TenantId;
@@ -40,6 +39,7 @@ fn call<'a>(model: &'a str, caller_kind: &'a str) -> NewInferenceCall<'a> {
         prompt_ref: None,
         prompt_version: None,
         prompt_sha256: None,
+        call_role: None,
         model,
         served_model: None,
         usage: Some(usage),

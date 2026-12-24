@@ -19,7 +19,7 @@
 //! On success the test prints one `S16LIVE-RECEIPT` line comparing the stored row with the
 //! router's own `usage` object and asserting the D23 cache class.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::integrations::inference::INFERENCE_TOKEN_SECRET;
 use conveyor_actions::{InvokeRequest, UsageContext, invoke, registry};
@@ -81,12 +81,10 @@ async fn one_real_call_through_the_router_writes_one_ledger_row_with_a_served_mo
         ),
     };
     let router = live_router_url();
-    // Set before any client is constructed: the action resolves its base URL from the process
-    // environment, and the engine appends `/api/chat/completions`.
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
 
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
 
     // The engine opens the tenant's sealed secret and sends it as the bearer, so the tenant is
     // configured exactly as a real BYO tenant would be.
@@ -130,11 +128,12 @@ async fn one_real_call_through_the_router_writes_one_ledger_row_with_a_served_mo
             run_step_id: None,
             conversation_turn_id: None,
             eval_run_id: None,
-            prompt_ref: Some("process:s16-live".to_owned()),
-            prompt_version: Some("1:1".to_owned()),
+            prompt_ref: None,
+            prompt_version: None,
             prompt_sha256: None,
             correlation_id: Some(Uuid::now_v7().to_string()),
             benchmark_case_id: None,
+            call_role: Some("attempt".to_owned()),
         }),
     };
     let outcome = invoke(&pg.runtime, registry(), seeded.tenant, request)

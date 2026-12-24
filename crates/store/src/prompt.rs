@@ -14,13 +14,15 @@ use conveyor_domain::TenantId;
 use conveyor_domain::memory::StepMemoryLine;
 use conveyor_domain::organisation::ReleaseAnatomy;
 use conveyor_domain::prompt::{
-    CapabilityFacts, CardFacts, KnowledgeFacts, MemorySelector, ProcessFacts, ProjectFacts,
-    PromptDefinition, PromptFacts, PromptSection, PromptSource, SelectorError, StepFacts,
+    CapabilityFacts, CardFacts, KnowledgeFacts, KnowledgeSelector, MemorySelector, ProcessFacts,
+    ProjectFacts, PromptDefinition, PromptFacts, PromptSection, PromptSource, SelectorError,
+    StepFacts, cap_manifest_history, step_manifest_entries,
 };
 use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::copilot::ConversationSeat;
 use crate::memory::MemoryStoreError;
 
 /// One stored recipe: the definition plus the status the caller checks before using it.
@@ -32,6 +34,10 @@ pub struct PromptRecord {
     pub definition: PromptDefinition,
     /// `active` or `retired`.
     pub status: String,
+    /// The version that replaced this retired row, set only when a successor activated over it.
+    pub superseded_by: Option<Uuid>,
+    /// Why this version was retired, recorded when a successor superseded it.
+    pub deprecation_note: Option<String>,
 }
 
 /// A catalogue read failure.
@@ -51,6 +57,24 @@ pub enum PromptStoreError {
     /// The selector a caller supplied is not a valid selection config.
     #[error(transparent)]
     Selector(#[from] SelectorError),
+    /// A recipe must carry at least one section.
+    #[error("a recipe needs at least one section")]
+    NoSections,
+    /// A budget does not fit the stored `int` (the domain's `u32` ceiling is wider than the SQL
+    /// column). A stored value below zero is also outside the domain's range.
+    #[error("prompt budget {value} is outside the supported range")]
+    BudgetOutOfRange {
+        /// The offending value.
+        value: i64,
+    },
+    /// A recipe repeats a source kind that the compiler reads only once (`memory`, `knowledge`).
+    #[error("prompt section {position} repeats a {kind} section")]
+    DuplicateSection {
+        /// The source kind, as stored (`memory` or `knowledge`).
+        kind: &'static str,
+        /// Where the duplicate sat.
+        position: i32,
+    },
     /// The card's memory could not be read.
     #[error(transparent)]
     Memory(#[from] MemoryStoreError),
@@ -63,6 +87,17 @@ pub enum PromptStoreError {
     /// The version is already retired.
     #[error("the prompt version is already retired")]
     AlreadyRetired,
+    /// A draft version already exists for the key; activate or discard it first.
+    #[error("a draft of {key:?} already exists at version {version}")]
+    DraftExists {
+        /// The recipe key.
+        key: String,
+        /// The existing draft's version.
+        version: i32,
+    },
+    /// Only a draft version can be discarded.
+    #[error("the prompt version is {0}, not a draft")]
+    NotDraft(String),
     /// A concurrent write took the version or the active slot.
     #[error("a concurrent prompt write won the race")]
     Conflict,
@@ -76,8 +111,19 @@ pub async fn get_prompt_tx(
     key: &str,
     version: i32,
 ) -> Result<Option<PromptRecord>, PromptStoreError> {
-    let row: Option<(Uuid, String, i32, String, String, Option<i32>)> = sqlx::query_as(
-        "SELECT id, key, version, status, title, budget_chars FROM prompt
+    #[allow(clippy::type_complexity)]
+    let row: Option<(
+        Uuid,
+        String,
+        i32,
+        String,
+        String,
+        Option<i32>,
+        Option<Uuid>,
+        Option<String>,
+    )> = sqlx::query_as(
+        "SELECT id, key, version, status, title, budget_chars, superseded_by, deprecation_note
+           FROM prompt
           WHERE tenant_id = $1 AND key = $2 AND version = $3",
     )
     .bind(tenant.as_uuid())
@@ -85,7 +131,9 @@ pub async fn get_prompt_tx(
     .bind(version)
     .fetch_optional(&mut *conn)
     .await?;
-    let Some((id, key, version, status, title, budget_chars)) = row else {
+    let Some((id, key, version, status, title, budget_chars, superseded_by, deprecation_note)) =
+        row
+    else {
         return Ok(None);
     };
 
@@ -106,15 +154,17 @@ pub async fn get_prompt_tx(
             kind: kind.clone(),
             position,
         })?;
+        let section_budget = budget_chars.map(domain_budget).transpose()?;
         parsed.push(PromptSection {
             position,
             source,
             required,
             template,
             selector,
-            budget_chars: budget_chars.and_then(|value| u32::try_from(value).ok()),
+            budget_chars: section_budget,
         });
     }
+    let prompt_budget = budget_chars.map(domain_budget).transpose()?;
 
     Ok(Some(PromptRecord {
         id,
@@ -123,9 +173,11 @@ pub async fn get_prompt_tx(
             version,
             title,
             sections: parsed,
-            budget_chars: budget_chars.and_then(|value| u32::try_from(value).ok()),
+            budget_chars: prompt_budget,
         },
         status,
+        superseded_by,
+        deprecation_note,
     }))
 }
 
@@ -140,18 +192,71 @@ struct RunFactRow {
     capability_agent_id: Option<Uuid>,
 }
 
+/// The manifest selection a compile records beside its facts.
+#[derive(Clone, Debug, Default)]
+pub struct PromptSelection {
+    /// The eligible capability knowledge pins.
+    pub eligible_sources: Vec<Value>,
+    /// The eligible memory selector policies.
+    pub eligible_memory: Vec<Value>,
+    /// The per-entry memory manifest decisions, history-capped.
+    pub memory_entries: Vec<Value>,
+    /// The prior-step manifest entries (`kind: "step"`), including any `step_limit` truncation.
+    pub step_entries: Vec<Value>,
+}
+
 /// The facts a run-scoped compile draws from. An absent run yields empty facts (a required
 /// section then refuses by name); a run whose step row is not visible yet renders the process
 /// without a "current step".
-pub async fn facts_for_run_tx(
+///
+/// `memory_selector` is the recipe's declared memory selection, or `None` when the recipe has no
+/// `Memory` section: without that section no card memory or prior-step memory is selected or
+/// recorded in the selection manifest. Passing a `&MemorySelector` still selects memory (the
+/// default `agent@1`/`agent@2` behavior).
+pub async fn facts_for_run_tx<'a, S>(
     conn: &mut PgConnection,
     tenant: TenantId,
     run_id: Uuid,
     run_step_id: Option<Uuid>,
-    memory_selector: &MemorySelector,
+    memory_selector: S,
     release: Option<&ReleaseAnatomy>,
-) -> Result<PromptFacts, PromptStoreError> {
+) -> Result<PromptFacts, PromptStoreError>
+where
+    S: Into<Option<&'a MemorySelector>>,
+{
+    let memory_selector: Option<&MemorySelector> = memory_selector.into();
+    Ok(
+        facts_for_run_with_selection_tx(
+            conn,
+            tenant,
+            run_id,
+            run_step_id,
+            memory_selector,
+            release,
+        )
+        .await?
+        .0,
+    )
+}
+
+/// The facts plus the selection manifest the context manifest records at call time.
+///
+/// `memory_selector` accepts either `Option<&MemorySelector>` (the recipe compiler passes `None`
+/// when there is no `Memory` section) or a `&MemorySelector` (select memory with that policy).
+pub async fn facts_for_run_with_selection_tx<'a, S>(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    run_step_id: Option<Uuid>,
+    memory_selector: S,
+    release: Option<&ReleaseAnatomy>,
+) -> Result<(PromptFacts, PromptSelection), PromptStoreError>
+where
+    S: Into<Option<&'a MemorySelector>>,
+{
+    let memory_selector: Option<&MemorySelector> = memory_selector.into();
     let mut facts = PromptFacts::default();
+    let mut selection = PromptSelection::default();
     let run: Option<RunFactRow> = sqlx::query_as(
         "SELECT project_id, card_id, process_id, workflow_id, capability_id, capability_agent_id
            FROM run WHERE tenant_id = $1 AND id = $2",
@@ -161,7 +266,7 @@ pub async fn facts_for_run_tx(
     .fetch_optional(&mut *conn)
     .await?;
     let Some(run) = run else {
-        return Ok(facts);
+        return Ok((facts, selection));
     };
     let RunFactRow {
         project_id,
@@ -174,19 +279,23 @@ pub async fn facts_for_run_tx(
 
     facts.step = read_step(conn, tenant, run_step_id).await?;
     // The run's own earlier steps: the Memory source's episodic class (S21 step 7). A plain run
-    // with no current step selects none, and a child run reads only its own `run_step` rows.
-    if memory_selector.include_steps
+    // with no current step selects none, a child run reads only its own `run_step` rows, and a
+    // recipe without a Memory section selects no prior steps at all.
+    if let Some(selector) = memory_selector
+        && selector.include_steps
         && let Some(step) = &facts.step
     {
-        facts.prior_steps = read_prior_steps(
+        let prior = read_prior_steps(
             conn,
             tenant,
             run_id,
             step.position,
             step.attempt,
-            memory_selector.step_limit,
+            selector.step_limit,
         )
         .await?;
+        facts.prior_steps = prior.lines;
+        selection.step_entries = prior.entries;
     }
     facts.process = match process_id {
         Some(id) => read_process(conn, tenant, id).await?,
@@ -233,8 +342,8 @@ pub async fn facts_for_run_tx(
                 i32::try_from(anatomy.effective_timeout_ms(capability.timeout_secs) / 1000)
                     .unwrap_or(capability.timeout_secs);
         }
-        let packs: Vec<(String, i32)> = sqlx::query_as(
-            "SELECT pack_key, pack_version FROM capability_knowledge
+        let packs: Vec<(String, i32, bool)> = sqlx::query_as(
+            "SELECT pack_key, pack_version, required FROM capability_knowledge
               WHERE tenant_id = $1 AND capability_id = $2
               ORDER BY pack_key, pack_version",
         )
@@ -242,20 +351,36 @@ pub async fn facts_for_run_tx(
         .bind(capability_id)
         .fetch_all(&mut *conn)
         .await?;
+        let mut pins = Vec::with_capacity(packs.len());
+        for (key, version, required) in packs {
+            let pin = format!("{key}@{version}");
+            selection.eligible_sources.push(serde_json::json!({
+                "kind": "pack",
+                "pin": pin,
+                "pack_key": key,
+                "pack_version": version,
+                "required": required,
+            }));
+            pins.push(pin);
+        }
         facts.knowledge = KnowledgeFacts {
-            packs: packs
-                .into_iter()
-                .map(|(key, version)| format!("{key}@{version}"))
-                .collect(),
+            packs: pins,
             hits: Vec::new(),
         };
     }
-    if let Some(card_id) = card_id {
-        facts.memory =
-            crate::memory::select_for_prompt_tx(&mut *conn, tenant, card_id, memory_selector)
-                .await?;
+    if let (Some(card_id), Some(selector)) = (card_id, memory_selector) {
+        let memory = crate::memory::select_for_prompt_with_manifest_tx(
+            &mut *conn, tenant, card_id, selector,
+        )
+        .await?;
+        facts.memory = memory.lines;
+        // A card accumulates history over its life; the manifest keeps the prompt's included rows
+        // and a bounded window of excluded/truncated history, collapsing the rest into one
+        // `history_cap` entry instead of one entry per historical row.
+        selection.memory_entries = cap_manifest_history(memory.entries, "memory");
+        selection.eligible_memory.push(memory.eligible_memory);
     }
-    Ok(facts)
+    Ok((facts, selection))
 }
 
 /// The Request source for a run with no published procedure: the release's own definition.
@@ -312,6 +437,209 @@ pub async fn facts_for_conversation_tx(
         facts.project = read_project(conn, tenant, project_id).await?;
     }
     Ok(facts)
+}
+
+/// The facts a seat-bound conversation compiles from: the seat's release and agent (as the
+/// process, capability and role sources) and the conversation's subject rows, with **no `run`
+/// row**.
+///
+/// What is included:
+/// - `process` — the release anatomy's own Request source (`request_facts`: job key, title,
+///   charter, procedure ref, authority, gate), exactly as a plain run with no published procedure
+///   renders it;
+/// - `capability` — the seat's effective capability (the binding's narrowed capability when it
+///   names one, else the agent row's own capability) plus the agent configuration, with the
+///   release's model pin and limits applied as the run compiler applies them; `capability_agent.intended_role`
+///   carries `seat.agent_role` so the `role` section renders;
+/// - `project` — the conversation's `project` subject row, else its `project_id` when set; a
+///   `project_request` subject renders its live intake row through the same project block
+///   (`key = "project_request:<id>"`: objective, size_estimate, complexity, autonomy, outputs,
+///   stage), since the facts model carries no separate request block;
+/// - `card` — the conversation's `card` subject row, plus that card's prompt memory;
+/// - `knowledge` — the capability's pinned packs (`capability_knowledge`).
+///
+/// The facts model's typed subject blocks are project (also used for a `project_request`
+/// subject) and card, beside process, capability, knowledge and the seat's position. Subject
+/// kinds `programme`, `portfolio`, `approval` and `meeting` contribute no typed block here; the
+/// conversation keeps the subject reference and the seat's charter still renders through
+/// `process`.
+pub async fn facts_for_conversation_seat_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation_id: Uuid,
+    seat: &ConversationSeat,
+) -> Result<PromptFacts, PromptStoreError> {
+    Ok(facts_for_conversation_seat_with_selection_tx(
+        conn,
+        tenant,
+        conversation_id,
+        seat,
+        &MemorySelector::default(),
+    )
+    .await?
+    .0)
+}
+
+/// [`facts_for_conversation_seat_tx`] with the recipe's memory selector and the selection manifest
+/// the context manifest records.
+pub async fn facts_for_conversation_seat_with_selection_tx<'a, S>(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation_id: Uuid,
+    seat: &ConversationSeat,
+    memory_selector: S,
+) -> Result<(PromptFacts, PromptSelection), PromptStoreError>
+where
+    S: Into<Option<&'a MemorySelector>>,
+{
+    let memory_selector: Option<&MemorySelector> = memory_selector.into();
+    let mut facts = PromptFacts::default();
+    let mut selection = PromptSelection::default();
+
+    let subject: Option<(Option<Uuid>, Option<String>, Option<Uuid>)> = sqlx::query_as(
+        "SELECT project_id, subject_kind, subject_id FROM conversation
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(conversation_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let (conversation_project, subject_kind, subject_id) = subject.unwrap_or((None, None, None));
+
+    // The seat's release is the execution authority (ADR 0010): the Request source renders the
+    // job's charter, procedure reference and authority just as a plain run's compile does.
+    facts.process = Some(request_facts(&seat.release_anatomy));
+
+    // Capability facts from the seat: the effective capability row supplies code/label; the
+    // agent row's configuration supplies the rest, narrowed by the release's model pin/limits.
+    let capability_id = seat.capability_id.unwrap_or(seat.agent_capability_id);
+    let capability: Option<(String, String)> =
+        sqlx::query_as("SELECT code, label FROM capability WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(capability_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if let Some((key, title)) = capability {
+        facts.capability = Some(CapabilityFacts {
+            id: capability_id,
+            key,
+            title,
+            agent_key: seat.agent_key.clone(),
+            model_ref: seat.effective_model_ref().to_owned(),
+            intended_role: seat.agent_role.clone().unwrap_or_default(),
+            allowed_actions: seat.allowed_actions.clone(),
+            max_iterations: i32::from(
+                seat.release_anatomy
+                    .effective_max_iterations(seat.max_iterations),
+            ),
+            timeout_secs: i32::try_from(
+                seat.release_anatomy.effective_timeout_ms(seat.timeout_secs) / 1000,
+            )
+            .unwrap_or(seat.timeout_secs),
+        });
+        let packs: Vec<(String, i32, bool)> = sqlx::query_as(
+            "SELECT pack_key, pack_version, required FROM capability_knowledge
+              WHERE tenant_id = $1 AND capability_id = $2
+              ORDER BY pack_key, pack_version",
+        )
+        .bind(tenant.as_uuid())
+        .bind(capability_id)
+        .fetch_all(&mut *conn)
+        .await?;
+        let mut pins = Vec::with_capacity(packs.len());
+        for (key, version, required) in packs {
+            let pin = format!("{key}@{version}");
+            selection.eligible_sources.push(serde_json::json!({
+                "kind": "pack",
+                "pin": pin,
+                "pack_key": key,
+                "pack_version": version,
+                "required": required,
+            }));
+            pins.push(pin);
+        }
+        facts.knowledge = KnowledgeFacts {
+            packs: pins,
+            hits: Vec::new(),
+        };
+    }
+
+    // Subject facts: `project` and `card` are the typed subjects. A project subject wins over
+    // the conversation's `project_id`; a card subject may still carry a `project_id` alongside.
+    let project_id = match (subject_kind.as_deref(), subject_id) {
+        (Some("project"), Some(id)) => Some(id),
+        _ => conversation_project,
+    };
+    if let Some(project_id) = project_id {
+        facts.project = read_project(conn, tenant, project_id).await?;
+    }
+    if let (Some("project_request"), Some(request_id)) = (subject_kind.as_deref(), subject_id) {
+        let row = crate::surface::read_intake_tx(&mut *conn, tenant, request_id)
+            .await
+            .map_err(|error| match error {
+                crate::surface::SurfaceStoreError::Database(error) => PromptStoreError::Db(error),
+                other => PromptStoreError::Db(sqlx::Error::Protocol(other.to_string())),
+            })?;
+        if let Some(row) = row {
+            let description = project_request_facts(&row);
+            match facts.project.take() {
+                Some(mut project) => {
+                    if !project.description.trim().is_empty() {
+                        project.description.push('\n');
+                    }
+                    project
+                        .description
+                        .push_str(&format!("project_request: {request_id}\n{description}"));
+                    facts.project = Some(project);
+                }
+                None => {
+                    facts.project = Some(ProjectFacts {
+                        key: format!("project_request:{request_id}"),
+                        title: "Project request".to_owned(),
+                        description,
+                    });
+                }
+            }
+        }
+    }
+    if let (Some("card"), Some(card_id)) = (subject_kind.as_deref(), subject_id) {
+        facts.card = read_card(conn, tenant, card_id).await?;
+        if let Some(selector) = memory_selector {
+            let memory = crate::memory::select_for_prompt_with_manifest_tx(
+                &mut *conn, tenant, card_id, selector,
+            )
+            .await?;
+            facts.memory = memory.lines;
+            selection.memory_entries = cap_manifest_history(memory.entries, "memory");
+            selection.eligible_memory.push(memory.eligible_memory);
+        }
+    }
+    Ok((facts, selection))
+}
+
+/// The live `project_request` subject row as the project block's text: the six intake fields
+/// the manager conversation works with, one `key: value` line each, deterministically ordered.
+fn project_request_facts(row: &crate::surface::IntakeRow) -> String {
+    let unset = |value: Option<&str>| match value.map(str::trim) {
+        Some(text) if !text.is_empty() => text.to_owned(),
+        _ => "(unset)".to_owned(),
+    };
+    let objective = match row.objective.trim() {
+        "" => "(unset)".to_owned(),
+        text => text.to_owned(),
+    };
+    let outputs = if row.outputs.is_empty() {
+        "(none)".to_owned()
+    } else {
+        row.outputs.join(", ")
+    };
+    format!(
+        "objective: {objective}\nsize_estimate: {}\ncomplexity: {}\nautonomy: {}\noutputs: {outputs}\nstage: {}",
+        unset(row.size_estimate.as_deref()),
+        unset(row.complexity.as_deref()),
+        unset(row.autonomy.as_deref()),
+        unset(Some(row.stage.as_str())),
+    )
 }
 
 /// The agent a process step binds, when the run itself records none (a process that names a
@@ -407,6 +735,14 @@ async fn read_step(
     }))
 }
 
+/// The prior steps read plus the manifest entries that record the selection.
+struct PriorStepsSelection {
+    /// The selected lines, oldest first.
+    lines: Vec<StepMemoryLine>,
+    /// The per-step manifest entries and any `step_limit` truncation entry.
+    entries: Vec<Value>,
+}
+
 /// The run's own earlier steps, oldest first — the Memory section's episodic class (S21 step 7).
 ///
 /// Same `run_id` only: a child run's trace is its own. Terminal statuses only — a `queued` or
@@ -414,8 +750,11 @@ async fn read_step(
 /// `(position, attempt)` is lexicographically before the current step's, so a retry sees its own
 /// earlier failed attempt as well as every earlier position. The newest `limit` qualify, then the
 /// selection is re-ordered oldest first. The body is the output's text when it carries one, else
-/// the compact output JSON; a failed attempt's body is its error. Nothing is truncated here: the
-/// section budget refuses with the measured size instead.
+/// the compact output JSON; a failed attempt's body is its error. A `{"text": null}` output is not
+/// a string body (`jsonb_typeof` keeps the compact JSON instead of decoding SQL NULL into
+/// `String`). Nothing is truncated here: the section budget refuses with the measured size
+/// instead. The selection also emits its manifest entries — ids, actions and statuses, never
+/// bodies — recording `step_limit` and the `selected` count.
 async fn read_prior_steps(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -423,18 +762,26 @@ async fn read_prior_steps(
     position: i32,
     attempt: i32,
     limit: u32,
-) -> Result<Vec<StepMemoryLine>, PromptStoreError> {
-    let rows: Vec<(i32, i32, String, String, String)> = sqlx::query_as(
-        "SELECT position, attempt, action, status,
-                CASE WHEN status = 'failed' THEN coalesce(error, '')
-                     WHEN output ? 'text' THEN output->>'text'
-                     ELSE output::text END
+) -> Result<PriorStepsSelection, PromptStoreError> {
+    let rows: Vec<(i32, i32, String, String, String, i64)> = sqlx::query_as(
+        "SELECT position, attempt, action, status, body, total
            FROM (
-                 SELECT position, attempt, action, status, output, error
-                   FROM run_step
-                  WHERE tenant_id = $1 AND run_id = $2
-                    AND status IN ('succeeded', 'failed')
-                    AND (position, attempt) < ($3, $4)
+                 SELECT position, attempt, action, status, body, total
+                   FROM (
+                         SELECT position, attempt, action, status, body,
+                                count(*) OVER () AS total
+                           FROM (
+                                 SELECT position, attempt, action, status,
+                                        CASE WHEN status = 'failed' THEN coalesce(error, '')
+                                             WHEN jsonb_typeof(output->'text') = 'string'
+                                                  THEN output->>'text'
+                                             ELSE coalesce(output::text, '') END AS body
+                                   FROM run_step
+                                  WHERE tenant_id = $1 AND run_id = $2
+                                    AND status IN ('succeeded', 'failed')
+                                    AND (position, attempt) < ($3, $4)
+                                ) qualifying
+                        ) counted
                   ORDER BY position DESC, attempt DESC
                   LIMIT $5
                 ) recent
@@ -447,15 +794,23 @@ async fn read_prior_steps(
     .bind(i64::from(limit))
     .fetch_all(&mut *conn)
     .await?;
-    Ok(rows
+    let qualifying = rows
+        .first()
+        .map(|row| usize::try_from(row.5).unwrap_or(usize::MAX))
+        .unwrap_or(0);
+    let lines: Vec<StepMemoryLine> = rows
         .into_iter()
-        .map(|(position, attempt, action, status, body)| StepMemoryLine {
-            id: format!("{position}.{attempt}"),
-            action,
-            status,
-            body,
-        })
-        .collect())
+        .map(
+            |(position, attempt, action, status, body, _)| StepMemoryLine {
+                id: format!("{position}.{attempt}"),
+                action,
+                status,
+                body,
+            },
+        )
+        .collect();
+    let entries = step_manifest_entries(&lines, limit, qualifying);
+    Ok(PriorStepsSelection { lines, entries })
 }
 
 async fn read_process(
@@ -693,6 +1048,10 @@ pub struct PromptSummary {
     pub created_at: DateTime<Utc>,
     /// When it last changed.
     pub updated_at: DateTime<Utc>,
+    /// The row id of the version that replaced this retired row, when a successor superseded it.
+    pub superseded_by: Option<Uuid>,
+    /// Why this version was retired, recorded when a successor superseded it.
+    pub deprecation_note: Option<String>,
 }
 
 /// True when the database refused a duplicate (the version or the active slot).
@@ -700,36 +1059,154 @@ fn is_unique_violation(error: &sqlx::Error) -> bool {
     matches!(error, sqlx::Error::Database(database) if database.code().as_deref() == Some("23505"))
 }
 
+/// A stored `int` budget as the domain's `u32`; a value outside the representable range is a
+/// typed error rather than a silent `None` (which would make a bounded prompt look unbounded).
+fn domain_budget(value: i32) -> Result<u32, PromptStoreError> {
+    u32::try_from(value).map_err(|_| PromptStoreError::BudgetOutOfRange {
+        value: i64::from(value),
+    })
+}
+
+/// A requested budget that must fit the stored `int` column and be positive: `1..=i32::MAX`.
+/// Over `i32::MAX` Postgres would raise `22003`, and zero violates the `budget_chars > 0` CHECK
+/// (`23514`); either would surface as a raw Db error (500) instead of a typed refusal.
+fn stored_budget(value: u32) -> Result<i32, PromptStoreError> {
+    if value == 0 {
+        return Err(PromptStoreError::BudgetOutOfRange {
+            value: i64::from(value),
+        });
+    }
+    i32::try_from(value).map_err(|_| PromptStoreError::BudgetOutOfRange {
+        value: i64::from(value),
+    })
+}
+
+/// Validate a new recipe before any row is written: a recipe has at least one section, every
+/// budget fits the stored `int`, each selector parses for its source kind (and a
+/// non-knowledge/memory section carries none), and a recipe has at most one `memory` and one
+/// `knowledge` section — the compiler reads only the first of each kind, so a duplicate would
+/// silently collapse.
+///
+/// This is the canonical selector validation: every selector error names the 0-based section
+/// index it came from so the action layer can report `sections[<index>].selector`.
+fn validate_new_prompt(prompt: &NewPrompt) -> Result<(), PromptStoreError> {
+    if prompt.sections.is_empty() {
+        return Err(PromptStoreError::NoSections);
+    }
+    if let Some(budget) = prompt.budget_chars {
+        stored_budget(budget)?;
+    }
+    let mut memory_seen = false;
+    let mut knowledge_seen = false;
+    for (index, section) in prompt.sections.iter().enumerate() {
+        if let Some(budget) = section.budget_chars {
+            stored_budget(budget)?;
+        }
+        match section.source {
+            PromptSource::Memory => {
+                MemorySelector::parse(&section.selector)
+                    .map_err(|error| error.at_section(index))?;
+                if std::mem::replace(&mut memory_seen, true) {
+                    return Err(PromptStoreError::DuplicateSection {
+                        kind: "memory",
+                        position: section.position,
+                    });
+                }
+            }
+            PromptSource::Knowledge => {
+                KnowledgeSelector::parse(&section.selector)
+                    .map_err(|error| error.at_section(index))?;
+                if std::mem::replace(&mut knowledge_seen, true) {
+                    return Err(PromptStoreError::DuplicateSection {
+                        kind: "knowledge",
+                        position: section.position,
+                    });
+                }
+            }
+            _ => {
+                let selector = &section.selector;
+                if !selector.is_object() {
+                    return Err(PromptStoreError::Selector(SelectorError {
+                        message: "the selector must be an object".to_owned(),
+                        section_index: Some(index),
+                    }));
+                }
+                if !selector.as_object().is_some_and(|object| object.is_empty()) {
+                    return Err(PromptStoreError::Selector(SelectorError {
+                        message: "only knowledge and memory sections have a selector".to_owned(),
+                        section_index: Some(index),
+                    }));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Serialize every write for one `(tenant, key)` for the rest of the transaction.
+///
+/// `create`, `activate`, `retire` and `discard` take the same advisory lock so the version
+/// sequence and the single-draft/single-active indexes are decided by one serial order per key.
+async fn lock_prompt_key(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    key: &str,
+) -> Result<(), PromptStoreError> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1), hashtext('prompt:' || $2))")
+        .bind(tenant.as_uuid().to_string())
+        .bind(key)
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
+}
+
 /// Create the next version of a key as a `draft`.
 ///
-/// The version number is computed in the INSERT itself, so a missing key starts at 1; a
-/// concurrent create of the same key collides on `(tenant, key, version)` and is a `Conflict`,
-/// never a silent overwrite.
+/// The version number is computed in the INSERT itself, so a missing key starts at 1. The
+/// per-key advisory lock serializes concurrent creates; the one-draft-per-key index
+/// `uq_prompt_draft` is the final authority, and a second create is a typed `DraftExists`
+/// naming the existing draft rather than a generic conflict.
 pub async fn create_prompt_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     prompt: &NewPrompt,
 ) -> Result<PromptRecord, PromptStoreError> {
-    let inserted: Result<(Uuid, i32), sqlx::Error> = sqlx::query_as(
+    validate_new_prompt(prompt)?;
+    lock_prompt_key(&mut *conn, tenant, &prompt.key).await?;
+    // `ON CONFLICT DO NOTHING` keeps the transaction healthy so the refusal can read and name
+    // the existing draft; a bare 23505 would abort it before the SELECT. Every unique
+    // violation (the version key or `uq_prompt_draft`) yields no row here.
+    let inserted: Option<(Uuid, i32)> = sqlx::query_as(
         "INSERT INTO prompt (tenant_id, key, version, status, title, budget_chars)
          SELECT $1, $2, COALESCE(MAX(version), 0) + 1, 'draft', $3, $4
            FROM prompt
           WHERE tenant_id = $1 AND key = $2
+         ON CONFLICT DO NOTHING
          RETURNING id, version",
     )
     .bind(tenant.as_uuid())
     .bind(&prompt.key)
     .bind(&prompt.title)
     .bind(prompt.budget_chars.map(i64::from))
-    .fetch_one(&mut *conn)
-    .await;
-    let (id, version) = inserted.map_err(|error| {
-        if is_unique_violation(&error) {
-            PromptStoreError::Conflict
-        } else {
-            PromptStoreError::Db(error)
-        }
-    })?;
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((id, version)) = inserted else {
+        let existing: Option<i32> = sqlx::query_scalar(
+            "SELECT version FROM prompt
+              WHERE tenant_id = $1 AND key = $2 AND status = 'draft'",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&prompt.key)
+        .fetch_optional(&mut *conn)
+        .await?;
+        return match existing {
+            Some(version) => Err(PromptStoreError::DraftExists {
+                key: prompt.key.clone(),
+                version,
+            }),
+            None => Err(PromptStoreError::Conflict),
+        };
+    };
 
     for section in &prompt.sections {
         sqlx::query(
@@ -788,28 +1265,37 @@ struct PromptSummaryRow {
     status: String,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
+    superseded_by: Option<Uuid>,
+    deprecation_note: Option<String>,
 }
 
 /// One page of catalogue rows, newest version first within a key.
+///
+/// Keyset pagination over `(key ASC, version DESC)`: `cursor` is the `(key, version)` of the last
+/// row on the previous page, and every row at or before it in that order is skipped.
 pub async fn list_prompts_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     key: Option<&str>,
     status: Option<&str>,
+    cursor: Option<(&str, i32)>,
     limit: i64,
 ) -> Result<Vec<PromptSummary>, PromptStoreError> {
     let rows: Vec<PromptSummaryRow> = sqlx::query_as(
-        "SELECT key, version, title, status, created_at, updated_at
+        "SELECT key, version, title, status, created_at, updated_at, superseded_by, deprecation_note
            FROM prompt
           WHERE tenant_id = $1
             AND ($2::text IS NULL OR key = $2)
             AND ($3::text IS NULL OR status = $3)
+            AND ($4::text IS NULL OR key > $4 OR (key = $4 AND version < $5))
           ORDER BY key, version DESC
-          LIMIT $4",
+          LIMIT $6",
     )
     .bind(tenant.as_uuid())
     .bind(key)
     .bind(status)
+    .bind(cursor.map(|cursor| cursor.0))
+    .bind(cursor.map(|cursor| cursor.1).unwrap_or(0))
     .bind(limit)
     .fetch_all(&mut *conn)
     .await?;
@@ -822,6 +1308,8 @@ pub async fn list_prompts_tx(
             status: row.status,
             created_at: row.created_at,
             updated_at: row.updated_at,
+            superseded_by: row.superseded_by,
+            deprecation_note: row.deprecation_note,
         })
         .collect())
 }
@@ -830,15 +1318,28 @@ pub async fn list_prompts_tx(
 ///
 /// The target row is locked first, and `uq_prompt_active` is the final authority: two
 /// activations of the same version race to `AlreadyActive`, and two different versions cannot
-/// leave the key with two active rows.
+/// leave the key with two active rows. The retired prior active row records the target's id as
+/// `superseded_by` and `deprecation_note` (trimmed; blank is treated as absent). Activating a
+/// previously retired target clears its own `superseded_by` and `deprecation_note` so stale
+/// lineage does not survive re-activation. A target with zero sections is refused with
+/// `NoSections` before any status change — the non-empty-sections invariant holds beyond
+/// `create`, after the missing-row and status refusals keep precedence.
 pub async fn activate_prompt_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     key: &str,
     version: i32,
+    deprecation_note: Option<&str>,
 ) -> Result<PromptRecord, PromptStoreError> {
-    let status: Option<String> = sqlx::query_scalar(
-        "SELECT status FROM prompt
+    let deprecation_note = deprecation_note
+        .map(str::trim)
+        .filter(|note| !note.is_empty());
+    lock_prompt_key(&mut *conn, tenant, key).await?;
+    // Tenant-scoped read (predicate + RLS) loads the target row; its id is the lineage written
+    // onto the version this activation retires. The FK check itself bypasses RLS, so the
+    // in-tenant read is what proves the target belongs to this tenant.
+    let target: Option<(String, Uuid)> = sqlx::query_as(
+        "SELECT status, id FROM prompt
           WHERE tenant_id = $1 AND key = $2 AND version = $3
           FOR UPDATE",
     )
@@ -847,23 +1348,54 @@ pub async fn activate_prompt_tx(
     .bind(version)
     .fetch_optional(&mut *conn)
     .await?;
-    match status.as_deref() {
-        None => return Err(PromptStoreError::NotFound),
-        Some("active") => return Err(PromptStoreError::AlreadyActive),
-        Some("draft" | "retired") => {}
-        Some(_) => return Err(PromptStoreError::Conflict),
+    let Some((status, target_id)) = target else {
+        return Err(PromptStoreError::NotFound);
+    };
+    match status.as_str() {
+        "active" => return Err(PromptStoreError::AlreadyActive),
+        "draft" | "retired" => {}
+        _ => return Err(PromptStoreError::Conflict),
+    }
+    // A recipe must keep at least one section through its whole life: `create` enforces it, and
+    // activation refuses a row whose sections were never written or were deleted, before any
+    // status update. The read is tenant-scoped like the target lookup.
+    let has_sections: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM prompt_section
+              WHERE tenant_id = $1 AND prompt_id = $2
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(target_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !has_sections {
+        return Err(PromptStoreError::NoSections);
     }
     sqlx::query(
-        "UPDATE prompt SET status = 'retired', updated_at = now()
+        "UPDATE prompt
+            SET status = 'retired',
+                updated_at = now(),
+                superseded_by = $4,
+                deprecation_note = $5
           WHERE tenant_id = $1 AND key = $2 AND status = 'active' AND version <> $3",
     )
     .bind(tenant.as_uuid())
     .bind(key)
     .bind(version)
+    .bind(target_id)
+    .bind(deprecation_note)
     .execute(&mut *conn)
     .await?;
+    // Re-activating a previously retired version clears its stale `superseded_by` and
+    // `deprecation_note`: leaving them would point the now-active version at the version it just
+    // retired (a two-row cycle) and keep the old retirement reason on an active row.
     sqlx::query(
-        "UPDATE prompt SET status = 'active', updated_at = now()
+        "UPDATE prompt
+            SET status = 'active',
+                updated_at = now(),
+                superseded_by = NULL,
+                deprecation_note = NULL
           WHERE tenant_id = $1 AND key = $2 AND version = $3",
     )
     .bind(tenant.as_uuid())
@@ -890,6 +1422,7 @@ pub async fn retire_prompt_tx(
     key: &str,
     version: i32,
 ) -> Result<PromptRecord, PromptStoreError> {
+    lock_prompt_key(&mut *conn, tenant, key).await?;
     let status: Option<String> = sqlx::query_scalar(
         "SELECT status FROM prompt
           WHERE tenant_id = $1 AND key = $2 AND version = $3
@@ -917,4 +1450,43 @@ pub async fn retire_prompt_tx(
     get_prompt_tx(&mut *conn, tenant, key, version)
         .await?
         .ok_or(PromptStoreError::NotFound)
+}
+
+/// Delete one `draft` version. Active and retired versions are refused — history stays readable
+/// by exact pin — so a key is never stuck with a draft blocking `create` or `apply`.
+pub async fn discard_prompt_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    key: &str,
+    version: i32,
+) -> Result<PromptRecord, PromptStoreError> {
+    lock_prompt_key(&mut *conn, tenant, key).await?;
+    let status: Option<String> = sqlx::query_scalar(
+        "SELECT status FROM prompt
+          WHERE tenant_id = $1 AND key = $2 AND version = $3
+          FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(key)
+    .bind(version)
+    .fetch_optional(&mut *conn)
+    .await?;
+    match status.as_deref() {
+        None => return Err(PromptStoreError::NotFound),
+        Some("draft") => {}
+        Some(other) => return Err(PromptStoreError::NotDraft(other.to_owned())),
+    }
+    let record = get_prompt_tx(&mut *conn, tenant, key, version)
+        .await?
+        .ok_or(PromptStoreError::NotFound)?;
+    sqlx::query(
+        "DELETE FROM prompt
+          WHERE tenant_id = $1 AND key = $2 AND version = $3 AND status = 'draft'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(key)
+    .bind(version)
+    .execute(&mut *conn)
+    .await?;
+    Ok(record)
 }

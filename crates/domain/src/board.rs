@@ -129,6 +129,8 @@ pub struct Project {
     pub repo_url: Option<String>,
     /// Kind-specific fields, read whole with the row.
     pub meta: Value,
+    /// The parent project when this project is a child project.
+    pub parent_project_id: Option<uuid::Uuid>,
     /// The optimistic-concurrency version.
     pub version: Version,
 }

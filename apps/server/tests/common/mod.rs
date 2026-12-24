@@ -19,6 +19,7 @@ use std::time::Duration;
 use sqlx::postgres::PgPoolOptions;
 use sqlx::{AssertSqlSafe, PgPool};
 use tokio::sync::OnceCell;
+use uuid::Uuid;
 
 /// The image a test container runs.
 const IMAGE: &str = "postgres:19";
@@ -52,6 +53,12 @@ static SERVER: OnceCell<Server> = OnceCell::const_new();
 /// serialises the tasks inside one process — cargo's in-binary thread pool — and is not, and
 /// never was, a cross-process guard; under nextest every test is its own process.
 static DB_SETUP: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Serialises every integration test that mutates or reads
+/// `CONVEYOR_EXTERNAL_STRATA_RAG_URL` (process-wide). `memory_consolidate.rs` and
+/// `upstream_tokens.rs` compile into the same test binary (`all.rs`), so a per-module lock would
+/// let one module's env write race the other's resolve.
+pub static STRATA_ENV_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 async fn server() -> &'static Server {
     SERVER
@@ -377,6 +384,41 @@ impl Drop for DbGuard {
     }
 }
 
+/// Register a tenant's canonical service destination row pointing at a loopback test stub.
+///
+/// The v2 registry's CHECK requires an `https` destination while the stubs speak plain HTTP on
+/// loopback, so the disposable test database drops the shape constraint for fixture rows only.
+/// The model gateway's destination guard is armed for this process with the test-only hatch; the
+/// refusal itself is proved by the actions crate's own unit and integration tests.
+pub async fn register_service_endpoint(
+    db: &TestDb,
+    tenant_id: Uuid,
+    service: &str,
+    destination: &str,
+) {
+    conveyor_store::allow_loopback_for_tests();
+    sqlx::query(
+        "ALTER TABLE tenant_service_endpoint
+         DROP CONSTRAINT IF EXISTS tenant_service_endpoint_url_shape",
+    )
+    .execute(&db.super_pool)
+    .await
+    .expect("drop the https-only shape for a loopback stub row");
+    sqlx::query(
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (tenant_id, service) DO UPDATE
+            SET destination_url = excluded.destination_url,
+                updated_at = now()",
+    )
+    .bind(tenant_id)
+    .bind(service)
+    .bind(destination)
+    .execute(&db.super_pool)
+    .await
+    .expect("register the tenant service endpoint");
+}
+
 /// A child `conveyor worker` that is killed on drop, so a failed assertion cannot leave a
 /// poller running against the test database.
 pub struct WorkerChild {
@@ -440,6 +482,61 @@ where
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
+}
+
+/// Install a `BEFORE <event>` trigger on `table` through the schema-owner pool that raises
+/// `message` for every row matching `when` (a SQL predicate over `NEW`).
+///
+/// The identifiers are test constants, never dynamic input; the message's single quotes are
+/// escaped. Returns the trigger function's name for [`drop_raising_trigger`].
+pub async fn install_raising_trigger(
+    owner: &PgPool,
+    name: &str,
+    table: &str,
+    event: &str,
+    when: Option<&str>,
+    message: &str,
+) -> String {
+    let function = format!("{name}_fn");
+    let escaped = message.replace('\'', "''");
+    let create_function = format!(
+        "CREATE OR REPLACE FUNCTION {function}() RETURNS trigger LANGUAGE plpgsql AS $$
+         BEGIN
+             RAISE EXCEPTION '{escaped}';
+         END $$"
+    );
+    sqlx::query(AssertSqlSafe(create_function))
+        .execute(owner)
+        .await
+        .expect("create the fault-injection trigger function");
+    let when_clause = when
+        .map(|condition| format!("WHEN ({condition})"))
+        .unwrap_or_default();
+    let create_trigger = format!(
+        "CREATE TRIGGER {name} BEFORE {event} ON {table} FOR EACH ROW {when_clause} \
+         EXECUTE FUNCTION {function}()"
+    );
+    sqlx::query(AssertSqlSafe(create_trigger))
+        .execute(owner)
+        .await
+        .expect("create the fault-injection trigger");
+    function
+}
+
+/// Remove a trigger installed by [`install_raising_trigger`].
+pub async fn drop_raising_trigger(owner: &PgPool, name: &str, table: &str, function: &str) {
+    sqlx::query(AssertSqlSafe(format!(
+        "DROP TRIGGER IF EXISTS {name} ON {table}"
+    )))
+    .execute(owner)
+    .await
+    .expect("drop the fault-injection trigger");
+    sqlx::query(AssertSqlSafe(format!(
+        "DROP FUNCTION IF EXISTS {function}()"
+    )))
+    .execute(owner)
+    .await
+    .expect("drop the fault-injection function");
 }
 
 /// A small pool that never connects: for routes that must not touch a database.

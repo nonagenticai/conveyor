@@ -1,3 +1,5 @@
+# @verify=DFLIVE-1.2 — a pending_live grant is allowed only while its published internal toolkit
+# carries a dated serve-route receipt (conveyor#3286; the self-test's receipt-deleted fixture).
 # @verify=CNB-P2.1 — every repo-touching process agent declares tools.call and a coding grant.
 # @verify=CNB-P2.2 — process prose names implemented coding checks only.
 # @verify=CNB-P3.1 — published toolkit/grants resolve the extended tools (live, deployment-gated).
@@ -16,7 +18,8 @@
 #
 # The check body is scripts/check-agent-wiring.py; this wrapper is its one entry in
 # scripts/ci/design-pack.sh, so scripts/ci/gate.sh and scripts/ci/gate-affected.sh run the same
-# self-test and the same tree check.
+# self-test and the same tree check. R7 additionally requires every conversational role agent to
+# declare surfaces.show under a seeded read release grant and every allowed action to be granted.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -24,3 +27,6 @@ python3 -I scripts/check-agent-wiring.py --self-test
 python3 -I scripts/check-agent-wiring.py
 echo "ok: CG-1.1 every repository-touching process agent declares tools.call and carries the coding grant"
 echo "ok: CNB-P2.2 process prose names implemented coding checks only"
+echo "ok: SEEDCLEAN.2.1 fixtures and tests name only served model aliases"
+echo "ok: R7 every conversational role agent declares surfaces.show under a seeded read grant"
+echo "ok: DFLIVE-1.2 a pending_live grant is allowed only while its published internal toolkit carries a dated serve-route receipt"

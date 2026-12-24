@@ -18,7 +18,7 @@ use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int, short_id};
-use crate::screens::v2_data::{count, int, read_rows, text};
+use crate::screens::v2_data::{count, int, read_all_rows, text};
 use crate::state::AppCtx;
 
 /// The tenant's procedure workspace. `gates` carries both pending and approved publication gates;
@@ -117,23 +117,24 @@ async fn load(ctx: AppCtx) -> Result<ProceduresData, ApiError> {
     // `crates/actions/src/views.rs`); the nested `{"page": …}` shape some older screens use is
     // ignored and silently defaults to 50 rows.
     if ctx.has_action("procedures.list") {
-        data.procedures = read_rows(&client, "procedures.list", json!({ "limit": 200 })).await?;
+        data.procedures =
+            read_all_rows(&client, "procedures.list", json!({ "limit": 200 })).await?;
     }
     if ctx.has_action("processes.list") {
-        data.processes = read_rows(&client, "processes.list", json!({ "limit": 200 })).await?;
+        data.processes = read_all_rows(&client, "processes.list", json!({ "limit": 200 })).await?;
     }
     if ctx.has_action("capabilities.list") {
         data.capabilities =
-            read_rows(&client, "capabilities.list", json!({ "limit": 200 })).await?;
+            read_all_rows(&client, "capabilities.list", json!({ "limit": 200 })).await?;
     }
     if ctx.has_action("approvals.list") {
-        let pending = read_rows(
+        let pending = read_all_rows(
             &client,
             "approvals.list",
             json!({ "status": "pending", "limit": 200 }),
         )
         .await?;
-        let approved = read_rows(
+        let approved = read_all_rows(
             &client,
             "approvals.list",
             json!({ "status": "approved", "limit": 200 }),

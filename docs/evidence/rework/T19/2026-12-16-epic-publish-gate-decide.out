@@ -1,0 +1,505 @@
+== write: approvals.decide ==
+{
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-16T19:41:27.367538Z",
+  "decisions": [],
+  "description": "Publish the T19 epic output 01a2805f-9e91-776d-933d-fc58a9edc61d composed from the live record for audit issue #2899.",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a2805f-bd50-7363-8334-c457d36dfdd4",
+  "kind": "document.publish",
+  "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+  "proposed_input": {
+    "id": "01a2805f-9e91-776d-933d-fc58a9edc61d",
+    "publish": true
+  },
+  "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "requested_by_label": "georgiedekker",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "target": "document/01a2805f-9e91-776d-933d-fc58a9edc61d",
+  "version": 2
+}
+== read-back: approvals.list ==
+{
+  "items": [
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-16T19:41:27.367538Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-16T19:41:31.244099Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the T19 epic output carries the standard required headings and content derived from the live T19 record (issue #2899).",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Publish the T19 epic output 01a2805f-9e91-776d-933d-fc58a9edc61d composed from the live record for audit issue #2899.",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2805f-bd50-7363-8334-c457d36dfdd4",
+      "kind": "document.publish",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "proposed_input": {
+        "id": "01a2805f-9e91-776d-933d-fc58a9edc61d",
+        "publish": true
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2805f-9e91-776d-933d-fc58a9edc61d",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-16T19:32:03.035810Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-16T19:32:06.608941Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the T19 SAFe epic output carries the standard required headings (Epic, Features, Enablers, WSJF) and content derived from the live T19 record (audit issue #2899).",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Publish the T19 SAFe epic output 01a28057-0392-7732-9505-771359804605 composed from the live record for audit issue #2899 (std-safe-epic-t19:T19).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a28057-208e-726f-a174-5ee4d4fdd276",
+      "kind": "document.publish",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "proposed_input": {
+        "id": "01a28057-0392-7732-9505-771359804605",
+        "publish": true
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a28057-0392-7732-9505-771359804605",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-12T06:46:40.646059Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-12T06:48:07.757933Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Owner directed: close the standards-coverage MISSING-DOCS classes, 2026-12-12. Publication of a mechanically composed document from the live record; no content verdict recorded.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the statement-of-intent document for T19 composed from the live record (standards-coverage #2356).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a26900-f70a-7f7f-9789-92df8ac0bf9a",
+      "kind": "document.publish",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a26900-f5b8-7737-8084-52b863196ce6",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T21:24:36.714256Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T21:24:38.187247Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the destructive close",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Close T19 after the retrospective rework",
+      "evidence": [
+        {
+          "id": "01a2240b-a863-71cf-9cc9-4627a411059e",
+          "kind": "governed_asset"
+        }
+      ],
+      "expires_at": null,
+      "gate": "projects.close",
+      "id": "01a2240b-b4f4-7404-8e38-5206e69982dc",
+      "kind": "action",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "proposed_input": {
+        "id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "reason": "the retrospective rework of tranche 4 (#526)"
+      },
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "project/01a20c80-b9b8-7214-abc6-f2c4f75a1fc1/close",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T21:24:33.496343Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T21:24:35.132956Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "decide the closure gate",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Close T19",
+      "expires_at": null,
+      "gate": "closure",
+      "id": "01a2240b-a86b-7675-9ddc-3a19d21b8995",
+      "kind": "pm",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T21:22:52.936700Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T21:22:56.730837Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the change that records the retrospective rework",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve change 01a2240a-1f8d-7b30-9329-8b01fd745e14",
+      "evidence": [
+        {
+          "id": "01a22409-6dad-7538-a24b-d1fd6de54b87",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a2240a-1f90-7848-b794-e0fbd0e1b5ff",
+      "kind": "pm",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T21:22:11.723990Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T21:22:13.327346Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the cost baseline",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the cost baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a22409-7e95-7652-ab2c-363376fc01b5",
+      "kind": "pm",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T21:22:08.794054Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T21:22:10.193628Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the schedule baseline",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the schedule baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a22409-7323-7a8e-8f1f-b353585957f0",
+      "kind": "pm",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T21:22:07.391408Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T21:22:49.620522Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the project baseline",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the scope baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a22409-6db0-71fc-9ee5-bdc0ea3cf34c",
+      "kind": "pm",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T21:19:48.264648Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T21:19:49.836985Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the charter",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the charter for T19",
+      "expires_at": null,
+      "gate": "charter",
+      "id": "01a22407-4e36-7065-b21b-c22a791e53c6",
+      "kind": "pm",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": "01a20c8a-3370-7a8f-b903-faf5f7cff917",
+      "created_at": "2026-11-24T07:53:56.197132Z",
+      "decisions": [
+        {
+          "approver": "FR Test",
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "decided_at": "2026-11-24T08:09:21.819118Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the minutes of the T19 live-gate meeting (the chair's publication gate).",
+      "expires_at": null,
+      "gate": "meeting_minutes",
+      "id": "01a20c8c-1428-79d4-a64e-fdeaa033a182",
+      "kind": "meeting",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-24T07:51:22.746435Z",
+      "decisions": [
+        {
+          "approver": "FR Test",
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "decided_at": "2026-11-24T08:19:08.868783Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "",
+          "via": {
+            "channel": "mcp",
+            "meeting_id": "01a20c8a-33ac-7f2a-b02f-0d2165ef05d5",
+            "surface": "meeting"
+          }
+        }
+      ],
+      "description": "item 2 for the T19 live gate: approve the evidence record for the MCP decision.",
+      "expires_at": null,
+      "gate": "t19_live_gate_mcp",
+      "id": "01a20c89-bc7e-791c-b9cf-381d0b352562",
+      "kind": "meeting",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-24T07:50:58.376814Z",
+      "decisions": [
+        {
+          "approver": "FR Test",
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "decided_at": "2026-11-24T07:55:12.305673Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "",
+          "via": {
+            "channel": "web",
+            "meeting_id": "01a20c8a-33ac-7f2a-b02f-0d2165ef05d5",
+            "surface": "meeting"
+          }
+        }
+      ],
+      "description": "item 1 for the T19 live gate: approve the evidence record for the web-room decision.",
+      "expires_at": null,
+      "gate": "t19_live_gate_web_v2",
+      "id": "01a20c89-5d47-754f-a183-b5074804c7d3",
+      "kind": "meeting",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-11-24T07:48:27.429958Z",
+      "decisions": [
+        {
+          "approver": "conveyor-e2e",
+          "approver_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+          "decided_at": "2026-11-24T08:22:27.516211Z",
+          "decided_by_kind": "service",
+          "decision": "reject",
+          "note": "superseded by t19_live_gate_web_v2: the first request named the deciding seat as its own requester, so the P4 conflict rule excludes it; the meeting did not use this gate",
+          "via": {
+            "channel": "internal"
+          }
+        }
+      ],
+      "description": "Decision item 1 for the T19 live gate: approve the evidence record for the web-room decision.",
+      "expires_at": null,
+      "gate": "t19_live_gate_web",
+      "id": "01a20c87-0fd0-7a68-be24-c1e0f5be9f77",
+      "kind": "meeting",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "rejected",
+      "version": 2
+    }
+  ]
+}

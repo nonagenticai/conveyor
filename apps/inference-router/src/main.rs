@@ -10,7 +10,7 @@ use std::sync::Arc;
 use clap::{Parser, Subcommand};
 use conveyor_inference_router::SERVICE_NAME;
 use conveyor_inference_router::catalog::Catalog;
-use conveyor_inference_router::config::{Config, RouteHintMode};
+use conveyor_inference_router::config::{Config, LayaMode, RouteHintMode};
 use conveyor_inference_router::contract;
 use conveyor_inference_router::db;
 use conveyor_inference_router::router::{self, ROUTES};
@@ -133,6 +133,35 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         );
     }
     let pool = db::connect(&database_url, 5).await?;
+    let sealer = if config.secret_kek.is_none() {
+        tracing::warn!("INFERENCE_ROUTER_SECRET_KEK is unset; BYO provider writes will be refused");
+        None
+    } else {
+        match conveyor_inference_router::tenant_provider::Sealer::from_config(&config) {
+            Ok(sealer) => sealer,
+            Err(error) => {
+                tracing::error!(
+                    %error,
+                    "INFERENCE_ROUTER_SECRET_KEK ring is not a valid base64 32-byte key set; BYO provider writes will be refused"
+                );
+                None
+            }
+        }
+    };
+    let slot_wait = std::time::Duration::from_secs_f64(config.provider_slot_wait_seconds);
+    let tenant_providers = std::sync::Arc::new(
+        conveyor_inference_router::tenant_provider::TenantProviderStore::new(
+            Some(pool.clone()),
+            sealer,
+            std::time::Duration::from_secs_f64(config.policy_cache_ttl_seconds),
+            slot_wait,
+        ),
+    );
+    tokio::spawn(std::sync::Arc::clone(&tenant_providers).run_epoch_poller(
+        std::time::Duration::from_secs_f64(config.policy_epoch_poll_seconds),
+    ));
+    let router_service =
+        router_service.with_tenant_providers(std::sync::Arc::clone(&tenant_providers));
     // The policy store polls `policy_epoch` and clears its cache when it moves; no LISTEN/NOTIFY
     // (the database is reached through a transaction-pooling pgbouncer).
     let policy = std::sync::Arc::new(conveyor_inference_router::policy::PolicyStore::new(
@@ -142,6 +171,17 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
     tokio::spawn(std::sync::Arc::clone(&policy).run_epoch_poller(
         std::time::Duration::from_secs_f64(config.policy_epoch_poll_seconds),
     ));
+    // The Laya policy cache is preloaded from the audited table before serving; the periodic
+    // updater refreshes it whenever it stores a new version.
+    let laya_policy_cache =
+        Arc::new(conveyor_inference_router::laya_policy::LayaPolicyCache::new());
+    match conveyor_inference_router::laya_policy::load_policy_snapshot(&pool).await {
+        Ok(snapshot) => laya_policy_cache.replace_snapshot(snapshot),
+        Err(error) => tracing::warn!(
+            %error,
+            "laya policy cache preload failed; the gate stays empty until the updater refreshes it"
+        ),
+    }
     if config.route_hint_mode == RouteHintMode::Enforce {
         tracing::warn!(
             "INFERENCE_ROUTER_ROUTE_HINT=enforce is record-only; prompt length does not reroute"
@@ -159,16 +199,25 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
     );
     // The Laya shadow is observation-only; a shadow armed without its licence token is a
     // misconfigured observation, not an inference failure, so it is named at boot and skipped
-    // per request rather than refusing to serve.
-    match (
-        config.laya_mode.shadowing(),
-        config.laya_licence_token.is_some(),
-    ) {
-        (true, false) => tracing::warn!(
+    // per request rather than refusing to serve. In enforce mode the synchronous gate falls back
+    // to the normal route when the token is absent.
+    match (config.laya_mode, config.laya_licence_token.is_some()) {
+        (LayaMode::Shadow, false) => tracing::warn!(
             "laya shadow is on but INFERENCE_ROUTER_LAYA_LICENCE_TOKEN is absent; every observation is skipped"
         ),
-        (true, true) => tracing::info!(model = %config.laya_model, "laya shadow armed"),
-        (false, _) => tracing::info!("laya shadow off"),
+        (LayaMode::Shadow, true) => tracing::info!(model = %config.laya_model, "laya shadow armed"),
+        (LayaMode::Enforce, false) => tracing::warn!(
+            "laya enforce is on but INFERENCE_ROUTER_LAYA_LICENCE_TOKEN is absent; every gate call falls back"
+        ),
+        (LayaMode::Enforce, true) => {
+            tracing::info!(model = %config.laya_model, "laya enforce armed")
+        }
+        (LayaMode::Off, _) => tracing::info!("laya shadow off"),
+    }
+    if config.laya_mode != LayaMode::Off && config.vllm_licence_token.is_none() {
+        tracing::warn!(
+            "INFERENCE_ROUTER_VLLM_LICENCE_TOKEN is absent; the Laya judge worker skips pending samples"
+        );
     }
     // The budget gate makes no call at all when the mode is off; otherwise it is one POST with a
     // hard total timeout and no retries.
@@ -203,7 +252,9 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         {
             Ok(sink) => std::sync::Arc::new(sink),
             Err(error) => {
-                tracing::warn!(%error, "metering is configured but Redis is unreachable; cost events are dropped");
+                // `connect` is lazy, so this arm is a malformed URL/config error. A Redis that is
+                // merely down at boot keeps the real sink, which reconnects on the next emit.
+                tracing::warn!(%error, "metering is configured but the Redis URL is invalid; cost events are dropped");
                 std::sync::Arc::new(conveyor_inference_router::metering::NoopCostSink)
             }
         },
@@ -240,6 +291,8 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
     }
     // The budget gate and the cost sink are wired to their real implementations by the slices
     // that add them; until then the defaults are explicit rather than absent.
+    let worker_pool = pool.clone();
+    let worker_config = config.clone();
     let deps = AppDeps {
         ledger: Some(pool),
         policy,
@@ -248,17 +301,44 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         laya: std::sync::Arc::new(conveyor_inference_router::laya::LayaClient::from_config(
             &config,
         )),
+        laya_policy: Arc::clone(&laya_policy_cache),
         writer: Some(Arc::clone(&writer)),
     };
     let state = AppState::with_deps(config, router_service, deps);
+    let laya_workers = conveyor_inference_router::laya_worker::spawn_laya_workers(
+        worker_pool,
+        laya_policy_cache,
+        worker_config,
+    );
+    let laya_cancel = laya_workers.cancel_handle();
+    let stream_tasks = state.stream_tasks();
     let listener = tokio::net::TcpListener::bind(state.config().bind).await?;
     // Connect info is what /api/whoami rate-limits on: the CLIENT HOST, never the token.
-    axum::serve(
+    // SIGTERM cancels the Laya background loops IMMEDIATELY, concurrently with the HTTP server's
+    // graceful drain: long in-flight streams must not delay judge/updater/retention shutdown or
+    // leave their leases held.
+    let serve_result = axum::serve(
         listener,
         router::router(state).into_make_service_with_connect_info::<std::net::SocketAddr>(),
     )
-    .with_graceful_shutdown(shutdown_signal())
-    .await?;
+    .with_graceful_shutdown(async move {
+        shutdown_signal().await;
+        laya_cancel.cancel();
+    })
+    .await;
+    // Stop the Laya background loops and let them release their leases before the pool drains.
+    let laya_clean = laya_workers.shutdown(SHUTDOWN_DRAIN_TIMEOUT).await;
+    tracing::info!(clean = laya_clean, "laya workers shutdown complete");
+    // Wait for in-flight stream ledger finalisation before the runtime exits: a stream can finish
+    // normally (HTTP 200, message_stop) while its detached finaliser is still inserting the row.
+    if stream_tasks.wait_idle(SHUTDOWN_DRAIN_TIMEOUT).await {
+        tracing::info!("stream finalisation drained on shutdown");
+    } else {
+        tracing::warn!(
+            pending = stream_tasks.pending(),
+            "stream finalisation drain timed out on shutdown"
+        );
+    }
     // Drain queued telemetry for a bounded window, then account for whatever could not be written.
     let report = writer.shutdown(SHUTDOWN_DRAIN_TIMEOUT).await;
     tracing::info!(
@@ -266,6 +346,7 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         dropped = report.dropped,
         "telemetry writer shutdown complete"
     );
+    serve_result?;
     Ok(())
 }
 

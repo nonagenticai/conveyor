@@ -69,6 +69,10 @@ processes:
   - {key: choice_option_development.DONE, file: types/choice_option_development.yaml, list: done}
   - {key: choice_option_development.QA, file: types/choice_option_development.yaml, list: qa}
   - {key: choice_option_development.READY, file: types/choice_option_development.yaml, list: ready}
+  - {key: code_duplication_analysis.DOING, file: types/code_duplication_analysis.yaml, list: doing}
+  - {key: code_duplication_analysis.DONE, file: types/code_duplication_analysis.yaml, list: done}
+  - {key: code_duplication_analysis.QA, file: types/code_duplication_analysis.yaml, list: qa}
+  - {key: code_duplication_analysis.READY, file: types/code_duplication_analysis.yaml, list: ready}
   - {key: code_quality_analysis.DOING, file: types/code_quality_analysis.yaml, list: doing}
   - {key: code_quality_analysis.DONE, file: types/code_quality_analysis.yaml, list: done}
   - {key: code_quality_analysis.QA, file: types/code_quality_analysis.yaml, list: qa}

@@ -1,0 +1,54 @@
+{
+  "schema_version": "data-entities/v2",
+  "contexts": {
+    "spine": "Fixture spine context",
+    "orphan": "Fixture context with no ownership default"
+  },
+  "lifecycle_classes": [
+    "append-only",
+    "mutable",
+    "soft-delete",
+    "configuration"
+  ],
+  "classifications": [
+    "public",
+    "internal",
+    "confidential",
+    "restricted"
+  ],
+  "retention_classes": [
+    "permanent",
+    "tenant-lifetime",
+    "operational",
+    "snapshot-window",
+    "external-policy"
+  ],
+  "tenancy_allowlist": {},
+  "glossary": [],
+  "external_stores": [],
+  "entities": [
+    {
+      "table": "governed_fixture",
+      "context": "spine",
+      "created_in": "0999_fixture.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "Fixture table governed_fixture.",
+      "glossary_term": "governed_fixture",
+      "core": false,
+      "notes": "",
+      "relationships": [],
+      "columns": [
+        {
+          "name": "id"
+        },
+        {
+          "name": "email"
+        }
+      ],
+      "owner": "fixture-owner",
+      "classification": "internal",
+      "retention_class": "operational"
+    }
+  ]
+}

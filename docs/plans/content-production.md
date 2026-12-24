@@ -143,6 +143,7 @@ referenced, not duplicated; closed related issues are cited, not reopened.
 | #2742 | open | decks: theme tokens, Office .thmx/.potx export and persisted render | adopted by the other-multimedia channel; deck export/theme stays with it |
 | #2484 | open | analyse: named vlm and ocr actions consume the tenant registrations | referenced as content-analysis reuse; not duplicated |
 | #2711 | open | media: the demo film — work package | referenced as a video-input neighbour; not duplicated |
+| #2935 | open | produce: demo-film integration, verification and hardening — committed assets, film wiring, selector documents and verify-recording | adopted/referenced by the video-input channel and M5A film work; not duplicated |
 | #2439 | open | projects: clone, draft, from-intent, child ordering and deliverable CRUD | referenced as a related platform surface; not duplicated |
 | #2652 | closed | W1 — the page spec, the site inventory and the governed publish seam | W1 landed at #2707 (`55fa01c448`); extended, not reimplemented |
 | #2574 | closed | blog: one commissioned article runs research, authoring, review and the publish plan | blog pipeline landed; reused unchanged |
@@ -625,7 +626,7 @@ Verify: `crates/actions/tests/content_newsletter.rs::approval_gated_send_no_tran
     When the video-input channel builds its pack
     Then the pack references the brief, script, storyboard, narration/VO, captions, asset manifest and timeline hand-off
     And it exposes no video-rendering action and creates no render output
-    And the open storyboard/produce units #2433, #2738, #2746 and #2711 are adopted, not duplicated
+    And the open storyboard/produce units #2433, #2738, #2746, #2711 and #2935 are adopted, not duplicated
 ```
 Verify: `crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render`
 (planned, WP4).
@@ -648,7 +649,7 @@ unchanged; `crates/actions/tests/content_multimedia_assets.rs` (planned, WP2).
     When the first build unit registers the proposed project
     Then seed/programme.json carries the CONTENT row, the pinned project counts are updated, scripts/build-coverage.py carries the planned CONTENT entry and generated coverage has an open unit for the non-built project
     And channel specifics remain on W1, BLOG-PROGRAMME, M5A, M5T, M5V, M4 and M8
-    And no umbrella merqi row exists and open issues #2433, #2738, #2746, #2742, #2484, #2711, #2439 are adopted or referenced, not duplicated
+    And no umbrella merqi row exists and open issues #2433, #2738, #2746, #2742, #2484, #2711, #2935, #2439 are adopted or referenced, not duplicated
 ```
 Verify: `python3 scripts/ci/check-content-plan.py --continuity`;
 updated `crates/store/tests/seed_programme.rs`, `crates/store/tests/seed_runnability.rs`,
@@ -690,6 +691,7 @@ questions and defaults, not as invented blockers.
 | related | #2742 | decks theme tokens/export — multimedia adopts | open |
 | related | #2484 | VLM/OCR actions — content-analysis reuse, referenced | open |
 | related | #2711 | media demo film work package — video-input neighbour, referenced | open |
+| related | #2935 | produce demo-film integration, verification and hardening — video-input/M5A neighbour, referenced | open |
 | related | #2439 | projects clone/draft/child ordering — related platform surface, referenced | open |
 | related | #1290 | programme backlog rollup | open |
 | external | the `websites` repository (private) | renderer contract target per D12 ruling 5; not edited by this project | external |

@@ -11,7 +11,11 @@ second parser would drift, so the rules live here once and `board.py` delegates 
 THE RULES (docs/plans/03-DELIVERY.md § "Issue content contract", SPEC_V2 §5.8)
 -----------------------------------------------------------------------------
 - Every contract section is present and non-empty.
-- The `Programme` rows (tranche, brief, ADM phase/plateau, benefits) carry a value.
+- The `Programme` rows (tranche, brief, ADM phase/plateau, benefits) carry a value. A numeric
+  Tranche resolves against the programme's tranche rows when a table/source is supplied
+  (conveyor#3328): authorised or closed, with an `authorised_at` (or, only for a closed legacy
+  tranche with `authorised_at: null`, the reconciliation's `authorised: true` plus a recorded
+  review), a recorded review and no review-missing flag.
 - Every `### P<n>` part carries a `Verify:` line.
 - A unit created on/after `INVEST_SINCE` names the six INVEST criteria with its own evidence —
   a row that restates the template's generic explanation is not evidence.
@@ -36,10 +40,39 @@ from __future__ import annotations
 import datetime as dt
 import re
 
+# The generated pure-Python target of `verify_route` (`proof/rules/verify_route.toml` compiled by
+# `spec-ir rules` into `scripts/ci/verify_route_rules.py`). It imports nothing and does no I/O,
+# so this module stays a pure parser; the decision precedence lives in the table, not in Python.
+import verify_route_rules as _verify_route_rules
+
 # `03-DELIVERY.md` § "Issue content contract": the programme context is required for issues
 # created on/after this date; an earlier issue gains it at its next claim. Keep the two in step.
 PROGRAMME_SINCE = dt.date(2026, 11, 18)
 PROGRAMME_FIELDS = ("Tranche", "Brief", "ADM phase/plateau", "Benefits")
+
+# The Programme `Tranche` cell resolution (conveyor#3328, ARMP3.2): a numeric tranche value is
+# resolved against the programme's tranche rows. A tranche authorises delivery in states
+# `authorised` and `closed`; it must also carry an authorisation record -- the row's
+# `authorised_at`, or only for the closed legacy shape (tranches 0 and 14, which predate the
+# column: `authorised_at: null`) the snapshot reconciliation's explicit `authorised: true` with
+# a recorded review decision -- a recorded review and no review-missing flag. An `authorised`
+# row with `authorised_at: null` is never accepted by the reconciliation fallback.
+# `pending #N` and other non-numeric values remain authored values; only a value that names a
+# number is resolved.
+TRANCHE_ACCEPTED_STATES = frozenset({"authorised", "closed"})
+TRANCHE_NUMBER_RE = re.compile(r"^`?(\d+)`?(?=$|[\s(\[,;:—–-])")
+
+# The programme placeholder rule's tightening (conveyor#3285, owner-approved contract
+# accommodation): a placeholder dash carrying a trailing annotation (`— (no architecture
+# change)`) is the template's blank dressed up, not a value — and the template itself taught
+# that shape (30 open units carried it, measured 2026-12-21). Forward-only on the established
+# terms, dated the day after the rule's own merge: a unit created earlier keeps the reading it
+# was authored under (the #3267 body, the canonical shape, passes), and an honest none declares
+# `none` with its reason (`none (no architecture change)`). conveyor#3320 extends the same
+# strict reading to `to fill`, reusing UNDONE_DOD_CELLS so the programme door and the
+# DoD-evidence door agree on what a blank is; #3285 recorded that shape as a deferred
+# follow-up and the owner has since directed it be closed.
+PROGRAMME_VALUES_SINCE = dt.date(2026, 12, 22)
 
 # The INVEST Definition of Ready and the acceptance-criteria Definition of Done (owner direction
 # 2026-11-28). Forward-only from the day the contract gained them: an issue created earlier is
@@ -123,6 +156,27 @@ ROUTE_SINCE = dt.date(2026, 12, 15)
 # merge: #2539 is still open on 2026-12-15, so units created that day are not retroactively
 # reddened.
 PRODUCED_GATE_SINCE = dt.date(2026, 12, 16)
+# The queue-regeneration guard (owner direction 2026-12-01: "the queue does not regenerate").
+# A new unit joins an open work package or register row; a standalone unit only when none fits,
+# with the reason in the body. Forward-only from the day after the rule lands so existing units
+# are not reddened retroactively.
+QUEUE_GUARD_SINCE = dt.date(2026, 12, 23)
+PACKAGE_FIELD = "Package"
+PACKAGE_LINK_RE = re.compile(r"^#(\d+)\b")
+PACKAGE_NONE_RE = re.compile(r"^none(?:\s*(?:[—–:-]\s*(.*)|\(([^)]*)\)))?\s*$", re.IGNORECASE)
+REPO_PATH_RE = re.compile(r"(?<![\w./-])([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+)(?::[A-Za-z0-9_<>.,-]+)?")
+# Duplicate-scope scope is a repository *path*, not any slash: prose ratios (`and/or`, `N/A`) and
+# dates (`2026/12/22`) must never create a candidate. A token counts only under a real repository
+# root or with a file extension.
+REPO_PATH_ROOTS = (
+    ".claude/", ".github/", "apps/", "crates/", "docs/", "migrations/", "scripts/", "seed/",
+)
+FILE_EXTENSION_RE = re.compile(
+    r"\.(?:py|sh|rs|md|json|jsonl|ya?ml|toml|ts|tsx|js|cjs|mjs|sql|html|css|txt|lock|svg|png|"
+    r"wasm|proto|cfg|csv)$"
+)
+DATE_TOKEN_RE = re.compile(r"^\d{4}/\d{1,2}(?:/\d{1,2})?$")
+
 # The `Verify:` line's command binding. The template puts the tag above the scenario and the
 # `Verify:` line below its steps; both the DoR gate and the attestation read this one parser.
 VERIFY_LINE_RE = re.compile(r"^\s*[*_`]*verify\s*:\s*(.+?)\s*$", re.IGNORECASE)
@@ -273,19 +327,212 @@ def section_lines(
     return None
 
 
-def programme_gaps(body: str) -> list[str]:
-    """The programme fields this body is missing or leaves empty.
+def _tranche_number_value(value: str) -> int | None:
+    """The integer a Programme Tranche cell names at its start, or None."""
+    match = TRANCHE_NUMBER_RE.match(value.strip())
+    return int(match.group(1)) if match else None
+
+
+def _tranche_reconciliation_row(table: dict, number: int, row: dict | None) -> dict | None:
+    entries = table.get("tranche_reconciliation")
+    if not isinstance(entries, list):
+        return None
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        if entry.get("number") is not None:
+            try:
+                if int(entry.get("number")) == number:
+                    return entry
+            except (TypeError, ValueError):
+                pass
+        if (
+            row is not None
+            and row.get("id") is not None
+            and entry.get("id") is not None
+            and str(entry.get("id")) == str(row.get("id"))
+        ):
+            return entry
+    return None
+
+
+def _tranche_flags(row: dict, recon: dict | None) -> set[str]:
+    flags: set[str] = set()
+    for container in (row, recon):
+        if not isinstance(container, dict):
+            continue
+        raw = container.get("flags")
+        if isinstance(raw, list):
+            flags.update(str(item).strip().lower() for item in raw if str(item).strip())
+        elif isinstance(raw, str) and raw.strip():
+            flags.add(raw.strip().lower())
+        for key in ("review_missing", "review-missing"):
+            value = container.get(key)
+            if value is True or (
+                isinstance(value, str) and value.strip().lower() in {"true", "yes", "1"}
+            ):
+                flags.add("review_missing")
+    return flags
+
+
+def _tranche_has_review(row: dict, reviews: list, recon: dict | None) -> bool:
+    tranche_id = row.get("id")
+    number = row.get("number")
+    for review in reviews:
+        if not isinstance(review, dict):
+            continue
+        if tranche_id is not None and str(review.get("tranche_id")) == str(tranche_id):
+            return True
+        if number is not None:
+            for key in ("tranche_number", "number"):
+                if review.get(key) is not None:
+                    try:
+                        if int(review.get(key)) == int(number):
+                            return True
+                    except (TypeError, ValueError):
+                        pass
+    nested = row.get("reviews")
+    if isinstance(nested, list) and nested:
+        return True
+    for key in ("review", "authorisation_review", "authorization_review"):
+        value = row.get(key)
+        if isinstance(value, (dict, list)) and value:
+            return True
+        if isinstance(value, str) and value.strip():
+            return True
+    if isinstance(recon, dict) and recon.get("review"):
+        return True
+    return False
+
+
+def _tranche_gaps(
+    number: int,
+    *,
+    tranche_table=None,
+    tranche_source: str | None = None,
+    tranche_error: str | None = None,
+) -> list[str]:
+    if tranche_table is None:
+        if tranche_source is None:
+            # No tranche source configured: preserve the field-only parser all existing callers
+            # use. A source that was configured but could not be read fails closed below.
+            return []
+        detail = f" ({tranche_error})" if tranche_error else ""
+        return [
+            f"`Programme` Tranche {number} cannot be resolved: tranche source "
+            f"{tranche_source} is unreadable{detail}"
+        ]
+    if not isinstance(tranche_table, dict) or not isinstance(
+        tranche_table.get("tranches"), list
+    ):
+        source = tranche_source or "tranche table"
+        detail = f" ({tranche_error})" if tranche_error else ""
+        return [
+            f"`Programme` Tranche {number} cannot be resolved: tranche source "
+            f"{source} is unreadable{detail}"
+        ]
+    row = None
+    for entry in tranche_table.get("tranches") or []:
+        if not isinstance(entry, dict):
+            continue
+        try:
+            entry_number = int(entry.get("number"))
+        except (TypeError, ValueError):
+            continue
+        if entry_number == number:
+            row = entry
+            break
+    if row is None:
+        return [f"`Programme` Tranche {number} is missing from the tranche table"]
+    state = str(row.get("state") or "").strip()
+    if state.lower() not in TRANCHE_ACCEPTED_STATES:
+        shown = state or "unknown"
+        return [
+            f"`Programme` Tranche {number} is {shown} "
+            "(not an authorised or closed tranche)"
+        ]
+    recon = _tranche_reconciliation_row(tranche_table, number, row)
+    flags = _tranche_flags(row, recon)
+    reviews = tranche_table.get("tranche_reviews")
+    reviews_list = reviews if isinstance(reviews, list) else []
+    gaps: list[str] = []
+    if any("review" in flag and "missing" in flag for flag in flags):
+        gaps.append(
+            f"`Programme` Tranche {number} is {state} and review-missing "
+            "(review_missing flag)"
+        )
+    elif not _tranche_has_review(row, reviews_list, recon):
+        gaps.append(
+            f"`Programme` Tranche {number} is {state} and review-missing "
+            "(no recorded review)"
+        )
+    # Evidence of authorisation: the row's `authorised_at`, or -- only for a closed legacy
+    # tranche whose `authorised_at` is null (live tranches 0 and 14 predate the column) -- the
+    # snapshot reconciliation's explicit `authorised: true` with a recorded review decision.
+    # An `authorised` state still requires its own `authorised_at`; a row/field `authorised`
+    # flag never substitutes for it (docs/plans/03-DELIVERY.md § Issue content contract).
+    authorised_at = row.get("authorised_at")
+    authorised_at_present = bool(authorised_at) and not (
+        isinstance(authorised_at, str) and not authorised_at.strip()
+    )
+    legacy_closed_authorised = (
+        state.lower() == "closed"
+        and not authorised_at_present
+        and isinstance(recon, dict)
+        and recon.get("authorised") is True
+        and _tranche_has_review(row, reviews_list, recon)
+    )
+    if not authorised_at_present and not legacy_closed_authorised:
+        gaps.append(
+            f"`Programme` Tranche {number} is {state} with no authorised_at"
+        )
+    return gaps
+
+
+def programme_gaps(
+    body: str,
+    *,
+    strict_values: bool = False,
+    tranche_table=None,
+    tranche_source: str | None = None,
+    tranche_error: str | None = None,
+) -> list[str]:
+    """The programme fields this body is missing or leaves empty, and its Tranche resolution.
 
     `[]` means the section is present and all four rows carry a value. A body with no Programme
     heading returns every field name, so the report says what to add rather than only that
     something is absent. A row value of `—` (the template's ready-state placeholder) counts as
     empty: the template's own blank must not pass as a filled field.
+
+    `strict_values` (conveyor#3285) closes the annotation loophole: under it a placeholder dash
+    carrying any trailing annotation (`— (no architecture change)`) is still empty — the
+    annotation is not content, and the blank must not pass by dressing — while an honest none
+    declaration (`none`, optionally with a parenthetical reason) is a value. It reuses
+    `UNDONE_DOD_CELLS` as the empty-value vocabulary (conveyor#3320), so `to fill` is empty here
+    exactly as it is at the DoD-evidence door and the two doors cannot disagree. Forward-only:
+    the gates that read this derive strictness from `PROGRAMME_VALUES_SINCE` and the issue's
+    creation date, so a unit created earlier keeps the lenient reading it was authored under.
+
+    When a numeric Tranche reaches `tranche_table` (the rendered programme snapshot's
+    `tranches`, `tranche_reviews` and `tranche_reconciliation` arrays), it must resolve to an
+    authorised or closed tranche with an authorisation record -- the row's `authorised_at`, or
+    the reconciliation's explicit `authorised: true` with a recorded review for a closed legacy
+    tranche whose `authorised_at` is null (tranches 0 and 14); an `authorised` state still
+    requires `authorised_at` -- a recorded review and no review-missing flag; the returned gaps
+    name the tranche number and its missing or refused state (conveyor #3328).
+    A configured `tranche_source` with no readable table fails closed naming the source, and never
+    returns a gap-free Programme for a numeric tranche.
     """
     content = section_lines(body, "Programme")
     if content is None:
         return list(PROGRAMME_FIELDS)
     gaps: list[str] = []
     found: set[str] = set()
+    tranche_value: str | None = None
+    # The empty-value vocabulary. Lenient (a unit created before PROGRAMME_VALUES_SINCE) keeps
+    # the historical `—`/`-` pair; strict (conveyor#3320) reuses UNDONE_DOD_CELLS — the same
+    # set the DoD-evidence door reads — so the two doors cannot disagree on what a blank is.
+    empty_values = UNDONE_DOD_CELLS if strict_values else {"—", "-"}
     for line in content:
         # Template rows: `| Field | Value |`. The heading row and the separator are skipped by
         # the field-name match; a value that is the placeholder or blank is a gap.
@@ -296,11 +543,28 @@ def programme_gaps(body: str) -> list[str]:
         if field not in PROGRAMME_FIELDS:
             continue
         found.add(field)
-        if not value or value in {"—", "-"}:
+        if field == "Tranche" and value:
+            tranche_value = value
+        if not value or value in empty_values:
+            gaps.append(field)
+        elif strict_values and (value.startswith("—") or value.startswith("-")):
+            # A placeholder dash dressed with an annotation: the blank must not pass by
+            # decoration. An honest `none (reason)` does not start with a placeholder dash.
             gaps.append(field)
     for field in PROGRAMME_FIELDS:
         if field not in found:
             gaps.append(field)
+    if tranche_value and "Tranche" not in gaps:
+        number = _tranche_number_value(tranche_value)
+        if number is not None:
+            gaps.extend(
+                _tranche_gaps(
+                    number,
+                    tranche_table=tranche_table,
+                    tranche_source=tranche_source,
+                    tranche_error=tranche_error,
+                )
+            )
     return gaps
 
 
@@ -538,45 +802,65 @@ def verify_route(command: str) -> tuple[str, str]:
     `scripts/ci/tests/*.sh` run that prints `ok: <id>`), `script` (a repository script executed
     and read by its exit code) and `produced` (a live/lean record produced by a job at the head).
     Anything else is `refused` with the exact repair: an acceptance must be a repository artifact.
+
+    The regexes above are the fact extractor only: the precedence is the decision table
+    `proof/rules/verify_route.toml`, compiled by `spec-ir rules` into the pure-Python
+    `scripts/ci/verify_route_rules.py` (`decide(**facts)`). This function maps the returned outcome
+    name to its `(route, detail)` tuple; the detail templates stay here, byte-for-byte.
     """
     cmd = (command or "").strip().strip("`").strip()
-    if not cmd:
-        return ("refused", "no `Verify:` command on the scenario")
-    if PRODUCED_RE.match(cmd):
-        return ("produced", cmd)
     target = TEST_TARGET_RE.match(cmd)
-    if target:
-        ext = target.group("path").rsplit(".", 1)[-1].lower()
-        if ext == "rs":
-            return ("test:rust", cmd)
-        if ext in {"ts", "js"}:
-            return ("test:web", cmd)
+    ext = target.group("path").rsplit(".", 1)[-1].lower() if target else ""
+    if target is None:
+        test_target = "none"
+    elif ext == "rs":
+        test_target = "rs"
+    elif ext in {"ts", "js"}:
+        test_target = "ts_js"
+    else:
+        test_target = "other"
+    outcome = _verify_route_rules.decide(
+        empty=not cmd,
+        produced=bool(PRODUCED_RE.match(cmd)),
+        test_target=test_target,
+        harness=bool(HARNESS_RE.match(cmd)),
+        cargo_test=bool(CARGO_TEST_RE.match(cmd)),
+        cargo_test_has_target=bool(re.search(r"(?:^|\s)--test[\s=]\S+", cmd)),
+        script=bool(SCRIPT_RE.match(cmd)),
+    )
+    if outcome == "RefusedEmpty":
+        return ("refused", "no `Verify:` command on the scenario")
+    if outcome == "Produced":
+        return ("produced", cmd)
+    if outcome == "TestRustTarget":
+        return ("test:rust", cmd)
+    if outcome == "TestWebTarget":
+        return ("test:web", cmd)
+    if outcome == "RefusedTargetCorpus":
         return (
             "refused",
             f"`{cmd}` names a `.`{ext}` target the pipeline has no executed corpus for; cite a "
             "`scripts/ci/tests/*.sh` harness instead",
         )
-    if HARNESS_RE.match(cmd):
+    if outcome == "Harness":
         return ("harness", cmd)
-    if CARGO_TEST_RE.match(cmd):
-        # The JUnit corpus proves the scenario, not a shell run — and only a named target can be
-        # bound to it. A bare `cargo test -p <crate>` runs the crate's whole suite with nothing a
-        # scenario can be matched to, so the DoR refused it only after the merge gate already
-        # could not prove it (measured 2026-12-13).
-        if not re.search(r"(?:^|\s)--test[\s=]\S+", cmd):
-            return (
-                "refused",
-                f"`{cmd}` names no test target, so no executed node can prove the scenario; add "
-                "`--test <target>` or cite `path::test`",
-            )
+    if outcome == "CargoTestTarget":
         return ("test:rust", cmd)
-    if SCRIPT_RE.match(cmd):
+    if outcome == "RefusedCargoNoTarget":
+        return (
+            "refused",
+            f"`{cmd}` names no test target, so no executed node can prove the scenario; add "
+            "`--test <target>` or cite `path::test`",
+        )
+    if outcome == "Script":
         return ("script", cmd)
-    return (
-        "refused",
-        f"`{cmd}` is inline code or prose, not a repository artifact; move the acceptance into a "
-        "`scripts/ci/tests/*.sh` harness that prints `ok: <id>` and cite that",
-    )
+    if outcome == "RefusedInline":
+        return (
+            "refused",
+            f"`{cmd}` is inline code or prose, not a repository artifact; move the acceptance into a "
+            "`scripts/ci/tests/*.sh` harness that prints `ok: <id>` and cite that",
+        )
+    raise AssertionError(f"verify_route_rules returned unknown outcome {outcome!r}")
 
 
 def duplicate_verify_ids(body: str) -> list[str]:
@@ -983,6 +1267,96 @@ def readiness_detail(body: str) -> dict:
     }
 
 
+def referenced_paths(body: str) -> set[str]:
+    """Repository paths a unit body names (Code/Test references and inline backticks).
+
+    Only path-shaped tokens count: a known repository root prefix or a file extension. Prose
+    slashes and dates are not scope (`and/or`, `N/A`, `2026/12/22`).
+    """
+    paths: set[str] = set()
+    for token in REPO_PATH_RE.findall(body or ""):
+        token = token.strip("./")
+        if not token or token.startswith(("www.", "http", "github.com")):
+            continue
+        if "/" not in token or DATE_TOKEN_RE.match(token):
+            continue
+        if not (token.startswith(REPO_PATH_ROOTS) or FILE_EXTENSION_RE.search(token)):
+            continue
+        paths.add(token)
+    return paths
+
+
+def package_declaration(body: str) -> str | None:
+    """The raw `Package:` value from the Programme table or a standalone Package line."""
+    for line in (body or "").splitlines():
+        match = re.match(r"^\s*\|\s*Package\s*\|\s*(.*?)\s*\|\s*$", line, re.IGNORECASE)
+        if match:
+            return match.group(1).strip()
+        match = re.match(r"^\s*[*_`]*Package[*_`]*\s*:\s*(.+?)\s*$", line, re.IGNORECASE)
+        if match:
+            return match.group(1).strip()
+    return None
+
+
+def package_gaps(
+    body: str,
+    open_issues: list[dict] | None = None,
+    *,
+    current: int | None = None,
+) -> list[str]:
+    """The queue-regeneration guard: package declaration and duplicate-scope check.
+
+    A new unit declares `Package: #<n>` (an open unit/work package) or `Package: none — <reason>`.
+    When it declares `none`, any open unit that shares a referenced repository path is a duplicate
+    candidate and the gap names it. This is a pure function; `board.py` supplies the open queue.
+    """
+    raw = package_declaration(body)
+    if raw is None or not raw.strip() or raw.strip().strip("`").strip() in UNDONE_DOD_CELLS:
+        return [
+            "a `Package` declaration: `Package: #<n>` naming the open unit/work package it "
+            "joins, or `Package: none — <reason>`"
+        ]
+    value = raw.strip().strip("`").strip()
+    link = PACKAGE_LINK_RE.match(value)
+    if link:
+        number = int(link.group(1))
+        if current is not None and number == int(current):
+            return [f"`Package` #{number} names the issue itself"]
+        if open_issues is not None and not any(
+            int(item.get("number", -1)) == number for item in open_issues
+        ):
+            return [f"`Package` #{number} is not an open unit/work package"]
+        return []
+    none = PACKAGE_NONE_RE.match(value)
+    if none:
+        reason = (none.group(1) or none.group(2) or "").strip()
+        if not reason:
+            return ["`Package: none` needs a reason: `Package: none — <why no package fits>`"]
+        if open_issues is not None:
+            mine = referenced_paths(body)
+            candidates: list[tuple[int, list[str]]] = []
+            for item in open_issues:
+                number = int(item.get("number", -1))
+                if current is not None and number == int(current):
+                    continue
+                shared = mine & referenced_paths(item.get("body") or "")
+                if shared:
+                    candidates.append((number, sorted(shared)))
+            if candidates:
+                named = ", ".join(
+                    f"#{number} ({', '.join(paths[:3])})" for number, paths in candidates[:5]
+                )
+                return [
+                    "`Package: none` duplicates open unit/work package scope: "
+                    f"{named} — join it with `Package: #<n>` or record why none fits"
+                ]
+        return []
+    return [
+        f"`Package` value {value!r} must be `#<n>` naming an open unit/work package or "
+        "`none — <reason>`"
+    ]
+
+
 def contract_gaps(
     body: str,
     require_invest: bool = False,
@@ -990,15 +1364,24 @@ def contract_gaps(
     require_evidence: bool = False,
     require_routes: bool = False,
     require_produced_gates: bool = False,
+    strict_programme_values: bool = False,
+    require_package: bool = False,
+    open_issues: list[dict] | None = None,
+    current: int | None = None,
     issue_state=None,
+    tranche_table=None,
+    tranche_source: str | None = None,
+    tranche_error: str | None = None,
 ) -> list[str]:
     """Every section or field the issue content contract requires and this body lacks.
 
     A gap names the missing thing, not a rule number: the report is posted on the issue, where a
     reader has the body in front of them. `require_invest`, `require_story`, `require_evidence`,
-    `require_routes` and `require_produced_gates` are the forward-only switches; the CLI derives
-    each from the issue's creation date. `issue_state(number)` resolves an acceptance gate's
-    state for the produced gate; absent, only its declaration is checked.
+    `require_routes`, `require_produced_gates` and `strict_programme_values` are the forward-only
+    switches; the CLI derives each from the issue's creation date. `issue_state(number)` resolves
+    an acceptance gate's state for the produced gate; absent, only its declaration is checked.
+    `tranche_table`, `tranche_source` and `tranche_error` carry the programme snapshot / explicit
+    tranche table to `programme_gaps` (conveyor#3328); an unreadable source fails closed.
     """
     gaps: list[str] = []
     for name in CONTRACT_SECTIONS:
@@ -1011,9 +1394,17 @@ def contract_gaps(
             gaps.append(f"`{name}` section")
         elif not "\n".join(content).strip():
             gaps.append(f"`{name}` section is empty")
-    missing = programme_gaps(body)
-    if missing:
-        gaps.append(f"`Programme` rows: {', '.join(missing)}")
+    missing = programme_gaps(
+        body,
+        strict_values=strict_programme_values,
+        tranche_table=tranche_table,
+        tranche_source=tranche_source,
+        tranche_error=tranche_error,
+    )
+    missing_fields = [item for item in missing if item in PROGRAMME_FIELDS]
+    if missing_fields:
+        gaps.append(f"`Programme` rows: {', '.join(missing_fields)}")
+    gaps.extend(item for item in missing if item not in PROGRAMME_FIELDS)
     parts = section_lines(body, "Parts and acceptance criteria")
     # One `Verify:` per `###` part — 03-DELIVERY's DoR says the acceptance is per part, and it
     # is the rule `DeliveryModel.lean`'s `partsVerified` certifies. A body with no `###` part is
@@ -1043,4 +1434,6 @@ def contract_gaps(
     if require_story:
         gaps.extend(story_gaps(body))
         gaps.extend(scenario_gaps(body))
+    if require_package:
+        gaps.extend(package_gaps(body, open_issues, current=current))
     return gaps

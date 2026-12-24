@@ -7,10 +7,7 @@
 //!
 //! `cargo test -p conveyor-actions --test togaf_profile_gates`.
 
-mod support;
-
-#[path = "../../api/tests/architecture_support/mod.rs"]
-mod arch;
+use crate::arch;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

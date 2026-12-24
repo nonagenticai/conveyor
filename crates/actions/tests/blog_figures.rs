@@ -6,8 +6,8 @@
 //! The committed *paths* and the kind are the typed figure plan's concern
 //! (`conveyor_blog::figure`); `blog.publish` carries the paths as ordinary files.
 
-mod blog_support;
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_actions::{invoke, registry};
@@ -442,7 +442,9 @@ async fn publish_accepts_figure_paths() {
         &seeded,
         "article",
         "text/html",
-        &b64(b"<!doctype html><h1>Lineage</h1>"),
+        &b64(
+            b"<!--build\npublished: 2026-12-21\nupdated: 2026-12-21\n-->\n<!doctype html><h1>Lineage</h1>",
+        ),
     )
     .await;
     let dossier_toml = certified_dossier(&pg, &seeded).await;

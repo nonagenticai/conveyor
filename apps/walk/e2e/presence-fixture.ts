@@ -232,9 +232,11 @@ export function claimPendingRunLease(runId: string, minutes = 10): boolean {
        AND dedupe_key = 'run:${runId}'
        AND status = 'pending'
     RETURNING id`;
+  // `-q` suppresses the `UPDATE 0`/`UPDATE 1` command tag psql otherwise prints on stdout:
+  // without it a zero-row update is non-empty and the caller always believes it won the lease.
   const claimed = execFileSync(
     "psql",
-    [PG_URL, "-v", "ON_ERROR_STOP=1", "-tAc", sql],
+    [PG_URL, "-q", "-v", "ON_ERROR_STOP=1", "-tAc", sql],
     { encoding: "utf8" },
   ).trim();
   return claimed !== "";

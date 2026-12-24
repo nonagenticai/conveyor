@@ -17,8 +17,8 @@ use tokio::net::TcpListener;
 use uuid::Uuid;
 
 use conveyor_server::{
-    admin, bus_relay, export, programme_export, record_worker, seed, session, shutdown, snapshot,
-    telemetry, worker,
+    admin, bus_relay, export, programme_export, record_worker, seed, session, shutdown,
+    slot_sync_relay, snapshot, telemetry, worker,
 };
 
 #[derive(Debug, Parser)]
@@ -66,17 +66,43 @@ enum Command {
         #[arg(long)]
         seed: bool,
         /// The tenant to seed. Without it `--seed` imports into every active tenant.
-        /// `--process-catalogue` requires it explicitly: there is no universal default catalogue.
+        /// `--process-catalogue` and `--reconcile-process-catalogue` require it explicitly:
+        /// there is no universal default catalogue.
         #[arg(long)]
         tenant: Option<String>,
         /// Install the default process catalogue (`seed/processes/**`) into ONE tenant.
         ///
+        /// The catalogue is read at runtime from the first existing directory of
+        /// `CONVEYOR_CATALOGUE_DIR`, `CONVEYOR_RECORD_ROOT/seed/processes`, `./seed/processes`,
+        /// `/srv/repo/seed/processes`, then the crate-relative development/test fallback.
+        ///
         /// ⛔ There is NO universal default. A tenant may run accounting, marketing, software
         /// development or project management with human members, so the catalogue is content a
         /// tenant CHOOSES — never something a new tenant is born with. It therefore requires an
-        /// explicit `--tenant` and never rides `--seed`.
+        /// explicit `--tenant` and never rides `--seed`. Already-published workflows and processes
+        /// are skipped; use `--reconcile-process-catalogue` to publish changed seed definitions.
         #[arg(long, requires = "tenant", conflicts_with = "seed")]
         process_catalogue: bool,
+        /// Reconcile ONE tenant's published seed workflows and processes with the runtime
+        /// catalogue (`seed/processes/**`): install missing rows, and publish one new version
+        /// (retiring the prior one) when a seed-owned definition differs from the published one.
+        /// Unchanged keys are untouched and a second run is a no-op; an unpublished draft in the
+        /// way is refused.
+        ///
+        /// ⚠️ Destructive seed-owned overwrite: a tenant edit to a seed key is indistinguishable
+        /// from a stale seed, so it is replaced by the seed definition (prior version retired).
+        /// Tenant customization of seed keys is not preserved.
+        #[arg(long, requires = "tenant", conflicts_with_all = ["seed", "process_catalogue", "reconcile_agent_models"])]
+        reconcile_process_catalogue: bool,
+        /// Register the DB-backed test tenant from a runtime fixture document (ordinary rows,
+        /// full runtime catalogue import, no compiled-in seed). Refused unless APP_ENV is an
+        /// explicit development/test value.
+        #[arg(long, value_name = "PATH")]
+        test_tenant: Option<PathBuf>,
+        /// Explicitly rewrite capability_agent.model_ref rows that name an unserved alias to
+        /// `local-llm` for ONE tenant. Never runs automatically.
+        #[arg(long, requires = "tenant", conflicts_with_all = ["seed", "process_catalogue"])]
+        reconcile_agent_models: bool,
     },
     /// Run the job poller: schedules, claims, fenced finishes (S02b).
     Worker,
@@ -153,6 +179,22 @@ enum Command {
         #[command(subcommand)]
         command: AuthCommand,
     },
+}
+
+impl Command {
+    /// The command's log destination kind (#3009).
+    fn kind(&self) -> telemetry::CommandKind {
+        match self {
+            Command::Serve => telemetry::CommandKind::Serve,
+            Command::Migrate { .. } => telemetry::CommandKind::Migrate,
+            Command::Worker => telemetry::CommandKind::Worker,
+            Command::RecordWorker { .. } => telemetry::CommandKind::RecordWorker,
+            Command::Snapshot { .. } => telemetry::CommandKind::Snapshot,
+            Command::Admin { .. } => telemetry::CommandKind::Admin,
+            Command::Programme { .. } => telemetry::CommandKind::Programme,
+            Command::Auth { .. } => telemetry::CommandKind::Auth,
+        }
+    }
 }
 
 /// `conveyor programme …` — the public programme tree.
@@ -302,12 +344,13 @@ enum AdminCommand {
         write: Option<PathBuf>,
     },
     /// Seal a tenant's BYO token for an upstream service (`laya`, `inference`, `speech`, `strata`,
-    /// `lean4`, `image_gen`). Never prints it.
+    /// `lean4`, `image_gen`, `tts`, `asr`, `vlm`, `ocr`). Never prints it.
     UpstreamToken {
         /// The tenant slug.
         #[arg(long)]
         tenant: String,
-        /// The service whose bearer this token is.
+        /// The service whose bearer this token is (`laya`, `inference`, `speech`, `strata`,
+        /// `lean4`, `image_gen`, `tts`, `asr`, `vlm`, `ocr`).
         #[arg(long, value_enum)]
         service: admin::upstream_tokens::UpstreamService,
         /// Mint the token through the licences API (the tenant's per-app licence).
@@ -626,7 +669,10 @@ fn main() -> ExitCode {
     if cli.print_openapi {
         return print_openapi_document(&cli);
     }
-    telemetry::init_tracing();
+    // #3009: one-shot CLI commands log to stderr so stdout stays one JSON document; the
+    // long-running server and workers keep their JSON logs on stdout.
+    let command = cli.command.unwrap_or(Command::Serve);
+    telemetry::init_tracing_for(telemetry::log_stream_for(command.kind()));
     // #2377: the worker's job dispatch future chains `process.step` -> `execute_step` -> `invoke`
     // -> `precheck` and the action handlers; in a debug build that chain's stack frames exceed
     // tokio's 2 MiB default worker stack (the `web` CI job's worker died with "has overflowed its
@@ -645,7 +691,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match runtime.block_on(run(cli.command.unwrap_or(Command::Serve))) {
+    match runtime.block_on(run(command)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(RunError::Exit(code, message)) => {
             eprintln!("error: {message}");
@@ -703,7 +749,21 @@ async fn run(command: Command) -> Result<(), RunError> {
             seed: seed_catalogue,
             tenant,
             process_catalogue,
-        } => migrate(dev_seed, seed_catalogue, tenant, process_catalogue).await,
+            reconcile_process_catalogue,
+            test_tenant,
+            reconcile_agent_models,
+        } => {
+            migrate(
+                dev_seed,
+                seed_catalogue,
+                tenant,
+                process_catalogue,
+                reconcile_process_catalogue,
+                test_tenant,
+                reconcile_agent_models,
+            )
+            .await
+        }
         Command::Worker => worker().await,
         Command::RecordWorker { root } => record_worker(root).await,
         Command::Auth { command } => auth(command).await,
@@ -796,6 +856,10 @@ async fn serve() -> Result<(), RunError> {
     // the background and must not delay the listener below. It shares the pool and the SSE
     // doorbell (`state.listen`), so there is one LISTEN connection and one set of cursors.
     bus_relay::spawn(state.pool.clone(), state.listen.subscribe());
+    // The provider-slot sync drainer is also SPAWNED: endpoint saves/deletes enqueue the
+    // `slot_sync_outbox` row in their own transaction, and this task pushes pending rows to
+    // strata on a short cadence (DB row claims + owner advisory locks make it replica-safe).
+    slot_sync_relay::spawn(state.pool.clone());
     let listener = TcpListener::bind(bind_addr).await?;
     tracing::info!(addr = %listener.local_addr()?, dev_auth, "listening");
     axum::serve(listener, app(state))
@@ -832,7 +896,7 @@ async fn worker() -> Result<(), RunError> {
 /// start with the missing file named rather than dead-lettering every tenant's refresh.
 async fn record_worker(root: Option<PathBuf>) -> Result<(), RunError> {
     let config = Config::from_env()?;
-    let pool = store::connect(&config.database_url).await?;
+    let pool = record_worker::connect_pool(&config.database_url).await?;
     let root = root
         .or_else(|| std::env::var_os("CONVEYOR_RECORD_ROOT").map(PathBuf::from))
         .unwrap_or_else(|| PathBuf::from("."));
@@ -874,19 +938,29 @@ async fn migrate(
     seed_catalogue: bool,
     tenant: Option<String>,
     process_catalogue: bool,
+    reconcile_process_catalogue: bool,
+    test_tenant: Option<PathBuf>,
+    reconcile_agent_models: bool,
 ) -> Result<(), RunError> {
-    // A lone `--tenant` is a usage error: it names a target for one of the two imports.
-    if tenant.is_some() && !seed_catalogue && !process_catalogue {
+    // A lone `--tenant` is a usage error: it names a target for one of the imports.
+    if tenant.is_some()
+        && !seed_catalogue
+        && !process_catalogue
+        && !reconcile_process_catalogue
+        && !reconcile_agent_models
+    {
         return Err(RunError::Refused(
-            "--tenant requires --seed or --process-catalogue".into(),
+            "--tenant requires --seed, --process-catalogue, --reconcile-process-catalogue or \
+             --reconcile-agent-models"
+                .into(),
         ));
     }
     let config = Config::from_env()?;
     // Fail closed: only an explicit development/test APP_ENV may seed. The helper is the
     // same allowlist the serving auth check uses, applied to the already-normalised value.
-    if dev_seed && !conveyor_auth::is_development_env(&config.app_env) {
+    if (dev_seed || test_tenant.is_some()) && !conveyor_auth::is_development_env(&config.app_env) {
         return Err(RunError::Refused(
-            "migrate --dev-seed is refused unless APP_ENV is a development/test value \
+            "migrate --dev-seed/--test-tenant is refused unless APP_ENV is a development/test value \
              (development, dev, test, local)"
                 .into(),
         ));
@@ -901,6 +975,18 @@ async fn migrate(
     if dev_seed {
         seed::dev(&pool).await?;
         tracing::info!("dev tenants dev-a and dev-b seeded");
+    }
+    if let Some(path) = test_tenant.as_deref() {
+        let counts = seed::register_test_tenant(&pool, path)
+            .await
+            .map_err(seed::SeedError::from)?;
+        tracing::info!(
+            tenant_id = %counts.tenant_id,
+            created = counts.created,
+            existing = counts.existing,
+            updated = counts.updated,
+            "DB-registered test tenant fixture applied"
+        );
     }
     // Every active tenant gets its maintenance schedule rows (idempotent). This runs after
     // the dev seed so a freshly seeded tenant is covered in the same command.
@@ -945,7 +1031,7 @@ async fn migrate(
         }
 
         // T0: the organisation spine from the design fixtures — industries, the placed
-        // departments, the five described jobs, the §4.6 drafts and the nine SAFe roles,
+        // departments, the sixteen described jobs, the §4.6 drafts and the nine SAFe roles,
         // with one compiled release per described job. Idempotent: a second run reports
         // every row as skipped.
         let organisation = seed::seed_organisation(&pool, tenant.as_deref()).await?;
@@ -978,6 +1064,33 @@ async fn migrate(
                 "process catalogue installed for this tenant"
             );
         }
+    }
+    if reconcile_process_catalogue {
+        let Some(slug) = tenant.as_deref() else {
+            return Err(RunError::Refused(
+                "--reconcile-process-catalogue requires --tenant <slug>".into(),
+            ));
+        };
+        let counts = seed::reconcile_process_catalogue(&pool, slug).await?;
+        tracing::info!(
+            tenant = %slug,
+            card_types = counts.card_types,
+            agents = counts.agents,
+            sops = counts.sops,
+            processes = counts.processes,
+            maps = counts.maps,
+            workflows = counts.workflows,
+            "process catalogue reconciled for this tenant"
+        );
+    }
+    if reconcile_agent_models {
+        let Some(slug) = tenant.as_deref() else {
+            return Err(RunError::Refused(
+                "--reconcile-agent-models requires --tenant <slug>".into(),
+            ));
+        };
+        let updated = seed::reconcile_agent_models(&pool, slug).await?;
+        tracing::info!(tenant = %slug, updated, "stale agent model refs reconciled");
     }
     pool.close().await;
     Ok(())
@@ -1312,6 +1425,7 @@ async fn admin(command: AdminCommand) -> Result<(), RunError> {
                 "{}",
                 serde_json::json!({
                     "secret": filled.secret,
+                    "secrets": filled.secrets,
                     "source": filled.source,
                     "expires_at": filled.expires_at,
                 })

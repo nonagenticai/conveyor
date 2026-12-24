@@ -7,8 +7,7 @@
 //!
 //! `cargo test -p conveyor-store --test s07_seed -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::seed::{SeedError, capability_export, catalogue_export, seed_catalogue};
 use uuid::Uuid;
@@ -40,8 +39,9 @@ async fn the_catalogue_seed_imports_every_exported_row_and_is_idempotent() {
     // 82 -> 83. #2052 adds the CRM vocabulary: the `crm_company`, `crm_contact` and `crm_lead`
     // card types (83 -> 86) and the `crm` project type (49 -> 50).
     // #2105 adds the 17 content project types: the 16 blueprint codes plus `showcase` (50 -> 67).
+    // #3050 adds `code_duplication_analysis`, the dedicated duplication card type: 86 -> 87.
     assert_eq!(export.entries.len(), 67, "the export's catalogue entries");
-    assert_eq!(export.card_types.len(), 86, "the export's card types");
+    assert_eq!(export.card_types.len(), 87, "the export's card types");
     // #1612 adds `improvement` and `operations`, the two capability codes the live role
     // definitions name: 18 -> 20.
     assert_eq!(

@@ -1,0 +1,29 @@
+== check: architecture.reviews_get ==
+{
+  "contract_id": "01a28011-388b-7aa9-9b60-7d4f67c94e35",
+  "evidence": {
+    "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+    "manifest": "acceptance/programme/S15.toml",
+    "receipt": "docs/evidence/rework/S15.json",
+    "repoint": {
+      "manifest": "acceptance/programme/S15.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a28011-388b-7aa9-9b60-7d4f67c94e35 superseding 01a23d01-5a7d-7d80-bba0-3cccb31968bc so the review cites the published replacement",
+      "source_contract_id": "01a23d01-5a7d-7d80-bba0-3cccb31968bc",
+      "source_review_id": "01a23fc5-d252-7e89-8361-6601d7248db4",
+      "superseded_delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+    },
+    "resolver_suite": "crates/actions/tests/strata_live.rs",
+    "sha": "cda09a8c6ea20ce44ced0b4a9795394df91a7c72",
+    "start_suite": "crates/api/tests/capability_readiness.rs",
+    "suite": "crates/store/tests/memory.rs"
+  },
+  "findings": "This Phase-G review is recorded against the live delivery contract 01a23d01-5a7d-7d80-bba0-3cccb31968bc (v2), created live by the 2026-12-03 standards campaign in place of the superseded contract 01a22911-c609-7b6e-abac-2f25d9f0dc0d that the prior review assessed. The delivered content, the evidence and the level are unchanged: this row re-records the same verdict on the live contract; the prior review remains on the superseded row. This retrospective Phase-G review records the level consistent, not compliant, for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The 2026-11-09 build closes steps 1\u20134 at the 2026-11-28 snapshot: the five tables exist with row-level security forced, the catalogue's capability rows moved, and the domain and store models with the seed are in the tree. Step 5's seven actions are open, and two gate properties \u2014 pack-bound retrieval and the run-transactional memory write \u2014 are unproved. The set is consistent with the plan and is not yet compliant with the gate, and the level says so rather than rounding up. On 2026-12-16 the delivery contract was re-issued (01a28011-388b-7aa9-9b60-7d4f67c94e35 superseding 01a23d01-5a7d-7d80-bba0-3cccb31968bc) to carry the published standing-delegation decision 01a2757e-5905-778d-bf46-25155d50a106 in place of the unpublished 01a2021d-cca2-757c-bfc2-21bd4e4b6d85; the verdict and findings are unchanged.",
+  "id": "01a28011-738c-7acf-a5e1-29e4c3342c8f",
+  "level": "consistent",
+  "outcome": null,
+  "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+  "reviewed_at": "2026-12-16T18:15:56.739488Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}

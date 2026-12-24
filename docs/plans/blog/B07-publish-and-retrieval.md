@@ -81,6 +81,33 @@ and returns `adopted=true`; a second publish of the same snapshot must not open 
 changed plan on an already-open PR needs a ref update that the transport does not expose — see Open
 questions.)
 
+**Evidence and date integrity.** The article must begin with a `<!--build ... -->` manifest carrying
+a parseable `published: YYYY-MM-DD` date; publish refuses `manifest_published_invalid` before any
+transport call. A dossier artefact dated after `published` refuses `date_after_published`, and a
+capture fetched after it refuses `date_after_published` (an unparseable date is
+`capture_date_invalid` or `artefact_date_invalid`, never a skipped check). A capture URL that is a
+repository document — GitHub blob/raw/tree/edit, a raw host, or a repository path — refuses
+`source_capture_invalid`. When new captures are published, publish reads the base
+`docs/blog/research/<slug>/web/index.json` at `base`, validates every existing row and its capture
+file hash (and refuses a repository-document row or a post-`published` fetched date), preserves the
+base capture files, and merges base rows with the new rows instead of overwriting the reviewed
+captures.
+
+**Publication date resolution.** `blog.start` freezes a planned `published` date in the run inputs,
+but a run started from copied inputs can carry a stale date. The research hand-off
+(`blog.beat_slices`) reports `latest_evidence_date`, the latest `YYYY-MM-DD` among the merged
+dossier's artefact dates and the captures' `fetched_at` dates, and `blog.contract_build` advances
+`published` and `updated` to it when the supplied planned date is earlier (preserving a later
+explicit date). The contract stays pure and deterministic over its explicit inputs, and the manifest
+publication date never precedes the evidence the run recorded, so a capture or artefact dated up to
+the publication date publishes without weakening the `date_after_published` rule.
+
+**Register edit.** A `docs/blog/research-questions.md` edit appends `` `<slug>` (<stance>) `` to
+each RQ the article manifest declares. It rewrites the RQ `status:` line only when the manifest
+`evidence:` is `demonstrated` or `measured` (`supports` → `supported`, `complicates` → `partial`,
+`refutes` → `contradicted`; `context` leaves it unchanged). A `hypothesis` article records its
+stance and article listing and leaves the existing status unchanged (BLOG-SPEC §13 row 7).
+
 ### `blog.pr_status`
 
 Input: `repository_id`, `pr_number`. Output: `state` (open/closed), `merged`, `merged_sha`, and the

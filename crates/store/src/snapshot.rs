@@ -43,6 +43,9 @@ pub struct SnapshotData {
     /// with their entries and links, contracts, the board, the compliance reviews and waivers,
     /// and the two assessment baselines.
     pub architecture: Value,
+    /// `compliance.json` data: the compliance domain's rows — obligations, controls and their
+    /// mapping, assessments, control tests, findings, CAPA actions and exceptions (#2983).
+    pub compliance: Value,
     /// `ops.json` data: the incident cards the T7 lifecycle writes — service, severity, the four
     /// timestamps and the runbook/postmortem links. Never the triage narrative or the evidence:
     /// those are the operator's text, not the programme's public record.
@@ -686,7 +689,7 @@ pub async fn snapshot_tx(
     .await?;
     let tranche_reviews = rows(        &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.tranche_id, t.reviewed_at, t.id), '[]'::jsonb) FROM (
-             SELECT r.id, r.tranche_id, r.decision, r.evidence, r.reviewed_by,
+             SELECT r.id, r.tranche_id, r.decision, r.evidence, r.document_id, r.reviewed_by,
                     u.display_name AS reviewer_name, r.reviewed_at, r.version
                FROM programme_tranche_review r
                LEFT JOIN app_user u ON u.id = r.reviewed_by
@@ -754,12 +757,20 @@ pub async fn snapshot_tx(
     // The cadence record's two satellites: the demo credits a cadence issued and the lessons its
     // retros raised. They travel beside `cadences` in `msp`; a credit names its cadence and a
     // lesson names its programme, so neither needs a programme column of its own.
+    // The demo record IS the designed approval row at gate `cadences.demo` (ADR 0030 §4); the
+    // legacy `programme_demo_credit` table is superseded and no longer read.
     let demo_credits = rows(
         &mut *conn,
-        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.cadence_id, t.deliverable_id, t.id), '[]'::jsonb) FROM (
-             SELECT id, cadence_id, deliverable_id, evidence, credited_at, version
-               FROM programme_demo_credit WHERE tenant_id = $1
-         ) t",
+        "SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                    'id', a.id::text,
+                    'cadence_id', a.meta->>'cadence_id',
+                    'deliverable_id', a.meta->>'deliverable_id',
+                    'evidence', COALESCE(a.meta->'evidence', '[]'::jsonb),
+                    'credited_at', a.created_at,
+                    'version', a.version)
+                ORDER BY a.meta->>'cadence_id', a.meta->>'deliverable_id', a.id), '[]'::jsonb)
+           FROM approval a
+          WHERE a.tenant_id = $1 AND a.gate = 'cadences.demo'",
         tenant_id,
     )
     .await?;
@@ -957,6 +968,114 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
+    // #2983: board decisions are `approval` rows gated on a governance board, with the
+    // `approval_decision` rows that record them. Explicit columns only; the gate metadata and
+    // the decision note pass the snapshot's redaction pass like every other public string.
+    let board_decisions = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.created_at DESC, t.id DESC), '[]'::jsonb) FROM (
+             SELECT a.id, a.gate, a.kind, a.status, a.required_decisions, a.requested_by,
+                    a.expires_at, a.meta, a.version, a.created_at, a.updated_at,
+                    COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                         'id', d.id, 'approver_id', d.approver_id,
+                         'approver_name', u.display_name, 'decision', d.decision,
+                         'note', d.note, 'decided_by_kind', d.decided_by_kind,
+                         'created_at', d.created_at)
+                       ORDER BY d.created_at, d.id)
+                       FROM approval_decision d LEFT JOIN app_user u ON u.id = d.approver_id
+                      WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id),
+                    '[]'::jsonb) AS decisions
+               FROM approval a
+              WHERE a.tenant_id = $1
+                AND a.gate IN ('architecture_board', 'design_board', 'board')
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    // #2983: the compliance domain's public record. Every query selects an explicit column list
+    // like the rest of the snapshot; the programme boundary below filters the rows.
+    let mut compliance_obligations = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.framework, t.clause, t.id), '[]'::jsonb) FROM (
+             SELECT id, framework, clause, source_ref, title, statement, owner_user_id,
+                    programme_id, project_id, review_at, status, version, created_at, updated_at
+               FROM compliance_obligation WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let compliance_controls = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.title, t.id), '[]'::jsonb) FROM (
+             SELECT id, title, description, owner_user_id, test_frequency, implementation_notes,
+                    evidence, status, version, created_at, updated_at
+               FROM compliance_control WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let mut compliance_control_obligations = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.control_id, t.obligation_id, t.id), '[]'::jsonb) FROM (
+             SELECT id, control_id, obligation_id, version, created_at, updated_at
+               FROM compliance_control_obligation WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let mut compliance_assessments = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.period_start DESC, t.id), '[]'::jsonb) FROM (
+             SELECT id, programme_id, project_id, period_start, period_end, criteria, status,
+                    assessor_user_id, started_at, completed_at, version, created_at, updated_at
+               FROM compliance_assessment WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let mut compliance_control_tests = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.assessment_id, t.control_id, t.id), '[]'::jsonb) FROM (
+             SELECT id, assessment_id, control_id, result, evidence_ref, evidence_notes,
+                    tested_by, tested_at, version, created_at, updated_at
+               FROM compliance_control_test WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let mut compliance_findings = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.due_on ASC, t.id), '[]'::jsonb) FROM (
+             SELECT id, assessment_id, control_id, title, description, severity, status,
+                    owner_user_id, due_on, root_cause, closure_evidence, closed_by, closed_at,
+                    version, created_at, updated_at
+               FROM compliance_finding WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let mut compliance_capa_actions = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.due_on ASC, t.id), '[]'::jsonb) FROM (
+             SELECT id, finding_id, description, owner_user_id, due_on, status, work_package_id,
+                    card_id, evidence, verified_by, verified_at, version, created_at, updated_at
+               FROM compliance_capa_action WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let mut compliance_exceptions = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.expires_on ASC, t.id), '[]'::jsonb) FROM (
+             SELECT id, project_id, control_id, obligation_id, accepting_owner_user_id,
+                    requested_by, reason, compensating_control, risk_level, expires_on, status,
+                    approval_id, closure_evidence, closed_by, closed_at, version, created_at,
+                    updated_at
+               FROM compliance_exception WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
     // #1595 P9: the architectural runway's non-functional requirements, one typed row scoped to
     // exactly one programme, project or enabler feature.
     let nonfunctional_requirements = rows(
@@ -1123,6 +1242,63 @@ pub async fn snapshot_tx(
     }
     let bound_reviews = ids_where(&architecture_reviews, "id", |_| true);
     retain_ids(&mut architecture_waivers, "review_id", &bound_reviews);
+    // #2983: the compliance rows follow the same programme boundary. An obligation or assessment
+    // with no project is programme-level and stays; a control is tenant-level (it carries no
+    // project column) and stays; the mapping keeps only links whose two sides both stay; tests,
+    // findings and CAPA actions follow their assessment/finding; an exception follows its named
+    // project and its named obligation/control when it names one.
+    for row_set in [&mut compliance_obligations, &mut compliance_assessments] {
+        if let Some(rows) = row_set.as_array_mut() {
+            rows.retain(|row| {
+                row.get("project_id")
+                    .and_then(Value::as_str)
+                    .is_none_or(|id| bound_projects.contains(id))
+            });
+        }
+    }
+    let bound_obligations = ids_where(&compliance_obligations, "id", |_| true);
+    let bound_assessments = ids_where(&compliance_assessments, "id", |_| true);
+    let bound_controls = ids_where(&compliance_controls, "id", |_| true);
+    if let Some(rows) = compliance_control_obligations.as_array_mut() {
+        rows.retain(|row| {
+            row.get("obligation_id")
+                .and_then(Value::as_str)
+                .is_some_and(|id| bound_obligations.contains(id))
+                && row
+                    .get("control_id")
+                    .and_then(Value::as_str)
+                    .is_some_and(|id| bound_controls.contains(id))
+        });
+    }
+    retain_ids(
+        &mut compliance_control_tests,
+        "assessment_id",
+        &bound_assessments,
+    );
+    if let Some(rows) = compliance_findings.as_array_mut() {
+        rows.retain(|row| {
+            row.get("assessment_id")
+                .and_then(Value::as_str)
+                .is_none_or(|id| bound_assessments.contains(id))
+        });
+    }
+    let bound_findings = ids_where(&compliance_findings, "id", |_| true);
+    retain_ids(&mut compliance_capa_actions, "finding_id", &bound_findings);
+    if let Some(rows) = compliance_exceptions.as_array_mut() {
+        rows.retain(|row| {
+            row.get("project_id")
+                .and_then(Value::as_str)
+                .is_none_or(|id| bound_projects.contains(id))
+                && row
+                    .get("obligation_id")
+                    .and_then(Value::as_str)
+                    .is_none_or(|id| bound_obligations.contains(id))
+                && row
+                    .get("control_id")
+                    .and_then(Value::as_str)
+                    .is_none_or(|id| bound_controls.contains(id))
+        });
+    }
     // #1710: the iterations follow their project's boundary (the column is NOT NULL); a plan
     // binding follows its plan asset's project and stays when the asset is programme-level,
     // exactly as documents and architecture rows do. The asset's project id is a filter only,
@@ -1308,12 +1484,72 @@ pub async fn snapshot_tx(
         .iter()
         .filter(|row| row.get("state").and_then(Value::as_str) == Some("realised"))
         .count();
+    let status_disagreements = benefit_realisation_section
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter(|row| {
+            row.get("status_disagreement")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+        })
+        .count();
+    // The governance consumer of the never-refused rule (§8.3): a gate with decided approvals
+    // and zero rejections or recorded refusals is broken, not healthy. Read from the full
+    // tenant ledgers (not the public boundary's approvals) so the public report names every
+    // such gate.
+    let governance_gates = rows(
+        &mut *conn,
+        "WITH refusals AS (
+             SELECT gate, count(*)::bigint AS refused
+               FROM gate_refusal WHERE tenant_id = $1 GROUP BY gate
+         ), counts AS (
+             SELECT gate,
+                    count(*) FILTER (WHERE status = 'approved')::bigint AS approved,
+                    count(*) FILTER (WHERE status = 'rejected')::bigint AS rejected,
+                    count(*) FILTER (WHERE status IN ('approved', 'rejected'))::bigint AS decided
+               FROM approval WHERE tenant_id = $1 GROUP BY gate
+         ), gates AS (
+             SELECT gate FROM counts UNION SELECT gate FROM refusals
+         )
+         SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                    'gate', g.gate,
+                    'approved', COALESCE(c.approved, 0),
+                    'rejected', COALESCE(c.rejected, 0),
+                    'decided', COALESCE(c.decided, 0),
+                    'refused', COALESCE(r.refused, 0),
+                    'status', CASE WHEN COALESCE(c.decided, 0) > 0
+                                     AND COALESCE(c.rejected, 0) = 0
+                                     AND COALESCE(r.refused, 0) = 0
+                                   THEN 'broken' ELSE 'ok' END)
+                ORDER BY g.gate), '[]'::jsonb)
+           FROM gates g
+           LEFT JOIN counts c USING (gate)
+           LEFT JOIN refusals r USING (gate)",
+        tenant_id,
+    )
+    .await?;
+    let broken_gates: Vec<Value> = governance_gates
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter(|row| row.get("status").and_then(Value::as_str) == Some("broken"))
+        .filter_map(|row| row.get("gate").cloned())
+        .collect();
     let programme_health = json!({
         "tranches": tranche_reconciliation_section.clone(),
         "benefits": {
             "profiles": benefit_profiles.as_array().map(Vec::len).unwrap_or(0),
             "transitions": benefit_transitions.as_array().map(Vec::len).unwrap_or(0),
             "realised": realised_benefits,
+            "status_disagreements": status_disagreements,
+        },
+        "governance": {
+            "gates": governance_gates,
+            "broken_gates": broken_gates,
+            "broken": broken_gates.len(),
         },
         "units": {"total": unit_total, "by_status": units_by_status},
         "provenance": provenance,
@@ -1440,11 +1676,22 @@ pub async fn snapshot_tx(
             "compliance_reviews": architecture_reviews,
             "waivers": architecture_waivers,
             "board": architecture_board,
+            "board_decisions": board_decisions,
             "maturity": architecture_maturity,
             "skills": architecture_skills,
             "nonfunctional_requirements": nonfunctional_requirements,
             "phase_progress": phase_progress_section,
             "iterations": architecture_iterations
+        }),
+        compliance: json!({
+            "obligations": compliance_obligations,
+            "controls": compliance_controls,
+            "control_obligations": compliance_control_obligations,
+            "assessments": compliance_assessments,
+            "control_tests": compliance_control_tests,
+            "findings": compliance_findings,
+            "capa_actions": compliance_capa_actions,
+            "exceptions": compliance_exceptions
         }),
         ops: json!({
             "incidents": incidents
@@ -1600,9 +1847,16 @@ fn benefit_realisation(profiles: &Value, transitions: &Value, projects: &Value) 
                 .unwrap_or(Value::Null);
             let post_value = rows.iter().rev().find_map(|transition| {
                 transition
-                    .get("evidence")
-                    .and_then(|evidence| evidence.get("post_value"))
+                    .get("post_value")
                     .and_then(Value::as_f64)
+                    .or_else(|| {
+                        transition.get("evidence").and_then(|evidence| {
+                            evidence
+                                .get("post_value")
+                                .or_else(|| evidence.get("post"))
+                                .and_then(Value::as_f64)
+                        })
+                    })
             });
             let delta = match (baseline_value, post_value) {
                 (Some(baseline), Some(post)) => Some(post - baseline),
@@ -1623,14 +1877,15 @@ fn benefit_realisation(profiles: &Value, transitions: &Value, projects: &Value) 
             // post reading exists is realised, and the retired state is reserved for a benefit
             // retired without a realised reading.
             let realised = rows.iter().any(|transition| {
-                transition
+                let post_at = transition
                     .get("post_measured_at")
-                    .is_some_and(|value| !value.is_null())
-                    && transition
-                        .get("evidence")
-                        .and_then(|evidence| evidence.get("post_value"))
-                        .and_then(Value::as_f64)
-                        .is_some()
+                    .is_some_and(|value| !value.is_null());
+                let post_column = transition.get("post_value").is_some_and(Value::is_number);
+                let post_evidence = transition.get("evidence").is_some_and(|evidence| {
+                    evidence.get("post_value").and_then(Value::as_f64).is_some()
+                        || evidence.get("post").and_then(Value::as_f64).is_some()
+                });
+                post_at && (post_column || post_evidence)
             });
             let state = if realised {
                 "realised"
@@ -1668,8 +1923,16 @@ fn benefit_realisation(profiles: &Value, transitions: &Value, projects: &Value) 
                 .and_then(|id| project_keys.get(id))
                 .map(|key| Value::String(key.clone()))
                 .unwrap_or(Value::Null);
+            let profile_status = profile
+                .get("status")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let status_disagreement =
+                !conveyor_domain::spine::benefit_status_agrees(profile_status, state);
             let entry = json!({
                 "reference": reference,
+                "profile_status": profile_status,
+                "status_disagreement": status_disagreement,
                 "project": project,
                 "baseline": {
                     "value": baseline_value,

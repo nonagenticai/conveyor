@@ -590,6 +590,8 @@ const base = pathToFileURL(path.resolve(__dirname, "../studio.html")).href;
       const LIVE_WIRED = [
         "portfolio",
         "delivery",
+        "risk",
+        "governance",
         "programme",
         "adm",
         "plan",

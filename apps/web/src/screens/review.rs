@@ -5,8 +5,9 @@
 //! filter re-invokes the action with `{"kind": …}`, so the server does the narrowing. A row opens
 //! its artefact: the two document classes render through [`DocumentArtifact`], the run classes
 //! through the run's driving job and [`Artifact`], and an annotation row also lists the run's
-//! annotations. A server 403 (the `runs:read` scope is missing) is a named permission state, and
-//! an empty queue is a named empty state — never a fixture row.
+//! annotations. A detached annotation (its run was pruned) renders from the queue row's own
+//! `body`, `author_id` and `timecode_ms`. A server 403 (the `runs:read` scope is missing) is a
+//! named permission state, and an empty queue is a named empty state — never a fixture row.
 
 use leptos::prelude::*;
 use serde::Deserialize;
@@ -40,6 +41,13 @@ struct ReviewRow {
     item_id: Option<String>,
     #[serde(default)]
     stage_id: Option<String>,
+    /// Carried only for annotation-class rows (some only for a detached annotation).
+    #[serde(default)]
+    body: Option<String>,
+    #[serde(default)]
+    author_id: Option<String>,
+    #[serde(default)]
+    timecode_ms: Option<i64>,
 }
 
 /// One annotation, as `annotations.list` returns it.
@@ -172,6 +180,11 @@ pub fn ReviewScreen() -> impl IntoView {
     let document = RwSignal::new(Option::<String>::None);
     let run_target = RwSignal::new(Option::<String>::None);
     let annotation_run = RwSignal::new(Option::<String>::None);
+    // A detached annotation (its run was pruned, so `review.artifacts` carries `run_id: null`
+    // and `item_id` is the annotation id) cannot be fetched through `annotations.list` by run;
+    // its queue row's own `body`, `author_id` and `timecode_ms` are shown as the one annotation
+    // so it can still be applied or dismissed.
+    let detached_annotation = RwSignal::new(Option::<AnnotationRow>::None);
 
     let queue = LocalResource::new(move || {
         // Every reactive input is read before the first await.
@@ -254,10 +267,11 @@ pub fn ReviewScreen() -> impl IntoView {
         let _tenant = ctx.tenant.get();
         let _ = refresh.get();
         let run = annotation_run.get();
+        let detached = detached_annotation.get();
         let client = ctx.client();
         async move {
             let Some(run) = run else {
-                return Ok(Vec::<AnnotationRow>::new());
+                return Ok(detached.into_iter().collect::<Vec<AnnotationRow>>());
             };
             let invocation = client
                 .invoke(
@@ -292,6 +306,24 @@ pub fn ReviewScreen() -> impl IntoView {
                 .then(|| row.run_id.clone())
                 .flatten(),
         );
+        // A detached row already decided in this session keeps its terminal state even if a
+        // stale queue refresh still lists the open row.
+        let prior_state = detached_annotation
+            .get_untracked()
+            .filter(|detached| row.item_id.as_deref() == Some(detached.id.as_str()))
+            .map(|detached| detached.state);
+        detached_annotation.set(if row.kind == "annotation" && row.run_id.is_none() {
+            row.item_id.clone().map(|id| AnnotationRow {
+                id,
+                body: row.body.clone().unwrap_or_default(),
+                timecode_ms: row.timecode_ms,
+                state: prior_state.unwrap_or_else(|| "open".to_owned()),
+                author_id: row.author_id.clone().unwrap_or_else(|| "—".to_owned()),
+                created_at: row.created_at.clone(),
+            })
+        } else {
+            None
+        });
         selected.set(Some(row));
     };
     let close = move |_event: web_sys::MouseEvent| {
@@ -299,6 +331,7 @@ pub fn ReviewScreen() -> impl IntoView {
         document.set(None);
         run_target.set(None);
         annotation_run.set(None);
+        detached_annotation.set(None);
     };
 
     view! {
@@ -661,11 +694,18 @@ pub fn ReviewScreen() -> impl IntoView {
                                                             // terminal annotation refuses a second
                                                             // transition. The refusal is shown
                                                             // verbatim, and the controls stay
-                                                            // present on a terminal row so the
-                                                            // refusal is observable rather than
-                                                            // hidden behind a dead state.
+                                                            // present on a terminal row; on an
+                                                            // attached terminal row they stay
+                                                            // enabled so the refusal is observable
+                                                            // rather than hidden behind a dead
+                                                            // state, and they are disabled only
+                                                            // when the row is detached (its run
+                                                            // was pruned) and already terminal.
                                                             let annotation_state = annotation.state.clone();
                                                             let state_is_open = annotation.state == "open";
+                                                            let is_detached_row = detached_annotation
+                                                                .get_untracked()
+                                                                .is_some_and(|detached| detached.id == annotation.id);
                                                             let can_apply = ctx.has_action("annotations.apply");
                                                             let can_dismiss = ctx.has_action("annotations.dismiss");
                                                             let apply_id = annotation.id.clone();
@@ -686,6 +726,7 @@ pub fn ReviewScreen() -> impl IntoView {
                                                                     return;
                                                                 }
                                                                 let id = apply_id.clone();
+                                                                let decided_id = id.clone();
                                                                 busy.set(true);
                                                                 notice.set(None);
                                                                 leptos::task::spawn_local(async move {
@@ -698,6 +739,17 @@ pub fn ReviewScreen() -> impl IntoView {
                                                                         .await
                                                                     {
                                                                         Ok(_) => {
+                                                                            // A detached annotation has no run query to
+                                                                            // refresh its state, so record the decision
+                                                                            // on the synthetic row; otherwise it would
+                                                                            // stay `open` with live controls.
+                                                                            if let Some(mut detached) = detached_annotation
+                                                                                .get_untracked()
+                                                                                .filter(|detached| detached.id == decided_id)
+                                                                            {
+                                                                                detached.state = "applied".to_owned();
+                                                                                detached_annotation.set(Some(detached));
+                                                                            }
                                                                             notice.set(Some(
                                                                                 "Applied. The annotation records what resolved it."
                                                                                     .to_owned(),
@@ -723,6 +775,7 @@ pub fn ReviewScreen() -> impl IntoView {
                                                                     return;
                                                                 }
                                                                 let id = dismiss_id.clone();
+                                                                let decided_id = id.clone();
                                                                 busy.set(true);
                                                                 notice.set(None);
                                                                 leptos::task::spawn_local(async move {
@@ -735,6 +788,15 @@ pub fn ReviewScreen() -> impl IntoView {
                                                                         .await
                                                                     {
                                                                         Ok(_) => {
+                                                                            // Same as apply: a detached row has no run
+                                                                            // query, so record the terminal state here.
+                                                                            if let Some(mut detached) = detached_annotation
+                                                                                .get_untracked()
+                                                                                .filter(|detached| detached.id == decided_id)
+                                                                            {
+                                                                                detached.state = "dismissed".to_owned();
+                                                                                detached_annotation.set(Some(detached));
+                                                                            }
                                                                             notice.set(Some(
                                                                                 "Dismissed. The annotation records why it does not apply."
                                                                                     .to_owned(),
@@ -776,13 +838,14 @@ pub fn ReviewScreen() -> impl IntoView {
                                                                                     aria-label="Resolution reference"
                                                                                     placeholder="What was it applied to?"
                                                                                     data-testid="review-annotation-apply-ref"
+                                                                                    disabled=move || busy.get() || (is_detached_row && !state_is_open)
                                                                                     prop:value=move || resolution.get()
                                                                                     on:input=move |event| resolution.set(event_target_value(&event))
                                                                                 />
                                                                                 <button
                                                                                     class="btn small"
                                                                                     data-testid="review-annotation-apply"
-                                                                                    disabled=move || busy.get()
+                                                                                    disabled=move || busy.get() || (is_detached_row && !state_is_open)
                                                                                     on:click=on_apply
                                                                                 >
                                                                                     "Apply"
@@ -794,13 +857,14 @@ pub fn ReviewScreen() -> impl IntoView {
                                                                                     aria-label="Annotation dismissal reason"
                                                                                     placeholder="Why does it not apply?"
                                                                                     data-testid="review-annotation-dismiss-reason"
+                                                                                    disabled=move || busy.get() || (is_detached_row && !state_is_open)
                                                                                     prop:value=move || dismiss_reason.get()
                                                                                     on:input=move |event| dismiss_reason.set(event_target_value(&event))
                                                                                 />
                                                                                 <button
                                                                                     class="btn small"
                                                                                     data-testid="review-annotation-dismiss"
-                                                                                    disabled=move || busy.get()
+                                                                                    disabled=move || busy.get() || (is_detached_row && !state_is_open)
                                                                                     on:click=on_dismiss
                                                                                 >
                                                                                     "Dismiss"

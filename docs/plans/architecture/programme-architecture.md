@@ -89,7 +89,7 @@ registered project; the live status is the coverage record, never this table.
 | **Software delivery** | development projects, the coding estate, tool authoring and BYO | T6, T13–T17 |
 | **Marketing and sales** | pull-based campaigns, leads as typed cards, sales procedures | M1–M4 (definition: M0) |
 | **Content, web and media** | text, documents, stills and audio content; website content authoring and publishing; analysis and redesign | M5A–M5C, W1, the blog and asset-authoring registers |
-| **Measurement and improvement** | evals, benchmarks, metering, the CMMI-5 loop | T11, S17–S21, C1 |
+| **Measurement and improvement** | evals, benchmarks, metering, the CMMI-5 loop; data governance, lineage, master data and metadata | T11, S17–S21, C1, C2 |
 
 T11 is listed by `docs/SPEC_V2.md` §0.2 under both organisational management (inside T7–T12) and
 measurement and improvement; the duplication is the spec's and is reproduced, not resolved here.

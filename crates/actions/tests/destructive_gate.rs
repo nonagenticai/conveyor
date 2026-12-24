@@ -10,7 +10,7 @@
 //! * a target is a **pure function of the input**: two calls with the same input authorise the
 //!   same object, so an approval cannot be satisfied by something that drifts.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{InvokeRequest, invoke, registry};
 use conveyor_auth::Role;
@@ -193,6 +193,11 @@ fn declaring_targets() -> Vec<(&'static str, Value)> {
         ),
         ("project_dependencies.delete", json!({ "id": id })),
         ("projects.close", json!({ "id": id })),
+        ("projects.deliverable_delete", json!({ "id": id })),
+        (
+            "prompt_recipes.discard",
+            json!({ "key": "target_recipe", "version": 1 }),
+        ),
         ("registers.delete", json!({ "id": id })),
         ("repositories.delete", json!({ "id": id })),
         (
@@ -214,15 +219,15 @@ fn declaring_targets() -> Vec<(&'static str, Value)> {
         ("wbs.delete", json!({ "id": id })),
         ("webhooks.delete", json!({ "id": id })),
         (
-            "ops.restart",
+            "ops.k8s_restart",
             json!({"namespace": "conveyor", "deployment": "conveyor"}),
         ),
         (
-            "ops.scale",
+            "ops.k8s_scale",
             json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": 3}),
         ),
         (
-            "ops.rollback",
+            "ops.k8s_rollback",
             json!({"namespace": "conveyor", "deployment": "conveyor"}),
         ),
         (
@@ -234,12 +239,12 @@ fn declaring_targets() -> Vec<(&'static str, Value)> {
             "ops.mitigate",
             json!({
                 "incident_id": id,
-                "action": "ops.scale",
+                "action": "ops.k8s_scale",
                 "input": {"namespace": "conveyor", "deployment": "conveyor", "replicas": 3},
             }),
         ),
         (
-            "ops.flag_flip",
+            "ops.k8s_flag_flip",
             json!({"namespace": "conveyor", "deployment": "conveyor",
                    "flag": "FEATURE_X", "value": "on"}),
         ),
@@ -331,7 +336,7 @@ async fn an_approval_for_another_target_is_refused() {
     let approval_id = approved(
         &pg,
         seeded.tenant,
-        "ops.scale",
+        "ops.k8s_scale",
         "conveyor/deployment/somewhere-else/scale/3",
     )
     .await;
@@ -340,7 +345,7 @@ async fn an_approval_for_another_target_is_refused() {
         registry(),
         seeded.tenant,
         request(
-            "ops.scale",
+            "ops.k8s_scale",
             json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": 3}),
             Some(approval_id),
         ),
@@ -425,6 +430,48 @@ async fn the_target_binds_the_object_not_the_action() {
     }
 }
 
+/// SPEC_V2 §5.4 / TOGAF AP-03 — the executor of a destructive action cannot be an approver of
+/// the gate that authorises it. The check lives at the engine boundary (enforce_destructive_gate),
+/// so it covers every destructive action, not only the new prompt_recipes.discard.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_approver_cannot_execute_the_destructive_action_it_approved() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let task_id = Uuid::now_v7();
+    let input = json!({ "id": task_id });
+    let approval_id = approved(
+        &pg,
+        seeded.tenant,
+        "tasks.delete",
+        &format!("task/{task_id}"),
+    )
+    .await;
+
+    // Both approvers of the dual-control gate decided it; neither may execute it.
+    for approver in [
+        support::reviewer_id(&pg).await,
+        support::reviewer_two_id(&pg).await,
+    ] {
+        let mut req = request("tasks.delete", input.clone(), Some(approval_id));
+        req.actor_id = approver;
+        let error = invoke(&pg.runtime, registry(), seeded.tenant, req)
+            .await
+            .expect_err("the approver must not execute the gate it approved");
+        assert_eq!(error.status, 403, "{}", error.detail);
+        assert_eq!(error.code, "approver_cannot_execute", "{}", error.detail);
+    }
+
+    // A non-approver executor passes the gate and reaches the handler, which answers 404 for a
+    // task that does not exist — the separation check refuses only the gate's approvers.
+    let mut req = request("tasks.delete", input, Some(approval_id));
+    req.actor_id = seeded.user_id;
+    let error = invoke(&pg.runtime, registry(), seeded.tenant, req)
+        .await
+        .expect_err("the task does not exist");
+    assert_eq!(error.status, 404, "{}", error.detail);
+    assert_eq!(error.code, "not_found", "{}", error.detail);
+}
+
 /// P1.4 — the target is a pure function of the input, so it can never drift between the approval
 /// and the call it authorises.
 #[test]
@@ -453,12 +500,12 @@ async fn a_single_approved_decision_admits_an_ops_write() {
 
     // 1. One approved decision at the policy floor (no row means one) passes the approval gate;
     //    the dry-run predecessor rule still refuses the call until a dry run is recorded.
-    let single = single_approval(&pg, seeded.tenant, "ops.scale", target).await;
+    let single = single_approval(&pg, seeded.tenant, "ops.k8s_scale", target).await;
     let error = invoke(
         &pg.runtime,
         registry(),
         seeded.tenant,
-        request("ops.scale", input.clone(), Some(single)),
+        request("ops.k8s_scale", input.clone(), Some(single)),
     )
     .await
     .expect_err("a call without a recorded dry run is refused");
@@ -467,12 +514,12 @@ async fn a_single_approved_decision_admits_an_ops_write() {
 
     // 2. With the dry run recorded the approval gate passes and the call reaches the backend
     //    (and fails there, because the fixture points at a closed port — never at the gate).
-    support::record_dry_run(&pg, seeded.tenant, "ops.scale", &input).await;
+    support::record_dry_run(&pg, seeded.tenant, "ops.k8s_scale", &input).await;
     let error = invoke(
         &pg.runtime,
         registry(),
         seeded.tenant,
-        request("ops.scale", input, Some(single)),
+        request("ops.k8s_scale", input, Some(single)),
     )
     .await
     .expect_err("the unreachable backend still fails the real call");
@@ -492,7 +539,7 @@ async fn a_policy_requiring_two_decisions_still_binds_an_ops_write() {
         "INSERT INTO approval_policy
              (tenant_id, action, approval, self_approval, approver_kind, conditions,
               required_decisions, updated_by)
-         VALUES ($1, 'ops.scale', 'required', 'forbidden', 'human', '{}'::jsonb, 2, $2)",
+         VALUES ($1, 'ops.k8s_scale', 'required', 'forbidden', 'human', '{}'::jsonb, 2, $2)",
     )
     .bind(seeded.tenant_id)
     .bind(seeded.user_id)
@@ -502,28 +549,30 @@ async fn a_policy_requiring_two_decisions_still_binds_an_ops_write() {
 
     let input = json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": 3});
     let target = "conveyor/deployment/conveyor/scale/3";
-    support::record_dry_run(&pg, seeded.tenant, "ops.scale", &input).await;
+    support::record_dry_run(&pg, seeded.tenant, "ops.k8s_scale", &input).await;
 
-    let single = single_approval(&pg, seeded.tenant, "ops.scale", target).await;
+    let single = single_approval(&pg, seeded.tenant, "ops.k8s_scale", target).await;
     let error = invoke(
         &pg.runtime,
         registry(),
         seeded.tenant,
-        request("ops.scale", input.clone(), Some(single)),
+        request("ops.k8s_scale", input.clone(), Some(single)),
     )
     .await
     .expect_err("a policy of two refuses a single-decision approval");
     assert_eq!(error.status, 403, "{}", error.detail);
     assert_eq!(error.code, "approval_below_policy");
 
-    let dual = approved(&pg, seeded.tenant, "ops.scale", target).await;
+    let dual = approved(&pg, seeded.tenant, "ops.k8s_scale", target).await;
     let error = invoke(
         &pg.runtime,
         registry(),
         seeded.tenant,
-        request("ops.scale", input, Some(dual)),
+        request("ops.k8s_scale", input, Some(dual)),
     )
     .await
     .expect_err("the unreachable backend still fails the real call");
     assert_ne!(error.code, "approval_below_policy", "{}", error.detail);
 }
+// @verify=PMF.7
+// @verify=PMF.11

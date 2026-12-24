@@ -21,8 +21,23 @@ fn chrome() -> Option<PathBuf> {
         .find(|candidate| candidate.is_file())
 }
 
-fn ffmpeg_ready() -> bool {
-    process::available("ffmpeg") && process::available("ffprobe")
+/// Hard-fail when a required browser/media tool is missing. Owner decision 2026-12-17 (D8):
+/// a silent `return` made a missing prerequisite look like a passing real-browser test (#3437).
+fn require_browser_tools() {
+    let mut missing = Vec::new();
+    if chrome().is_none() {
+        missing.push("Chrome/Chromium (set CHROME_BIN or install chromium)");
+    }
+    for tool in ["ffmpeg", "ffprobe"] {
+        if !process::available(tool) {
+            missing.push(tool);
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "precondition failed: missing required tool(s): {}",
+        missing.join(", ")
+    );
 }
 
 async fn codec_name(path: &std::path::Path) -> String {
@@ -119,9 +134,7 @@ const LOCATOR_PAGE: &str = r#"<!doctype html>
 /// type labelled controls that carry no id or class.
 #[tokio::test]
 async fn role_and_text_locators_click_labelled_controls() {
-    if chrome().is_none() {
-        return;
-    }
+    require_browser_tools();
     let config = scratch("locators");
     let page = config.work_dir.join("locators.html");
     std::fs::write(&page, LOCATOR_PAGE).expect("write the locator fixture");
@@ -185,10 +198,7 @@ async fn ambiguous_and_compound_selectors_are_refused() {
 /// a `marks: true` run aggregates the scenario marks against the feature timeline.
 #[tokio::test]
 async fn a_video_run_encodes_frames_and_aggregates_marks() {
-    if chrome().is_none() || !ffmpeg_ready() {
-        eprintln!("Chrome, ffmpeg or ffprobe missing; skipping the video run");
-        return;
-    }
+    require_browser_tools();
     let config = scratch("video-marks");
     let page = config.work_dir.join("page.html");
     std::fs::write(
@@ -448,9 +458,7 @@ fn spawn_page_server(page: &'static str) -> u16 {
 /// authenticated page is reached, without the secret or code entering the report.
 #[tokio::test]
 async fn a_totp_login_answers_the_challenge_and_lands() {
-    if chrome().is_none() {
-        return;
-    }
+    require_browser_tools();
     let port = spawn_page_server(TOTP_LOGIN_PAGE);
     let config = scratch("totp-login");
     let url = format!("http://127.0.0.1:{port}/");
@@ -500,4 +508,88 @@ async fn a_totp_login_answers_the_challenge_and_lands() {
         !path.exists(),
         "the login document is deleted after the read"
     );
+}
+
+const SHARED_CONTEXT_PAGE: &str = r#"<!doctype html>
+<html>
+  <head><title>Shared context fixture</title></head>
+  <body>
+    <p id="count">count=0</p>
+    <p id="cookie">cookie=none</p>
+    <button id="bg" type="button">background</button>
+    <button id="set-cookie" type="button">set cookie</button>
+    <script>
+      const render = () => {
+        const count = Number(localStorage.getItem('bg_count') || '0');
+        document.getElementById('count').textContent = 'count=' + count;
+        const cookie = document.cookie.indexOf('shared=ok') >= 0 ? 'ok' : 'none';
+        document.getElementById('cookie').textContent = 'cookie=' + cookie;
+      };
+      document.getElementById('bg').addEventListener('click', () => {
+        const count = Number(localStorage.getItem('bg_count') || '0') + 1;
+        localStorage.setItem('bg_count', String(count));
+        render();
+      });
+      document.getElementById('set-cookie').addEventListener('click', () => {
+        document.cookie = 'shared=ok; path=/';
+        render();
+      });
+      render();
+    </script>
+  </body>
+</html>
+"#;
+
+/// @verify=DI-5.2 — every scenario of a feature runs in one shared browser context and its
+/// Background runs before each: the cookie and localStorage state set in scenario 1 are visible
+/// in scenario 2, and the Background increment advances once per scenario.
+#[tokio::test]
+async fn shared_context_reuses_session_across_scenarios() {
+    require_browser_tools();
+    let port = spawn_page_server(SHARED_CONTEXT_PAGE);
+    let config = scratch("shared-context");
+    let url = format!("http://127.0.0.1:{port}/");
+    let feature = format!(
+        "Feature: shared context\n  Background:\n    Given I open \"{url}\"\n    When I click \
+         \"#bg\"\n  Scenario: first\n    When I click \"#set-cookie\"\n    Then I expect to see \
+         \"cookie=ok\"\n    And I expect to see \"count=1\"\n  Scenario: second\n    Then I \
+         expect to see \"cookie=ok\"\n    And I expect to see \"count=2\"\n"
+    );
+    let params = json!({
+        "feature": feature,
+        "target_url": url,
+        "allow_network": true,
+        "timeout_per_test_ms": 60000,
+    });
+    let report = gherkin::run(&params, &config)
+        .await
+        .expect("both scenarios run in the one shared browser context");
+    assert_eq!(report["passed"], json!(2), "{report}");
+    assert_eq!(report["failed"], json!(0), "{report}");
+    let scenarios = report["scenarios"]
+        .as_array()
+        .expect("the report lists both scenarios");
+    assert_eq!(scenarios.len(), 2, "{report}");
+    for scenario in scenarios {
+        assert_eq!(scenario["status"], json!("passed"), "{report}");
+    }
+    // Background (open + click) runs before each scenario's own steps: 5 steps in the first
+    // scenario, 4 in the second, with the same Background click first in both.
+    let first_steps = scenarios[0]["steps"]
+        .as_array()
+        .expect("first scenario steps");
+    let second_steps = scenarios[1]["steps"]
+        .as_array()
+        .expect("second scenario steps");
+    assert_eq!(first_steps.len(), 5, "{report}");
+    assert_eq!(second_steps.len(), 4, "{report}");
+    for steps in [first_steps, second_steps] {
+        let background_click = steps[1]["text"]
+            .as_str()
+            .expect("the background click step text");
+        assert!(
+            background_click.contains("I click \"#bg\""),
+            "the Background ran before the scenario: {report}"
+        );
+    }
 }

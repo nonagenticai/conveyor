@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Offline checks for the DRAFT Phase B business model (stdlib only; no network, no DB).
+
+Usage: python3 05-model/check_business_model.py [model.json]
+
+Checks the business-family catalogues, C-11/BS-11 exclusion, the profile's 6 Business kinds and
+11 relationship kinds, endpoint kinds per relationship direction, SameLayer rule, meta.source on
+every relationship, the Strategy reference slice, and view/connection consistency.
+Profile + reference legality only; not render, hash, publish, DB or certification.
+"""
+from __future__ import annotations
+import json, re, sys
+from collections import Counter
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+DEFAULT = HERE.parents[2] / "docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+PROFILE_RS = HERE.parents[2] / "crates/domain/src/profile/archimate.rs"
+
+KINDS = {
+ "business_actor":"Business","business_role":"Business","business_process":"Business",
+ "business_function":"Business","business_service":"Business","business_object":"Business",
+ "application_component":"Application","application_service":"Application",
+ "application_interface":"Application","data_object":"Application",
+ "node":"Technology","system_software":"Technology","technology_service":"Technology",
+ "artifact":"Technology","resource":"Strategy","capability":"Strategy",
+ "course_of_action":"Strategy","value_stream":"Strategy","stakeholder":"Motivation",
+ "driver":"Motivation","assessment":"Motivation","goal":"Motivation","outcome":"Motivation",
+ "requirement":"Motivation","principle":"Motivation","work_package":"Implementation",
+ "deliverable":"Implementation","gap":"Implementation","grouping":"Composite","location":"Composite",
+}
+RELS = {
+ "composition":"SameLayer","aggregation":"SameLayer","assignment":"Any","realization":"Any",
+ "serving":"Any","access":"Any","influence":"Any","triggering":"Any","flow":"Any",
+ "specialization":"SameLayer","association":"SameLayer",
+}
+FAMILIES = {
+ "ba": ("business_actor", 1, 11, set(), "business actors"),
+ "br": ("business_role", 1, 38, set(), "business roles"),
+ "bf": ("business_function", 1, 14, set(), "business functions"),
+ "bp": ("business_process", 1, 19, set(), "business processes"),
+ "bs": ("business_service", 1, 22, {11}, "business services (BS-11 deferred/excluded)"),
+ "bo": ("business_object", 1, 21, set(), "business objects"),
+}
+ALLOWED_PAIRS = {
+ ("assignment", "business_actor", "business_role"),
+ ("assignment", "business_role", "business_process"),
+ ("assignment", "business_role", "business_function"),
+ ("assignment", "business_role", "business_service"),
+ ("realization", "business_process", "business_service"),
+ ("realization", "business_process", "value_stream"),
+ ("realization", "business_function", "capability"),
+ ("realization", "business_service", "capability"),
+ ("serving", "business_service", "business_actor"),
+ ("serving", "business_service", "business_role"),
+ ("access", "business_process", "business_object"),
+ ("access", "business_function", "business_object"),
+ ("access", "business_service", "business_object"),
+ ("triggering", "business_process", "business_process"),
+ ("composition", "value_stream", "value_stream"),
+ ("flow", "value_stream", "value_stream"),
+}
+
+
+def main() -> int:
+    path = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else DEFAULT
+    errors: list[str] = []
+    try:
+        model = json.loads(path.read_text())
+    except Exception as exc:
+        print(f"FAIL: cannot read {path}: {exc}")
+        return 1
+    els = {}
+    for e in model.get("elements", []):
+        k = e.get("key")
+        if not k:
+            errors.append("element without key"); continue
+        if k in els: errors.append(f"duplicate element key {k}")
+        els[k] = e
+        if e.get("kind") not in KINDS:
+            errors.append(f"{k}: kind {e.get('kind')!r} out of 30-kind profile")
+        meta = e.get("meta") or {}
+        if meta.get("key") != k:
+            errors.append(f"{k}: meta.key != key")
+        if not str(meta.get("source", "")).strip() and not str(meta.get("reference_model", "")).strip():
+            errors.append(f"{k}: missing meta.source")
+    fam_seen = {f: set() for f in FAMILIES}
+    for k, e in els.items():
+        m = re.fullmatch(r"(ba|br|bf|bp|bs|bo)-(\d{2})", k)
+        if m:
+            fam, n = m.group(1), int(m.group(2))
+            kind, lo, hi, excluded, desc = FAMILIES[fam]
+            if n in excluded:
+                errors.append(f"{k} (Sales) is deferred and must be absent")
+            elif not (lo <= n <= hi):
+                errors.append(f"{k}: out of bounds for {desc}")
+            if e.get("kind") != kind:
+                errors.append(f"{k}: expected kind {kind}, got {e.get('kind')!r}")
+            fam_seen[fam].add(n)
+    for fam, (kind, lo, hi, excluded, desc) in FAMILIES.items():
+        expected = {n for n in range(lo, hi + 1) if n not in excluded}
+        missing = sorted(expected - fam_seen[fam])
+        if missing:
+            errors.append(f"missing {desc}: " + ", ".join(f"{fam}-{n:02d}" for n in missing))
+    if "c-11" in els:
+        errors.append("c-11 (C-11 Sales, deferred) must be absent")
+    if "st-14" not in els:
+        errors.append("st-14 reference stage missing")
+    caps = sorted(k for k in els if k.startswith("c-"))
+    if len(caps) != 21:
+        errors.append(f"expected 21 active capability elements, got {len(caps)}")
+    for k in els:
+        if k.startswith("c-") or k.startswith("vs-") or k.startswith("st-"):
+            if (els[k].get("meta") or {}).get("reference_model") != "05-model/conveyor-target.archimate.json":
+                errors.append(f"{k}: strategy reference slice element missing meta.reference_model")
+
+    rel_keys = set(); triples = set()
+    for r in model.get("relationships", []):
+        rk = r.get("key"); kind = r.get("kind"); s = r.get("source"); t = r.get("target")
+        if rk in rel_keys: errors.append(f"duplicate relationship key {rk}")
+        rel_keys.add(rk)
+        if kind not in RELS:
+            errors.append(f"{rk}: relationship kind {kind!r} out of 11-kind profile"); continue
+        if s not in els or t not in els:
+            errors.append(f"{rk}: endpoint missing ({s} -> {t})"); continue
+        meta = r.get("meta") or {}
+        if not str(meta.get("source", "")).strip():
+            errors.append(f"{rk}: missing meta.source")
+        if (kind, s, t) in triples:
+            errors.append(f"duplicate edge {kind} {s} -> {t}")
+        triples.add((kind, s, t))
+        sk, tk = els[s]["kind"], els[t]["kind"]
+        if RELS[kind] == "SameLayer" and KINDS[sk] != KINDS[tk]:
+            errors.append(f"{rk}: SameLayer violation {kind} {s}({sk}) -> {t}({tk})")
+        if (kind, sk, tk) not in ALLOWED_PAIRS:
+            errors.append(f"{rk}: disallowed endpoint kinds {kind} {sk} -> {tk} ({s} -> {t})")
+        if kind == "realization" and t == "st-14":
+            errors.append(f"{rk}: active process realizes deferred stage ST-14")
+    views = model.get("views", [])
+    if not (3 <= len(views) <= 5):
+        errors.append(f"expected 3-5 views, got {len(views)}")
+    for v in views:
+        vk = v.get("key"); placed = set(); poss = set()
+        if v.get("kind") != "archimate_view":
+            errors.append(f"{vk}: kind must be archimate_view")
+        if not str((v.get("meta") or {}).get("viewpoint", "")).strip():
+            errors.append(f"{vk}: meta.viewpoint required")
+        if (v.get("meta") or {}).get("metamodel") != "ArchiMate 3.2":
+            errors.append(f"{vk}: meta.metamodel must be ArchiMate 3.2")
+        for o in v.get("objects", []):
+            ek = o.get("element")
+            if ek not in els: errors.append(f"{vk}: unknown element {ek}")
+            if ek in placed: errors.append(f"{vk}: element {ek} placed twice")
+            placed.add(ek)
+            pos = o.get("position")
+            if pos in poss: errors.append(f"{vk}: duplicate position {pos}")
+            poss.add(pos)
+            b = o.get("bounds") or {}
+            if not all(isinstance(b.get(x), (int, float)) for x in ("x","y","w","h")) or b.get("w",0) <= 0 or b.get("h",0) <= 0:
+                errors.append(f"{vk}: bad bounds for {ek}")
+        rmap = {r["key"]: r for r in model.get("relationships", [])}
+        for ck in v.get("connections", []):
+            if ck not in rmap:
+                errors.append(f"{vk}: unknown connection {ck}"); continue
+            r = rmap[ck]
+            if r["source"] not in placed or r["target"] not in placed:
+                errors.append(f"{vk}: connection {ck} endpoint not placed")
+    if errors:
+        print(f"FAIL: {len(errors)} error(s) in {path.name}")
+        for e in errors[:200]:
+            print("  - " + e)
+        return 1
+    print(f"PASS: {path.name} — Phase B DRAFT business model")
+    print(f"elements: {len(els)} (kinds: " + ", ".join(f"{k}={v}" for k, v in sorted(Counter(e['kind'] for e in els.values()).items())) + ")")
+    print("families: " + ", ".join(f"{f.upper()}={len(fam_seen[f])}" for f in FAMILIES) + f", C={len(caps)}")
+    print(f"relationships: {len(model['relationships'])} (kinds: " + ", ".join(f"{k}={v}" for k, v in sorted(Counter(r['kind'] for r in model['relationships']).items())) + ")")
+    print("views: " + ", ".join(f"{v['key']}={len(v['objects'])}/{len(v['connections'])}" for v in views))
+    print("C-11/BS-11 absent; ST-14 not realized by an active process; SameLayer and endpoint directions satisfied")
+    print("Scope: profile + reference legality only; not render, hash, publish, DB or certification")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

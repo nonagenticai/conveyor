@@ -6,7 +6,7 @@ owner: programme-architect
 reviewer: Board
 review_date: 2027-01-15
 category: architecture-analysis
-related_project: T9, C1
+related_project: T9, C1, C2
 rationale: the measured as-is architecture baseline across the business, application, data and technology domains, so TOGAF phases B–D and the future-state target model are written against facts rather than intent.
 ---
 
@@ -24,7 +24,7 @@ Every current-state claim below is one of:
 
 1. **a resolving repository path** (verified with `test -e` at authoring time);
 2. **a named spec section** (`docs/SPEC_V2.md` §…);
-3. **a measured count** read from `docs/design/data/coverage.json` (70 project rows; vocabulary
+3. **a measured count** read from `docs/design/data/coverage.json` (72 project rows; vocabulary
    `built | partial | planned | absent | proposed | standing | archived | unproven`),
    `docs/design/data/actions.json` (the served-action census, build output, version 1) or
    `seed/organisation.json` (the seeded organisation spine).
@@ -67,44 +67,44 @@ organisation families: `industries.*` (3), `departments.*` (2), `jobs.*` (7), `j
 
 ### 2.2 Programmes and projects in the seed
 
-`seed/programme.json` holds **70 project rows** (`projects` array). The measured status breakdown
+`seed/programme.json` holds **72 project rows** (`projects` array). The measured status breakdown
 from `docs/design/data/coverage.json` `summary.projects` is:
 
 | Measured status | Count |
 |---|---|
 | `built` | 2 (S08, S10) |
 | `standing` | 1 (PLATFORM) |
-| `planned` | 17 |
+| `planned` | 19 |
 | `unproven` | 49 |
 | `archived` | 1 (S06a) |
 | `partial` / `absent` / `proposed` | 0 |
-| **Total** | **70** |
+| **Total** | **72** |
 
-Open-unit position: **32** rows with open units, **38** without. By track: `v1` 26, `v2` 22,
-`merqi` 12, `programme` 7, `agent` 1, `maturity` 1, `web` 1.
+Open-unit position: **34** rows with open units, **38** without. By track: `v1` 26, `v2` 22,
+`merqi` 12, `programme` 7, `agent` 1, `maturity` 3, `web` 1.
 
 The seed's own lifecycle `status` field measures a different axis and is reported separately so the
-two are not conflated: `closed` 51, `active` 14, `draft` 2, `paused` 2, `archived` 1.
+two are not conflated: `closed` 51, `active` 15, `draft` 2, `paused` 2, `archived` 1.
 
 ### 2.3 Business services that run today
 
 The capability model names 17 business services across 17 capabilities
 (`docs/plans/architecture/capability-model.md` §5). A service is counted here as **served** only
-when its action family is present in the 925-action census (`docs/design/data/actions.json`); the
+when its action family is present in the 1274-action census (`docs/design/data/actions.json`); the
 proof that it runs live is the coverage record's, and only S08 and S10 are `built`/`PROVEN`.
 
 | Business service | Capability | Served action family (census) |
 |---|---|---|
 | BS-01 Portfolio and programme | C-01 | `portfolios.*`, `programmes.*`, `tranches.*`, `wbs.*`, `baselines.*`, `benefits.*` |
-| BS-02 Architecture management | C-02 | `architecture.*` (42) |
+| BS-02 Architecture management | C-02 | `architecture.*` (44) |
 | BS-03 Project delivery | C-03 | `projects.*`, `pm.*`, `development_projects.*` |
 | BS-04 Work-package completion | C-04 | `cards.*` (20), `boards.*`, `runs.*`, `approvals.*`, `proofs.*` |
 | BS-05 Decision forums | C-05 | `meetings.*` (14), `architecture.board_*` |
 | BS-06 Accountability / RACI | C-06 | `positions.*` (10), `authority.*`, `raci.*`, `collaboration.*`, `messages.*`, `queues.*` |
 | BS-07 Measurement and improvement | C-07 | `metrics.*` (10), `evals.*`, `eval_*`, `benchmark_*`, `coach.*`, `kata.*` (14), `lessons.*` |
-| BS-08 Tool governance | C-08 | `tools.*` (10), `toolkits.*`, `tool_bindings.*`, `tool_calls.*`, `tool_authoring.*`, `procedures.*`, `authoring.*` |
-| BS-09 Software delivery | C-09 | `dev.*`, `ops.*` (21) |
-| BS-12 Content production | C-12 | `produce.*` (15), `media.*` (22), `studio.*` (21), `documents.*` (16), `decks.*`, `sheets.*`, `music.*`, `speech.*` |
+| BS-08 Tool governance | C-08 | `tools.*` (15), `toolkits.*`, `tool_bindings.*`, `tool_calls.*`, `tool_authoring.*`, `procedures.*`, `authoring.*` |
+| BS-09 Software delivery | C-09 | `dev.*`, `ops.*` (22) |
+| BS-12 Content production | C-12 | `produce.*` (22), `media.*` (29), `studio.*` (24), `documents.*` (17), `decks.*`, `sheets.*`, `music.*`, `speech.*` |
 | BS-13 Content analysis | C-13 | `analyse.*` (9) |
 | BS-14 Website review and redesign | C-14 | `webdesign.*`, `webscraper.*` |
 | BS-15 Web presence | C-15 | `publish.start`, `publish.status` |
@@ -155,11 +155,11 @@ its Rust side is `crates/walk-world` through the `crates/*` glob.
 
 ### 3.2 Action families served
 
-`docs/design/data/actions.json` (version 1, a build output) contains **925 actions** across **182
-distinct family prefixes**. The largest measured families include: `architecture.*` 42, `blog.*` 33,
-`media.*` 22, `benefits.*` 22, `studio.*` 21, `ops.*` 21, `cards.*` 20, `models.*` 16,
-`documents.*` 16, `produce.*` 15, `programmes.*` 14, `meetings.*` 14, `kata.*` 14, `projects.*` 13,
-`procedures.*` 13, `tools.*` 10, `metrics.*` 10.
+`docs/design/data/actions.json` (version 1, a build output) contains **1274 actions** across **207
+distinct family prefixes**. The largest measured families include: `architecture.*` 44, `blog.*` 38,
+`erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29, `projects.*` 24, `storyboards.*` 24,
+`studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22, `book.*` 21, `cards.*` 20,
+`coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18, `documents.*` 17, `models.*` 16, `tools.*` 15.
 
 This is broader than the spec's §10.4 table because V1 process, research, media, blog and
 studio surfaces are retained alongside the V2 families. §10.4 is the normative family table; the
@@ -341,7 +341,7 @@ state.
 
 ### 6.2 Application with no data owner
 
-- **28 of 70 project rows measure zero actions, zero modules and zero tables**; **39 of 70 measure
+- **29 of 72 project rows measure zero actions, zero modules and zero tables**; **40 of 71 measure
   zero actions** (`docs/design/data/coverage.json`). Where no action family exists, no served
   application service owns a data aggregate.
 - **Two executable-process vocabularies coexist.** `crates/workflow` (the V1 DAG engine, kept until
@@ -377,9 +377,13 @@ state.
 
 ### 6.5 Proof gap (the headline)
 
-**49 of 70 rows are `unproven`** by the coverage record's live-probe rule and **17 are `planned`**;
+**49 of 72 rows are `unproven`** by the coverage record's live-probe rule and **19 are `planned`**;
 only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served surface is broad
-(925 actions) while the proven surface is narrow. The as-is baseline is therefore
+`docs/design/data/actions.json` (version 1, a build output) contains **1274 actions** across **207
+distinct family prefixes**. The largest measured families include: `architecture.*` 44, `blog.*` 38,
+`erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29, `projects.*` 24, `storyboards.*` 24,
+`studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22, `book.*` 21, `cards.*` 20,
+`coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18, `documents.*` 17, `models.*` 16, `tools.*` 15.
 **code-present, proof-thin**, and every statement of "live" beyond §1.1's 2026-11-10 record is
 `to measure`.
 
@@ -407,7 +411,11 @@ only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served
 2. Which seeded jobs are bound to a published immutable release, and which of the 5 `active` jobs
    have live runs.
 3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 239 tables from the migrations (`data-entities.json`, 2026-12-15).
-4. Whether the 925 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
+`docs/design/data/actions.json` (version 1, a build output) contains **1274 actions** across **207
+distinct family prefixes**. The largest measured families include: `architecture.*` 44, `blog.*` 38,
+`erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29, `projects.*` 24, `storyboards.*` 24,
+`studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22, `book.*` 21, `cards.*` 20,
+`coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18, `documents.*` 17, `models.*` 16, `tools.*` 15.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
 7. `apps/billing-shim`, `apps/inference-router` and `apps/licenses` internal persistence and
