@@ -491,7 +491,9 @@ unit and is not modified.
 The speech voice catalogue and its language selection, including the Dutch Piper voice used by
 the OpenPlanner demo-film narration, are documented in
 [voice-catalogue.md](../runbooks/voice-catalogue.md). The catalogue's `nl-NL` entry is the
-selection the deck and film narration consumers use.
+selection the deck and film narration consumers use. The demo-film production chain and the
+runtime budgets its animated slides and render need are tracked in
+[the demo-film plan](../plans/demo-film/PLAN.md).
 
 ## Retired studies
 
