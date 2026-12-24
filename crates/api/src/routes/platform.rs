@@ -7,9 +7,15 @@
 //! email). The andon cord is the precedent.
 //!
 //! Authorisation is `platform_admin` (`Session.is_super_admin`), read from the database on
-//! every request. The extractor is [`CallerIdentity`] — NOT `Caller` — because a super-admin
-//! is not required to be a member of any tenant, and `Caller` refuses a caller who names no
-//! tenant.
+//! every request, OR the portal-admin service door (the portal console's conveyor-tenants
+//! page): the allowlisted secure-apps service token in `Authorization` plus the human
+//! operator's portal-realm JWT in `X-Forwarded-User-Authorization`, verified by the same
+//! [`TenantServicesRuntime`](crate::routes::tenant_services::TenantServicesRuntime) the
+//! tenant-services admin API uses. [`PlatformOperator`] owns both paths: the forwarded-user
+//! header selects the portal door (which fails closed while unconfigured), and a request
+//! without it is the super-admin session path, unchanged. The session extractor is
+//! [`CallerIdentity`] — NOT `Caller` — because a super-admin is not required to be a member
+//! of any tenant, and `Caller` refuses a caller who names no tenant.
 //!
 //! ## The create sequence, and why a retry is safe
 //!
@@ -29,9 +35,11 @@
 //! whose licence the periodic `licence.sync` will confirm.
 
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{FromRequestParts, Path, State};
 use axum::http::StatusCode;
+use axum::http::request::Parts;
 use chrono::{DateTime, Utc};
+use conveyor_auth::portal_admin::USER_HEADER;
 use conveyor_domain::TenantId;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -42,6 +50,66 @@ use crate::extract::CallerIdentity;
 use crate::provisioning::{ProvisionInput, platform_error, provision_tenant, service_error};
 use crate::request_id::RequestId;
 use crate::state::AppState;
+
+/// The operator admitted to the Platform surface: a conveyor super-admin session (the
+/// `/platform` web screen) or the portal-admin service door (the portal console).
+pub enum PlatformOperator {
+    /// A conveyor super-admin session; the acting `app_user.id` for the audit row.
+    Session {
+        /// The super-admin's `app_user.id`.
+        actor: Uuid,
+    },
+    /// The portal-admin service door; the forwarded human is identified only by the hashed
+    /// `actor_ref`, which is not a conveyor `app_user.id`, so audit rows record the service
+    /// actor (the same rule the signup approval path uses).
+    Portal {
+        /// `sha256("iss|sub")` of the forwarded portal administrator.
+        actor_ref: String,
+    },
+}
+
+impl PlatformOperator {
+    /// The acting `app_user.id`, or `None` when the portal door admitted the request.
+    pub fn actor(&self) -> Option<Uuid> {
+        match self {
+            Self::Session { actor } => Some(*actor),
+            Self::Portal { .. } => None,
+        }
+    }
+
+    /// The hashed portal operator reference, when the portal door admitted the request.
+    pub fn portal_actor_ref(&self) -> Option<&str> {
+        match self {
+            Self::Session { .. } => None,
+            Self::Portal { actor_ref } => Some(actor_ref.as_str()),
+        }
+    }
+}
+
+impl FromRequestParts<AppState> for PlatformOperator {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        // The forwarded-user header is the portal door's half of the two-token pair: its
+        // presence selects the door, which verifies BOTH tokens and fails closed (503) while
+        // unconfigured. A conveyor session never sends it.
+        if parts.headers.contains_key(USER_HEADER) {
+            let principal = state.tenant_services.authenticate(&parts.headers).await?;
+            return Ok(Self::Portal {
+                actor_ref: principal.actor_ref,
+            });
+        }
+        let CallerIdentity(identity, _active) =
+            CallerIdentity::from_request_parts(parts, state).await?;
+        require_super_admin(&identity)?;
+        Ok(Self::Session {
+            actor: identity.principal.user_id.as_uuid(),
+        })
+    }
+}
 
 /// One tenant in the Platform list.
 #[derive(Debug, Serialize, ToSchema)]
@@ -143,9 +211,8 @@ pub struct InviteAdminView {
 )]
 pub async fn list(
     State(state): State<AppState>,
-    CallerIdentity(identity, _active): CallerIdentity,
+    _operator: PlatformOperator,
 ) -> Result<Json<Vec<TenantView>>, ApiError> {
-    require_super_admin(&identity)?;
     let rows = conveyor_store::platform::list(&state.pool, &state.config.app_key)
         .await
         .map_err(platform_error)?;
@@ -165,10 +232,9 @@ pub async fn list(
 )]
 pub async fn detail(
     State(state): State<AppState>,
-    CallerIdentity(identity, _active): CallerIdentity,
+    _operator: PlatformOperator,
     Path(id): Path<Uuid>,
 ) -> Result<Json<TenantDetailView>, ApiError> {
-    require_super_admin(&identity)?;
     let tenant = tenant_id(id)?;
     let Some(found) = conveyor_store::platform::detail(&state.pool, tenant, &state.config.app_key)
         .await
@@ -196,11 +262,10 @@ pub async fn detail(
 )]
 pub async fn create(
     State(state): State<AppState>,
-    CallerIdentity(identity, _active): CallerIdentity,
+    operator: PlatformOperator,
     request_id: axum::Extension<RequestId>,
     Json(body): Json<CreateTenantBody>,
 ) -> Result<(StatusCode, Json<CreatedTenantView>), ApiError> {
-    require_super_admin(&identity)?;
     let name = required(&body.name, "name")?;
     let slug = validate_slug(&body.slug)?;
     let email = validate_email(&body.admin_email)?;
@@ -229,7 +294,7 @@ pub async fn create(
             slug,
             email,
             admin_name,
-            actor: Some(identity.principal.user_id.as_uuid()),
+            actor: operator.actor(),
             request_id: Some(request_id.0.0.as_str()),
             adopt_tenant: None,
             send_email: true,
@@ -262,12 +327,11 @@ pub async fn create(
 )]
 pub async fn invite_admin(
     State(state): State<AppState>,
-    CallerIdentity(identity, _active): CallerIdentity,
+    operator: PlatformOperator,
     request_id: axum::Extension<RequestId>,
     Path(id): Path<Uuid>,
     Json(body): Json<InviteAdminBody>,
 ) -> Result<(StatusCode, Json<InviteAdminView>), ApiError> {
-    require_super_admin(&identity)?;
     let tenant = tenant_id(id)?;
     let email = validate_email(&body.email)?;
     let name = body
@@ -291,8 +355,9 @@ pub async fn invite_admin(
         &state.pool,
         tenant,
         email,
-        identity.principal.user_id.as_uuid(),
+        operator.actor(),
         Some(request_id.0.0.as_str()),
+        operator.portal_actor_ref(),
     )
     .await
     .map_err(platform_error)?;
@@ -328,11 +393,10 @@ pub async fn invite_admin(
 )]
 pub async fn retry(
     State(state): State<AppState>,
-    CallerIdentity(identity, _active): CallerIdentity,
+    operator: PlatformOperator,
     request_id: axum::Extension<RequestId>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<CreatedTenantView>, ApiError> {
-    require_super_admin(&identity)?;
     let tenant = tenant_id(id)?;
     let Some(found) = conveyor_store::platform::detail(&state.pool, tenant, &state.config.app_key)
         .await
@@ -357,7 +421,7 @@ pub async fn retry(
             slug: &found.summary.slug,
             email: &email,
             admin_name: &display_name,
-            actor: Some(identity.principal.user_id.as_uuid()),
+            actor: operator.actor(),
             request_id: Some(request_id.0.0.as_str()),
             adopt_tenant: Some(tenant),
             send_email: false,
@@ -404,10 +468,9 @@ pub struct TenantReadinessView {
 )]
 pub async fn readiness(
     State(state): State<AppState>,
-    CallerIdentity(identity, _active): CallerIdentity,
+    _operator: PlatformOperator,
     Path(id): Path<Uuid>,
 ) -> Result<Json<TenantReadinessView>, ApiError> {
-    require_super_admin(&identity)?;
     let tenant = tenant_id(id)?;
     let Some(read) = conveyor_store::tenant_readiness::read(&state.pool, tenant)
         .await

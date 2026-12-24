@@ -410,12 +410,18 @@ pub async fn create(pool: &PgPool, new: NewTenant<'_>) -> Result<CreatedTenant, 
 ///
 /// The invite is redeemed by the invited person's first sign-in with that verified email
 /// (the invite is the only sign-up path); it grants the `admin` membership at redemption.
+///
+/// `invited_by` is the acting conveyor `app_user.id`, or `None` when the portal-admin service
+/// door invited (the operator is a portal-realm person with no conveyor `app_user`): the audit
+/// row then records the service actor and carries `actor_ref` — the hashed portal operator
+/// reference — in its details instead of a synthetic person.
 pub async fn invite_admin(
     pool: &PgPool,
     tenant: TenantId,
     email: &str,
-    invited_by: Uuid,
+    invited_by: Option<Uuid>,
     request_id: Option<&str>,
+    actor_ref: Option<&str>,
 ) -> Result<Uuid, PlatformError> {
     let exists: Option<(Uuid,)> = sqlx::query_as("SELECT id FROM tenant WHERE id = $1")
         .bind(tenant.as_uuid())
@@ -426,19 +432,27 @@ pub async fn invite_admin(
     }
 
     let mut tx = begin_scoped(pool, tenant).await?;
-    let row = invite::create_tx(&mut tx, tenant, email, "admin", Some(invited_by)).await?;
+    let row = invite::create_tx(&mut tx, tenant, email, "admin", invited_by).await?;
+    let (actor_id, actor_kind) = match invited_by {
+        Some(id) => (Some(id), "user"),
+        None => (None, "service"),
+    };
+    let mut details = serde_json::json!({"role": "admin"});
+    if let Some(reference) = actor_ref {
+        details["actor_ref"] = serde_json::Value::String(reference.to_owned());
+    }
     audit::record(
         &mut tx,
         tenant,
         &AuditEntry {
-            actor_id: Some(invited_by),
-            actor_kind: "user".into(),
+            actor_id,
+            actor_kind: actor_kind.into(),
             action: "platform.admin_invited".into(),
             status: "ok".into(),
             resource_type: Some("invite".into()),
             resource_id: Some(row.id),
             request_id: request_id.map(str::to_owned),
-            details: serde_json::json!({"role": "admin"}),
+            details,
         },
     )
     .await
