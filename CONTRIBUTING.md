@@ -179,7 +179,8 @@ the pull request's Checks tab.
 - Required checks must be green in every case. A green run alone merges nothing unless the
   author is one of ours (the janitor's allowlist) and the pull request is in the queue.
 - The sensitive paths above are owned by `@nonagenticai/maintainers` in `.github/CODEOWNERS`;
-  GitHub requests that team's review on every pull request that touches one.
+  `main` branch protection requires that team's approval (`require_code_owner_reviews: true`,
+  armed 2026-12-24, #241) on every pull request that touches one.
 - The programme is published at <https://conveyor.nonagentic.ai/design/>.
 
 ## Reporting a vulnerability

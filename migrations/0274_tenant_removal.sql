@@ -1,4 +1,4 @@
--- 0273_tenant_removal.sql — narrow SECURITY DEFINER helpers for the signup removal lifecycle.
+-- 0274_tenant_removal.sql — narrow SECURITY DEFINER helpers for the signup removal lifecycle.
 --
 -- `scripts/grants-runtime.sql` deliberately REVOKEs DELETE on `tenant` and `app_user` from
 -- `conveyor_runtime` (the isolation anchor and the identity memberships point at); the store
