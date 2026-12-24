@@ -133,10 +133,12 @@ base, never the mutable staging ref; the tag `design-pack-data-at/f126073c62` (b
 pins its bundle commit in the tracked file `docs/evidence/design-pack/pin.json`
 (`schema: design-pack-pin/v1`, `bundle: 472a5de788f219bd330c2f09bc829bb02a6f560f`, the 121-row
 bundle from 4a). `scripts/ci/resolve-design-pack-data.sh` reads that file before the base-tag
-walk and accepts the pinned commit only when it is reachable from (or equal to)
-`refs/heads/design-pack-data` — the freshly fetched remote-tracking ref or a local branch ref;
-a malformed pin, an unknown commit or an unreachable one fails closed (exit 1). In the lane the
-pin file was added in session 29 (`77a41025bf`).
+walk and accepts the pinned commit when it is reachable from (or equal to)
+`refs/heads/design-pack-data` — the freshly fetched remote-tracking ref or a local branch ref.
+A malformed pin fails closed (exit 1); an unreachable or absent pinned commit warns and falls
+through to the base-tag walk (the pin is a self-expiring override, so the file can stay in a
+merged tree once a published tag carries the row). In the lane the pin file was added in
+session 29 (`77a41025bf`).
 
 **Pre-merge operator act (GitHub write — next session):** push the pinned bundle commit to the
 staging ref, force-with-lease on the observed sha, so CI's fetch of

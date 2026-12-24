@@ -147,34 +147,39 @@ PY
   fi
 
   # The pinned commit must be a local commit object; fetch it by sha when online and missing.
+  pin_present=1
   if ! git cat-file -e "${pin_sha}^{commit}" 2>/dev/null; then
     if [ "$offline" = 0 ] && git remote get-url origin >/dev/null 2>&1; then
       git fetch -q --no-tags origin "$pin_sha" 2>/dev/null || true
     fi
     if ! git cat-file -e "${pin_sha}^{commit}" 2>/dev/null; then
-      echo "resolve-design-pack-data: pin file $pin_file names $pin_sha, which is not a commit in this repository" >&2
-      exit 1
+      pin_present=0
     fi
   fi
 
   # Reachability rule: the pinned bundle commit must be reachable from (or equal to) ANY
   # resolved staging candidate ref (remote-tracking or local head); each candidate is tried
-  # independently. Fail closed when neither resolves or no resolved candidate contains it.
+  # independently. The pin is an override, not a hard requirement: when the pinned commit is
+  # absent or no staging candidate contains it (e.g. the pin file stayed in a merged tree
+  # after the published tag caught up), the resolver warns and falls through to the base-tag
+  # walk below — a register-advancing PR then still fails its data checks if the base pack
+  # lacks the row. A malformed pin file is refused above (exit 1).
   tried=""
-  for candidate in refs/remotes/origin/design-pack-data refs/heads/design-pack-data; do
-    tip="$(git rev-parse --verify --quiet "${candidate}^{commit}" 2>/dev/null || true)"
-    if [ -z "$tip" ]; then
-      tried="${tried:+$tried, }$candidate (absent)"
-      continue
-    fi
-    tried="${tried:+$tried, }$candidate ($tip)"
-    if git merge-base --is-ancestor "$pin_sha" "$tip" 2>/dev/null; then
-      printf '%s\n' "$pin_sha"
-      exit 0
-    fi
-  done
-  echo "resolve-design-pack-data: pin file $pin_file names $pin_sha, which is not reachable from any staging candidate tried: $tried; push the pinned bundle commit to refs/heads/design-pack-data first" >&2
-  exit 1
+  if [ "$pin_present" = 1 ]; then
+    for candidate in refs/remotes/origin/design-pack-data refs/heads/design-pack-data; do
+      tip="$(git rev-parse --verify --quiet "${candidate}^{commit}" 2>/dev/null || true)"
+      if [ -z "$tip" ]; then
+        tried="${tried:+$tried, }$candidate (absent)"
+        continue
+      fi
+      tried="${tried:+$tried, }$candidate ($tip)"
+      if git merge-base --is-ancestor "$pin_sha" "$tip" 2>/dev/null; then
+        printf '%s\n' "$pin_sha"
+        exit 0
+      fi
+    done
+  fi
+  echo "resolve-design-pack-data: pin file $pin_file names $pin_sha, which is not reachable from any staging candidate tried (${tried:-none}) or is not a commit in this repository; ignoring the pin and using the base tag" >&2
 fi
 
 if [ "$offline" = 0 ] && git remote get-url origin >/dev/null 2>&1; then

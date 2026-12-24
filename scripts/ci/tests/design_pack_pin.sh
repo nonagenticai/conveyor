@@ -21,7 +21,7 @@
 #                   commit reachable from the staging tip resolves to that commit, even when a
 #                   base tag exists, and the pin installer installs it.
 # @verify=DPPIN.8 — a pin naming a commit not reachable from the staging tip, or an absent commit
-#                   object, fails closed with exit 1 and no tag fallback.
+#                   object, warns and falls through to the base-tag walk (override semantics).
 # @verify=DPPIN.9 — a malformed pin file (bad JSON, schema, sha, branch name, unknown key) fails
 #                   closed with exit 1.
 # @verify=DPPIN.10 — with no pin file the base-tag resolution is unchanged (exact tag, nearest
@@ -378,26 +378,32 @@ grep -qxF 'branch actions' "$pincheckout/docs/design/data/actions.json" ||
 grep -qxF '<html>pin</html>' "$pincheckout/docs/design/docs/output-pin.html" ||
   fail "DPPIN.7: the pinned bundle's docs page was not installed"
 
-# DPPIN.8 — pin commit not reachable from the staging tip, and an absent object, fail closed.
+# DPPIN.8 — pin commit not reachable from the staging tip, and an absent object: the pin is an
+# override that warns and falls through to the base-tag walk (never a silent arbitrary sha).
 set_pin "$(valid_pin "$boff")"
 rc=0
 got="$(pinresolve --offline --base "$c1" 2>"$tmp/pin-unreachable.err")" || rc=$?
-[ "$rc" -eq 1 ] || fail "DPPIN.8: unreachable pin exit $rc, want 1"
-[ -z "$got" ] || fail "DPPIN.8: unreachable pin printed a SHA ($got)"
+[ "$rc" -eq 0 ] || fail "DPPIN.8: unreachable pin exit $rc, want 0 (base-tag fallback)"
+[ "$got" = "$b1" ] || fail "DPPIN.8: unreachable pin resolved to $got, want base tag bundle $b1"
 grep -q 'not reachable' "$tmp/pin-unreachable.err" ||
   { cat "$tmp/pin-unreachable.err" >&2; fail "DPPIN.8: unreachable pin did not name reachability"; }
 rc=0
 got="$(pinresolve --base "$c1" 2>"$tmp/pin-unreachable-online.err")" || rc=$?
-[ "$rc" -eq 1 ] || fail "DPPIN.8: online unreachable pin exit $rc, want 1"
-[ -z "$got" ] || fail "DPPIN.8: online unreachable pin printed a SHA ($got)"
+[ "$rc" -eq 0 ] || fail "DPPIN.8: online unreachable pin exit $rc, want 0"
+[ "$got" = "$b1" ] || fail "DPPIN.8: online unreachable pin resolved to $got, want base tag bundle $b1"
 
 set_pin "$(valid_pin "0123456789abcdef0123456789abcdef01234567")"
 rc=0
 got="$(pinresolve --offline --base "$c1" 2>"$tmp/pin-absent.err")" || rc=$?
-[ "$rc" -eq 1 ] || fail "DPPIN.8: absent pin commit exit $rc, want 1"
-[ -z "$got" ] || fail "DPPIN.8: absent pin commit printed a SHA ($got)"
-grep -q 'not a commit' "$tmp/pin-absent.err" ||
-  { cat "$tmp/pin-absent.err" >&2; fail "DPPIN.8: absent pin commit did not name the missing object"; }
+[ "$rc" -eq 0 ] || fail "DPPIN.8: absent pin commit exit $rc, want 0 (base-tag fallback)"
+[ "$got" = "$b1" ] || fail "DPPIN.8: absent pin commit resolved to $got, want base tag bundle $b1"
+grep -q 'not reachable' "$tmp/pin-absent.err" ||
+  { cat "$tmp/pin-absent.err" >&2; fail "DPPIN.8: absent pin commit did not name the fallback"; }
+# An untagged base with an unreachable pin still reaches the bootstrap exit 3.
+rc=0
+got="$(pinresolve --offline --base "$c0" 2>"$tmp/pin-unreachable-root.err")" || rc=$?
+[ "$rc" -eq 3 ] || fail "DPPIN.8: untagged base with an unreachable pin exit $rc, want 3"
+[ -z "$got" ] || fail "DPPIN.8: untagged base with an unreachable pin printed a SHA ($got)"
 
 # DPPIN.9 — malformed pin files fail closed (exit 1, no stdout, no tag fallback).
 bad_pins=(
@@ -441,7 +447,7 @@ grep -q 'branch ref' "$tmp/pin-mode-refuse.out" ||
   { cat "$tmp/pin-mode-refuse.out" >&2; fail "DPPIN.11: branch-ref refusal was not named"; }
 
 echo "ok: DPPIN.7 a valid pin file resolves and installs its reachable pinned bundle over any base tag"
-echo "ok: DPPIN.8 an unreachable or absent pinned commit fails closed with no tag fallback"
+echo "ok: DPPIN.8 an unreachable or absent pinned commit warns and falls through to the base-tag walk"
 echo "ok: DPPIN.9 malformed pin files fail closed"
 echo "ok: DPPIN.10 an absent pin file keeps base-tag resolution unchanged"
 echo "ok: DPPIN.11 pin mode refuses a branch ref in the installer"
@@ -458,20 +464,21 @@ got="$(pinresolve --base "$c1" 2>"$tmp/pin-local-head-online.err")" ||
   { cat "$tmp/pin-local-head-online.err" >&2; fail "DPPIN.12: online resolver refused a pin reachable only from local refs/heads staging"; }
 [ "$got" = "$boff" ] || fail "DPPIN.12: online local staging candidate resolved to $got, want $boff"
 
-# Neither candidate contains a fresh bundle: fail closed and name what was tried.
+# Neither candidate contains a fresh bundle: warn naming what was tried and fall through to
+# the base-tag walk.
 bnone="$(make_bundle "$pincheckout" none)"
 set_pin "$(valid_pin "$bnone")"
 rc=0
 got="$(pinresolve --offline --base "$c1" 2>"$tmp/pin-none.err")" || rc=$?
-[ "$rc" -eq 1 ] || fail "DPPIN.12: neither-candidate pin exit $rc, want 1"
-[ -z "$got" ] || fail "DPPIN.12: neither-candidate pin printed a SHA ($got)"
+[ "$rc" -eq 0 ] || fail "DPPIN.12: neither-candidate pin exit $rc, want 0 (base-tag fallback)"
+[ "$got" = "$b1" ] || fail "DPPIN.12: neither-candidate pin resolved to $got, want base tag bundle $b1"
 grep -q 'not reachable from any staging candidate' "$tmp/pin-none.err" ||
-  { cat "$tmp/pin-none.err" >&2; fail "DPPIN.12: neither-candidate error did not name the candidates"; }
+  { cat "$tmp/pin-none.err" >&2; fail "DPPIN.12: neither-candidate warning did not name the candidates"; }
 grep -q 'refs/remotes/origin/design-pack-data' "$tmp/pin-none.err" ||
-  fail "DPPIN.12: neither-candidate error did not name the remote-tracking candidate"
+  fail "DPPIN.12: neither-candidate warning did not name the remote-tracking candidate"
 grep -q 'refs/heads/design-pack-data' "$tmp/pin-none.err" ||
-  fail "DPPIN.12: neither-candidate error did not name the local head candidate"
+  fail "DPPIN.12: neither-candidate warning did not name the local head candidate"
 
-echo "ok: DPPIN.12 reachability tries every resolved staging candidate (local head accepted, neither refuses)"
+echo "ok: DPPIN.12 reachability tries every resolved staging candidate (local head accepted, neither warns and uses the base tag)"
 
 echo "design_pack_pin: all scenarios passed"
