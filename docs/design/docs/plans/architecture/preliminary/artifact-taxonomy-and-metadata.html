@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Artifact taxonomy and metadata standard · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="artifact-taxonomy-and-metadata-standard">Artifact taxonomy and metadata standard</h1>
+<p><strong>Adopted by the owner on 2026-12-19</strong> (decision <code>Table B #6</code>, <code>DECISION-REGISTER.md</code> §2b on the #3100 package; decision date and adoption date 2026-12-19): the TOGAF artifact chart is the required artefact inventory referenced by <code>C-02 Enterprise architecture design (ADM)</code> and unit <code>C-U3</code> (Model-backed ADM artefacts + staleness gate), and the metadata standard below is mandatory for the artefact unit. No new table is added (<code>migrations/0054_architecture.sql</code> is the surface).</p>
+<h2 id="1-the-required-artefact-inventory--the-seeded-standard-38-types">1. The required artefact inventory — the seeded standard (38 types)</h2>
+<p>The standard is <code>artifact_type</code>, seeded per tenant from <code>crates/store/src/architecture.rs</code> (<code>seed_standard_tx</code>, 38 rows) and the seed migrations (<code>migrations/0102_phase_e_h_artifacts.sql</code>, <code>0117_phase_c_artifacts.sql</code>, <code>0118_phase_b_notation_artifacts.sql</code>, <code>0168_uml_class_sequence_artifacts.sql</code>). The 2026-12-10 live receipt <code>docs/evidence/t9-live/architecture-reads-20261210T194140Z.json</code> (<code>profile_get.standard</code>) reads 36 rows because it predates <code>class_diagram</code>/<code>sequence_diagram</code> (migration 0168); the 38-row standard is <code>seed_standard_tx</code>. Each row carries <code>key</code>, <code>name</code>, <code>artifact_kind</code>, <code>phase_code</code>, <code>plateau</code>, <code>mandatory</code>, <code>position</code>.</p>
+<h3 id="catalogues-catalog--principles_catalog">Catalogues (catalog | principles_catalog)</h3>
+<table>
+<thead>
+<tr>
+<th>key</th>
+<th>artefact</th>
+<th>phase</th>
+<th>plateau</th>
+<th style="text-align: center;">mandatory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>principles_catalog</code></td>
+<td>Principles Catalog</td>
+<td>preliminary</td>
+<td>psa</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>driver_goal_objective</code></td>
+<td>Driver/Goal/Objective Catalog</td>
+<td>a</td>
+<td>psa</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>requirements_catalog</code></td>
+<td>Requirements Catalog</td>
+<td>a</td>
+<td>psa</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>data_entity_catalog</code></td>
+<td>Data Entity/Data Component Catalog</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>technology_standards</code></td>
+<td>Technology Standards Catalog</td>
+<td>d</td>
+<td>hld</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>candidate_solutions</code></td>
+<td>Candidate Solutions Catalog</td>
+<td>e</td>
+<td>hld</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>implementation_migration_plan</code></td>
+<td>Implementation and Migration Plan</td>
+<td>f</td>
+<td>hld</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>compliance_review</code></td>
+<td>Phase-G Compliance Review</td>
+<td>g</td>
+<td>hld</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>architecture_change_request</code></td>
+<td>Architecture Change Request</td>
+<td>h</td>
+<td>hld</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>architecture_requirement</code></td>
+<td>Architecture Requirement</td>
+<td>h</td>
+<td>hld</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>application_portfolio</code></td>
+<td>Application Portfolio Catalog</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>interface_catalog</code></td>
+<td>Interface Catalog</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+</tbody>
+</table>
+<h3 id="matrices">Matrices</h3>
+<table>
+<thead>
+<tr>
+<th>key</th>
+<th>artefact</th>
+<th>phase</th>
+<th>plateau</th>
+<th style="text-align: center;">mandatory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stakeholder_map</code></td>
+<td>Stakeholder Map</td>
+<td>a</td>
+<td>psa</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>gap_analysis</code></td>
+<td>Gap Analysis Matrix</td>
+<td>e</td>
+<td>hld</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>data_entity_business_function</code></td>
+<td>Data Entity/Business Function Matrix</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>application_data</code></td>
+<td>Application/Data Matrix</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>application_organization</code></td>
+<td>Application/Organization Matrix</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>role_application</code></td>
+<td>Role/Application Matrix</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>application_function</code></td>
+<td>Application/Function Matrix</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>application_interaction</code></td>
+<td>Application Interaction Matrix</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+</tbody>
+</table>
+<h3 id="diagrams">Diagrams</h3>
+<table>
+<thead>
+<tr>
+<th>key</th>
+<th>artefact</th>
+<th>phase</th>
+<th>plateau</th>
+<th style="text-align: center;">mandatory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>principle_derivation</code></td>
+<td>Principle Derivation Diagram</td>
+<td>preliminary</td>
+<td>psa</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>principle_realization</code></td>
+<td>Principle Realization Diagram</td>
+<td>preliminary</td>
+<td>psa</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>solution_concept</code></td>
+<td>Solution Concept Diagram</td>
+<td>a</td>
+<td>psa</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>business_capability_map</code></td>
+<td>Business Capability Map</td>
+<td>b</td>
+<td>hld</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>project_context_diagram</code></td>
+<td>Project Context Diagram</td>
+<td>e</td>
+<td>hld</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>benefits_diagram</code></td>
+<td>Benefits Diagram</td>
+<td>e</td>
+<td>hld</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>conceptual_data</code></td>
+<td>Conceptual Data Diagram</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>logical_data</code></td>
+<td>Logical Data Diagram</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>data_dissemination</code></td>
+<td>Data Dissemination Diagram</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>application_communication</code></td>
+<td>Application Communication Diagram</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>application_use_case</code></td>
+<td>Application Use Case Diagram</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>process_application_realization</code></td>
+<td>Process/Application Realization Diagram</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>application_migration</code></td>
+<td>Application Migration Diagram</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>software_distribution</code></td>
+<td>Software Distribution Diagram</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>business_use_case</code></td>
+<td>Business Use Case Diagram</td>
+<td>b</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>process_flow</code></td>
+<td>Process Flow Diagram</td>
+<td>b</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>class_diagram</code></td>
+<td>Class Diagram</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+<tr>
+<td><code>sequence_diagram</code></td>
+<td>Sequence Diagram</td>
+<td>c</td>
+<td>hld</td>
+<td style="text-align: center;">no</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Chart groups.</strong> The TOGAF chart's four groups are <strong>catalogues</strong>, <strong>matrices</strong>, <strong>core diagrams</strong> and <strong>extension diagrams</strong>. The conveyor standard records the first three as the <code>artifact_kind</code> column and carries the mandatory-per-phase flag; the chart's core/extension distinction is not a separate column today (the phase-mandatory set is the standard's <code>mandatory</code> filter) — recorded as a gap, not invented. The Phase B chart artefacts the standard lacks (<code>business_footprint</code>, <code>functional_decomposition</code>, <code>value_stream_stages</code>, P-BA-08) are created by DB/migration in #3111; Table C artefacts (BMC, three-horizon, SWOT/BSC, Enterprise Continuum) are #3116; the KPI / heat-map / Goal-Objective-Service view is #3121.</p>
+<h2 id="2-required-inventory-referenced-by-c-02--c-u3">2. Required inventory referenced by C-02 / C-U3</h2>
+<ul>
+<li><strong>C-02 Enterprise architecture design (ADM)</strong> owns the artefact standard and the <code>artifact_type</code> rows; <strong>C-U3</strong> is the delivery unit that binds model-backed ADM artefacts and the staleness gate.</li>
+<li>Every artefact names its standard type: <code>architecture_artifact.artifact_type_id → artifact_type(id)</code> (<code>migrations/0054_architecture.sql:144-195</code>), and a phase gate resolves the mandatory set through <code>adm_profile.artifact_requirements[phase][plateau]</code>, which filters the standard (<code>docs/plans/T9-architecture-capability.md</code> §4.1–§4.2).</li>
+<li>A tenant adds a type through <code>architecture.types_create</code> (<code>crates/actions/src/architecture.rs</code>); the standard grows with the assessed maturity (<code>SPEC_V2.md</code> §8.1).</li>
+</ul>
+<h2 id="3-the-mandatory-metadata-standard">3. The mandatory metadata standard</h2>
+<p>Derived from <code>SPEC_V2.md</code> §8.1 ("The artefact standard") and the schema (<code>migrations/0054_architecture.sql:144-195</code>).</p>
+<h3 id="common-metadata-every-artefact">Common metadata (every artefact)</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Column</th>
+<th>Enforced in the artefact unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Title (non-blank)</td>
+<td><code>title</code> NOT NULL + CHECK <code>btrim(title) &lt;&gt; ''</code></td>
+<td><strong>yes</strong> — schema (<code>migrations/0054_architecture.sql:183</code>)</td>
+</tr>
+<tr>
+<td>Type</td>
+<td><code>artifact_type_id</code> → <code>artifact_type</code>; required at approval</td>
+<td><strong>yes</strong> — store <code>ArtifactTypeRequired</code> (<code>crates/store/src/architecture.rs</code>, approve)</td>
+</tr>
+<tr>
+<td>Kind</td>
+<td><code>artifact_kind</code> CHECK catalog | matrix | diagram | principles_catalog</td>
+<td><strong>yes</strong> — schema (<code>:152-153</code>)</td>
+</tr>
+<tr>
+<td>Phase and plateau</td>
+<td><code>phase_code</code> CHECK preliminary–h; <code>plateau</code> CHECK psa | hld | sd</td>
+<td><strong>yes</strong> — schema (<code>:149-151</code>) and store <code>require_phase</code>/<code>require_plateau</code></td>
+</tr>
+<tr>
+<td>Status</td>
+<td><code>status</code> CHECK draft | in_review | approved | superseded | archived</td>
+<td><strong>yes</strong> — schema (<code>:155-156</code>)</td>
+</tr>
+<tr>
+<td>Version</td>
+<td><code>artifact_version</code> (+ row <code>version</code>), incremented only by supersession; an approved artefact is immutable</td>
+<td><strong>yes</strong> — store <code>update_artifact_tx</code> / <code>approve_artifact_tx</code> (<code>ApprovedImmutable</code>)</td>
+</tr>
+<tr>
+<td>Author and date</td>
+<td><code>author_id</code> set from the acting user, <code>authored_at = now()</code> on create</td>
+<td><strong>yes</strong> — <code>create_artifact_tx</code> INSERT (<code>crates/store/src/architecture.rs:1349-1371</code>)</td>
+</tr>
+<tr>
+<td>Reviewer and review date</td>
+<td><code>reviewer_id</code>, <code>reviewed_at = now()</code> set at approval</td>
+<td><strong>yes</strong> — <code>approve_artifact_tx</code> UPDATE (<code>crates/store/src/architecture.rs:1605-1616</code>)</td>
+</tr>
+<tr>
+<td>Related project / change initiative</td>
+<td><code>project_id</code> required by <code>architecture.artifacts_create</code> (an artefact must name its project); <code>change_initiative</code> column</td>
+<td><strong>project: yes</strong> (action refuses a missing <code>project_id</code>); <code>change_initiative</code>: <strong>no</strong> (defaults <code>''</code>)</td>
+</tr>
+<tr>
+<td>Rationale — purpose, stakeholders, scope</td>
+<td><code>purpose</code>, <code>stakeholders</code>, <code>scope</code> columns</td>
+<td><strong>no</strong> — columns default to <code>''</code> / <code>[]</code> (recorded GAP)</td>
+</tr>
+<tr>
+<td>Published document or contract</td>
+<td><code>document_id</code> → <code>document</code>, <code>contract_id</code> → <code>architecture_contract</code></td>
+<td><strong>partly</strong> — required for diagrams; for catalogues/matrices optional (recorded GAP)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="type-specific-metadata">Type-specific metadata</h3>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Field</th>
+<th>Enforced in the artefact unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>catalog</code>, <code>principles_catalog</code></td>
+<td>Unique identifier, item name, description — one <code>architecture_artifact_entry</code> row per item (<code>axis_a</code>, <code>value</code>)</td>
+<td><strong>yes</strong> — approval refuses an empty catalogue: <code>ensure_artifact_complete_tx</code> → <code>ArtifactIncomplete { missing: "entries" }</code> (<code>crates/store/src/architecture.rs:1523-1570</code>)</td>
+</tr>
+<tr>
+<td><code>matrix</code></td>
+<td>Two axes (<code>axis_a</code>, <code>axis_b</code>) and <code>value</code> in each <code>architecture_artifact_entry</code> row</td>
+<td><strong>yes</strong> — same non-empty entries rule; entries are <code>(axis_a, axis_b, value)</code> rows</td>
+</tr>
+<tr>
+<td><code>diagram</code></td>
+<td>Building block/metamodel and viewpoint; content is a document</td>
+<td><strong>yes</strong> — approval refuses a diagram without <code>document_id</code> (<code>missing: "document_id"</code>) and without <code>meta.viewpoint</code> (<code>missing: "meta.viewpoint"</code>) (<code>crates/store/src/architecture.rs:1530-1552</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Proof tests (existing):</strong> <code>crates/api/tests/architecture_artifacts.rs</code> (<code>a_catalog_is_queryable_rows</code>, <code>an_approved_artefact_is_immutable</code>, <code>a_diagram_without_a_viewpoint_is_refused</code>, the missing-document diagram refusal at <code>:342</code>, the empty-catalogue refusal at <code>:433</code>, and <code>a_type_can_be_created</code> at <code>:518</code>); <code>crates/actions/tests/architecture_artifact_type.rs</code> (<code>approve_requires_a_type</code> at <code>:30</code>, <code>approve_with_type_succeeds</code> at <code>:59</code>); <code>crates/store/tests/architecture_gates.rs</code> (seeded-type tests).</p>
+<h2 id="4-adopted-mandatory-subset-and-recorded-gaps">4. Adopted mandatory subset and recorded gaps</h2>
+<p>The mandatory standard adopted here is <strong>exactly the set the artefact unit enforces at approval</strong>: title, type, kind, phase, plateau, status, version, author and date, reviewer and review date, project, and the kind-specific fields (catalog/matrix entries; diagram document + viewpoint). Anything in SPEC_V2 §8.1 that the unit does <strong>not</strong> enforce today is recorded as a gap rather than claimed:</p>
+<ul>
+<li><code>change_initiative</code> is a column and the related project is enforced, but <code>change_initiative</code> is not required.</li>
+<li><code>purpose</code>, <code>stakeholders</code>, <code>scope</code> are columns with empty defaults; they are not yet refused when blank.</li>
+<li><code>document_id</code> / <code>contract_id</code> is required for diagrams only; a catalogue or matrix may sit under neither.</li>
+</ul>
+<p>Closing these three gaps is a schema/action change beyond this delivery and is left as a recorded GAP (it would touch every existing artefact payload and test).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

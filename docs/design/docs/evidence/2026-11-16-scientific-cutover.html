@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Scientific cutover — 2026-11-16, completed 2026-11-18 · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/2026-11-16-scientific-cutover.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="scientific-cutover--2026-11-16-completed-2026-11-18">Scientific cutover — 2026-11-16, completed 2026-11-18</h1>
+<p>Part of #212. <code>apps/scientific</code> — absorbed in #105, merged and never deployed — is now the live <code>scientific-processor</code> service. The publish row landed in #217; this document records the deployment half, the tenant gate the service needed before it could serve, and the live checks.</p>
+<h2 id="digests-deployed">Digests deployed</h2>
+<table>
+<thead>
+<tr>
+<th>Binary</th>
+<th>Image</th>
+<th>Digest</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>conveyor-scientific</code></td>
+<td><code>ghcr.io/nonagenticai/conveyor-scientific</code></td>
+<td><code>sha256:d6d58c20c9aa947edbec40fa2b51eb90e3d03257597d8d3aee93d59f1bc9e6b3</code></td>
+<td>the merge-queue commit <code>cb0ca62</code> of conveyor PR #318</td>
+</tr>
+</tbody>
+</table>
+<p>An earlier image (<code>sha256:7c541031…</code>, from <code>94edb9b</code>) existed only as the swap's first pin; it predates the gate and is superseded. The package is public on ghcr (anonymous pull).</p>
+<h2 id="sequence">Sequence</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Change</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1.1–P1.2</td>
+<td>Publish row <code>package: conveyor-scientific</code> / <code>bin: conveyor-scientific</code> / <code>image: conveyor-scientific</code>, never the legacy <code>scientific-processor</code> package that Flux tracks</td>
+<td>conveyor PR #217</td>
+</tr>
+<tr>
+<td>P2 (swap)</td>
+<td>Python image and the <code>alembic</code> init container removed; the Rust image digest-pinned; still 0 replicas because the port trusted a bare <code>X-Tenant-Id</code> and the namespace admits the whole pod CIDR to 8808</td>
+<td>deployment repo #5320</td>
+</tr>
+<tr>
+<td>P2 (gate)</td>
+<td>The reference's tenant gate ported at its <strong>enforce</strong> semantics and shipped in the image</td>
+<td>conveyor PR #318; #299</td>
+</tr>
+<tr>
+<td>P2 (activation)</td>
+<td>Image <code>d6d58c20…</code> pinned; replicas 0 → 1</td>
+<td>deployment repo #5326 (<code>dfa4d6db</code>)</td>
+</tr>
+<tr>
+<td>P2 (port)</td>
+<td><code>BIND_ADDR: 0.0.0.0:8808</code> pinned: the service image's generic ENV default is 8080 while every probe targets 8808</td>
+<td>deployment repo #5327 (<code>43770cd2</code>)</td>
+</tr>
+<tr>
+<td>P2 (backend)</td>
+<td>The retired embedding backend (modality-gateway, 0/0; folded into mlx-api by D57) removed from the env; the verification routes answer the reference's degraded 200</td>
+<td>deployment repo #5328 (<code>6ede450d</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Final: <code>scientific-processor</code> 1/1 Ready, 0 restarts; <code>/health</code> 200 and <code>/health/ready</code> <code>{"ready":true,"reason":null}</code>.</p>
+<h2 id="the-tenant-gate-conveyor299">The tenant gate (conveyor#299)</h2>
+<p>The reference resolved the caller through licence introspection, the <code>Authorization</code> licence carrier (enforce mode) with an on-behalf allowlist, and refused a plain header in enforce. The reference shipped in <strong>observe</strong>; this port starts at the closure target, which its zero-caller measurement allowed (a cluster-wide sweep for the service's name, its URL variable and its port matched only its own Deployment). The port also carries no introspection cache. Both deviations are recorded in <code>apps/scientific/src/auth.rs</code>.</p>
+<p>Live probes (one-shot client pod in the namespace; the licence is the Deployment's own, read from its Secret and never printed):</p>
+<table>
+<thead>
+<tr>
+<th>Probe</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>no credential</td>
+<td><code>401 AUTHENTICATION_REQUIRED</code> — "Missing tenant context: name a tenant in X-Tenant-Id or present a license token"</td>
+</tr>
+<tr>
+<td>plain <code>X-Tenant-Id</code></td>
+<td><code>401 AUTHENTICATION_REQUIRED</code> — the enforce message naming <code>AUTH_TOKENLESS_IDENTITY_MODE=enforce</code></td>
+</tr>
+<tr>
+<td><code>X-Tenant-Id: Bearer &lt;licence&gt;</code></td>
+<td><strong>200</strong> — the licence's tenant, served</td>
+</tr>
+<tr>
+<td><code>Authorization: Bearer &lt;licence&gt;</code></td>
+<td><strong>200</strong> — the second carrier, served</td>
+</tr>
+<tr>
+<td>a foreign tenant with an unvouched licence</td>
+<td><code>403 TENANT_ASSERTION_NOT_PERMITTED</code></td>
+</tr>
+<tr>
+<td>credential-less introspection outage on the Authorization carrier</td>
+<td><code>503 LICENSE_INTROSPECTION_UNAVAILABLE</code> + <code>Retry-After</code> (pinned by the suite, not forced live)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="p23--one-stats-call-recorded">P2.3 — one stats call, recorded</h2>
+<p>Request (the capture's own fixture):</p>
+<pre class="json"><code>{&quot;values&quot;:[1.0,2.0,3.0,4.0,5.0],&quot;confidence_level&quot;:0.95,&quot;method&quot;:&quot;normal&quot;}</code></pre>
+<p>Response, live (<code>POST /api/stats/confidence-interval</code>, licensed):</p>
+<pre class="json"><code>{&quot;mean&quot;:3.0,&quot;ci_lower&quot;:1.036757,&quot;ci_upper&quot;:4.963243,&quot;confidence_level&quot;:0.95,&quot;method&quot;:&quot;normal&quot;,&quot;computation_time_ms&quot;:0.0}</code></pre>
+<p>The interval is the captured golden's (<code>ci_lower</code> <code>1.036757</code>, <code>ci_upper</code> <code>4.963243</code>); only <code>computation_time_ms</code> differs, which the capture's tolerances already declare volatile.</p>
+<h2 id="p3--retired-and-archived">P3 — retired and archived</h2>
+<ul>
+<li><strong>P3.1</strong> No Deployment in the namespace runs the Python image: the container image is <code>ghcr.io/nonagenticai/conveyor-scientific@sha256:d6d58c20…</code> and <code>initContainers</code> is empty (the <code>alembic upgrade head</code> container went with the Python image). The deployment later advanced to <code>sha256:54f33fad…</code> at the evidence-review cutover (2026-11-18); the re-probe below asserts the pin contract — an index digest of <code>conveyor-scientific</code> — rather than the 11-16 literal.</li>
+<li><strong>P3.2</strong> <code>nonagenticai/scientific-processor</code> is <strong>archived</strong> (<code>isArchived: true</code>, 2026-11-17). The alert gate is recorded as <strong>unmeasurable rather than zero</strong>: Advanced Security (code scanning) is not enabled on that repository (<code>403</code>) and Dependabot is disabled — the same vacuity the research retirement documented, so "no High alerts" means "not scanned". On 2026-11-18 the owner's rename-transfer-republish procedure superseded that in-place archive: the reference history moved to the private <code>nonagenticai-archive/scientific-processor-archive</code> (untouched since 2026-11-04) and a clean public tree was republished under the original name, so <code>isArchived</code> on that name now reads <code>false</code> by design — recorded in the re-probe below.</li>
+</ul>
+<h2 id="p1p4-verify-record--re-probed-2026-12-06">P1–P4 Verify record — re-probed 2026-12-06</h2>
+<p>Re-delivered by #1656 P3; every HTTP probe ran through <code>kubectl port-forward deploy/scientific-processor 18908:8808</code> on the operator's kubectl host, and the licence is the Deployment's own (read from its Secret, never printed). Read-only: no cutover repeated.</p>
+<table>
+<thead>
+<tr>
+<th>Verify</th>
+<th>Command</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P1.1</code></td>
+<td><code>python3 -I scripts/ci/service-images-affected.py --describe conveyor-scientific</code></td>
+<td><code>{"bin": "conveyor-scientific", "image": "conveyor-scientific", "package": "conveyor-scientific", "smoke": "--check-lock"}</code> — the single declaration; the legacy Flux-tracked <code>scientific-processor</code> package is never named</td>
+</tr>
+<tr>
+<td><code>P1.2</code></td>
+<td><code>bash scripts/ci/tests/scientific_cutover.sh</code> (declaration + workflow wiring)</td>
+<td><code>ok scientific-row</code>, <code>ok scientific-smoke</code>: the publish job runs <code>docker run --rm "$IMG" "$SMOKE"</code> with the declared <code>--check-lock</code> smoke; publication is the post-merge main push of #217, not re-triggered</td>
+</tr>
+<tr>
+<td><code>P2.1</code></td>
+<td><code>kubectl -n scientific-processor get deploy scientific-processor -o jsonpath='{.spec.template.spec.containers[0].image}'</code> and the env/secret refs</td>
+<td><code>ghcr.io/nonagenticai/conveyor-scientific@sha256:54f33fad7fd4ad40b744224a5e28b3a5679e71b33fcd1765bde97cd2fa640483</code>; <code>envFrom.secretRef.name: scientific-processor-secrets</code>; <code>SCIENTIFIC_PROCESSOR_DOWNSTREAM_LICENSE_TOKEN</code> from <code>scientific-processor-secrets/DOWNSTREAM_LICENSE_TOKEN</code></td>
+</tr>
+<tr>
+<td><code>P2.2</code></td>
+<td><code>kubectl -n scientific-processor get pods</code> and <code>GET /health</code></td>
+<td><code>scientific-processor-bf79668f9-zncfl</code> ready <code>true</code>, restartCount <code>0</code>; <code>/health</code> → <code>200 {"status":"healthy","timestamp":"2026-12-06T06:10:38.887031925+00:00","services":{"inference_router":{"code":200,"status":"healthy"},"lean4_prover":{"code":200,"status":"healthy"}}}</code></td>
+</tr>
+<tr>
+<td><code>P2.3</code></td>
+<td><code>POST /api/stats/confidence-interval</code> with <code>{"values":[1.0,2.0,3.0,4.0,5.0],"confidence_level":0.95,"method":"normal"}</code> (licensed)</td>
+<td><code>200 {"mean":3.0,"ci_lower":1.036757,"ci_upper":4.963243,"confidence_level":0.95,"method":"normal","computation_time_ms":0.01}</code> — the captured golden; only the volatile <code>computation_time_ms</code> differs</td>
+</tr>
+<tr>
+<td><code>P3.1</code></td>
+<td><code>kubectl -n scientific-processor get deploy -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.template.spec.containers[0].image}{"\n"}{end}'</code></td>
+<td><code>scientific-processor ghcr.io/nonagenticai/conveyor-scientific@sha256:54f33fad…640483</code> — one Deployment, no Python image</td>
+</tr>
+<tr>
+<td><code>P3.2</code></td>
+<td><code>gh api repos/nonagenticai-archive/scientific-processor-archive</code> and <code>gh repo view nonagenticai/scientific-processor --json isArchived</code></td>
+<td>reference history: <code>private: true</code>, <code>archived: false</code>, <code>pushed_at: 2026-11-04T06:00:52Z</code> (untouched since before the transfer); original name: clean public republish created <code>2026-11-18T09:15:54Z</code>, <code>isArchived: false</code> — the rename-transfer-republish procedure; alert gate still <strong>unmeasurable</strong> (<code>security_and_analysis: null</code>, Advanced Security absent)</td>
+</tr>
+<tr>
+<td><code>P4.1</code></td>
+<td><code>bash scripts/ci/no-private-refs.sh</code> and <code>bash scripts/ci/design-pack.sh --list --data | grep scientific</code></td>
+<td><code>OK: no private infrastructure references in 16302 tracked files (45 allowlisted)</code>; <code>bash scripts/ci/tests/scientific_cutover.sh</code> (wired as <code># #1656 P3 (#212)</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="unchanged-by-this-cutover">Unchanged by this cutover</h2>
+<p>The surviving 18 operations and their captured contract; the drops asserted by name (<code>topology</code>, sandbox, <code>explain</code>) in <code>apps/scientific/src/contract.rs</code>; the existing ConfigMap/Secret names (<code>SCIENTIFIC_PROCESSOR_*</code>, so the configuration is reused); the namespace, Service, RBAC and NetworkPolicy; and the rule that the service has no database — nothing surviving writes a row.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/2026-11-16-scientific-cutover.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Compliance Review — Cutover — deploy, seed, rehearse, decommission fr / RM / Planka · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-11/S14-bodies/S14/compliance-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="compliance-review--cutover--deploy-seed-rehearse-decommission-fr--rm--planka">Compliance Review — Cutover — deploy, seed, rehearse, decommission fr / RM / Planka</h1>
+<h2 id="relationship">Relationship</h2>
+<p>Exactly one of irrelevant, consistent, compliant, conformant, fully conformant or non-conformant.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22b9c-25f5-710b-82e2-cc80f4fa6f84&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S14.toml&quot;,
+        &quot;receipt&quot;: &quot;docs/evidence/rework/S14.json&quot;,
+        &quot;resolver_suite&quot;: &quot;scripts/check-parity.py --require-native&quot;,
+        &quot;sha&quot;: &quot;4115873f465ccc028e97ad9a0646d44067b5fc93&quot;,
+        &quot;start_suite&quot;: &quot;scripts/acceptance.py --self-test&quot;,
+        &quot;suite&quot;: &quot;acceptance/native.toml&quot;
+      },
+      &quot;findings&quot;: &quot;The delivery is consistent with its contract: the six requirement rows have dispositions, the native harness and the parity map are the surviving proof, and the deployed shape matches the solution concept. The review does not certify the absent R0\u2013R7 receipts or the P6 release receipt; it records them as named gaps, and it notes that issue #29 remains open so no closure is claimed.&quot;,
+      &quot;id&quot;: &quot;01a22b9d-79cd-7b3b-9e46-152b689160bd&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22b9c-25f5-710b-82e2-cc80f4fa6f84&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S14.toml&quot;,
+        &quot;receipt&quot;: &quot;docs/evidence/rework/S14.json&quot;,
+        &quot;resolver_suite&quot;: &quot;scripts/check-parity.py --require-native&quot;,
+        &quot;sha&quot;: &quot;4115873f465ccc028e97ad9a0646d44067b5fc93&quot;,
+        &quot;start_suite&quot;: &quot;scripts/acceptance.py --self-test&quot;,
+        &quot;suite&quot;: &quot;acceptance/native.toml&quot;
+      },
+      &quot;findings&quot;: &quot;The delivery is consistent with its contract: the six requirement rows have dispositions, the native harness and the parity map are the surviving proof, and the deployed shape matches the solution concept. The review does not certify the absent R0\u2013R7 receipts or the P6 release receipt; it records them as named gaps, and it notes that issue #29 remains open so no closure is claimed.&quot;,
+      &quot;id&quot;: &quot;01a22b9d-79cd-7b3b-9e46-152b689160bd&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<h2 id="findings">Findings</h2>
+<p>The evidence for each finding, against the contract.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22b9c-25f5-710b-82e2-cc80f4fa6f84&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S14.toml&quot;,
+        &quot;receipt&quot;: &quot;docs/evidence/rework/S14.json&quot;,
+        &quot;resolver_suite&quot;: &quot;scripts/check-parity.py --require-native&quot;,
+        &quot;sha&quot;: &quot;4115873f465ccc028e97ad9a0646d44067b5fc93&quot;,
+        &quot;start_suite&quot;: &quot;scripts/acceptance.py --self-test&quot;,
+        &quot;suite&quot;: &quot;acceptance/native.toml&quot;
+      },
+      &quot;findings&quot;: &quot;The delivery is consistent with its contract: the six requirement rows have dispositions, the native harness and the parity map are the surviving proof, and the deployed shape matches the solution concept. The review does not certify the absent R0\u2013R7 receipts or the P6 release receipt; it records them as named gaps, and it notes that issue #29 remains open so no closure is claimed.&quot;,
+      &quot;id&quot;: &quot;01a22b9d-79cd-7b3b-9e46-152b689160bd&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22b9c-25f5-710b-82e2-cc80f4fa6f84&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S14.toml&quot;,
+        &quot;receipt&quot;: &quot;docs/evidence/rework/S14.json&quot;,
+        &quot;resolver_suite&quot;: &quot;scripts/check-parity.py --require-native&quot;,
+        &quot;sha&quot;: &quot;4115873f465ccc028e97ad9a0646d44067b5fc93&quot;,
+        &quot;start_suite&quot;: &quot;scripts/acceptance.py --self-test&quot;,
+        &quot;suite&quot;: &quot;acceptance/native.toml&quot;
+      },
+      &quot;findings&quot;: &quot;The delivery is consistent with its contract: the six requirement rows have dispositions, the native harness and the parity map are the surviving proof, and the deployed shape matches the solution concept. The review does not certify the absent R0\u2013R7 receipts or the P6 release receipt; it records them as named gaps, and it notes that issue #29 remains open so no closure is claimed.&quot;,
+      &quot;id&quot;: &quot;01a22b9d-79cd-7b3b-9e46-152b689160bd&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<h2 id="waivers">Waivers</h2>
+<p>Each accepted deviation with its owner, reason, cost, risk and reassessment date.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;kind&quot;: &quot;waiver_status&quot;,
+      &quot;title&quot;: &quot;None recorded \u2014 0 waivers for this project&quot;,
+      &quot;waivers&quot;: 0
+    }
+  ],
+  &quot;source&quot;: &quot;computed:waiver_status&quot;
+}</code></pre>
+<h2 id="decision">Decision</h2>
+<p>The outcome and the conditions that attach to it.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;conditions&quot;: &quot;none recorded&quot;,
+      &quot;decision&quot;: &quot;consistent&quot;,
+      &quot;findings&quot;: &quot;The delivery is consistent with its contract: the six requirement rows have dispositions, the native harness and the parity map are the surviving proof, and the deployed shape matches the solution concept. The review does not certify the absent R0\u2013R7 receipts or the P6 release receipt; it records them as named gaps, and it notes that issue #29 remains open so no closure is claimed.&quot;,
+      &quot;id&quot;: &quot;01a22b9d-79cd-7b3b-9e46-152b689160bd&quot;,
+      &quot;kind&quot;: &quot;governing_review&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;phase_h_outcome&quot;: null,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;title&quot;: &quot;governing review 01a22b9d-79cd-7b3b-9e46-152b689160bd: consistent governs; phase-H outcome not recorded (a phase-G decision is its level)&quot;
+    }
+  ],
+  &quot;source&quot;: &quot;computed:governing_review&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22b9c-25f5-710b-82e2-cc80f4fa6f84&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S14.toml&quot;,
+        &quot;receipt&quot;: &quot;docs/evidence/rework/S14.json&quot;,
+        &quot;resolver_suite&quot;: &quot;scripts/check-parity.py --require-native&quot;,
+        &quot;sha&quot;: &quot;4115873f465ccc028e97ad9a0646d44067b5fc93&quot;,
+        &quot;start_suite&quot;: &quot;scripts/acceptance.py --self-test&quot;,
+        &quot;suite&quot;: &quot;acceptance/native.toml&quot;
+      },
+      &quot;findings&quot;: &quot;The delivery is consistent with its contract: the six requirement rows have dispositions, the native harness and the parity map are the surviving proof, and the deployed shape matches the solution concept. The review does not certify the absent R0\u2013R7 receipts or the P6 release receipt; it records them as named gaps, and it notes that issue #29 remains open so no closure is claimed.&quot;,
+      &quot;id&quot;: &quot;01a22b9d-79cd-7b3b-9e46-152b689160bd&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:41:09.882457+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-11/S14-bodies/S14/compliance-review.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

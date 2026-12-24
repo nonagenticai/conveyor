@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Study snapshot — 2026-12-05 · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/study-snapshot-2026-12-05/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="study-snapshot--2026-12-05">Study snapshot — 2026-12-05</h1>
+<p><code>figures.json</code> is the evidence behind every live figure in <code>docs/design/Program_Architecture_and_Benefits_Realization.md</code> §5. It carries the measured values, the exact command, the deployed image and binary digests, the snapshot manifest's git sha and migration, and the sha256 of the four source projections (<code>programme.json</code>, <code>msp.json</code>, <code>architecture.json</code>, <code>artefacts.json</code>).</p>
+<p>The raw snapshot (17 files, 36 MB) is <strong>not</strong> committed: it is the whole tenant projection, far larger than the evidence it carries, and it includes the configuration and secrets projections. The four hashes bind the figures to it; the binary digest and the manifest's git sha bind the projection to the engine that produced it.</p>
+<p>The snapshot was produced by the <strong>deployed</strong> binary, not a branch build: the live primary is at migration 133 and the branch's four migrations (0135, 0136, 0140 and 0141) are not deployed until this lane merges. The command is the one <code>scripts/snapshot-live.sh</code> runs; it was executed on the control-plane host because the deployed binary is Linux and the primary listens on <code>127.0.0.1:5432</code> there. The database URL came from a 0600 env file built from the pod's environment with only the host rewritten; no URL or secret is recorded here.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/study-snapshot-2026-12-05/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

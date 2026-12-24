@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Plateau plan — programme, tranche and project plateaus · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/plateau-plan.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="plateau-plan--programme-tranche-and-project-plateaus">Plateau plan — programme, tranche and project plateaus</h1>
+<p>This is the plateau schedule for the programme. It reads three records and adds none:</p>
+<ul>
+<li>the as-is architecture, <a href="current-state.html"><code>current-state.md</code></a> §2–§6;</li>
+<li>the target and its transition, <a href="future-state.html"><code>future-state.md</code></a> §2–§7;</li>
+<li>the per-tranche entry and exit states, <a href="state-by-tranche.html"><code>state-by-tranche.md</code></a> §2–§4, derived from <code>seed/programme.json</code> (71 project rows) and <code>seed/programme-definition.json</code> (tranches 0–16).</li>
+</ul>
+<p>It is a <strong>plan of plateaus</strong>, not a delivery status, not a full ADM run and not a live measurement. Status is the coverage record (<code>docs/design/data/coverage.json</code>) and the programme seed, per <code>docs/SPEC_V2.md</code> §0.2 and §0.7.</p>
+<h2 id="1-the-plateau-concept-used-here">1. The plateau concept used here</h2>
+<h3 id="11-definition">1.1 Definition</h3>
+<p>A <strong>plateau</strong> is a stable, baselined architecture description at a point in time. A <strong>transition</strong> moves the estate from one plateau to the next. A plateau is defined by three things, and by nothing else:</p>
+<ol type="1">
+<li><strong>the views and artefacts it fixes</strong> — which business, application, data and technology views, and which typed artefacts, are approved and baselined;</li>
+<li><strong>the projects that deliver it</strong> — a seed project key is a work package (ArchiMate <code>work_package</code>), never a capability (<code>future-state.md</code> §7.1);</li>
+<li><strong>its exit evidence</strong> — the seed tranche exit, the project acceptance, or the as-is measurement, whichever the level requires.</li>
+</ol>
+<p>A plateau is <strong>not</strong> a project status, a maturity score, a release or a <code>development_projects</code> row. It is the architecture description the next tranche is assessed against.</p>
+<h3 id="12-the-three-levels">1.2 The three levels</h3>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Key format</th>
+<th>What it covers</th>
+<th>Delivered by</th>
+<th>Exit evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Programme</strong></td>
+<td><code>P-programme-2026</code> (as-is), <code>P-programme-D1-spine</code>…<code>D5-product</code>, <code>P-programme-TARGET</code></td>
+<td>the four domain views (business, application, data, technology) across a group of tranches, plus the Implementation &amp; Migration mapping</td>
+<td>every seed project in the group's tranches</td>
+<td>every tranche in the group records its seed exit; the coverage record is regenerated (G-04)</td>
+</tr>
+<tr>
+<td><strong>Tranche</strong></td>
+<td><code>P-tranche-00</code> … <code>P-tranche-16</code></td>
+<td>the architecture description at a tranche's exit, read from <code>state-by-tranche.md</code> §3</td>
+<td>the seed projects whose <code>meta.tranche</code> is that tranche</td>
+<td>the seed's tranche exit text plus the declared artefact set of its projects</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td><code>P-&lt;KEY&gt;-PSA</code>, <code>P-&lt;KEY&gt;-HLD</code>, <code>P-&lt;KEY&gt;-SD</code></td>
+<td>the typed artefacts one project's own plan requires at a plateau</td>
+<td>one seed project key</td>
+<td>the project's own acceptance (<code>docs/SPEC_V2.md</code> §12 or its resolving plan)</td>
+</tr>
+</tbody>
+</table>
+<p>A plateau key is unique, and once baselined it is immutable: a change is a new version, as an approved <code>architecture_artifact</code> is immutable and a change supersedes it (<code>docs/plans/T9-architecture-capability.md</code> §4.1).</p>
+<h3 id="13-what-a-plateau-fixes">1.3 What a plateau fixes</h3>
+<p>A plateau fixes the views it names and the artefacts it approves. It does <strong>not</strong> fix:</p>
+<ul>
+<li>the delivery status of a project (that is the coverage record and the seed);</li>
+<li>a second store, a second procedure engine or a new action family (<code>docs/SPEC_V2.md</code> §3, P1/P10);</li>
+<li>anything a later plateau owns (the ownership rule is validation rule <strong>V3</strong>, §5.1).</li>
+</ul>
+<h3 id="14-the-three-artefact-plateaus-psa-hld-sd">1.4 The three artefact plateaus (PSA, HLD, SD)</h3>
+<p>The artefact standard names three plateaus. Their content is fixed by <code>docs/SPEC_V2.md</code> §8.1 and their mechanics by <code>docs/plans/T9-architecture-capability.md</code> §4.1: every artefact is a <strong>catalog</strong>, <strong>matrix</strong> or <strong>diagram</strong> row (<code>architecture_artifact</code>) with the common metadata (title, status, version, author and date, reviewer and review date, related project, purpose, stakeholders, scope, published document or contract), a <code>phase_code</code> (Preliminary, A–H) and a <code>plateau</code> (<code>psa | hld | sd</code>); entries are <code>architecture_artifact_entry</code> rows; links are <code>derivation | realization | reuse | dependency</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Set code</th>
+<th>Plateau</th>
+<th>Artefacts the set fixes (<code>docs/SPEC_V2.md</code> §8.1)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PSA-set</strong></td>
+<td>Project Start Architecture</td>
+<td>drivers/goals/objectives, principles, stakeholders, requirements, actors/roles, application portfolio, solution concept, benefits</td>
+</tr>
+<tr>
+<td><strong>HLD-set</strong></td>
+<td>High-Level Design</td>
+<td>business service/function, data entity/component, business interaction, application organisation/data, business footprint, functional decomposition, conceptual data, technology standards</td>
+</tr>
+<tr>
+<td><strong>SD-set</strong></td>
+<td>Solution Design</td>
+<td>process flows, logical data, interfaces, application communication/migration, technology portfolio, platform decomposition, processing, project context</td>
+</tr>
+</tbody>
+</table>
+<p>The tenant's <code>adm_profile</code> decides which plateau a phase requires, and the phase gate refuses until every mandatory artefact for that phase and plateau is approved and the phase contract is live (<code>docs/plans/T9-architecture-capability.md</code> §4.2–§4.3). A project's own plan, not its <code>adm_phase</code> value, says which plateau it reaches.</p>
+<h3 id="15-how-a-projects-plateau-is-read">1.5 How a project's plateau is read</h3>
+<p>The seed declares <strong>no plateau</strong>: <code>seed/programme-definition.json</code> <code>projects</code> records <code>adm_phase</code> and <code>programme_stage</code> only. <code>state-by-tranche.md</code> §1 rule 2 therefore reports a plateau only where the project's own plan declares one in its frontmatter (a <code>plateau:</code> line) or its ADM phase/plateau line; every other cell is <code>—</code> and means "the seed and the plan declare none". No plateau is inferred from <code>adm_phase</code> (55 of 71 seed rows carry <code>adm_phase: G</code>) or from <code>programme_stage</code>.</p>
+<p>Six projects declare a plateau in the PSA/HLD/SD vocabulary; they are the only project plateaus in this plan:</p>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Declared plateau</th>
+<th>Resolving declaration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GEMBA-WALK</td>
+<td>PSA + HLD (<code>P-GEMBA-WALK-PSA</code>, <code>P-GEMBA-WALK-HLD</code>)</td>
+<td><code>docs/plans/inception/GEMBA-WALK/02-architecture-design.md</code> (<code>plateau: PSA + HLD</code>); set split across <code>06-statement-of-architecture-work.md</code> (PSA) and <code>07-governance-and-evidence.md</code> (HLD)</td>
+</tr>
+<tr>
+<td>T19</td>
+<td>PSA + HLD (<code>P-T19-PSA</code>, <code>P-T19-HLD</code>)</td>
+<td><code>docs/plans/T19/architecture-design.md</code> (<code>plateau: PSA + HLD</code>)</td>
+</tr>
+<tr>
+<td>T19F</td>
+<td>PSA + HLD (<code>P-T19F-PSA</code>, <code>P-T19F-HLD</code>)</td>
+<td><code>docs/plans/T19F/architecture-design.md</code> (<code>plateau: PSA + HLD</code>)</td>
+</tr>
+<tr>
+<td>T20</td>
+<td>PSA + HLD (<code>P-T20-PSA</code>, <code>P-T20-HLD</code>) (+ capability)</td>
+<td><code>docs/plans/T20/artifact-register.md</code> (<code>plateau: PSA + HLD + capability</code>)</td>
+</tr>
+<tr>
+<td>M5T</td>
+<td>PSA + HLD (<code>P-M5T-PSA</code>, <code>P-M5T-HLD</code>) (+ capability)</td>
+<td><code>docs/plans/merqi/M5T/statement-of-architecture-work.md</code> (PSA), <code>architecture-analysis.md</code> and <code>delivery-contract.md</code> (HLD + capability)</td>
+</tr>
+<tr>
+<td>W1</td>
+<td>HLD (proposed) (<code>P-W1-HLD</code>)</td>
+<td><code>docs/plans/web-presence.md</code> line 20 ("Preliminary and HLD (proposed)")</td>
+</tr>
+</tbody>
+</table>
+<p>The other 65 projects are <code>—</code> under this rule (§4).</p>
+<h2 id="2-programme-plateaus">2. Programme plateaus</h2>
+<p>Seven programme plateaus: the as-is baseline, five delivery plateaus after grouped tranches, and the target at tranche 16. The <strong>grouping is this plan's reading of the seed's tranche order</strong>; the seed itself names no programme plateau. The Board ratifies or re-cuts the grouping (§6, Q2).</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Tranches</th>
+<th>Projects</th>
+<th>Views fixed</th>
+<th>Definition of done</th>
+<th>Gap to the next plateau</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P-programme-2026</code></td>
+<td>none (as-is)</td>
+<td>none — the baseline reads every seed row</td>
+<td>business, application, data, technology as measured (<code>current-state.md</code> §2–§5)</td>
+<td>the as-is description resolves and the coverage record is committed (71 rows)</td>
+<td>the tranche-0 outputs are not yet baselined</td>
+</tr>
+<tr>
+<td><code>P-programme-D1-spine</code></td>
+<td>0–3</td>
+<td>16</td>
+<td>organisation spine, plan spine, decision ledger, action registry, tool platform, PM job</td>
+<td>seed exits T0–T3; coverage regenerated (G-04)</td>
+<td>governance, forums, cadence, operations, UI and the agent interface are absent</td>
+</tr>
+<tr>
+<td><code>P-programme-D2-governance</code></td>
+<td>4–6</td>
+<td>20</td>
+<td>ADM/artefacts, forums, cadence, board/card, requirements, documents, operations incl. <code>ops.host_*</code>, agent direct interface, procedures</td>
+<td>seed exits T4–T6; coverage regenerated</td>
+<td>knowledge/memory, MCP tasks, connectors, process engine, instruments</td>
+</tr>
+<tr>
+<td><code>P-programme-D3-knowledge</code></td>
+<td>7–9</td>
+<td>9</td>
+<td>knowledge and memory, MCP tasks, connectors, one procedure engine, eval/benchmark/hillclimb, compiled prompt</td>
+<td>seed exits T7–T9; coverage regenerated; G-05 one-run-path evidence (T0 gate)</td>
+<td>RACI, UI build-out, self-development, tool authoring/BYO, the one loop</td>
+</tr>
+<tr>
+<td><code>P-programme-D4-loop</code></td>
+<td>10–13</td>
+<td>9</td>
+<td>accountability/RACI, kata, development project, organisational memory, tool authoring/BYO, one-organisation loop, agent layer record</td>
+<td>seed exits T10–T13; T12 acceptance (G-03) with one baselined and measured benefit; coverage regenerated</td>
+<td>marketing, sales, content, web, maturity and the product services</td>
+</tr>
+<tr>
+<td><code>P-programme-D5-product</code></td>
+<td>14–15</td>
+<td>15</td>
+<td>merqi definition/audit/design, web presence, sales/marketing services, content production/analysis/redesign, content tool estate and video, CMMI-5 loop, blog and asset registers</td>
+<td>seed exits T14–T15; coverage regenerated; licences/metering (TS-09) gate paid calls</td>
+<td>the w2v estate is still running</td>
+</tr>
+<tr>
+<td><code>P-programme-TARGET</code></td>
+<td>16</td>
+<td>1</td>
+<td>retirement with parity evidence; the four product applications untouched (D4)</td>
+<td>seed exit T16: parity per service, signed drop register, live probes pass</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<h3 id="21-programme-plateau-detail">2.1 Programme plateau detail</h3>
+<p><strong><code>P-programme-2026</code> — as-is.</strong> Views: business — 3 industries, 14 departments, 50 jobs (5 active), 17 business services with BS-10/BS-11 absent (<code>current-state.md</code> §2); application — 10 apps, 25 crates, 1140 actions across 200 family prefixes, two executor kinds (§3); data — the aggregate groups and 171 migrations, 145 table sightings / 400 action declarations / 56 module sightings, 28 zero-measured rows (§4); technology — one binary on <code>:8930</code>, PostgreSQL 19, Redis, MinIO, TS-01…TS-09 (§5); gaps G-01…G-13 (§6). Projects: none — this is the baseline every seed row is read against. DoD: the as-is claims resolve and the coverage record is committed. Gap: the tranche-0 outputs are not baselined as a plateau.</p>
+<p><strong><code>P-programme-D1-spine</code> — after tranches 0–3.</strong> Views: business — the organisation spine (T0), plan spine (T1), metrics/metering (T11) and the decision ladder (T2) (<code>future-state.md</code> §7.2); application — the skeleton (S02), domain/schema (S03), action registry (S04), PM job (T3) and tool platform (T13); data — organisation spine, plan spine, decision ledger and tool-estate rows (§10.3); technology — unchanged, broker in-process. Projects: DESIGN-PUBLISH, GEMBA-WALK, P0, PLATFORM, S00, S01, SPEC-V2, T0, S02, T1, T11, S03, T2, S04, T13, T3. DoD: the seed exits for T0–T3 record continue/pause/stop with published evidence, and the coverage record is regenerated (G-04). Gap: no governance, forums, cadence, operations, UI or agent interface.</p>
+<p><strong><code>P-programme-D2-governance</code> — after tranches 4–6.</strong> Views: business — ADM (T9), decision forums (T19/T19F), SAFe/MSP cadence (T10), operations (T7), tenant asset authoring (T17); application — board (S05), control plane (S06), requirements (S07), governance/modelling (S08), documents (S09), agent direct interface (S06b), copilot/AG-UI (S10), procedures (S11), coach (T4), toolkits (T14), ingestion (T16), real UI (T18); data — <code>architecture_*</code>, <code>meeting_*</code>, <code>document</code>, board/card/run/approval; technology — the ops toolkit including <code>ops.host_*</code> through the broker, no new port. Projects: T4's 10 + T5's 5 + T6's 5. DoD: T4–T6 exits; coverage regenerated. Gap: knowledge/memory, MCP tasks, connectors, the retained tool-sequence engine and the instruments.</p>
+<p><strong><code>P-programme-D3-knowledge</code> — after tranches 7–9.</strong> Views: business — knowledge/memory (S15), process engine (S13), kata (S18), eval builder (S19), hillclimb (S20), message construction (S21); application — MCP tasks (S06c), connectors (S06d), the one procedure engine, <code>inference_call</code>; data — <code>procedure</code>/<code>procedure_step</code>, <code>inference_call</code>, <code>eval*</code>/<code>benchmark*</code>; technology — TS-04/TS-06 edges, one run path (G-05). Projects: S06c, S15, S16, S06d, S13, S19, S18, S20, S21. DoD: T7–T9 exits; coverage regenerated; the T0 one-run-path gate holds. Gap: RACI, UI build-out, self-development, tool authoring/BYO and the one loop.</p>
+<p><strong><code>P-programme-D4-loop</code> — after tranches 10–13.</strong> Views: business — RACI and chain of command (T20), kata (T5), development project (T6), organisational memory (T8), tool authoring/BYO (T15), the one-organisation loop (T12), the agent layer record (A1); application — positions/authority, <code>tool_authoring.*</code>, the agent layer wiring; data — <code>position</code>/<code>position_authority</code>/<code>position_delegation</code>/<code>raci_assignment</code>, <code>message_thread</code>, <code>lesson</code>; technology — unchanged, dev/ops through the broker. Projects: S12, T5, T20, S14, T6, T8, T15, A1, T12. DoD: T10–T13 exits; T12's audited loop within budget and one baselined benefit (G-03); coverage regenerated. Gap: marketing, sales, content, web, maturity, product services.</p>
+<p><strong><code>P-programme-D5-product</code> — after tranches 14–15.</strong> Views: business — merqi registration/audit/design (M0–M2), web presence (W1), sales (M3), marketing (M4), content production/analysis/redesign (M5A–M5C), content tool estate (M5T), video studio (M5V), growth/Twenty (M6), CMMI-5 loop (C1), data governance (C2), blog programme and asset register; application — <code>produce.*</code>, <code>media.*</code>, <code>studio.*</code>, <code>analyse.*</code>, <code>webdesign.*</code>, <code>publish.*</code>, <code>service_endpoint.*</code>; AS-31/AS-33 remain <code>ABSENT</code> until the M3/M4 design gate decides the typed-card contract (<code>future-state.md</code> §3.4); data — tenant endpoints, produced assets, <code>document</code> + one MinIO object, the tool catalogue; technology — licences/metering gate paid calls, media path, external harness. Projects: M0, M1, M2, W1, ASSET, BLOG-PROGRAMME, C1, C2, M3, M4, M5A, M5B, M5C, M5T, M5V, M6. DoD: the T14 exit (M0's set accepted, M1/M2 publish, W1's boundary defined) and the T15 exit (M3/M4/M5A–M5C BDD acceptance; W1/C1/C2/BLOG-PROGRAMME/ASSET; M6 only on a measured case); coverage regenerated. Gap: the w2v estate still runs.</p>
+<p><strong><code>P-programme-TARGET</code> — after tranche 16.</strong> Views: business — the four product applications untouched (D4); application — the remaining w2v services retired; data — no new aggregate, retirement evidence only; technology — parity-checked retirement and live probes. Projects: M7. DoD: the seed T16 exit — parity evidence per service, a signed drop register and passing live probes (<code>state-by-tranche.md</code> §3.16). Gap: none.</p>
+<h2 id="3-tranche-plateaus">3. Tranche plateaus</h2>
+<p>One plateau per tranche, 0–16. The <strong>architecture at exit</strong> column is <code>state-by-tranche.md</code> §2–§3, which reads the seed's own exit text and the coverage record. The <strong>exit criteria</strong> are the seed's tranche exit <strong>plus the artefact set</strong>: for every project in the tranche that declares a plateau, the PSA/HLD rows of §1.4 must be approved and their links resolve (T9 §4.1); a project marked <code>—</code> carries no artefact obligation. "No declared artefact" is not a waiver from the seed exit.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>T / seed state</th>
+<th>Architecture at exit</th>
+<th>Projects that transition to it (seed <code>meta.tranche</code>)</th>
+<th>Exit criteria (seed exit + artefact set)</th>
+<th>Next plateau</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P-tranche-00</code></td>
+<td>0 / closed</td>
+<td>envelope, ownership matrix, plan-spine contract and one-executor rule exist; coverage instrument and seed agree; most rows code-present, proof-thin</td>
+<td>DESIGN-PUBLISH, GEMBA-WALK, P0, PLATFORM, S00, S01, SPEC-V2, T0</td>
+<td>T0 exit: every tranche-0 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: GEMBA-WALK PSA-set + HLD-set</td>
+<td><code>P-tranche-01</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-01</code></td>
+<td>1 / authorised</td>
+<td>plan-spine rows (WBS, baseline, register, dependency, tranche, benefits) and first metrics; the portfolio view reads them</td>
+<td>S02, T1, T11</td>
+<td>T1 exit: every tranche-1 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared</td>
+<td><code>P-tranche-02</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-02</code></td>
+<td>2 / planned</td>
+<td>decision ladder live: rule, laya and human decisions share one audit shape</td>
+<td>S03, T2</td>
+<td>T2 exit: every tranche-2 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared</td>
+<td><code>P-tranche-03</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-03</code></td>
+<td>3 / planned</td>
+<td>tool platform (broker, effect classes, credential profiles, MinIO adapter) and the PM job exist</td>
+<td>S04, T13, T3</td>
+<td>T3 exit: every tranche-3 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared</td>
+<td><code>P-tranche-04</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-04</code></td>
+<td>4 / planned</td>
+<td>ADM capability and typed artefacts, SAFe/MSP cadence, forums, estate toolkits and the real UI exist; <code>ops.host_*</code> still absent</td>
+<td>S05, S07, S09, T4, T9, T10, T14, T16, T18, T19</td>
+<td>T4 exit: every tranche-4 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: T19 PSA-set + HLD-set</td>
+<td><code>P-tranche-05</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-05</code></td>
+<td>5 / planned</td>
+<td>operations complete, including the host mechanism; tenant asset authoring exists</td>
+<td>S06, S08, S17, T7, T17</td>
+<td>T5 exit: every tranche-5 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared</td>
+<td><code>P-tranche-06</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-06</code></td>
+<td>6 / planned</td>
+<td>agent direct interface exists; forum governance is versioned</td>
+<td>S06a, S06b, S10, S11, T19F</td>
+<td>T6 exit: every tranche-6 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: T19F PSA-set + HLD-set</td>
+<td><code>P-tranche-07</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-07</code></td>
+<td>7 / planned</td>
+<td>MCP task surface and knowledge/memory are live</td>
+<td>S06c, S15, S16</td>
+<td>T7 exit: every tranche-7 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared</td>
+<td><code>P-tranche-08</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-08</code></td>
+<td>8 / planned</td>
+<td>interaction connector, retained tool-sequence engine and output-grade instrument exist</td>
+<td>S06d, S13, S19</td>
+<td>T8 exit: every tranche-8 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared</td>
+<td><code>P-tranche-09</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-09</code></td>
+<td>9 / planned</td>
+<td>eval, benchmark and hillclimb instruments exist</td>
+<td>S18, S20, S21</td>
+<td>T9 exit: every tranche-9 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared</td>
+<td><code>P-tranche-10</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-10</code></td>
+<td>10 / planned</td>
+<td>second UI wave, kata and org charts/RACI exist; the accountable seat resolves through the chain of command</td>
+<td>S12, T5, T20</td>
+<td>T10 exit: every tranche-10 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: T20 PSA-set + HLD-set (register adds capability)</td>
+<td><code>P-tranche-11</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-11</code></td>
+<td>11 / planned</td>
+<td>development project (self-development with rollback) and organisational memory exist</td>
+<td>S14, T6, T8</td>
+<td>T11 exit: every tranche-11 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared</td>
+<td><code>P-tranche-12</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-12</code></td>
+<td>12 / planned</td>
+<td>tool authoring and BYO are governed</td>
+<td>T15</td>
+<td>T12 exit: every tranche-12 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared</td>
+<td><code>P-tranche-13</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-13</code></td>
+<td>13 / planned</td>
+<td>one-organisation loop accepted: strategy → delivery → operations → lesson, audited and within budget</td>
+<td>A1, T12</td>
+<td>T13 exit (as seeded): T12 meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared</td>
+<td><code>P-tranche-14</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-14</code></td>
+<td>14 / planned</td>
+<td>as-is audit, target design and the publication seam's boundary are defined</td>
+<td>M0, M1, M2, W1</td>
+<td>T14 exit: M0's definition set accepted; M1 and M2 publish; W1's boundary defined; review records continue/pause/stop. Artefacts: W1 HLD-set (proposed)</td>
+<td><code>P-tranche-15</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-15</code></td>
+<td>15 / planned</td>
+<td>Marketing and Sales run as typed-card service contracts; content is produced and analysed; licences and metering gate paid calls; the CMMI-5 loop is standing; the record's data is catalogued, governed, traceable and identity-resolved; web content publishes into the harness</td>
+<td>ASSET, BLOG-PROGRAMME, C1, C2, M3, M4, M5A, M5B, M5C, M5T, M5V, M6</td>
+<td>T15 exit: M3/M4/M5A–M5C meet their BDD acceptance; W1/C1/C2/BLOG-PROGRAMME/ASSET meet theirs; M6 reopens only on a measured case; review records continue/pause/stop. Artefacts: M5T PSA-set + HLD-set (SAW adds capability)</td>
+<td><code>P-tranche-16</code></td>
+</tr>
+<tr>
+<td><code>P-tranche-16</code></td>
+<td>16 / planned</td>
+<td>the remaining w2v services retire with measured parity; the old applications are untouched (D4)</td>
+<td>M7</td>
+<td>T16 exit: parity evidence per service, signed drop register, live probes pass, old applications untouched. Artefacts: none declared</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Seed text and project set disagree in four places</strong> (<code>state-by-tranche.md</code> §5 item 3). This plan uses the seed's <code>meta.tranche</code> membership and quotes the seed exit text; it does not resolve a disagreement:</p>
+<ul>
+<li>T0's exit names seven projects and omits GEMBA-WALK (seed tranche 0; this plateau includes it).</li>
+<li>T13's exit names only T12 and omits A1 (seed tranche 13; this plateau includes both).</li>
+<li>T15's exit names W1 (seed tranche 14) and omits M5T and M5V (seed tranche 15).</li>
+<li>T14's exit and seed set agree (M0, M1, M2, W1).</li>
+</ul>
+<h2 id="4-project-plateaus">4. Project plateaus</h2>
+<p>Every seed project is listed once, grouped by <code>meta.track</code>. <strong>Declared plateau</strong> is the PSA/HLD/SD plateau the project's own plan requires it to reach; <code>—</code> means the seed declares no plateau and the plan declares none in that vocabulary. <strong>Artefact set</strong> is the set of §1.4 the plateau fixes (T9 §4.1); <code>—</code> means no artefact obligation is declared. <strong>Acceptance that moves it</strong> is the source of the project's acceptance — it is cited, never restated or invented. For every S-slice the acceptance is the slice plan's own acceptance read at the tranche review; for every T-project it is the <code>docs/SPEC_V2.md</code> §12 gate; for every other project it is the cited plan plus the seed tranche exit (<code>seed/programme-definition.json</code>).</p>
+<h3 id="41-track-v1--the-26-slice-projects">4.1 Track <code>v1</code> — the 26 slice projects</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>T</th>
+<th>Declared plateau</th>
+<th>Artefact set</th>
+<th>Acceptance that moves it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S00</td>
+<td>0</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S00-usage-inventory.md</code></td>
+</tr>
+<tr>
+<td>S01</td>
+<td>0</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S01-ui-spike.md</code></td>
+</tr>
+<tr>
+<td>S02</td>
+<td>1</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S02-skeleton.md</code></td>
+</tr>
+<tr>
+<td>S03</td>
+<td>2</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S03-domain-schema.md</code></td>
+</tr>
+<tr>
+<td>S04</td>
+<td>3</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S04-action-registry.md</code></td>
+</tr>
+<tr>
+<td>S05</td>
+<td>4</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S05-board.md</code></td>
+</tr>
+<tr>
+<td>S06</td>
+<td>5</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S06-control-plane.md</code></td>
+</tr>
+<tr>
+<td>S06a</td>
+<td>6</td>
+<td>—</td>
+<td>—</td>
+<td>none — archived (coverage <code>archived</code>, seed <code>status=archived</code>)</td>
+</tr>
+<tr>
+<td>S06b</td>
+<td>6</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S06b-agent-direct-interface.md</code></td>
+</tr>
+<tr>
+<td>S06c</td>
+<td>7</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S06c-mcp-tasks.md</code></td>
+</tr>
+<tr>
+<td>S06d</td>
+<td>8</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S06d-connector-standard.md</code></td>
+</tr>
+<tr>
+<td>S07</td>
+<td>4</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S07-requirements-search.md</code></td>
+</tr>
+<tr>
+<td>S08</td>
+<td>5</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S08-governance-modelling.md</code></td>
+</tr>
+<tr>
+<td>S09</td>
+<td>4</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S09-documents-integrations.md</code></td>
+</tr>
+<tr>
+<td>S10</td>
+<td>6</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S10-copilot-ag-ui.md</code></td>
+</tr>
+<tr>
+<td>S11</td>
+<td>6</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S11-procedures.md</code></td>
+</tr>
+<tr>
+<td>S12</td>
+<td>10</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S12-ui-buildout.md</code></td>
+</tr>
+<tr>
+<td>S13</td>
+<td>8</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S13-n8n-engine.md</code></td>
+</tr>
+<tr>
+<td>S14</td>
+<td>11</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S14-cutover.md</code></td>
+</tr>
+<tr>
+<td>S15</td>
+<td>7</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S15-capability-knowledge-memory.md</code></td>
+</tr>
+<tr>
+<td>S16</td>
+<td>7</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S16-inference-audit.md</code></td>
+</tr>
+<tr>
+<td>S17</td>
+<td>5</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S17-benchmark-harness.md</code></td>
+</tr>
+<tr>
+<td>S18</td>
+<td>9</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S18-kata-improvement.md</code></td>
+</tr>
+<tr>
+<td>S19</td>
+<td>8</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S19-eval-builder.md</code></td>
+</tr>
+<tr>
+<td>S20</td>
+<td>9</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S20-eval-hillclimb.md</code></td>
+</tr>
+<tr>
+<td>S21</td>
+<td>9</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/slices/S21-message-construction.md</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="42-track-v2--the-22-capability-projects">4.2 Track <code>v2</code> — the 22 capability projects</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>T</th>
+<th>Declared plateau</th>
+<th>Artefact set</th>
+<th>Acceptance that moves it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T0</td>
+<td>0</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T0</td>
+</tr>
+<tr>
+<td>T1</td>
+<td>1</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T1</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>2</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T2</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>3</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T3</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>4</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T4</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>10</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T5</td>
+</tr>
+<tr>
+<td>T6</td>
+<td>11</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T6</td>
+</tr>
+<tr>
+<td>T7</td>
+<td>5</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T7</td>
+</tr>
+<tr>
+<td>T8</td>
+<td>11</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T8</td>
+</tr>
+<tr>
+<td>T9</td>
+<td>4</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T9</td>
+</tr>
+<tr>
+<td>T10</td>
+<td>4</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T10</td>
+</tr>
+<tr>
+<td>T11</td>
+<td>1</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T11</td>
+</tr>
+<tr>
+<td>T12</td>
+<td>13</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T12</td>
+</tr>
+<tr>
+<td>T13</td>
+<td>3</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T13</td>
+</tr>
+<tr>
+<td>T14</td>
+<td>4</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T14</td>
+</tr>
+<tr>
+<td>T15</td>
+<td>12</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T15</td>
+</tr>
+<tr>
+<td>T16</td>
+<td>4</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T16</td>
+</tr>
+<tr>
+<td>T17</td>
+<td>5</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T17</td>
+</tr>
+<tr>
+<td>T18</td>
+<td>4</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code> §12 T18</td>
+</tr>
+<tr>
+<td>T19</td>
+<td>4</td>
+<td><strong>PSA + HLD</strong> (<code>P-T19-PSA</code>, <code>P-T19-HLD</code>)</td>
+<td>PSA-set + HLD-set</td>
+<td><code>docs/SPEC_V2.md</code> §12 T19; declaration <code>docs/plans/T19/architecture-design.md</code></td>
+</tr>
+<tr>
+<td>T19F</td>
+<td>6</td>
+<td><strong>PSA + HLD</strong> (<code>P-T19F-PSA</code>, <code>P-T19F-HLD</code>)</td>
+<td>PSA-set + HLD-set</td>
+<td><code>docs/SPEC_V2.md</code> §12 T19F; declaration <code>docs/plans/T19F/architecture-design.md</code></td>
+</tr>
+<tr>
+<td>T20</td>
+<td>10</td>
+<td><strong>PSA + HLD</strong> (<code>P-T20-PSA</code>, <code>P-T20-HLD</code>)</td>
+<td>PSA-set + HLD-set</td>
+<td><code>docs/SPEC_V2.md</code> §12 T20; declaration <code>docs/plans/T20/artifact-register.md</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="43-track-merqi--the-12-projects">4.3 Track <code>merqi</code> — the 12 projects</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>T</th>
+<th>Declared plateau</th>
+<th>Artefact set</th>
+<th>Acceptance that moves it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M0</td>
+<td>14</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/merqi/M0-programme-registration.md</code></td>
+</tr>
+<tr>
+<td>M1</td>
+<td>14</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/merqi/M1/capability-inventory.md</code></td>
+</tr>
+<tr>
+<td>M2</td>
+<td>14</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/merqi/M2/architecture-design.md</code></td>
+</tr>
+<tr>
+<td>M3</td>
+<td>15</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code></td>
+</tr>
+<tr>
+<td>M4</td>
+<td>15</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/merqi/M0/briefs/M4-marketing-capability.md</code></td>
+</tr>
+<tr>
+<td>M5A</td>
+<td>15</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/merqi/M0/briefs/M5A-content-creation.md</code></td>
+</tr>
+<tr>
+<td>M5B</td>
+<td>15</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/merqi/M0/briefs/M5B-content-analysis.md</code></td>
+</tr>
+<tr>
+<td>M5C</td>
+<td>15</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code></td>
+</tr>
+<tr>
+<td>M5T</td>
+<td>15</td>
+<td><strong>PSA + HLD</strong> (<code>P-M5T-PSA</code>, <code>P-M5T-HLD</code>)</td>
+<td>PSA-set + HLD-set</td>
+<td><code>docs/plans/merqi/M5T/statement-of-architecture-work.md</code>, <code>architecture-analysis.md</code>, <code>delivery-contract.md</code></td>
+</tr>
+<tr>
+<td>M5V</td>
+<td>15</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md</code></td>
+</tr>
+<tr>
+<td>M6</td>
+<td>15</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md</code></td>
+</tr>
+<tr>
+<td>M7</td>
+<td>16</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/merqi/M0/briefs/M7-cutover-decommission.md</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="44-track-programme--the-7-projects">4.4 Track <code>programme</code> — the 7 projects</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>T</th>
+<th>Declared plateau</th>
+<th>Artefact set</th>
+<th>Acceptance that moves it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DESIGN-PUBLISH</td>
+<td>0</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/design/STUDIO-SPEC.md</code></td>
+</tr>
+<tr>
+<td>GEMBA-WALK</td>
+<td>0</td>
+<td><strong>PSA + HLD</strong> (<code>P-GEMBA-WALK-PSA</code>, <code>P-GEMBA-WALK-HLD</code>)</td>
+<td>PSA-set + HLD-set</td>
+<td><code>docs/plans/GEMBA-WALK.md</code>; declaration <code>docs/plans/inception/GEMBA-WALK/02-architecture-design.md</code></td>
+</tr>
+<tr>
+<td>P0</td>
+<td>0</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/P0-programme-definition.md</code></td>
+</tr>
+<tr>
+<td>PLATFORM</td>
+<td>0</td>
+<td>—</td>
+<td>—</td>
+<td><code>.github/workflows/ci-public.yml</code> (seed <code>standing</code>; no open unit by label)</td>
+</tr>
+<tr>
+<td>SPEC-V2</td>
+<td>0</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/SPEC_V2.md</code></td>
+</tr>
+<tr>
+<td>BLOG-PROGRAMME</td>
+<td>15</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/blog/00-INDEX.md</code></td>
+</tr>
+<tr>
+<td>ASSET</td>
+<td>15</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/asset-authoring-synthesis.md</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="45-tracks-agent-maturity-and-web--the-4-projects">4.5 Tracks <code>agent</code>, <code>maturity</code> and <code>web</code> — the 4 projects</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Track</th>
+<th>T</th>
+<th>Declared plateau</th>
+<th>Artefact set</th>
+<th>Acceptance that moves it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td>agent</td>
+<td>13</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md</code></td>
+</tr>
+<tr>
+<td>C1</td>
+<td>maturity</td>
+<td>15</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/maturity/C1-measurement-and-improvement.md</code></td>
+</tr>
+<tr>
+<td>C2</td>
+<td>maturity</td>
+<td>15</td>
+<td>—</td>
+<td>—</td>
+<td><code>docs/plans/maturity/C2-data-governance-and-management.md</code></td>
+</tr>
+<tr>
+<td>W1</td>
+<td>web</td>
+<td>14</td>
+<td><strong>HLD (proposed)</strong> (<code>P-W1-HLD</code>)</td>
+<td>HLD-set</td>
+<td><code>docs/SPEC_V2.md</code> §12 W1; declaration <code>docs/plans/web-presence.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-validation">5. Validation</h2>
+<h3 id="51-the-rules-a-plateau-must-satisfy">5.1 The rules a plateau must satisfy</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Rule</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>V1</strong></td>
+<td>Every artefact a plateau claims resolves: a path that exists at the cited ref, or a typed <code>architecture_artifact</code> row; a build output is not a source</td>
+<td>T9 §4.1; <code>scripts/ci/tests/architecture_sources.sh</code></td>
+</tr>
+<tr>
+<td><strong>V2</strong></td>
+<td>Every project names <strong>at most one current plateau</strong>: the highest declared in the chain PSA → HLD → SD; a project may carry a chain but only the highest is current; <code>—</code> means none declared</td>
+<td>T9 §4.1; <code>state-by-tranche.md</code> §1 rule 2</td>
+</tr>
+<tr>
+<td><strong>V3</strong></td>
+<td>A plateau cannot claim an artefact a later plateau owns: PSA owns drivers/principles/stakeholders/requirements/actors/application portfolio/solution concept/benefits; HLD owns the business/data/application/technology high-level views; SD owns process flows/logical data/interfaces/communication/migration/technology portfolio/platform decomposition/processing/project context. A higher plateau reuses a lower artefact by link; it never re-owns it</td>
+<td><code>docs/SPEC_V2.md</code> §8.1; T9 §4.1</td>
+</tr>
+<tr>
+<td><strong>V4</strong></td>
+<td>Monotonicity: a tranche plateau contains every artefact fixed by the prior tranche plateau; a project plateau retires only by an archived/superseded record, never silently</td>
+<td>seed <code>meta.tranche</code>; T9 §4.1</td>
+</tr>
+<tr>
+<td><strong>V5</strong></td>
+<td>A programme plateau is baselined only when every tranche in its group records a seed review outcome (continue/pause/stop) and the coverage record is regenerated</td>
+<td>seed <code>tranches[].state</code>; G-04 (<code>future-state.md</code> §6)</td>
+</tr>
+<tr>
+<td><strong>V6</strong></td>
+<td>No plateau is inferred from <code>adm_phase</code> or <code>programme_stage</code></td>
+<td><code>state-by-tranche.md</code> §1; <code>docs/SPEC_V2.md</code> §8.1</td>
+</tr>
+<tr>
+<td><strong>V7</strong></td>
+<td>A plateau key is unique and immutable once baselined; a change is a new version</td>
+<td>T9 §4.1 (approved artefact immutable, supersession)</td>
+</tr>
+<tr>
+<td><strong>V8</strong></td>
+<td>Every plateau names exit evidence: a seed tranche exit, a project acceptance, or the as-is measurement</td>
+<td><code>seed/programme-definition.json</code>; <code>current-state.md</code></td>
+</tr>
+<tr>
+<td><strong>V9</strong></td>
+<td>A plateau is an architecture description, never a delivery-status claim; a delivery status is the coverage record and the seed</td>
+<td><code>docs/SPEC_V2.md</code> §0.2, §0.7</td>
+</tr>
+</tbody>
+</table>
+<h3 id="52-the-gaps-the-model-reveals">5.2 The gaps the model reveals</h3>
+<ol type="1">
+<li><strong>66 of 72 projects have no declared plateau.</strong> Six declare one: GEMBA-WALK, T19, T19F, T20, M5T and W1. By track: <code>v1</code> 0 of 26, <code>v2</code> 3 of 22, <code>merqi</code> 1 of 12, <code>programme</code> 1 of 7, <code>agent</code> 0 of 1, <code>maturity</code> 0 of 2, <code>web</code> 1 of 1. The seed declares none for any row. A delivery project therefore reaches a design gate without a recorded plateau obligation unless its own plan adds one.</li>
+<li><strong>No project declares SD.</strong> The deepest declared plateau is HLD; T20 and M5T add a <code>capability</code> word outside the PSA/HLD/SD vocabulary. The SD-set of §1.4 is owned by no project and appears in no exit criterion.</li>
+<li><strong>No programme or tranche plateau has a typed artefact row.</strong> All seven programme and seventeen tranche plateaus are documents only; no <code>architecture_artifact</code> row with a programme/tranche key exists. T9's repository, its links and its reuse search cannot yet answer across them.</li>
+<li><strong>Exit evidence is prospective for tranches 2–16.</strong> The seed records T0 <code>closed</code> (with a review date) and T1 <code>authorised</code>; T2–T16 are <code>planned</code> with <code>review_at: null</code>. Only tranche 0 has a recorded review outcome.</li>
+<li><strong>Four seed exit/project-set disagreements</strong> (§3): T0 omits GEMBA-WALK, T13 omits A1, T15 names W1 and omits M5T/M5V. The plateau membership follows the seed; the exit text does not.</li>
+<li><strong>The computed tranche disagrees for 19 rows</strong> (A1, ASSET, BLOG-PROGRAMME, C1, C2, M0–M2, M3–M5V, M6, M7, T20, W1), because the seed <code>depends_on</code> graph does not chain the merqi increment and T20 to their declared tranches (<code>state-by-tranche.md</code> §5 item 1). The plateau membership uses the declared tranche, not the computed level.</li>
+<li><strong>A paused definition gates tranche 15.</strong> M2 is <code>paused</code> while measured <code>built</code>, and M3, M4, M5A–M5C and W1 depend on it (<code>future-state.md</code> §7.3 item 1). M6 is <code>paused</code> and may retire without a build. <code>P-tranche-15</code> has no exit path while M2 stays paused.</li>
+<li><strong>A second vocabulary is already in the tree.</strong> Project documents use <code>plateau: definition</code> (briefs, inception analyses, WBS/baseline) and <code>plateau: capability</code> (closure reviews, evidence) beside PSA/HLD/SD. <code>programme_stage</code> in the seed uses <code>definition</code>, <code>delivery</code> and <code>capability</code> too. The two vocabularies are not reconciled.</li>
+<li><strong>Proof is programme-wide absent (G-13).</strong> Only S08 and S10 are <code>built</code>/<code>PROVEN</code>; 49 rows are <code>unproven</code> and 18 <code>planned</code>. No plateau's exit evidence can be a live proof today; the best available evidence is a seed review record and the coverage record.</li>
+<li><strong><code>adm_phase</code> cannot distinguish plateaus.</strong> 55 of 71 seed rows carry <code>adm_phase: G</code>; nine carry <code>A</code>, six <code>Preliminary</code>, one <code>None</code>. A plateau derived from <code>adm_phase</code> would collapse most of the programme into one cell.</li>
+</ol>
+<h2 id="6-decisions-and-open-questions">6. Decisions and open questions</h2>
+<p>These are the Board's or the owner's to settle; no session decides them.</p>
+<ul>
+<li><strong>Q1 — Plateau vocabulary for the non-Togaf tracks.</strong> Do <code>merqi</code>, <code>web</code>, <code>maturity</code> and <code>agent</code> get their own plateau vocabulary (the <code>definition</code>/<code>capability</code> words already in their plans), or is every track required to declare PSA/HLD/SD only? This plan uses PSA/HLD/SD and records the extra words only where a declaration names them.</li>
+<li><strong>Q2 — Programme plateau grouping.</strong> Ratify the five delivery plateaus (D1 spine, D2 governance, D3 knowledge, D4 loop, D5 product) or re-cut them at different tranche boundaries.</li>
+<li><strong>Q3 — When a tranche plateau is baselined.</strong> At the seed review outcome (<code>continue</code>), or only after the coverage record is regenerated and the declared artefacts are approved?</li>
+<li><strong>Q4 — Archived projects.</strong> Does S06a, the archived signed MCP channel, hold a plateau record (as an archived/superseded row) or is it excluded from <code>P-tranche-06</code>?</li>
+<li><strong>Q5 — SD ownership.</strong> Must any project reach SD, and if so which one owns the SD-set? No project declares it today.</li>
+<li><strong>Q6 — <code>capability</code> and <code>definition</code> as plateaus or stages.</strong> Are the words already in project frontmatter (<code>plateau: definition</code>, <code>plateau: capability</code>) plateaus or <code>programme_stage</code> values that the frontmatter mislabels?</li>
+<li><strong>Q7 — W1's wording.</strong> Is "Preliminary and HLD (proposed)" in <code>docs/plans/web-presence.md</code> to be recorded as PSA + HLD (Preliminary read as the phase), or does W1 reach HLD only?</li>
+<li><strong>Q8 — Ownership of the programme and tranche rows.</strong> Who authors and approves the 24 typed plateau rows in <code>architecture_artifact</code> (7 programme + 17 tranche), and under which contract?</li>
+<li><strong>Q9 — The four seed disagreements.</strong> Are they resolved by a reviewed change to <code>seed/programme-definition.json</code> and the seed, or left reported as they are?</li>
+<li><strong>Q10 — The computed tranche.</strong> Is <code>scripts/build-coverage.py</code>'s longest-path tranche to be reconciled with the declared tranche, or kept as a separate reported number?</li>
+</ul>
+<h2 id="7-what-this-plan-does-not-claim">7. What this plan does not claim</h2>
+<ol type="1">
+<li><strong>No full ADM run.</strong> This is not an <code>architecture</code> project executing Preliminary and A–H; it is the plateau schedule read from existing records. The ADM run is T9's capability and each delivery project's own unit (<code>docs/SPEC_V2.md</code> §8.1, <code>docs/plans/T9-architecture-capability.md</code>).</li>
+<li><strong>No live rows.</strong> No <code>architecture_artifact</code>, <code>architecture_artifact_entry</code> or <code>architecture_artifact_link</code> row is created, and no <code>models.*</code> row is claimed. Every plateau here is a document until a delivery project's ADM unit authors the typed rows.</li>
+<li><strong>No status change.</strong> No project is marked delivered, baselined or proven. Status is <code>docs/design/data/coverage.json</code> and <code>seed/programme.json</code> (§0.2, §0.7); this plan repeats them.</li>
+<li><strong>No live probe.</strong> No service, run or probe was made. The last written deployment measurement is <code>docs/SPEC_V2.md</code> §1.1 (2026-11-10); the live state is <code>to measure</code>.</li>
+<li><strong>No invented artefact or acceptance.</strong> Every artefact set is <code>docs/SPEC_V2.md</code> §8.1; every acceptance is <code>docs/SPEC_V2.md</code> §12 or a cited project plan; every project key is a <code>seed/programme.json</code> row. <code>—</code> is written where no plateau is declared.</li>
+<li><strong>No resolved disagreements.</strong> The four seed exit/set disagreements and the 19 declared/computed tranche differences are reported, not resolved; changing either is a reviewed seed change.</li>
+<li><strong>No programme or tranche plateau is reached.</strong> Only tranche 0 is <code>closed</code>; the delivery plateaus are prospective and their definitions of done are conditions, not results.</li>
+</ol>
+<p>The roadmap diagram is <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/architecture/diagrams/plateau-roadmap.mmd"><code>plateau-roadmap.mmd</code></a>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/plateau-plan.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

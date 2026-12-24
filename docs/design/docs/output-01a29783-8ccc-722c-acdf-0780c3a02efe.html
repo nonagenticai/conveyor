@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Tranche review — tranche 10 addendum: T20 U6&#39;s T12 re-run accountable-seat copy · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="tranche-review" data-provenance-version="1" data-provenance-hash="8743cd7e2047762b17508fb3596f212a3e17cab46582fcb3f952c36b4973fed5" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a29783-daca-7f58-8443-c2f6a30c669a" data-provenance-commit="e4cf308a0d36703257601af4cb2479f18fb95129"><div><dt>Kind</dt><dd>tranche-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>8743cd7e2047762b17508fb3596f212a3e17cab46582fcb3f952c36b4973fed5</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a29783-daca-7f58-8443-c2f6a30c669a</dd></div><div><dt>Rendered from</dt><dd>e4cf308a0d36703257601af4cb2479f18fb95129</dd></div></dl><h1>Tranche review — tranche 10 addendum: T20 membership and T20 U6's T12 re-run accountable-seat copy</h1>
+<p>This is an addendum to the tranche-10 review record, published 2026-12-21 for conveyor#3193. It records T20's tranche-10 membership and the tranche-review copy of T12's re-run for T20 U6. It records no tranche decision and changes no existing review row.</p>
+<h2>Evidence</h2>
+<ul>
+<li><strong>T20 membership.</strong> <code>seed/programme.json</code> carries T20 with <code>meta.tranche: 10</code>; <code>seed/programme-definition.json</code> tranche 10's exit text names S12, T5 and T20. The live T20 project row is <code>01a249bc-6380-7de8-bf09-8367397aa880</code> (active, ADM phase G).</li>
+<li><strong>Existing tranche-10 record (unchanged).</strong> Tranche 10 (<code>01a1e9e1-28de-7da4-a03d-3147cb34a775</code>) is <code>closed</code>; its review <code>01a22b81-b988-7e56-9e59-663baf15b359</code> (decision <code>continue</code>, reviewed 2026-11-30T08:10:51Z, version 1) and the published review document <code>01a275b0-2610-775b-a8b8-403254fd28e1</code> ("Tranche review — tranche 10 (2026-11-30)") are unchanged by this addendum. The live tranche row's exit criteria still name S12 and T5 only; T20's membership is recorded here and in the seed, and updating the live tranche row is left to the owner's change-control path.</li>
+<li><strong>T20 U6's T12 re-run copy.</strong> T20 re-ran T12's organisation-loop acceptance with the organisation chart in place. The re-run executed <code>apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance</code> and <code>apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance_one_human</code>; receipt in CI run <code>50740124212</code> (<code>ci</code>, event <code>merge_group</code>, conclusion <code>success</code>, head SHA <code>ae6c9ae6f5c7578a2adb97c3ff9ebd357b03ff42</code>, the unit's base <code>origin/main</code>; the delivery unit changes no Rust source, manifest or build input), job <code>checks-shard (3)</code>, per-test lines: <code>PASS ... conveyor-server::organisation_loop architecture_and_benefits_acceptance_one_human</code> and <code>PASS ... conveyor-server::organisation_loop architecture_and_benefits_acceptance</code>.</li>
+<li><strong>Repository copy and receipt.</strong> <code>docs/evidence/t20/tranche-review/tranche-review-copy.md</code> and <code>docs/evidence/t20/tranche-review/t12-rerun-receipt.json</code> (with <code>ci-run-50740124212.json</code>).</li>
+<li><strong>Source of the resolution table.</strong> <code>docs/plans/T12/evidence.md</code> §"T20 re-run — the loop's benefits name their accountable seat".</li>
+</ul>
+<h2>Benefit status</h2>
+<p>The benefit status is <strong>unmeasured</strong>. T20's U7 adds <code>benefits.accountable_seat</code>, a resolution instrument, not a measurement: no baseline, target, measurement or realization claim is made here; B7 remains unmeasured and the benefit stays unmeasured.</p>
+<table><thead><tr><th>Benefit</th><th>Accountable seat</th><th>Resolution</th></tr></thead><tbody>
+<tr><td><code>B-LOOP</code> — the loop's operational improvement</td><td>the programme's accountable seat, held by <code>dev:alice</code></td><td><code>raci</code> — the programme's <code>A</code></td></tr>
+<tr><td><code>B-LOOP-SOLE</code> — the one-human tenant's benefit</td><td>the sole human's change-chain seat</td><td><code>chain</code>, depth 0 — the seat itself holds <code>approve</code></td></tr>
+</tbody></table>
+<p>The live half was <strong>not exercised in this re-run</strong> (owner ruling 2026-11-24): the re-run is the harness acceptance, claims no live benefit delta and does not close T12 or issue #88. The live half was exercised later (issue #1471, PR #1638); its readings are recorded under <strong>Correction (2026-12-11)</strong> in <code>docs/plans/T12/evidence.md</code>.</p>
+<h2>Risk and issue register</h2>
+<ul>
+<li>The 2026-11-30 tranche-10 review predates the live T20 project row (created 2026-12-06T05:03:21Z) and the live tranche row names only S12 and T5; T20's membership is recorded from the seed in this copy, and the live tranche-row text remains the owner's change-control path.</li>
+<li>Tranche 10 is closed: a second review is refused (<code>review_tranche_tx</code>, <code>TrancheNotReviewable</code>) and <code>tranches.review</code> requires an active published <code>tranche-review</code> document and a distinct approver. Any re-review is the sponsoring group's act through <code>tranches.review</code>, never a session-written decision.</li>
+<li>T12's acceptance remains open on its two recorded items (#3132): the rollback exercise receipt (#3136) and the live benefit-clause verdict (#3134). This copy changes neither T12's acceptance nor its live-half readings.</li>
+<li>B7 / the benefit remains unmeasured; no value, target, measurement date, benefit owner or realization percentage is asserted here.</li>
+</ul>
+<h2>Decision</h2>
+<p>No tranche decision is recorded by this addendum. The existing tranche-10 review <code>01a22b81-b988-7e56-9e59-663baf15b359</code> (decision <code>continue</code>, 2026-11-30T08:10:51Z) stands unchanged; this document records T20 U6's T12 re-run accountable-seat copy and T20's tranche-10 membership only. A re-review, if desired, remains the sponsoring group's <code>tranches.review</code> act through its distinct approver.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-24T15:24:35.500425+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The determinations residual — 11 recorded, 2 required · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/determinations/20261203T045207Z/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-determinations-residual--11-recorded-2-required">The determinations residual — 11 recorded, 2 required</h1>
+<p>Unit: conveyor#1327 · branch <code>issue/1327-retrofit-sweep</code> · slice P1 Measured 2026-12-03 at the claim commit <code>02f9b23a5</code>; the record pack was built from <code>refs/heads/design-pack-live</code> at <code>d58c6fa8c</code>.</p>
+<h2 id="the-rule-applied">The rule applied</h2>
+<p>Each determination answers two questions about the project's <strong>design</strong>:</p>
+<ul>
+<li><strong>UML</strong> — does the design name an actor-goal use-case set as a subject? None of the 13 does; T19F remains the only project with <code>business_use_case</code> required.</li>
+<li><strong>BPMN</strong> — does the design name an ordered, role-executed lifecycle with a decision that changes the subject's state, and is that lifecycle not already recorded by an approved <code>process_flow</code>?</li>
+</ul>
+<p>Where the lifecycle is the delivery-unit lifecycle, the tranche review or the close gate, the determination cites SPEC-V2's live <code>process_flow</code> <code>01a237aa-c726-7601-b4dd-f9aeb1faad0e</code> and does not duplicate it. Automated pipelines and application state machines are not business processes; the design's own framing decides.</p>
+<h2 id="the-11-recorded-not-required">The 11 recorded (not required)</h2>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>UML</th>
+<th>BPMN</th>
+<th>Basis for the BPMN judgement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GEMBA-WALK</td>
+<td>not required</td>
+<td>not required</td>
+<td>the andon (coach inspects, kata addresses the cause, a person releases) is the control plane's process, cited to SPEC-V2's delivery-unit lifecycle</td>
+</tr>
+<tr>
+<td>PLATFORM</td>
+<td>not required</td>
+<td>not required</td>
+<td>the merge train is the programme's delivery machinery, cited to SPEC-V2; the video blueprint in the tool-estate inventory is example data</td>
+</tr>
+<tr>
+<td>S05</td>
+<td>not required</td>
+<td>not required</td>
+<td>the card lifecycle (intake → active → waiting_approval → done) is SPEC-V2's delivery-unit lifecycle</td>
+</tr>
+<tr>
+<td>S06</td>
+<td>not required</td>
+<td>not required</td>
+<td><code>card → claim → run → gate → decide → done</code> and the approval state machine are SPEC-V2's delivery-unit lifecycle and its gates</td>
+</tr>
+<tr>
+<td>S14</td>
+<td>not required</td>
+<td>not required</td>
+<td>the required product workflows are SPEC-V2's; the cutover is the §7 acceptance checklist, not a designed process</td>
+</tr>
+<tr>
+<td>S15</td>
+<td>not required</td>
+<td>not required</td>
+<td>no multi-step role-executed process in the design</td>
+</tr>
+<tr>
+<td>S17</td>
+<td>not required</td>
+<td>not required</td>
+<td>patch → sandbox test → verdict → compare is an automated application pipeline; the verdict is computed</td>
+</tr>
+<tr>
+<td>S18</td>
+<td>not required</td>
+<td>not required</td>
+<td>the improvement iteration is a durable job with "no private store, no second state machine and no privileged path" (§9)</td>
+</tr>
+<tr>
+<td>S21</td>
+<td>not required</td>
+<td>not required</td>
+<td>select → fetch → render → budget → hash → audit is an automated pipeline; the handover decision is SPEC-V2's approval gate</td>
+</tr>
+<tr>
+<td>T18</td>
+<td>not required</td>
+<td>not required</td>
+<td>screens, rooms and the portfolio→programme→project→work-package navigation are acceptance paths, not a use-case set; the UI renders existing processes</td>
+</tr>
+<tr>
+<td>DESIGN-PUBLISH</td>
+<td>not required</td>
+<td>not required</td>
+<td>the release loop is SPEC-V2's delivery-unit lifecycle; the improvement loop is S18's job; the broker call path is application behaviour</td>
+</tr>
+</tbody>
+</table>
+<p>Every block names the exact sections examined in its <code>sources</code>. <code>--check --project &lt;key&gt;</code> is green for all 11.</p>
+<h2 id="the-two-deferred-required">The two deferred (required)</h2>
+<p>The harness refuses <code>notation.{uml,bpmn}.keys</code> that names a key with no binding (<code>manifest.json: notation.bpmn declares 'process_flow' but no binding exists</code>), so a required determination can only be recorded together with its artefact. These two are therefore carried by issue part <strong>P39</strong>, not by a block written here:</p>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Required</th>
+<th>The design sentences examined</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S19</td>
+<td><code>bpmn: process_flow</code></td>
+<td><code>docs/plans/slices/S19-eval-builder.md</code> § 1 — "a person defines one flow, builds an input set, signs off the inputs, chooses metrics and a grader, signs off the grading, runs a pilot and then a baseline, and reads a report"; an ordered lifecycle with two human sign-offs, and no approved <code>process_flow</code> exists</td>
+</tr>
+<tr>
+<td>T17</td>
+<td><code>bpmn: process_flow</code></td>
+<td><code>docs/plans/T17/evidence.md</code> — "a short brief plus documents drafts a reviewed catalogue of departments, jobs, procedures and policies, which publishes with its decisions; no asset can publish itself"; the draft → review → publish lifecycle with a human decision, and no approved <code>process_flow</code> exists</td>
+</tr>
+</tbody>
+</table>
+<h2 id="measured">Measured</h2>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Before (claim commit)</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--coverage --report</code> determinations</td>
+<td>2 recorded, 49 missing</td>
+<td>13 recorded, 38 missing</td>
+</tr>
+<tr>
+<td><code>--coverage --complete</code> determination failures</td>
+<td>49</td>
+<td>38 (S19, T17, P0 on #1325's branch, and the 35 sweep projects)</td>
+</tr>
+<tr>
+<td><code>--check --project &lt;key&gt;</code> for the 11</td>
+<td>block absent</td>
+<td>green</td>
+</tr>
+</tbody>
+</table>
+<p><code>completion-after.txt</code> is the gate output; <code>coverage-before.txt</code> is the register's summary at the claim commit.</p>
+<h2 id="discrepancies-named-not-repaired">Discrepancies named (not repaired)</h2>
+<ol type="1">
+<li><strong>P0's determination is on PR #1325's branch, not main.</strong> It returns to the count when that PR merges; the completion gate names P0 until then.</li>
+<li><strong>S19 and T17 cannot be recorded before their artefacts.</strong> P39 carries both; the determination and the <code>process_flow</code> binding land together.</li>
+<li><strong>The 36 sweep projects carry no determination yet.</strong> Their own slices add it.</li>
+<li><strong>The completion gate checks determination presence only.</strong> It does not check that a required key's artefact is backed; the required-key/binding coupling is enforced by <code>--check</code> on the manifest. Named so a later reader does not mistake <code>--coverage --complete</code> for the stronger rule.</li>
+</ol>
+<h2 id="reproduce">Reproduce</h2>
+<pre class="bash"><code>bash scripts/ci/build-design-pack.sh
+for k in gemba-walk platform s05 s06 s14 s15 s17 s18 s21 t18 design-publish; do
+  python3 -I scripts/model-artefacts.py --check --project &quot;$k&quot;
+done
+python3 -I scripts/model-artefacts.py --coverage --complete
+python3 -I scripts/model-artefacts.py --coverage --report --format md --out docs/plans/asset-authoring.md</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/asset-authoring/determinations/20261203T045207Z/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T12 conditional close plan (NOT admissible on the 2026-12-23 verdict) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T12/2026-12-23-acceptance/close-plan.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t12-conditional-close-plan-not-admissible-on-the-2026-12-23-verdict">T12 conditional close plan (NOT admissible on the 2026-12-23 verdict)</h1>
+<p>This file describes the sanctioned live acts the lead runs <strong>only if</strong> a later T12 re-measure discharges both residuals and publishes a superseding closure review whose <code>## Open items</code> section is exactly <code>None.</code>. On the measured 2026-12-23 verdict the acceptance remains open on two residuals (see <code>closure-review.md</code>), so <strong>none of these acts may run now</strong>: <code>projects.close_request</code> refuses <code>409 closure_open_items_present</code> when the project's latest published <code>closure-review</code> document records an open item, and <code>projects.close</code> calls the same guard (<code>crates/actions/src/programme.rs::assert_closure_reviews_carry_no_open_items</code>). Do not execute this plan against the current record.</p>
+<h2 id="preconditions-to-measure-live-before-the-close-request">Preconditions to measure live before the close request</h2>
+<p>Read <code>projects.get</code>, <code>pm.get</code>, and the approval/baseline/snapshot read-backs first; every one of these must hold (<code>crates/actions/src/programme.rs::assert_project_can_close</code>):</p>
+<ul>
+<li>the T12 project row <code>01a1d039-0d36-7de8-891c-4d3dcf110cf5</code> is <code>active</code> (only an open project can request a close);</li>
+<li>the latest published <code>closure-review</code> output for T12 has <code>## Open items</code> exactly <code>None.</code>;</li>
+<li><code>acceptance/programme/T12.toml</code> has <code>acceptance_open = []</code> and <code>docs/evidence/rework/T12.json</code> is green (regenerated with <code>scripts/verify-project.py --project T12</code>), so the claim can read PROVEN;</li>
+<li>the charter gate is approved; the scope, schedule and cost baselines are approved; the risk, issue, assumption and dependency registers are live; the live board-approved delivery contract carries a <code>consistent</code> Phase-G compliance review (or an active waiver); at least one WBS deliverable is accepted; tranche 13 is authorised; the declared closure output (<code>closure-review</code>) is published; the rework register derives zero open packages; T12 owns no open P0.</li>
+</ul>
+<h2 id="sanctioned-acts-in-order-2026-12-08-s18-closure-precedent-docsevidencerecordclosure-1876">Sanctioned acts, in order (2026-12-08 S18 closure precedent, <code>docs/evidence/record/closure-1876/</code>)</h2>
+<p>Each write is one <code>scripts/programme-record.py</code> call with its read-back, except the two human decisions, which go through the <code>conveyor-approver</code> user token over HTTP so each records <code>decided_by_kind = human</code>.</p>
+<h3 id="1-request-the-close--projectsclose_request">1. Request the close — <code>projects.close_request</code></h3>
+<p>Input (<code>close-request-input.json</code> prepared at that time):</p>
+<pre class="json"><code>{
+  &quot;id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+  &quot;closure&quot;: &quot;&lt;closure narrative: the published superseding closure review id, the discharged residuals and the evidence&gt;&quot;,
+  &quot;delegation_ref&quot;: &quot;01a2757d-d272-74c5-ba5e-0c063c799f5b&quot;,
+  &quot;evidence&quot;: [
+    {&quot;kind&quot;: &quot;document&quot;, &quot;id&quot;: &quot;&lt;published superseding closure-review id&gt;&quot;}
+  ],
+  &quot;reason&quot;: &quot;T12 closes on its published closure review after both residuals were discharged&quot;
+}</code></pre>
+<p>The action writes the draft closure asset (<code>AssetKind::Closure</code>, key <code>T12-CLOSURE-&lt;version&gt;</code>) and opens the <code>closure</code> gate (<code>kind: pm</code>); returns <code>{project_id, status: "requested", closure_asset_id, approval_id}</code>. Read back with <code>projects.get</code> / <code>approvals.list</code>. Its <code>delegation_ref</code> must name the published decision document <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (<code>assert_delegation_ref</code>).</p>
+<h3 id="2-decide-the-closure-gate--approvalsdecide-human">2. Decide the closure gate — <code>approvals.decide</code> (human)</h3>
+<p>By the designated human approver <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), distinct from the requester, over HTTP:</p>
+<pre class="json"><code>{
+  &quot;approval_id&quot;: &quot;&lt;approval_id returned by projects.close_request&gt;&quot;,
+  &quot;decision&quot;: &quot;approve&quot;,
+  &quot;note&quot;: &quot;Approve the closure of T12 after its published closure review &lt;id&gt;; the designated human approver decides, distinct from the requester.&quot;
+}</code></pre>
+<p>Do <strong>not</strong> pass <code>delegation_ref</code> on this decision: <code>assert_project_can_close</code> requires at least one <code>approve</code> decision with <code>decided_by_kind = human</code> (<code>409 closure_human_decision_required</code>), and a rule/delegate-only approval deadlocks the close (the S05 case, recovered via #1830 in <code>docs/evidence/record/reclosure-1429/acts.md</code>). The deciding approver also approves the draft closure asset (<code>closure_asset_not_approved</code> / <code>closure_self_approved</code> otherwise).</p>
+<h3 id="3-open-the-destructive-close-gate--approvalsrequest">3. Open the destructive close gate — <code>approvals.request</code></h3>
+<pre class="json"><code>{
+  &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+  &quot;gate&quot;: &quot;projects.close&quot;,
+  &quot;kind&quot;: &quot;action&quot;,
+  &quot;action&quot;: &quot;projects.close&quot;,
+  &quot;input&quot;: {&quot;id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;},
+  &quot;proposed_input&quot;: {
+    &quot;id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+    &quot;reason&quot;: &quot;&lt;same reason as the close request&gt;&quot;
+  },
+  &quot;description&quot;: &quot;Close T12 after its published closure review &lt;id&gt;&quot;,
+  &quot;evidence&quot;: [
+    {&quot;kind&quot;: &quot;governed_asset&quot;, &quot;id&quot;: &quot;&lt;closure_asset_id from projects.close_request&gt;&quot;}
+  ]
+}</code></pre>
+<p>The gate opens with target <code>project/01a1d039-0d36-7de8-891c-4d3dcf110cf5/close</code> (<code>target_projects_close</code>). Returns the destructive gate <code>approval_id</code>.</p>
+<h3 id="4-decide-the-destructive-close-gate--approvalsdecide-human">4. Decide the destructive close gate — <code>approvals.decide</code> (human)</h3>
+<p>Same HTTP approver path as step 2, with the destructive gate's <code>approval_id</code>, <code>decision: "approve"</code>, and a note naming the published closure review and the distinct human approver.</p>
+<h3 id="5-close--projectsclose">5. Close — <code>projects.close</code></h3>
+<pre class="json"><code>{
+  &quot;id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+  &quot;reason&quot;: &quot;&lt;same reason as the close request&gt;&quot;
+}</code></pre>
+<p>Invoked with <code>--approval-id &lt;destructive approval_id&gt;</code> (the action's approval target is <code>project/01a1d039-0d36-7de8-891c-4d3dcf110cf5/close</code>). Read back <code>projects.get</code>: the row must answer <code>status: closed</code> with the incremented version. <code>projects.close</code> is a status-guarded transition; a closed or archived row answers <code>409 conflict</code>.</p>
+<h3 id="6-after-the-close-lead">6. After the close (lead)</h3>
+<ul>
+<li>Refresh the design-pack snapshot and regenerate the derived records (<code>verify-project</code>, <code>verify-claims</code>, <code>closure-open-items</code>, <code>build-programme-progress</code>) from the refreshed snapshot.</li>
+<li>If <code>seed/programme.json</code> still reads <code>active</code> for T12, record the seed reconciliation as a follow-up after a live snapshot publish (the S18 precedent: flipping the seed before a live pack publish raises <code>seed_live_drift</code>).</li>
+<li>Record every act's input and read-back in this directory (<code>close-request-input.json</code>, <code>closure-decide-input.json</code>, <code>close-gate-request-input.json</code>, <code>close-gate-decide-input.json</code>, <code>close-input.json</code>, and their <code>.out</code> read-backs), as the 2026-12-20 pack recorded its acts.</li>
+</ul>
+<h2 id="why-this-is-not-run-on-2026-12-23">Why this is not run on 2026-12-23</h2>
+<p>The 2026-12-23 re-measure keeps two residuals open: the production rollback exercise through the deployment repository and GitOps remains GATED (<code>docs/evidence/receipts/2094/P4-runtime-rollback.md</code>, <code>p42: applier</code>), and no T12/BCM acceptance verdict on the live benefit delta is recorded (the B-LOOP live row still carries the withdrawn 10.0 h baseline, and post 34.51 h misses the 15 h target). The T12 row stays <code>active</code>; no close act is admissible.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T12/2026-12-23-acceptance/close-plan.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

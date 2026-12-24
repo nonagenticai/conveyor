@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>0042 — C1-D1: improvement baseline decision record · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0042-c1-d1-improvement-baseline.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="0042--c1-d1-improvement-baseline-decision-record">0042 — C1-D1: improvement baseline decision record</h1>
+<p><strong>Status:</strong> Accepted · Date: 2026-12-22 · Issue: #3342</p>
+<ul>
+<li><strong>Scope:</strong> <code>acceptance/programme/C1.toml</code> (<code>C1-baseline-model</code>), <code>docs/plans/maturity/C1-measurement-and-improvement.md</code> §6–§7, <code>migrations/0250_improvement_baseline.sql</code> and the <code>improvements.baseline_upsert|get|list</code> action family.</li>
+<li><strong>Owner decision:</strong> 2026-12-22 — <strong>Option A: implement C1-D1</strong> (the <code>improvement_baseline</code> table and the <code>improvements.*</code> baseline actions), not Option B (re-pin <code>C1-baseline-model</code> to the existing instruments).</li>
+</ul>
+<h2 id="context">Context</h2>
+<p><code>acceptance/programme/C1.toml</code> (<code>C1-baseline-model</code>, P0) required an <code>improvements.*</code> action in <code>docs/design/data/actions.json</code> and the literal <code>improvement_baseline</code> in <code>migrations/*.sql</code>, while <code>docs/plans/maturity/C1-measurement-and-improvement.md</code> §6/§7 marked both proposed and not built. The contradiction was measured in the decision pack <code>docs/evidence/architecture-buildout/c1-baseline-model/README.md</code> (2026-12-22): 1204 actions with 0 <code>improvements.*</code>; 240 migrations with 0 <code>improvement_baseline</code>; the <code>C1-baseline-model</code> check exited 1 with <code>C1-D1 acceptance unmet</code>.</p>
+<h2 id="composition-proof">Composition proof</h2>
+<p>The decision pack §2 measured the existing baseline instruments against C1-D1's requirement: a standing process-performance baseline per configuration subject (roles, jobs, processes, procedures, prompts, tools) naming the instrument version, the held-out split digest, the noise band, the pinned configuration refs and the <code>metric_threshold</code> version.</p>
+<ul>
+<li><code>benchmark_run.subject_kind</code> / <code>benchmark_suite.baseline_run_id</code> cover <code>suite</code>, <code>capability_agent</code> and <code>process</code> (migration 0035 changed <code>procedure</code> to <code>process</code>), not all six subjects.</li>
+<li><code>eval.subject_kind</code> covers <code>completions</code>, <code>copilot</code>, <code>process</code>, <code>external</code>, <code>agent_run</code> (and prompt after 0221), not all six subjects; <code>eval_run</code> carries the baseline variant, <code>noise_floor</code>, and <code>eval_version</code> the locked split digest.</li>
+<li><code>kata</code> carries the improvement record and a partial baseline composition (locked split digest, <code>noise_band</code> and <code>threshold_version</code> in <code>prediction_payload</code>, <code>base_ref</code>, and <code>instrument_kind</code> <code>eval|benchmark|contract</code>), but its <code>target_surface</code> covers procedure/prompt/knowledge/tool/job_config/code and <code>instrument_version_id</code> FKs <code>eval_version</code>; it is not one typed baseline row covering roles, jobs and processes.</li>
+<li><code>metric_threshold</code> is versioned per (tenant, level, version) and holds thresholds, not a baseline.</li>
+</ul>
+<p>Therefore no single existing row composes the process-performance baseline of a configuration subject across all six subjects. The owner chose Option A on 2026-12-22 to build the C1-D1 row and action family now; the existing instruments remain the measurement sources and no metric is stored (decision D-37).</p>
+<h2 id="decision">Decision</h2>
+<p>Option A — implement C1-D1:</p>
+<ol type="1">
+<li><code>migrations/0250_improvement_baseline.sql</code> (the fixed number for this work package; the decision pack's illustrative <code>0245</code> was superseded by the build-out's numbering) creates <code>improvement_baseline</code>: a tenant-scoped, append-only versioned row per (tenant, subject_kind, subject_ref, version) covering the six subject kinds, instrument kind and version, baseline measurement, noise band, held-out split digest, pinned configuration refs, the pinned <code>metric_threshold</code> (<code>threshold_level</code>, <code>threshold_version</code>) and the reasoning/source evidence, with ENABLE + FORCE ROW LEVEL SECURITY and the <code>tenant_isolation</code> policy.</li>
+<li><code>crates/store/src/improvements.rs</code> provides tenant-scoped <code>_tx</code> upsert/get/list functions; an upsert appends the next version for the subject under an advisory lock and never edits an earlier version.</li>
+<li><code>crates/actions/src/improvements.rs</code> registers <code>improvements.baseline_upsert</code> (<code>kata:write</code>), <code>improvements.baseline_get</code> and <code>improvements.baseline_list</code> (<code>kata:read</code>), with fail-closed validation of the subject, instrument (eval version, benchmark suite or published contract tool), locked split digest, pinned refs and <code>metric_threshold</code> version.</li>
+<li>Plan §6/§7 state the row and actions are built; <code>acceptance/programme/C1.toml</code>'s <code>C1-baseline-model</code> description cites this record. The historical C1 receipt is not rewritten as green; the statically runnable evidence is <code>scripts/ci/tests/c1_baseline_model_decision.sh</code> and the Rust test source <code>crates/actions/tests/improvements.rs</code> — compile, runtime and the live migration remain pending preflight/deploy.</li>
+</ol>
+<p>This record is a decision record, <strong>not an approval row</strong>; no <code>owner</code>, <code>approved_by</code> or <code>SRO</code> field is written on the owner's behalf.</p>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>The C1 baseline is a typed versioned reference; <code>baseline_upsert</code> for a subject appends a new version and old versions remain readable by id or subject + version.</li>
+<li>The migration is forward-only; core wiring (<code>crates/actions/src/lib.rs</code>, <code>crates/store/src/lib.rs</code>, <code>crates/store/src/migrate.rs</code>, <code>scripts/grants-runtime.sql</code>, the registry mirrors and the data-architecture catalogue) is recorded in the work-package handoff and verified by preflight.</li>
+<li>Existing instruments and the kata composition path are unchanged; C1's loop remains a consumer of the public action registry.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/decisions/0042-c1-d1-improvement-baseline.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>D12 — merqi v2: the console first, one capability definition, conveyor + agent · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="d12--merqi-v2-the-console-first-one-capability-definition-conveyor--agent">D12 — merqi v2: the console first, one capability definition, conveyor + agent</h1>
+<h2 id="context">Context</h2>
+<p>merqi was parked 2026-10-20 and half-archived. Its surviving pieces are scattered — <code>merqi-site</code> serves live, <code>merqi-edge</code> and <code>chat-bridge-merqi</code> are archived, and the marketing/sales Python is reference material — while the book funnel lives on another brand as <code>book-fulfillment</code> and <code>commonpractice-coaching</code>. D6 required an M1 as-is audit of the old applications before any design; D7 and D9 excluded external publishing from v1.</p>
+<p>On 2026-12-12 the owner reviewed three competing re-architecture plans and ruled twice. The first round settled the runtime, the website toolchain and the book funnel's status. The second round settled the stage order, the book tenant, the section set, locale coverage, the outbound transport, the Common Practice site, the repository name and its CI, and the coaching LLM. This record is the posture those rulings authorise; the delivery stages live in the owner plan and are cited, not restated.</p>
+<h2 id="decision">Decision</h2>
+<h3 id="six-rulings-2026-12-12-first-round">Six rulings, 2026-12-12 (first round)</h3>
+<ol type="1">
+<li><strong>The autonomy console is the first shipped product</strong>, not a campaign console.</li>
+<li><strong>One capability definition</strong> covers business meaning, action coverage, executor binding and autonomy; <code>run.capability_id</code> names that capability.</li>
+<li><strong>The autonomy dial is per capability, overridable per programme.</strong></li>
+<li><strong>Python is deleted reference material</strong>, never ported. This retires D6's M1-audit gate (its subject was those repositories) and D7's and D9's no-external-publishing clauses.</li>
+<li><strong>Websites are authored by conveyor and rendered by the <code>websites</code> repo</strong>; there is no fourth toolchain.</li>
+<li><strong>The book funnel is not special</strong> — it is one tenant's instance of product fulfilment, marketing and engagement, and it is the reference campaign that proves the generic primitives.</li>
+</ol>
+<h3 id="ten-rulings-2026-12-12-second-round">Ten rulings, 2026-12-12 (second round)</h3>
+<ol start="7" type="1">
+<li><strong>Stage order is unchanged.</strong> The book campaign stays stage 8, after the console and outbound; <strong>full endpoint parity</strong> is required before <code>book-fulfillment</code> and <code>commonpractice-coaching</code> are deleted.</li>
+<li><strong>The book funnel is tenant C = <code>commonpractice</code></strong>, its own tenant beside A (merqi) and B (RMT). It is provisioned in stage 3 and dormant until stage 8.</li>
+<li><strong>Websites v1 sections are commerce-first</strong>: hero, prose, pricing/plans, FAQ, form/CTA. Blog post, demo/canvas and the chat-driven estimator come later. D8's "pricing last" now applies only to the estimator surface.</li>
+<li><strong>English-first cutover on the new stack.</strong> Localized pages stay on the old hosts until conveyor re-authors them per locale; the Wave 0 inventory records a per-host, per-locale disposition. No locale is deleted, only re-homed.</li>
+<li><strong>v1 outbound keeps the Microsoft 365 sender</strong> (OAuth client credentials, From the owner's nonagentic.ai sender address) behind the governed <code>email.send</code> action; maddy is deferred to bulk. One usage row per send either way.</li>
+<li><strong>One <code>commonpractice</code> site</strong>: books and coaching are sections/routes of one site and one channel; <code>coaching.nonagentic.ai</code> 301s to it.</li>
+<li><strong>The repository is named <code>websites</code></strong> (private, conveyor-maintained). It does not exist yet; stage 7's first unit creates it.</li>
+<li><strong><code>websites</code> CI runs on in-cluster ARC runners.</strong> The runner groups report org-wide visibility today, so a private repository can use them; the first private-repo workflow run is the proof.</li>
+<li><strong>Coaching uses the in-cluster inference-router</strong>; router policy decides the model, and reader-transcript egress per the router chain is accepted. The earlier "fix <code>tier-flash</code> before folding" line is withdrawn.</li>
+<li><strong>The <code>operations</code> domain is shown to tenant A.</strong> An action that is dialled must be visible; its label is tenant-editable like the other nine.</li>
+</ol>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>The console (stage 3) provisions three real tenants, not two; tenant C stays dormant until stage 8.</li>
+<li>The book campaign is a consumer of the generic primitives, and its acceptance is the route-by-route parity checklist, not a demonstration that the flow works.</li>
+<li>The website model is one app with three site slugs (<code>merqi</code>, <code>raisemytickets</code>, <code>commonpractice</code>), a commerce-first section set, and an English-first route set at cutover.</li>
+<li>D6 is superseded in part: no M1 audit of the deleted Python repositories gates the design. D7 and D9 are amended in part: external publishing is in v1, through conveyor's <code>site.publish</code> and the <code>websites</code> renderer.</li>
+<li><code>book-fulfillment</code> and <code>commonpractice-coaching</code> are not deleted until their endpoints have a new home with a passing test.</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Owner answers, 2026-12-12 first round (the three reviewed plans and the seven rulings).</li>
+<li>Owner answers, 2026-12-12 second round (rulings 7–16, recorded in this session).</li>
+<li>Measured 2026-12-13: <code>nonagenticai/websites</code> does not exist; runner groups <code>Default</code>, <code>amd64runners</code> and <code>arc-trusted</code> report <code>visibility: all</code>; <code>chat-bridge-merqi</code> and <code>merqi-edge</code> are archived; <code>merqi-site</code> carries 8 locales; <code>book-fulfillment</code> exposes 7 route families and 10 migrations; <code>commonpractice-coaching</code> carries 10 prompt files and an inference-router client.</li>
+<li><code>docs/plans/merqi/M0/decisions/DECISION-REGISTER.md</code> (this row).</li>
+<li><code>~/.claude/plans/i-m-about-to-start-encapsulated-glade.md</code> (the delivery stages).</li>
+</ul>
+<h2 id="alternatives">Alternatives</h2>
+<ul>
+<li><strong>Keep the console and the book funnel as separate first products</strong> — rejected: the console has nothing to govern until the capability definition and the dial exist, and the funnel would be a second copy of the primitives.</li>
+<li><strong>One <code>nonagentic</code> tenant for merqi and the book</strong> — rejected: the book is the Common Practice brand and its data boundary is cleaner as tenant C.</li>
+<li><strong>Build the full authored section set before commerce</strong> — rejected: pricing, plans and forms are what the first two sites actually sell with.</li>
+<li><strong>Full locale parity at cutover</strong> — rejected as the first cutover: it multiplies the content unit before the route set is proven.</li>
+<li><strong>Move v1 mail to maddy</strong> — rejected: DMARC <code>p=reject</code> on <code>nonagentic.ai</code> makes the existing aligned M365 sender the lower-risk transport; maddy returns for bulk.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>D6-design-first-delivery.md</code> (superseded in part: the M1-audit gate)</li>
+<li><code>D7-content-capability-scope.md</code> (amended in part: external publishing)</li>
+<li><code>D9-autonomous-content-and-budget.md</code> (amended in part: external publishing)</li>
+<li><code>D10-m5t-content-tool-estate.md</code></li>
+<li><code>D11-video-editing-studio.md</code></li>
+<li><code>../autonomy-governance-coverage.md</code></li>
+<li><code>~/.claude/plans/composed-locket.md</code> (the conversation-plane plan this posture amends)</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

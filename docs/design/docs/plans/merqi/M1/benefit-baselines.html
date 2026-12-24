@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M1 — benefit baselines · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M1/benefit-baselines.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m1--benefit-baselines">M1 — benefit baselines</h1>
+<p>The candidate measures in <code>M0/programme-brief.md</code> §2, measured while the old practice still runs. An unmeasured candidate is written <strong><code>unmeasured</code></strong>, never zero, and no benefit profile exists until a baseline is measured.</p>
+<h2 id="1-candidate-baselines-5-rows">1. Candidate baselines (5 rows)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Candidate</th>
+<th>Value</th>
+<th>Method</th>
+<th>Window</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BL-01</td>
+<td>Lead response time</td>
+<td>unmeasured</td>
+<td>time from inbound lead to first recorded outreach</td>
+<td>30 consecutive days of the old practice before the M2 design freeze</td>
+<td>sales application store — unverified in this unit (a later M1 unit)</td>
+</tr>
+<tr>
+<td>BL-02</td>
+<td>Campaign-to-lead conversion</td>
+<td>unmeasured</td>
+<td>qualified leads per campaign divided by spend</td>
+<td>one campaign cycle (programme-brief §2)</td>
+<td>marketing application store — unverified in this unit (a later M1 unit)</td>
+</tr>
+<tr>
+<td>BL-03</td>
+<td>Manual touches per closed deal</td>
+<td>unmeasured</td>
+<td>recorded manual interventions per closed deal</td>
+<td>30 consecutive days of the old practice</td>
+<td>sales/CRM stores — unverified in this unit (later M1 units)</td>
+</tr>
+<tr>
+<td>BL-04</td>
+<td>Cost per produced asset</td>
+<td>unmeasured</td>
+<td>sum of <code>run_usage.cost_usd</code> per produced deliverable; conveyor cross-check <code>inference_usage.report</code> + <code>billing.rollup</code></td>
+<td>one calendar month of production runs</td>
+<td><code>w2v-orchestrator:src/database/models.py:1415</code> (<code>run_usage</code>) and <code>src/services/llm/metering.py</code>; conveyor <code>crates/actions/src/inference/usage.rs:15</code>, <code>crates/actions/src/integrations/external.rs:276</code></td>
+</tr>
+<tr>
+<td>BL-05</td>
+<td>Incident rate on marketing/sales flows</td>
+<td>unmeasured</td>
+<td>failed runs and silent-failure reports per week</td>
+<td>4 consecutive weeks of the old practice</td>
+<td><code>w2v-orchestrator:src/database/models.py:1025</code> (<code>runs.status</code>, <code>failure_class</code>); conveyor <code>runs.*</code> and <code>ops.*</code> incident surfaces</td>
+</tr>
+</tbody>
+</table>
+<p>All five candidates are <code>unmeasured</code> in this unit: the runtime sources are named and structured, but no log, row or metered record was read. The lead-response, conversion and manual-touch candidates depend on the later M1 units named in <code>M0/briefs/M1-as-is-analysis.md</code> §First unit.</p>
+<h2 id="2-measured-inventory-facts-supporting-not-benefit-measures">2. Measured inventory facts (supporting, not benefit measures)</h2>
+<p>These are measured facts about the surface, not benefit values; they are what M2 designs from and must not be read as a baseline of performance.</p>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>actions in the compiled registry</td>
+<td>856</td>
+<td><code>docs/design/data/actions.json</code> version 1</td>
+</tr>
+<tr>
+<td>actions in the six content/production families</td>
+<td>50 (produce 9, media 19, analyse 9, decks 1, youtube 10, webscraper 2)</td>
+<td><code>docs/design/data/actions.json</code></td>
+</tr>
+<tr>
+<td>blueprints committed</td>
+<td>16</td>
+<td><code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+</tr>
+<tr>
+<td>blueprint phases</td>
+<td>70, binding 27 distinct actions</td>
+<td><code>crates/produce/blueprints/*.json</code></td>
+</tr>
+<tr>
+<td>six-family actions applied by a blueprint phase</td>
+<td>26</td>
+<td>the sixteen blueprint documents</td>
+</tr>
+<tr>
+<td>six-family actions registered only</td>
+<td>24</td>
+<td>the sixteen blueprint documents</td>
+</tr>
+<tr>
+<td>unresolved blueprint phases</td>
+<td>0 (<code>unresolved.json</code> is <code>[]</code>)</td>
+<td><code>crates/produce/blueprints/unresolved.json</code>; <code>crates/produce/tests/manifest.rs:124</code></td>
+</tr>
+<tr>
+<td>w2v orchestrator project types</td>
+<td>16</td>
+<td><code>w2v-orchestrator:src/services/blueprints/registry.py</code></td>
+</tr>
+<tr>
+<td>w2v stage directories / <code>.py</code> files in the 16 blueprint dirs</td>
+<td>18 / 141</td>
+<td><code>w2v-orchestrator:src/services/stages/</code></td>
+</tr>
+<tr>
+<td>shared primitive files (9 names)</td>
+<td>46</td>
+<td><code>w2v-orchestrator:src/services/stages/*/</code></td>
+</tr>
+<tr>
+<td>w2v StageSpec definitions</td>
+<td>140</td>
+<td><code>w2v-orchestrator:src/services/blueprints/*.py</code></td>
+</tr>
+<tr>
+<td>w2v authoring presets / prompt templates</td>
+<td>5 / 21</td>
+<td><code>w2v-orchestrator:src/services/planning/presets.py</code>; <code>w2v-orchestrator:templates/</code></td>
+</tr>
+<tr>
+<td>recommended drops awaiting signature</td>
+<td>9</td>
+<td><code>docs/plans/merqi/M1/drop-register.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-re-measurement-protocol">3. Re-measurement protocol</h2>
+<ul>
+<li><strong>Cost per produced asset</strong> — sum <code>run_usage.cost_usd</code> per produced deliverable over one calendar month of production runs; cross-check the conveyor side from <code>inference_usage.report</code> (<code>crates/actions/src/inference/usage.rs:15</code>) and <code>billing.rollup</code> (<code>crates/actions/src/integrations/external.rs:276</code>). The w2v table is <code>w2v-orchestrator:src/database/models.py:1415</code>; the writer is <code>w2v-orchestrator:src/services/llm/metering.py</code>.</li>
+<li><strong>Incident rate</strong> — count <code>runs.status = 'failed'</code> and <code>failure_class</code> rows per week (<code>w2v-orchestrator:src/database/models.py:1025</code>), plus silent-failure reports from the ops surfaces; four consecutive weeks.</li>
+<li><strong>Lead response, conversion, manual touches</strong> — measured by the later M1 units against the sales/marketing/CRM stores; no value is derivable from the content/production surface.</li>
+<li>Every window above is a measurement window, not a claim about the programme's benefit; the target is fixed after M1 (<code>M0/programme-brief.md</code> §2).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M1/benefit-baselines.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

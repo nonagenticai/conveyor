@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 walk proof — the apps/walk Organisation destinations (#3191) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t20/walk/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20-walk-proof--the-appswalk-organisation-destinations-3191">T20 walk proof — the <code>apps/walk</code> Organisation destinations (#3191)</h1>
+<p>Machine-readable receipt: <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t20/walk/receipt.json"><code>receipt.json</code></a>.</p>
+<ul>
+<li><strong>Code head of record:</strong> <code>f40b53d5137c69f430e5a74c0ef097727632ee6a</code> (the commit that adds the view-preset state and assertion; the receipt commit changes only this evidence tree and the harness, and <code>receipt.json</code> carries the sha256 of every walk file it measured).</li>
+<li><strong>Run:</strong> local Playwright run on 2026-12-21, 9/9 passed in 13.4 s, through the same suite route as <code>.github/workflows/walk.yml:349-358</code>:</li>
+</ul>
+<pre class="bash"><code>cd apps/walk
+PLAYWRIGHT_CHANNEL=chromium DEV_AUTH_TOKEN=dev:alice E2E_PRESENCE_CLAIM=1 \
+  npx playwright test \
+  e2e/portfolio-organisation/org-chart.spec.ts \
+  e2e/portfolio-organisation/raci.spec.ts \
+  e2e/portfolio-organisation/seat.spec.ts</code></pre>
+<p>The walk app was served directly from the worktree at the head (<code>apps/walk/dev-server.mjs</code>, no build step). The API server was the prebuilt local main binary (<code>/private/tmp/t18-3141-bin/conveyor</code>, 327,535,592 bytes); <code>git diff ae6c9ae6f5..6f9428ac72 -- crates apps/server apps/walk migrations Cargo.toml Cargo.lock fixtures scripts/db-roles.sql</code> is empty, so its server/action/store/migration source is identical to the delivery base <code>6f9428ac72</code>.</p>
+<h2 id="route-parity">Route parity</h2>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Router (<code>apps/walk/src/router/routes/portfolio-organisation.js</code>)</th>
+<th>Feature (<code>apps/walk/features/organisation.feature</code>)</th>
+<th>Executed spec</th>
+<th>Tests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/organisation/chart</code></td>
+<td>row maps <code>walk</code>/<code>app</code> to <code>e2e/portfolio-organisation/org-chart.spec.ts</code></td>
+<td><code>@route=/organisation/chart</code> scenario</td>
+<td><code>apps/walk/e2e/portfolio-organisation/org-chart.spec.ts</code></td>
+<td>4 passed</td>
+</tr>
+<tr>
+<td><code>/organisation/raci</code></td>
+<td>row maps <code>walk</code>/<code>app</code> to <code>e2e/portfolio-organisation/raci.spec.ts</code></td>
+<td><code>@route=/organisation/raci</code> scenario</td>
+<td><code>apps/walk/e2e/portfolio-organisation/raci.spec.ts</code></td>
+<td>3 passed</td>
+</tr>
+<tr>
+<td><code>/organisation/positions/:id</code></td>
+<td>row maps <code>walk</code>/<code>app</code> to <code>e2e/portfolio-organisation/seat.spec.ts</code></td>
+<td><code>@route=/organisation/positions/:id</code> scenario</td>
+<td><code>apps/walk/e2e/portfolio-organisation/seat.spec.ts</code></td>
+<td>2 passed</td>
+</tr>
+</tbody>
+</table>
+<h2 id="per-destination-executed-test-names-and-states">Per-destination executed test names and states</h2>
+<h3 id="organisationchart--4-tests"><code>/organisation/chart</code> — 4 tests</h3>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>States</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the chart renders the graph and a node is a URL</td>
+<td>happy, node-is-url, ancestors-and-authority</td>
+</tr>
+<tr>
+<td>a scope with no seat says what would create one</td>
+<td>empty</td>
+</tr>
+<tr>
+<td>a malformed scope is the server's 422 naming scope_id</td>
+<td>refusal</td>
+</tr>
+<tr>
+<td>a failed chart read is the problem panel</td>
+<td>error</td>
+</tr>
+</tbody>
+</table>
+<h3 id="organisationraci--3-tests"><code>/organisation/raci</code> — 3 tests</h3>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>States</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the matrix renders and a second A is refused with the server's code</td>
+<td>happy, refusal</td>
+</tr>
+<tr>
+<td>an empty matrix is the exact message</td>
+<td>empty</td>
+</tr>
+<tr>
+<td>a failed matrix read is the problem panel</td>
+<td>error</td>
+</tr>
+</tbody>
+</table>
+<h3 id="organisationpositionsid--2-tests"><code>/organisation/positions/:id</code> — 2 tests</h3>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>States</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a seat page shows its chain and an unknown id is a not-found state</td>
+<td>happy, chain, refusal, unknown-id</td>
+</tr>
+<tr>
+<td>entering a seat changes the view preset only, never a privilege</td>
+<td>happy, view-preset</td>
+</tr>
+</tbody>
+</table>
+<p>Plan §7 asks each destination's spec for empty, error, happy and one refusal. Chart and RACI exercise all four from the executed test names. The seat spec leaves two states unexercised; they are recorded as exact NOT-RUN gaps in <code>receipt.json</code> (<code>gaps[]</code>), never claimed:</p>
+<ul>
+<li><strong>seat empty — NOT-RUN:</strong> <code>seat.spec.ts</code> does not exercise an empty seat or panel state (a root seat's chain-root state or a seat with no delegation); the unknown-id case is the 404 not-found state, not empty.</li>
+<li><strong>seat error — NOT-RUN:</strong> <code>seat.spec.ts</code> has no forced 5xx problem-panel test; the unknown-id case is a 404 not-found state.</li>
+</ul>
+<h2 id="the-view-preset-assertion-t20-u514">The view-preset assertion (T20-U5.14)</h2>
+<p><code>apps/walk/e2e/portfolio-organisation/seat.spec.ts</code> — <code>entering a seat changes the view preset only, never a privilege</code> (passed, 1.8 s). It reads the view-preset state on <code>/organisation/chart</code> (<code>data-view-preset="org-chart"</code>), navigates through the chart's seat link to <code>/organisation/positions/:id</code>, and observes the preset become <code>seat:&lt;position-id&gt;</code> while <code>/api/me</code> (principal, active tenant, memberships, super-admin flag), the role-filtered <code>/api/actions</code> manifest action set and <code>authority.list</code> for the seat are identical before and after (<code>toEqual</code>). GEMBA-WALK-SPEC §3: a role is a view preset, not a privilege.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t20/walk/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>#1639 — a human BPMN lifecycle derives the SOP and no process · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/bpmn-derived-18be6d426.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="1639--a-human-bpmn-lifecycle-derives-the-sop-and-no-process">#1639 — a human BPMN lifecycle derives the SOP and no process</h1>
+<h2 id="decision">Decision</h2>
+<p>The issue's recorded Open Q1 default is adopted: a lifecycle whose activities are human tasks is the <strong>SOP</strong> — the procedure is the human contract — and the conversion creates no process for it. The gate-per-step alternative was not taken: a gate is the runtime's authorisation point, not a person's work item, and the executor would park on it forever.</p>
+<h2 id="what-changed-18be6d426-independent-audit-fix-a408b134f">What changed (18be6d426; independent-audit fix a408b134f)</h2>
+<ul>
+<li><code>crates/actions/src/procedure/ingest.rs</code> — <code>derives_process</code> decides process derivation: at least one activity exists and every activity names an executable step (a <code>computed</code> step with an action). The BPMN conversion assigns no actions, so a converted lifecycle derives the draft SOP alone; the source asset's <code>converter_notes</code> and the SOP's <code>definition_of_ready</code> record "no process is derived". <code>IngestOut.process_id</code> is optional.</li>
+<li><code>crates/actions/src/procedure/convert/bpmn.rs</code> — an activity records whether it is human (<code>userTask</code>/<code>manualTask</code>). A diagram of human tasks has no approval to route, so the <code>bpmn_gateway</code> outcome vocabulary is not required of it; its own outcome names stay on the routing, which nothing executes. Structural routing checks are unchanged.</li>
+<li><code>apps/web/e2e/procedures.spec.ts</code> — the unreviewed-source e2e asserts the SOP-only shape.</li>
+<li><code>served-spec.lock.json</code> — regenerated: the <code>procedures.ingest_process</code> and <code>procedures.convert_source</code> output schemas changed (optional <code>process_id</code>).</li>
+<li><code>a408b134f</code> (independent-audit fix) — <code>BpmnStep</code> carries the human flag; the ingest states the <strong>human lifecycle</strong> record only when every activity is a <code>userTask</code>/<code>manualTask</code>, and the neutral "no executable step" record otherwise (a generic-task or call-activity diagram is no longer mislabelled). <code>derives_process</code> gains its positive-branch unit test, and the call-activity test asserts the neutral record and the absence of the human claim.</li>
+</ul>
+<h2 id="engine-proof-single-clean-build-at-a408b134f">Engine proof (single clean build at a408b134f)</h2>
+<p>One <code>cargo test -p conveyor-actions --lib --test procedure_bpmn --test sop_ingestion</code> invocation after <code>cargo clean -p conveyor-actions</code> — one build of the lib under the build lock, so no other worktree can serve a stale rlib: <strong>lib 240 passed, procedure_bpmn 8 passed, sop_ingestion 25 passed, 0 failed</strong>. Against real Postgres in a fresh container on the repository's CI image (<code>ci-public.yml</code>: <code>PG_IMAGE: postgres:19</code>, <code>--shm-size=1g</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command (filter within the run)</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@verify=BPMND.1</code></td>
+<td><code>cargo test -p conveyor-actions --test sop_ingestion a_human_bpmn_diagram_derives_the_sop_and_no_process</code></td>
+<td>passed (binary 25/25)</td>
+</tr>
+<tr>
+<td><code>@verify=BPMND.2</code></td>
+<td><code>cargo test -p conveyor-actions --test sop_ingestion the_pm_lifecycle_is_a_human_sop_with_no_process_executor</code></td>
+<td>passed (binary 25/25)</td>
+</tr>
+<tr>
+<td>positive branch</td>
+<td><code>cargo test -p conveyor-actions --lib a_process_is_derived</code></td>
+<td>passed (lib 240/240)</td>
+</tr>
+<tr>
+<td>ingest shape</td>
+<td><code>cargo test -p conveyor-actions --test procedure_bpmn</code></td>
+<td>ok. 8 passed</td>
+</tr>
+<tr>
+<td>converter</td>
+<td><code>cargo test -p conveyor-actions --lib convert::bpmn</code></td>
+<td>ok. 13 passed</td>
+</tr>
+</tbody>
+</table>
+<p>The public-branch predicate is unit-tested; a BPMN source cannot reach the publishable branch today by construction (the converter assigns no action), and <code>validate_publish</code> enforces the registered-action rule for any computed step a future action-bearing converter would emit. The shared-target trap (another worktree's <code>conveyor_actions</code> rlib served as fresh) produced misleading results across separate cargo invocations; the numbers above are from one invocation that builds the lib once.</p>
+<h2 id="the-binding-clause-bpmnd2s-and">The binding clause (BPMND.2's <code>And</code>)</h2>
+<p>#1607 (closed) binds the pm role to the published <code>cap.project_management.select_type</code>; this unit creates no process for a human lifecycle, so no role binding can name an unpublishable process. The live binding is the evidence that a role binding names a published process.</p>
+<h2 id="the-15-existing-drafts-read-only-record">The 15 existing drafts (read-only record)</h2>
+<p>The live baseline (issue #1639, measured 2026-12-06) is <code>process</code> 334 published / <strong>15 draft</strong> / 12 retired. The 15 derived drafts are: <code>asset_authoring_lifecycle</code>, <code>close_gate</code>, <code>delivery_unit_lifecycle</code>, <code>development_project_lifecycle</code>, <code>eval_authoring_lifecycle</code>, <code>hillclimb_round</code>, <code>kata_improvement_loop</code>, <code>organisation_loop</code>, <code>pm_job_lifecycle</code>, <code>procedure_ingestion_lifecycle</code>, <code>process_execution_lifecycle</code>, <code>programme_cadence_lifecycle</code>, <code>t19f_decision_forum</code>, <code>tool_authoring_lifecycle</code>, <code>tranche_review</code>.</p>
+<p><strong>Why they stay:</strong> the issue's Out of scope says publishing and retiring the 15 drafts are not this unit's. They are the prior conversion's record; the fix stops new stranded drafts from being created. A re-ingest of a human source is not attempted here: the key's SOP draft still guards a second ingest, and the DoR says no live write for this unit.</p>
+<h2 id="not-done-by-design">Not done, by design</h2>
+<ul>
+<li>No live ingest and no retirement of the 15 drafts (issue Out of scope; DoR: no live write).</li>
+<li>The converter change reaches the live engine with the next image; the deploy digest is recorded on the issue after the merge.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/bpmn-derived-18be6d426.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

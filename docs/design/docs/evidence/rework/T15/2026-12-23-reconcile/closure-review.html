@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure review — T15 Tool authoring and BYO (reconciliation, 2026-12-23) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T15/2026-12-23-reconcile/closure-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-review--t15-tool-authoring-and-byo-reconciliation-2026-12-23">Closure review — T15 Tool authoring and BYO (reconciliation, 2026-12-23)</h1>
+<p>Supersedes the published closure review output <code>01a27599-5d15-761d-bb82-c6b3c3a43e26</code> (2026-12-14, gate <code>01a27599-7aa5-7f69-8676-73957462851a</code>). Reconciled 2026-12-23 against the merged evidence at main@2389a9f0e0; the measurement of every open item is in <code>docs/evidence/rework/T15/2026-12-23-reconcile/evidence.md</code>.</p>
+<h2 id="outcome-vs-acceptance">Outcome vs acceptance</h2>
+<table>
+<thead>
+<tr>
+<th>Acceptance criterion</th>
+<th>Evidence</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A tool generated from a spec is published and called by a job</td>
+<td><code>crates/actions/tests/tool_authoring.rs::a_tool_generated_from_a_spec_is_published_and_called</code>, <code>::a_scaffolded_service_registers_its_own_openapi</code>; OpenAPI 3.1 typed-refusal fixture <code>crates/actions/tests/openapi31.rs::an_openapi31_typed_ref_is_refused</code> (<code>@verify=TOOL.10</code>)</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>Publication approval defaults to a human and is tenant-configurable</td>
+<td><code>tool_authoring.rs::publication_waits_for_a_human_by_default</code>, <code>::a_tenant_policy_changes_the_publication_gate_without_a_code_change</code>, <code>::the_tools_publish_policy_row_is_the_gate_the_action_reads</code>, <code>::publication_refuses_an_unbounded_draft_and_defaults_the_class_to_read</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>A BYO MCP server is bound, narrowed and audited</td>
+<td><code>crates/actions/tests/byo_tools.rs::only_the_bound_subset_is_callable_and_each_call_is_audited</code>, <code>::a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped</code>; <code>crates/actions/tests/tool_byo_publication.rs::a_byo_toolkit_publishes_or_is_waived</code>; BYO tenant-endpoint probe <code>crates/actions/tests/jeveration_text_to_image.rs::tools_probe_reads_the_tenant_jeveration_endpoint</code>, <code>::tools_probe_does_not_fall_back_to_env_for_byo</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>A tenant cannot exceed its effect ceiling</td>
+<td><code>tool_authoring.rs::the_publishing_job_cannot_widen_its_own_effect_ceiling</code>; <code>crates/actions/tests/tool_bindings.rs::the_ceiling_narrows_and_the_version_conflicts</code>; <code>crates/actions/tests/tool_budget.rs::an_over_budget_tool_is_refused_before_the_backend</code>; <code>crates/actions/tests/tool_spend_budget.rs::a_spend_call_with_no_budget_is_refused_tool_budget_exceeded</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>#3139 contract — <code>tools.publish</code> requires a passing recorded-replay contract test</td>
+<td><code>tool_authoring.rs::publication_refuses_a_draft_with_no_passing_recorded_replay</code>, <code>::a_failing_replay_is_recorded_and_a_passing_replay_admits_publication</code>, <code>::publication_requires_a_passing_replay_for_every_operation</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>#3139 contract — the authoring job's binding effect ceiling cannot be skipped</td>
+<td><code>tool_authoring.rs::publishing_without_a_binding_is_refused_without_a_version_or_gate</code>, <code>::the_publishing_job_cannot_widen_its_own_effect_ceiling</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>The delivery is on main and gated</td>
+<td>issue #86 closed by PR #666, merge <code>a2ef9194eb2c</code>; issue #3139 closed, delivered in merge <code>6b56c67aa7</code> (PR #3266); <code>actions:tools</code> is <code>exists</code> in <code>docs/evidence/v2-coverage.md</code>; <code>scripts/check-t15-tool-gate.py --self-test</code> exits 0 at HEAD mapping 4 capability clauses (12 tests), 2 contract clauses (5 tests) and 3 reconciled open-item clauses (4 tests)</td>
+<td>pass</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>The 2026-12-23 reconciliation of every open item in the superseded closure review: <code>docs/evidence/rework/T15/2026-12-23-reconcile/evidence.md</code>.</li>
+<li>Delivery evidence: PR #666 (merge <code>a2ef9194eb2c</code>); issue #3139 (merge <code>6b56c67aa7</code>); <code>acceptance/programme/T15.toml</code>; <code>scripts/check-t15-tool-gate.py</code>; <code>scripts/ci/tests/t15_publish_contract.sh</code>; <code>docs/evidence/rework/T15.json</code> (verdict green, 17 checks, snapshot <code>72c77c5a27489948b2b6206ed51f05f20bb28f02</code>).</li>
+<li>Open items from the superseded review, all discharged on merged evidence:
+<ul>
+<li>V1 <code>/tools</code> is the legacy surface and is not evidence for T15 — scope boundary; the gate binds only the v2 authoring/import/BYO actions.</li>
+<li>Promotion stamps a platform version — <code>crates/actions/src/tool_authoring.rs</code> <code>PromoteOut.platform_version</code> (line 1220), handler stamps <code>toolkit.toolkit_version</code> (lines 2584-2601), <code>crates/store/src/tool_authoring.rs::open_promotion_tx</code> (865-913) writes <code>meta.platform_version</code>; <code>crates/actions/tests/tool_promotion.rs::a_promotion_stamps_the_platform_version</code> (<code>@verify=TOOL.9</code>) asserts the integer <code>platform_version</code> output field. The action still returns <code>status: "requested"</code> alongside the stamped version. The row-readback test named in the test's doc comment (<code>crates/api/tests/tool_promotion.rs</code>) is not in the HEAD tree; the proof at HEAD is the action-surface schema test plus the implementation.</li>
+<li>Caller-supplied URLs refused and archived-kag not claimed — <code>crates/actions/tests/byo_tools.rs::a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped</code> (422 field <code>url</code>, zero destination calls, empty ledger, tenant-scoped toolkit); no archived-kag binding in <code>seed/toolkits/*.json</code>; excluded by <code>docs/plans/inception/T15/02-architecture-design.md</code>.</li>
+<li>Dedicated OpenAPI 3.1 fixture — <code>crates/actions/tests/openapi31.rs::an_openapi31_typed_ref_is_refused</code> (<code>@verify=TOOL.10</code>) exists at HEAD (added in <code>2214ac3d40</code>), wired <code>crates/actions/tests/all.rs:557-558</code>, shard <code>scripts/ci/shard_packages.py:397</code>; it refuses a 3.1 document carrying <code>{"$ref": …, "type": …}</code> with HTTP 422 <code>openapi_typed_ref</code>. The parse half is covered by the 3.1 samples in <code>crates/actions/tests/tool_authoring.rs</code>. The risk row <code>T15-R1</code> (<code>01a22c6f-61a1-7535-ad4a-193aa70ce875</code>) still reads <code>open</code> in the last recorded live snapshot (<code>docs/evidence/t10/live/msp.json</code>, 2026-12-04); closing the row is a live record act, not a proof gap.</li>
+<li>Tranche 12 authorisation — tranche 12 <code>01a1e9e1-3c15-7bd6-9249-1327c195635d</code> is <code>closed</code> with <code>authorisation_review_id</code> <code>01a22c66-d056-70af-80e9-68a039fa983b</code> and <code>authorised_at</code> <code>2026-11-30T12:21:03.752Z</code> (<code>docs/evidence/t20/tranche-review/live/tranches-list.json</code>); issues #1044 and #961 are <code>CLOSED</code>; <code>docs/evidence/rework/tranche-12/tranche-exit.json</code> is <code>ready: true</code> at <code>7f0fed9447c2cdfd42604378c132ebd698ab3bbd</code>.</li>
+</ul></li>
+<li>Later media follow-ups merged at HEAD: #3286 (<code>a92ae2d037</code>) published <code>media_production</code> with live serve-route call <code>docs/evidence/t14/live/2026-12-21/14-call-media_production.json</code>; #3436/#3438/#3444 (<code>5c9fc1d2ae</code>) record <code>docs/evidence/t14/live/2026-12-23/00-publish.json</code>, <code>01-probe-media_production.json</code>, <code>02-bindings-media_producer.json</code> and <code>docs/evidence/demo-film/2026-12-23/live-proof.json</code>; #3431 (<code>c70dee31ff</code>) adds the BYO tenant-endpoint probe tests. #3439 and #3443 are not merged at main@2389a9f0e0 and are not relied on.</li>
+<li>Live record state: project row <code>01a1d039-0d37-7f20-9959-979c31daeb5e</code> (<code>T15</code>) is <code>active</code> at version 18 (<code>docs/evidence/rework/T15/2026-12-16-projects-get.json</code>); the 2026-12-21 snapshot records 36 T15 outputs, all 36 with <code>provenance.commit</code> <code>9f38514dae2516c9ba2775143f66f22aeb95dd2f</code>.</li>
+</ul>
+<h2 id="open-items">Open items</h2>
+<p>None.</p>
+<h2 id="decision">Decision</h2>
+<p>Close T15 on delivered acceptance: every item listed open in the superseded closure review <code>01a27599-5d15-761d-bb82-c6b3c3a43e26</code> is discharged on merged evidence at main@2389a9f0e0, including the OpenAPI 3.1 typed-refusal fixture, the promotion <code>platform_version</code> stamp and the tranche-12 authorisation recorded by <code>01a22c66-d056-70af-80e9-68a039fa983b</code>. Recorded 2026-12-23 under the published standing delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (rule decision by <code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, distinct from the requester). The live project row remains <code>active</code> at version 18; updating the record status and the T15-R1 register row are separate live record acts.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T15/2026-12-23-reconcile/closure-review.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

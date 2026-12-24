@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5T — work breakdown structure · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5T/wbs.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5t--work-breakdown-structure">M5T — work breakdown structure</h1>
+<p>The delivery baseline: one node per part P1–P9. A node is accepted only by its named instrument at the lane head, never by prose. The parts are serial because every action slice moves the same registry, count and lock files. The unit is #1725 on the lane branch <code>issue/1725-m5t-definition</code>; slices are commits and the PR opens once, at P9.</p>
+<h2 id="work-packages">Work packages</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Work package</th>
+<th>Artefacts and files</th>
+<th>Owner</th>
+<th>Acceptance command (or the gate that carries it)</th>
+<th>Depends on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>Decisions and ADR register: D10, the D7/D8 amendments, M5T-ADR-001/002/003</td>
+<td><code>docs/plans/merqi/M0/decisions/D10-m5t-content-tool-estate.md</code>; <code>docs/plans/merqi/M5T/adr-register.md</code></td>
+<td>programme-architect</td>
+<td><code>python3 scripts/generate-standards.py --check-category adr-register</code></td>
+<td>S0 claim</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>SAFe inception: brief, inception analysis, architecture analysis, architecture design (the spec), typed UML artefacts and render, SoAW</td>
+<td><code>docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md</code>; <code>inception-analysis.md</code>; <code>architecture-analysis.md</code>; <code>tool-estate-spec.md</code>; <code>statement-of-architecture-work.md</code>; <code>docs/architecture/m5t/</code> (manifest, two models, two artefacts)</td>
+<td>solution-architect</td>
+<td><code>python3 -I scripts/model-artefacts.py --check --project M5T</code> then <code>--verify</code>; <code>python3 docs/design/scripts/build-docs.py --check</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>Governance and contract: delivery-contract request, Phase-G compliance review, WBS, baseline, registers, change control</td>
+<td><code>delivery-contract.md</code>; <code>compliance-review.md</code>; <code>wbs.md</code>; <code>baseline.md</code>; <code>registers.md</code>; <code>change-control.md</code></td>
+<td>programme-manager</td>
+<td><code>python3 -I scripts/check-output-standard.py</code>; <code>bash scripts/ci/publish-standards.sh --check</code>; the live <code>architecture.contracts_get</code> read-back is pending the Board signature</td>
+<td>P2</td>
+</tr>
+<tr>
+<td>P4</td>
+<td>M5T registered: seed row, live <code>development_projects</code> row, dossier/playbook/index, design pack</td>
+<td><code>seed/programme.json</code>; <code>seed/programme-definition.json</code>; the live project row; the dossier/playbook/index entries; the design pack</td>
+<td>programme-manager</td>
+<td><code>bash scripts/ci/tests/merqi_m0_registration.sh</code>; <code>bash scripts/ci/build-design-pack.sh &amp;&amp; node docs/design/scripts/check-coverage.cjs</code>; the live row read-back</td>
+<td>P3</td>
+</tr>
+<tr>
+<td>P5</td>
+<td>Platform exposure and conveyor-tenant licences</td>
+<td>licence tuples and their tests; ingress forward rules and the route registry (two estate repositories); the conveyor-tenant mint</td>
+<td>platform owner</td>
+<td><code>GET https://api.nonagentic.ai/tts/health</code> = 200 and <code>/asr/health</code> = 200; a POST with the conveyor-tenant token = 200</td>
+<td>P3</td>
+</tr>
+<tr>
+<td>P6</td>
+<td>Registry substrate: migrations 0156 (expand) and 0157 (contract) after the CR-M5T-006 S14 renumber, store, vocabulary, <code>service_endpoint.get|set|list|delete</code>, engine precedence, <code>produce.script</code> credential, <code>/settings/services</code></td>
+<td><code>migrations/0156_*</code>, <code>migrations/0157_*</code>; <code>crates/store/src/tenant_service_endpoint.rs</code>; <code>crates/actions/src/service_endpoint/</code>; the invoke resolution; the web settings surface and its e2e</td>
+<td>delivery sessions</td>
+<td>the lane's GitHub-hosted preflight: store, action and RLS tests, the migration ledger and <code>--check-lock</code>, the settings e2e; <code>bash scripts/ci/gate-affected.sh</code></td>
+<td>P5; migrations head 0149</td>
+</tr>
+<tr>
+<td>P7</td>
+<td>Production core and delivery tools: <code>produce.brief</code>, <code>storyboard</code>, <code>still</code>, the shared compose transport, then <code>produce.qc</code> and <code>produce.deliver</code>; the asset phases bind to the existing <code>webscraper.scrape_bulk</code> and <code>media_discovery.search</code> (CR-M5T-004; <code>produce.render</code> deferred to M5V #1749)</td>
+<td><code>crates/actions/src/produce/</code>; <code>crates/produce/</code> pure modules; the mirror set per action in the same commit</td>
+<td>delivery sessions</td>
+<td>the lane preflight: registry count/name tests, phase-manifest test, the QC test, <code>parity_http_mcp</code>, the served-spec lock; <code>bash scripts/ci/gate-affected.sh</code></td>
+<td>P6</td>
+</tr>
+<tr>
+<td>P8</td>
+<td>Video, analysis and website: <code>media.generate_video</code> submit/poll transport and its stub contract test; <code>analyse.inspect|assess|extract_frames</code>; <code>produce.redesign</code>; the website blueprints; blueprint closure</td>
+<td><code>crates/actions/src/integrations/video.rs</code>; the analysis family modules; <code>crates/analysis/</code> rubrics; <code>crates/produce/blueprints/unresolved.json</code></td>
+<td>delivery sessions</td>
+<td>the lane preflight: the stub contract test, the manifest test asserting <code>unresolved.json</code> empty, the egress allowlist and <code>scripts/check-egress.py</code>; <code>bash scripts/ci/gate-affected.sh</code></td>
+<td>P7</td>
+</tr>
+<tr>
+<td>P9</td>
+<td>Live proof, gates and the one PR</td>
+<td>the verification table; the PR body with <code>Closes #1725</code>; the issue DoD</td>
+<td>delivery sessions + programme-manager</td>
+<td><code>bash scripts/ci/gate-affected.sh</code>; <code>python3 scripts/ci/board.py --contract 1725</code>; the live proof table; the PR's CI and its merge</td>
+<td>P5–P8</td>
+</tr>
+</tbody>
+</table>
+<p>The exact final registry count is the registry test's, not this table's. Every action slice includes its full mirror set in one commit: declaration plus <code>inventory::submit!</code>, OpenAPI, MCP, manifest, <code>served-spec.lock.json</code>, <code>docs/design/data/actions.json</code>, registry counts/names, <code>parity_http_mcp</code>, the egress allowlist when applicable, and the toolkit/provenance seed where the action is a published tool.</p>
+<h2 id="acceptance">Acceptance</h2>
+<ul>
+<li>A node is accepted by its named command or gate at the lane head; a result without a recorded run is <code>not measured</code>, never a pass.</li>
+<li>The Rust compile/lint verdict is the repository's GitHub-hosted preflight on the lane branch; no local compiling build is a gate. <code>bash scripts/ci/gate-affected.sh</code> is the diff-scoped pre-PR gate.</li>
+<li>A live part (the platform health checks, the token POST, the live proof) is accepted by a fresh verifier, never by the builder; a blocked call is recorded blocked, never invented.</li>
+<li>A node without an acceptance has no owner and is not in this baseline.</li>
+</ul>
+<h2 id="status">Status</h2>
+<p>Measured from issue #1725's <code>Current state (measured)</code> table (read 2026-12-07) and the delivery contract's C4–C8 rows.</p>
+<table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Measured state</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>DELIVERED</td>
+<td>issue #1725 <code>Current state</code> row: D10 recorded, D7/D8 point at it; <code>generate-standards.py --check-category adr-register</code> ok; commit <code>5f4a705f2</code></td>
+</tr>
+<tr>
+<td>P2</td>
+<td>DELIVERED</td>
+<td>issue #1725 <code>Current state</code> row: brief, inception/architecture analysis, tool-estate spec and typed UML; <code>model-artefacts.py --check --project M5T</code> ok and live <code>--verify</code> 2/2; live apply 46/read 35 (evidence <code>docs/evidence/asset-authoring/m5t/</code>)</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>DELIVERED (Phase-G pending the S14 gate)</td>
+<td>issue #1725 <code>Current state</code> row: SoAW <code>01a25012-a693-774d-b5e4-13c7921f1ce0</code> and delivery contract <code>01a25038-232f-7a77-8011-d7aef90d4267</code> live and approved 2026-12-07 by <code>conveyor-approver</code>; the Phase-G level is proposed <code>compliant</code> and recorded after the gate</td>
+</tr>
+<tr>
+<td>P4</td>
+<td>DELIVERED</td>
+<td>issue #1725 <code>Current state</code> row: <code>merqi_m0_registration.sh</code> 10 passed/0 failed; seed 55 projects / 56 created / 54 boards; live <code>development_project</code> <code>01a24d64-a627-7d4b-a092-2e45aa35fc85</code>; delivery contract C4: met at P4</td>
+</tr>
+<tr>
+<td>P5</td>
+<td>PASS</td>
+<td>issue #1725 <code>Current state</code> row: <code>GET /tts/health</code> and <code>/asr/health</code> 200; a conveyor-tenant token POST; conveyor licence <code>5e09439c-a817-4aad-965e-4ce7eb1b653b</code> active, tokens re-minted and sealed at v2; delivery contract C5: met at S13</td>
+</tr>
+<tr>
+<td>P6</td>
+<td>DELIVERED</td>
+<td>issue #1725 <code>Current state</code> row: migrations 0157/0158, the store, the 12-key vocabulary, the four <code>service_endpoint.*</code> actions, the engine precedence, the <code>produce.script</code> credential fix; <code>check-migration-ledger.py --check</code> 149 match; delivery contract C6: met at P6 (Rust)</td>
+</tr>
+<tr>
+<td>P7</td>
+<td>DELIVERED</td>
+<td>issue #1725 <code>Current state</code> row: registry 779 = 747 internal + 32 external at the S14 merge; <code>produce_phases</code>/<code>parity_http_mcp</code> green; <code>produce.render</code> deferred to M5V (#1749); delivery contract C7: met at P8</td>
+</tr>
+<tr>
+<td>P8</td>
+<td>DELIVERED</td>
+<td>issue #1725 <code>Current state</code> row: <code>video_contract</code> green (live leg blocked, no provider); <code>analyse.inspect/assess/extract_frames</code>; <code>produce.redesign</code>; <code>unresolved.json</code> <code>[]</code>; delivery contract C8: transport met, live leg blocked</td>
+</tr>
+<tr>
+<td>P9</td>
+<td>IN PROGRESS</td>
+<td>issue #1725 <code>Current state</code> row: the live proof table; the S14 gate and the one PR <code>Closes #1725</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<ul>
+<li>Plan: the M5T execution plan held with the owner; the unit is #1725</li>
+<li>Design: <a href="tool-estate-spec.html">tool-estate-spec.md</a></li>
+<li>Baseline: <a href="baseline.html">baseline.md</a></li>
+<li>Registers: <a href="registers.html">registers.md</a></li>
+<li>Change control: <a href="change-control.html">change-control.md</a></li>
+<li>Delivery contract: <a href="delivery-contract.html">delivery-contract.md</a></li>
+<li>Compliance review: <a href="compliance-review.html">compliance-review.md</a></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5T/wbs.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

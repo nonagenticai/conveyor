@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S21 step 10 — the L1 laya gate: receipt · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/S21-LAYA.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s21-step-10--the-l1-laya-gate-receipt">S21 step 10 — the L1 laya gate: receipt</h1>
+<p>Issue #656 · original PR #674 (<code>a94d2634</code>) · restored on <code>lane/self-development</code> at <code>f949edf451</code> · ADR <code>0018-l1-laya-provenance</code> · CONTRACT §28 · S21 §22 · resolves rework <code>v1-w1c-3</code>, <code>v1-w1c-4</code>, <code>v1-w1c-5</code></p>
+<p><strong>State: restored and statically validated; compile/test validation deferred.</strong> The tree below is what <code>crates/actions/src/ladder/mod.rs</code>, <code>crates/actions/src/ladder/laya.rs</code> and <code>crates/actions/src/executor/internal_agent.rs</code> implement. No suite pass is claimed in this receipt: the compile/lint/test verdict is <code>preflight.yml</code> / CI, which this restore session did not run.</p>
+<h2 id="what-changes-at-this-level">What changes at this level</h2>
+<p>Before: <code>ladder.evaluate</code> read <code>answer</code>, <code>confidence</code>, <code>latency_ms</code> and <code>probabilities</code> from its request body and wrote <code>rung = 'laya'</code>, so a <code>governance:write</code> caller could record an L1 decision it had invented; options were inline request text; an outage could not become <code>gate_unavailable</code>; and nothing could stop a case being asked.</p>
+<p>After: the ladder builds the case from the effective policy, the tenant's laya config and the authored option set; <code>laya.classify</code> performs the external <code>POST /v1/systemone</code> call (bearer from the sealed <code>laya.token</code>); <code>ladder.evaluate</code> rebuilds the same document, requires a successful 200 <code>laya.classify</code> replay plus invocation for that exact request hash, and records the decision from that exchange. A caller-supplied verdict is refused; options come only from <code>decision_options.create|update|publish|refine|get</code>; an outage leaves either no decision row (caller applies the policy) or, when a recorded call completed without a readable answer, an unavailable decision with <code>meta.gate_unavailable = true</code>; and a policy whose <code>fire_when</code> does not hold is not asked.</p>
+<h2 id="contract-surface-static-current-tree">Contract surface (static, current tree)</h2>
+<table>
+<thead>
+<tr>
+<th>Action / refusal</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ladder.prepare</code></td>
+<td>Builds <code>{model, state, questions}</code> and its <code>fnv1a64:…</code> idempotency request hash; writes nothing</td>
+</tr>
+<tr>
+<td><code>laya.classify</code></td>
+<td>External action; posts <code>/v1/systemone</code>; records the idempotency replay and <code>action_invocation</code></td>
+</tr>
+<tr>
+<td><code>ladder.evaluate</code> 201</td>
+<td>One <code>decision</code> with <code>rung='laya'</code>; answer/confidence/probabilities from the stored response, <code>latency_ms</code> from the invocation's <code>duration_ms</code>, <code>meta.laya_call_key</code> / <code>laya_invocation_id</code> / <code>case_sha256</code>, pinned option set version/hash and policy/refinement/laya-config versions</td>
+</tr>
+<tr>
+<td><code>422 caller_supplied_verdict</code></td>
+<td><code>answer</code>, <code>confidence</code>, <code>probabilities</code> or <code>latency_ms</code> in the request; no decision row</td>
+</tr>
+<tr>
+<td><code>422 laya_call_unverified</code></td>
+<td>Call key with no completed 200 exchange: miss, failed replay, in-flight, another case's recorded body, missing invocation or mismatched invocation hash; no decision row</td>
+</tr>
+<tr>
+<td><code>422 invalid_input</code> (<code>errors[0].code = inline_options</code>)</td>
+<td>Inline <code>options</code> on <code>ladder.prepare</code> or <code>ladder.evaluate</code>; no decision row</td>
+</tr>
+<tr>
+<td><code>422 laya_answer_not_in_options</code></td>
+<td>Choice answer outside the authored option set; no decision row</td>
+</tr>
+<tr>
+<td><code>409 option_set_missing</code></td>
+<td>Policy declares <code>meta.question_type = "choice"</code> with no authored set</td>
+</tr>
+<tr>
+<td><code>409 case_not_fired</code></td>
+<td>Policy <code>fire_when</code> does not hold for the case; no call, no decision row</td>
+</tr>
+<tr>
+<td><code>503 gate_unavailable</code></td>
+<td>Recorded 200 call completed without a readable answer; outcome follows <code>fail_policy</code>/<code>action</code>; the invocation boundary records one rule-rung <code>unavailable</code> decision with <code>meta.gate_unavailable = true</code></td>
+</tr>
+</tbody>
+</table>
+<p>Options are authored and versioned rows (<code>decision_option_set</code> / <code>decision_option_set_option</code>; tenant set shadows the platform library set; hidden options never reach the wire). The issue's P2.4 name <code>decision_option_sets.set</code> is the retired pre-#526-rework action: the live registry names are <code>decision_options.create</code>, <code>.update</code>, <code>.publish</code>, <code>.refine</code>, <code>.get</code>. The executor gate path is <code>ladder.prepare</code> → <code>laya.classify</code> → <code>ladder.evaluate</code>; on an unreadable/outage judge the executor applies <code>fail_policy</code> itself and writes no decision row (issue #656 P3).</p>
+<h2 id="test-inventory-static-not-executed-in-this-session">Test inventory (static; not executed in this session)</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Static count / relevant tests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/actions/tests/ladder_laya.rs</code></td>
+<td>12 tests: <code>the_precheck_call_records_the_case</code>, <code>evaluate_derives_the_verdict_from_the_recording</code>, <code>a_caller_supplied_confidence_is_refused</code>, <code>a_call_for_another_case_is_refused</code>, <code>the_question_comes_from_the_authored_set</code>, <code>an_answer_outside_the_set_is_refused</code>, <code>a_case_without_an_authored_set_is_refused</code>, <code>the_set_version_increments</code>, <code>a_choice_decision_records_the_authored_set</code>, <code>an_outage_follows_the_fail_policy</code>, <code>an_unrecorded_outage_writes_no_decision</code>, <code>a_case_that_does_not_fire_is_not_asked</code></td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/decision_ladder.rs</code></td>
+<td>26 tests; relevant: <code>a_rule_a_laya_and_a_human_decision_share_one_audit_shape</code> (<code>@verify=a_rule_a_laya_and_a_human_decision_share_one_audit_shape</code>), <code>a_caller_cannot_supply_its_own_options</code>, <code>a_forged_laya_key_is_refused</code>, <code>a_tampered_laya_request_does_not_verify</code>, <code>a_closed_laya_outage_records_a_refused_unavailable_decision</code>, <code>an_open_laya_outage_records_its_action_and_annotate_note</code></td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/internal_agent_runtime.rs</code></td>
+<td>31 tests (4 <code>#[ignore]</code> live legs); relevant: <code>the_gate_records_a_laya_decision</code>, <code>an_unavailable_judge_fails_closed</code></td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/registry.rs</code> / <code>parity_http_mcp.rs</code></td>
+<td><code>decision_options.*</code> actions are in <code>EXPECTED</code> and parity-sampled; the <code>ladder.evaluate</code> parity sample expects <code>422 laya_call_unverified</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="scenarios-issue-656-acceptance--static-test-binding">Scenarios (issue #656 acceptance → static test binding)</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Test</th>
+<th>Static contract check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1.1</td>
+<td><code>ladder_laya::the_precheck_call_records_the_case</code></td>
+<td>one stub call; <code>model_ref</code>, non-empty <code>state</code>, typed <code>score</code> question; replay stores request hash and response</td>
+</tr>
+<tr>
+<td>P1.2</td>
+<td><code>::evaluate_derives_the_verdict_from_the_recording</code></td>
+<td><code>rung=laya</code>; answer/confidence/probabilities from response; latency from invocation <code>duration_ms</code>; <code>meta.laya_call_key</code>/<code>laya_invocation_id</code>/<code>case_sha256</code></td>
+</tr>
+<tr>
+<td>P1.3</td>
+<td><code>::a_caller_supplied_confidence_is_refused</code></td>
+<td><code>422 caller_supplied_verdict</code> for <code>answer</code>/<code>confidence</code>/<code>probabilities</code>/<code>latency_ms</code>, zero decisions</td>
+</tr>
+<tr>
+<td>P1.4</td>
+<td><code>::a_call_for_another_case_is_refused</code></td>
+<td><code>422 laya_call_unverified</code>, zero decisions</td>
+</tr>
+<tr>
+<td>P1.5</td>
+<td><code>internal_agent_runtime::the_gate_records_a_laya_decision</code></td>
+<td>one laya call, one decision row (issue's placeholder name <code>the_gate_makes_one_laya_call</code> does not exist)</td>
+</tr>
+<tr>
+<td>P2.1</td>
+<td><code>ladder_laya::the_question_comes_from_the_authored_set</code></td>
+<td><code>choice</code> over authored keys; inline <code>options</code> → <code>422 invalid_input</code> (<code>inline_options</code>)</td>
+</tr>
+<tr>
+<td>P2.2</td>
+<td><code>::an_answer_outside_the_set_is_refused</code></td>
+<td><code>422 laya_answer_not_in_options</code>, zero decisions</td>
+</tr>
+<tr>
+<td>P2.3</td>
+<td><code>::a_case_without_an_authored_set_is_refused</code></td>
+<td><code>409 option_set_missing</code></td>
+</tr>
+<tr>
+<td>P2.4</td>
+<td><code>::the_set_version_increments</code>; <code>registry</code>; <code>parity_http_mcp</code></td>
+<td>authored set is version 1 after create, 2 after publish, 3 after update; next case reads the updated set</td>
+</tr>
+<tr>
+<td>P2.5</td>
+<td><code>::a_choice_decision_records_the_authored_set</code></td>
+<td><code>option_set_version = 2</code>, two authored <code>decision_option</code> rows</td>
+</tr>
+<tr>
+<td>P3.1</td>
+<td><code>::an_outage_follows_the_fail_policy</code></td>
+<td>recorded 200 call with unreadable answer → <code>503 gate_unavailable</code>; closed → refused, open+handover → escalated; unavailable decision rows carry <code>meta.gate_unavailable = true</code>, no laya row</td>
+</tr>
+<tr>
+<td>P3.1b</td>
+<td><code>::an_unrecorded_outage_writes_no_decision</code></td>
+<td>no completed exchange → <code>422 laya_call_unverified</code>, zero decisions</td>
+</tr>
+<tr>
+<td>P3.2</td>
+<td><code>::a_case_that_does_not_fire_is_not_asked</code></td>
+<td><code>409 case_not_fired</code>, no stub call, zero decisions; clearing <code>fire_when</code> fires again</td>
+</tr>
+<tr>
+<td>P4.1</td>
+<td>reversal proofs</td>
+<td><strong>deferred</strong> to the compile/test run; not re-run in this restore session</td>
+</tr>
+<tr>
+<td>P4.2</td>
+<td><code>audit-programme-conformance.py --rework-check v1-w1c-3/-4/-5</code></td>
+<td>findings register carries <code>resolved_by</code> for all three (historical resolution; not re-run here)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="validation-state">Validation state</h2>
+<p>Static checks run in this restore session:</p>
+<ul>
+<li><code>cargo fmt --all -- --check</code> → exit 0</li>
+<li><code>cargo metadata --locked --format-version 1</code> → exit 0</li>
+<li><code>python3 scripts/verify-claims.py --check</code> → exit 0 (3604 observations; 3 source claims await intake)</li>
+<li><code>python3 scripts/check-registry-invariants.py</code> → exit 0 (1213 actions consistent)</li>
+<li><code>python3 scripts/check-migration-ledger.py --check</code> → exit 0 (236 migrations)</li>
+<li><code>python3 scripts/ci/verify_id_audit.py --backlog scripts/ci/tests</code> → exit 0</li>
+<li><code>python3 scripts/check-t2-decision-ladder-gate.py --self-test</code> → exit 0 (4 clauses, 19 tests)</li>
+<li><code>bash scripts/ci/tests/closure_t2_decision_ladder.sh</code> → exit 0</li>
+<li><code>bash scripts/ci/tests/licence_gated_proofs.sh</code> → exit 0 (tree pass; live card read NEEDS-LIVE)</li>
+<li><code>bash -n</code> on the relevant harnesses → exit 0</li>
+<li><code>git diff --check</code> → exit 0</li>
+</ul>
+<p>Deferred:</p>
+<ul>
+<li><strong>Compile / test run</strong>: <code>cargo nextest run -p conveyor-actions --test ladder_laya</code> and the <code>decision_ladder</code>, <code>internal_agent_runtime</code>, <code>registry</code>, <code>parity_http_mcp</code> suites run in GitHub-hosted <code>preflight.yml</code> / <code>ci-public.yml</code>; this session did not compile.</li>
+<li><strong><code>served-spec.lock.json</code> is stale</strong> for <code>POST /api/actions/ladder.prepare/invocations</code> (<code>aea634…</code>) and <code>POST /api/actions/ladder.evaluate/invocations</code> (<code>296690…</code>): <code>f949edf451</code> added fields to <code>PrepareIn</code> (<code>options</code>) and <code>EvaluateIn</code> (<code>answer</code>, <code>confidence</code>, <code>probabilities</code>, <code>latency_ms</code>, <code>options</code>), and the lock hashes the <code>$ref</code>-resolved operation including its input schema. Regenerate with a built binary (<code>bash scripts/ci/served-spec-lock.sh --binary &lt;built-conveyor&gt; --write</code>) or the CI <code>served-spec-lock</code> artifact; never hand-fabricate hashes.</li>
+</ul>
+<h2 id="notes-recorded-not-hidden">Notes (recorded, not hidden)</h2>
+<ul>
+<li><code>decision.input_hash</code> is the sha256 of the canonical input basis; the idempotency witness (<code>laya_request_hash</code>, <code>meta.laya_call_key</code>) is <code>idempotency::request_hash</code> (<code>fnv1a64:…</code>); <code>meta.case_sha256</code> is the sha256 of the canonical <code>plan.request</code>.</li>
+<li><code>ladder.evaluate</code> writes its <code>meta</code> provenance members after any caller <code>meta</code>, so a caller cannot forge <code>laya_call_key</code>, <code>laya_invocation_id</code> or <code>case_sha256</code>.</li>
+<li><code>record_unavailable_decision</code> adds <code>meta.gate_unavailable = true</code> to every recorded outage decision; the recorded-unreadable path keeps the rule rung because an outage has no verified laya answer.</li>
+<li>The backfilled issue body shares <code>@verify=the_precheck_call_records_the_case</code> across P1–P3 and names <code>decision_option_sets.set</code>; the issue body was not edited here. Both issue <code>@verify</code> ids bind one test file each in the tree (<code>ladder_laya.rs</code>, <code>decision_ladder.rs</code>); the issue's duplicate-id gap is reported in the issue comment.</li>
+<li>Residuals kept: automatic apply of an L1-accepted draft (ADR 0011:77), the SOP judge's own <code>laya.judge</code> question (out of scope), mid-loop budget enforcement (#526 lane), live model/laya proof (stub-backed here; estate caller-licence gate).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/S21-LAYA.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The closure and closure review — T12 · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/evidence/closure.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-closure-and-closure-review--t12">The closure and closure review — T12</h1>
+<ul>
+<li>Pack keys: <code>closure</code> and <code>closure_review</code> (both authored; the checker's <code>--closes true</code> path)</li>
+<li>The closure review carries its four required sections: Outcome vs acceptance, Evidence, Open items, Decision.</li>
+<li>Open items carried, not resolved: P7's live half unexercised (owner ruling 2026-11-24); the rollback exercise not run; no conveyor-side budget refusal (the observed refusal is the inference router's <code>429 budget_exceeded</code>); no live benefit delta.</li>
+<li>The record: T12 <code>closed</code> v12 with <code>meta.measured_status: built</code> and <code>closure_outputs: [closure-review]</code> unpublished. The 17:03:33Z snapshot read <code>active</code> v12 (<code>updated_at</code> 2026-11-26T10:40:28Z); the record was then replaced at 2026-11-28T17:04:57.486Z by a copy of the promoted production state, whose T12 row is <code>closed</code> v12 with <code>updated_at</code> 2026-11-27T03:02:59Z. The timestamp predates today, and the pre-reset copy's tranche states (0–6 closed, 7 authorised) differ from this copy's (0–3 closed, 4 authorised, 5–13 planned) in a way no forward-only action can produce — the close arrived with the record copy, and this copy's audit holds no <code>projects.close</code> for T12.</li>
+</ul>
+<p>The verify command from the issue's DoD:</p>
+<pre><code>python3 -c &#39;import json; p=json.load(open(&quot;docs/evidence/rework/tranche-13/rework-content-T12.json&quot;));
+d=[x for x in p[&quot;documents&quot;] if x[&quot;category&quot;]==&quot;closure-review&quot;]&#39;  # no document under --closes true</code></pre>
+<p>The closure-review category is carried by the <code>closure_review</code> key the checker validates; the document is not duplicated in <code>documents</code>, matching the tr9 S20 closed-member shape.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-13/evidence/closure.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
