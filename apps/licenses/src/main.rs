@@ -11,7 +11,8 @@ use clap::{Parser, Subcommand};
 use conveyor_licenses::SERVICE_NAME;
 use conveyor_licenses::auth::JwtVerifier;
 use conveyor_licenses::commands::{
-    expire_stale, reap_expired, reconcile_metering, revoke_expired_tokens, seed_apps,
+    expire_stale, provision_service_token, reap_expired, reconcile_metering, revoke_expired_tokens,
+    seed_apps,
 };
 use conveyor_licenses::config::Config;
 use conveyor_licenses::db;
@@ -34,6 +35,9 @@ struct Cli {
 }
 
 #[derive(Debug, Subcommand)]
+// One variant carries the provision-service-token flags (the largest by far); boxing it would
+// only move the allocation to parse time.
+#[allow(clippy::large_enum_variant)]
 enum Command {
     /// Serve HTTP. Never migrates implicitly.
     Serve,
@@ -61,6 +65,11 @@ enum Command {
     /// `scripts/seed_apps.py`): env-configured, one JSON line on stdout, exit 0 converged /
     /// 2 config-or-DB failure. Idempotent — a re-run writes nothing.
     SeedApps,
+    /// Provision (or rotate) a registered long-lived service token on the licences schema: the
+    /// Rust replacement for the archived `scripts/provision_service_token.py`. Prints the
+    /// service identity lines on stdout; exit 0 ok / 1 not found or refused / 2 bad input /
+    /// 3 duplicate (tenant, app).
+    ProvisionServiceToken(provision_service_token::Args),
 }
 
 /// The four CronJob commands and the argv contract of the reference scripts.
@@ -208,6 +217,7 @@ fn main() -> ExitCode {
         Command::ReapExpired => reap_expired_cli(),
         Command::ReconcileMetering => reconcile_metering_cli(),
         Command::SeedApps => seed_apps_cli(),
+        Command::ProvisionServiceToken(args) => provision_service_token_cli(args),
     }
 }
 
@@ -459,4 +469,42 @@ fn seed_apps_cli() -> ExitCode {
         }
     }
     ExitCode::from(u8::try_from(outcome.code).unwrap_or(1))
+}
+
+/// `provision-service-token`: connects to `DATABASE_URL` and runs the service-token mint,
+/// printing the identity block on stdout and errors on stderr. Exit codes are the reference
+/// script's (0 ok / 1 not found or refused / 2 bad input / 3 duplicate (tenant, app)).
+fn provision_service_token_cli(args: provision_service_token::Args) -> ExitCode {
+    let runtime = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            eprintln!("ERROR: cannot start the async runtime: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    runtime.block_on(async move {
+        let Some(url) = std::env::var("DATABASE_URL")
+            .ok()
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+        else {
+            eprintln!("ERROR: DATABASE_URL is required");
+            return ExitCode::from(2);
+        };
+        let pool = match db::connect(&url, 2).await {
+            Ok(pool) => pool,
+            Err(error) => {
+                eprintln!("ERROR: cannot connect: {error}");
+                return ExitCode::from(1);
+            }
+        };
+        let outcome = provision_service_token::run(&pool, &args).await;
+        pool.close().await;
+        print!("{}", outcome.stdout);
+        eprint!("{}", outcome.stderr);
+        ExitCode::from(u8::try_from(outcome.code).unwrap_or(1))
+    })
 }
