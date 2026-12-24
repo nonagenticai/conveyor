@@ -41,8 +41,8 @@ use uuid::Uuid;
 
 use conveyor_store as store;
 
+use crate::integrations::audio::LICENCE_TOKEN_SECRET;
 use crate::integrations::github::{GitHub, GitHubError, RepoRef};
-use crate::integrations::media_discovery::TOKEN_SECRET as MEDIA_DISCOVERY_TOKEN_SECRET;
 use crate::invoke::{ActionError, HandlerCtx};
 
 /// The per-tenant sealed GitHub read token. There is **no** platform fallback: a tenant read of a
@@ -53,6 +53,8 @@ pub const GITHUB_TOKEN_SECRET: &str = "github.token";
 const MEDIA_URL_ENV: &str = "CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL";
 /// The reference CLI's spelling of the same base URL.
 const MEDIA_URL_FALLBACK: &str = "RESEARCH_MEDIA_URL";
+/// A media licence bearer, when the tenant has not sealed `licence.token`.
+const MEDIA_TOKEN_ENV: &str = "RESEARCH_MEDIA_TOKEN";
 /// The literature provider; absent means the action fails closed.
 pub const LITERATURE_URL_ENV: &str = "RESEARCH_LITERATURE_URL";
 /// The webscraper base URL (the engine's external-service name, `webscraper`).
@@ -1126,7 +1128,7 @@ async fn research_media_search(
     input: MediaSearchIn,
 ) -> Result<MediaSearchOut, ActionError> {
     let base = first_env(&[MEDIA_URL_ENV, MEDIA_URL_FALLBACK]).unwrap_or_default();
-    let token = media_token(&mut *tx, ctx.tenant, &base).await;
+    let token = media_token(&mut *tx, ctx.tenant).await;
     let http = research_http(Duration::from_secs(30));
     Ok(media_search(
         &http,
@@ -1155,7 +1157,7 @@ async fn research_media_transcript(
     input: MediaTranscriptIn,
 ) -> Result<MediaTranscriptOut, ActionError> {
     let base = first_env(&[MEDIA_URL_ENV, MEDIA_URL_FALLBACK]).unwrap_or_default();
-    let token = media_token(&mut *tx, ctx.tenant, &base).await;
+    let token = media_token(&mut *tx, ctx.tenant).await;
     let http = research_http(Duration::from_secs(30));
     Ok(media_transcript(&http, &base, token.as_deref(), &input.item_id).await)
 }
@@ -1369,18 +1371,35 @@ async fn github_client(conn: &mut PgConnection, tenant: TenantId) -> Option<GitH
     GitHub::new_credential(credential).ok()
 }
 
-/// The media bearer: the tenant's sealed canonical `media_discovery.token`. No `licence.token`
-/// or environment fallback; a minted envelope is valid only for the deployment standard URL.
-async fn media_token(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    destination: &str,
-) -> Option<String> {
-    let bytes = store::secret::open_named_tx(&mut *conn, tenant, MEDIA_DISCOVERY_TOKEN_SECRET)
-        .await
-        .ok()?;
-    crate::service_endpoint::service::bearer_for_destination("media_discovery", destination, bytes)
-        .unwrap_or(None)
+/// The media licence bearer: the tenant's sealed `licence.token`, else the env fallback.
+async fn media_token(conn: &mut PgConnection, tenant: TenantId) -> Option<String> {
+    let sealed = match store::secret::open_named_tx(&mut *conn, tenant, LICENCE_TOKEN_SECRET).await
+    {
+        Ok(bytes) => bearer_from_bytes(bytes),
+        Err(_) => None,
+    };
+    sealed.or_else(|| env_nonempty(MEDIA_TOKEN_ENV))
+}
+
+/// A sealed secret's bearer: raw text, or the licences API's `{"token": "..."}` envelope.
+fn bearer_from_bytes(bytes: Vec<u8>) -> Option<String> {
+    let text = String::from_utf8(bytes).ok()?;
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if trimmed.starts_with('{') {
+        return serde_json::from_str::<Value>(trimmed)
+            .ok()
+            .and_then(|value| {
+                value
+                    .get("token")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+            })
+            .filter(|token| !token.trim().is_empty());
+    }
+    Some(text)
 }
 
 /// A usable bearer: present and non-empty.
@@ -1589,41 +1608,15 @@ mod tests {
 
     #[test]
     fn a_sealed_bearer_may_be_raw_or_the_licence_envelope() {
-        use crate::service_endpoint::service::bearer_for_destination;
-        let raw = bearer_for_destination(
-            "media_discovery",
-            "https://media.example.test",
-            b"raw".to_vec(),
-        )
-        .expect("raw bearer");
-        assert_eq!(raw.as_deref(), Some("raw"));
-        let envelope = bearer_for_destination(
-            "media_discovery",
-            "https://media.example.test",
-            br#"{"token":"minted"}"#.to_vec(),
-        )
-        .expect("envelope without source");
-        assert_eq!(envelope.as_deref(), Some("minted"));
-        let empty = bearer_for_destination(
-            "media_discovery",
-            "https://media.example.test",
-            br#"{"expires_at":"later"}"#.to_vec(),
-        )
-        .expect("no token member");
-        assert_eq!(empty, None);
+        assert_eq!(bearer_from_bytes(b"raw".to_vec()).as_deref(), Some("raw"));
         assert_eq!(
-            bearer_for_destination("media_discovery", "https://media.example.test", Vec::new())
-                .expect("empty bytes"),
+            bearer_from_bytes(br#"{"token":"minted"}"#.to_vec()).as_deref(),
+            Some("minted")
+        );
+        assert_eq!(
+            bearer_from_bytes(br#"{"expires_at":"later"}"#.to_vec()),
             None
         );
-        // A minted licences envelope is refused for a non-deployment destination.
-        assert!(
-            bearer_for_destination(
-                "media_discovery",
-                "https://media.example.test",
-                br#"{"token":"minted","source":"licences"}"#.to_vec(),
-            )
-            .is_err()
-        );
+        assert_eq!(bearer_from_bytes(Vec::new()), None);
     }
 }

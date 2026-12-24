@@ -1256,6 +1256,9 @@ fn licence_secret_for_service(service: &str) -> String {
         crate::integrations::audio::TRANSCRIBE_SERVICE | "transcription" => {
             crate::integrations::audio::TRANSCRIBE_TOKEN_SECRET.to_owned()
         }
+        // media_discovery is outside the tenant-services catalogue and keeps the shared
+        // licence secret its provisioning path seals.
+        "media_discovery" => crate::integrations::audio::LICENCE_TOKEN_SECRET.to_owned(),
         other => crate::service_endpoint::service::credential_name(other),
     }
 }
@@ -1267,8 +1270,8 @@ fn licence_gated_auth(auth: Option<&str>) -> bool {
         Some(name)
             if name == crate::integrations::audio::SPEECH_TOKEN_SECRET
                 || name == crate::integrations::audio::TRANSCRIBE_TOKEN_SECRET
+                || name == crate::integrations::audio::LICENCE_TOKEN_SECRET
                 || name == crate::integrations::imagegen::TOKEN_SECRET
-                || name == crate::integrations::media_discovery::TOKEN_SECRET
     )
 }
 

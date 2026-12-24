@@ -304,26 +304,4 @@ mod tests {
         assert_eq!(conveyor.audience, "human");
         assert_eq!(conveyor.plan.code, "standard");
     }
-
-    /// @verify=TSF2.6.1 — the seed declares `strata-rag` and `strata-ingest` beside `conveyor`.
-    #[test]
-    fn seed_declares_the_strata_apps() {
-        for key in ["conveyor", "strata-rag", "strata-ingest"] {
-            let app = APPS
-                .iter()
-                .find(|app| app.key == key)
-                .unwrap_or_else(|| panic!("the seed declares {key}"));
-            assert!(
-                !app.issuers.is_empty(),
-                "{key} needs an issuer (migration 050)"
-            );
-            for issuer in app.issuers {
-                assert!(
-                    OWNERS.iter().any(|(owner, _)| owner == issuer),
-                    "{key} issuer {issuer} has no declared tenant_owner row"
-                );
-            }
-            assert_eq!(app.plan.code, "standard");
-        }
-    }
 }

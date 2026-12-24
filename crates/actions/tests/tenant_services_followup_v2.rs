@@ -376,6 +376,8 @@ fn minted_envelope_to_deployment_url_is_allowed() {
     for destination in [
         "https://api.nonagentic.ai/tts",
         "https://api.nonagentic.ai/tts/",
+        "https://api.nonagentic.ai/tts/v1",
+        "https://api.nonagentic.ai/tts/api",
     ] {
         assert!(
             is_deployment_standard_destination("tts", destination),
@@ -388,6 +390,10 @@ fn minted_envelope_to_deployment_url_is_allowed() {
         );
     }
     assert!(
+        !is_deployment_standard_destination("tts", "https://api.nonagentic.ai/asr"),
+        "another service's deployment path is not this service's standard URL"
+    );
+    assert!(
         !is_deployment_standard_destination("tts", "https://tenant.example/tts"),
         "a tenant host is not the deployment standard URL"
     );
@@ -399,6 +405,32 @@ fn minted_envelope_to_deployment_url_is_allowed() {
         )
         .is_err(),
         "a minted envelope is refused for a tenant host"
+    );
+
+    // The strata deployment fallback may be an internal HTTP URL carrying a base path.
+    let mut env = support::EnvGuard::new();
+    env.set(
+        "CONVEYOR_EXTERNAL_STRATA_RAG_URL",
+        "http://strata-rag.internal:8080/api",
+    );
+    for destination in [
+        "http://strata-rag.internal:8080/api",
+        "http://strata-rag.internal:8080/api/",
+        "http://strata-rag.internal:8080/api/v1",
+    ] {
+        assert!(
+            is_deployment_standard_destination("strata_rag", destination),
+            "{destination} is the deployment standard dependency"
+        );
+        assert!(
+            bearer_for_destination("strata_rag", destination, MINTED_TTS.as_bytes().to_vec())
+                .is_ok(),
+            "a minted envelope is allowed at the deployment dependency"
+        );
+    }
+    assert!(
+        !is_deployment_standard_destination("strata_rag", "http://tenant.example:8080/api"),
+        "a tenant host is refused even with the same path"
     );
 }
 

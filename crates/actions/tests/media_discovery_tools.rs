@@ -108,7 +108,7 @@ impl Fixture {
         conveyor_store::secret::create_secret_tx(
             &mut tx,
             self.seeded.tenant,
-            "media_discovery.token",
+            "licence.token",
             b"parity-media-licence-token",
             "tenant",
         )
@@ -185,7 +185,7 @@ async fn an_unsealed_tenant_is_refused_before_the_backend() {
         .await;
     assert_eq!(status, 503, "{body}");
     assert!(
-        body.to_string().contains("media_discovery.token"),
+        body.to_string().contains("licence.token"),
         "the refusal names the credential: {body}"
     );
     assert_eq!(

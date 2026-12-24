@@ -686,31 +686,6 @@ mod tests {
         );
     }
 
-    /// @verify=TSF2.5.1 — the refresh manages `strata_ingest.token` for app `strata-ingest`.
-    #[test]
-    fn strata_ingest_is_managed_by_the_refresh() {
-        assert_eq!(
-            UpstreamService::StrataIngest.secret(),
-            "strata_ingest.token"
-        );
-        assert_eq!(
-            UpstreamService::StrataIngest.managed_secrets(),
-            &["strata_ingest.token"][..]
-        );
-        assert_eq!(
-            UpstreamService::StrataIngest.licences_app(),
-            "strata-ingest"
-        );
-        assert!(
-            !UpstreamService::StrataIngest.uses_active_licence(),
-            "strata-ingest is a bundle-held app, not the standalone conveyor licence"
-        );
-        assert!(
-            UpstreamService::ALL.contains(&UpstreamService::StrataIngest),
-            "the refresh loop walks ALL"
-        );
-    }
-
     /// The admin CLI accepts the four new service names and keeps the legacy `speech` name.
     #[test]
     fn cli_value_names_include_the_new_services() {

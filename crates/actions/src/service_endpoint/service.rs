@@ -570,30 +570,66 @@ pub fn deployment_standard_urls(service: &str) -> Vec<String> {
     urls
 }
 
-/// Normalise a base URL for destination comparison: HTTPS only, lower-case host, default port
-/// omitted, and trailing `/` characters trimmed exactly as the runtime URL builder does.
-fn normalise_destination_for_compare(raw: &str) -> Option<String> {
+/// A destination normalised for comparison: scheme, lower-case host, effective port, and the
+/// base path with trailing `/` characters trimmed exactly as the runtime URL builder does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct NormalisedDestination {
+    scheme: String,
+    host: String,
+    port: u16,
+    path: String,
+}
+
+fn normalise_destination_for_compare(raw: &str) -> Option<NormalisedDestination> {
     let parsed = url::Url::parse(raw.trim()).ok()?;
-    if parsed.scheme() != "https" || parsed.query().is_some() || parsed.fragment().is_some() {
+    if !matches!(parsed.scheme(), "http" | "https")
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+        || parsed.query().is_some()
+        || parsed.fragment().is_some()
+    {
         return None;
     }
     let host = parsed
         .host_str()?
         .trim_end_matches('.')
         .to_ascii_lowercase();
-    let port = parsed.port().unwrap_or(443);
-    let path = parsed.path().trim_end_matches('/');
-    Some(format!("{host}:{port}{path}"))
+    let port = parsed.port_or_known_default()?;
+    let path = parsed.path().trim_end_matches('/').to_owned();
+    Some(NormalisedDestination {
+        scheme: parsed.scheme().to_owned(),
+        host,
+        port,
+        path,
+    })
 }
 
-/// Whether `destination` equals the deployment standard-dependency URL for `service`
-/// (trailing slash normalised). A `source:"licences"` minted envelope is valid only here.
+/// Whether `actual` is the deployment base path or a path beneath it (`/tts` accepts `/tts/v1`
+/// and `/tts/api`; a root deployment base accepts any path on that deployment host).
+fn path_is_under(actual: &str, base: &str) -> bool {
+    base.is_empty()
+        || actual == base
+        || actual
+            .strip_prefix(base)
+            .is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// Whether `destination` is the deployment standard-dependency URL for `service`.
+///
+/// The comparison is exact on scheme, host and effective port, and allows the base path or a
+/// sub-path beneath it (contract base URLs may carry `/v1` or `/api`, and the strata deployment
+/// fallback may be an internal HTTP URL). A tenant-chosen host is never accepted.
 pub fn is_deployment_standard_destination(service: &str, destination: &str) -> bool {
     let Some(actual) = normalise_destination_for_compare(destination) else {
         return false;
     };
     deployment_standard_urls(service).iter().any(|candidate| {
-        normalise_destination_for_compare(candidate).as_deref() == Some(actual.as_str())
+        normalise_destination_for_compare(candidate).is_some_and(|expected| {
+            actual.scheme == expected.scheme
+                && actual.host == expected.host
+                && actual.port == expected.port
+                && path_is_under(&actual.path, &expected.path)
+        })
     })
 }
 

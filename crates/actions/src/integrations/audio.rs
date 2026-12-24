@@ -63,6 +63,10 @@ pub const SPEECH_TOKEN_SECRET: &str = "tts.token";
 /// (`asr.token`). The legacy shared `licence.token` is not a fallback.
 pub const TRANSCRIBE_TOKEN_SECRET: &str = "asr.token";
 
+/// The shared licence secret used by the non-catalogue licence-gated media discovery surface.
+/// It is not a fallback for the catalogued `tts` / `asr` services.
+pub const LICENCE_TOKEN_SECRET: &str = "licence.token";
+
 /// The typed refusal code for a language the configured voice/provider cannot speak (#2711 P4).
 pub const VOICE_LANGUAGE_UNSUPPORTED: &str = "voice_language_unsupported";
 

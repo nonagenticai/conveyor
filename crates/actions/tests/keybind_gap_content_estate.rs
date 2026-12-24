@@ -324,7 +324,7 @@ async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scoped tx");
-    for name in ["tts.token", "asr.token", "media_discovery.token"] {
+    for name in ["tts.token", "asr.token", "licence.token"] {
         create_secret_tx(
             &mut tx,
             seeded.tenant,
@@ -333,7 +333,7 @@ async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
             "tenant",
         )
         .await
-        .expect("seal the canonical service credential");
+        .expect("seal the service credential");
     }
     tx.commit().await.expect("commit the service credentials");
 }

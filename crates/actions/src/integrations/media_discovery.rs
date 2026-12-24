@@ -28,13 +28,14 @@
 //! `422` from the engine's schema validation before any call reaches the service. The service
 //! validates the same constraints again, so the declaration and the implementation cannot drift.
 //!
-//! The credential is the tenant's sealed canonical `media_discovery.token`. The legacy shared
-//! `licence.token` is not a fallback. An unsealed tenant is refused before any call
-//! (`ActionError` 503), never sent anonymously.
+//! The credential is the tenant's sealed `licence.token` — the estate's own licence bearer, not a
+//! BYO key. An unsealed tenant is refused before any call (`ActionError` 503), never sent
+//! anonymously.
 
 use std::borrow::Cow;
 
 use crate::ActionRegistration;
+use crate::integrations::audio::LICENCE_TOKEN_SECRET;
 use crate::spec::{
     ActionKind, ActionSpec, AgentHints, AgentTier, Confirm, Effect, HandlerRef, Schema, SchemaRef,
     Scope, Tenancy,
@@ -45,10 +46,6 @@ const READ: &[Scope] = &[Scope::IntegrationsRead];
 
 /// The two actions that persist a score or a collection carry the write scope.
 const WRITE: &[Scope] = &[Scope::IntegrationsWrite];
-
-/// The per-tenant sealed credential the media service's licence gate expects
-/// (`media_discovery.token`).
-pub const TOKEN_SECRET: &str = "media_discovery.token";
 
 /// The service alias; its base URL is `CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL`.
 ///
@@ -119,7 +116,7 @@ const fn spec(target: Target, input: fn() -> Schema) -> ActionSpec {
             service: Cow::Borrowed(SERVICE),
             method: Cow::Borrowed(method),
             path: Cow::Borrowed(path),
-            auth: Some(Cow::Borrowed(TOKEN_SECRET)),
+            auth: Some(Cow::Borrowed(LICENCE_TOKEN_SECRET)),
             auth_optional: false,
             upload: None,
         },
