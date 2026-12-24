@@ -1284,6 +1284,22 @@ async fn an_evidence_snapshot_pins_the_accepted_spine_and_is_append_only_and_ten
     assert_eq!(manifest["schema"], json!(EVIDENCE_SNAPSHOT_SCHEMA));
     assert_eq!(manifest["protocol_version_id"], json!(version_id));
     assert_eq!(manifest["intended_use"], "submission");
+    // R20.6: the snapshot records the gates it evaluated and the protocol pin; the screening is
+    // not complete in this fixture, so the snapshot is not fully gated.
+    assert_eq!(
+        manifest["gates_evaluated"],
+        json!(["screening_complete", "protocol_pinned", "evidence_present"])
+    );
+    assert_eq!(manifest["gates"]["screening_complete"], json!(false));
+    assert_eq!(manifest["gates"]["protocol_pinned"], json!(true));
+    assert_eq!(manifest["gates"]["evidence_present"], json!(true));
+    assert_eq!(manifest["fully_gated"], json!(false));
+    assert_eq!(manifest["protocol"]["version_id"], json!(version_id));
+    assert!(
+        manifest["protocol"]["content_hash"]
+            .as_str()
+            .is_some_and(|hash| hash.len() == 64)
+    );
     let observations = manifest["observations"].as_array().expect("observations");
     assert_eq!(observations.len(), 1);
     assert_eq!(observations[0]["id"], json!(observation.id));

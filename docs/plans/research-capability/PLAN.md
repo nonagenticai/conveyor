@@ -1334,9 +1334,14 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-F — evidence-snapshot gates ledger (S6, `@verify=R20.6`)
 
-- `research_compat.rs` evidence snapshot: persist `gates_evaluated`, `fully_gated`, protocol
-  and corpus pins; `research.evidence_snapshot` reads them; manifest verify checks them.
-- Tests in `research_compat.rs`.
+- `crates/store/src/research_compat.rs` `evidence_snapshot_manifest_tx`: the manifest now
+  records `protocol` (`version_id`, `version_no`, `content_hash`, `status`), `corpus` (the
+  latest sealed corpus version of the protocol's project, or null), `gates_evaluated`
+  (`screening_complete`, `protocol_pinned`, `evidence_present`), the `gates` status map and
+  `fully_gated` (screening complete and protocol pinned and evidence present); the snapshot's
+  content hash pins the whole ledger.
+- Tests: assertions added in `crates/store/tests/research_compat.rs`
+  (`an_evidence_snapshot_pins_the_accepted_spine_and_is_append_only_and_tenant_isolated`).
 
 ### R20-G — ResearchObject study grouping (S7, `@verify=R20.7`)
 

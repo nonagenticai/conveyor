@@ -1379,10 +1379,77 @@ pub async fn evidence_snapshot_manifest_tx(
         })
         .collect();
     let member_count = (observation_rows.len() + claim_rows.len() + evidence_rows.len()) as i64;
+    // R20-F (S6): the snapshot records the gates it evaluated and the protocol/corpus pins it
+    // was taken under, so a later reader can tell a fully gated snapshot from a partial one.
+    let protocol_pin: Option<(i32, String, String)> = sqlx::query_as(
+        "SELECT version_no, content_hash, status FROM research_protocol_version
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let corpus_pin: Option<(Uuid, Uuid, i32, Option<String>)> = sqlx::query_as(
+        "SELECT v.id, v.corpus_id, v.version_no, v.content_hash
+           FROM research_corpus_version v
+           JOIN research_corpus c
+             ON c.tenant_id = v.tenant_id AND c.id = v.corpus_id
+           JOIN research_protocol_version pv
+             ON pv.tenant_id = c.tenant_id AND pv.project_id = c.project_id
+          WHERE v.tenant_id = $1 AND pv.id = $2 AND v.status = 'sealed'
+          ORDER BY v.sealed_at DESC NULLS LAST, v.version_no DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let screening_complete: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM research_screening_result
+              WHERE tenant_id = $1 AND protocol_version_id = $2
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    let protocol_pinned = protocol_pin.is_some();
+    let evidence_present = !evidence_rows.is_empty();
+    let fully_gated = screening_complete && protocol_pinned && evidence_present;
+    let protocol_value = protocol_pin
+        .map(|(version_no, content_hash, status)| {
+            json!({
+                "version_id": protocol_version_id,
+                "version_no": version_no,
+                "content_hash": content_hash,
+                "status": status
+            })
+        })
+        .unwrap_or(Value::Null);
+    let corpus_value = corpus_pin
+        .map(|(version_id, corpus_id, version_no, content_hash)| {
+            json!({
+                "version_id": version_id,
+                "corpus_id": corpus_id,
+                "version_no": version_no,
+                "content_hash": content_hash
+            })
+        })
+        .unwrap_or(Value::Null);
     let manifest = json!({
         "schema": EVIDENCE_SNAPSHOT_SCHEMA,
         "protocol_version_id": protocol_version_id,
         "intended_use": intended_use.unwrap_or(""),
+        "protocol": protocol_value,
+        "corpus": corpus_value,
+        "gates_evaluated": ["screening_complete", "protocol_pinned", "evidence_present"],
+        "gates": {
+            "screening_complete": screening_complete,
+            "protocol_pinned": protocol_pinned,
+            "evidence_present": evidence_present
+        },
+        "fully_gated": fully_gated,
         "observations": observation_rows,
         "claims": claim_rows,
         "evidence": evidence_rows
