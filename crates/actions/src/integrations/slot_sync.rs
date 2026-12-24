@@ -233,7 +233,8 @@ fn is_public_unicast(address: IpAddr) -> bool {
 
 fn is_public_ipv4(v4: Ipv4Addr) -> bool {
     let octets = v4.octets();
-    if v4.is_unspecified()
+    // 0.0.0.0/8 ("this network") is reserved, not public unicast.
+    if octets[0] == 0
         || v4.is_loopback()
         || v4.is_private()
         || v4.is_link_local()
