@@ -15,7 +15,7 @@ const RESEARCH_PATHS: [&str; 6] = [
 
 const BUSINESS_PATH: &str = "/research/business";
 
-const RESEARCH_ACTIONS: [&str; 117] = [
+const RESEARCH_ACTIONS: [&str; 119] = [
     "research.analysis_decide",
     "research.analysis_get",
     "research.analysis_run",

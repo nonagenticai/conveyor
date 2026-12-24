@@ -542,7 +542,6 @@ async fn settlement_stamps_are_frozen_and_legal_transitions_still_apply() {
     let other = seeded.other_user;
     let hash = "cd".repeat(32);
     let document_id = seed_document(&db, seeded.tenant, "R19 report", &hash).await;
-    let accept_approval = seed_approved_approval(&db, seeded.tenant, "research.claim.accept").await;
     let accept_approval_two =
         seed_approved_approval(&db, seeded.tenant, "research.claim.accept").await;
     let observation_approval =
