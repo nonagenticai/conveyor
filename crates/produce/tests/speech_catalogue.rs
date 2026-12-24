@@ -1,14 +1,14 @@
-//! #2775 — the Qwen3-TTS speaker catalogue in `conveyor_produce::speech`.
+//! #2775, #3530 — the speech voice catalogue in `conveyor_produce::speech`.
 //!
 //! `cargo test -p conveyor-produce --test speech_catalogue`.
 
 use conveyor_produce::speech;
 
-/// QVOICES.4 — the pure catalogue is the nine served speaker rows, no prefix rule.
+/// QVOICES.4 — the pure catalogue is the nine Qwen speakers plus the Piper Dutch voice, no prefix rule.
 /// @verify=QVOICES.4
 #[test]
 fn the_catalogue_is_the_served_speaker_set() {
-    assert_eq!(speech::VOICE_IDS.len(), 9);
+    assert_eq!(speech::VOICE_IDS.len(), 10);
     let ids = speech::catalogue()
         .into_iter()
         .map(|row| row.id)

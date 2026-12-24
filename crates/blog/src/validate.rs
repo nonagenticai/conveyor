@@ -244,8 +244,10 @@ pub fn validate(input: &ValidateInput<'_>) -> ValidateOutput {
                 "artefact_claim_unresolved",
                 at.clone(),
                 format!(
-                    "artefact claim {:?} matches no claim in the dossier; it must carry the \
-                     claim text or its stable id",
+                    "artefact[{index}] (kind {:?}, ref {:?}, date {:?}) claim {:?} matches no claim in the dossier; it must carry a claim text in [[source.claim]] or [[conveyor_claim]] or its stable id",
+                    artefact.kind.as_deref().unwrap_or(""),
+                    artefact.reference,
+                    artefact.date,
                     artefact.claim
                 ),
             ));
