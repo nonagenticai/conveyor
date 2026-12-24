@@ -3,7 +3,7 @@
 use bevy_math::{Vec2, Vec3};
 
 use super::collision::{AVATAR_RADIUS, CharacterBody, CollisionMap};
-use super::traversal::{StairFlight, StairLinks, stop_at_lift_door};
+use super::traversal::{Shaft, StairFlight, StairLinks};
 
 pub const WALK_SPEED: f32 = 1.62;
 pub const JOG_SPEED: f32 = 3.10;
@@ -31,7 +31,10 @@ pub struct GroundStep<'a> {
     /// Magnitude requests a fraction of the selected pace.
     pub intent: Vec2,
     pub running: bool,
+    /// How far the main lift's leaves are open (0 closed .. 1 open).
     pub lift_doors: f32,
+    /// How far the Kata tower lift's leaves are open.
+    pub kata_doors: f32,
     pub dt: f32,
 }
 
@@ -63,6 +66,7 @@ impl GroundMotion {
             intent,
             running,
             lift_doors,
+            kata_doors,
             dt,
         } = step;
         if dt <= 0.0 {
@@ -90,7 +94,8 @@ impl GroundMotion {
                 AVATAR_RADIUS,
                 characters,
             );
-            let z = stop_at_lift_door(x, position.z, z, lift_doors);
+            let z = Shaft::Main.stop_at_lift_door(x, position.z, z, lift_doors);
+            let z = Shaft::Kata.stop_at_lift_door(x, position.z, z, kata_doors);
             *stairs = stair_links.entering(floor, [position.x, position.z], [x, z]);
             (x, z)
         };
@@ -248,6 +253,7 @@ mod tests {
                                 intent: Vec2::Y * direction,
                                 running: false,
                                 lift_doors: 0.,
+                                kata_doors: 0.,
                                 dt: 1. / 60.,
                             },
                         );
