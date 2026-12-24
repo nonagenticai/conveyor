@@ -63,7 +63,8 @@ pub use capture_status::{
 pub use check::{CheckEvidence, CheckInput, CheckReport, check, dossier_ledger_path};
 pub use claim_map::{
     Candidate, ClaimMapError, ClaimMapInput, ClaimMapResult, ClaimState, DatedArtefact,
-    DossierProcessLeak, SentenceMapping, claim_map, claim_map_dossier, dossier_process_leak,
+    DossierProcessLeak, SentenceMapping, claim_map, claim_map_dossier,
+    claim_map_dossier_with_sections, dossier_process_leak,
 };
 pub use index_check::{IndexArticle, IndexCheckInput, IndexCheckReport, index_check};
 pub use ledger::{DossierSourceLocators, dossier_source_ids, dossier_source_locators};

@@ -749,6 +749,7 @@ pub async fn capture_static(
         .get("text_content")
         .and_then(Value::as_str)
         .unwrap_or_default();
+    let text = conveyor_blog::evidence::clean_capture_text(text);
     if text.trim().is_empty() {
         return CaptureResult::Unavailable {
             reason: format!(
@@ -781,7 +782,7 @@ pub async fn capture_static(
     CaptureResult::Captured(Capture {
         url: url.to_owned(),
         title,
-        markdown: text.to_owned(),
+        markdown: text,
         links,
         word_count,
         fetched_at: chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),

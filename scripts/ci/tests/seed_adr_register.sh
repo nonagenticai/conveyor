@@ -9,7 +9,7 @@
 #   @verify=DR.7               the published snapshot is the live store: every seed row is present
 #   @verify=DR.8               the checker reports no missing row and no content mismatch
 #   @verify=PACK.1             conveyor#1641: adr-0028's source resolves in this file's checks and
-#                              the register is the 40-source / 108-row pack (ADR 0029–0033 landed
+#                              the register is the 41-source / 109-row pack (ADR 0029–0033 landed
 #                              with #2178's accepted set, #2190; D80–D86 added the 7 spec rows,
 #                              conveyor#2450; ADR 0034–0039 added the six project decision
 #                              records, conveyor#2487; D87 (C2, #2787) adds the 63rd spec row;

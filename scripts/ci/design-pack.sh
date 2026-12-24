@@ -1366,9 +1366,12 @@ run_data_parallel() {
 #   PACK_DATA_PIN=1 is the PR-gate mode (#3463): resolve the immutable
 #     refs/tags/design-pack-data-at/<sha> tag at or below the base ($PACK_BASE_SHA, or the
 #     merge-base with origin/main) and install that commit. A tag never moves, so a concurrent
-#     publish cannot change the snapshot this checkout is validated against. The shared staging
-#     branch is never read in pin mode; with no tag published yet the build carries the
-#     workflow-published ref's data half (bootstrap).
+#     publish cannot change the snapshot this checkout is validated against. With no tag yet at
+#     or below the base (bootstrap before the first publisher run), resolve the staging bundle
+#     refs/heads/design-pack-data to its tip commit and install that commit through the same
+#     pin-mode installer (a commit, never a branch ref), so the branch's regenerated evidence
+#     and the snapshot describe the same live record; the first publish tags its main sha and
+#     ends the bootstrap.
 # A no-op returns 0: the caller's fetch already carried the published ref's data half.
 materialise_design_pack_data() {
   if [ -n "${PACK_DATA_REF:-}" ]; then
@@ -1386,7 +1389,25 @@ materialise_design_pack_data() {
       echo "design-pack: resolve-design-pack-data.sh failed (exit $rc)" >&2
       return "$rc"
     fi
-    echo "design-pack: no design-pack-data-at tag at or before the base — carrying the published ref's data half" >&2
+    # #3479 bootstrap: no immutable tag exists yet. Resolve the staging bundle tip to its commit
+    # now and install that commit through the same pin-mode installer (a commit, never a branch
+    # ref, so install-design-pack-data.sh's pin-mode branch-ref refusal stays in force). The
+    # first successful publish on main tags its sha and this window closes.
+    echo "design-pack: no design-pack-data-at tag at or before the base — installing the staging bundle tip as bootstrap" >&2
+    local staging=""
+    if git fetch -q origin "+refs/heads/design-pack-data:refs/remotes/origin/design-pack-data" 2>/dev/null; then
+      staging="$(git rev-parse --verify --quiet 'refs/remotes/origin/design-pack-data^{commit}' 2>/dev/null || true)"
+    else
+      # No reachable origin (e.g. the remote gate host): use the local refs/heads staging tip
+      # the gate wrapper pushed, never a stale remote-tracking ref.
+      staging="$(git rev-parse --verify --quiet 'refs/heads/design-pack-data^{commit}' 2>/dev/null || true)"
+    fi
+    if [ -z "$staging" ]; then
+      echo "design-pack: bootstrap needs refs/heads/design-pack-data on origin or this checkout; neither resolved" >&2
+      return 1
+    fi
+    bash scripts/ci/install-design-pack-data.sh "$staging"
+    return $?
   fi
   return 0
 }

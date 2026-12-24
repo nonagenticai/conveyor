@@ -11,8 +11,15 @@ worktrees, branch names, commit subjects and the committed issue registry (plus 
 bodies) and reports those contradictions read-only.
 
 USAGE
-    python3 scripts/ci/lane_truth.py [--repo .] [--gh] [--json] [--check] [--reconcile]
+    python3 scripts/ci/lane_truth.py [--repo .] [--gh | --prs-json PATH] [--json] [--check] [--reconcile]
     python3 scripts/ci/lane_truth.py --self-test
+
+PR-aware local truth (#3548). A worktree whose branch has a MERGED PR that already carries its
+head on main is *delivered* and contributes no local work; only non-merge commits are attributed
+to issues, so merging `origin/main` cannot pin another issue's work on the branch. An open PR
+branch is a live lane (claimed + in review), not a pushed-only or claimed-without-work
+contradiction. `--gh` reads open and merged PRs from GitHub; `--prs-json PATH` supplies the same
+records offline (the harness path). Without either, the pre-existing local-only reading applies.
 
 `--reconcile` is a read-only report: for each contradiction it prints the one deterministic
 repair (a `status:ready` → `status:claimed` edit, naming the worktree path, branch and commit
@@ -74,16 +81,46 @@ def issue_refs_in_text(text: str) -> set[int]:
     return {int(number) for number in ISSUE_REF_RE.findall(text or "")}
 
 
+def normalize_prs(raw) -> list[dict]:
+    """Normalise a PR list (live `gh pr list` rows or `--prs-json`) to {number,head,head_sha,state}."""
+    if isinstance(raw, dict):
+        raw = raw.get("prs") or []
+    out: list[dict] = []
+    for item in raw or []:
+        if not isinstance(item, dict):
+            continue
+        state = str(item.get("state") or ("MERGED" if item.get("merged") else "OPEN")).upper()
+        branch = str(item.get("head") or item.get("headRefName") or "")
+        head_sha = str(item.get("head_sha") or item.get("headRefOid") or "")
+        number = item.get("number")
+        try:
+            number = int(number)
+        except (TypeError, ValueError):
+            number = 0
+        if branch or head_sha:
+            out.append({"number": number, "head": branch, "head_sha": head_sha, "state": state})
+    return out
+
+
 def analyze(
     worktrees: list[dict],
     issues: list[dict],
     *,
     branches: set[str] | None = None,
     bodies: dict[int, str] | None = None,
+    prs: list[dict] | None = None,
 ) -> dict:
-    """Pure analysis over parsed worktrees and issues; no git or network."""
+    """Pure analysis over parsed worktrees and issues; no git or network.
+
+    `prs` (normalised, #3548) marks a *delivered* worktree — its branch has a MERGED PR that
+    already carries the work on main — as contributing no local work, and an OPEN PR branch as a
+    live lane, so a merged branch or a review-in-flight is never reported as a contradiction.
+    """
     branches = branches or set()
     bodies = bodies or {}
+    open_pr_branches = {
+        pr["head"] for pr in (prs or []) if pr.get("state") == "OPEN" and pr.get("head")
+    }
     by_number = {int(issue["number"]): issue for issue in issues}
     open_numbers = {n for n, issue in by_number.items() if str(issue.get("state", "OPEN")).upper() == "OPEN"}
     claims: dict[int, str] = {}
@@ -98,6 +135,11 @@ def analyze(
     for wt in worktrees:
         wt_refs: dict[int, set[str]] = {}
         wt_commit_refs: dict[int, set[str]] = {}
+        if wt.get("delivered"):
+            # Its branch's work is already on main through a merged PR (#3548): not local work,
+            # and not a duplicate source for any issue.
+            wt["issue_refs"] = {}
+            continue
         raw_commits = wt.get("commits")
         if raw_commits is None:
             raw_commits = [
@@ -107,6 +149,7 @@ def analyze(
         wt_commits = [
             (str(item.get("sha") or ""), str(item.get("subject") or ""))
             for item in raw_commits
+            if not item.get("merge")
         ]
         head_sha = wt_commits[0][0] if wt_commits else ""
         branch = wt.get("branch") or ""
@@ -187,6 +230,9 @@ def analyze(
             named = any(
                 re.match(rf"^(?:issue/{number}-|lane/issue-{number}-)", b)
                 for b in branches
+            ) or any(
+                re.match(rf"^(?:issue/{number}-|lane/issue-{number}-)", b)
+                for b in open_pr_branches
             )
             if not named:
                 pushed = sorted(
@@ -277,7 +323,36 @@ def parse_worktrees(output: str) -> list[dict]:
     return worktrees
 
 
-def collect(repo: str) -> tuple[list[dict], set[str]]:
+def fetch_prs(gh_repo: str) -> list[dict]:
+    """Open and merged PRs (read-only) for the PR-aware lane truth; raises on failure."""
+    proc = subprocess.run(
+        [
+            "gh", "pr", "list", "--repo", gh_repo, "--state", "all", "--limit", "300",
+            "--json", "number,headRefName,headRefOid,state",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or "gh pr list failed")
+    return normalize_prs(json.loads(proc.stdout))
+
+
+def _git_rc(repo: str, *args: str) -> int:
+    return subprocess.run(
+        ["git", "-C", repo, *args], capture_output=True, text=True
+    ).returncode
+
+
+def collect(repo: str, prs: list[dict] | None = None) -> tuple[list[dict], set[str]]:
+    """Collect worktrees, branches and live (non-merge) local commits.
+
+    With `prs` (#3548): a worktree whose branch has a MERGED PR already carrying its head on main
+    is marked `delivered` and gets no local commits. When the merged PR head is an ancestor of
+    the worktree HEAD (the branch merged `origin/main` afterwards), only the non-merge commits
+    after that head count as live local work. Commits from merge commits are never attributed.
+    """
+    prs = prs or []
     root = _git(repo, "rev-parse", "--show-toplevel").strip()
     worktrees = parse_worktrees(_git(root, "worktree", "list", "--porcelain"))
     branches = set(
@@ -287,10 +362,6 @@ def collect(repo: str) -> tuple[list[dict], set[str]]:
     )
     for wt in worktrees:
         path = wt["path"]
-        try:
-            wt["ahead"] = int(_git(path, "rev-list", "--count", "origin/main..HEAD").strip())
-        except (RuntimeError, ValueError):
-            wt["ahead"] = 0
         try:
             status = _git(path, "status", "--porcelain=v1", "--untracked-files=normal")
         except RuntimeError:
@@ -302,15 +373,107 @@ def collect(repo: str) -> tuple[list[dict], set[str]]:
                 continue
             dirty.append(name)
         wt["dirty"] = dirty
+        branch = wt.get("branch") or ""
+        head = wt.get("head") or ""
+        merged = next(
+            (pr for pr in prs if pr.get("state") == "MERGED" and pr.get("head") == branch),
+            None,
+        ) if branch else None
+        delivered = False
+        base_range = "origin/main..HEAD"
+        merged_heads = [
+            pr for pr in prs
+            if pr.get("state") == "MERGED" and pr.get("head_sha")
+        ]
+        if merged:
+            wt["merged_pr"] = merged["number"]
+            merged_head = merged.get("head_sha") or ""
+            if merged_head and head and (
+                head == merged_head
+                or _git_rc(path, "merge-base", "--is-ancestor", head, merged_head) == 0
+            ):
+                # The worktree HEAD is the merged PR head or an ancestor of it: all its content
+                # landed through that PR (#3548).
+                delivered = True
+            elif merged_head and head and _git_rc(path, "merge-base", "--is-ancestor", merged_head, "HEAD") == 0:
+                base_range = f"{merged_head}..HEAD"
+                try:
+                    after = int(
+                        _git(path, "rev-list", "--count", "--no-merges", base_range).strip()
+                    )
+                except (RuntimeError, ValueError):
+                    after = 1
+                delivered = after == 0
+            if delivered:
+                base_range = "HEAD..HEAD"
+        elif head and not branch and merged_heads and _git_rc(
+            path, "merge-base", "--is-ancestor", "HEAD", "origin/main"
+        ) != 0:
+            # A detached scratch tree with commits not on main: delivered when its HEAD equals,
+            # or is an ancestor of, a merged PR head (the squash-merge proof for a branch that no
+            # longer exists).
+            matched_pr = next(
+                (pr["number"] for pr in merged_heads if pr["head_sha"] == head), None
+            )
+            if matched_pr is not None:
+                delivered = True
+            else:
+                for pr in merged_heads[:200]:
+                    if _git_rc(path, "merge-base", "--is-ancestor", head, pr["head_sha"]) == 0:
+                        delivered = True
+                        matched_pr = pr["number"]
+                        break
+            if delivered:
+                wt["merged_pr"] = matched_pr
+                base_range = "HEAD..HEAD"
+        open_pr = next(
+            (pr for pr in prs if pr.get("state") == "OPEN" and pr.get("head") == branch), None
+        ) if branch else None
+        if open_pr:
+            wt["open_pr"] = open_pr["number"]
+        wt["delivered"] = delivered
         commits: list[dict] = []
-        if wt["ahead"]:
-            for line in _git(path, "log", "--format=%H%x1f%s", "origin/main..HEAD").splitlines():
+        if not delivered:
+            try:
+                log = _git(path, "log", "--no-merges", "--format=%H%x1f%s", base_range)
+            except RuntimeError:
+                log = ""
+            for line in log.splitlines():
                 sha, _, subject = line.partition("\x1f")
                 commits.append({"sha": sha.strip(), "subject": subject})
+        wt["ahead"] = len(commits)
         wt["commits"] = commits
         wt["subjects"] = [item["subject"] for item in commits]
-        wt.pop("head", None)
     return worktrees, branches
+
+
+def merge_live_issues(issues: list[dict], live: list[dict]) -> list[dict]:
+    """Overlay the live OPEN issue list on the committed registry (#3548).
+
+    The live list is authoritative for state: a registry row still marked OPEN that the live
+    OPEN list no longer carries was closed on GitHub (e.g. #3360/#3362 after the reconciliation)
+    and must not keep reporting contradictions.
+    """
+    by_number = {int(item["number"]): dict(item) for item in issues}
+    live_numbers: set[int] = set()
+    for item in live:
+        number = int(item["number"])
+        live_numbers.add(number)
+        current = by_number.get(number, {})
+        current.update(
+            {
+                "number": number,
+                "title": item.get("title", current.get("title", "")),
+                "state": "OPEN",
+                "labels": item.get("labels", current.get("labels", [])),
+                "body": item.get("body", ""),
+            }
+        )
+        by_number[number] = current
+    for number, current in by_number.items():
+        if number not in live_numbers and str(current.get("state", "")).upper() == "OPEN":
+            current["state"] = "CLOSED"
+    return list(by_number.values())
 
 
 def load_issues(root: str, issues_path: str | None, use_gh: bool, gh_repo: str) -> list[dict]:
@@ -321,7 +484,7 @@ def load_issues(root: str, issues_path: str | None, use_gh: bool, gh_repo: str) 
         proc = subprocess.run(
             [
                 "gh", "issue", "list", "--repo", gh_repo, "--state", "open",
-                "--limit", "300", "--json", "number,title,state,labels,body",
+                "--limit", "500", "--json", "number,title,state,labels,body",
             ],
             capture_output=True,
             text=True,
@@ -329,21 +492,7 @@ def load_issues(root: str, issues_path: str | None, use_gh: bool, gh_repo: str) 
         if proc.returncode != 0:
             raise RuntimeError(proc.stderr.strip() or "gh issue list failed")
         live = json.loads(proc.stdout)
-        by_number = {int(item["number"]): item for item in issues}
-        for item in live:
-            current = by_number.get(int(item["number"]), {})
-            current.update(
-                {
-                    "number": int(item["number"]),
-                    "title": item.get("title", current.get("title", "")),
-                    # The list call returns OPEN rows; the registry keeps the same convention.
-                    "state": "OPEN",
-                    "labels": item.get("labels", current.get("labels", [])),
-                    "body": item.get("body", ""),
-                }
-            )
-            by_number[int(item["number"])] = current
-        issues = list(by_number.values())
+        issues = merge_live_issues(issues, live)
     return issues
 
 
@@ -458,6 +607,57 @@ def self_test() -> int:
     ):
         print(f"FAIL: lane_truth reconcile self-test: {plan!r}")
         return 1
+
+    # #3548: a delivered (merged-PR) worktree contributes no local work and cannot make a ready
+    # issue look claimed by local commits.
+    delivered_wt = [
+        {
+            "path": "/tmp/m", "branch": "issue/30-merged", "head": "mhead", "ahead": 0,
+            "delivered": True, "dirty": [],
+            "commits": [{"sha": "d1", "subject": "merged work (#30)"}],
+        }
+    ]
+    issue30 = [{"number": 30, "title": "merged", "state": "OPEN",
+                "labels": [{"name": "unit"}, {"name": "status:ready"}]}]
+    rep2 = analyze(
+        delivered_wt, issue30,
+        branches={"issue/30-merged", "origin/issue/30-merged"}, bodies={30: ""},
+        prs=[{"number": 1, "head": "issue/30-merged", "head_sha": "mhead", "state": "MERGED"}],
+    )
+    if rep2["findings"] or delivered_wt[0].get("issue_refs"):
+        print(f"FAIL: lane_truth self-test delivered worktree was not ignored: {rep2['findings']!r}")
+        return 1
+
+    # An OPEN PR branch on a claimed issue is a live lane, not a pushed-only or claimed-without-work
+    # contradiction.
+    rep3 = analyze(
+        [], [{"number": 31, "title": "live pr", "state": "OPEN",
+              "labels": [{"name": "unit"}, {"name": "status:claimed"}]}],
+        branches={"origin/issue/31-x"}, bodies={31: ""},
+        prs=[{"number": 2, "head": "issue/31-x", "head_sha": "phead", "state": "OPEN"}],
+    )
+    if any(f.get("issue") == 31 for f in rep3["findings"]):
+        print(f"FAIL: lane_truth self-test open PR branch reported: {rep3['findings']!r}")
+        return 1
+
+    # The live OPEN list is authoritative for state: a registry row marked OPEN that the live
+    # list no longer carries is closed on GitHub and must not keep firing contradictions.
+    merged = merge_live_issues(
+        [
+            {"number": 40, "title": "closed on github", "state": "OPEN", "labels": []},
+            {"number": 41, "title": "still open", "state": "OPEN", "labels": []},
+            {"number": 42, "title": "already closed", "state": "CLOSED", "labels": []},
+        ],
+        [{"number": 41, "title": "still open", "labels": [{"name": "unit"}]}],
+    )
+    by_num = {int(item["number"]): item for item in merged}
+    if (
+        by_num[40].get("state") != "CLOSED"
+        or by_num[41].get("state") != "OPEN"
+        or by_num[42].get("state") != "CLOSED"
+    ):
+        print(f"FAIL: lane_truth self-test live-state merge: {merged!r}")
+        return 1
     print("ok: lane_truth self-test")
     return 0
 
@@ -468,6 +668,11 @@ def main() -> int:
     parser.add_argument("--issues", help="issue JSON path (default docs/design/data/issues.json)")
     parser.add_argument("--gh", action="store_true", help="also read open unit bodies from GitHub")
     parser.add_argument("--gh-repo", default="nonagenticai/conveyor")
+    parser.add_argument(
+        "--prs-json",
+        metavar="PATH",
+        help="offline PR list ({number,headRefName,headRefOid,state}) for the merged/open PR truth",
+    )
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument(
@@ -481,7 +686,14 @@ def main() -> int:
         return self_test()
     try:
         root = _git(args.repo, "rev-parse", "--show-toplevel").strip()
-        worktrees, branches = collect(root)
+        if args.prs_json:
+            with open(args.prs_json, encoding="utf-8") as handle:
+                prs = normalize_prs(json.load(handle))
+        elif args.gh:
+            prs = fetch_prs(args.gh_repo)
+        else:
+            prs = []
+        worktrees, branches = collect(root, prs)
         issues = load_issues(root, args.issues, args.gh, args.gh_repo)
     except (RuntimeError, OSError, json.JSONDecodeError) as error:
         print(f"lane_truth: {error}", file=sys.stderr)
@@ -491,7 +703,7 @@ def main() -> int:
         for issue in issues
         if issue.get("body")
     }
-    report = analyze(worktrees, issues, branches=branches, bodies=bodies)
+    report = analyze(worktrees, issues, branches=branches, bodies=bodies, prs=prs)
     plan = reconcile(report, args.gh_repo) if args.reconcile else None
     if plan is not None:
         report["reconcile"] = plan

@@ -86,7 +86,7 @@ async fn collected_evidence_merges_once() {
         &seeded,
         "captured source",
         "text/plain",
-        &b64(b"Chapter 4. A bounded queue sets the pace of the whole line.\n"),
+        &b64(b"Chapter 4. A bounded queue sets the pace of the whole line.\nThe pace of the whole system.\n"),
     )
     .await;
 
@@ -173,7 +173,7 @@ async fn dossier_merge_refuses_research_item_id_as_source_id() {
         &seeded,
         "captured source",
         "text/plain",
-        &b64(b"Chapter 4. A bounded queue sets the pace of the whole line.\n"),
+        &b64(b"Chapter 4. A bounded queue sets the pace of the whole line.\nThe pace of the whole system.\n"),
     )
     .await;
     let input = json!({
@@ -847,6 +847,7 @@ async fn rows_and_document_agree() {
         slug: "r095-differential".to_owned(),
         body: body.to_owned(),
         dossier_toml: toml.clone(),
+        sections: None,
     })
     .expect("the merged dossier parses");
     let mapped = invoke_body(
@@ -1396,8 +1397,8 @@ async fn store_capture_document(
 async fn dossier_merge_derives_url_from_capture_document() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-vcp6", "alice", "Alice").await;
-    let body_a = "# Page A\n\nA captured page.";
-    let body_b = "# Page B\n\nAnother captured page.";
+    let body_a = "# Page A\n\nA bounded queue sets the pace. A captured page.";
+    let body_b = "# Page B\n\nThroughput is set by the constraint. Another captured page.";
     let url_a = "https://example.test/external-ref";
     let url_b = "https://example.test/meta-url";
     let doc_a = store_capture_document(&pg, &seeded, body_a, Some(url_a), None).await;

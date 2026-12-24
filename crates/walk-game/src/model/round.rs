@@ -19,6 +19,9 @@ pub struct Round {
     pub pending: Vec<String>,
     pub met: usize,
     pub last: Option<String>,
+    /// The stops visited in this round, in order — the summary's names (#3527 BGG.3).
+    #[serde(default)]
+    pub visited: Vec<String>,
     #[serde(skip)]
     started: bool,
 }
@@ -117,7 +120,9 @@ impl Round {
 
     pub fn meet(&mut self, id: &str) {
         if self.started && self.pending.first().is_some_and(|s| s == id) {
-            self.last = Some(self.pending.remove(0));
+            let stop = self.pending.remove(0);
+            self.visited.push(stop.clone());
+            self.last = Some(stop);
             self.met += 1;
             self.started = false;
         }

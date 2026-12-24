@@ -322,7 +322,7 @@ async fn seam_runs_end_to_end() {
         &seeded,
         "captured source",
         "text/plain",
-        &b64(b"Chapter 4. A bounded queue sets the pace of the whole line.\n"),
+        &b64(b"Chapter 4. A bounded queue sets the pace of the whole line.\nA bounded queue sets the pace of the whole system.\n"),
     )
     .await;
 
@@ -457,7 +457,7 @@ async fn replay_is_byte_identical() {
         &seeded,
         "captured source",
         "text/plain",
-        &b64(b"Chapter 4. A bounded queue sets the pace of the whole line.\n"),
+        &b64(b"Chapter 4. A bounded queue sets the pace of the whole line.\nA bounded queue sets the pace of the whole system.\n"),
     )
     .await;
 

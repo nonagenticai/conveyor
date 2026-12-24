@@ -8,7 +8,11 @@
     rollback tested.
 
 This script binds every clause of that gate to the named tests in the repository that prove
-it, and can validate the recorded fresh-evidence receipt.
+it, content-verifies the committed production deploy/live-verify/rollback receipt
+(`docs/evidence/t6/production-deploy-rollback.json`: both digests, migration generation,
+/health 200 at each step, and a rollback read-back naming the rollback_exercise step and an
+ops.k8s_rollback target with a passing check), and can validate the recorded fresh-evidence
+receipt. Reconciled with the #3136 evidence on 2026-12-23 (issue #3479).
 
 Modes:
   --self-test  assert every manifest gate clause maps to named existing tests, every named
@@ -368,6 +372,38 @@ def live_receipt_problems(path: Path | None = None) -> list[str]:
     read_back = rollback.get("read_back")
     if not isinstance(read_back, dict) or not read_back:
         problems.append(f"{label}: rollback.read_back is missing")
+    else:
+        # OPSP2.2 — the read-back must record the rollback exercise and the ops.k8s_rollback
+        # target with a passing check (not merely a non-empty object).
+        if read_back.get("step") != "rollback_exercise":
+            problems.append(
+                f"{label}: rollback.read_back.step is {read_back.get('step')!r}, not "
+                "'rollback_exercise'"
+            )
+        ops_rollback = read_back.get("ops_rollback")
+        if not isinstance(ops_rollback, dict) or not ops_rollback:
+            problems.append(f"{label}: rollback.read_back.ops_rollback is missing")
+        else:
+            if not _non_empty_string(ops_rollback.get("target")):
+                problems.append(f"{label}: rollback.read_back.ops_rollback.target is missing")
+            checks = ops_rollback.get("checks")
+            if not isinstance(checks, list) or not checks:
+                problems.append(
+                    f"{label}: rollback.read_back.ops_rollback.checks is missing or empty"
+                )
+            else:
+                if not any(
+                    isinstance(check, dict) and check.get("ok") is True for check in checks
+                ):
+                    problems.append(
+                        f"{label}: rollback.read_back.ops_rollback records no passing check"
+                    )
+                if any(
+                    isinstance(check, dict) and check.get("ok") is not True for check in checks
+                ):
+                    problems.append(
+                        f"{label}: rollback.read_back.ops_rollback has a failed check"
+                    )
     return problems
 
 
@@ -414,7 +450,15 @@ def receipt_self_test() -> list[str]:
                         "migration_generation": 70,
                         "health_status": 200,
                         "serving_digest": "sha256:p",
-                        "read_back": {"step": "rollback_exercise", "checks": [{"ok": True}]},
+                        "read_back": {
+                            "step": "rollback_exercise",
+                            "ops_rollback": {
+                                "target": "conveyor/deployment/x/rollback/previous",
+                                "checks": [
+                                    {"name": "pod_template_restored", "ok": True}
+                                ],
+                            },
+                        },
                     },
                 }
             ),
@@ -439,6 +483,15 @@ def receipt_self_test() -> list[str]:
         stub.write_text(json.dumps(payload), encoding="utf-8")
         if not live_receipt_problems(stub):
             problems.append("T6 receipt fixture: a stubbed receipt was accepted")
+        hollow_readback = base / "hollow-readback.json"
+        payload = json.loads(valid.read_text(encoding="utf-8"))
+        payload["rollback"]["read_back"] = {"step": "rollback_exercise"}
+        hollow_readback.write_text(json.dumps(payload), encoding="utf-8")
+        readback_problems = " ".join(live_receipt_problems(hollow_readback))
+        if "ops_rollback" not in readback_problems:
+            problems.append(
+                "T6 receipt fixture: a read-back without the ops.k8s_rollback target was accepted"
+            )
     return problems
 
 

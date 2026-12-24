@@ -6,7 +6,7 @@ project: T15
 category: evidence
 owner: programme-manager
 reviewer: Architecture Board
-review_date: 2026-11-25
+review_date: 2026-12-23
 artifact_kind: evidence
 phase: G
 plateau: capability
@@ -39,6 +39,20 @@ narrowed and audited, and no publishing job can exceed its effect ceiling.
   `::publishing_without_a_binding_is_refused_without_a_version_or_gate` and the extended
   `::the_publishing_job_cannot_widen_its_own_effect_ceiling`; the contract clauses are mapped by
   `scripts/check-t15-tool-gate.py` (`T15-tool-gate`).
+- Reconciled 2026-12-23 open items: `crates/actions/tests/openapi31.rs::an_openapi31_typed_ref_is_refused`
+  (`@verify=TOOL.10`, the dedicated OpenAPI 3.1 typed-refusal fixture),
+  `crates/actions/tests/tool_promotion.rs::a_promotion_stamps_the_platform_version`
+  (`@verify=TOOL.9`), and the BYO tenant-endpoint probe
+  `crates/actions/tests/jeveration_text_to_image.rs::tools_probe_reads_the_tenant_jeveration_endpoint`,
+  `::tools_probe_does_not_fall_back_to_env_for_byo` (`@verify=BYOPROBE.1-2`); mapped as
+  `RECONCILED_CLAUSES` (3 clauses, 4 tests).
+- Later toolkit/media proofs merged at HEAD: `docs/evidence/t14/live/2026-12-21/14-call-media_production.json`
+  (#3286 `a92ae2d037`); `docs/evidence/t14/live/2026-12-23/00-publish.json`,
+  `01-probe-media_production.json`, `02-bindings-media_producer.json`,
+  `docs/evidence/demo-film/2026-12-23/live-proof.json` (#3436/#3438/#3444 `5c9fc1d2ae`); tests
+  `crates/actions/tests/media_production_toolkit.rs::published_media_production_toolkit_serves_the_tools_call_route`,
+  `::committed_serve_route_receipt_is_accepted_for_the_published_toolkit`,
+  `::production_publication_evidence_records_published_probe_and_binding`.
 
 ## Verification
 
@@ -46,16 +60,26 @@ narrowed and audited, and no publishing job can exceed its effect ceiling.
 CI equivalent is the PR's `preflight` and `ci-public` at the merge commit.
 `bash scripts/ci/tests/t15_publish_contract.sh <PUBP1.1|PUBP1.2|PUBP2.1|PUBP2.2>` checks the
 proving test targets and the gate mappings offline; `python3 -I scripts/check-t15-tool-gate.py
---self-test` checks the T15 gate binding; the Rust tests run in `ci-public`.
+--self-test` checks the T15 gate binding (4 clauses / 12 tests, 2 contract clauses / 5 tests,
+3 reconciled clauses / 4 tests); the Rust tests run in `ci-public`.
 
 ## Links
 
 - `docs/plans/inception/T15/00-project-brief.md`, `01-inception-analysis.md`,
   `02-architecture-design.md`
+- `docs/plans/T15/closure-review.md`; `docs/evidence/rework/T15/2026-12-23-reconcile/`
 - Issue #86; PR #666; Issue #3139; `docs/evidence/v2-coverage.md`.
 
 ## Gap
 
-`/tools` is the V1 legacy surface and is not evidence for this project. A promotion returns
-`requested`; no platform version is stamped. Caller-supplied URLs and an archived-kag binding are
-not claimed. No other delivery gap is named by the record.
+`/tools` is the V1 legacy surface and is not evidence for this project. Caller-supplied URLs are
+refused by design and an archived-kag binding is not claimed. The remaining items in the
+2026-12-14 closure review are discharged on merged evidence at main@2389a9f0e0 (verdict table:
+`docs/evidence/rework/T15/2026-12-23-reconcile/evidence.md`): promotion stamps `platform_version`
+(`crates/actions/src/tool_authoring.rs`, `crates/actions/tests/tool_promotion.rs::a_promotion_stamps_the_platform_version`);
+the dedicated OpenAPI 3.1 typed-refusal fixture exists
+(`crates/actions/tests/openapi31.rs::an_openapi31_typed_ref_is_refused`) with the parse half
+covered by the 3.1 samples in `tool_authoring.rs`; tranche 12 is authorised
+(`01a22c66-d056-70af-80e9-68a039fa983b`; tranche row `01a1e9e1-3c15-7bd6-9249-1327c195635d`
+state `closed`). The T15-R1 register row (`01a22c6f-61a1-7535-ad4a-193aa70ce875`) last reads
+open in the live snapshot and closing it is a live record act. Open items: None.

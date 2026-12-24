@@ -195,7 +195,7 @@
     "POST /api/actions/blog.check/invocations": "befd19d6d7b1dd451dfc16fdcc13fd4c6d0400840406db3aa74606aa258e6503",
     "POST /api/actions/blog.check_merge_plan/invocations": "b5821e9d6f3bebbee84b5ed00d9facf0abfd588aaacffce59fd3135ade035fd3",
     "POST /api/actions/blog.check_shape/invocations": "049922e52997a3f078fd756c084f176e00cad81af991bbcc7a28b06d27656cb2",
-    "POST /api/actions/blog.claim_map/invocations": "8a97fc1ddfde701aab48ae282bdf39b95fe60a522aad026188772d6e40b6d4c2",
+    "POST /api/actions/blog.claim_map/invocations": "fda0f3ec9f0f1908e8bd231d1d2d0e9408fe292bb99cf1b52fcb24e34cdbd624",
     "POST /api/actions/blog.claims_query/invocations": "e3ab45b85547f6e85bffd11f3d321aa237fe43cd98a41c2226792f718d7dbe26",
     "POST /api/actions/blog.commission_check/invocations": "f136568e36c24e6212e62fcb1892c52cfed3169449db2fd8165e9f9efd7d64ca",
     "POST /api/actions/blog.contract_build/invocations": "db427580e1f8dd7bf4bd0812b0fd94bdece965153134e75d83776bf65f0ac84c",

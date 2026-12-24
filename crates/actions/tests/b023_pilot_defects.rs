@@ -847,6 +847,151 @@ date = "2026-12-19"
     );
 }
 
+/// The real PR #354 LEI capture text, without the words the rejected claim adds.
+const REAL_LEI_CAPTURE: &str = "Visual Management - Lean Enterprise Institute\nVisual Management\nThe placement in plain view of all tools, parts, production activities, and indicators of production system performance, so the status of the system can be understood at a glance by everyone involved.\nSee:\nAndon\n;\nJidoka";
+
+/// `@verify=B023FID.2` — `blog.dossier_merge` refuses an external claim that adds content absent
+/// from the capture (naming the unsupported terms) with no dossier stored; a faithful definition
+/// claim merges, and a capture with no supplied claims gets a deterministic verbatim claim.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn merge_refuses_external_claim_unsupported_by_capture() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023-fidelity", "alice", "Alice").await;
+    let capture_id = store_capture(&pg, &seeded, REAL_LEI_CAPTURE, LEAN_URL).await;
+    let before: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document WHERE tenant_id = $1 AND kind = 'export' AND meta->>'format' = 'blog-dossier'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count dossiers");
+    let bad_claim = "Visual management is defined by the Lean Enterprise Institute as a technique that makes information visible so that problems and status can be understood at a glance by anyone in the workplace.";
+    let refused = call_no_github(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({
+            "documents": [],
+            "research": [{
+                "source_id": "imai-gemba-kaizen",
+                "kind": "secondary",
+                "capture": {"document_id": capture_id.to_string(), "url": LEAN_URL},
+                "claims": [{"text": bad_claim, "locator": LEAN_URL}]
+            }],
+            "meta": {"slug": "fidelity-refusal", "title": "Fidelity refusal"}
+        }),
+    )
+    .await
+    .expect_err("an ungrounded external claim refuses");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "claim_not_grounded_in_capture", "{refused:?}");
+    for term in [
+        "technique",
+        "problems",
+        "workplace",
+        "information",
+        "visible",
+        "makes",
+    ] {
+        assert!(
+            refused.detail.contains(term),
+            "the refusal names unsupported term {term:?}: {}",
+            refused.detail
+        );
+    }
+    let after: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document WHERE tenant_id = $1 AND kind = 'export' AND meta->>'format' = 'blog-dossier'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count dossiers");
+    assert_eq!(after, before, "a refused merge stores no dossier");
+
+    // The faithful baseline paraphrase merges.
+    let faithful = "The Lean Enterprise Institute's published lexicon defines visual management as the placement in plain view of all tools, parts, production activities, and indicators of production system performance, so the status of the system can be understood at a glance by everyone involved.";
+    let merged = call_no_github(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({
+            "documents": [],
+            "research": [{
+                "source_id": "imai-gemba-kaizen",
+                "kind": "secondary",
+                "capture": {"document_id": capture_id.to_string(), "url": LEAN_URL},
+                "claims": [{"text": faithful, "locator": LEAN_URL}]
+            }],
+            "meta": {"slug": "fidelity-pass", "title": "Fidelity pass"}
+        }),
+    )
+    .await
+    .expect("a faithful paraphrase merges");
+    assert_eq!(merged.status, 201, "{}", merged.body);
+
+    // No supplied claims: compose deterministically extracts one verbatim claim from the capture.
+    let composed = call_no_github(
+        &pg,
+        &seeded,
+        "blog.research_compose",
+        json!({
+            "items": [{"output": serde_json::to_string(&json!({
+                "source_id": "imai-gemba-kaizen",
+                "kind": "secondary",
+                "capture": {"document_id": capture_id.to_string(), "url": LEAN_URL},
+                "claims": []
+            })).expect("json")}],
+            "plan": [{
+                "id": "research-1",
+                "question": "RQ-8:context",
+                "source_ids": ["imai-gemba-kaizen"],
+                "artefact_ids": [],
+                "sources": "imai-gemba-kaizen",
+                "artefacts": ""
+            }],
+            "sources": ["imai-gemba-kaizen"]
+        }),
+    )
+    .await
+    .expect("compose with empty claims extracts one");
+    assert_eq!(composed.status, 200, "{}", composed.body);
+    let extracted = &composed.body["output"]["research"][0]["claims"][0];
+    assert!(
+        extracted["text"]
+            .as_str()
+            .is_some_and(|text| text.starts_with("The placement in plain view")),
+        "the extracted claim is the capture definition sentence: {extracted}"
+    );
+    assert_eq!(extracted["locator"], json!(LEAN_URL));
+
+    // Merge of a claimless reference also extracts a claim and stores the dossier.
+    let merged_extracted = call_no_github(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({
+            "documents": [],
+            "research": [{
+                "source_id": "imai-gemba-kaizen",
+                "kind": "secondary",
+                "capture": {"document_id": capture_id.to_string(), "url": LEAN_URL},
+                "claims": []
+            }],
+            "meta": {"slug": "claims-extracted", "title": "Claims extracted"}
+        }),
+    )
+    .await
+    .expect("a claimless reference merges with an extracted claim");
+    assert_eq!(merged_extracted.status, 201, "{}", merged_extracted.body);
+    let toml = merged_extracted.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("toml");
+    assert!(
+        toml.contains("The placement in plain view"),
+        "the stored dossier carries the extracted verbatim claim: {toml}"
+    );
+}
+
 /// `@verify=B023CMP.3` — the run-01a2a119 artefact-only shape (claims holding only the captured
 /// lean.org definition, two repo_path artefacts carrying design-doc claims in `artefact.claim`,
 /// and no `conveyor_claims`) composes into canonical research and merges through

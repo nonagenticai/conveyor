@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # gate_services.sh — offline self-test for scripts/ci/gate-services.sh (#3332).
 #
-#   bash scripts/ci/tests/gate_services.sh [GATEFIX.1.1|GATEFIX.1.2|GATEFIX.1.3|GATEFIX.1.4]
+#   bash scripts/ci/tests/gate_services.sh [GATEFIX.1.1|GATEFIX.1.2|GATEFIX.1.3|GATEFIX.1.4|S3GATE.1]
 #
 # Fast and offline: initdb/pg_ctl/pg_isready/postgres/redis-server/redis-cli/docker/curl are
 # shell stubs in a temp dir. Real python3 (free-port selection only) is the sole host dependency;
@@ -11,6 +11,7 @@
 # @verify=GATEFIX.1.2 — caller-supplied service URLs are used unchanged
 # @verify=GATEFIX.1.3 — no service runtime is named before any test compile
 # @verify=GATEFIX.1.4 — checks 2 and 2b reach the tests and S3 wire tests receive CONVEYOR_S3_*
+# @verify=S3GATE.1 — CI docs and skills state preflight is lint/compile only and name the local S3 gate
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -18,7 +19,7 @@ cd "$ROOT"
 
 WANT="${1:-}"
 case "$WANT" in
-  ""|GATEFIX.1.1|GATEFIX.1.2|GATEFIX.1.3|GATEFIX.1.4) ;;
+  ""|GATEFIX.1.1|GATEFIX.1.2|GATEFIX.1.3|GATEFIX.1.4|S3GATE.1) ;;
   *) printf 'gate_services: unknown argument: %s\n' "$WANT" >&2; exit 2 ;;
 esac
 want_id() { [ -z "$WANT" ] || [ "$WANT" = "$1" ]; }
@@ -212,6 +213,8 @@ EOF
 chmod +x "$STUB"/*
 
 # A second stub dir where docker and curl SUCCEED (simulated RustFS S3, no real Docker).
+# `run` returns a container id and `port <id> 9000/tcp` answers the ephemeral host port Docker
+# would report, so the helper's `-p 127.0.0.1::9000` + `docker port` read-back is exercised.
 STUB_S3="$TMP/stub-s3"
 mkdir -p "$STUB_S3"
 cat > "$STUB_S3/docker" <<'EOF'
@@ -219,6 +222,12 @@ cat > "$STUB_S3/docker" <<'EOF'
 printf 'docker %s\n' "$*" >> "$STUB_LOG"
 case "${1:-}" in
   run) printf 'gate-s3-container\n'; exit 0 ;;
+  port)
+    if [ "${2:-}" = "gate-s3-container" ] && [ "${3:-}" = "9000/tcp" ]; then
+      printf '127.0.0.1:19000\n'; exit 0
+    fi
+    exit 1
+    ;;
   *) exit 0 ;;
 esac
 EOF
@@ -228,6 +237,20 @@ printf 'curl %s\n' "$*" >> "$STUB_LOG"
 exit 0
 EOF
 chmod +x "$STUB_S3"/*
+# A stub dir where the image is absent and every pull fails (docker-pull-retry.sh retries).
+STUB_S3_PULLFAIL="$TMP/stub-s3-pullfail"
+mkdir -p "$STUB_S3_PULLFAIL"
+cat > "$STUB_S3_PULLFAIL/docker" <<'EOF'
+#!/usr/bin/env bash
+printf 'docker %s\n' "$*" >> "$STUB_LOG"
+case "${1:-}" in
+  info) exit 0 ;;
+  image) exit 1 ;;
+  pull) exit 1 ;;
+  *) exit 0 ;;
+esac
+EOF
+chmod +x "$STUB_S3_PULLFAIL"/*
 
 run_snippet() { # <case-dir> <script> [env assignments...]
   local case_dir="$1" script="$2"
@@ -256,6 +279,7 @@ gate_fixture_setup() { # <fx>
     "$bin" "$fx/state" "$fx/tmp"
   cp "$ROOT/scripts/ci/gate-affected.sh" "$repo/scripts/ci/gate-affected.sh"
   cp "$ROOT/scripts/ci/gate-services.sh" "$repo/scripts/ci/gate-services.sh"
+  cp "$ROOT/scripts/ci/shard_s3_profile.py" "$repo/scripts/ci/shard_s3_profile.py"
   cp "$ROOT/scripts/ci/classify_paths.py" "$repo/scripts/ci/classify_paths.py"
   cp "$ROOT/scripts/ci/gate-stamp.sh" "$repo/scripts/ci/gate-stamp.sh"
   printf '#!/usr/bin/env bash\nexit 0\n' > "$repo/scripts/ci/design-pack.sh"
@@ -476,25 +500,72 @@ want "CONVEYOR_S3_ENDPOINT exported" "$(envval "$out1s3" ENV_S3)" "http://127.0.
 want "CONVEYOR_S3_ACCESS_KEY exported" "$(envval "$out1s3" ENV_AK)" "conveyor"
 want "CONVEYOR_S3_SECRET_KEY exported" "$(envval "$out1s3" ENV_SK)" "conveyor-dev-secret"
 want "CONVEYOR_S3_BUCKET exported" "$(envval "$out1s3" ENV_BUCKET)" "conveyor-documents"
-if grep -F -- 'docker run -d --rm --name gate-rustfs-' "$case1s3/log" | grep -qF -- "-p 127.0.0.1:${s31}:9000" \
+if grep -F -- 'docker run -d --rm --name gate-rustfs-' "$case1s3/log" | grep -qF -- "-p 127.0.0.1::9000" \
    && grep -F -- 'docker run -d --rm --name gate-rustfs-' "$case1s3/log" | grep -qF "RUSTFS_SSE_S3_MASTER_KEY=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" \
    && grep -F -- 'docker run -d --rm --name gate-rustfs-' "$case1s3/log" | grep -qF "mirror.gcr.io/rustfs/rustfs:1.1.0"; then
-  ok "docker run carries the RustFS image, SSE key and loopback port bind"
+  ok "docker run carries the RustFS image, SSE key and ephemeral loopback port bind"
 else
   bad "docker run args wrong: $(grep '^docker run' "$case1s3/log" || true)"
 fi
+grep -qF "docker port gate-s3-container 9000/tcp" "$case1s3/log" \
+  && ok "the RustFS host port is read back from Docker (no pre-picked port)" \
+  || bad "docker port read-back missing: $(grep '^docker ' "$case1s3/log" | tr '\n' ' ')"
 grep -qF "rc alias set ci-proof http://127.0.0.1:9000 conveyor conveyor-dev-secret" "$case1s3/log" \
   && ok "RustFS rc alias ci-proof configured" \
   || bad "RustFS rc alias setup missing: $(tr '\n' ' ' < "$case1s3/log")"
 grep -qF "rc bucket create ci-proof/conveyor-documents" "$case1s3/log" \
   && ok "RustFS bucket conveyor-documents created" \
   || bad "RustFS bucket creation missing: $(tr '\n' ' ' < "$case1s3/log")"
-grep -qF "curl -fsS -o /dev/null http://127.0.0.1:${s31}/health" "$case1s3/log" \
-  && ok "RustFS health endpoint probed" \
+grep -qF "curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:${s31}/health" "$case1s3/log" \
+  && ok "RustFS health endpoint probed with a per-probe timeout" \
   || bad "RustFS health probe missing: $(grep '^curl' "$case1s3/log" || true)"
 grep -q '^docker rm -f gate-rustfs-' "$case1s3/log" \
   && ok "gate_services_stop removed the started RustFS container" \
   || bad "gate_services_stop did not remove the RustFS container"
+
+# Hard-fail wrapper: the specific step that failed reaches the caller, the image pull retries
+# through docker-pull-retry.sh, and a partial caller S3 env refuses by name.
+EXTRA_PATH_PREFIX=""
+case1h="$TMP/case1h"
+rc=0
+out1h="$(run_snippet "$case1h" 'set -euo pipefail
+source "$REPO_ROOT/scripts/ci/gate-services.sh"
+if gate_services_start_s3; then echo WRAPPER_UNEXPECTED_OK; fi
+' 2>&1)" || rc=$?
+if [ "$rc" -eq 0 ] && ! printf '%s\n' "$out1h" | grep -qF 'WRAPPER_UNEXPECTED_OK' \
+   && printf '%s\n' "$out1h" | grep -qF 'docker daemon unavailable' \
+   && printf '%s\n' "$out1h" | grep -qF 'CONVEYOR_S3_ENDPOINT'; then
+  ok "hard-fail wrapper refuses naming the specific step (docker daemon unavailable)"
+else
+  bad "hard-fail wrapper reason wrong (rc=$rc): $(printf '%s' "$out1h" | tr '\n' ' ')"
+fi
+case1p="$TMP/case1p"
+EXTRA_PATH_PREFIX="$STUB_S3_PULLFAIL"
+rc=0
+out1p="$(run_snippet "$case1p" 'set -euo pipefail
+source "$REPO_ROOT/scripts/ci/gate-services.sh"
+if gate_services_start_s3; then echo WRAPPER_UNEXPECTED_OK; fi
+' GATE_S3_PULL_ATTEMPTS=2 DOCKER_PULL_BASE_DELAY=0 2>&1)" || rc=$?
+EXTRA_PATH_PREFIX=""
+if [ "$rc" -eq 0 ] && printf '%s\n' "$out1p" | grep -qF 'cannot pull mirror.gcr.io/rustfs/rustfs:1.1.0' \
+   && printf '%s\n' "$out1p" | grep -qF 'after 2 attempt(s)' \
+   && [ "$(count_of '^docker pull ' "$case1p/log")" = "2" ]; then
+  ok "RustFS image pull retries through docker-pull-retry.sh and names the failed step"
+else
+  bad "pull-retry refusal wrong (rc=$rc, pulls=$(count_of '^docker pull ' "$case1p/log")): $(printf '%s' "$out1p" | tr '\n' ' ')"
+fi
+case1c="$TMP/case1c"
+rc=0
+out1c="$(run_snippet "$case1c" 'set -euo pipefail
+source "$REPO_ROOT/scripts/ci/gate-services.sh"
+if gate_services_start_s3; then echo WRAPPER_UNEXPECTED_OK; fi
+' CONVEYOR_S3_ENDPOINT='http://127.0.0.1:19000' 2>&1)" || rc=$?
+if [ "$rc" -eq 0 ] && printf '%s\n' "$out1c" | grep -qF 'is incomplete: set CONVEYOR_S3_ACCESS_KEY CONVEYOR_S3_SECRET_KEY CONVEYOR_S3_BUCKET' \
+   && ! printf '%s\n' "$out1c" | grep -qF 'WRAPPER_UNEXPECTED_OK'; then
+  ok "an incomplete caller S3 env refuses naming the missing variables"
+else
+  bad "incomplete caller S3 env not refused by name: $(printf '%s' "$out1c" | tr '\n' ' ')"
+fi
 if [ "$fail" = "$pre11" ]; then
   echo "ok: GATEFIX.1.1 unset test service URLs are provisioned and torn down: PostgreSQL 19, Redis and RustFS S3 start on private random loopback ports (none 8000); child tests receive TEST_DATABASE_URL, REDIS_URL and CONVEYOR_S3_*; gate_services_stop stops them"
 else
@@ -714,6 +785,31 @@ fi
 want "S3-unavailable run still starts Postgres" "$(count_of '^initdb ' "$case3/log")" "1"
 want "S3-unavailable run still starts two Redis servers" "$(count_of '^redis-server ' "$case3/log")" "2"
 want "S3-unavailable run probed docker once" "$(count_of '^docker info' "$case3/log")" "1"
+fi
+
+# ── S3GATE.1: the CI docs and skills tell the truth about preflight and the local S3 gate ───
+if want_id S3GATE.1; then
+pre_s3gate="$fail"
+stale=""
+grep -qE '^[[:space:]]+test_after_lint:[[:space:]]*(true|"true")[[:space:]]*$' .github/workflows/preflight.yml \
+  && stale="$stale preflight.yml:test_after_lint"
+grep -qF 'runs the diff-scoped affected Rust tests via' docs/plans/03-DELIVERY.md \
+  && stale="$stale DELIVERY:runs-tests-via-preflight"
+grep -qF 'runs conveyor.s' docs/plans/03-DELIVERY.md \
+  && stale="$stale DELIVERY:affected-tests-in-preflight"
+for s in .claude/skills/conveyor-ci-flow/SKILL.md .claude/skills/conveyor-git/SKILL.md .claude/skills/issue-verify/SKILL.md; do
+  grep -qF 'preflight-affected-tests.sh' "$s" && stale="$stale ${s##*/}:stale-script-claim"
+done
+grep -qF 'preflight is LINT/COMPILE ONLY' .github/workflows/preflight.yml \
+  && grep -qF 'compile/lint verdict only (fmt + clippy, no test step' docs/plans/03-DELIVERY.md \
+  && [ -z "$stale" ] \
+  && ok "@verify=S3GATE.1 CI docs and skills state preflight is lint/compile only with no test step" \
+  || bad "@verify=S3GATE.1 stale preflight claims:$stale"
+if [ "$fail" = "$pre_s3gate" ]; then
+  echo "ok: S3GATE.1 CI docs and skills state preflight is lint/compile only and name the local gate as the diff-scoped test path"
+else
+  echo "FAIL: S3GATE.1 CI docs still claim preflight runs the affected tests"
+fi
 fi
 
 if [ "$fail" -eq 0 ]; then

@@ -70,10 +70,9 @@ Rules that hold across all three:
 - Branch pushes run **no PR CI**: `ci-public.yml` triggers only on `pull_request`, `merge_group`
   and `push: main`, so there is no PR suite to see on a branch push — never push "to see CI".
   A push to `issue/**`, `lane/**` or `slice/**` **does** start `preflight.yml` automatically:
-  it is the free GitHub-hosted compile/lint loop (no required status; after fmt + clippy it runs
-  the diff-scoped affected Rust tests via `scripts/ci/preflight-affected-tests.sh`, skipping
-  docs/scripts-only diffs; the merge queue never waits on it), so the compile verdict arrives
-  from the push you make anyway.
+  it is the free GitHub-hosted compile/lint loop (no required status; fmt + clippy only, no
+  test step, skipping docs/scripts-only diffs; the merge queue never waits on it), so the
+  compile verdict arrives from the push you make anyway.
 - **never force-push**: a rejected push is a fetch, not a rewrite. Never push a scratch branch.
 - After each push, verify the remote SHA and update the issue's Claim HEAD field.
 
