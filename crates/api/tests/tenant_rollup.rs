@@ -96,7 +96,7 @@ fn generate_test_key() -> (String, String) {
         .map(str::to_owned)
         .unwrap_or_else(|| panic!("no Modulus line in: {stdout}"));
     assert!(
-        hex.len().is_even() && hex.chars().all(|c| c.is_ascii_hexdigit()),
+        hex.len() % 2 == 0 && hex.chars().all(|c| c.is_ascii_hexdigit()),
         "unexpected modulus hex"
     );
     let bytes: Vec<u8> = (0..hex.len())
@@ -619,6 +619,9 @@ async fn rup_tenant_4_approved_request_provisions_tenant_first_user_and_once_tok
     let jwks_base = start_jwks_stub(&jwk_n).await;
     let issuer = format!("{jwks_base}/realms/secure-apps");
     let pg = support::Pg::fresh().await;
+    // The migrated database carries the one tenant 0113_kata_tenant.sql seeds; provisioning
+    // adds exactly one more.
+    let tenants_before = count_rows(&pg.owner, "tenant").await;
     let (stub_base, provisioning_tenant_id, stub) = start_provision_stub(true).await;
     let running =
         support::Running::start_with_config(rollup_config(&pg, &stub_base, &jwks_base)).await;
@@ -758,11 +761,20 @@ async fn rup_tenant_4_approved_request_provisions_tenant_first_user_and_once_tok
         1,
         "the repeat request provisions nothing"
     );
-    assert_eq!(count_rows(&pg.owner, "tenant").await, 1, "one tenant only");
     assert_eq!(
-        count_rows(&pg.owner, "app_user").await,
-        1,
-        "one first user only"
+        count_rows(&pg.owner, "tenant").await,
+        tenants_before + 1,
+        "exactly one tenant was provisioned"
+    );
+    let signup_users: i64 = sqlx::query_scalar(
+        "SELECT count(*)::bigint FROM app_user WHERE lower(email) = 'owner@acme.example'",
+    )
+    .fetch_one(&pg.owner)
+    .await
+    .expect("count signup users");
+    assert_eq!(
+        signup_users, 1,
+        "exactly one first user was provisioned for the signup"
     );
 }
 
