@@ -388,11 +388,13 @@ def _tranche_authorisation_review(
     """The review that authorises ``row``, resolved like the store's engine rule.
 
     ``row['authorisation_review_id']`` must name a ``continue`` review whose ``tranche_id`` is
-    the tranche itself OR the previous tranche of the same programme (``number - 1``, matching
-    ``programme_id`` when both rows carry it). This mirrors
-    ``assert_project_tranche_authorised_tx`` in ``crates/store/src/spine.rs``. No link, a
-    missing review, a non-``continue`` decision, or a review of an unrelated tranche resolves to
-    None (fail closed).
+    the tranche itself OR the previous tranche of the same programme (``number - 1``, with
+    ``prev.programme_id = row.programme_id``; a missing ``programme_id`` fails closed exactly
+    like SQL's NULL comparison). Tenant equality is checked whenever the projection carries
+    ``tenant_id`` on any involved row (the snapshot omits it; a partial or differing
+    ``tenant_id`` fails closed). This mirrors ``assert_project_tranche_authorised_tx`` in
+    ``crates/store/src/spine.rs``. No link, a missing review, a non-``continue`` decision, or a
+    review of an unrelated tranche resolves to None (fail closed).
     """
     linked_id = row.get("authorisation_review_id")
     if linked_id is None or (isinstance(linked_id, str) and not linked_id.strip()):
@@ -411,6 +413,8 @@ def _tranche_authorisation_review(
     review_tranche_id = review.get("tranche_id")
     if review_tranche_id is None:
         return None
+    if not _same_tranche_tenant(row, review):
+        return None
     if row.get("id") is not None and str(review_tranche_id) == str(row.get("id")):
         return review
     try:
@@ -418,6 +422,8 @@ def _tranche_authorisation_review(
     except (TypeError, ValueError):
         return None
     row_programme = row.get("programme_id")
+    if row_programme is None or (isinstance(row_programme, str) and not row_programme.strip()):
+        return None
     for prev in tranches:
         if not isinstance(prev, dict):
             continue
@@ -428,15 +434,38 @@ def _tranche_authorisation_review(
         if prev_number != number - 1:
             continue
         prev_programme = prev.get("programme_id")
-        if (
-            row_programme is not None
-            and prev_programme is not None
-            and str(row_programme) != str(prev_programme)
-        ):
+        if prev_programme is None or (isinstance(prev_programme, str) and not prev_programme.strip()):
+            continue
+        if str(row_programme) != str(prev_programme):
+            continue
+        if not _same_tranche_tenant(row, review, prev):
             continue
         if prev.get("id") is not None and str(prev.get("id")) == str(review_tranche_id):
             return review
     return None
+
+
+def _tranche_tenant(row: dict) -> str | None:
+    value = row.get("tenant_id")
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _same_tranche_tenant(*rows: dict) -> bool:
+    """Tenant equality across the tranche row, its review and any previous tranche.
+
+    The reconciliation snapshot omits ``tenant_id`` on every row (single-tenant projection), so
+    all-absent passes. When any side carries a tenant the store's join requires every side to
+    carry the same one: a missing or differing tenant fails closed.
+    """
+    tenants = [_tranche_tenant(row) for row in rows if isinstance(row, dict)]
+    if not any(tenants):
+        return True
+    if any(tenant is None for tenant in tenants):
+        return False
+    return len(set(tenants)) == 1
 
 
 def _tranche_has_review(row: dict, reviews: list, recon: dict | None) -> bool:

@@ -27,9 +27,11 @@
 # refs/heads/design-pack-data (online, the remote-tracking ref is refreshed first when origin is
 # reachable). Each candidate is tried independently, so CI works after the operator pushes to
 # origin and a local developer can mirror the act with `git update-ref refs/heads/design-pack-data
-# <bundle>`. A malformed pin file, a pinned commit absent from the object store, neither candidate
-# resolving, or no resolved candidate containing the commit each fail closed with exit 1 — never
-# a silent fall back to a tag or an arbitrary sha.
+# <bundle>`. A malformed pin file fails closed with exit 1. When the pinned commit is absent from
+# the object store or no staging candidate contains it, the resolver warns on stderr and falls
+# through to the base-tag walk below (the pin is a self-expiring override; a register-advancing PR
+# then still fails its data checks if the base pack lacks the row). It never installs an arbitrary
+# sha: the pinned commit is used only when a staging candidate contains it.
 #
 # When the pin file is absent the behaviour is unchanged: the highest-priority snapshot is the
 # refs/tags/design-pack-data-at/<main-sha> tag at the base commit, or the nearest first-parent
@@ -37,10 +39,10 @@
 # tip to a commit itself.
 #
 # Prints the bundle commit SHA on stdout and exits 0 when a pinned or tagged snapshot is found.
-# Exits 3 when no pin file exists and no design-pack-data-at tag exists at or below the base; the
-# caller then carries the workflow-published design-pack-live data half (the pre-rollout
-# bootstrap path).
-# Exits 1 on a usage, malformed-pin, unreachable-pin or repository error.
+# Exits 3 when no pin applies (absent, or the pinned commit is unreachable from the staging
+# candidates) and no design-pack-data-at tag exists at or below the base; the caller then carries
+# the workflow-published design-pack-live data half (the pre-rollout bootstrap path).
+# Exits 1 on a usage, malformed-pin or repository error.
 #
 # Usage: scripts/ci/resolve-design-pack-data.sh [--base <commit>] [--offline]
 #   --base <commit>  the base commit to pin to (default: $PACK_BASE_SHA, else merge-base with
@@ -65,7 +67,7 @@ while [ "$#" -gt 0 ]; do
       shift
       ;;
     -h | --help)
-      sed -n '2,48p' "$0"
+      sed -n '2,50p' "$0"
       exit 0
       ;;
     *)

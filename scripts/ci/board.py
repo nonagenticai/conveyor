@@ -3749,24 +3749,24 @@ def self_test() -> int:
     # and an unreadable configured source fails closed naming the source.
     tranche_table = {
         "tranches": [
-            {"id": "t0", "number": 0, "state": "closed",
+            {"id": "t0", "number": 0, "programme_id": "programme-main", "state": "closed",
              "authorised_at": "2026-11-17T00:00:00+00:00"},
             # The closed legacy shape (live tranches 0 and 14): authorised_at is null and the
             # snapshot reconciliation carries the explicit authorisation; never fabricate a
             # timestamp to accept it.
-            {"id": "t12", "number": 12, "state": "closed", "authorised_at": None},
-            {"id": "t14", "number": 14, "state": "closed", "authorised_at": None},
-            {"id": "t15", "number": 15, "state": "authorised",
+            {"id": "t12", "number": 12, "programme_id": "programme-main", "state": "closed", "authorised_at": None},
+            {"id": "t14", "number": 14, "programme_id": "programme-main", "state": "closed", "authorised_at": None},
+            {"id": "t15", "number": 15, "programme_id": "programme-main", "state": "authorised",
              "authorised_at": "2026-12-15T10:53:46+00:00"},
-            {"id": "t16", "number": 16, "state": "planned", "authorised_at": None},
+            {"id": "t16", "number": 16, "programme_id": "programme-main", "state": "planned", "authorised_at": None},
             # Live tranche 17 shape: the reconciliation still flags review_missing, but the
             # row's authorisation_review_id names a continue review of the previous tranche
             # (the store engine rule accepts it).
-            {"id": "t17", "number": 17, "state": "authorised",
+            {"id": "t17", "number": 17, "programme_id": "programme-main", "state": "authorised",
              "authorised_at": "2026-12-21T20:42:25+00:00",
              "authorisation_review_id": "r16"},
-            {"id": "t18", "number": 18, "state": "retired", "authorised_at": None},
-            {"id": "t19", "number": 19, "state": "authorised",
+            {"id": "t18", "number": 18, "programme_id": "programme-main", "state": "retired", "authorised_at": None},
+            {"id": "t19", "number": 19, "programme_id": "programme-main", "state": "authorised",
              "authorised_at": "2026-12-15T10:53:46+00:00"},
         ],
         "tranche_reviews": [
