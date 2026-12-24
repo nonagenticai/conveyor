@@ -82,8 +82,9 @@ const TELEGRAM_TIMEOUT: Duration = Duration::from_secs(10);
 const REMOVAL_STEPS: [&str; 4] = ["membership", "tenant", "user", "tokens"];
 /// The sealed one-time licence bearer's secret name (written by `provisioning::seal_licence_token`).
 const LICENCE_TOKEN_SECRET_NAME: &str = "licence.token";
-/// The outcomes an operator may record when resolving a stuck approved request.
-const RESOLVE_OUTCOMES: [&str; 3] = ["abandoned", "rejected", "removed"];
+/// The outcomes an operator may record when resolving a stuck approved request. A tenant that
+/// really is removed goes through `/removal`; resolving never claims a removal it did not do.
+const RESOLVE_OUTCOMES: [&str; 2] = ["abandoned", "rejected"];
 const REMOVAL_REASON_MAX: usize = 500;
 const RESOLVE_REASON_MAX: usize = 500;
 const EVIDENCE_REF_MAX: usize = 200;
@@ -973,13 +974,22 @@ async fn retry_signup_core(state: &AppState, id: Uuid) -> Result<SignupRow, ApiE
         },
     )
     .await?;
-    updated.ok_or_else(|| {
-        ApiError::new(
+    let Some(updated) = updated else {
+        return Err(ApiError::new(
             StatusCode::CONFLICT,
             "approval_not_approved",
             "The approval is no longer approved.",
-        )
-    })
+        ));
+    };
+    if !complete {
+        // An unsent email step is a spent provisioning attempt (update_after_retry reset the
+        // counter): once the budget is exhausted the request is stuck and can be resolved.
+        signup::record_step_failure(&state.pool, id, &steps).await?;
+        return signup::load(&state.pool, id)
+            .await?
+            .ok_or_else(|| ApiError::internal("the signup approval vanished after a retry"));
+    }
+    Ok(updated)
 }
 
 // ── removal and resolution ──────────────────────────────────────────────────────────────────
@@ -1117,9 +1127,43 @@ async fn removal_tokens_step(state: &AppState, tenant: TenantId) -> Result<StepR
     })
 }
 
+/// Execute (or resume) one approval's removal under a Postgres session advisory lock keyed by
+/// the approval id, so two concurrent removal/removal-retry calls cannot interleave steps or
+/// overwrite each other's `attempts` (the loser gets 409 `removal_in_progress`).
+async fn execute_removal_steps(
+    state: &AppState,
+    row: SignupRow,
+    actor: &SignupActor,
+) -> Result<SignupRow, ApiError> {
+    let mut lock_conn =
+        state.pool.acquire().await.map_err(|error| {
+            ApiError::internal(format!("removal lock connection failed: {error}"))
+        })?;
+    let lock_key = row.id.as_u128() as i64;
+    let locked: bool = sqlx::query_scalar("SELECT pg_try_advisory_lock($1)")
+        .bind(lock_key)
+        .fetch_one(&mut *lock_conn)
+        .await
+        .map_err(|error| ApiError::internal(format!("removal lock failed: {error}")))?;
+    if !locked {
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "removal_in_progress",
+            "Another removal execution is in progress for this approval; retry shortly.",
+        ));
+    }
+    let result = run_removal_steps(state, row, actor).await;
+    let _ = sqlx::query_scalar::<_, bool>("SELECT pg_advisory_unlock($1)")
+        .bind(lock_key)
+        .fetch_one(&mut *lock_conn)
+        .await;
+    drop(lock_conn);
+    result
+}
+
 /// Execute (or resume) the removal steps recorded on `row.removal`, one committed step at a
 /// time so a failure leaves an honest `failed` record with the finished steps preserved.
-async fn execute_removal_steps(
+async fn run_removal_steps(
     state: &AppState,
     mut row: SignupRow,
     actor: &SignupActor,
