@@ -155,7 +155,7 @@ its Rust side is `crates/walk-world` through the `crates/*` glob.
 
 ### 3.2 Action families served
 
-`docs/design/data/actions.json` (version 1, a build output) contains **1369 actions** across **207
+`docs/design/data/actions.json` (version 1, a build output) contains **1391 actions** across **207
 distinct family prefixes**. The largest measured families include: `research.*` 97,
 `architecture.*` 44, `blog.*` 38, `erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29,
 `projects.*` 24, `storyboards.*` 24, `studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22,
@@ -380,7 +380,7 @@ state.
 
 **49 of 72 rows are `unproven`** by the coverage record's live-probe rule and **19 are `planned`**;
 only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served surface is broad
-`docs/design/data/actions.json` (version 1, a build output) contains **1369 actions** across **207
+`docs/design/data/actions.json` (version 1, a build output) contains **1391 actions** across **207
 distinct family prefixes**. The largest measured families include: `research.*` 97,
 `architecture.*` 44, `blog.*` 38, `erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29,
 `projects.*` 24, `storyboards.*` 24, `studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22,
@@ -413,7 +413,7 @@ distinct family prefixes**. The largest measured families include: `research.*` 
 2. Which seeded jobs are bound to a published immutable release, and which of the 5 `active` jobs
    have live runs.
 3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 239 tables from the migrations (`data-entities.json`, 2026-12-15).
-`docs/design/data/actions.json` (version 1, a build output) contains **1369 actions** across **207
+`docs/design/data/actions.json` (version 1, a build output) contains **1391 actions** across **207
 distinct family prefixes**. The largest measured families include: `research.*` 97,
 `architecture.*` 44, `blog.*` 38, `erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29,
 `projects.*` 24, `storyboards.*` 24, `studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22,
