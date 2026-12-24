@@ -597,7 +597,8 @@ fn multi_beat_findings_fix_each_beat_and_converge_after_unchanged_beat() {
     );
 }
 
-/// @verify=B023ORCH.3
+/// The all-unchanged round refuses with the no-progress class and never retries identical text.
+/// (`crates/actions/tests/b023_review_batch.rs` carries the B023ORCH.3 binding.)
 #[test]
 fn all_unchanged_fixers_fail_fast_and_never_loop_identical() {
     let run = drive_batch(true);
