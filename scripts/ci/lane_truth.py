@@ -447,6 +447,35 @@ def collect(repo: str, prs: list[dict] | None = None) -> tuple[list[dict], set[s
     return worktrees, branches
 
 
+def merge_live_issues(issues: list[dict], live: list[dict]) -> list[dict]:
+    """Overlay the live OPEN issue list on the committed registry (#3548).
+
+    The live list is authoritative for state: a registry row still marked OPEN that the live
+    OPEN list no longer carries was closed on GitHub (e.g. #3360/#3362 after the reconciliation)
+    and must not keep reporting contradictions.
+    """
+    by_number = {int(item["number"]): dict(item) for item in issues}
+    live_numbers: set[int] = set()
+    for item in live:
+        number = int(item["number"])
+        live_numbers.add(number)
+        current = by_number.get(number, {})
+        current.update(
+            {
+                "number": number,
+                "title": item.get("title", current.get("title", "")),
+                "state": "OPEN",
+                "labels": item.get("labels", current.get("labels", [])),
+                "body": item.get("body", ""),
+            }
+        )
+        by_number[number] = current
+    for number, current in by_number.items():
+        if number not in live_numbers and str(current.get("state", "")).upper() == "OPEN":
+            current["state"] = "CLOSED"
+    return list(by_number.values())
+
+
 def load_issues(root: str, issues_path: str | None, use_gh: bool, gh_repo: str) -> list[dict]:
     path = Path(issues_path) if issues_path else Path(root) / "docs/design/data/issues.json"
     rows = json.loads(path.read_text(encoding="utf-8"))
@@ -455,7 +484,7 @@ def load_issues(root: str, issues_path: str | None, use_gh: bool, gh_repo: str) 
         proc = subprocess.run(
             [
                 "gh", "issue", "list", "--repo", gh_repo, "--state", "open",
-                "--limit", "300", "--json", "number,title,state,labels,body",
+                "--limit", "500", "--json", "number,title,state,labels,body",
             ],
             capture_output=True,
             text=True,
@@ -463,21 +492,7 @@ def load_issues(root: str, issues_path: str | None, use_gh: bool, gh_repo: str) 
         if proc.returncode != 0:
             raise RuntimeError(proc.stderr.strip() or "gh issue list failed")
         live = json.loads(proc.stdout)
-        by_number = {int(item["number"]): item for item in issues}
-        for item in live:
-            current = by_number.get(int(item["number"]), {})
-            current.update(
-                {
-                    "number": int(item["number"]),
-                    "title": item.get("title", current.get("title", "")),
-                    # The list call returns OPEN rows; the registry keeps the same convention.
-                    "state": "OPEN",
-                    "labels": item.get("labels", current.get("labels", [])),
-                    "body": item.get("body", ""),
-                }
-            )
-            by_number[int(item["number"])] = current
-        issues = list(by_number.values())
+        issues = merge_live_issues(issues, live)
     return issues
 
 
@@ -623,6 +638,25 @@ def self_test() -> int:
     )
     if any(f.get("issue") == 31 for f in rep3["findings"]):
         print(f"FAIL: lane_truth self-test open PR branch reported: {rep3['findings']!r}")
+        return 1
+
+    # The live OPEN list is authoritative for state: a registry row marked OPEN that the live
+    # list no longer carries is closed on GitHub and must not keep firing contradictions.
+    merged = merge_live_issues(
+        [
+            {"number": 40, "title": "closed on github", "state": "OPEN", "labels": []},
+            {"number": 41, "title": "still open", "state": "OPEN", "labels": []},
+            {"number": 42, "title": "already closed", "state": "CLOSED", "labels": []},
+        ],
+        [{"number": 41, "title": "still open", "labels": [{"name": "unit"}]}],
+    )
+    by_num = {int(item["number"]): item for item in merged}
+    if (
+        by_num[40].get("state") != "CLOSED"
+        or by_num[41].get("state") != "OPEN"
+        or by_num[42].get("state") != "CLOSED"
+    ):
+        print(f"FAIL: lane_truth self-test live-state merge: {merged!r}")
         return 1
     print("ok: lane_truth self-test")
     return 0
