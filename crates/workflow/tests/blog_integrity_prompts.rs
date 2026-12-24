@@ -458,3 +458,84 @@ fn prompts_and_seed_require_fidelity_and_citation_coverage() {
         assert!(system.contains(marker), "seeded {node} misses {marker:?}");
     }
 }
+
+/// `@verify=B023DSGN.5` — the divergent writer/judge/synthesiser and the verifier/editor/fixer
+/// prompts require adopted/requirement/spec framing (rejecting absolutist guarantees, prevents
+/// drift, is sound, real claims and present-tense mechanism projection unless attributed or backed
+/// by implementation evidence), and the seeded catalogue mirrors the Rust builders.
+#[test]
+fn design_and_requirement_framing_is_required_in_prompts() {
+    let markers = [
+        "adopted",
+        "requirement",
+        "prevents drift",
+        "is sound",
+        "real and valuable",
+        "crates/",
+        "built implementation evidence",
+        "present-tense",
+    ];
+    for (label, prompt) in [
+        ("WRITER_SYSTEM", WRITER_SYSTEM),
+        ("JUDGE_SYSTEM", JUDGE_SYSTEM),
+        ("SYNTHESISER_SYSTEM", SYNTHESISER_SYSTEM),
+        ("VERIFIER_SYSTEM", VERIFIER_SYSTEM),
+        ("VERIFIER_USER", VERIFIER_USER),
+        ("EDITOR_SYSTEM", EDITOR_SYSTEM),
+        ("FIXER_SYSTEM", FIXER_SYSTEM),
+    ] {
+        let lower = prompt.to_ascii_lowercase();
+        for marker in markers {
+            assert!(
+                lower.contains(marker),
+                "{label} misses {marker:?}: {prompt}"
+            );
+        }
+    }
+
+    assert_seed_matches_rust(AUTHORING_KEY, &divergent_authoring_definition());
+    assert_seed_matches_rust(REVIEW_KEY, &review_definition());
+
+    let authoring = seeded_definition(AUTHORING_KEY);
+    for node in ["core", "judge", "synthesise"] {
+        let content = authoring
+            .node(node)
+            .and_then(|node| node.input_template.as_ref())
+            .and_then(|template| template["messages"][0]["content"].as_str())
+            .unwrap_or_else(|| panic!("seeded authoring node {node} system prompt"));
+        let lower = content.to_ascii_lowercase();
+        for marker in markers {
+            assert!(
+                lower.contains(marker),
+                "seeded authoring {node} misses {marker:?}"
+            );
+        }
+    }
+
+    let review = seeded_definition(REVIEW_KEY);
+    for (node, message) in [
+        ("verify", 0),
+        ("verify", 1),
+        ("editor", 0),
+        ("editor1", 0),
+        ("editor2", 0),
+        ("editor3", 0),
+        ("fix1", 0),
+        ("fix1", 1),
+        ("fix2", 0),
+        ("fix3", 0),
+    ] {
+        let content = review
+            .node(node)
+            .and_then(|node| node.input_template.as_ref())
+            .and_then(|template| template["messages"][message]["content"].as_str())
+            .unwrap_or_else(|| panic!("seeded review node {node} message {message}"));
+        let lower = content.to_ascii_lowercase();
+        for marker in markers {
+            assert!(
+                lower.contains(marker),
+                "seeded review {node} message {message} misses {marker:?}"
+            );
+        }
+    }
+}

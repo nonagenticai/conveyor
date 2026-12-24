@@ -991,3 +991,48 @@ async fn merge_refuses_external_claim_unsupported_by_capture() {
         "the stored dossier carries the extracted verbatim claim: {toml}"
     );
 }
+
+const SPEC_V2_DOC: &str = "# SPEC V2 — conveyor: the organisational operating model\n\nwhen in doubt take the least efficient route.\nPrelude line 1.\nPrelude line 2.\nPrelude line 3.\nPrelude line 4.\nPrelude line 5.\nPrelude line 6.\nPrelude line 7.\nPrelude line 8.\nPrelude line 9.\nPrelude line 10.\nPrelude line 11.\nPrelude line 12.\nPrelude line 13.\nPrelude line 14.\nPrelude line 15.\n**Date:** 2026-11-11 · **Status:** adopted 2026-11-26 · the V2 model is implemented and operating\n\n**Adoption record (2026-11-26).** This document is the adopted V2 operating model.\n";
+
+/// `@verify=B023DSGN.3` — merge resolves a section-suffixed repo_path ref to docs/SPEC_V2.md,
+/// keeps the observation date and attaches capture_status=adopted / capture_date=2026-11-11.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn merge_reads_spec_v2_header_status_and_document_date() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023dsgn3", "alice", "Alice").await;
+    let stub = blog_support::GitHubStub::start().await;
+    stub.set_file("docs/SPEC_V2.md", SPEC_V2_DOC);
+    let dossier_toml = r#"
+[meta]
+slug = "visual-management-visible-without-asking"
+title = "Conveyor makes the state of AI work visible on its boards without asking anyone."
+
+[[conveyor_claim]]
+text = "Conveyor's shared work surface is three computed reads over card, run and lease rows, with no separate table."
+
+[[artefact]]
+claim = "Conveyor's shared work surface is three computed reads over card, run and lease rows, with no separate table."
+kind = "repo_path"
+ref = "nonagenticai/conveyor docs/SPEC_V2.md, §4.7 Multiple org charts and the chain of command, at origin/main"
+date = "2026-12-23"
+"#;
+    let merged = call_with_github(
+        &pg,
+        &seeded,
+        &stub,
+        "blog.dossier_merge",
+        json!({"documents": [{"toml": dossier_toml}]}),
+    )
+    .await
+    .expect("merge");
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("toml");
+    let dossier = Dossier::parse_toml(toml).expect("dossier parses");
+    let artefact = dossier.artefact.first().expect("artefact");
+    assert_eq!(artefact.date, "2026-12-23", "observation date stays");
+    let note = artefact.note.as_deref().expect("metadata note");
+    assert!(note.contains("capture_status=adopted"), "{note}");
+    assert!(note.contains("capture_date=2026-11-11"), "{note}");
+}

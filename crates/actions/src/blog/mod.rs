@@ -1129,7 +1129,7 @@ fn repo_document_target(
         .split_once(char::is_whitespace)
         .and_then(|(first, remainder)| {
             let rest = remainder.trim_start();
-            if !rest.starts_with("docs/") {
+            if !rest.starts_with("docs/") && repository_locator_path(rest).is_none() {
                 return None;
             }
             crate::integrations::research_evidence::parse_repo(first).map(|repo| (repo, rest))
@@ -1142,13 +1142,30 @@ fn repo_document_target(
             trimmed,
         ),
     };
-    let (path, pin) = match rest.rsplit_once('@') {
-        Some((path, sha)) if hex_of_len(sha, CAPTURE_BLOB_SHA1_LEN) => {
-            (path.to_owned(), Some(sha.to_owned()))
+    // A ref may carry a section locator (`docs/SPEC_V2.md, §4.7 Multiple org charts`), a trailing
+    // pin (`docs/file.md@<40-hex>`) or both; only the repository path is fetched, while the pin
+    // is honoured when present.
+    let mut pin = None;
+    let mut cleaned = rest.to_owned();
+    for token in rest.split_whitespace() {
+        let token =
+            token.trim_matches(|character: char| matches!(character, '`' | '"' | '\'' | ',' | ';'));
+        if let Some((_, sha)) = token.rsplit_once('@')
+            && hex_of_len(sha, CAPTURE_BLOB_SHA1_LEN)
+        {
+            pin = Some(sha.to_owned());
+            cleaned = cleaned.replace(&format!("@{sha}"), "");
         }
-        _ => (rest.to_owned(), None),
-    };
-    let path = path.trim_start_matches("./").to_owned();
+    }
+    let path = repository_locator_path(&cleaned)
+        .or_else(|| {
+            cleaned
+                .split_whitespace()
+                .next()
+                .map(|token| token.trim_matches(',').to_owned())
+        })?
+        .trim_start_matches("./")
+        .to_owned();
     if path.is_empty() {
         return None;
     }

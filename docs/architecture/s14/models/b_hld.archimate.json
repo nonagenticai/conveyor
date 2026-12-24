@@ -7,19 +7,19 @@
   "plateau": "hld",
   "authoring_key": "s14-independent-deployment-archimate-b-hld-v1",
   "title": "S14 — Business capability map (B / HLD)",
-  "description": "The independent deployment and its own rollback, composed under one capability. Source: docs/plans/slices/S14-cutover.md § 1, § 5 and § 6 step 10; the record's capability map entries. The plan is rewritten 2026-11-29: the old services keep running and are never re-pointed, so 'replacement' is deliberately not drawn.",
+  "description": "The independent deployment and its own rollback, composed under one capability. Source: docs/plans/slices/S14-cutover.md § 1, § 5 and § 6 step 10; the record's capability map entries. FR is retired (2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS); the old services were never re-pointed, so 'replacement' is deliberately not drawn.",
   "elements": [
     {
       "key": "cap-independent-deployment",
       "kind": "capability",
       "name": "Independent deployment",
-      "documentation": "The new service deployed, seeded, accepted and coexisting on its own repository, namespace, database, secret, host and realm, with its own rollback."
+      "documentation": "The new service deployed, seeded and accepted on its own repository, namespace, database, secret, host and realm, with its own rollback; FR is retired (2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS)."
     },
     {
       "key": "cap-cutover",
       "kind": "capability",
       "name": "Cutover",
-      "documentation": "The new service goes live on its own additive host, namespace, database and realm; the old host keeps its own app and is never re-pointed, and coexistence is indefinite."
+      "documentation": "The new service goes live on its own additive host, namespace, database and realm; FR is retired (2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS), so the old `fr.nonagentic.ai` host is gone, not re-pointed."
     },
     {
       "key": "cap-rollback",
