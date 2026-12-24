@@ -1719,6 +1719,7 @@ mod tests {
     use std::path::PathBuf;
     use std::time::{Duration, Instant};
 
+    /// @verify=DV2-3.1 — a mark offset is the captured frame time, not wall-clock elapsed time.
     #[test]
     fn a_mark_points_at_the_captured_frame_time_not_the_wall_clock() {
         let capture = Capture {

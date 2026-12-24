@@ -640,6 +640,7 @@ const FLOW_PAGE: &str = r#"<!doctype html>
 
 /// @verify=DF-U1.1 — a scripted `goto`/`click`/`fill`/`click`/`mark` flow executes in order over
 /// one live-time recording and emits the chapter mark.
+/// @verify=DV2-3.2 — a scripted fill works on an email input without a selection-range error.
 #[tokio::test]
 async fn scripted_steps_record_one_flow() {
     require_browser_tools();
