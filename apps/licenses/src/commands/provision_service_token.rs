@@ -17,7 +17,7 @@
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
-use clap::Args;
+use clap::Args as ClapArgs;
 use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -49,7 +49,7 @@ const EXIT_BAD_INPUT: i32 = 2;
 const EXIT_DUPLICATE: i32 = 3;
 
 /// The command as an operator (or a Job) runs it.
-#[derive(Debug, Clone, Args)]
+#[derive(Debug, Clone, ClapArgs)]
 pub struct Args {
     /// Service identity slug (keycloak_sub), e.g. svc-ingestion-graph. Idempotent by this value.
     #[arg(long)]

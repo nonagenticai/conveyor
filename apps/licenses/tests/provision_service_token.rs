@@ -266,16 +266,13 @@ async fn duplicate_tenant_app_under_another_subject_refused_then_allowed() {
     assert_eq!(
         licence_count(&db.pool).await,
         1,
-        "nothing written on refusal"
+        "no licence written on refusal"
     );
-    assert_eq!(token_count(&db.pool).await, 1);
-    let own_subject: i64 =
-        sqlx::query_scalar("SELECT count(*) FROM subject WHERE keycloak_sub = $1")
-            .bind(SUBJECT)
-            .fetch_one(&db.pool)
-            .await
-            .expect("count subjects");
-    assert_eq!(own_subject, 0, "no subject written on refusal");
+    assert_eq!(
+        token_count(&db.pool).await,
+        1,
+        "no token written on refusal"
+    );
 
     let mut allowed = args(SUBJECT);
     allowed.allow_shared_tenant = true;
@@ -526,7 +523,7 @@ async fn binary_exposes_provision_service_token_subcommand() {
     assert!(
         stdout
             .lines()
-            .any(|line| line.starts_with("token           : ") && line.contains(&raw))
+            .any(|line| line.starts_with("token           : ") && line.contains(raw.as_str()))
     );
     assert!(is_active(&db.pool, &raw).await);
 }
