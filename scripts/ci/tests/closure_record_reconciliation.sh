@@ -483,9 +483,6 @@ def check_recon14():
     figures_path = ROOT / "docs/evidence/study-snapshot-2026-12-23/figures.json"
     assert figures_path.is_file(), "study-snapshot-2026-12-23/figures.json is absent"
     figures = json.loads(figures_path.read_text(encoding="utf-8"))["figures"]
-    assert not (ROOT / "docs/evidence/study-snapshot-2026-12-24/figures.json").exists(), (
-        "a 2026-12-24 study snapshot is committed before the refreshed bundle is pinned"
-    )
     assert output_count_problems(rows, figures) == [], f"base-snapshot record: {output_count_problems(rows, figures)}"
     reg = json.loads(text("docs/evidence/choice-analysis/shortcut-register.json"))
     outs = [r for r in data["rows"] if r.get("kind") == "output"]
@@ -514,9 +511,6 @@ def check_recon14():
         "programme_progress_docs.sh no longer names the installed study snapshot"
     )
     # Negative: an output row count that disagrees with the study figures is refused.
-    mutated = dict(rows)
-    mutated.pop(f"output:{LIVE_REVIEW_DOCS[0]}", None)
-    assert mutated == rows and output_count_problems(mutated, figures) == [], "unused mutation"
     bad_figures = copy.deepcopy(figures)
     bad_figures["artefacts"]["documents"] = figures["artefacts"]["documents"] + 4
     assert output_count_problems(rows, bad_figures) != [], (

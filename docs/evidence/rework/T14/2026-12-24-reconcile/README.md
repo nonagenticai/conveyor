@@ -15,7 +15,8 @@ report; the `## Open items` section is `None.`. Verdicts: `docs/evidence/rework/
 ## Executed results (2026-12-24, issue #3570)
 
 - composed document id `01a2a75e-eb9d-761e-8c4f-fb848202a177` (version 1; the compose payload omitted
-  `publishable`, which `documents.compose` refuses with 409 `publish_requires_gate`);
+  `publishable` (sending `publishable: true` is refused with 409 `publish_requires_gate`;
+  compose stored `publishable: false`);
 - publish gate approval `01a2a75f-08b9-78e3-b463-f9d0a46cc3c1` — approved, `decided_by_kind: rule`,
   approver `conveyor-approver` `01a1e8a7-8b23-76a9-9114-aafb95f7a545`, delegation
   `01a2757d-d272-74c5-ba5e-0c063c799f5b`;

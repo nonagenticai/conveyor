@@ -31,8 +31,9 @@ was restored to the previous consistent bundle `d63966eb6c017526a2bf6452653c29a8
 change in one PR:
 
 - **PR gates** install the immutable base-pinned tag `refs/tags/design-pack-data-at/<base-sha>`
-  (`scripts/ci/install-design-pack-pin.sh`). The tag there is `design-pack-data-at/a7116cb9d8…`
-  → data bundle `d63966eb6c` (2,215 outputs, 81 projects), so `programme_progress_docs.sh` and the
+  (`scripts/ci/install-design-pack-pin.sh`). The tag `design-pack-data-at/a7116cb9d8…` points at
+  the full-pack commit `ec3995b681…` whose data half is the same 2026-12-23 snapshot as the
+  staging bundle `d63966eb6c` (2,215 outputs, 81 projects), so `programme_progress_docs.sh` and the
   study-figure checks compare the branch's committed records against the base-pinned snapshot. A
   branch whose dossier/study/claims were regenerated from `a559ecdd97` (2,219 outputs, 82 projects)
   fails those checks.
@@ -65,8 +66,9 @@ change in one PR:
   green (17 checks), and the 2026-12-23 T7 closure review `01a2a344-84ab-767c-b26d-999a5583661d`
   (already in `d63966eb6c`, `## Open items` `None.`) with the distinct-approver closure gate
   `01a22856-94c3-7ca6-9b3a-d341c12ecc26` satisfy claim truth.
-- **Pin-tag installer**: `install-design-pack-pin.sh` currently resolves the tag to the full
-  `design-pack-live` build commit (`ec3995b681…` at `a7116cb9d8`), whose docs tree carries 5,133
-  generated pages not listed in the data manifest; `install-design-pack-data.sh` refuses it. That
-  is another lane's unit **#3569** (PR #3573, "install-design-pack-data accepts the published
-  full-pack pin tag"), tracked separately and not duplicated here.
+- **Pin-tag installer**: the full-pack pin tag once made `install-design-pack-pin.sh` fail
+  (`ec3995b681…` carries generated docs pages not listed in the data manifest). That fix landed
+  separately as **#3569** (PR #3573, merged as `f126073c62`, 2026-12-24T10:32Z): at this PR's head
+  `install-design-pack-data.sh` accepts the published full-pack pin tag and the base-pinned
+  design-pack data list passes. The snapshot-refresh residual above is not caused by that bug
+  and remains carried by #3350.
