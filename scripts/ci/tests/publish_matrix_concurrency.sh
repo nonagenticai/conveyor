@@ -135,7 +135,8 @@ print(f"ok pubrow.2: the package-only key is refused; colliding images: {', '.jo
 
 # P4 (run-level half): #2964 combines event + ref + a per-run key for non-PR events (so push-main
 # and merge_group runs never share/serialise behind an older run) and keeps the PR supersession
-# group; cancel-in-progress is confined to pull_request.
+# group; cancel-in-progress is confined to pull_request. #3561: a pull_request `edited` run (body
+# edit) gets its own per-run group and never cancels the code suite, nor is cancelled by it.
 lines = WORKFLOW.read_text().splitlines()
 top = [i for i, line in enumerate(lines) if line.rstrip() == "concurrency:"]
 if len(top) != 1:
@@ -153,12 +154,19 @@ for line in lines[top[0] + 1:]:
         run_cancel = match.group(1)
 want_group = (
     "ci-${{ github.event_name }}-${{ github.ref }}-"
-    "${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}"
+    "${{ github.event_name == 'pull_request' && (github.event.action == 'edited' && github.run_id || 'pr') || github.run_id }}"
 )
 if run_group != want_group:
-    fail(f"the workflow-level group changed to {run_group!r}; want the #2964 combined expression")
-if run_cancel != "${{ github.event_name == 'pull_request' }}":
-    fail(f"the workflow-level cancel-in-progress changed to {run_cancel!r}; only pull_request may cancel")
+    fail(
+        f"the workflow-level group changed to {run_group!r}; want the #2964/#3561 combined "
+        "expression (a PR body edit gets its own per-run group)"
+    )
+want_cancel = "${{ github.event_name == 'pull_request' && github.event.action != 'edited' }}"
+if run_cancel != want_cancel:
+    fail(
+        f"the workflow-level cancel-in-progress changed to {run_cancel!r}; only code pull_request "
+        "runs may cancel (an edited body run never cancels, #3561)"
+    )
 print(f"ok pubrow.4: workflow-level group is the combined event/ref/run expression: {run_group}")
 PY
 
