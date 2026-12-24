@@ -266,7 +266,7 @@ async fn a_malformed_publication_block_is_refused_and_the_publish_check_fails_cl
     .bind(&malformed)
     .bind(content_hash(&malformed))
     .bind(user)
-    .fetch_one(&db.super_pool)
+    .fetch_one(&mut *tx)
     .await
     .expect("seed a malformed active profile version");
     profile_pin_tx(
@@ -284,21 +284,55 @@ async fn a_malformed_publication_block_is_refused_and_the_publish_check_fails_cl
     tx.commit().await.expect("commit");
 
     let hash = "ab".repeat(32);
+    let mut tx1b = begin_scoped(&db.runtime, tenant).await.expect("scope 1b");
     let output_id: Uuid = sqlx::query_scalar(
         "INSERT INTO research_output
-             (tenant_id, project_id, protocol_version_id, snapshot, snapshot_hash, status,
+             (tenant_id, project_id, protocol_version_id, snapshot, snapshot_hash,
               created_by, created_by_kind)
-         VALUES ($1, $2, $3, '{}'::jsonb, $4, 'compiled', $5, 'user')
+         VALUES ($1, $2, $3, '{}'::jsonb, $4, $5, 'user')
          RETURNING id",
     )
     .bind(seeded.tenant)
     .bind(seeded.project)
     .bind(version.id)
-    .bind(hash)
+    .bind(&hash)
     .bind(user)
-    .fetch_one(&db.super_pool)
+    .fetch_one(&mut *tx1b)
     .await
-    .expect("seed a compiled output");
+    .expect("seed a prepared output");
+    let output_row = conveyor_store::research_output::output_get_tx(&mut tx1b, tenant, output_id)
+        .await
+        .expect("read the seeded output")
+        .expect("seeded output row");
+    let asset_id = conveyor_store::research_output::create_publication_asset_tx(
+        &mut tx1b,
+        tenant,
+        &output_row,
+        &hash,
+        "R19 output",
+        Some(user),
+    )
+    .await
+    .expect("create the publication asset");
+    sqlx::query(
+        "UPDATE research_output
+            SET status = 'compiled', artifact_hash = $3, manifest_hash = $3,
+                governed_asset_id = $4, documents = $5
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(output_id)
+    .bind(&hash)
+    .bind(asset_id)
+    .bind(json!({
+        "json": {"content_hash": hash},
+        "html": {"content_hash": hash},
+        "csv": {"content_hash": hash}
+    }))
+    .execute(&mut *tx1b)
+    .await
+    .expect("mark the output compiled");
+    tx1b.commit().await.expect("commit output");
 
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 2");
     let check = publish_check_tx(&mut tx, tenant, output_id).await;
@@ -804,7 +838,7 @@ async fn unblinding_and_adjudication_enforce_seat_and_reason_vocabulary() {
     .await
     .expect("create the protocol version");
     let approval = seed_approved_approval(&db, seeded.tenant, "research.protocol.lock").await;
-    apply_protocol_lock_tx(&mut *tx, tenant, version.id, approval, Some(reviewer_a))
+    apply_protocol_lock_tx(&mut tx, tenant, version.id, approval, Some(reviewer_a))
         .await
         .expect("lock the protocol version");
     let source = source_register_tx(
