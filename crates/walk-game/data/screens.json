@@ -2128,7 +2128,7 @@
         "label": "Open an improvement",
         "destructive": false
       },
-      "note": "There is no kata list read: an improvement is named by its id and opened through the action console (kata.get)."
+      "note": "The census reads coach.list and lessons.list; the game panel follows one Andon case through the coach queue into its linked Kata (kata.get), browses the Kata ledger through kata.list, and reads the tenant cord history (andon.history)."
     },
     {
       "path": "/execution",
@@ -2474,7 +2474,7 @@
         "label": "Open an improvement",
         "destructive": false
       },
-      "note": "There is no kata list read: an improvement is named by its id and opened through the action console (kata.get)."
+      "note": "The census reads coach.list and lessons.list; the game panel follows one Andon case through the coach queue into its linked Kata (kata.get), browses the Kata ledger through kata.list, and reads the tenant cord history (andon.history)."
     },
     {
       "path": "/jobs",
@@ -4209,7 +4209,7 @@
     {
       "path": "/projects/:project_id/wp/:card_id",
       "title": "Work package",
-      "lede": "One work package's L4 board: its §5.8 spec, derived progress, execution, child cards and architecture artefacts.",
+      "lede": "One work package's gallery: its story, acceptance scenarios, INVEST readiness, per-scenario evidence and live record links.",
       "level": 4,
       "reads": [
         {

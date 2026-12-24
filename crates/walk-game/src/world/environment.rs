@@ -22,6 +22,7 @@ use bevy::render::render_resource::{
 };
 
 use crate::model::sky;
+use crate::model::traversal::{LIFT_WIDTH, Shaft};
 
 /// The specular cube's face size at mip 0.
 const SPECULAR_FACE: u32 = 64;
@@ -128,7 +129,6 @@ pub(super) fn fixture_spill(
     level: u32,
 ) {
     use crate::building::scene::{ACOUSTIC_RAFTS, ROOM_HEIGHT};
-    use crate::model::traversal::{LIFT_DOOR, LIFT_WIDTH, LIFT_X};
 
     let mut positions = Vec::new();
     let mut normals = Vec::new();
@@ -304,19 +304,25 @@ pub(super) fn fixture_spill(
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colors)
     .with_inserted_indices(Indices::U32(indices));
-    parent.spawn((
-        LiftSpill(level),
-        Mesh3d(meshes.add(fan)),
-        MeshMaterial3d(spill),
-        Transform::from_xyz(LIFT_X, 0.014, LIFT_DOOR + 0.045),
-        Visibility::Hidden,
-        NotShadowCaster,
-        Pickable::IGNORE,
-    ));
+    let fan = meshes.add(fan);
+    for shaft in Shaft::ALL {
+        parent.spawn((
+            LiftSpill { shaft, level },
+            Mesh3d(fan.clone()),
+            MeshMaterial3d(spill.clone()),
+            Transform::from_xyz(shaft.x(), 0.014, shaft.door() + 0.045),
+            Visibility::Hidden,
+            NotShadowCaster,
+            Pickable::IGNORE,
+        ));
+    }
 }
 
 #[derive(Component)]
-pub(super) struct LiftSpill(u32);
+pub(super) struct LiftSpill {
+    shaft: Shaft,
+    level: u32,
+}
 
 #[derive(Component)]
 pub(super) struct Train;
@@ -533,9 +539,9 @@ pub(super) fn animate_lighting(
     mut fans: Query<(&LiftSpill, &mut Transform, &mut Visibility), Without<Train>>,
     mut trains: Query<&mut Transform, With<Train>>,
 ) {
-    for (floor, mut transform, mut visibility) in &mut fans {
-        let open = travel.lift.doors;
-        if active.level != floor.0 || open <= 0.001 {
+    for (spill, mut transform, mut visibility) in &mut fans {
+        let open = travel.lifts.get(spill.shaft).doors;
+        if active.level != spill.level || open <= 0.001 {
             visibility.set_if_neq(Visibility::Hidden);
             continue;
         }

@@ -21,7 +21,7 @@ use crate::building::scene;
 use crate::model::collision::{AVATAR_RADIUS, CollisionMap};
 use crate::model::sky::SUN_EULER;
 use crate::model::traversal::{
-    LIFT_DOOR, LIFT_X, Mouth, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP, stairwell,
+    Mouth, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP, Shaft, stairwell,
 };
 
 use super::{
@@ -313,7 +313,9 @@ pub(super) fn apply_floor_change(
                         })
                     });
                 let unsafe_landing = stairwell().expand(0.35).contains(position.x, position.z)
-                    || crate::model::traversal::inside_lift(position.x, position.z)
+                    || Shaft::ALL
+                        .into_iter()
+                        .any(|shaft| shaft.inside_lift(position.x, position.z))
                     || occupied
                     || colliders
                         .solids
@@ -351,11 +353,17 @@ pub(super) fn apply_floor_change(
                 .map(|flight| flight.other(active.level))
         })
         .or_else(|| {
-            (travel.lift.phase == LiftPhase::Riding
-                && avatar.single().is_ok_and(|avatar| {
-                    (avatar.translation.x - LIFT_X).abs() < 1.4 && avatar.translation.z < LIFT_DOOR
-                }))
-            .then_some(travel.lift.target)
+            let riding = Shaft::ALL
+                .into_iter()
+                .map(|shaft| travel.lifts.get(shaft))
+                .find(|lift| lift.phase == LiftPhase::Riding)?;
+            avatar
+                .single()
+                .is_ok_and(|avatar| {
+                    (avatar.translation.x - riding.shaft.x()).abs() < 1.4
+                        && avatar.translation.z < riding.shaft.door()
+                })
+                .then_some(riding.target)
         });
     for (entity, floor, _) in &roots {
         if floor.level != active.level && Some(floor.level) != preview {

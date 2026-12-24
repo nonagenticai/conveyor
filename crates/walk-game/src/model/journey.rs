@@ -1,12 +1,28 @@
 //! A guided trip uses exactly the same doors, passenger controls and floor
 //! arrival as a manual walk. Only the lobby and final approach use pathfinding.
-use super::lift::{Lift, LiftPhase};
+use super::lift::{LiftPhase, Lifts};
 use super::navigation::{ClickWalk, NavigationStep};
-use super::traversal::{LIFT_DOOR, LIFT_X, inside_lift};
+use super::traversal::Shaft;
 use bevy_math::Vec2;
 
-const LOBBY: Vec2 = Vec2::new(LIFT_X, LIFT_DOOR + 0.94);
-const CABIN: Vec2 = Vec2::new(LIFT_X, LIFT_DOOR - 1.25);
+fn lobby(shaft: Shaft) -> Vec2 {
+    Vec2::new(shaft.x(), shaft.door() + 0.94)
+}
+
+fn cabin(shaft: Shaft) -> Vec2 {
+    Vec2::new(shaft.x(), shaft.door() - 1.25)
+}
+
+/// The car a guided trip between two floors rides: the Kata car when both ends are Kata tower
+/// stops, otherwise the main lift (which reaches every floor, including a transfer onto the
+/// tower).
+fn car_for(from: u32, to: u32) -> Shaft {
+    if from != to && Shaft::Kata.serves(from) && Shaft::Kata.serves(to) {
+        Shaft::Kata
+    } else {
+        Shaft::Main
+    }
+}
 
 #[derive(Default, PartialEq)]
 enum Leg {
@@ -26,6 +42,7 @@ pub(super) struct Journey {
     floor: u32,
     code: String,
     leg: Leg,
+    shaft: Shaft,
     blocked: f32,
 }
 
@@ -63,7 +80,7 @@ impl ClickWalk {
     pub fn follow(
         &mut self,
         step: NavigationStep<'_>,
-        lift: &mut Lift,
+        lifts: &mut Lifts,
         person: Option<Vec2>,
     ) -> Vec2 {
         let Some(mut trip) = self.journey.take() else {
@@ -73,14 +90,19 @@ impl ClickWalk {
         let floor = step.floor;
         let mut intent = Vec2::ZERO;
         if trip.leg == Leg::Start {
-            if inside_lift(p.x, p.y) {
+            if let Some(shaft) = Shaft::ALL
+                .into_iter()
+                .find(|shaft| shaft.inside_lift(p.x, p.y))
+            {
+                trip.shaft = shaft;
                 trip.leg = if trip.floor == floor {
                     Leg::Exit
                 } else {
                     Leg::Board
                 };
             } else if trip.floor != floor {
-                self.request(floor, LOBBY);
+                trip.shaft = car_for(floor, trip.floor);
+                self.request(floor, lobby(trip.shaft));
                 trip.hint = format!("Lift to {} · {}    Esc  Cancel", trip.code, trip.name);
                 trip.leg = Leg::Approach;
             }
@@ -89,7 +111,8 @@ impl ClickWalk {
             trip.leg = Leg::Exit;
             trip.hint = format!("{} · Leaving lift    Esc  Cancel", trip.code);
         }
-        if matches!(trip.leg, Leg::Board | Leg::Exit) && lift.phase == LiftPhase::Open {
+        let open = lifts.get(trip.shaft).phase == LiftPhase::Open;
+        if matches!(trip.leg, Leg::Board | Leg::Exit) && open {
             trip.blocked = if step.speed < 0.04 {
                 trip.blocked + step.dt
             } else {
@@ -100,6 +123,8 @@ impl ClickWalk {
                 return Vec2::ZERO;
             }
         }
+        let lobby = lobby(trip.shaft);
+        let cabin = cabin(trip.shaft);
         match trip.leg {
             Leg::Start => {
                 if let Some(position) = person {
@@ -112,31 +137,33 @@ impl ClickWalk {
             Leg::Approach => {
                 intent = self.steer(step);
                 if self.target(floor).is_none() {
-                    if p.distance(LOBBY) > 0.28 {
+                    if p.distance(lobby) > 0.28 {
                         self.fail_route();
                         return Vec2::ZERO;
                     }
-                    if lift.phase == LiftPhase::Closed {
-                        lift.use_lift(floor, p.x, p.y);
+                    let car = lifts.get_mut(trip.shaft);
+                    if car.phase == LiftPhase::Closed {
+                        car.use_lift(floor, p.x, p.y);
                     }
                     trip.leg = Leg::Board;
                     trip.hint = format!("Board lift · {}    Esc  Cancel", trip.code);
                 }
             }
-            Leg::Board if lift.phase == LiftPhase::Open => {
-                if p.distance(CABIN) <= 0.16 && lift.can_select_floor(p.x, p.y) {
-                    lift.ride_to(floor, trip.floor, p.x, p.y);
+            Leg::Board if open => {
+                let car = lifts.get_mut(trip.shaft);
+                if p.distance(cabin) <= 0.16 && car.can_select_floor(p.x, p.y) {
+                    car.ride_to(floor, trip.floor, p.x, p.y);
                     trip.leg = Leg::Ride;
                     trip.hint = format!("Riding to {} · {}    Esc  Cancel", trip.code, trip.name);
                 } else {
-                    intent = (CABIN - p).normalize_or_zero();
+                    intent = (cabin - p).normalize_or_zero();
                 }
             }
-            Leg::Exit if lift.phase == LiftPhase::Open => {
-                if p.y >= LOBBY.y - 0.15 {
+            Leg::Exit if open => {
+                if p.y >= lobby.y - 0.15 {
                     trip.leg = Leg::Start;
                 } else {
-                    intent = (LOBBY - p).normalize_or_zero();
+                    intent = (lobby - p).normalize_or_zero();
                 }
             }
             _ => {}
@@ -174,7 +201,7 @@ mod tests {
             for (s, body) in stations.iter().zip(&staff) {
                 let mut floor = 5;
                 let mut p = Vec3::new(-3., 0., 4.2);
-                let mut lift = Lift::default();
+                let mut lifts = Lifts::default();
                 let mut ground = GroundMotion::default();
                 let mut walk = ClickWalk::default();
                 walk.guide(level.index, &s.room, &s.agent, &level.code);
@@ -187,7 +214,7 @@ mod tests {
                     } else {
                         (&destination, &staff)
                     };
-                    if !lift.locks_movement() {
+                    if !lifts.locks_movement() {
                         let intent = walk.follow(
                             NavigationStep {
                                 floor,
@@ -197,7 +224,7 @@ mod tests {
                                 speed: ground.speed,
                                 dt,
                             },
-                            &mut lift,
+                            &mut lifts,
                             (floor == level.index).then_some(Vec2::new(body.x, body.z)),
                         );
                         ground.step(
@@ -210,14 +237,19 @@ mod tests {
                                 stairs: &building.stairs,
                                 intent,
                                 running: false,
-                                lift_doors: lift.doors,
+                                lift_doors: lifts.main.doors,
+                                kata_doors: lifts.kata.doors,
                                 dt,
                             },
                         );
                         assert!(stairs.is_none());
                     }
-                    if let Some(target) = lift.tick(floor, p.x, p.z, dt) {
-                        assert!(inside_lift(p.x, p.z));
+                    if let Some(target) = lifts.tick(floor, p.x, p.z, dt) {
+                        assert!(
+                            Shaft::ALL
+                                .into_iter()
+                                .any(|shaft| shaft.inside_lift(p.x, p.z))
+                        );
                         floor = target;
                     }
                     if let Some(room) = walk.take_arrival() {
@@ -232,11 +264,95 @@ mod tests {
                     }
                 }
                 if !arrived {
-                    missed.push((s.room.clone(), p.xz(), lift.phase));
+                    missed.push((s.room.clone(), p.xz(), lifts.main.phase, lifts.kata.phase));
                 }
             }
         }
         assert!(missed.is_empty(), "{missed:?}");
+    }
+
+    #[test]
+    fn a_guided_visit_between_kata_stops_rides_the_kata_car() {
+        let building = Building::load();
+        let geometry = |floor| {
+            let stations = plan_floor(&building, floor).unwrap().stations;
+            let mut map = CollisionMap::default();
+            for station in &stations {
+                register_station(&mut map, station);
+            }
+            let bodies = stations.iter().map(colleague_body).collect::<Vec<_>>();
+            (map, bodies, stations)
+        };
+        let (start_map, start_people, _) = geometry(2);
+        let (target_map, target_people, stations) = geometry(3);
+        let station = stations
+            .iter()
+            .find(|station| station.room == "km")
+            .expect("T1 carries the Kata Management station");
+        let body = colleague_body(station);
+        let mut floor = 2;
+        let mut p = Vec3::new(Shaft::Kata.x(), 0.0, Shaft::Kata.door() + 0.5);
+        let mut lifts = Lifts::default();
+        let mut ground = GroundMotion::default();
+        let mut walk = ClickWalk::default();
+        walk.guide(3, "km", "Anya Liu", "T1");
+        let mut arrived = false;
+        let dt = 1. / 60.;
+        let mut stairs = None;
+        for _ in 0..6000 {
+            let (colliders, characters) = if floor == 2 {
+                (&start_map, &start_people)
+            } else {
+                (&target_map, &target_people)
+            };
+            if !lifts.locks_movement() {
+                let intent = walk.follow(
+                    NavigationStep {
+                        floor,
+                        position: p.xz(),
+                        colliders,
+                        characters,
+                        speed: ground.speed,
+                        dt,
+                    },
+                    &mut lifts,
+                    (floor == 3).then_some(Vec2::new(body.x, body.z)),
+                );
+                ground.step(
+                    &mut p,
+                    &mut stairs,
+                    GroundStep {
+                        floor,
+                        colliders,
+                        characters,
+                        stairs: &building.stairs,
+                        intent,
+                        running: false,
+                        lift_doors: lifts.main.doors,
+                        kata_doors: lifts.kata.doors,
+                        dt,
+                    },
+                );
+            }
+            if let Some(target) = lifts.tick(floor, p.x, p.z, dt) {
+                assert!(Shaft::Kata.inside_lift(p.x, p.z));
+                floor = target;
+            }
+            if walk.take_arrival().is_some() {
+                arrived = true;
+                break;
+            }
+            if walk.visiting().is_none() {
+                break;
+            }
+        }
+        assert!(arrived, "the guide reached the Kata Management station");
+        assert_eq!(floor, 3);
+        assert_eq!(
+            lifts.main.phase,
+            LiftPhase::Closed,
+            "the main lift never moved for a Kata tower trip"
+        );
     }
 
     #[test]

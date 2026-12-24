@@ -586,8 +586,12 @@ fn readout(
     if let Some(flight) = travel.stairs {
         return format!("{} / {}", code(flight.upper), code(flight.lower()));
     }
-    if travel.lift.locks_movement() {
-        return format!("Lift to {}", code(travel.lift.target));
+    if let Some(lift) = crate::model::traversal::Shaft::ALL
+        .into_iter()
+        .map(|shaft| travel.lifts.get(shaft))
+        .find(|lift| lift.locks_movement())
+    {
+        return format!("Lift to {}", code(lift.target));
     }
     if let Some(route) = walk.directions(floor, avatar) {
         let tag = if walk.guiding() {
