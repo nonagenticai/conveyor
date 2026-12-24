@@ -92,19 +92,31 @@ async fn token() -> Json<Value> {
     Json(json!({"access_token": "stub-token", "token_type": "Bearer", "expires_in": 3600}))
 }
 
-async fn start_stub(stub: Stub) -> String {
-    let app = Router::new()
-        .route("/api/budget", route_post(budget_push))
-        .route("/api/quota/config", route_post(quota_push))
-        .route("/token", route_post(token))
-        .with_state(stub);
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-        .await
-        .expect("bind stub");
-    let address = listener.local_addr().expect("stub address");
-    tokio::spawn(async move {
-        let _ = axum::serve(listener, app).await;
+/// Serve the billing stub on its OWN thread and runtime: the binary test blocks its test thread
+/// in `Command::output()`, which would starve a stub task hosted on the `#[tokio::test]`
+/// current-thread runtime and make every push fail.
+fn start_stub(stub: Stub) -> String {
+    let (address_tx, address_rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("stub runtime");
+        runtime.block_on(async move {
+            let app = Router::new()
+                .route("/api/budget", route_post(budget_push))
+                .route("/api/quota/config", route_post(quota_push))
+                .route("/token", route_post(token))
+                .with_state(stub);
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+                .await
+                .expect("bind stub");
+            let address = listener.local_addr().expect("stub address");
+            let _ = address_tx.send(address);
+            let _ = axum::serve(listener, app).await;
+        });
     });
+    let address = address_rx.recv().expect("stub address");
     format!("http://{address}")
 }
 
@@ -155,7 +167,7 @@ async fn row_count(pool: &sqlx::PgPool, table: &str) -> i64 {
 async fn fresh_provision_creates_catalogue_bundle_licence_and_meters() {
     let db = migrated().await;
     let stub = Stub::new();
-    let meter = provisioner(&start_stub(stub.clone()).await);
+    let meter = provisioner(&start_stub(stub.clone()));
 
     let outcome = provision_bdd_playwright::run(&db.pool, Some(&meter)).await;
     assert_eq!(outcome.code, 0, "stderr={}", outcome.stderr);
@@ -338,7 +350,7 @@ async fn fresh_provision_creates_catalogue_bundle_licence_and_meters() {
 async fn rerun_is_idempotent_and_keeps_the_same_licence() {
     let db = migrated().await;
     let stub = Stub::new();
-    let meter = provisioner(&start_stub(stub.clone()).await);
+    let meter = provisioner(&start_stub(stub.clone()));
 
     let first = provision_bdd_playwright::run(&db.pool, Some(&meter)).await;
     assert_eq!(first.code, 0, "stderr={}", first.stderr);
@@ -432,7 +444,7 @@ async fn metering_unavailable_records_pending_and_exits_six() {
 
     // A re-run with a reachable provisioner finds the licence exists: exit 0, no billing push.
     let stub = Stub::new();
-    let meter = provisioner(&start_stub(stub.clone()).await);
+    let meter = provisioner(&start_stub(stub.clone()));
     let rerun = provision_bdd_playwright::run(&db.pool, Some(&meter)).await;
     assert_eq!(rerun.code, 0, "stderr={}", rerun.stderr);
     assert!(
@@ -521,7 +533,7 @@ async fn binary_exposes_provision_bdd_playwright_subcommand() {
 
     let db = migrated().await;
     let stub = Stub::new();
-    let base = start_stub(stub.clone()).await;
+    let base = start_stub(stub.clone());
     let output = Command::new(env!("CARGO_BIN_EXE_conveyor-licenses"))
         .env_clear()
         .env("DATABASE_URL", &db.url)
