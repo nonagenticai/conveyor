@@ -494,7 +494,9 @@ the OpenPlanner demo-film narration, are documented in
 [voice-catalogue.md](../runbooks/voice-catalogue.md). The catalogue's `nl-NL` entry is the
 selection the deck and film narration consumers use. The demo-film production chain and the
 runtime budgets its animated slides and render need are tracked in
-[the demo-film plan](../plans/demo-film/PLAN.md).
+[the demo-film plan](../plans/demo-film/PLAN.md). The timeline renderer holds a chapter's last
+picture frame when its trimmed clip window is shorter than the declared duration and trims the
+mastered film to the plan duration, so a multi-chapter film keeps the plan cadence and length.
 
 ## Retired studies
 
