@@ -289,7 +289,7 @@ pub fn check(root: &Path, report: &ExportReport) -> Result<(), ExportError> {
         }
     }
     let mut actual = BTreeSet::new();
-    collect_files(&root.join(PROGRAMME_DIR), &mut actual)?;
+    collect_files(root, &root.join(PROGRAMME_DIR), &mut actual)?;
     for path in actual {
         if !expected.contains_key(path.as_str()) {
             problems.push(format!("extra: {path}"));
@@ -310,7 +310,7 @@ pub fn check(root: &Path, report: &ExportReport) -> Result<(), ExportError> {
     )))
 }
 
-fn collect_files(dir: &Path, out: &mut BTreeSet<String>) -> Result<(), ExportError> {
+fn collect_files(root: &Path, dir: &Path, out: &mut BTreeSet<String>) -> Result<(), ExportError> {
     if !dir.exists() {
         return Ok(());
     }
@@ -318,8 +318,8 @@ fn collect_files(dir: &Path, out: &mut BTreeSet<String>) -> Result<(), ExportErr
         let entry = entry?;
         let path = entry.path();
         if path.is_dir() {
-            collect_files(&path, out)?;
-        } else if let Ok(relative) = path.strip_prefix(dir.parent().unwrap_or(dir)) {
+            collect_files(root, &path, out)?;
+        } else if let Ok(relative) = path.strip_prefix(root) {
             out.insert(relative.to_string_lossy().replace('\\', "/"));
         }
     }
@@ -559,6 +559,47 @@ mod tests {
             .unwrap();
         assert!(manifest.content.contains("conveyor-programme-export/v1"));
         assert_eq!(manifest.content.matches("\"sha256\"").count(), 2);
+    }
+
+    #[test]
+    fn check_accepts_a_current_tree_and_refuses_a_stale_one() {
+        let p = project("T1", "Plan spine", 1);
+        let docs = vec![document(p.id, "First", "analysis", "# First\n")];
+        let report = render(&docs, std::slice::from_ref(&p));
+        let root = std::env::temp_dir().join(format!("conveyor-export-check-{}", Uuid::now_v7()));
+        write_tree(&root, &report).expect("write tree");
+        assert!(
+            check(&root, &report).is_ok(),
+            "a freshly written tree is current"
+        );
+
+        // A nested document is compared by its full path from the root: the historical
+        // `dir.parent()` strip made every file in a sub-directory report as `extra`.
+        let nested = report
+            .files
+            .iter()
+            .map(|f| f.path.as_str())
+            .find(|path| path.matches('/').count() >= 3)
+            .expect("a nested document path");
+        let nested_path = root.join(nested);
+        std::fs::write(&nested_path, "stale\n").expect("write stale");
+        assert!(
+            check(&root, &report).is_err(),
+            "a changed nested document is refused"
+        );
+        let original = report
+            .files
+            .iter()
+            .find(|f| f.path.as_str() == nested)
+            .expect("the nested file")
+            .content
+            .clone();
+        std::fs::write(&nested_path, original).expect("restore");
+        let extra = root.join("programme/extra/unknown.md");
+        std::fs::create_dir_all(extra.parent().expect("parent")).expect("mkdir extra");
+        std::fs::write(&extra, "x\n").expect("write extra");
+        assert!(check(&root, &report).is_err(), "an extra file is refused");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
