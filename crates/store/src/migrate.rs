@@ -1011,6 +1011,10 @@ mod tests {
                 // migration role carries no tenant GUC; re-apply under NO FORCE/FORCE
                 // (0271_tool_row_timeout_backfill_rls.sql).
                 (271, "tool row timeout backfill rls".to_owned()),
+                // conveyor#3563: generalise the published tool timeout backfill beyond
+                // media.generate_image to every action whose budget moved
+                // (0272_tool_row_timeout_backfill_general.sql).
+                (272, "tool row timeout backfill general".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

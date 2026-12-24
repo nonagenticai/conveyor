@@ -1020,7 +1020,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
-      "timeout_ms": 120000,
+      "timeout_ms": 1200000,
       "scopes": null,
       "metadata_complete": false,
       "status": "absent"
