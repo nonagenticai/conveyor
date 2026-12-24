@@ -1,0 +1,11 @@
+{"timestamp":"2026-12-24T13:02:15.167191Z","level":"INFO","fields":{"message":"platform outputs written","outputs":2219,"dir":"/var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/tmp.c8jjQHVhhD/docs"},"target":"conveyor_pack::snapshot"}
+{"timestamp":"2026-12-24T13:02:15.326188Z","level":"INFO","fields":{"message":"snapshot written","tenant":"nonagentic","out":"/var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/tmp.c8jjQHVhhD/data","files":2239,"generated_at":"2026-12-24T09:27:52.722495+00:00","manifest_sha256":"5e996dc00c2ad99606be93e8344d5aa09bce8c1587829c90f00311dbdbf185a1"},"target":"conveyor"}
+{"timestamp":"2026-12-24T13:02:16.234411Z","level":"INFO","fields":{"message":"snapshot written","tenant":"nonagentic","out":"/var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/tmp.c8jjQHVhhD/data","files":2240,"generated_at":"2026-12-24T09:27:52.722495+00:00","manifest_sha256":"c850bd2b86dc515cbe8b9f6d1d0075cfb8e4b64c7b43c1ac1daee1dde4c0ef98"},"target":"conveyor"}
+publish-data: the bundle manifest verifies over 20 data file(s) and 2220 docs page(s)
+publish-data: design-pack bundle (data + docs) written to /private/tmp/3590-bundle (the homepage was not read)
+publish-data: the staging ref below is PUBLISHER INPUT ONLY. PR gates never read it: they install the immutable refs/tags/design-pack-data-at/<main-sha> tag that design-pack-publish.yml writes after a green fence, so this push cannot change another PR's snapshot.
+publish-data: push the bundle to its staging ref (never the live ref; the publisher owns that):
+  git -C "/private/tmp/3590-main" push origin "4a205e3633cd04ed4fc63a79fd34c974c79fcebe:refs/heads/design-pack-data"
+publish-data: a staging ref that already exists needs --force-with-lease=<its sha from git ls-remote origin refs/heads/design-pack-data>
+publish-data: dispatch the one leased writer with the bundle:
+  gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data

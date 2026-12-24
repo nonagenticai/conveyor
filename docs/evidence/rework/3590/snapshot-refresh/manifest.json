@@ -1,0 +1,20 @@
+{
+  "bundle_commit": "4a205e3633cd04ed4fc63a79fd34c974c79fcebe",
+  "generated_at": "2026-12-24T09:27:52.722495+00:00",
+  "git_sha": "266bb7ac392a68036c5d448cc03b604bf4a7c1c3",
+  "measured_at": "2026-12-24T13:09:53Z",
+  "migration": {
+    "description": "tool row timeout backfill rls",
+    "version": 271
+  },
+  "outputs": 2219,
+  "outputs_published": 2219,
+  "schema": "snapshot-refresh-evidence/v1",
+  "source_files": {
+    "architecture.json": "d2bd97faec85aa1428224776c6c802abd1f9ba7e31f76323745b6f3c0fbb8f81",
+    "artefacts.json": "e697ced70cb8e39d90f5945b66e84f2df811032add7440d5abfe8dd6df6f4a0b",
+    "msp.json": "dfe57e204fb8e8e6e811bb06ff4927755a33d97819358ccdf93dc47a51da575a",
+    "programme.json": "ac76132ae156bc06101517352293ba2beea13d83f1166feac23bb6d668053fea"
+  },
+  "tenant": "nonagentic"
+}

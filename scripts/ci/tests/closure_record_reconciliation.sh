@@ -18,13 +18,16 @@
 # @verify=RECON.7 claims, closure-open-items and rework receipts agree with the reconciled snapshot record
 # @verify=RECON.8 the README toolkit counts match the seed and the PACK_DATA_REF finding is recorded
 # @verify=RECON.9 T14's 2026-12-24 superseding closure review states 15 published / 2 draft toolkits and 408/295 zero-use
-# @verify=RECON.10 T16's 2026-12-24 superseding closure review reads Open items None.; the base-snapshot claim stays honestly UNPROVEN until the refreshed snapshot lands
+# @verify=RECON.10 T16's 2026-12-24 superseding closure review reads Open items None. and project:T16 is PROVEN on the refreshed snapshot
 # @verify=RECON.11 T6's 2026-12-24 superseding closure review Decision calls the residual a residual risk, not an open item
 # @verify=RECON.12 T13's 2026-12-24 superseding closure review cites the receipt truth with no stale snapshot sha
 # @verify=RECON.13 T7's active manifest no longer gates on closure, the receipt is green and project:T7 is PROVEN
-# @verify=RECON.14 the repo records stay consistent with the base-pinned 2026-12-23 snapshot, the active study snapshot named by programme_progress_docs.sh exists and agrees, and the snapshot-refresh residual is recorded under #3350
+# @verify=RECON.14 the repo records stay consistent with the refreshed snapshot and its derived records
+# @verify=RECON.15 the refreshed snapshot, claims, 2026-12-24 review rows and receipts agree; project:T16 is PROVEN
+# @verify=RECON.16 the 2026-12-24 study snapshot, page figures, dossier, shortcut register and count/date pins agree
+# @verify=RECON.17 the snapshot-refresh residual is recorded resolved with its bundle and evidence pack
 #
-# Usage: bash scripts/ci/tests/closure_record_reconciliation.sh [RECON.1 .. RECON.14]
+# Usage: bash scripts/ci/tests/closure_record_reconciliation.sh [RECON.1 .. RECON.17]
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT" || exit 1
@@ -39,6 +42,7 @@ run() {
   if python3 -I - "$ROOT" "$id" <<'PY'
 import copy
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -307,7 +311,7 @@ def check_recon8():
         statuses.append(json.loads(p.read_text()).get("status"))
     published = statuses.count("published")
     draft = statuses.count("draft")
-    assert (published, draft) == (15, 2), f"seed counts {(published, draft)}"
+    assert (published, draft) == (16, 1), f"seed counts {(published, draft)}"
     readme = text("docs/design/README.md")
     assert readme_toolkit_counts(readme) == (published, draft), (
         f"README toolkit counts {readme_toolkit_counts(readme)} do not match seed {(published, draft)}"
@@ -365,8 +369,8 @@ def check_recon9():
 
 
 def check_recon10():
-    """T16: the superseding closure review reads Open items None.; the base-snapshot claim stays
-    honestly UNPROVEN until the refreshed snapshot lands (residual recorded, carrier #3350)."""
+    """T16: the superseding closure review reads Open items None. and, once the refreshed
+    snapshot carrying its output is installed and claims rebuilt, project:T16 is PROVEN."""
     rel = "docs/evidence/rework/T16/2026-12-24-reconcile/closure-review.md"
     body, _d = pack_checks(rel, T16_REVIEW_DOC)
     m = re.search(r"(?m)^##\s+Open items\s*\n(.*?)(?=^##\s+|\Z)", body, re.S)
@@ -380,14 +384,20 @@ def check_recon10():
     )
     rows = claims_rows()
     r = project_row(rows, "T16")
-    assert r.get("verdict") == "UNPROVEN" and "lists an open item" in str(r.get("reason") or ""), (
-        f"project:T16 ledger row does not describe the base-pinned snapshot: {r.get('verdict')} {r.get('reason')}"
+    assert r.get("verdict") == "PROVEN", (
+        f"project:T16 is not PROVEN on the refreshed snapshot: {r.get('verdict')} {r.get('reason')}"
     )
-    assert f"output:{T16_REVIEW_DOC}" not in rows, (
-        "the base-pinned snapshot ledger carries the 2026-12-24 T16 output before the snapshot refresh"
+    assert "acceptance receipt green" in str(r.get("reason") or ""), (
+        f"project:T16 reason is not the green receipt: {r.get('reason')}"
+    )
+    assert f"output:{T16_REVIEW_DOC}" in rows, (
+        "the refreshed snapshot ledger does not carry the 2026-12-24 T16 output"
+    )
+    assert rows[f"output:{T16_REVIEW_DOC}"].get("verdict") == "UNPROVEN", (
+        "the 2026-12-24 T16 output row is not honestly UNPROVEN"
     )
     residual = text("docs/evidence/rework/3570/snapshot-refresh-residual.md")
-    assert T16_REVIEW_DOC in residual and "project:T16" in residual and "#3350" in residual, (
+    assert T16_REVIEW_DOC in residual and "#3350" in residual, (
         "the snapshot-refresh residual does not record the T16 2026-12-24 review and its carrier"
     )
     mutated = body.replace("## Open items\n\nNone.", "## Open items\n\n- an open item")
@@ -475,30 +485,45 @@ def output_count_problems(rows, figures):
     return problems
 
 
+STUDY_DIR_2026_12_24 = "docs/evidence/study-snapshot-2026-12-24"
+REFRESH_EVIDENCE = "docs/evidence/rework/3590/snapshot-refresh"
+
+
+def newest_study_dir():
+    parent = ROOT / "docs/evidence"
+    candidates = sorted(
+        (p for p in parent.glob("study-snapshot-*") if (p / "figures.json").is_file()),
+        key=lambda p: p.name,
+    )
+    assert candidates, "no docs/evidence/study-snapshot-*/figures.json exists"
+    return candidates[-1].relative_to(ROOT).as_posix()
+
+
+def refresh_bundle_commit():
+    path = ROOT / REFRESH_EVIDENCE / "bundle.txt"
+    assert path.is_file(), f"{REFRESH_EVIDENCE}/bundle.txt is absent"
+    bundle = path.read_text(encoding="utf-8").strip()
+    assert re.fullmatch(r"[0-9a-f]{40}", bundle), f"bundle.txt is not a 40-hex commit: {bundle!r}"
+    return bundle
+
+
 def check_recon14():
-    """The 2026-12-24 live reviews await the snapshot refresh: the repo's records stay consistent
-    with the base-pinned 2026-12-23 snapshot, the active study snapshot named by
-    programme_progress_docs.sh exists and agrees with the claims output counts, and the residual
-    is recorded under carrier #3350."""
+    """The refreshed snapshot's repo records are self-consistent: claims, study figures,
+    shortcut register and receipts agree, and the residual note records its resolution."""
     data = json.loads(text("docs/evidence/claims.json"))
     rows = {r["id"]: r for r in data["rows"]}
-    figures_path = ROOT / "docs/evidence/study-snapshot-2026-12-23/figures.json"
-    assert figures_path.is_file(), "study-snapshot-2026-12-23/figures.json is absent"
-    figures = json.loads(figures_path.read_text(encoding="utf-8"))["figures"]
-    assert output_count_problems(rows, figures) == [], f"base-snapshot record: {output_count_problems(rows, figures)}"
+    newest = newest_study_dir()
+    assert newest == STUDY_DIR_2026_12_24, f"newest study evidence is {newest}, want {STUDY_DIR_2026_12_24}"
+    figures = json.loads(text(f"{STUDY_DIR_2026_12_24}/figures.json"))["figures"]
+    assert output_count_problems(rows, figures) == [], f"refreshed record: {output_count_problems(rows, figures)}"
+    assert figures["artefacts"]["documents"] > 2215, "the snapshot document count did not move past the 2026-12-23 base"
     reg = json.loads(text("docs/evidence/choice-analysis/shortcut-register.json"))
     outs = [r for r in data["rows"] if r.get("kind") == "output"]
     assert (reg.get("metrics") or {}).get("documents") == len(outs), "shortcut register documents != claims outputs"
     for doc_id in LIVE_REVIEW_DOCS:
-        assert f"output:{doc_id}" not in rows, (
-            f"2026-12-24 live output {doc_id} is in the ledger before the refreshed snapshot is pinned"
-        )
-    for k in ("T6", "T7", "T13", "T14", "T15"):
-        assert project_row(rows, k).get("verdict") == "PROVEN", f"project:{k} is not PROVEN on the base snapshot"
-    r = project_row(rows, "T16")
-    assert r.get("verdict") == "UNPROVEN" and "lists an open item" in str(r.get("reason") or ""), (
-        "project:T16 row does not describe the base-pinned snapshot"
-    )
+        assert f"output:{doc_id}" in rows, f"2026-12-24 output {doc_id} is absent from the refreshed ledger"
+    for k in ("T6", "T7", "T13", "T14", "T15", "T16"):
+        assert project_row(rows, k).get("verdict") == "PROVEN", f"project:{k} is not PROVEN on the refreshed snapshot"
     for k in ("T12", "T20"):
         assert project_row(rows, k).get("verdict") == "UNPROVEN", f"project:{k} is not honestly UNPROVEN"
     for k in ("T6", "T7", "T13", "T14", "T16"):
@@ -509,18 +534,10 @@ def check_recon14():
     residual = text("docs/evidence/rework/3570/snapshot-refresh-residual.md")
     for needle in (LIVE_REVIEW_DOCS + ("a559ecdd97", "d63966eb6c", "#3350", "project:T16")):
         assert needle in residual, f"snapshot-refresh residual lacks {needle}"
-    # programme_progress_docs.sh names the active study snapshot; it must exist and agree with
-    # the claims output counts (the base-pinned 2026-12-23 figures above stay the baseline).
-    snapshot_script = text("scripts/ci/tests/programme_progress_docs.sh")
-    named = sorted(set(re.findall(r"study-snapshot-(\d{4}-\d{2}-\d{2})", snapshot_script)))
-    assert named, "programme_progress_docs.sh no longer names a study snapshot"
-    active_figures_path = ROOT / f"docs/evidence/study-snapshot-{named[-1]}/figures.json"
-    assert active_figures_path.is_file(), (
-        f"the active study snapshot {named[-1]} named by programme_progress_docs.sh lacks figures.json"
-    )
-    active_figures = json.loads(active_figures_path.read_text(encoding="utf-8"))["figures"]
-    assert output_count_problems(rows, active_figures) == [], (
-        f"active-snapshot record: {output_count_problems(rows, active_figures)}"
+    assert bool(re.search(r"(?i)resolved", residual)), "snapshot-refresh residual does not record the resolution"
+    assert refresh_bundle_commit() in residual, "snapshot-refresh residual does not name the resolved bundle"
+    assert STUDY_DIR_2026_12_24 in text("scripts/ci/tests/programme_progress_docs.sh"), (
+        "programme_progress_docs.sh no longer names the installed study snapshot"
     )
     # Negative: an output row count that disagrees with the study figures is refused.
     bad_figures = copy.deepcopy(figures)
@@ -528,6 +545,175 @@ def check_recon14():
     assert output_count_problems(rows, bad_figures) != [], (
         "a claims output count that disagrees with the snapshot was not refused"
     )
+
+
+def refreshed_ledger_problems(rows, figures):
+    """The refreshed ledger predicates: every 2026-12-24 output present, T16 PROVEN, T12/T20 open."""
+    problems = []
+    problems.extend(output_count_problems(rows, figures))
+    documents = figures["artefacts"]["documents"]
+    outs = [r for r in rows.values() if r.get("kind") == "output"]
+    if len(outs) != documents:
+        problems.append(f"claims output rows {len(outs)} != study documents {documents}")
+    for doc_id in LIVE_REVIEW_DOCS:
+        row = rows.get(f"output:{doc_id}")
+        if row is None:
+            problems.append(f"2026-12-24 output {doc_id} absent from the ledger")
+        elif row.get("verdict") != "UNPROVEN" or row.get("remediation_issue") != "#2997":
+            problems.append(f"output:{doc_id} is {row.get('verdict')} owned by {row.get('remediation_issue')}")
+    for k in ("T6", "T7", "T13", "T14", "T15", "T16"):
+        if project_row(rows, k).get("verdict") != "PROVEN":
+            problems.append(f"project:{k} is not PROVEN")
+    for k in ("T12", "T20"):
+        if project_row(rows, k).get("verdict") != "UNPROVEN":
+            problems.append(f"project:{k} is not honestly UNPROVEN")
+    return problems
+
+
+def check_recon15():
+    """The refreshed snapshot, claims, the 2026-12-24 review rows and the receipts agree;
+    project:T16 is PROVEN on the green receipt."""
+    data = json.loads(text("docs/evidence/claims.json"))
+    rows = {r["id"]: r for r in data["rows"]}
+    newest = newest_study_dir()
+    assert newest == STUDY_DIR_2026_12_24, f"newest study evidence is {newest}"
+    figures = json.loads(text(f"{STUDY_DIR_2026_12_24}/figures.json"))["figures"]
+    problems = refreshed_ledger_problems(rows, figures)
+    assert problems == [], f"refreshed ledger: {problems}"
+    t16 = project_row(rows, "T16")
+    assert "acceptance receipt green" in str(t16.get("reason") or ""), (
+        f"project:T16 reason is not the green receipt: {t16.get('reason')}"
+    )
+    for k in ("T6", "T7", "T13", "T14", "T15"):
+        assert project_row(rows, k).get("verdict") == "PROVEN", f"project:{k} lost PROVEN on the refresh"
+    for k in ("T6", "T7", "T13", "T14", "T16"):
+        assert (ROOT / f"docs/evidence/rework/{k}.json").is_file(), f"receipt {k}.json absent"
+    for script in ("scripts/verify-claims.py", "scripts/closure-open-items.py"):
+        r = subprocess.run([sys.executable, "-I", script, "--check"], cwd=ROOT, capture_output=True, text=True)
+        assert r.returncode == 0, f"{script} --check exit {r.returncode}: {r.stderr[-200:]}"
+    bundle = refresh_bundle_commit()
+    pack = text(f"{REFRESH_EVIDENCE}/README.md")
+    assert bundle in pack and "2026-12-24" in pack, "snapshot-refresh evidence README lacks the bundle or date"
+    # Negative: dropping a 2026-12-24 output row is refused by the same predicate.
+    mutated = {k: v for k, v in rows.items() if k != f"output:{LIVE_REVIEW_DOCS[0]}"}
+    assert refreshed_ledger_problems(mutated, figures) != [], (
+        "a missing 2026-12-24 review output row was not refused"
+    )
+    # Negative: a ledger output count that disagrees with the figures is refused.
+    bad_figures = copy.deepcopy(figures)
+    bad_figures["artefacts"]["documents"] = figures["artefacts"]["documents"] + 1
+    assert refreshed_ledger_problems(rows, bad_figures) != [], (
+        "a claims/figures output count disagreement was not refused"
+    )
+
+
+def study_record_problems(figures, reg, page, progress, claims27, prog_test):
+    """The study/dossier/register/pin predicates on the refreshed record."""
+    problems = []
+    documents = figures["artefacts"]["documents"]
+    published = figures["artefacts"]["documents_published"]
+    documents_fmt = f"{documents:,}"
+    published_fmt = f"{published:,}"
+    contracts = figures["contracts"]
+    if (reg.get("metrics") or {}).get("documents") != documents:
+        problems.append(f"shortcut register documents != study documents {documents}")
+    if f"{published_fmt} of {documents_fmt} documents" not in page:
+        problems.append("study page does not state the refreshed documents figure")
+    if (
+        f"{contracts['total']} architecture contracts: {contracts['live']} live and "
+        f"{contracts['superseded']} superseded"
+    ) not in page:
+        problems.append("study page does not state the refreshed contracts figure")
+    if f"**{documents_fmt}**" not in progress:
+        problems.append(f"PROGRAMME-PROGRESS does not state {documents_fmt} outputs")
+    if str(documents) not in claims27:
+        problems.append(f"claims27.sh does not pin the refreshed output count {documents}")
+    if STUDY_DIR_2026_12_24 not in prog_test:
+        problems.append("programme_progress_docs.sh does not pin the 2026-12-24 study snapshot")
+    return problems
+
+
+def check_recon16():
+    """The 2026-12-24 study snapshot, page §5 figures, progress dossier, shortcut register and
+    the count/date pins agree."""
+    newest = newest_study_dir()
+    assert newest == STUDY_DIR_2026_12_24, f"newest study evidence is {newest}"
+    figures_doc = json.loads(text(f"{STUDY_DIR_2026_12_24}/figures.json"))
+    figures = figures_doc["figures"]
+    readme = text(f"{STUDY_DIR_2026_12_24}/README.md")
+    for needle in ("architecture.iterations", "msp.benefit_dependencies", "msp.plan_bindings"):
+        assert needle in readme, f"study README lacks {needle}"
+    page = text("docs/design/Program_Architecture_and_Benefits_Realization.md")
+    assert "2026-12-24" in page, "study page is not dated 2026-12-24"
+    progress = text("docs/plans/PROGRAMME-PROGRESS.md")
+    reg = json.loads(text("docs/evidence/choice-analysis/shortcut-register.json"))
+    claims = json.loads(text("docs/evidence/claims.json"))
+    outs = [r for r in claims["rows"] if r.get("kind") == "output"]
+    documents = figures["artefacts"]["documents"]
+    assert len(outs) == documents, f"claims outputs {len(outs)} != study documents {documents}"
+    claims27 = text("scripts/ci/tests/claims27.sh")
+    prog_test = text("scripts/ci/tests/programme_progress_docs.sh")
+    problems = study_record_problems(figures, reg, page, progress, claims27, prog_test)
+    assert problems == [], f"refreshed study record: {problems}"
+    # Negative: a mutated documents figure (and stale register/pin) is refused by the same predicate.
+    bad = copy.deepcopy(figures)
+    bad["artefacts"]["documents"] = documents + 1
+    assert study_record_problems(bad, reg, page, progress, claims27, prog_test) != [], (
+        "a study figure that disagrees with the register/page/pins was not refused"
+    )
+    bad_reg = {"metrics": {"documents": documents - 1}}
+    assert study_record_problems(figures, bad_reg, page, progress, claims27, prog_test) != [], (
+        "a shortcut register that disagrees with the study figures was not refused"
+    )
+    bad_page = page.replace(f"{documents:,} of {documents:,} documents", f"{documents - 1:,} of {documents:,} documents", 1)
+    if bad_page != page:
+        assert study_record_problems(figures, reg, bad_page, progress, claims27, prog_test) != [], (
+            "a study page stating a stale documents figure was not refused"
+        )
+    # When the design pack is installed (the PR head worktree / design-pack job), the study
+    # freshness check must also pass against the installed snapshot; a bare checkout without the
+    # generated pack skips it (the committed figures and page assertions above still run).
+    snapshot_js = ROOT / "docs/design/data/snapshot.js"
+    if snapshot_js.is_file():
+        r = subprocess.run([sys.executable, "-I", "scripts/ci/check-study-freshness.py", "--snapshot", "docs/design/data/snapshot.js"], cwd=ROOT, capture_output=True, text=True)
+        assert r.returncode == 0, f"study freshness exit {r.returncode}: {(r.stderr or r.stdout)[-300:]}"
+    elif os.environ.get("RECON_REQUIRE_SNAPSHOT") == "1":
+        raise AssertionError("RECON_REQUIRE_SNAPSHOT=1 but docs/design/data/snapshot.js is absent")
+
+
+def residual_resolution_problems(note, bundle):
+    problems = []
+    if not re.search(r"(?i)resolved", note):
+        problems.append("residual note does not record the resolution")
+    if bundle not in note:
+        problems.append(f"residual note does not name the resolved bundle {bundle}")
+    if "2026-12-24" not in note:
+        problems.append("residual note does not record the resolution date")
+    return problems
+
+
+def check_recon17():
+    """The snapshot-refresh residual is recorded resolved with its bundle, its evidence pack
+    and the harness scenarios that prove the refreshed records."""
+    residual = text("docs/evidence/rework/3570/snapshot-refresh-residual.md")
+    bundle = refresh_bundle_commit()
+    problems = residual_resolution_problems(residual, bundle)
+    assert problems == [], f"residual resolution: {problems}"
+    pack = ROOT / REFRESH_EVIDENCE
+    for name in ("README.md", "build.log", "bundle.txt", "manifest.json"):
+        assert (pack / name).is_file(), f"{REFRESH_EVIDENCE}/{name} is absent"
+    manifest = json.loads(text(f"{REFRESH_EVIDENCE}/manifest.json"))
+    assert manifest.get("bundle_commit") == bundle, "refresh manifest bundle_commit disagrees with bundle.txt"
+    assert int(manifest.get("outputs") or 0) > 2215, "refresh manifest outputs did not move past the base"
+    harness = text("scripts/ci/tests/closure_record_reconciliation.sh")
+    for sid in ("RECON.15", "RECON.16", "RECON.17"):
+        assert f'"{sid}"' in harness and f"@verify={sid}" in harness, f"harness lacks {sid}"
+    # Negative: removing the resolution from the note is refused by the same predicate.
+    mutated = residual.replace("Resolved", "Pending").replace("resolved", "pending")
+    assert mutated != residual, "mutation did not change the resolution wording"
+    assert residual_resolution_problems(mutated, bundle) != [], "a note without the resolution was not refused"
+    mutated_bundle = residual.replace(bundle, "0" * 40)
+    assert residual_resolution_problems(mutated_bundle, bundle) != [], "a note naming another bundle was not refused"
 
 
 CHECKS = {
@@ -545,6 +731,9 @@ CHECKS = {
     "RECON.12": check_recon12,
     "RECON.13": check_recon13,
     "RECON.14": check_recon14,
+    "RECON.15": check_recon15,
+    "RECON.16": check_recon16,
+    "RECON.17": check_recon17,
 }
 CHECKS[SID]()
 PY
@@ -560,14 +749,17 @@ run RECON.6 "T13 and T15 superseding closure reviews published with all open ite
 run RECON.7 "claims, closure-open-items and rework receipts agree with the reconciled snapshot record"
 run RECON.8 "README toolkit counts match seed and PACK_DATA_REF finding is recorded"
 run RECON.9 "T14 2026-12-24 review: 15 published / 2 draft toolkits and 408/295 zero-use"
-run RECON.10 "T16 2026-12-24 review Open items None.; base-snapshot claim UNPROVEN until refresh"
+run RECON.10 "T16 2026-12-24 review Open items None.; project:T16 PROVEN on the refreshed snapshot"
 run RECON.11 "T6 2026-12-24 review Decision: residual risk, no open item"
 run RECON.12 "T13 2026-12-24 review cites the receipt truth with no stale snapshot sha"
 run RECON.13 "T7 active manifest no longer gates on closure; receipt green; project:T7 PROVEN"
-run RECON.14 "repo records consistent with the base-pinned snapshot; snapshot-refresh residual recorded"
+run RECON.14 "repo records consistent with the refreshed snapshot; snapshot-refresh residual resolved"
+run RECON.15 "refreshed ledger, 2026-12-24 review rows and receipts agree; project:T16 PROVEN"
+run RECON.16 "2026-12-24 study snapshot, page figures, dossier, shortcut register and pins agree"
+run RECON.17 "snapshot-refresh residual recorded resolved with its bundle and evidence pack"
 
 if [ -n "$only" ]; then
-  case "$only" in RECON.[1-9]|RECON.1[0-4]) ;; *) echo "unknown scenario: $only" >&2; exit 2 ;; esac
+  case "$only" in RECON.[1-9]|RECON.1[0-7]) ;; *) echo "unknown scenario: $only" >&2; exit 2 ;; esac
 fi
 [ "$fail" -eq 0 ] || exit 1
 echo "closure record reconciliation ok"

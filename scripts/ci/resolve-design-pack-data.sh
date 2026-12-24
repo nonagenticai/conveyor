@@ -1,53 +1,40 @@
 #!/usr/bin/env bash
-# resolve-design-pack-data.sh — resolve the immutable design-pack data snapshot pinned to a
-# PR's base commit (#3463).
+# resolve-design-pack-data.sh — resolve the immutable design-pack data snapshot for a PR
+# (#3463, #3590).
 #
-# The main-only publisher (.github/workflows/design-pack-publish.yml) tags every snapshot it
-# publishes as refs/tags/design-pack-data-at/<main-sha>, pointing at the published pack commit.
-# A PR gate resolves its base — PACK_BASE_SHA (the pull_request/merge_group base, or
-# github.sha on a main push) or, locally, the merge-base of HEAD and origin/main — to the tag
-# at that commit, or, when the base commit itself has no tag yet, to the nearest first-parent
-# ancestor tag. A tag never moves: a later publish creates a new tag and cannot change what an
-# older base resolves to. That is what stops a concurrent session's publish from changing the
-# snapshot every other PR is validated against (measured 2026-12-23: PR #3435's design-data gate
-# went red when refs/heads/design-pack-data moved to a bundle carrying ADR 0041 and 2,209
-# outputs that main did not have).
+# Two pin sources, in order:
+#   1. Snapshot-refresh pin: when the worktree carries docs/evidence/design-pack-snapshot-pin.json
+#      (schema design-pack-snapshot-pin/v1), resolve its bundle_commit after validating the file
+#      and its bundle manifest sha256. The pin names one immutable bundle commit, so a PR that
+#      regenerated records from a refreshed snapshot is validated against exactly that bundle and
+#      a concurrent publish cannot change it (#3463). A malformed pin, a manifest sha mismatch, or
+#      a commit that is not a data+docs bundle is refused (exit 1); an unreachable pin commit warns
+#      and falls through to the base-tag resolution below.
+#   2. Base pin: the main-only publisher (.github/workflows/design-pack-publish.yml) tags every
+#      snapshot it publishes as refs/tags/design-pack-data-at/<main-sha>, pointing at the
+#      published pack commit. A PR gate resolves its base — PACK_BASE_SHA (the
+#      pull_request/merge_group base, or github.sha on a main push) or, locally, the merge-base
+#      of HEAD and origin/main — to the tag at that commit, or, when the base commit itself has
+#      no tag yet, to the nearest first-parent ancestor tag. A tag never moves: a later publish
+#      creates a new tag and cannot change what an older base resolves to. That is what stops a
+#      concurrent session's publish from changing the snapshot every other PR is validated
+#      against (measured 2026-12-23: PR #3435's design-data gate went red when
+#      refs/heads/design-pack-data moved to a bundle carrying ADR 0041 and 2,209 outputs that
+#      main did not have).
 #
-# The staging branch refs/heads/design-pack-data is publisher INPUT only and is never installed
-# as a ref. Its tip is read in ONE case only: to verify that the bundle commit a PR explicitly
-# pins in docs/evidence/design-pack/pin.json is reachable from (or equal to) one of the staging
-# candidate refs.
-#
-# Tracked pin file — docs/evidence/design-pack/pin.json (checked BEFORE the base-tag walk):
-#   {"schema": "design-pack-pin/v1", "bundle": "<40-hex lowercase commit sha>", "reason": "..."}
-# A register-advancing PR may commit a bundle built for its new register that is newer than any
-# tag at its base. It names that immutable bundle commit in the pin file; the resolver prints the
-# pinned commit when it is a commit in this repository AND is reachable from (or equal to) ANY
-# resolved staging candidate ref: refs/remotes/origin/design-pack-data or
-# refs/heads/design-pack-data (online, the remote-tracking ref is refreshed first when origin is
-# reachable). Each candidate is tried independently, so CI works after the operator pushes to
-# origin and a local developer can mirror the act with `git update-ref refs/heads/design-pack-data
-# <bundle>`. A malformed pin file fails closed with exit 1. When the pinned commit is absent from
-# the object store or no staging candidate contains it, the resolver warns on stderr and falls
-# through to the base-tag walk below (the pin is a self-expiring override; a register-advancing PR
-# then still fails its data checks if the base pack lacks the row). It never installs an arbitrary
-# sha: the pinned commit is used only when a staging candidate contains it.
-#
-# When the pin file is absent the behaviour is unchanged: the highest-priority snapshot is the
-# refs/tags/design-pack-data-at/<main-sha> tag at the base commit, or the nearest first-parent
-# ancestor tag. The staging branch is never installed as a ref; the bootstrap caller resolves its
-# tip to a commit itself.
+# The staging branch refs/heads/design-pack-data is publisher INPUT only and is never resolved
+# here: PR gates must not read it. A pin's bundle_ref is fetched only to make its immutable
+# bundle_commit object reachable, and only that exact commit is accepted.
 #
 # Prints the bundle commit SHA on stdout and exits 0 when a pinned or tagged snapshot is found.
-# Exits 3 when no pin applies (absent, or the pinned commit is unreachable from the staging
-# candidates) and no design-pack-data-at tag exists at or below the base; the caller then carries
+# Exits 3 when no design-pack-data-at tag exists at or below the base; the caller then carries
 # the workflow-published design-pack-live data half (the pre-rollout bootstrap path).
-# Exits 1 on a usage, malformed-pin or repository error.
+# Exits 1 on a usage, pin or repository error.
 #
 # Usage: scripts/ci/resolve-design-pack-data.sh [--base <commit>] [--offline]
 #   --base <commit>  the base commit to pin to (default: $PACK_BASE_SHA, else merge-base with
 #                    origin/main, else HEAD)
-#   --offline        never fetch tags or refs from origin (hermetic tests; local refs only)
+#   --offline        never fetch tags or the pin commit from origin (hermetic tests; local only)
 set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
@@ -67,7 +54,7 @@ while [ "$#" -gt 0 ]; do
       shift
       ;;
     -h | --help)
-      sed -n '2,50p' "$0"
+      sed -n '2,/^set -euo pipefail/p' "$0"
       exit 0
       ;;
     *)
@@ -95,93 +82,97 @@ if [ -z "$base_sha" ]; then
   exit 1
 fi
 
-# Tracked PR pin file: an immutable bundle commit a register-advancing PR pins explicitly.
-pin_file="$root/docs/evidence/design-pack/pin.json"
-if [ -e "$pin_file" ]; then
-  # Strict parse: JSON object, exact schema, full 40-hex lowercase bundle sha, known keys only.
-  # Any defect fails closed (exit 1) — never fall through to the base-tag walk.
-  pin_sha="$(python3 -I - "$pin_file" <<'PY'
+# #3590: the snapshot-refresh pin takes precedence over the base tag. It names the exact immutable
+# bundle commit the refresh PR's records were generated from, so the branch's gates validate
+# against that bundle and a concurrent publish cannot change it (#3463 preserved). A malformed
+# pin, a manifest sha mismatch, or a non-bundle commit is refused; an unreachable pin commit
+# warns and falls through to the base-tag resolution below.
+pin_file="docs/evidence/design-pack-snapshot-pin.json"
+if [ -f "$pin_file" ]; then
+  pin_values="$(python3 -I - "$pin_file" <<'PY'
 import json
 import re
 import sys
 from pathlib import Path
 
-path = Path(sys.argv[1])
+path = sys.argv[1]
 
 
-def refuse(message: str) -> None:
-    print(f"resolve-design-pack-data: pin file {path}: {message}", file=sys.stderr)
+def refuse(reason: str) -> None:
+    print(f"resolve-design-pack-data: {path}: {reason}", file=sys.stderr)
     sys.exit(1)
 
 
 try:
-    raw = path.read_text(encoding="utf-8")
-except OSError as error:
+    raw = Path(path).read_text(encoding="utf-8")
+except (OSError, UnicodeDecodeError) as error:
     refuse(f"cannot be read: {error}")
 try:
-    data = json.loads(raw)
+    pin = json.loads(raw)
 except json.JSONDecodeError as error:
-    refuse(f"is not valid JSON: {error}")
-if not isinstance(data, dict):
+    refuse(f"does not parse as JSON: {error}")
+if not isinstance(pin, dict):
     refuse("must be a JSON object")
-allowed = {"schema", "bundle", "reason"}
-unknown = sorted(set(data) - allowed)
-if unknown:
-    refuse(f"has unknown key(s): {', '.join(unknown)}")
-missing = sorted(allowed - set(data))
-if missing:
-    refuse(f"is missing required key(s): {', '.join(missing)}")
-if data["schema"] != "design-pack-pin/v1":
-    refuse(f"schema is {data['schema']!r}, expected 'design-pack-pin/v1'")
-bundle = data["bundle"]
-if not isinstance(bundle, str) or re.fullmatch(r"[0-9a-f]{40}", bundle) is None:
-    refuse(f"bundle is {bundle!r}, expected a full 40-hex lowercase commit sha")
-reason = data["reason"]
-if not isinstance(reason, str) or not reason.strip():
-    refuse("reason must be a non-empty string")
-print(bundle)
+if pin.get("schema") != "design-pack-snapshot-pin/v1":
+    refuse(f"schema is {pin.get('schema')!r}, expected 'design-pack-snapshot-pin/v1'")
+commit = pin.get("bundle_commit")
+if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", commit):
+    refuse(f"bundle_commit must be a 40-hex commit sha, got {commit!r}")
+sha = pin.get("bundle_manifest_sha256")
+if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", sha):
+    refuse(f"bundle_manifest_sha256 must be a 64-hex sha256, got {sha!r}")
+ref = pin.get("bundle_ref")
+if ref is not None and (not isinstance(ref, str) or not ref.startswith("refs/heads/")):
+    refuse(f"bundle_ref must be a refs/heads/ ref, got {ref!r}")
+outputs = pin.get("outputs")
+if outputs is not None and (isinstance(outputs, bool) or not isinstance(outputs, int)):
+    refuse(f"outputs must be an integer, got {outputs!r}")
+print(commit.lower())
+print(sha.lower())
+print(ref or "")
 PY
 )" || exit 1
+  bundle_commit=""
+  bundle_sha=""
+  bundle_ref=""
+  {
+    IFS= read -r bundle_commit
+    IFS= read -r bundle_sha
+    IFS= read -r bundle_ref
+  } <<<"$pin_values"
 
-  # Refresh the remote-tracking staging ref when online and origin is reachable (best effort).
-  if [ "$offline" = 0 ] && git remote get-url origin >/dev/null 2>&1; then
-    git fetch -q --no-tags origin "+refs/heads/design-pack-data:refs/remotes/origin/design-pack-data" 2>/dev/null || true
-  fi
-
-  # The pinned commit must be a local commit object; fetch it by sha when online and missing.
-  pin_present=1
-  if ! git cat-file -e "${pin_sha}^{commit}" 2>/dev/null; then
+  if ! git cat-file -e "${bundle_commit}^{commit}" 2>/dev/null; then
     if [ "$offline" = 0 ] && git remote get-url origin >/dev/null 2>&1; then
-      git fetch -q --no-tags origin "$pin_sha" 2>/dev/null || true
-    fi
-    if ! git cat-file -e "${pin_sha}^{commit}" 2>/dev/null; then
-      pin_present=0
+      if [ -n "$bundle_ref" ]; then
+        # Fetch the staging ref so the immutable pin commit object becomes reachable. The ref tip
+        # may have moved on; only the exact bundle_commit is accepted below.
+        git fetch -q origin "+${bundle_ref}:refs/remotes/origin/design-pack-snapshot" 2>/dev/null || true
+      fi
+      if ! git cat-file -e "${bundle_commit}^{commit}" 2>/dev/null; then
+        git fetch -q origin "$bundle_commit" 2>/dev/null || true
+      fi
     fi
   fi
 
-  # Reachability rule: the pinned bundle commit must be reachable from (or equal to) ANY
-  # resolved staging candidate ref (remote-tracking or local head); each candidate is tried
-  # independently. The pin is an override, not a hard requirement: when the pinned commit is
-  # absent or no staging candidate contains it (e.g. the pin file stayed in a merged tree
-  # after the published tag caught up), the resolver warns and falls through to the base-tag
-  # walk below — a register-advancing PR then still fails its data checks if the base pack
-  # lacks the row. A malformed pin file is refused above (exit 1).
-  tried=""
-  if [ "$pin_present" = 1 ]; then
-    for candidate in refs/remotes/origin/design-pack-data refs/heads/design-pack-data; do
-      tip="$(git rev-parse --verify --quiet "${candidate}^{commit}" 2>/dev/null || true)"
-      if [ -z "$tip" ]; then
-        tried="${tried:+$tried, }$candidate (absent)"
-        continue
-      fi
-      tried="${tried:+$tried, }$candidate ($tip)"
-      if git merge-base --is-ancestor "$pin_sha" "$tip" 2>/dev/null; then
-        printf '%s\n' "$pin_sha"
-        exit 0
-      fi
-    done
+  if ! git cat-file -e "${bundle_commit}^{commit}" 2>/dev/null; then
+    echo "resolve-design-pack-data: warning: $pin_file pins bundle commit $bundle_commit, which is not reachable locally or from origin; falling back to design-pack-data-at tag resolution" >&2
+  else
+    if ! git cat-file -e "${bundle_commit}:docs/design/data/manifest.json" 2>/dev/null; then
+      echo "resolve-design-pack-data: $pin_file: bundle commit $bundle_commit carries no docs/design/data/manifest.json" >&2
+      exit 1
+    fi
+    if ! git cat-file -e "${bundle_commit}:docs/design/docs" 2>/dev/null; then
+      echo "resolve-design-pack-data: $pin_file: bundle commit $bundle_commit carries no docs/design/docs" >&2
+      exit 1
+    fi
+    actual_sha="$(git show "${bundle_commit}:docs/design/data/manifest.json" | python3 -I -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())')"
+    if [ "$actual_sha" != "$bundle_sha" ]; then
+      echo "resolve-design-pack-data: $pin_file: bundle_manifest_sha256 $bundle_sha does not match $bundle_commit docs/design/data/manifest.json ($actual_sha)" >&2
+      exit 1
+    fi
+    printf '%s\n' "$bundle_commit"
+    exit 0
   fi
-  echo "resolve-design-pack-data: pin file $pin_file names $pin_sha, which is not reachable from any staging candidate tried (${tried:-none}) or is not a commit in this repository; ignoring the pin and using the base tag" >&2
 fi
 
 if [ "$offline" = 0 ] && git remote get-url origin >/dev/null 2>&1; then

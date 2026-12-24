@@ -1,0 +1,9 @@
+{
+  "schema": "design-pack-snapshot-pin/v1",
+  "bundle_commit": "4a205e3633cd04ed4fc63a79fd34c974c79fcebe",
+  "bundle_manifest_sha256": "c850bd2b86dc515cbe8b9f6d1d0075cfb8e4b64c7b43c1ac1daee1dde4c0ef98",
+  "bundle_ref": "refs/heads/design-pack-data",
+  "generated_at": "2026-12-24T09:27:52.722495+00:00",
+  "outputs": 2219,
+  "issue": "#3590"
+}

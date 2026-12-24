@@ -526,6 +526,8 @@ DATA=(
   # conveyor#2653: the deferred ADR duplicates stay gone, the ADR register gate passes, and the
   # shortcut register re-built from the materialised snapshot matches the committed register.
   "bash scripts/ci/tests/record_hygiene.sh"
+  "bash scripts/ci/tests/claims27.sh"
+  "RECON_REQUIRE_SNAPSHOT=1 bash scripts/ci/tests/closure_record_reconciliation.sh"
   # #1778: the L1 rows group by the portfolio membership the snapshot carries.
   "bash scripts/ci/tests/portfolio_membership.sh"
   # #1848: the programme view rolls its live member projects' cards up from their existing boards.
@@ -1374,15 +1376,17 @@ run_data_parallel() {
 # materialise_design_pack_data — install the database-derived bundle onto the carried ref.
 #   PACK_DATA_REF names one explicitly (#2285): the publisher dispatch's `data_ref`, or the
 #     current refs/heads/design-pack-data staging ref on the publisher's push/schedule (#2964).
-#   PACK_DATA_PIN=1 is the PR-gate mode (#3463): resolve the immutable
+#   PACK_DATA_PIN=1 is the PR-gate mode (#3463, #3590): resolve the snapshot-refresh pin at
+#     docs/evidence/design-pack-snapshot-pin.json when the branch carries one (the exact immutable
+#     bundle commit its records were generated from, manifest sha verified), else the immutable
 #     refs/tags/design-pack-data-at/<sha> tag at or below the base ($PACK_BASE_SHA, or the
-#     merge-base with origin/main) and install that commit. A tag never moves, so a concurrent
-#     publish cannot change the snapshot this checkout is validated against. With no tag yet at
-#     or below the base (bootstrap before the first publisher run), resolve the staging bundle
-#     refs/heads/design-pack-data to its tip commit and install that commit through the same
-#     pin-mode installer (a commit, never a branch ref), so the branch's regenerated evidence
-#     and the snapshot describe the same live record; the first publish tags its main sha and
-#     ends the bootstrap.
+#     merge-base with origin/main), and install that commit. A tag or pin commit never moves, so a
+#     concurrent publish cannot change the snapshot this checkout is validated against. With no
+#     pin and no tag yet at or below the base (bootstrap before the first publisher run), resolve
+#     the staging bundle refs/heads/design-pack-data to its tip commit and install that commit
+#     through the same pin-mode installer (a commit, never a branch ref), so the branch's
+#     regenerated evidence and the snapshot describe the same live record; the first publish tags
+#     its main sha and ends the bootstrap.
 # A no-op returns 0: the caller's fetch already carried the published ref's data half.
 materialise_design_pack_data() {
   if [ -n "${PACK_DATA_REF:-}" ]; then

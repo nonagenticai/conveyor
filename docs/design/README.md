@@ -372,8 +372,9 @@ the opt-in live palette probe `check-live-palette`, plus the roadmap truth check
   chat/document intake drafts every tenant asset behind a review gate.
 - **Tools:** toolkit versions, bindings and effect ceilings, the `tool_call` ledger, probes, BYO
   OpenAPI/MCP tools, governed tool authoring, the direct MinIO storage adapter and credential
-  profiles. The seed catalogue (`seed/toolkits/`) carries 15 published and 2 draft toolkits
-  (`jeveration`, `youtube`) — including the published `github` gateway toolkit (37
+  profiles. The seed catalogue (`seed/toolkits/`) carries 16 published and 1 draft toolkits
+  (`youtube`) — `jeveration` was published on 2026-12-24 by #3572, alongside the published
+  `github` gateway toolkit (37
   `github.*` tools, published v1 by #3178) and the tenant `github`/`coding` bindings in
   `seed/tenant-tool-bindings.json` — reconciled by `docs/evidence/t14/toolkit-catalogue.json` and
   its content-verified receipts (#3187). V1's coding catalogue (367 API operations) remains as a
