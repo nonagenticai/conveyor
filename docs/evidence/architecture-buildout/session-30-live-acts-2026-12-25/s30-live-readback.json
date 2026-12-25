@@ -1,0 +1,292 @@
+{
+ "measured_at": "2026-12-25T09:03:40.661192+00:00",
+ "projects": {
+  "ARCH-PRELIM": {
+   "artifacts_total": 20,
+   "artifacts_approved": 20,
+   "artifacts": [
+    {
+     "id": "01a2ac6c-9272-714d-8e8b-49b97dd226cc",
+     "type": "01a2ab43-098f-79dc-8225-016bd3aeae11",
+     "title": "Conveyor \u2014 Phase D processing (technology functions and processes)",
+     "status": "approved",
+     "artifact_kind": "diagram"
+    },
+    {
+     "id": "01a2ac6c-5217-7870-8f5d-ec2eeae7a64b",
+     "type": "01a2ab43-098f-763a-a74f-fa93c69911ef",
+     "title": "Conveyor \u2014 Phase D platform decomposition (technology baseline)",
+     "status": "approved",
+     "artifact_kind": "diagram"
+    },
+    {
+     "id": "01a2ac6c-0ee0-78f0-a178-58a43f4d13cd",
+     "type": "01a2ab43-098f-7c79-af5f-64231a4fd61e",
+     "title": "Conveyor \u2014 Phase D environments and locations",
+     "status": "approved",
+     "artifact_kind": "diagram"
+    },
+    {
+     "id": "01a2ab4f-dcd9-712e-bf96-f5c8081c557e",
+     "type": "01a2ab43-0aa5-74a3-a572-94aca5ed0e2c",
+     "title": "Conveyor \u2014 Architecture Capability Project Plan (Preliminary, PSA)",
+     "status": "approved",
+     "artifact_kind": "catalog"
+    },
+    {
+     "id": "01a2ab4f-77c6-7737-83b5-e69d32ca3fdf",
+     "type": "01a2ab43-0aa5-70d4-ac7b-91e86ae692f3",
+     "title": "Conveyor \u2014 Terminology Register (Preliminary, PSA)",
+     "status": "approved",
+     "artifact_kind": "catalog"
+    },
+    {
+     "id": "01a2ab4f-142f-70b8-a3db-afed675fe503",
+     "type": "01a2219e-133b-7871-87f6-80bbe8138568",
+     "title": "Conveyor \u2014 Architecture Requirements for CHG-01 (Phase H, HLD)",
+     "status": "approved",
+     "artifact_kind": "catalog"
+    },
+    {
+     "id": "01a2ab4e-ca55-7c3d-88f3-2045807704bb",
+     "type": "01a2219e-133b-782b-8dd1-a95ebe832cc8",
+     "title": "Conveyor \u2014 Architecture Change Request CHG-01: compliance-review coverage (Phase H, HLD)",
+     "status": "approved",
+     "artifact_kind": "catalog"
+    },
+    {
+     "id": "01a2ab4e-773b-7c68-970f-885fc0b80070",
+     "type": "01a2219e-133b-77e5-ac40-88b309fd84db",
+     "title": "Conveyor \u2014 Phase-G Compliance Review (Phase G, HLD)",
+     "status": "approved",
+     "artifact_kind": "catalog"
+    },
+    {
+     "id": "01a2ab4d-d865-7944-8574-45eb78f6a1df",
+     "type": "01a2219e-133b-7708-afe0-aeec9b746631",
+     "title": "Conveyor \u2014 Project Context Diagram (Phase E, HLD)",
+     "status": "approved",
+     "artifact_kind": "diagram"
+    },
+    {
+     "id": "01a2ab4d-8e52-7836-8c18-77ab782fcaf2",
+     "type": "01a2219e-133b-731e-a487-a3b8a5f2fdb9",
+     "title": "Conveyor \u2014 Gap Analysis Matrix (Phase E, HLD)",
+     "status": "approved",
+     "artifact_kind": "matrix"
+    },
+    {
+     "id": "01a2ab4d-41ce-7ada-9824-ba3718df6bda",
+     "type": "01a2219e-133b-76a4-a0c6-485c2d6a560a",
+     "title": "Conveyor \u2014 Candidate Solutions Catalog (Phase E, HLD)",
+     "status": "approved",
+     "artifact_kind": "catalog"
+    },
+    {
+     "id": "01a2ab4c-f046-7276-a7c7-9e0350c18c68",
+     "type": "01a2219e-133b-7755-a08c-86ce47a27d5c",
+     "title": "Conveyor \u2014 Benefits Diagram (Phase E, HLD)",
+     "status": "approved",
+     "artifact_kind": "diagram"
+    },
+    {
+     "id": "01a2ab4c-9ce5-7501-9dc7-897e0bf13680",
+     "type": "01a1f2c1-148a-7b2a-8f3e-77e7d910fcc2",
+     "title": "Conveyor \u2014 Technology Standards Catalog (Phase D, HLD)",
+     "status": "approved",
+     "artifact_kind": "catalog"
+    },
+    {
+     "id": "01a2ab4c-58d5-77a9-870c-d1754e422362",
+     "type": "01a2ab43-098e-7594-9d4f-9f50f8dc9197",
+     "title": "Conveyor \u2014 Technology Portfolio Catalog (Phase D, HLD)",
+     "status": "approved",
+     "artifact_kind": "catalog"
+    },
+    {
+     "id": "01a2ab4c-131f-746f-923f-83bc679c5327",
+     "type": "01a2ab43-098f-72fe-b960-29eb48fec540",
+     "title": "Conveyor \u2014 System/Technology Matrix (Phase D, HLD)",
+     "status": "approved",
+     "artifact_kind": "matrix"
+    },
+    {
+     "id": "01a2ab4b-d1d0-79d7-8b71-2a400a492a33",
+     "type": "01a2ab43-098e-7d6e-a711-498a18bdce6a",
+     "title": "Conveyor \u2014 Application/Technology Matrix (Phase D, HLD)",
+     "status": "approved",
+     "artifact_kind": "matrix"
+    },
+    {
+     "id": "01a2ab49-dfb9-78f1-9b20-342d237d8dfe",
+     "type": "01a1f2c1-143c-73a5-8820-83771e8602ca",
+     "title": "Conveyor \u2014 Solution Concept Diagram (Phase A, PSA)",
+     "status": "approved",
+     "artifact_kind": "diagram"
+    },
+    {
+     "id": "01a2ab49-6a00-7f74-b287-49bf46027cc4",
+     "type": "01a1f2c1-1421-7aa2-9f15-39948d9a84ab",
+     "title": "Conveyor \u2014 Requirements Catalog (Phase A, PSA)",
+     "status": "approved",
+     "artifact_kind": "catalog"
+    },
+    {
+     "id": "01a2ab49-0051-72ed-a6dd-17a48a29f940",
+     "type": "01a1f2c1-1406-747c-a7e8-b30353a58eaf",
+     "title": "Conveyor \u2014 Driver/Goal/Objective Catalog (Phase A, PSA)",
+     "status": "approved",
+     "artifact_kind": "catalog"
+    },
+    {
+     "id": "01a2ab48-722a-78f9-9601-96cd797ca678",
+     "type": "01a1f2c1-13ea-7764-afc8-4f6322e0ad3e",
+     "title": "Conveyor \u2014 Stakeholder Map (Phase A, PSA)",
+     "status": "approved",
+     "artifact_kind": "matrix"
+    }
+   ],
+   "contracts": [
+    {
+     "id": "01a2ab51-3d24-73b6-9fc9-53b2367a08f4",
+     "kind": "request_for_architecture",
+     "phase_code": "h",
+     "status": "live",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "title": "Request for Architecture Work \u2014 compliance-review coverage gap (G-07)"
+    },
+    {
+     "id": "01a2ab51-01d4-7076-9b2f-655f40470ccb",
+     "kind": "statement_of_architecture_work",
+     "phase_code": "a",
+     "status": "live",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "title": "Statement of Architecture Work \u2014 conveyor architecture capability buildout (Phase A)"
+    }
+   ],
+   "models": [
+    {
+     "id": "01a2ab51-d8f7-7e13-b522-4c76cce01a3c",
+     "title": "Conveyor \u2014 Technology Architecture (Phase D, HLD)",
+     "published": true,
+     "version": 2
+    }
+   ]
+  },
+  "ARCH-PRINCIPLES": {
+   "artifacts_total": 2,
+   "artifacts_approved": 2,
+   "artifacts": [
+    {
+     "id": "01a2ab50-8e67-7ca7-8439-1eedcecf84ec",
+     "type": "01a1f2c1-13d0-723a-9330-27acb8dda30c",
+     "title": "Conveyor \u2014 Principle Realization Diagram (Preliminary, PSA)",
+     "status": "approved",
+     "artifact_kind": "diagram"
+    },
+    {
+     "id": "01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86",
+     "type": "01a1f2c1-13b5-758c-8473-21d0f3e26c90",
+     "title": "Conveyor \u2014 Principle Derivation Diagram (Preliminary, PSA)",
+     "status": "approved",
+     "artifact_kind": "diagram"
+    }
+   ],
+   "contracts": [],
+   "models": []
+  },
+  "ARCH-DATA": {
+   "artifacts_total": 4,
+   "artifacts_approved": 4,
+   "artifacts": [
+    {
+     "id": "01a2ab4b-8eed-7063-910e-c3a939ed7148",
+     "type": "01a1f2c1-1470-71d6-a5a8-2e7d0d615178",
+     "title": "Conveyor \u2014 Data Entity/Data Component Catalog (Phase C, HLD)",
+     "status": "approved",
+     "artifact_kind": "catalog"
+    },
+    {
+     "id": "01a2ab4b-27c4-7afa-960a-12ba0952b854",
+     "type": "01a22d94-a766-7891-a3a3-3b5c6ccd9882",
+     "title": "Conveyor \u2014 Logical Data Diagram (Phase C, HLD)",
+     "status": "approved",
+     "artifact_kind": "diagram"
+    },
+    {
+     "id": "01a2ab4a-be73-7b34-a93d-b22f40e467ea",
+     "type": "01a22d94-a766-7905-8342-3785967e058b",
+     "title": "Conveyor \u2014 Data Dissemination Diagram (Phase C, HLD)",
+     "status": "approved",
+     "artifact_kind": "diagram"
+    },
+    {
+     "id": "01a2ab4a-5699-7fa4-8dfc-f8917ac20810",
+     "type": "01a22d94-a766-7835-97dd-ffe51e85cb22",
+     "title": "Conveyor \u2014 Conceptual Data Diagram (Phase C, HLD)",
+     "status": "approved",
+     "artifact_kind": "diagram"
+    }
+   ],
+   "contracts": [],
+   "models": []
+  },
+  "ARCH-MODEL": {
+   "artifacts_total": 0,
+   "artifacts_approved": 0,
+   "artifacts": [],
+   "contracts": [],
+   "models": []
+  },
+  "ARCH-BIZ": {
+   "artifacts_total": 5,
+   "artifacts_approved": 5,
+   "artifacts": [
+    {
+     "id": "01a2ac6b-cb23-70cb-af8d-105dd2f4e7d1",
+     "type": "01a2ab43-0582-73e5-b0be-5ca198b09169",
+     "title": "Conveyor \u2014 Value Stream Stages (Phase B, HLD)",
+     "status": "approved",
+     "artifact_kind": "diagram"
+    },
+    {
+     "id": "01a2ac6b-822e-7e03-bdd1-5b394368086c",
+     "type": "01a2ab43-0581-7b17-9470-8438c985e01a",
+     "title": "Conveyor \u2014 Functional Decomposition (Phase B, HLD)",
+     "status": "approved",
+     "artifact_kind": "diagram"
+    },
+    {
+     "id": "01a2ac6b-3c66-7bcf-b920-7f5e6453b8a9",
+     "type": "01a2ab43-0581-740c-b8b5-c675fff41128",
+     "title": "Conveyor \u2014 Business Footprint (Phase B, HLD)",
+     "status": "approved",
+     "artifact_kind": "diagram"
+    },
+    {
+     "id": "01a2ac6a-f663-793b-9315-e2577f130dbf",
+     "type": "01a1f2c1-1456-7505-bb5b-5b8656aa8a1b",
+     "title": "Conveyor \u2014 Business Capability Map (Phase B, HLD)",
+     "status": "approved",
+     "artifact_kind": "diagram"
+    },
+    {
+     "id": "01a2ab4e-2e80-7f56-b458-6ebe592b8ca8",
+     "type": "01a2219e-133b-779d-8676-764b385c8085",
+     "title": "Conveyor \u2014 Implementation and Migration Plan (Phase F, HLD)",
+     "status": "approved",
+     "artifact_kind": "catalog"
+    }
+   ],
+   "contracts": [],
+   "models": [
+    {
+     "id": "01a2ab48-538a-7352-9853-81191838d917",
+     "title": "CONVEYOR-STRATEGY \u2014 DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+     "published": false,
+     "version": 1
+    }
+   ]
+  }
+ }
+}
