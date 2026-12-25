@@ -1,7 +1,7 @@
 # Principal presence — the design contract (GEMBA-WALK)
 
 Status: proposed design record, 2026-12-25 (conveyor#3680). Owner decision pending on the two
-items in §8. This record fixes the contract the shared player view needs; no server, schema,
+items in §9. This record fixes the contract the shared player view needs; no server, schema,
 action or game implementation lands from this unit. The adjacent run-presence record,
 [GEMBA-WALK-PRESENCE.md](GEMBA-WALK-PRESENCE.md), is **unchanged** by this contract (§1).
 
@@ -86,7 +86,7 @@ The alternative — a derived read from existing session traffic — is rejected
 because a session or API request proves only that a request happened: it carries no floor or
 room, so a derived read would still need a client-selected location on some endpoint, and
 attaching location to every unrelated request would leak building position into telemetry. The
-owner may still choose that option in §8; until adopted, none is built.
+owner may still choose that option in §9; until adopted, none is built.
 
 A **fabricated client heartbeat is refused**: a client cannot author a presence row, a roster
 entry or another principal's position. Presence is server truth — the result of an authenticated

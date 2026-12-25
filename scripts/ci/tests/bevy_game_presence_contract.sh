@@ -161,6 +161,8 @@ for needle in (
 # owner decision pending with default; no implementation from this unit.
 for needle in (
     "Owner decision pending",
+    "two items in §9",
+    "choose that option in §9",
     "Recommendation (default",
     "pending owner",
     "Implementation gate",
@@ -168,6 +170,10 @@ for needle in (
 ):
     if needle not in flat:
         problems.append(f"owner-decision section lacks {needle!r}")
+# The owner decisions live in §9, not in §8 (Decision (g), the game client contract).
+for wrong in ("two items in §8", "choose that option in §8"):
+    if wrong in flat:
+        problems.append(f"owner-decision cross-reference wrongly names §8: {wrong!r}")
 
 # Every relative markdown link in the record and the gap note resolves.
 for doc in (record, gaps):
