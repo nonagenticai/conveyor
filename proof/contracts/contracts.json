@@ -83,17 +83,17 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-17-raci.md",
-      "sha256": "ee900f0c06bf3fea253e328eb6ee55b5e190a37cc69ec9b6f9310034d4e180e1",
+      "sha256": "61842974eec5dcac91b8c9bbe47e02e7cf3122173332932c09ec7316d446a184",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md",
-      "sha256": "6aa35689956b61de10f81a1ab4981ae6c5043b05c1f12e15e34311ac494a647f",
+      "sha256": "ed78aecce8ca554b9414f14f44495cd592755d2630b64394106a8b0988159f8e",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-19-queues.md",
-      "sha256": "cf807253d58a6b288cc3dc51901b632d650e56d969a69c6703f92c903aa482eb",
+      "sha256": "d48c08846773fe2faf7244c1531257ae67ce40ad355ac44b2fba60916bea3024",
       "scenarios": 4
     },
     {
@@ -108,17 +108,17 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-22-coach.md",
-      "sha256": "cf654214b32edc614ed4e2f213cf36d773878858361202507589229dd91e3aae",
+      "sha256": "bf699337c445b561c864a5ee564a21aacb889eb45ec6e538cb25ff491353c0ff",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-23-kata.md",
-      "sha256": "6084b587865e807ae31ed01888e9fe6f9fb61ee9e6c3fb66e4296f9c74ad31c0",
+      "sha256": "b5dfb81e6b4773a7ff73043c4404c78b7bad04b5356d69bdcee4ccad8f6486aa",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-24-lessons.md",
-      "sha256": "ec18c3f9a6bf85e95677194e07d81a73a8bd91d778670b205ca799c4bd78b58f",
+      "sha256": "292736ff671e5febd7f81d2f0a5a62c8a62995c28d25a2f8903f6c54d3a9c90c",
       "scenarios": 4
     },
     {
@@ -153,7 +153,7 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "sha256": "4552b0d7856865030800c9bfdf61a8aae2ddd9ebf3231fc24ffc94f4883cf4a7",
+      "sha256": "73832b31b4fcfeefbfae46385ff4fe1fc38eaf7a06b1c30c6e95d826156fa70e",
       "scenarios": 4
     },
     {
@@ -163,7 +163,7 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "sha256": "f29acea6fc166eee94ab8c12c149c6b9196ea05c4dd8250dcef22c6688d097b0",
+      "sha256": "f9a1e625cffaaf4b9a576cfb0d7a5f2d21a43d9af7968bd40ffd3beabd5ff02d",
       "scenarios": 4
     },
     {
