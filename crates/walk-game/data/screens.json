@@ -3038,6 +3038,66 @@
               "key": "status"
             }
           ]
+        },
+        {
+          "action": "decisions.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Decision records",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "ladder.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Ladder decisions",
+          "columns": [
+            {
+              "label": "Question",
+              "key": "question"
+            },
+            {
+              "label": "Rung",
+              "key": "rung"
+            },
+            {
+              "label": "Outcome",
+              "key": "outcome"
+            }
+          ]
+        },
+        {
+          "action": "governed_assets.list",
+          "input": {
+            "kind": "minutes",
+            "limit": 50
+          },
+          "title": "Minutes",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
         }
       ]
     },

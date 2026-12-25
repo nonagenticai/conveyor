@@ -665,11 +665,19 @@ fn spawn(
         // (`storyboards.list`, `storyboards.get`); this path only decides what a settled read
         // draws, because the detail flattens scenes→panels and panels→vo_lines.
         spawn_storyboard(commands, root, tokens, spec);
+    } else if spec.path == "/meetings" {
+        // The Council overview (#3675 BGG.25): the meetings list plus the decision records,
+        // ladder decisions and published minutes from the screen's settled reads.
+        for (index, read) in spec.reads.iter().enumerate() {
+            spawn_read(commands, root, tokens, index, read);
+        }
+        super::council::spawn_overview(commands, root, tokens);
     } else if spec.path == "/meetings/:id" {
         super::meetings::panel::spawn_room(commands, root, tokens, forms);
         if spec.write.is_some() {
             spawn_write(commands, root, tokens, spec, forms, preserved);
         }
+        super::council::spawn_meeting(commands, root, tokens, forms);
     } else if spec.sections.is_empty() {
         // The v1 path: the primary write, then the read blocks.
         if spec.write.is_some() {

@@ -2,6 +2,44 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Council view · 2026-12-25
+
+The Executive council (`ceo`) and Architecture Board (`board`) stations now open a scoped Council
+view. The station sheet carries an **Open Council** control that opens the Meetings destination,
+whose Council panel shows the current council (the first live meeting, else the first on the
+page) and the tenant's governance decision records, ladder decisions and published minutes. The
+meeting room (`/meetings/:id`) adds the scoped Council panel for that meeting: the meeting line
+and decision rule, the signed-in player's attendance seat read from the server's `attendance`
+row, the agenda, the attendance seats, the recorded positions, the governance decision records
+(`decisions.list`), the ladder decisions scoped to the meeting's card (`ladder.list`) and the
+minutes scoped to the meeting id (`governed_assets.list` with `kind = minutes`), with links to the
+meeting's card (`/card/:card_id`) and the decision records screen. Chair-only controls
+(`meetings.minutes_publish` and `meetings.close`) are drawn only when the recorded seat is `chair`
+and the manifest grants the action; a participant sees the seat rule named, an ungranted role sees
+the denied state, and a server refusal is shown verbatim.
+
+- [The council model](../../../../crates/walk-game/src/model/council.rs) parses the meeting
+  detail, decision, ladder and minutes outputs into labelled rows, reads the principal's seat from
+  the server's attendance row, and derives the chair controls from the seat, the meeting state and
+  the manifest grant; malformed output yields no rows.
+- [The council panel](../../../../crates/walk-game/src/destinations/council.rs) draws the Council
+  overview on `/meetings` and the scoped panel on `/meetings/:id`, fetches the granted decision,
+  ladder and minutes reads for the meeting room, consumes the minutes publication form and shows
+  the loading, denied, empty and verbatim refusal states for every section.
+- [The station sheet](../../../../crates/walk-game/src/world/sheet.rs) adds the `world.council`
+  control to the `ceo` and `board` stations; the [screen catalog](../../../../crates/walk-game/data/screens.json)
+  adds the decision, ladder and minutes reads to `/meetings`.
+- The fixture check in
+  [council.world.spec.ts](../../../../crates/walk-game/e2e/council.world.spec.ts) drives the
+  chair scenario (agenda, seats, positions, decisions, scoped ladder decisions and minutes,
+  refusal, record link, minutes publication), the station flow from `ceo` and `board`, the
+  participant (non-chair) seat and the ungranted-denied state; the offline harness is
+  [bevy_game_council_gaps.sh](../../../../scripts/ci/tests/bevy_game_council_gaps.sh).
+
+**Still open** The local API returns 502, so live tenant seats, chair grants and published minutes
+remain unverified; the "Decision records" button on the Council panel opens `/decisions`' ladder
+list (the governance ADR list lives on the council panel itself).
+
 ## Shared player conversation · 2026-12-24
 
 The HUD now offers a **Messages** button when the tenant grants `messages.list`. It opens a
@@ -553,7 +591,7 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 | Work-package room and intake | The seeded O1 work-package stations open their package's gallery: the screen shows the user story, acceptance scenarios, INVEST readiness, per-scenario evidence and live record links from the existing reads, and a station without a resolvable package degrades to the projects catalogue. Intake-to-review writes (artifacts, delegation and closure) remain with the card and board screens. | Verify live tenant work-package specs and record links; the local API returns 502. |
 | HR staffing | The mock walks an HR request through research, candidate review and acquisition, then adds a staffed position in the building. Bevy has organisation, role, position, job and agent screens. There is no equivalent staffing-case lifecycle linked to a new in-world desk. Preserve server grants and the separation between player viewpoint and hiring authority. |
 | Coach, Kata and Andon | The Improve screen follows one Andon case from the cord history through the coach inspection and remedy to the linked Kata's Gets, measurement, adoption and release, stops at a missing or foreign link, and browses the Kata ledger by title and status. | Verify live tenant coach, Kata and cord histories; the local API returns 502. |
-| Council | Bevy's meeting room already has agenda, conversation, attendance, decisions and minutes. Executive and architecture board workstations link to Meetings, Decisions and Approvals through Tools. They still lack a scoped Council experience linking the current agenda, decisions, minutes and records. Connect existing meeting flows to those stations and retain the distinction between participant and chair grants. |
+| Council | The Executive council and Architecture Board stations open the Council view: the Meetings screen shows the current council and the decision records, ladder decisions and minutes reads, and the meeting room adds the scoped Council panel (agenda, seats, positions, decisions, minutes, card and decision links, chair controls only for the recorded chair seat and a granted action) with loading, denied, empty and verbatim refusal states. | Verify live tenant seats, chair grants and published minutes; the local API returns 502. |
 | Runtime floors | Bevy has a run detail, dispatch/execution, platform and operations reads. The B1–B3 racks route to broad screens. The mock provides a rack-specific chain from work package/run and service queue to pod/namespace/node and physical host/OS/storage, with a manual and probes. A faithful version needs verified resource IDs, safe read-only probes and clear handling for metrics the server cannot provide. |
 | Strategy | The mock has separate Business Model Canvas, Operating Model and Go-to-market tabs. Its strategy sheets also show planning placeholders. Bevy's corresponding S2 stations link to generic models, process maps and plans. Dedicated artefact views and decision workflows still need a defined data contract. |
 | Approvals and delegation | Bevy has real approval and inbox surfaces. The mock's work-package sheet shows the reviewer, a decision rationale/history and delegation in the same context. Bevy does not present the whole handoff at the specific work-package workstation. Verify delegation support before offering it. |
