@@ -425,9 +425,9 @@ mod tests {
             .map(|level| building.rooms_on(level).len())
             .collect();
         // The mock's makeState() seed plus the customer home room on O1 and the research office
-        // on T1 (R10, conveyor#3423): 5, 3, 15, 10, 11, 17 (13 + 3 work-package cells + the
-        // customer home room), 4, 4, 4.
-        assert_eq!(per_level, vec![5, 3, 15, 10, 11, 17, 4, 4, 4]);
+        // on T1 (R10, conveyor#3423): 5, 3, 15, 11 (10 + the research office), 10, 17 (13 + 3
+        // work-package cells + the customer home room), 4, 4, 4.
+        assert_eq!(per_level, vec![5, 3, 15, 11, 10, 17, 4, 4, 4]);
         assert_eq!(building.rooms.len(), 73);
     }
 

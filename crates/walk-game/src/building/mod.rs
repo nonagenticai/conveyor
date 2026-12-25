@@ -296,7 +296,7 @@ mod tests {
             [1, 2, 2, 0],  // 0 S2
             [0, 1, 2, 0],  // 1 S1
             [11, 1, 3, 0], // 2 T2
-            [5, 3, 2, 0],  // 3 T1
+            [5, 4, 2, 0],  // 3 T1 (plus the research office board)
             [7, 3, 0, 0],  // 4 O2
             [14, 3, 0, 0], // 5 O1 (13 + the customer home room)
             [0, 2, 0, 2],  // 6 B1
@@ -311,8 +311,8 @@ mod tests {
                 *total += count;
             }
         }
-        // 72 rooms: 38 desks, 17 boards, 9 councils, 8 racks.
-        assert_eq!(totals, [38, 17, 9, 8]);
+        // 73 rooms: 38 desks, 18 boards, 9 councils, 8 racks.
+        assert_eq!(totals, [38, 18, 9, 8]);
     }
 
     #[test]
