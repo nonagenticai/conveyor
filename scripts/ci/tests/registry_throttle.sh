@@ -91,5 +91,5 @@ if [ "$failures" -ne 0 ]; then
   echo "registry-throttle self-test: $failures failure(s) of $checks"
   exit 1
 fi
-echo "ciflow.refresh.1 registry-throttle hard-age override and burst window contracts pass ($checks checks)"
+echo "ok: ciflow.refresh.1 registry-throttle hard-age override and burst window contracts pass ($checks checks)"
 echo "registry-throttle self-test: $checks passed"
