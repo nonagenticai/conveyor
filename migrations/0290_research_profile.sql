@@ -20,8 +20,18 @@
 -- the `(tenant_id, id)` unique target `project` needs for the composite pin FK (the 0238
 -- pattern). Forward only: never edit after this slice closes (CONTRACT §2).
 
-ALTER TABLE project
-    ADD CONSTRAINT project_tenant_id_key UNIQUE (tenant_id, id);
+-- The GTM engine migration (0249) adds the same composite unique target earlier when the
+-- architecture buildout migrations are present; add it only when absent (the 2026-12-25 merge
+-- renumbered this lane after main's 0247-0266).
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conrelid = 'project'::regclass AND conname = 'project_tenant_id_key'
+    ) THEN
+        ALTER TABLE project ADD CONSTRAINT project_tenant_id_key UNIQUE (tenant_id, id);
+    END IF;
+END $$;
 
 -- ── research_profile — the profile identity per tenant ───────────────────────────────────
 CREATE TABLE research_profile (

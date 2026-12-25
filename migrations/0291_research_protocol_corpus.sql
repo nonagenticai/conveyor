@@ -31,10 +31,24 @@
 -- slice closes (CONTRACT §2).
 
 -- ── composite-FK unique targets on the reused tables ─────────────────────────────────────
-ALTER TABLE document
-    ADD CONSTRAINT document_tenant_id_key UNIQUE (tenant_id, id);
-ALTER TABLE source
-    ADD CONSTRAINT source_tenant_id_key UNIQUE (tenant_id, id);
+-- The ICP/GTM migrations (0261, 0264, 0265) add document_tenant_id_key earlier when the
+-- architecture buildout migrations are present; add each unique target only when absent (the
+-- 2026-12-25 merge renumbered this lane after main's 0247-0266).
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conrelid = 'document'::regclass AND conname = 'document_tenant_id_key'
+    ) THEN
+        ALTER TABLE document ADD CONSTRAINT document_tenant_id_key UNIQUE (tenant_id, id);
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conrelid = 'source'::regclass AND conname = 'source_tenant_id_key'
+    ) THEN
+        ALTER TABLE source ADD CONSTRAINT source_tenant_id_key UNIQUE (tenant_id, id);
+    END IF;
+END $$;
 
 -- ── research_source — the bibliographic record ───────────────────────────────────────────
 CREATE TABLE research_source (

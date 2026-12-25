@@ -226,11 +226,11 @@ are **computed, never stored** (§10.3, §4.7).
 
 Measured footprint (2026-12-23, HEAD `6b56c67aa7`; `python3 -I scripts/check-data-architecture.py --root . --check` and
 `ls migrations/*.sql | wc -l`): **323 migration files** under `migrations/` through `0328_research_output_guard_publication_fix.sql` (main's numbered blocks keep their numbers; the research lane's block is `0290`–`0328`, renumbered over main's blocks at the 2026-12-25 merge); the catalogue
-`docs/design/architecture/data-entities.json` derives **419 tables in 13 bounded contexts**, 28 core entities, **357 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
+`docs/design/architecture/data-entities.json` derives **419 tables in 13 bounded contexts**, 28 core entities, **406 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
 `commercial_price`, `data_classification_class`, `data_retention_class`, `dependency_registry`,
 `gate_kind`, `host_registry`, `master_entity`, `platform_admin`, `signup_approvals`,
 `source_of_truth_matrix`, `tenant`, `worker_heartbeat`), 912 foreign-key relationships across 332
-entities, 1997 glossary terms (a non-empty `glossary_term` on all 419 rows), and a lifecycle split of 249 mutable-in-place / 110 append-only / 11 configuration with
+entities, 1997 glossary terms (a non-empty `glossary_term` on all 419 rows), and a lifecycle split of 262 mutable-in-place / 146 append-only / 11 configuration with
 zero soft-delete tables. `coverage.json` attributes **151 table sightings across 32 projects**,
 **444 action declarations across 34 projects** and **57 module sightings across 34 projects**; a
 table sighting is a per-project attribution, not a deduplicated schema count. The full-scope review is

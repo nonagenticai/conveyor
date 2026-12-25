@@ -18,8 +18,19 @@
 -- never edit after this slice closes (CONTRACT §2).
 
 -- The tenant-scoped unique target a composite foreign key needs (the 0241 pattern).
-ALTER TABLE strategy_claim
-    ADD CONSTRAINT strategy_claim_tenant_id_key UNIQUE (tenant_id, id);
+-- The ICP/GTM migration (0259) adds the same target earlier when the architecture buildout
+-- migrations are present; add it only when absent (the 2026-12-25 merge renumbered this lane
+-- after main's 0247-0266).
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conrelid = 'strategy_claim'::regclass
+           AND conname = 'strategy_claim_tenant_id_key'
+    ) THEN
+        ALTER TABLE strategy_claim ADD CONSTRAINT strategy_claim_tenant_id_key UNIQUE (tenant_id, id);
+    END IF;
+END $$;
 
 CREATE TABLE strategy_claim_research (
     id                   uuid PRIMARY KEY DEFAULT uuidv7(),

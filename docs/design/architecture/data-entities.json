@@ -15963,7 +15963,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
-            "references job_catalogue(tenant_id, job_key)",
+            "references job_catalogue(tenant_id, industry_id, job_key)",
             "references tenant(id)",
             "unique (tenant_id, assessment_id, role, category)"
           ],
@@ -16008,7 +16008,7 @@
           "nullable": false,
           "default": "''",
           "constraints": [
-            "references job_catalogue(tenant_id, job_key)"
+            "references job_catalogue(tenant_id, industry_id, job_key)"
           ],
           "definition": "Text value Job key recorded on the Architecture skill assessment row.",
           "glossary_term": "job_key",
@@ -16116,6 +16116,20 @@
           "definition": "Seeded runtime role that owns the assessment (default and recorded value: architect).",
           "glossary_term": "owner_role",
           "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "industry_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references job_catalogue(tenant_id, industry_id, job_key)"
+          ],
+          "definition": "Optional industry the assessed job key belongs to; the composite FK resolves the key inside that industry (R16-A, conveyor#3423).",
+          "glossary_term": "industry_id",
+          "owner": "conveyor-organisation-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
         }
@@ -84978,8 +84992,7 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key",
-            "unique (tenant_id, id)"
+            "primary key"
           ],
           "definition": "Primary identifier of the Source row.",
           "glossary_term": "id",
@@ -84994,7 +85007,6 @@
           "default": "app_current_tenant()",
           "constraints": [
             "references tenant(id)",
-            "unique (tenant_id, id)",
             "unique (tenant_id, key)"
           ],
           "definition": "Tenant that owns the Source row; defaults to the caller's tenant scope.",
