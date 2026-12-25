@@ -1483,6 +1483,7 @@ class WriteProofs(unittest.TestCase):
             # set (approvals.escalate, benefits.realization_plan, decks.slide_preview,
             # development_projects.deploy, development_projects.live_verify, pm.baseline):
             # 672 writes, one publish, 47 destructive, 32 spend, two send.
+            # @verify=WRITEPROOF.1 — the 128 write-run proofs promote the measured write set.
             {"write": 672, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
