@@ -35,7 +35,7 @@ from an older baseline.
 | Benefits | **13 registered benefit profiles** — `B1`, `B2`, `B3`, `B4`, `B5`, `B6`, `B7`, `B8`, `B9`, `B10`, `B11`, `B12`, `B-LOOP` (4 active · 4 draft · 5 realized) · **35 measurements** (23 baseline · 3 interim · 9 post) · **13 transitions** · **13 realisation rows** (5 baselined · 8 realised) | `msp.json`, `programme_health` |
 | Typed dependencies | **203** project dependency rows · **175 typed dependencies** (`needs` edges) · **28** untyped edges · 0 cycles | `msp.json` |
 | Closure debt | **3 open items from carried latest closure reviews** (52 latest reviews; 94 superseded reviews / 157 historical items not counted) | `outputs.js`, `docs/evidence/closure-open-items.json` |
-| Claims ledger | **3,813 rows**: 3,121 PROVEN · 689 UNPROVEN · 2 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
+| Claims ledger | **3,813 rows**: 3,249 PROVEN · 561 UNPROVEN · 2 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
 | Project status (snapshot) | active 67 · closed 10 · paused 2 · draft 2 · archived 1 | `programme.json` |
 | Work record | 607 runs · 1,791 approvals · 1,038 approval decisions · 689 cards · 775 comments | `work.json` |
 | Governed assets | 315 (121 ADR-kind rows) | `artefacts.json` |
@@ -432,8 +432,8 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 
 | Verdict | Rows | Share |
 |---|---|---|
-| PROVEN | 3,121 | 81.85% |
-| UNPROVEN | 689 | 18.07% |
+| PROVEN | 3,249 | 85.21% |
+| UNPROVEN | 561 | 14.71% |
 | HONEST-EMPTY | 2 | 0.05% |
 | MISSING | 1 | 0.03% |
 | FALSE | 0 | 0.00% |
@@ -441,7 +441,7 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 
 | Kind | Rows | PROVEN | UNPROVEN | HONEST-EMPTY | MISSING | FALSE |
 |---|---|---|---|---|---|---|
-| action | 1,409 | 826 | 580 | 2 | 1 | 0 |
+| action | 1,409 | 954 | 452 | 2 | 1 | 0 |
 | instrument | 3 | 3 | 0 | 0 | 0 | 0 |
 | output | 2,220 | 2,167 | 53 | 0 | 0 | 0 |
 | output-category | 72 | 72 | 0 | 0 | 0 | 0 |
