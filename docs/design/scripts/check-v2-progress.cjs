@@ -47,6 +47,11 @@ const archInstanceCount = artefacts.documents.filter((d) => d.category === "arch
 const snapRaw = fs.readFileSync(path.join(dataDir, "snapshot.js"), "utf8");
 const snapshotData = JSON.parse(snapRaw.slice(snapRaw.indexOf("{"), snapRaw.lastIndexOf("}") + 1));
 const provenance = snapshotData.programme_health.provenance;
+const trancheStates = mspData.tranches.reduce((acc, t) => {
+  acc[t.state] = (acc[t.state] || 0) + 1;
+  return acc;
+}, {});
+const FMT = (n) => Number(n).toLocaleString("en-US");
 const outputsHaveProvenanceCommit = (outputsData.outputs || []).some(
   (row) => row && row.provenance && Object.prototype.hasOwnProperty.call(row.provenance, "commit"),
 );
@@ -59,11 +64,6 @@ const expectedProvenanceToken = outputsHaveProvenanceCommit
 const expectedUnrecordedToken = outputsHaveProvenanceCommit
   ? `${FMT(outputsCount - outputsWithCommit)} unrecorded`
   : `${FMT(provenance.unrecorded)} unrecorded`;
-const trancheStates = mspData.tranches.reduce((acc, t) => {
-  acc[t.state] = (acc[t.state] || 0) + 1;
-  return acc;
-}, {});
-const FMT = (n) => Number(n).toLocaleString("en-US");
 const tranche0Recon = (mspData.tranche_reconciliation || []).find((row) => row.number === 0) || {};
 const tranche0Projects = tranche0Recon.projects || {};
 const tranche0Counts = `${tranche0Projects.total ?? 0} total · active ${tranche0Projects.active ?? 0} · paused ${tranche0Projects.paused ?? 0} · closed ${tranche0Projects.closed ?? 0}`;
