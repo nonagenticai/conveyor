@@ -52,7 +52,7 @@ use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
-use crate::invoke::{Authority, InvokeRequest, invoke};
+use crate::invoke::{ActionError, Authority, InvokeRequest, invoke};
 use crate::process::judge;
 use crate::registry::registry;
 
@@ -786,7 +786,7 @@ async fn invoke_and_record(
             }
             // A typed refusal (a cap, an unresolved prompt, a bad config) is a step failure, so
             // the step's `on_result` policy applies rather than the run dying on a 500.
-            Err(error) => Outcome::failed(format!("{}: {}", error.code, error.detail)),
+            Err(error) => Outcome::failed(action_error_message(&error)),
         };
         if outcome.status == "succeeded" {
             return Box::pin(judge_and_record(
@@ -889,7 +889,7 @@ async fn invoke_and_record(
                 error.code, error.detail
             )));
         }
-        Err(error) => Outcome::failed(format!("{}: {}", error.code, error.detail)),
+        Err(error) => Outcome::failed(action_error_message(&error)),
     };
 
     if outcome.status == "succeeded" {
@@ -1848,6 +1848,32 @@ fn criteria_names(criteria: &Value) -> Vec<String> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// Render an action refusal for a step's run error, including `errors[]` field detail.
+///
+/// The generic `action-invalid-input` detail ("the input does not match the action schema") hides
+/// the member that failed. A step records each `FieldError`'s field, code and detail so the run
+/// diagnostic names e.g. `manifest.title: title_colon_suffix`; a refusal with no `errors[]` keeps
+/// the existing `code: detail` text unchanged.
+fn action_error_message(error: &ActionError) -> String {
+    let mut message = format!("{}: {}", error.code, error.detail);
+    if !error.errors.is_empty() {
+        let fields = error
+            .errors
+            .iter()
+            .map(|field| {
+                if field.detail.trim().is_empty() {
+                    format!("{}: {}", field.field, field.code)
+                } else {
+                    format!("{}: {} ({})", field.field, field.code, field.detail.trim())
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("; ");
+        message.push_str(&format!(" [{fields}]"));
+    }
+    message
 }
 
 /// A judge call's wall-clock latency, clamped to the column's `int`.
