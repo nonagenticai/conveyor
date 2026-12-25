@@ -426,17 +426,6 @@ test("the portfolio dashboard shows the investment queue, budget and capacity, s
   const fixture = await dashboardFixture(page);
   await openGame(page);
   await shellSignedIn(page);
-  fixture.failNext({
-    action: "value_stream_budgets.list",
-    status: 403,
-    body: {
-      type: "forbidden",
-      title: "Forbidden",
-      status: 403,
-      detail: "budget read refused for this role",
-      request_id: "r1",
-    },
-  });
   await openHash(page, PORTFOLIO_HASH);
   await waitNode(page, "pf.heading");
   await expect
@@ -451,6 +440,10 @@ test("the portfolio dashboard shows the investment queue, budget and capacity, s
   await expect
     .poll(async () => (await snapshot(page)).texts["pf.programme.0"])
     .toBe("Platform programme - programme - active - 3/5 in_progress");
+  // The budget summary is drawn from the granted value_stream_budgets.list read.
+  await expect
+    .poll(async () => (await snapshot(page)).texts["pf.budget.0"])
+    .toBe("Platform budget - $1250.00 - value stream 22222222");
   await expect
     .poll(async () => (await snapshot(page)).texts["pf.flow.0"])
     .toBe("Flow - WIP 3 - throughput 5 - rework 1/10 - lead 3600.0s");
@@ -469,13 +462,37 @@ test("the portfolio dashboard shows the investment queue, budget and capacity, s
   await expect
     .poll(async () => (await snapshot(page)).texts["pf.raci.1"])
     .toBe("programme 11111111 - Sponsor:A, Delivery lead:R - complete");
-  // The refused budget read is shown verbatim; the granted sections above still rendered.
+  expect(fixture.calls.some((call) => call.action === "positions.chart" && call.input.scope_kind === "tenant")).toBe(true);
+  expect(fixture.calls.some((call) => call.action === "raci.matrix")).toBe(true);
+  expect(fixture.calls.some((call) => call.action === "value_stream_budgets.list")).toBe(true);
+
+  // Reopen with value_stream_budgets.list refused: the refusal is shown verbatim and the
+  // granted sections above still render.
+  fixture.failNext({
+    action: "value_stream_budgets.list",
+    status: 403,
+    body: {
+      type: "forbidden",
+      title: "Forbidden",
+      status: 403,
+      detail: "budget read refused for this role",
+      request_id: "r1",
+    },
+  });
+  await openHash(page, "#/floor/2/dest/programme");
+  await waitNode(page, "dest.title");
+  await openHash(page, PORTFOLIO_HASH);
+  await waitNode(page, "pf.budget.problem");
   await expect
     .poll(async () => (await snapshot(page)).texts["pf.budget.problem"] ?? "")
     .toContain("budget read refused for this role");
   expect((await snapshot(page)).nodes["pf.budget.0"]).toBeUndefined();
-  expect(fixture.calls.some((call) => call.action === "positions.chart" && call.input.scope_kind === "tenant")).toBe(true);
-  expect(fixture.calls.some((call) => call.action === "raci.matrix")).toBe(true);
+  await expect
+    .poll(async () => (await snapshot(page)).texts["pf.queue.0"])
+    .toBe("PROJ-1 Delivery pilot - active - programme 11111111 - 2/4 in_progress");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["pf.raci.1"])
+    .toBe("programme 11111111 - Sponsor:A, Delivery lead:R - complete");
 });
 
 test("the programme dashboard shows the benefits, tranches, metrics, streams, stakeholders and scoped RACI for the programme", async ({
@@ -492,13 +509,13 @@ test("the programme dashboard shows the benefits, tranches, metrics, streams, st
     .toBe("Programme dashboard");
   await expect
     .poll(async () => (await snapshot(page)).texts["pr.programme"])
-    .toBe("Programme · Platform programme · active");
+    .toBe("Programme: Platform programme - active");
   await expect
     .poll(async () => (await snapshot(page)).texts["pr.tranche.0"])
-    .toBe("Tranche 1 · Inception - active - review 2026-11-30");
+    .toBe("Tranche 1: Inception - active - review 2026-11-30");
   await expect
     .poll(async () => (await snapshot(page)).texts["pr.benefit.0"])
-    .toBe("B1 · Faster flow - active - efficiency");
+    .toBe("B1: Faster flow - active - efficiency");
   await expect
     .poll(async () => (await snapshot(page)).texts["pr.metric.0"])
     .toBe("Benefits - realised 1 of 2 - 50% - 1 at risk");
@@ -513,7 +530,7 @@ test("the programme dashboard shows the benefits, tranches, metrics, streams, st
     .toBe("Rework - 1 of 4 units returned - 1 retried - 25.0 per 100");
   await expect
     .poll(async () => (await snapshot(page)).texts["pr.stream.0"])
-    .toBe("S1 · Delivery - stream");
+    .toBe("S1: Delivery - stream");
   await expect
     .poll(async () => (await snapshot(page)).texts["pr.stakeholder.0"])
     .toBe("Dana Stakeholder - sponsor - project proj1111");
@@ -552,10 +569,10 @@ test("the programme dashboard shows the benefits, tranches, metrics, streams, st
   expect((await snapshot(page)).nodes["pr.tranche.0"]).toBeUndefined();
   await expect
     .poll(async () => (await snapshot(page)).texts["pr.benefit.0"])
-    .toBe("B1 · Faster flow - active - efficiency");
+    .toBe("B1: Faster flow - active - efficiency");
   await expect
     .poll(async () => (await snapshot(page)).texts["pr.programme"])
-    .toBe("Programme · Platform programme · active");
+    .toBe("Programme: Platform programme - active");
 });
 
 test("the portfolio and programme dashboards show denied reads honestly and never fabricate rows", async ({
@@ -595,7 +612,7 @@ test("the portfolio and programme dashboards show denied reads honestly and neve
   await waitNode(page, "pr.benefit.0");
   await expect
     .poll(async () => (await snapshot(page)).texts["pr.programme"])
-    .toBe("Programme · Platform programme · active");
+    .toBe("Programme: Platform programme - active");
   ui = await snapshot(page);
   for (const key of [
     "pr.tranche.denied",

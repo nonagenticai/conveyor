@@ -3854,32 +3854,10 @@
           }
         ]
       },
-      {
+            {
         "action": "metrics.flow",
         "input": {},
-        "title": "Flow metrics",
-        "columns": [
-          {
-            "label": "WIP",
-            "key": "wip"
-          },
-          {
-            "label": "Throughput",
-            "key": "throughput"
-          },
-          {
-            "label": "Lead time (s)",
-            "key": "lead_time_seconds"
-          },
-          {
-            "label": "Rework",
-            "key": "rework_count"
-          },
-          {
-            "label": "Runs",
-            "key": "total_count"
-          }
-        ]
+        "title": "Flow metrics"
       },
       {
         "action": "positions.chart",

@@ -251,6 +251,16 @@ WALK_EXEMPT = {
         "/settings/inference redirects to /settings/services; approval_policies.list is read on /organisation and /approvals",
     ("/knowledge", "capabilities.list"):
         "the Sources & retrieval screen (sources.rs) reads capabilities.list; /knowledge mounts it in the #2670 workbench",
+    ("/portfolio", "value_stream_budgets.list"):
+        "the game's Portfolio dashboard reads value_stream_budgets.list for the budget and capacity section; the console PortfolioScreen has no budget panel",
+    ("/portfolio", "stakeholders.list"):
+        "the game's Portfolio dashboard reads the tenant stakeholders list; the console PortfolioScreen has no stakeholder panel",
+    ("/portfolio", "metrics.flow"):
+        "the game's Portfolio dashboard reads metrics.flow for the flow and capacity section; the console PortfolioScreen has no flow panel",
+    ("/portfolio/:programme_id", "programmes.stream_list"):
+        "the game's Programme dashboard reads the programme's streams; the console PortfolioScreen names no stream read",
+    ("/portfolio/:programme_id", "stakeholders.list"):
+        "the game's Programme dashboard reads stakeholders.list for the stakeholders section; the console PortfolioScreen has no stakeholder panel",
 }
 
 

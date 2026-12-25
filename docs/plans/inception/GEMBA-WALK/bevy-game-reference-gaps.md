@@ -23,6 +23,16 @@ timeline, benefits, programme metrics and streams, stakeholders and scoped RACI.
   [programme.world.spec.ts](../../../../crates/walk-game/e2e/programme.world.spec.ts) drive both
   dashboards, a verbatim refused read, a refused tranche read on reopen and the denied-read
   state without fabricated rows.
+- **Read-scope limits**: the portfolio dashboard's `portfolio.in_flight` read names no portfolio
+  (`{"limit": 50}`), so it reads the tenant's default portfolio and offers no portfolio
+  selector. The programme dashboard's `stakeholders.list` read is tenant-wide (`{"limit": 50}`):
+  the action accepts only `limit`, `cursor` and `project_id`, so the Stakeholders section lists
+  the tenant's stakeholders and does not claim they belong to the programme. The other
+  programme reads (`benefits.list`, `tranches.list`, `metrics.programme`,
+  `programmes.stream_list`, the scoped `positions.chart` and the scoped `raci.matrix`) carry the
+  programme id. The console `PortfolioScreen` has no budget, flow, streams or stakeholder panel,
+  so those five reads are recorded exempt with reasons in `scripts/ci/tests/walk_read_parity.sh`
+  and `scripts/build-ui-parity.py`.
 
 **Still open** Live tenant portfolio and programme data and physical devices remain unverified
 while the local API returns 502.

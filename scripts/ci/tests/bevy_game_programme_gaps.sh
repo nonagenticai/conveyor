@@ -136,10 +136,10 @@ else:
         problems.append(f"/portfolio positions.chart input is {reads[6].get('input')!r}")
     if reads[7].get("input") != {}:
         problems.append(f"/portfolio raci.matrix input is {reads[7].get('input')!r}")
-    for index in range(2, 6):
+    for index in range(2, 5):
         if not reads[index].get("title") or not reads[index].get("columns"):
             problems.append(f"/portfolio read {index} lacks a title or columns")
-    for index in (6, 7):
+    for index in (5, 6, 7):
         if not reads[index].get("title"):
             problems.append(f"/portfolio object read {index} lacks a title")
 for needle in (
@@ -152,6 +152,8 @@ for needle in (
     "pf.stakeholder.0",
     "pf.seat.0",
     "pf.raci.0",
+    "pf.budget.0",
+    "Platform budget - $1250.00 - value stream 22222222",
     "pf.budget.problem",
     "budget read refused for this role",
 ):
@@ -208,7 +210,7 @@ for needle in (
     '"pr.seat',
     '"pr.raci',
     '"Programme dashboard"',
-    "Programme unavailable · ",
+    "Programme unavailable - ",
     "The programme read is not in this role's manifest.",
     "{key}.denied",
 ):
@@ -253,7 +255,11 @@ for needle in (
     "the programme dashboard shows the benefits, tranches, metrics, streams, stakeholders and scoped RACI for the programme",
     "pr.heading",
     "pr.programme",
+    "Programme: Platform programme - active",
     "pr.tranche.0",
+    "Tranche 1: Inception - active - review 2026-11-30",
+    "B1: Faster flow - active - efficiency",
+    "S1: Delivery - stream",
     "pr.benefit.0",
     "pr.metric.0",
     "pr.metric.3",

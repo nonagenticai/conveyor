@@ -423,7 +423,7 @@ pub fn raci_rows(output: &Value) -> Vec<DashRow> {
     rows
 }
 
-/// Benefit profile rows from `benefits.list`: `{reference} · {description} - {status} -
+/// Benefit profile rows from `benefits.list`: `{reference}: {description} - {status} -
 /// {category}`.
 pub fn benefit_rows(output: &Value) -> Vec<DashRow> {
     rows(output)
@@ -437,7 +437,7 @@ pub fn benefit_rows(output: &Value) -> Vec<DashRow> {
             let label = if description.is_empty() {
                 reference
             } else {
-                format!("{reference} · {description}")
+                format!("{reference}: {description}")
             };
             let status = text(item, "status");
             let status = if status.is_empty() {
@@ -456,7 +456,7 @@ pub fn benefit_rows(output: &Value) -> Vec<DashRow> {
         .collect()
 }
 
-/// Tranche rows from `tranches.list`: `Tranche {number} · {name} - {state} - review {date}`.
+/// Tranche rows from `tranches.list`: `Tranche {number}: {name} - {state} - review {date}`.
 pub fn tranche_rows(output: &Value) -> Vec<DashRow> {
     rows(output)
         .into_iter()
@@ -466,7 +466,7 @@ pub fn tranche_rows(output: &Value) -> Vec<DashRow> {
             let label = if name.is_empty() {
                 format!("Tranche {number}")
             } else {
-                format!("Tranche {number} · {name}")
+                format!("Tranche {number}: {name}")
             };
             let state = text(item, "state");
             let review = text(item, "review_at");
@@ -533,7 +533,7 @@ pub fn metric_rows(output: &Value) -> Vec<DashRow> {
     rows
 }
 
-/// Programme stream rows from `programmes.stream_list`: `{code} · {title} - stream`.
+/// Programme stream rows from `programmes.stream_list`: `{code}: {title} - stream`.
 pub fn stream_rows(output: &Value) -> Vec<DashRow> {
     rows(output)
         .into_iter()
@@ -541,7 +541,7 @@ pub fn stream_rows(output: &Value) -> Vec<DashRow> {
             let code = text(item, "code");
             let title = text(item, "title");
             let label = match (code.is_empty(), title.is_empty()) {
-                (false, false) => format!("{code} · {title}"),
+                (false, false) => format!("{code}: {title}"),
                 (false, true) => code,
                 (true, false) => title,
                 (true, true) => return None,
@@ -717,7 +717,7 @@ mod tests {
              "status": ""}
         ]});
         let rows = benefit_rows(&benefits);
-        assert_eq!(rows[0].line(), "B1 · Faster flow - active - efficiency");
+        assert_eq!(rows[0].line(), "B1: Faster flow - active - efficiency");
         assert_eq!(rows[1].line(), "B2 - status unstated - uncategorised");
         assert_eq!(
             benefit_rows(&json!({"items": [{"status": "active"}]})),
@@ -732,7 +732,7 @@ mod tests {
         let rows = tranche_rows(&tranches);
         assert_eq!(
             rows[0].line(),
-            "Tranche 1 · Inception - active - review 2026-11-30"
+            "Tranche 1: Inception - active - review 2026-11-30"
         );
         assert_eq!(rows[1].line(), "Tranche 2 - planned");
         assert_eq!(
@@ -768,7 +768,7 @@ mod tests {
         ]});
         let rows = stream_rows(&streams);
         assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].line(), "S1 · Delivery - stream");
+        assert_eq!(rows[0].line(), "S1: Delivery - stream");
     }
 
     #[test]

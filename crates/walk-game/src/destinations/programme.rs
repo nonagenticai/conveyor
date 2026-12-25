@@ -114,32 +114,38 @@ pub(super) fn spawn_programme(commands: &mut Commands, parent: Entity, tokens: &
                 .map(str::trim)
                 .filter(|status| !status.is_empty());
             let text = match status {
-                Some(status) => format!("Programme · {name} · {status}"),
-                None => format!("Programme · {name}"),
+                Some(status) => format!("Programme: {name} - {status}"),
+                None => format!("Programme: {name}"),
             };
             line(commands, dashboard, tokens, "pr.programme", text);
         }
-        ReadStatus::Failed(problem) => line(
-            commands,
-            dashboard,
-            tokens,
-            "pr.programme",
-            format!("Programme unavailable · {problem}"),
-        ),
-        ReadStatus::Denied => line(
-            commands,
-            dashboard,
-            tokens,
-            "pr.programme",
-            "The programme read is not in this role's manifest.",
-        ),
-        ReadStatus::Idle | ReadStatus::Loading => line(
-            commands,
-            dashboard,
-            tokens,
-            "pr.programme",
-            "Reading the programme…",
-        ),
+        ReadStatus::Failed(problem) => {
+            line(
+                commands,
+                dashboard,
+                tokens,
+                "pr.programme",
+                format!("Programme unavailable - {problem}"),
+            );
+        }
+        ReadStatus::Denied => {
+            line(
+                commands,
+                dashboard,
+                tokens,
+                "pr.programme",
+                "The programme read is not in this role's manifest.",
+            );
+        }
+        ReadStatus::Idle | ReadStatus::Loading => {
+            line(
+                commands,
+                dashboard,
+                tokens,
+                "pr.programme",
+                "Reading the programme...",
+            );
+        }
     }
 
     heading(commands, dashboard, tokens, "Delivery timeline");
@@ -214,23 +220,25 @@ pub(super) fn spawn_programme(commands: &mut Commands, parent: Entity, tokens: &
 fn in_flight_section(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
     match state::read_status(PF_IN_FLIGHT) {
         ReadStatus::Idle | ReadStatus::Loading => {
-            status_line(commands, parent, tokens, "pf.queue.loading", "Reading…")
+            status_line(commands, parent, tokens, "pf.queue.loading", "Reading...");
         }
-        ReadStatus::Denied => status_line(
-            commands,
-            parent,
-            tokens,
-            "pf.queue.denied",
-            "Not granted for this role.",
-        ),
+        ReadStatus::Denied => {
+            status_line(
+                commands,
+                parent,
+                tokens,
+                "pf.queue.denied",
+                "Not granted for this role.",
+            );
+        }
         ReadStatus::Failed(problem) => {
-            status_line(commands, parent, tokens, "pf.queue.problem", problem)
+            status_line(commands, parent, tokens, "pf.queue.problem", problem);
         }
         ReadStatus::Ready(value) => {
             match programme_dashboard::portfolio_progress(&value) {
                 Some(row) => line(commands, parent, tokens, "pf.progress", row.line()),
                 None => line(commands, parent, tokens, "pf.progress.empty", "None."),
-            }
+            };
             let queue = programme_dashboard::queue_rows(&value);
             if queue.is_empty() {
                 line(commands, parent, tokens, "pf.queue.empty", "None.");
@@ -250,22 +258,26 @@ fn in_flight_section(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
 /// The flow summary section: the `metrics.flow` row and one row per unavailable figure.
 fn flow_section(commands: &mut Commands, parent: Entity, tokens: &Tokens, key: &str, index: usize) {
     match state::read_status(index) {
-        ReadStatus::Idle | ReadStatus::Loading => status_line(
-            commands,
-            parent,
-            tokens,
-            &format!("{key}.loading"),
-            "Reading…",
-        ),
-        ReadStatus::Denied => status_line(
-            commands,
-            parent,
-            tokens,
-            &format!("{key}.denied"),
-            "Not granted for this role.",
-        ),
+        ReadStatus::Idle | ReadStatus::Loading => {
+            status_line(
+                commands,
+                parent,
+                tokens,
+                &format!("{key}.loading"),
+                "Reading...",
+            );
+        }
+        ReadStatus::Denied => {
+            status_line(
+                commands,
+                parent,
+                tokens,
+                &format!("{key}.denied"),
+                "Not granted for this role.",
+            );
+        }
         ReadStatus::Failed(problem) => {
-            status_line(commands, parent, tokens, &format!("{key}.problem"), problem)
+            status_line(commands, parent, tokens, &format!("{key}.problem"), problem);
         }
         ReadStatus::Ready(value) => {
             let flow = programme_dashboard::flow_rows(&value);
@@ -353,16 +365,18 @@ fn rows_status(
                 parent,
                 tokens,
                 &format!("{key}.loading"),
-                "Reading…",
+                "Reading...",
             );
         }
-        ReadStatus::Denied => status_line(
-            commands,
-            parent,
-            tokens,
-            &format!("{key}.denied"),
-            "Not granted for this role.",
-        ),
+        ReadStatus::Denied => {
+            status_line(
+                commands,
+                parent,
+                tokens,
+                &format!("{key}.denied"),
+                "Not granted for this role.",
+            );
+        }
         ReadStatus::Failed(problem) => {
             status_line(commands, parent, tokens, &format!("{key}.problem"), problem);
         }
