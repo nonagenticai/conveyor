@@ -53,7 +53,7 @@ async fn latest_job_payload(
     let (payload,): (Value,) =
         sqlx::query_as("SELECT payload FROM job WHERE kind = $1 ORDER BY created_at DESC LIMIT 1")
             .bind(kind)
-            .fetch_one(&mut *tx)
+            .fetch_one(&mut tx)
             .await
             .expect("the action enqueued a job");
     tx.commit().await.expect("commit");
@@ -66,7 +66,7 @@ async fn job_count(pg: &support::Pg, tenant: conveyor_domain::TenantId, kind: &s
         .expect("scoped job count");
     let count: i64 = sqlx::query_scalar("SELECT count(*) FROM job WHERE kind = $1")
         .bind(kind)
-        .fetch_one(&mut *tx)
+        .fetch_one(&mut tx)
         .await
         .expect("count the jobs");
     tx.commit().await.expect("commit");
@@ -165,9 +165,11 @@ async fn qa_page_runner_viewport_matrix() {
     assert_eq!(spec.scope_names(), vec!["capabilities:write"]);
     assert_eq!(media_qa::KIND, "media.qa_page");
     assert_eq!(media_qa::DEFAULT_MIN_BODY_FONT_PX, 16.0);
-    assert!(media_qa::MAX_PAGES >= 1);
-    assert!(media_qa::MAX_VIEWPORTS >= 1);
-    assert!(media_qa::MAX_SCREENSHOTS_ZIP_BYTES > 0);
+    const {
+        assert!(media_qa::MAX_PAGES >= 1);
+        assert!(media_qa::MAX_VIEWPORTS >= 1);
+        assert!(media_qa::MAX_SCREENSHOTS_ZIP_BYTES > 0);
+    }
 
     // A loopback base URL with a page set, viewport matrix and click-through expectations
     // enqueues one media.qa_page job declaring report.json and screenshots.zip under caps.
@@ -556,7 +558,7 @@ async fn qa_plan_sha_gate() {
 
     // A matching page_plan_sha and source_commit is accepted with delivery eligibility.
     let verdict = qa_gate_tx(
-        &mut *tx,
+        &mut tx,
         seeded.tenant,
         clean_uuid,
         &QaGateExpectation {
@@ -579,7 +581,7 @@ async fn qa_plan_sha_gate() {
     // A stale or different page_plan_sha is refused with the QA-gate error and no eligibility.
     let other_plan_sha = "e".repeat(64);
     let error = qa_gate_tx(
-        &mut *tx,
+        &mut tx,
         seeded.tenant,
         clean_uuid,
         &QaGateExpectation {
@@ -607,7 +609,7 @@ async fn qa_plan_sha_gate() {
     // A stale or different source_commit is refused with the QA-gate error and no eligibility.
     let other_commit = "f".repeat(40);
     let error = qa_gate_tx(
-        &mut *tx,
+        &mut tx,
         seeded.tenant,
         clean_uuid,
         &QaGateExpectation {
@@ -634,7 +636,7 @@ async fn qa_plan_sha_gate() {
 
     // A non-passing report bound to the same plan sha and commit is refused too.
     let error = qa_gate_tx(
-        &mut *tx,
+        &mut tx,
         seeded.tenant,
         failed_uuid,
         &QaGateExpectation {

@@ -53,7 +53,7 @@ async fn latest_job_payload(
     let (payload,): (Value,) =
         sqlx::query_as("SELECT payload FROM job WHERE kind = $1 ORDER BY created_at DESC LIMIT 1")
             .bind(kind)
-            .fetch_one(&mut *tx)
+            .fetch_one(&mut tx)
             .await
             .expect("the action enqueued a job");
     tx.commit().await.expect("commit");
@@ -66,7 +66,7 @@ async fn job_count(pg: &support::Pg, tenant: conveyor_domain::TenantId, kind: &s
         .expect("scoped job count");
     let count: i64 = sqlx::query_scalar("SELECT count(*) FROM job WHERE kind = $1")
         .bind(kind)
-        .fetch_one(&mut *tx)
+        .fetch_one(&mut tx)
         .await
         .expect("count the jobs");
     tx.commit().await.expect("commit");
@@ -78,7 +78,7 @@ async fn create_repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
         .await
         .expect("scoped repository");
     let repository = store::repository::create_repository_tx(
-        &mut *tx,
+        &mut tx,
         seeded.tenant,
         &store::repository::NewRepository {
             provider: "github".to_owned(),
@@ -103,7 +103,7 @@ async fn configure_profiles(
     let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scoped tenant settings");
-    let tenant = store::actions::tenant_get(&mut *tx, seeded.tenant)
+    let tenant = store::actions::tenant_get(&mut tx, seeded.tenant)
         .await
         .expect("tenant read")
         .expect("tenant row");
@@ -119,7 +119,7 @@ async fn configure_profiles(
         .unwrap_or_default();
     root.insert(repository_id.to_string(), profiles);
     object.insert("content_build_profiles".to_owned(), Value::Object(root));
-    store::actions::tenant_update_settings(&mut *tx, seeded.tenant, &settings, None)
+    store::actions::tenant_update_settings(&mut tx, seeded.tenant, &settings, None)
         .await
         .expect("update tenant settings")
         .expect("tenant settings updated");
@@ -513,7 +513,7 @@ async fn report_and_changed_outputs() {
         .await
         .expect("scoped completion");
     let report = complete_build_verify_tx(
-        &mut *tx,
+        &mut tx,
         seeded.tenant,
         Some(seeded.user_id),
         repository_id,
@@ -569,7 +569,7 @@ async fn report_and_changed_outputs() {
     let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scoped output files");
-    let files = build_output_files_tx(&mut *tx, seeded.tenant, &report)
+    let files = build_output_files_tx(&mut tx, seeded.tenant, &report)
         .await
         .expect("changed build outputs");
     tx.commit().await.expect("commit output files");
@@ -668,7 +668,7 @@ async fn report_and_changed_outputs() {
         .await
         .expect("scoped failing completion");
     let failed = complete_build_verify_tx(
-        &mut *tx,
+        &mut tx,
         seeded.tenant,
         Some(seeded.user_id),
         repository_id,
@@ -726,7 +726,7 @@ async fn report_and_changed_outputs() {
             .await
             .expect("scoped protected output");
         let error = complete_build_verify_tx(
-            &mut *tx,
+            &mut tx,
             seeded.tenant,
             Some(seeded.user_id),
             repository_id,
@@ -757,7 +757,7 @@ async fn report_and_changed_outputs() {
         .await
         .expect("scoped oversized output");
     let error = complete_build_verify_tx(
-        &mut *tx,
+        &mut tx,
         seeded.tenant,
         Some(seeded.user_id),
         repository_id,
@@ -787,7 +787,7 @@ async fn report_and_changed_outputs() {
         .await
         .expect("scoped unexpected command");
     let error = complete_build_verify_tx(
-        &mut *tx,
+        &mut tx,
         seeded.tenant,
         Some(seeded.user_id),
         repository_id,
