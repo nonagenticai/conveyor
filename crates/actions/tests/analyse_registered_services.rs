@@ -146,6 +146,12 @@ async fn answer(
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> (StatusCode, Json<Value>) {
+    // A destination with no async-job surface answers 404 at /v1/jobs (the job transport's
+    // documented fallback signal); it is a probe, not a destination call, so it is neither
+    // counted nor recorded.
+    if uri.path().starts_with("/v1/jobs") {
+        return (StatusCode::NOT_FOUND, Json(json!({"error": "not found"})));
+    }
     recorder.hits.fetch_add(1, Ordering::SeqCst);
     let auth = headers
         .get(axum::http::header::AUTHORIZATION)

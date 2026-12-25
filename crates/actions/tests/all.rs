@@ -976,6 +976,8 @@ mod togaf_phase_g;
 mod togaf_profile_gates;
 #[path = "tool_authoring.rs"]
 mod tool_authoring;
+#[path = "tool_authoring_timeout_clamp.rs"]
+mod tool_authoring_timeout_clamp;
 #[path = "tool_bindings.rs"]
 mod tool_bindings;
 #[path = "tool_budget.rs"]

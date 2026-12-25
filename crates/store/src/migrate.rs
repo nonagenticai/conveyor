@@ -1110,71 +1110,79 @@ mod tests {
                 // Signup removal lifecycle SECURITY DEFINER delete helpers
                 // (0277_tenant_removal.sql).
                 (277, "tenant removal".to_owned()),
+                // conveyor#3563: generalise the published tool timeout backfill beyond
+                // media.generate_image to every action whose budget moved
+                // (0278_tool_row_timeout_backfill_general.sql; renumbered from 0272 over main's
+                // 0272-0277 at the 2026-12-24 merges).
+                (278, "tool row timeout backfill general".to_owned()),
+                // conveyor#3563: the capability_agent timeout bound moves with MAX_TIMEOUT_SECS
+                // to 1,500 s (0279_capability_agent_timeout_bound_1500.sql).
+                (279, "capability agent timeout bound 1500".to_owned()),
                 // R16-A of the research capability (conveyor#3423): mapping validity interval
-                // and licence/display class (0278_research_terminology_mapping_metadata.sql).
-                (278, "research terminology mapping metadata".to_owned()),
+                // and licence/display class (0280_research_terminology_mapping_metadata.sql).
+                (280, "research terminology mapping metadata".to_owned()),
                 // R16-A of the research capability (conveyor#3423): job catalogue keys are
-                // unique per industry rather than per tenant (0279_job_industry_key.sql).
-                (279, "job industry key".to_owned()),
+                // unique per industry rather than per tenant (0281_job_industry_key.sql).
+                (281, "job industry key".to_owned()),
                 // R16 audit fix: a reopened screening conflict clears its prior unblinding
-                // record so a fresh unblinding can proceed (0280_research_screening_conflict_reopen.sql).
-                (280, "research screening conflict reopen".to_owned()),
+                // record so a fresh unblinding can proceed (0282_research_screening_conflict_reopen.sql).
+                (282, "research screening conflict reopen".to_owned()),
                 // R16 audit fix: runtime DELETE is revoked on the research parent rows and the
                 // immutable version rows refuse DELETE so no cascade removes history
-                // (0281_research_immutable_parent_delete.sql).
-                (281, "research immutable parent delete".to_owned()),
+                // (0283_research_immutable_parent_delete.sql).
+                (283, "research immutable parent delete".to_owned()),
                 // R19-A audit fix: the research lifecycle and settlement state machines are
                 // enforced at the database (protocol/profile lifecycle triggers, frozen
                 // settlement stamps) and the import record carries the `rights_denied`
-                // quarantine reason (0282_research_r19_guards.sql).
-                (282, "research r19 guards".to_owned()),
+                // quarantine reason (0284_research_r19_guards.sql).
+                (284, "research r19 guards".to_owned()),
                 // R20-AUDIT-15: the database gate guards verify the named approval is an
                 // approved research.observation.accept / research.claim.accept /
                 // research.output.publish gate on the acceptance and publication transitions
-                // (0283_research_r20_gate_guards.sql).
-                (283, "research r20 gate guards".to_owned()),
+                // (0285_research_r20_gate_guards.sql).
+                (285, "research r20 gate guards".to_owned()),
                 // R20-A (conveyor#3423): per-(action x use_basis) content-rights grants
-                // (0284_research_rights_grant.sql).
-                (284, "research rights grant".to_owned()),
+                // (0286_research_rights_grant.sql).
+                (286, "research rights grant".to_owned()),
                 // R20-C (conveyor#3423): analysis use_mode and the append-only diagnostic
-                // decision (0285_research_diagnostic_decision.sql).
-                (285, "research diagnostic decision".to_owned()),
+                // decision (0287_research_diagnostic_decision.sql).
+                (287, "research diagnostic decision".to_owned()),
                 // R20-D (conveyor#3423): withdraw/supersede states, the successor link and the
-                // widened output lifecycle (0286_research_output_withdraw.sql).
-                (286, "research output withdraw".to_owned()),
+                // widened output lifecycle (0288_research_output_withdraw.sql).
+                (288, "research output withdraw".to_owned()),
                 // R20-P (conveyor#3423): the extraction-acceptance and appraisal-judgement
                 // outcome rows of the two human-only phase gates
-                // (0287_research_acceptance_gates.sql).
-                (287, "research acceptance gates".to_owned()),
+                // (0289_research_acceptance_gates.sql).
+                (289, "research acceptance gates".to_owned()),
                 // R20-Q (conveyor#3423): the append-only Chain-of-Verification pass record
-                // (0288_research_verification_run.sql).
-                (288, "research verification run".to_owned()),
+                // (0290_research_verification_run.sql).
+                (290, "research verification run".to_owned()),
                 // R20-I (conveyor#3423): the optional release pin (system, release) on both
-                // sides of a terminology mapping (0289_research_terminology_release_pin.sql).
-                (289, "research terminology release pin".to_owned()),
+                // sides of a terminology mapping (0291_research_terminology_release_pin.sql).
+                (291, "research terminology release pin".to_owned()),
                 // R20-O (conveyor#3423): the rich ProposalBundle fields on the extraction
-                // proposal and appraisal draft rows (0290_research_proposal_bundle.sql).
-                (290, "research proposal bundle".to_owned()),
+                // proposal and appraisal draft rows (0292_research_proposal_bundle.sql).
+                (292, "research proposal bundle".to_owned()),
                 // R20-M (conveyor#3423): the append-only field-provenance row with typed
-                // absence and completeness claims (0291_research_field_provenance.sql).
-                (291, "research field provenance".to_owned()),
+                // absence and completeness claims (0293_research_field_provenance.sql).
+                (293, "research field provenance".to_owned()),
                 // R20-N (conveyor#3423): the half-open valid-time and knowledge-time intervals
-                // on claims, observations and ordinary guidelines (0292_research_bitemporal.sql).
-                (292, "research bitemporal".to_owned()),
+                // on claims, observations and ordinary guidelines (0294_research_bitemporal.sql).
+                (294, "research bitemporal".to_owned()),
                 // R20-G (conveyor#3423): the ResearchObject study grouping and its
-                // included-only, citation-preconditioned members (0293_research_object.sql).
-                (293, "research object".to_owned()),
+                // included-only, citation-preconditioned members (0295_research_object.sql).
+                (295, "research object".to_owned()),
                 // R20-K (conveyor#3423): the source authority-verification level and the
-                // append-only surveillance check record (0294_research_source_surveillance.sql).
-                (294, "research source surveillance".to_owned()),
+                // append-only surveillance check record (0296_research_source_surveillance.sql).
+                (296, "research source surveillance".to_owned()),
                 // R20-H + R20-J (conveyor#3423): the evidence-synthesis depth and the
                 // survival/economic method vocabulary
-                // (0295_research_synthesis_survival_methods.sql).
-                (295, "research synthesis survival methods".to_owned()),
+                // (0297_research_synthesis_survival_methods.sql).
+                (297, "research synthesis survival methods".to_owned()),
                 // Session-12 deep-validation fix (conveyor#3423): the output guard froze the
                 // publication fields in the immutable snapshot tuple
-                // (0296_research_output_guard_publication_fix.sql).
-                (296, "research output guard publication fix".to_owned()),
+                // (0298_research_output_guard_publication_fix.sql).
+                (298, "research output guard publication fix".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

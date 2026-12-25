@@ -77,10 +77,9 @@ fn tools_call() -> ActionSpec {
         idempotent: false,
         // A tool version's timeout is 1..=1,500 s (`migrations/0269_tool_timeout_bound_1500.sql`);
         // the dispatcher waits for the longest of them and the destination's own timeout is the
-        // narrower one. 1,500 s is the shared image host's full render plus the GPU lock wait and
-        // idle-park wake (conveyor#3501), so a default-step `media.generate_image` call is
-        // reachable through the toolkit path as well as the direct action path.
-        timeout_ms: 1_500_000,
+        // narrower one. The dispatcher gets 60 s of its own above that 1,500 s nested action
+        // budget (conveyor#3563) so the pending/resume write always has margin.
+        timeout_ms: 1_560_000,
         // The dispatcher's effect. The resolved tool's effect is data and is enforced by the
         // broker before this action ever reaches a destination (see the module docs).
         effect: Effect::Read,
@@ -126,8 +125,9 @@ fn tools_resume() -> ActionSpec {
         // The resume continues a run's call; the run's binding and the pending row are the grant.
         scopes: Cow::Borrowed(&[Scope::RunsWrite]),
         idempotent: false,
-        // The resumed destination call keeps the tool version's own 1..=1,500 s bound.
-        timeout_ms: 1_500_000,
+        // The resumed destination call keeps the tool version's own 1..=1,500 s bound;
+        // 1,560 s keeps 60 s margin over the nested action (conveyor#3563).
+        timeout_ms: 1_560_000,
         effect: Effect::Read,
         confirm: Confirm::None,
         tenancy: Tenancy::Tenant,
