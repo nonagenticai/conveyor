@@ -83,6 +83,7 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -139,9 +140,24 @@ DOCUMENT_SNAPSHOT_CHECKS = frozenset(
     {"published_proof", "closure_outputs", "artefact_standard"}
 )
 # The explicit legacy allowance for a non-behavioural deliverable (a document, a governance
-# artefact): such a manifest declares `evidence_class = "document"` and may carry document
-# checks; every other manifest is judged at the behavioural standard.
-DOCUMENT_EVIDENCE_CLASSES = frozenset({"document", "legacy", "governance"})
+# artefact): such a manifest declares exactly `evidence_class = "document"` and may carry
+# document checks; every other manifest is judged at the behavioural standard. `legacy` and
+# `governance` are NOT aliases — any value outside {"document", "behavioural"} is a manifest
+# finding.
+DOCUMENT_EVIDENCE_CLASSES = frozenset({"document"})
+VALID_EVIDENCE_CLASSES = frozenset({"document", "behavioural"})
+# One explicit, tested exception from the scope_coverage mandate: the 2026-12-25 audit's one
+# FULLY DONE reference was measured before U3.1 and predates the [[scope]]/[[scenario]] tables
+# and the scenario-runs receipt. Its approved scope baseline exists and its gate is bound by
+# T15-tool-gate to 20 @verify-tagged tests, so it stays the green reference under the strict
+# behavioural rules; no other key qualifies.
+SCOPE_COVERAGE_EXCEPTIONS = {
+    "T15": (
+        "the 2026-12-25 audit's FULLY DONE reference: its approved scope baseline exists and "
+        "its gate is content-bound to 20 @verify-tagged tests by T15-tool-gate; it predates "
+        "the [[scope]]/[[scenario]] tables and the scenario-runs receipt"
+    )
+}
 VERIFY_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$")
 _TEST_RUNNER_RE = re.compile(
     r"\bcargo\s+(?:nextest|test)\b|\bpytest\b|\bplaywright\b|\bnode\s+--test\b|"
@@ -1237,8 +1253,8 @@ def _evidence_root(snapshot: Snapshot) -> Path:
     """The repository root that holds committed evidence receipts for this snapshot."""
     base = Path(snapshot.path).resolve()
     candidates: list[Path] = []
-    if len(base.parents) >= 3:
-        candidates.append(base.parents[2])
+    for depth in range(min(len(base.parents), 5)):
+        candidates.append(base.parents[depth])
     candidates.append(ROOT)
     for candidate in candidates:
         if (candidate / "docs" / "evidence").is_dir():
@@ -1552,7 +1568,7 @@ def evaluate_live_probe(
         )
     if document.get("proven") is not True:
         problems.append(f"{label}: is not proven (proven is not true)")
-    if document.get("read_back") is None:
+    if not document.get("read_back"):
         problems.append(f"{label}: carries no read-back")
     status = str(document.get("status") or "").strip().lower()
     if status and status not in PASSING_RUN_STATUSES:
@@ -2388,29 +2404,109 @@ def _gate_script_is_behavioural(command: str) -> bool:
     return result
 
 
+_SHELL_PREFIX_KEYWORDS = frozenset(
+    {"if", "then", "else", "elif", "fi", "do", "done", "!", "{", "}", "case", "esac",
+     "while", "for", "until"}
+)
+_ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+_HARNESS_PATH_RE = re.compile(r"^(?:\./)?scripts/ci/tests/[A-Za-z0-9_.-]+\.sh$")
+_GATE_SCRIPT_PATH_RE = re.compile(r"^(?:\./)?scripts/check-[A-Za-z0-9_.-]+-gate\.py$")
+
+
+def _command_segments(command: str) -> list[list[str]]:
+    """Simple commands of a shell command line, with leading keywords/env assignments removed."""
+    segments: list[list[str]] = []
+    for raw in re.split(r"\n|;|&&|\|\||\|", str(command or "")):
+        text = raw.strip()
+        if not text:
+            continue
+        try:
+            tokens = shlex.split(text, posix=True)
+        except ValueError:
+            tokens = text.split()
+        while tokens and (
+            tokens[0] in _SHELL_PREFIX_KEYWORDS or _ENV_ASSIGN_RE.match(tokens[0])
+        ):
+            tokens = tokens[1:]
+        if tokens:
+            segments.append(tokens)
+    return segments
+
+
+def _python_script_token(tokens: list[str]) -> tuple[str, list[str]]:
+    """(script path, tail tokens) for a `python3 [-I ...] <script>` simple command, else ('', [])."""
+    if not tokens:
+        return "", []
+    executable = Path(tokens[0]).name
+    if executable not in ("python", "python3") and not re.fullmatch(
+        r"python3\.\d+", executable
+    ):
+        return "", []
+    rest = tokens[1:]
+    index = 0
+    while index < len(rest) and rest[index].startswith("-"):
+        if rest[index] == "-c":
+            return "", rest
+        index += 1
+    if index >= len(rest):
+        return "", rest
+    return rest[index], rest[index + 1 :]
+
+
+def _segment_behavioural(tokens: list[str]) -> bool:
+    """Whether one simple command actually invokes a behavioural runner/gate/CI pin."""
+    if not tokens:
+        return False
+    executable = Path(tokens[0]).name
+    rest = tokens[1:]
+    if _HARNESS_PATH_RE.fullmatch(tokens[0]):
+        return True
+    if executable in ("bash", "sh"):
+        return bool(rest and _HARNESS_PATH_RE.fullmatch(rest[0]))
+    script, tail = _python_script_token(tokens)
+    if script:
+        if _HARNESS_PATH_RE.fullmatch(script):
+            return True
+        if script.rstrip("/") == "scripts/verify-project.py" and "--ci-evidence-pin" in tail:
+            return True
+        if _GATE_SCRIPT_PATH_RE.fullmatch(script):
+            return _gate_script_is_behavioural(" ".join(tokens))
+    if executable == "cargo" and rest and rest[0] in ("nextest", "test"):
+        return True
+    if executable in ("pytest", "playwright", "vitest"):
+        return True
+    if executable in ("npx", "bun") and rest and rest[0] in ("playwright", "test", "vitest"):
+        return True
+    if executable in ("node", "npm") and rest and rest[0] in ("--test", "test"):
+        return True
+    return False
+
+
+def _segment_governance(tokens: list[str]) -> bool:
+    script, _tail = _python_script_token(tokens)
+    return script.rstrip("/") == "scripts/programme-record.py"
+
+
 def command_evidence_class(command: str) -> str:
     """Classify a command check: behavioural | paperwork | governance | other.
 
-    behavioural: a CI evidence pin, a test runner, a `scripts/ci/tests/*.sh` harness, or a
+    behavioural: a real execution binding at a command position — a CI evidence pin script,
+    a test runner (`cargo nextest`, `pytest`, …), a `scripts/ci/tests/*.sh` harness, or a
     `scripts/check-*-gate.py` instrument whose binding names tests.
-    paperwork: a file-shape / file-existence check (reads a file and asserts existence, line
-    count or needles) with no execution: page existence proves a page, not a behaviour.
+    paperwork: any remaining file-shape / file-existence command (reads a file and asserts
+    existence, line count or needles): a token such as `pytest`, `--ci-evidence-pin` or a
+    harness path appearing inside `grep`/`echo` is NOT an execution binding and is refused as
+    paperwork. Page existence proves a page, not a behaviour.
     governance: a live-engine record query (`programme-record.py`).
     """
     text = str(command or "")
-    lower_text = text.lower()
-    if "--ci-evidence-pin" in lower_text:
+    segments = _command_segments(text)
+    if any(_segment_behavioural(tokens) for tokens in segments):
         return "behavioural"
-    if _TEST_RUNNER_RE.search(text):
-        return "behavioural"
-    if re.search(r"scripts/ci/tests/[A-Za-z0-9_.-]+\.sh", text):
-        return "behavioural"
-    if _gate_script_is_behavioural(text):
-        return "behavioural"
-    if "programme-record.py" in text:
-        return "governance"
     if _FILE_SHAPE_RE.search(text):
         return "paperwork"
+    if any(_segment_governance(tokens) for tokens in segments):
+        return "governance"
     return "other"
 
 
@@ -2665,6 +2761,15 @@ def run_project(
         if not quiet:
             print(f"FAIL  {identifier}  {detail}")
 
+    if evidence_class and evidence_class not in VALID_EVIDENCE_CLASSES:
+        manifest_finding(
+            "evidence-class",
+            "evidence_class is behavioural or document",
+            f"evidence_class {evidence_class!r} is not a recognised value; only "
+            "'document' is the explicit non-behavioural allowance and 'behavioural' is the "
+            "strict gate standard",
+        )
+
     if not document_only:
         paper_ids = [
             identifier
@@ -2716,36 +2821,44 @@ def run_project(
                     else '; declare evidence_class = "document" for a document-only deliverable'
                 ),
             )
-        strict_behavioural = (
-            evidence_class == "behavioural"
-            or bool(manifest.get("scope"))
-            or bool(manifest.get("scenario"))
-            or any(
-                str(check.get("check") or "") in BEHAVIOURAL_SNAPSHOT_CHECKS
-                for check in manifest_checks
-            )
-        )
-        if strict_behavioural:
-            scope_ids = [
-                str(check.get("id") or "")
-                for check in manifest_checks
-                if str(check.get("check") or "") == "scope_coverage"
-            ]
-            if not scope_ids:
+        # scope_coverage is mandatory for every behavioural gate (only evidence_class =
+        # "document" is exempt; T15 is the one explicit, tested exception below).
+        scope_ids = [
+            str(check.get("id") or "")
+            for check in manifest_checks
+            if str(check.get("check") or "") == "scope_coverage"
+        ]
+        if not scope_ids:
+            exception = SCOPE_COVERAGE_EXCEPTIONS.get(key)
+            if exception:
+                checks.append(
+                    {
+                        "id": "scope-coverage-exception",
+                        "check": None,
+                        "kind": "manifest",
+                        "severity": "P0",
+                        "description": "the one explicit, recorded scope_coverage exception",
+                        "result": "pass",
+                        "detail": f"scope_coverage exception for {key}: {exception}",
+                    }
+                )
+                if not quiet:
+                    print(f"PASS  scope-coverage-exception  scope_coverage exception for {key}")
+            else:
                 manifest_finding(
                     "scope-coverage-missing",
-                    "a behavioural manifest carries a scope_coverage check",
-                    "a behavioural manifest requires a scope_coverage check in the manifest "
+                    "a behavioural gate carries a scope_coverage check",
+                    "every behavioural gate requires a scope_coverage check in the manifest "
                     "and in gate_checks: every baseline requirement/output/benefit maps to a "
                     "@verify scenario and every scenario has a passing keyed run",
                 )
-            elif not any(identifier in gate_ids for identifier in scope_ids):
-                manifest_finding(
-                    "scope-coverage-missing",
-                    "a behavioural manifest carries a scope_coverage check",
-                    f"the scope_coverage check ({', '.join(scope_ids)}) is not listed in "
-                    "gate_checks, so the gate is not discharged by scope coverage",
-                )
+        elif not any(identifier in gate_ids for identifier in scope_ids):
+            manifest_finding(
+                "scope-coverage-missing",
+                "a behavioural gate carries a scope_coverage check",
+                f"the scope_coverage check ({', '.join(scope_ids)}) is not listed in "
+                "gate_checks, so the gate is not discharged by scope coverage",
+            )
     required, gate_detail = gate_problem(manifest, row, checks)
     if required and gate_detail:
         checks.append(
@@ -4119,6 +4232,12 @@ command = '''python3 -c "import pathlib; assert pathlib.Path('docs/plans/03-DELI
         failures.append("a file-existence command was not classified paperwork")
     if command_evidence_class("python3 -I scripts/verify-project.py --ci-evidence-pin X --filter a") != "behavioural":
         failures.append("a CI evidence pin command was not classified behavioural")
+    if command_evidence_class("echo pytest") == "behavioural":
+        failures.append("an echoed runner token was classified behavioural")
+    if command_evidence_class("grep -q -- --ci-evidence-pin docs/x.md") != "paperwork":
+        failures.append("a grep of a pin token was not classified paperwork")
+    if sorted(SCOPE_COVERAGE_EXCEPTIONS) != ["T15"]:
+        failures.append("the scope_coverage exception is not exactly T15")
     if evaluate_live_probe(
         {
             "schema": LIVE_PROBE_SCHEMA,

@@ -311,7 +311,64 @@ command = "python3 -c \\"import pathlib; p=pathlib.Path('acceptance/programme/T1
                 "VPB.1 an explicit document-only deliverable was refused: "
                 f"{result.get('failures')}"
             )
-    ok("VPB.1", "paperwork refused; evidence_class = document allowed explicitly")
+    # evidence_class = "legacy" / "governance" / unknown are not aliases and fail by name.
+    for bad_class in ("legacy", "governance", "audit"):
+        with tempfile.TemporaryDirectory(prefix="vpb1-class-") as tmp:
+            base = pathlib.Path(tmp)
+            bad_manifest = paper_manifest.replace(
+                'key = "FIXTURE"', f'key = "FIXTURE"\nevidence_class = "{bad_class}"'
+            )
+            data, manifest_path, evidence_dir = build_fixture(base, manifest=bad_manifest)
+            result = run_fixture(data, manifest_path, evidence_dir)
+            rows = failing_rows(result, identifier="evidence-class")
+            if result["verdict"] != "red" or not rows:
+                fail(
+                    f"VPB.1 evidence_class={bad_class!r} was not refused: "
+                    f"{result.get('failures')}"
+                )
+            if bad_class not in rows[0]["detail"]:
+                fail(f"VPB.1 evidence-class finding does not name {bad_class!r}: {rows[0]['detail']}")
+
+    # Four token-abuse bypass commands must never count as behavioural evidence.
+    needle_text = "pytest --ci-evidence-pin scripts/ci/tests/foo.sh\n"
+    bypass_commands = [
+        ("echo pytest", "not-behavioural"),
+        ("grep -q pytest {needle}", "paperwork"),
+        ("grep -q -- --ci-evidence-pin {needle}", "paperwork"),
+        ("grep -q scripts/ci/tests/foo.sh {needle}", "paperwork"),
+    ]
+    for template, expected_finding in bypass_commands:
+        with tempfile.TemporaryDirectory(prefix="vpb1-bypass-") as tmp:
+            base = pathlib.Path(tmp)
+            needle = base / "needle.txt"
+            needle.write_text(needle_text, encoding="utf-8")
+            command = template.format(needle=needle)
+            if VP.command_evidence_class(command) == "behavioural":
+                fail(f"VPB.1 bypass command classified behavioural: {command}")
+            bypass_manifest = f'''
+[project]
+key = "FIXTURE"
+name = "Bypass fixture"
+gate = "the bypass token is not behavioural evidence"
+gate_checks = ["FIXTURE-bypass"]
+
+[[check]]
+id = "FIXTURE-bypass"
+kind = "command"
+severity = "P0"
+command = \'\'\'{command}\'\'\'
+'''
+            data, manifest_path, evidence_dir = build_fixture(base, manifest=bypass_manifest)
+            result = run_fixture(data, manifest_path, evidence_dir)
+            if result["verdict"] != "red":
+                fail(f"VPB.1 bypass command {template!r} stayed green")
+            rows = failing_rows(result, identifier=expected_finding)
+            if not rows:
+                fail(
+                    f"VPB.1 bypass command {template!r} produced no {expected_finding} finding: "
+                    f"{result.get('failures')}"
+                )
+    ok("VPB.1", "paperwork refused; evidence_class = document allowed explicitly; bypass tokens refused")
 
 
 # ── VPB.2 — scope coverage mapping and missing check ────────────────────────────────────
@@ -368,6 +425,34 @@ def scenario_vpb2() -> None:
             fail(f"VPB.2 a behavioural manifest without scope_coverage did not fail: {result.get('failures')}")
         if "scope_coverage" not in rows[0]["detail"]:
             fail(f"VPB.2 missing-scope finding does not name scope_coverage: {rows[0]['detail']}")
+
+    # Completely legacy-shaped manifest (no evidence_class, no scope/scenario tables) with a
+    # real behavioural check still requires scope_coverage: not opt-in.
+    legacy_gate_manifest = '''
+[project]
+key = "FIXTURE"
+name = "Legacy-shaped behavioural gate"
+gate = "the gate is bound to a test gate"
+gate_checks = ["FIXTURE-tool-gate"]
+
+[[check]]
+id = "FIXTURE-tool-gate"
+kind = "command"
+severity = "P0"
+command = "python3 -I scripts/check-t15-tool-gate.py --self-test"
+'''
+    with tempfile.TemporaryDirectory(prefix="vpb2-legacy-") as tmp:
+        base = pathlib.Path(tmp)
+        data, manifest_path, evidence_dir = build_fixture(
+            base, manifest=legacy_gate_manifest
+        )
+        result = run_fixture(data, manifest_path, evidence_dir)
+        rows = failing_rows(result, identifier="scope-coverage-missing")
+        if result["verdict"] != "red" or not rows:
+            fail(
+                "VPB.2 a legacy-shaped behavioural gate without scope_coverage stayed "
+                f"{result['verdict']}: {result.get('failures')}"
+            )
     ok("VPB.2", "scope coverage maps baseline items; unmapped, unpassed and missing-scope fail")
 
 
@@ -408,6 +493,15 @@ def scenario_vpb3() -> None:
 
 
 def scenario_vpb4() -> None:
+    with tempfile.TemporaryDirectory(prefix="vpb4-ok-") as tmp:
+        data, manifest_path, evidence_dir = green_fixture(pathlib.Path(tmp))
+        result = run_fixture(data, manifest_path, evidence_dir)
+        if result["verdict"] != "green":
+            fail(f"VPB.4 the fresh proven live-probe fixture was refused: {result.get('failures')}")
+        row = next(r for r in result["checks"] if r["id"] == "FIXTURE-probe")
+        if row["result"] != "pass" or "live-probe receipt" not in row["detail"]:
+            fail(f"VPB.4 the live probe did not report the fresh proven receipt: {row}")
+
     with tempfile.TemporaryDirectory(prefix="vpb4-neg-") as tmp:
         base = pathlib.Path(tmp)
         data, manifest_path, evidence_dir = build_fixture(
@@ -423,13 +517,12 @@ def scenario_vpb4() -> None:
 
     cases = [
         ("unproven", live_probe_receipt(["FIX.L1"], proven=False), "not proven"),
-        ("no read-back", live_probe_receipt(["FIX.L1"], read_back=0), None),
+        ("read-back null", live_probe_receipt(["FIX.L1"]), "read-back"),
         ("stale probe", live_probe_receipt(["FIX.L1"], sha=OTHER_SHA), "stale"),
         ("wrong scenario key", live_probe_receipt(["FIX.1"]), "scenario_keys"),
     ]
     for name, probe, needle in cases:
-        if name == "no read-back":
-            probe = live_probe_receipt(["FIX.L1"])
+        if name == "read-back null":
             probe["read_back"] = None
         with tempfile.TemporaryDirectory(prefix="vpb4-case-") as tmp:
             data, manifest_path, evidence_dir = green_fixture(pathlib.Path(tmp), probe=probe)
@@ -439,7 +532,18 @@ def scenario_vpb4() -> None:
             text = " ".join(result.get("failures") or [])
             if needle and needle not in text:
                 fail(f"VPB.4 {name} failure does not name {needle!r}: {text}")
-    ok("VPB.4", "fresh proven live probe passes; missing, unproven, stale and mismatched fail")
+    for name, falsy in (
+        ("zero", 0), ("false", False), ("empty string", ""), ("empty object", {}), ("empty list", [])
+    ):
+        probe = live_probe_receipt(["FIX.L1"])
+        probe["read_back"] = falsy
+        with tempfile.TemporaryDirectory(prefix="vpb4-falsy-") as tmp:
+            data, manifest_path, evidence_dir = green_fixture(pathlib.Path(tmp), probe=probe)
+            result = run_fixture(data, manifest_path, evidence_dir)
+            text = " ".join(result.get("failures") or [])
+            if result["verdict"] != "red" or "read-back" not in text:
+                fail(f"VPB.4 falsy read_back {name} stayed {result['verdict']}: {text}")
+    ok("VPB.4", "fresh proven live probe passes; missing, unproven, stale, falsy and mismatched fail")
 
 
 # ── VPB.5 — CI evidence pinned to snapshot merge SHA; T15 reference stays green ────────
@@ -479,7 +583,7 @@ def scenario_vpb5() -> None:
 key = "FIXTURE"
 name = "CI evidence fixture"
 gate = "the fixture behaviour is proved by CI at the merge SHA"
-gate_checks = ["FIXTURE-ci"]
+gate_checks = ["FIXTURE-ci", "FIXTURE-scope"]
 
 [[check]]
 id = "FIXTURE-ci"
@@ -487,6 +591,29 @@ kind = "command"
 severity = "P0"
 description = "the recorded CI evidence pin at the merge SHA discharges the check"
 command = """python3 -I scripts/verify-project.py --ci-evidence-pin FIXTURE --check-id FIXTURE-ci --tree-root {{tree}} --filter '{filter_name}'"""
+
+[[check]]
+id = "FIXTURE-scope"
+check = "scope_coverage"
+severity = "P0"
+
+[[scenario]]
+verify = "FIX.1"
+
+[[scope]]
+kind = "requirement"
+id = "R1"
+scenarios = ["FIX.1"]
+
+[[scope]]
+kind = "output"
+id = "O1"
+scenarios = ["FIX.1"]
+
+[[scope]]
+kind = "benefit"
+id = "B1"
+scenarios = ["FIX.1"]
 '''
 
     def ci_fixture(base: pathlib.Path, pin_doc: dict, snapshot_sha: str = SNAPSHOT_SHA):
@@ -498,6 +625,7 @@ command = """python3 -I scripts/verify-project.py --ci-evidence-pin FIXTURE --ch
         data, manifest_path, evidence_dir = build_fixture(
             base,
             manifest=manifest,
+            runs=scenario_runs_receipt(["FIX.1"], sha=snapshot_sha),
             extras={
                 "docs/evidence/rework/FIXTURE/ci-evidence.json": pin_doc,
             },
@@ -554,13 +682,20 @@ command = """python3 -I scripts/verify-project.py --ci-evidence-pin FIXTURE --ch
     if content.get("schema") != "gate-content/v1" or not content.get("filters") or tool_gate.get("result") != "pass":
         fail("VPB.5 T15-tool-gate receipt row is not a passing content-bound test gate")
 
-    # A T15-shaped content-bound gate command stays green through verify-project.
+    # The only scope_coverage exception is T15, explicitly recorded and named.
+    if sorted(VP.SCOPE_COVERAGE_EXCEPTIONS) != ["T15"]:
+        fail(f"VPB.5 the scope_coverage exception is not exactly T15: {VP.SCOPE_COVERAGE_EXCEPTIONS}")
+    if not VP.SCOPE_COVERAGE_EXCEPTIONS["T15"].strip():
+        fail("VPB.5 the T15 scope_coverage exception carries no reason")
+
+    # A T15-shaped content-bound gate command stays green through verify-project when it also
+    # carries the mandatory scope coverage.
     t15_shaped = '''
 [project]
 key = "FIXTURE"
 name = "T15-shaped gate fixture"
 gate = "the declared gate is bound to named tests"
-gate_checks = ["FIXTURE-tool-gate"]
+gate_checks = ["FIXTURE-tool-gate", "FIXTURE-scope"]
 
 [[check]]
 id = "FIXTURE-tool-gate"
@@ -568,13 +703,63 @@ kind = "command"
 severity = "P0"
 description = "the T15 tool gate binds named tests"
 command = "python3 -I scripts/check-t15-tool-gate.py --self-test"
+
+[[check]]
+id = "FIXTURE-scope"
+check = "scope_coverage"
+severity = "P0"
+
+[[scenario]]
+verify = "FIX.1"
+
+[[scope]]
+kind = "requirement"
+id = "R1"
+scenarios = ["FIX.1"]
+
+[[scope]]
+kind = "output"
+id = "O1"
+scenarios = ["FIX.1"]
+
+[[scope]]
+kind = "benefit"
+id = "B1"
+scenarios = ["FIX.1"]
 '''
     with tempfile.TemporaryDirectory(prefix="vpb5-t15-") as tmp:
         base = pathlib.Path(tmp)
-        data, manifest_path, evidence_dir = build_fixture(base, manifest=t15_shaped)
+        data, manifest_path, evidence_dir = build_fixture(
+            base,
+            manifest=t15_shaped,
+            runs=scenario_runs_receipt(["FIX.1"]),
+        )
         result = run_fixture(data, manifest_path, evidence_dir)
         if result["verdict"] != "green":
             fail(f"VPB.5 a T15-shaped content-bound gate fixture was refused: {result.get('failures')}")
+
+    # The behavioural harness is wired into the repository's one gate source; a synthetic
+    # file missing VPB.5 is the red fixture for the wiring check itself.
+    expected_commands = [
+        f"bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.{index}"
+        for index in range(1, 6)
+    ]
+
+    def wiring_problems(path: pathlib.Path) -> list[str]:
+        text = path.read_text(encoding="utf-8")
+        return [command for command in expected_commands if f'"{command}"' not in text]
+
+    design_pack = ROOT / "scripts" / "ci" / "design-pack.sh"
+    if wiring_problems(design_pack):
+        fail(f"VPB.5 the harness is not wired into scripts/ci/design-pack.sh DATA: {wiring_problems(design_pack)}")
+    with tempfile.TemporaryDirectory(prefix="vpb5-wiring-") as tmp:
+        red_wiring = pathlib.Path(tmp) / "design-pack.sh"
+        red_wiring.write_text(
+            "\n".join(f'  "{command}"' for command in expected_commands[:-1]) + "\n",
+            encoding="utf-8",
+        )
+        if wiring_problems(red_wiring) != [expected_commands[-1]]:
+            fail("VPB.5 the design-pack wiring red fixture did not name the missing VPB.5 entry")
 
     self_test = subprocess.run(
         [sys.executable, "-I", str(ROOT / "scripts" / "verify-project.py"), "--self-test"],
