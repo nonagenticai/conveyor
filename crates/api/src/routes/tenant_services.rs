@@ -216,6 +216,7 @@ fn validate_admin_object(
     allowed: &[&str],
     string_fields: &[&str],
     bool_fields: &[&str],
+    object_fields: &[&str],
 ) -> Result<(), ApiError> {
     let Some(object) = value.as_object() else {
         return Err(ApiError::new(
@@ -239,6 +240,9 @@ fn validate_admin_object(
         }
         if bool_fields.contains(&key.as_str()) && !member.is_boolean() {
             return Err(invalid_field(key, format!("{key:?} must be a boolean")));
+        }
+        if object_fields.contains(&key.as_str()) && !member.is_object() {
+            return Err(invalid_field(key, format!("{key:?} must be an object")));
         }
     }
     Ok(())
@@ -268,6 +272,7 @@ fn parse_write_body(
             "token",
         ],
         &["clear_token"],
+        &["settings"],
     )?;
     serde_json::from_value(value).map_err(|error| {
         ApiError::new(
@@ -301,6 +306,7 @@ fn parse_test_body(
             "token",
         ],
         &[],
+        &["settings"],
     )?;
     serde_json::from_value(value).map_err(|error| {
         ApiError::new(
@@ -614,6 +620,22 @@ mod tests {
             serde_json::from_slice(&bytes).expect("the problem body is JSON");
         assert_eq!(body["type"], "invalid_field", "{body}");
         assert_eq!(body["errors"][0]["field"], "destination_url", "{body}");
+        assert_eq!(body["errors"][0]["code"], "invalid_field", "{body}");
+
+        // A non-object settings value is the same invalid_field problem.
+        let Err(error) = parse_write_body(Ok(Json(serde_json::json!({"settings": "flat"})))) else {
+            panic!("a string settings value is refused");
+        };
+        assert_eq!(error.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(error.code(), "invalid_field");
+        let response = error.into_response();
+        let bytes = to_bytes(response.into_body(), 64 * 1024)
+            .await
+            .expect("read the problem body");
+        let body: serde_json::Value =
+            serde_json::from_slice(&bytes).expect("the problem body is JSON");
+        assert_eq!(body["type"], "invalid_field", "{body}");
+        assert_eq!(body["errors"][0]["field"], "settings", "{body}");
         assert_eq!(body["errors"][0]["code"], "invalid_field", "{body}");
 
         // Missing content type through the real axum Json extractor (415 -> invalid_body).
