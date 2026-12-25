@@ -709,7 +709,7 @@ mod tests {
             ],
             "hosts": [
                 {
-                    "name": "hp1",
+                    "name": "rack-01",
                     "role": "CI node",
                     "mechanism": "systemctl",
                     "units": ["conveyor-agent", "runner"],
@@ -729,25 +729,25 @@ mod tests {
             lines,
             [
                 "Queue run.execute - pending - 4 jobs",
-                "Host hp1 - systemctl - CI node - units conveyor-agent, runner - enabled",
+                "Host rack-01 - systemctl - CI node - units conveyor-agent, runner - enabled",
             ]
         );
         assert_eq!(
             host_target(&workers),
             Some(HostTarget::HostUnit {
-                host: "hp1".to_owned(),
+                host: "rack-01".to_owned(),
                 unit: "conveyor-agent".to_owned(),
             })
         );
         assert_eq!(
             host_target_rows(&workers)[0].line(),
-            "Host target - hp1/conveyor-agent"
+            "Host target - rack-01/conveyor-agent"
         );
         assert_eq!(
             host_target(&workers).and_then(|target| target
                 .host_unit()
                 .map(|(host, unit)| format!("{host}/{unit}"))),
-            Some("hp1/conveyor-agent".to_owned())
+            Some("rack-01/conveyor-agent".to_owned())
         );
     }
 
@@ -770,21 +770,21 @@ mod tests {
             host_target_rows(&invalid_host)[0].line(),
             "Host target - refused - invalid host name"
         );
-        let invalid_unit = json!({"hosts": [{"name": "hp1", "units": ["../evil"]}]});
+        let invalid_unit = json!({"hosts": [{"name": "rack-01", "units": ["../evil"]}]});
         assert_eq!(
             host_target(&invalid_unit),
             Some(HostTarget::InvalidUnit {
-                host: "hp1".to_owned(),
+                host: "rack-01".to_owned(),
             })
         );
         assert!(host_target(&invalid_unit).is_some_and(|target| target.host_unit().is_none()));
         assert_eq!(
             host_target_rows(&invalid_unit)[0].line(),
-            "Host target - hp1 - refused - invalid unit name"
+            "Host target - rack-01 - refused - invalid unit name"
         );
         assert_eq!(
-            host_target_rows(&json!({"hosts": [{"name": "hp1", "units": []}]}))[0].line(),
-            "Host target - hp1 - no allowlisted unit"
+            host_target_rows(&json!({"hosts": [{"name": "rack-01", "units": []}]}))[0].line(),
+            "Host target - rack-01 - no allowlisted unit"
         );
     }
 
@@ -947,7 +947,7 @@ mod tests {
     #[test]
     fn the_host_reads_render_only_validated_names() {
         let status = json!({
-            "host": "hp1",
+            "host": "rack-01",
             "unit": "conveyor-agent",
             "mechanism": "systemctl",
             "state": "active",
@@ -955,11 +955,11 @@ mod tests {
         });
         assert_eq!(
             host_status_rows(&status)[0].line(),
-            "Host status - hp1/conveyor-agent - systemctl - active - pid 1234"
+            "Host status - rack-01/conveyor-agent - systemctl - active - pid 1234"
         );
 
         let logs = json!({
-            "host": "hp1",
+            "host": "rack-01",
             "unit": "conveyor-agent",
             "mechanism": "systemctl",
             "lines": 50,
@@ -967,11 +967,11 @@ mod tests {
         });
         assert_eq!(
             host_log_rows(&logs)[0].line(),
-            "Host logs - hp1/conveyor-agent - 50 lines - last ready now"
+            "Host logs - rack-01/conveyor-agent - 50 lines - last ready now"
         );
 
         let metrics = json!({
-            "host": "hp1",
+            "host": "rack-01",
             "mechanism": "systemctl",
             "cpu": { "load_1": 1.5, "load_5": 1.0, "load_15": 0.5, "cores": 8 },
             "memory": { "total_bytes": 8_589_934_592_u64, "used_bytes": 2_147_483_648_u64 },
@@ -985,12 +985,12 @@ mod tests {
         });
         assert_eq!(
             host_metrics_rows(&metrics)[0].line(),
-            "Host metrics - hp1 - load 1.50 on 8 cores - memory 2048 / 8192 MiB - disk / 20 / 100 GiB"
+            "Host metrics - rack-01 - load 1.50 on 8 cores - memory 2048 / 8192 MiB - disk / 20 / 100 GiB"
         );
 
         // A hostile or malformed name yields no row rather than being rendered.
         let hostile = json!({
-            "host": "hp1; reboot",
+            "host": "rack-01; reboot",
             "unit": "conveyor-agent",
             "mechanism": "systemctl",
             "state": "active",
@@ -998,13 +998,13 @@ mod tests {
         });
         assert!(host_status_rows(&hostile).is_empty());
         let mut bad_metrics = metrics.clone();
-        bad_metrics["host"] = json!("-hp1");
+        bad_metrics["host"] = json!("-rack-01");
         assert!(host_metrics_rows(&bad_metrics).is_empty());
         let mut bad_logs = logs.clone();
         bad_logs["unit"] = json!("conveyor agent");
         assert!(host_log_rows(&bad_logs).is_empty());
 
-        assert_eq!(valid_name(" hp1 "), Some("hp1"));
+        assert_eq!(valid_name(" rack-01 "), Some("rack-01"));
         assert_eq!(valid_name("api.service-1"), Some("api.service-1"));
         assert_eq!(valid_name(""), None);
         assert_eq!(valid_name("-leading"), None);
@@ -1049,7 +1049,7 @@ mod tests {
         assert!(job_rows(&json!({"items": [{"kind": "run.execute"}]})).is_empty());
         assert!(job_rows(&json!({"items": [{"id": "job-1"}]})).is_empty());
         assert!(worker_rows(&json!({"queue": [{"kind": "run.execute"}]})).is_empty());
-        assert!(worker_rows(&json!({"hosts": [{"name": "hp1", "units": ["u"]}]})).is_empty());
+        assert!(worker_rows(&json!({"hosts": [{"name": "rack-01", "units": ["u"]}]})).is_empty());
         assert!(stack_rows(&json!({"pods": {}})).is_empty());
         assert!(stack_rows(&json!({"dependencies": {}})).is_empty());
         assert!(stack_rows(&json!({"app": {"name": "conveyor"}})).is_empty());
@@ -1060,8 +1060,8 @@ mod tests {
         assert!(dependency_rows(&json!({"tier": "tenant"})).is_empty());
         assert!(dependency_rows(&json!({"summary": {"up": 1, "down": 0, "total": 1}})).is_empty());
         assert!(dependency_rows(&json!({"tier": "tenant", "summary": {"up": 1}})).is_empty());
-        assert!(host_status_rows(&json!({"host": "hp1", "unit": "conveyor-agent"})).is_empty());
-        assert!(host_log_rows(&json!({"host": "hp1", "unit": "conveyor-agent"})).is_empty());
-        assert!(host_metrics_rows(&json!({"host": "hp1", "cpu": {}})).is_empty());
+        assert!(host_status_rows(&json!({"host": "rack-01", "unit": "conveyor-agent"})).is_empty());
+        assert!(host_log_rows(&json!({"host": "rack-01", "unit": "conveyor-agent"})).is_empty());
+        assert!(host_metrics_rows(&json!({"host": "rack-01", "cpu": {}})).is_empty());
     }
 }

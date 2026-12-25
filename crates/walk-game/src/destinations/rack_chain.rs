@@ -548,16 +548,16 @@ mod tests {
     #[test]
     fn the_host_inputs_address_only_the_validated_target() {
         assert_eq!(
-            host_input(HOST_STATUS, "hp1", "conveyor-agent"),
-            json!({ "host": "hp1", "unit": "conveyor-agent" })
+            host_input(HOST_STATUS, "rack-01", "conveyor-agent"),
+            json!({ "host": "rack-01", "unit": "conveyor-agent" })
         );
         assert_eq!(
-            host_input(HOST_LOGS, "hp1", "conveyor-agent"),
-            json!({ "host": "hp1", "unit": "conveyor-agent", "lines": 50 })
+            host_input(HOST_LOGS, "rack-01", "conveyor-agent"),
+            json!({ "host": "rack-01", "unit": "conveyor-agent", "lines": 50 })
         );
         assert_eq!(
-            host_input(HOST_METRICS, "hp1", "conveyor-agent"),
-            json!({ "host": "hp1" })
+            host_input(HOST_METRICS, "rack-01", "conveyor-agent"),
+            json!({ "host": "rack-01" })
         );
     }
 
@@ -569,7 +569,7 @@ mod tests {
                 .contains("Host name refused before any request")
         );
         let invalid_unit = HostTarget::InvalidUnit {
-            host: "hp1".to_owned(),
+            host: "rack-01".to_owned(),
         };
         assert!(
             refusal_text(Some(&invalid_unit), &None)
@@ -581,7 +581,7 @@ mod tests {
             "No registered host; no host read was requested."
         );
         let validated = HostTarget::HostUnit {
-            host: "hp1".to_owned(),
+            host: "rack-01".to_owned(),
             unit: "conveyor-agent".to_owned(),
         };
         assert!(refusal_text(Some(&validated), &None).is_empty());

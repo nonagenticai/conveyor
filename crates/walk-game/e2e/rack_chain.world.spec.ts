@@ -211,7 +211,7 @@ const DEFAULT_WORKERS = {
   queue: [{ kind: "run.execute", status: "pending", count: 4 }],
   hosts: [
     {
-      name: "hp1",
+      name: "rack-01",
       role: "CI node",
       mechanism: "systemctl",
       units: ["conveyor-agent"],
@@ -336,7 +336,7 @@ async function chainFixture(
       };
     } else if (action === "ops.host_status") {
       output = {
-        host: "hp1",
+        host: "rack-01",
         unit: "conveyor-agent",
         mechanism: "systemctl",
         state: "active",
@@ -344,7 +344,7 @@ async function chainFixture(
       };
     } else if (action === "ops.host_logs") {
       output = {
-        host: "hp1",
+        host: "rack-01",
         unit: "conveyor-agent",
         mechanism: "systemctl",
         lines: 50,
@@ -352,7 +352,7 @@ async function chainFixture(
       };
     } else if (action === "ops.host_metrics") {
       output = {
-        host: "hp1",
+        host: "rack-01",
         mechanism: "systemctl",
         cpu: { load_1: 1.5, load_5: 1, load_15: 0.5, cores: 8 },
         memory: { total_bytes: 8589934592, used_bytes: 2147483648 },
@@ -411,9 +411,9 @@ test("a run's chain shows the queue, the app and dependencies, the pod section s
   await expectText(
     page,
     "rack.workers.1",
-    "Host hp1 - systemctl - CI node - units conveyor-agent - enabled",
+    "Host rack-01 - systemctl - CI node - units conveyor-agent - enabled",
   );
-  await expectText(page, "rack.host.target.0", "Host target - hp1/conveyor-agent");
+  await expectText(page, "rack.host.target.0", "Host target - rack-01/conveyor-agent");
   await expectText(page, "rack.stack.0", "App - conveyor 0.1.0 - up - sha abcdef12");
   await expectText(page, "rack.stack.1", "Tier - tenant - checked 2026-12-25");
   await expectText(
@@ -437,17 +437,17 @@ test("a run's chain shows the queue, the app and dependencies, the pod section s
   await expectText(
     page,
     "rack.host.status.0",
-    "Host status - hp1/conveyor-agent - systemctl - active - pid 1234",
+    "Host status - rack-01/conveyor-agent - systemctl - active - pid 1234",
   );
   await expectText(
     page,
     "rack.host.logs.0",
-    "Host logs - hp1/conveyor-agent - 50 lines - last ready now",
+    "Host logs - rack-01/conveyor-agent - 50 lines - last ready now",
   );
   await expectText(
     page,
     "rack.host.metrics.0",
-    "Host metrics - hp1 - load 1.50 on 8 cores - memory 2048 / 8192 MiB - disk / 20 / 100 GiB",
+    "Host metrics - rack-01 - load 1.50 on 8 cores - memory 2048 / 8192 MiB - disk / 20 / 100 GiB",
   );
   await expect.poll(async () => (await snapshot(page)).texts["rack.cluster"] ?? "").toContain(
     "ops.k8s_*",
@@ -457,15 +457,15 @@ test("a run's chain shows the queue, the app and dependencies, the pod section s
   expect(fixture.calls).toContainEqual({ action: "runs.get", input: { id: RUN_ID } });
   expect(fixture.calls).toContainEqual({
     action: "ops.host_status",
-    input: { host: "hp1", unit: "conveyor-agent" },
+    input: { host: "rack-01", unit: "conveyor-agent" },
   });
   expect(fixture.calls).toContainEqual({
     action: "ops.host_logs",
-    input: { host: "hp1", unit: "conveyor-agent", lines: 50 },
+    input: { host: "rack-01", unit: "conveyor-agent", lines: 50 },
   });
   expect(fixture.calls).toContainEqual({
     action: "ops.host_metrics",
-    input: { host: "hp1" },
+    input: { host: "rack-01" },
   });
   // No cluster-only ops.k8s_* read is issued, and every call is one of the granted reads.
   expect(fixture.calls.filter((call) => call.action.startsWith("ops.k8s_"))).toEqual([]);
@@ -511,12 +511,12 @@ test("the Platform screen shows an ok pod section with namespace and pods and a 
   await expectText(
     page,
     "rack.host.logs.0",
-    "Host logs - hp1/conveyor-agent - 50 lines - last ready now",
+    "Host logs - rack-01/conveyor-agent - 50 lines - last ready now",
   );
   await expectText(
     page,
     "rack.host.metrics.0",
-    "Host metrics - hp1 - load 1.50 on 8 cores - memory 2048 / 8192 MiB - disk / 20 / 100 GiB",
+    "Host metrics - rack-01 - load 1.50 on 8 cores - memory 2048 / 8192 MiB - disk / 20 / 100 GiB",
   );
   expect(fixture.calls.filter((call) => call.action.startsWith("ops.k8s_"))).toEqual([]);
 });
@@ -562,7 +562,7 @@ test("the runtime rack chain refuses a hostile host name before any request", as
       queue: [],
       hosts: [
         {
-          name: "HP1; reboot",
+          name: "rack-01; reboot",
           role: "CI node",
           mechanism: "systemctl",
           units: ["conveyor-agent"],
@@ -608,7 +608,7 @@ test("the runtime rack chain refuses a hostile unit name before any request", as
       queue: [],
       hosts: [
         {
-          name: "hp1",
+          name: "rack-01",
           role: "CI node",
           mechanism: "systemctl",
           units: ["../evil"],
@@ -621,7 +621,7 @@ test("the runtime rack chain refuses a hostile unit name before any request", as
   await shellSignedIn(page);
   await openHash(page, "#/floor/4/dest/operations");
   await waitNode(page, "rack.host.target.0");
-  await expectText(page, "rack.host.target.0", "Host target - hp1 - refused - invalid unit name");
+  await expectText(page, "rack.host.target.0", "Host target - rack-01 - refused - invalid unit name");
   await expect
     .poll(async () => (await snapshot(page)).texts["rack.host.metrics.refused"] ?? "")
     .toContain("Unit name refused before any request");
