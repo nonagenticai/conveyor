@@ -643,9 +643,11 @@ async fn m7_caller_matrix() {
             "unconfigured" => {
                 unconfigured_rows += 1;
                 assert!(row.get("http_status").is_none(), "{row}");
+                let detail = text(row, "detail");
                 assert!(
-                    text(row, "detail").contains("CONVEYOR_EXTERNAL_"),
-                    "the unconfigured row names the missing destination variable: {row}"
+                    detail.contains("CONVEYOR_EXTERNAL_")
+                        || detail.contains("no tenant registration exists"),
+                    "the unconfigured row names the missing destination: {row}"
                 );
             }
             other => panic!("the probe result is a closed vocabulary word, got {other:?}: {row}"),

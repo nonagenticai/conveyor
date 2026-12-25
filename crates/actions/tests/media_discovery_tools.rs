@@ -32,7 +32,7 @@ static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 const MEDIA_TOKEN: &str = "parity-media-tenant-token";
 
-#[derive(Clone, Default)]
+#[derive(Clone, Debug, Default)]
 struct Seen {
     path: String,
     authorization: Option<String>,
@@ -298,15 +298,17 @@ async fn media_discovery_uses_tenant_row_and_token() {
     );
     assert_eq!(decoy.hits(), 0, "the environment URL was never consulted");
     let seen = fixture.stub.seen();
+    let expected_bearer = format!("Bearer {MEDIA_TOKEN}");
     assert_eq!(seen.len(), 1, "{seen:?}");
+    assert_eq!(seen[0].path, "/api/search/sources", "{seen:?}");
     assert_eq!(
         seen[0].authorization.as_deref(),
-        Some(format!("Bearer {MEDIA_TOKEN}").as_str()),
+        Some(expected_bearer.as_str()),
         "the canonical media_discovery.token is the bearer: {seen:?}"
     );
     assert_eq!(
         seen[0].tenant_header.as_deref(),
-        Some(format!("Bearer {MEDIA_TOKEN}").as_str()),
+        Some(expected_bearer.as_str()),
         "X-Tenant-Id carries Bearer <token>: {seen:?}"
     );
     assert!(!body.to_string().contains(MEDIA_TOKEN));

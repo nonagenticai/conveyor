@@ -176,7 +176,7 @@ async fn strata_deployment_url_requires_https() {
     tx.rollback().await.expect("rollback");
 
     assert!(
-        matches!(refused, StrataDependencyError::InvalidDestination { .. }),
+        matches!(&refused, StrataDependencyError::InvalidDestination { .. }),
         "the refusal is a destination refusal: {refused:?}"
     );
     assert!(
@@ -300,7 +300,7 @@ async fn strata_token_only_clears_destination() {
     drop(env);
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone, Debug, Default)]
 struct Seen {
     method: String,
     path: String,

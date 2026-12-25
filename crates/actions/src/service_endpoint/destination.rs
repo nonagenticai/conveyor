@@ -489,7 +489,7 @@ mod tests {
     fn every_emitted_reason_code_is_a_policy_key() {
         let document = policy_document();
         let codes = reason_codes(&document);
-        let emitted: Vec<&str> = vec![
+        let emitted: [&str; 19] = [
             "allowed_api_nonagentic",
             "allowed_internal_suffix",
             "allowed_ipv6_ula",
@@ -517,7 +517,7 @@ mod tests {
             );
         }
         // Exercise each refusal path and check the code actually emitted.
-        let probes: Vec<(&str, Result<&'static str, Refusal>)> = vec![
+        let probes: [(&str, Result<&'static str, Refusal>); 12] = [
             (
                 "https://127.0.0.1/v1",
                 evaluate("https://127.0.0.1/v1", &[], None),

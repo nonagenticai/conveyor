@@ -198,7 +198,7 @@ async fn backfill_tenant(
     }
 
     if row_inserted {
-        let result = sqlx::query(
+        sqlx::query(
             "INSERT INTO tenant_service_endpoint
                 (tenant_id, service, destination_url, api_format, settings)
              VALUES ($1, $2, $3, $4, '{}'::jsonb)
@@ -211,7 +211,6 @@ async fn backfill_tenant(
         .execute(&mut *tx)
         .await
         .map_err(|error| format!("tenant {slug:?}: insert the media_discovery row: {error}"))?;
-        let _ = result.rows_affected();
     }
     if secret_sealed {
         store::secret::create_secret_tx(
@@ -242,7 +241,7 @@ async fn backfill_tenant(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append_occurrence(&mut *tx, tenant, &audit)
+    store::outbox::append_occurrence(&mut tx, tenant, &audit)
         .await
         .map_err(|error| format!("tenant {slug:?}: append the backfill audit event: {error}"))?;
     tx.commit()

@@ -140,7 +140,7 @@ async fn backfill_is_idempotent_and_dry_run_writes_nothing() {
 
     assert_eq!(
         open(&db, holder, "media_discovery.token").await.as_deref(),
-        Some(&b"licence-bearer-abc"[..]),
+        Some(b"licence-bearer-abc".as_slice()),
         "the raw licence bearer (unwrapped from the envelope) is sealed as media_discovery.token"
     );
     let version: i64 = sqlx::query_scalar(
