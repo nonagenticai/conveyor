@@ -396,7 +396,7 @@ fn qa_checks_ok(row: &DocumentRow) -> Option<bool> {
     if checks.is_empty() {
         return None;
     }
-    Some(checks.iter().all(|check| check_ok(check)))
+    Some(checks.iter().all(check_ok))
 }
 
 fn check_ok(check: &Value) -> bool {
@@ -557,7 +557,7 @@ fn summary_for(row: &DocumentRow, linked: &LinkedDocs<'_>) -> PageSummaryOut {
     let spec = spec_value(row);
     let spec_id = row.id.to_string();
     let plan = latest_plan_for(&linked.plans, &spec_id);
-    let (plan_id, plan_sha) = match plan.and_then(|plan| plan_fields(plan)) {
+    let (plan_id, plan_sha) = match plan.and_then(plan_fields) {
         Some((_, sha, _, _)) => (plan.map(|doc| doc.id.to_string()), Some(sha)),
         None => (None, None),
     };

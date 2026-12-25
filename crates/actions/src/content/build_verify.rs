@@ -899,6 +899,9 @@ pub struct BuildReportOut {
     pub created: bool,
 }
 
+/// One validated changed output waiting to be written as a document after every output checks.
+type PendingOutput = (String, Vec<u8>, String, Uuid, Option<String>);
+
 fn truncate_tail(tail: &str) -> String {
     const MAX_TAIL_CHARS: usize = 4000;
     let count = tail.chars().count();
@@ -1060,7 +1063,7 @@ pub async fn complete_build_verify_tx(
 
     // Changed build outputs: path validation, content resolution, hash check and the output cap
     // first; documents are written only after every output validates.
-    let mut pending: Vec<(String, Vec<u8>, String, Uuid, Option<String>)> = Vec::new();
+    let mut pending: Vec<PendingOutput> = Vec::new();
     let mut seen_paths: BTreeSet<String> = BTreeSet::new();
     let mut total_bytes: i64 = 0;
     for (index, file) in run.changed_files.iter().enumerate() {

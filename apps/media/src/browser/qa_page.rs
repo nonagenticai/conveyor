@@ -105,6 +105,7 @@ pub struct ClickThrough {
     pub expect_selector: Option<String>,
 }
 
+#[derive(Debug)]
 enum Source {
     BaseUrl {
         base: Url,
@@ -115,6 +116,7 @@ enum Source {
     },
 }
 
+#[derive(Debug)]
 struct Plan {
     source: Source,
     pages: Vec<String>,
