@@ -1,78 +1,95 @@
 # Research capability — next session (long-lift lane)
 
-## Session handoff (2026-12-24, session 12 — audit-test backfill + deep validation to PR-ready)
+## Session handoff (2026-12-25, session 12 — audit-test backfill + deep validation to PR-ready)
 
 **State:** `.worktrees/research-capability`, branch `lane/research-capability`, local commits
-only (no push, no PR, no GitHub mutation). `origin/main` merged three times this session:
-`0501b79945`, `003ba7b132`, then `40713a935b`. After the final merge main's
-`0272_slot_sync_secret_trigger.sql` and `0273_jeveration_price.sql` are restored at main's
-numbers and the lane's own 19 migrations are renumbered to `0274`–`0292` (gate-affected check 3b
-refuses a branch that deletes an applied main migration); next free `0293`. Numbers in earlier
-session notes below are the numbers of those sessions. Owner decisions for this session:
-write the audit-2..13 blind tests then deep-validate everything; fix everything until green;
-re-record all three receipts (served-spec lock, GEMBA-WALK, T2).
+only (no push, no PR, no GitHub mutation). `origin/main` merged six times this session:
+`0501b79945`, `003ba7b132`, `40713a935b`, `e4cf308a0d`, `a783bcb4a6`, then `6d50b11f17`.
+Main's migrations `0272`–`0279` are kept at main's numbers and the lane's own 19 migrations are
+`0280`–`0298` (gate-affected check 3b refuses a branch that deletes an applied main migration);
+next free `0299`. `docs/design/data/actions.json` holds **1392 actions** (main added
+`prompt_recipes.update`); `served-spec.lock.json` holds **1458 operations**; the design-pack pin
+is `17b17c4c` (2,220 outputs). **`origin/main` has since advanced to `b9b96f9849` (it moved
+during the final gate run) and conflicts with HEAD; merge it in the next session and re-run the
+gate.** Owner decisions for this session: write the audit-2..13 blind tests then deep-validate
+everything; fix everything until green; re-record all three receipts.
 
-**Landed commits (in order):**
+**Landed commits (in order, this session):**
 - `e5219cd365` merge origin/main `0501b79945` (no new migrations).
-- `e8ac2ae2b6` R20-AUDIT test backfill + first compile fixes: pinned publication policy (a laxer
-  re-pin cannot drop gates), assigned-but-undecided seat is a reviewer seat, `source_resolve`
-  display leak, output evidence rights behind indirect analysis inputs, human-only
-  screen unblind/adjudicate, unblinded visibility, profile rights defaults on
-  search_run/source_capture/import_create, generated-draft document source rights,
-  protocol-version lock serialisation, concurrent source_resolve; `canonical_counts`/
-  `canonical_counts_hash` defined; `AssertSqlSafe`; `EconomicSample.run`.
-- `78847e4575` store deep-validation fixes: migration `0292` restores the 0252 output guard
-  tuple (publication fields move only on `compiled -> published`); runtime grant on the 0282
-  withdrawal/succession columns; corpus-pin query joins `research_protocol`; `run_list_tx`
-  selects `use_mode`; fixture updates (templates, corpus amendment, observation gate approval,
-  seeded authority counts 3->5, packs 8->10, methods 15->22); clippy fixes.
-- `0fee7a9716` action deep-validation fixes: `research.analysis_run` dispatches the seven
-  R20-H/J in-process methods; verified-output fixture counts; rights_check snapshot scoped to
-  the evaluator contract; raw-arm OR expectation (ln 2.25); source_capture 200; machine-
-  principal screening test via a granted mcp channel.
-- `e1cd7ede1f` served-spec.lock.json regenerated (1448 operations).
-- `f556469429` served-spec.lock.json regenerated after the second merge (1454 operations).
-- `b6b239b0b9` T2 decision-ladder receipt re-recorded (22/22); `c51bd6d3e6` GEMBA-WALK receipt
-  re-recorded (55/55); `f2ff288079` design-pack data truth (claims evidence objects on the 117
-  lane action rows, coverage, 82-project dossier, 1391-action census); `2b96843834` merge
-  origin/main `003ba7b132` (conflicts resolved/regenerated); `cb47e0d255` post-merge
-  claims/coverage/project receipts (T2/T4/T16 gate receipts re-recorded, T14 content-block
-  digests updated); `e90da0e0b9` README/closure-record draft count (16 published, 2 draft);
-  `2d832ebdef` merge origin/main `40713a935b` (clean); `71dbdc2583` restore main's 0272/0273
-  migrations and renumber the lane's own migrations to 0274–0292.
+- `e8ac2ae2b6` R20-AUDIT test backfill + first compile fixes (see the R20-AUDIT section below).
+- `78847e4575` store deep-validation fixes (migration restored output guard; grants; corpus-pin
+  join; run_list use_mode; fixtures; clippy).
+- `0fee7a9716` action deep-validation fixes (in-process dispatch of the 7 R20-H/J methods;
+  counts; rights_check snapshot; raw-arm OR; source_capture; machine-principal test).
+- `e1cd7ede1f`, `f556469429` served-spec lock regenerated (1448, then 1454 ops).
+- `b6b239b0b9` T2 receipt (22/22); `c51bd6d3e6` GEMBA-WALK receipt (55/55);
+  `f2ff288079` design-pack data truth; `2b96843834` merge `003ba7b132`;
+  `cb47e0d255` post-merge claims/coverage/receipts; `e90da0e0b9` README/closure draft count;
+  `2d832ebdef` merge `40713a935b`; `71dbdc2583` restore main's 0272/0273 + renumber;
+  `b383bae49e` data-architecture register; `904ae3949d` merge `950a636b68`;
+  `e3dc5c69c1` walk-game catalog 119 research actions.
+- `0d13797aa0` merge origin/main `e4cf308a0d`: main's `0274`–`0277` kept, lane migrations
+  renumbered, served-spec lock 1458 ops, claims/write-bindings regenerated.
+- `e6b871d002` post-merge claims truth: 65 research/strategy write actions classified in
+  `scripts/claims/write-bindings.json` (51 bound to their executed tests, 14 parity-only as
+  residuals; 653 bindings + 160 residuals reproduce), `action-residuals.json` 222 named,
+  `test_verify_claims` count updated; T2/GEMBA receipts re-recorded.
+- `9ddb5554bb` merge origin/main `a783bcb4a6` (`screens.json` both sides kept).
+- `9fe1a491dc` `apps/server/tests/snapshot_deterministic.rs` seed counts updated to the research
+  seed (9 departments, 52 jobs, 31 releases).
+- `b5aefd01d4` merge origin/main `2383de3ae9` (claims.json, T14 content digest,
+  PROGRAMME-PROGRESS regenerated from the new pin).
+- `e0cb673768` read-proof evidence objects restored on the 117 research/strategy ledger rows.
+- `b57b5001f6` `crates/store/tests/test_tenant.rs` runtime catalogue counts (81 card-type
+  families, 324 type processes).
+- `caedac9beb` merge origin/main `6d50b11f17`: main's `0278`/`0279` kept, lane migrations
+  renumbered to `0280`–`0298`, data-entities/architecture regenerated, migrate ledger 294.
+- `b13e105430` T2 (22/22) and GEMBA-WALK (55/55) receipts re-recorded after the fourth merge.
+- `e42301e8a9` walk-game research office station binding + room counts (73 rooms: 38 desks,
+  18 boards, 9 councils, 8 racks; 382/382 walk-game tests green).
 
 **Validated this session (local, deep):**
-- Compile: `cargo-guard check -p conveyor-store -p conveyor-actions -p conveyor-scientific
-  --tests` clean; clippy `-D warnings` clean on store, actions, scientific (all targets);
-  server binary built from the merged tree (lane actions present: 1391 registry actions).
-- Postgres 19 suites: store `research_*` 157/157, `organisation` 16, `process_seed` 25;
-  actions `research_*` 114/114, `estate_toolkits` 15, `t14_live_receipts` 9,
+- Full `gate-affected.sh` at `e42301e8a9` (`/tmp/s12-gate-final6.log`): checks 1a(start), 3,
+  3b, 1b design-pack data (227 commands), 5, 1d (walk coverage 90/1392, grounding 90), 0b, 1c
+  (served-spec lock 1458 ops), 1 clippy `-D warnings` on the affected closure (35 crates), 2,
+  2b nextest "all 129 attempt(s) passed" — **every check green**. The only refusal is check 1a
+  (end): `origin/main` advanced to `b9b96f9849` while the 50-minute run was in flight and now
+  conflicts with HEAD (it lists 29 paths). Re-fetch, merge and re-run the gate next session.
+- Receipts: served-spec.lock.json 1458 ops `--check` OK; GEMBA-WALK `--run` exit 0, 55/55
+  (shell 3/3, node 7/7, walk Playwright 340 passed/1 skipped) and `--check` OK; T2 `--run`/
+  `--check` OK (22/22); T4 coach/T16 sop `--check` OK; T14 content-block refreshed and `--check`
+  OK.
+- Suites run earlier in the session: store `research_*` 157/157, `organisation` 16,
+  `process_seed` 25; actions `research_*` 114/114, `estate_toolkits` 15, `t14_live_receipts` 9,
   `estate_toolkit_drafts` 2, `strategy_capability` 8, `registry` 54, `process_catalogue` 2,
-  `work_package_gate_chain` 11, `parity_http_mcp` 4; `scripts/prove-s3.sh` S3 wire 3/3 +
+  `work_package_gate_chain` 11, `parity_http_mcp` 4; walk-game 382/382; S3 wire 3/3 +
   `tool_job_storage` 1.
-- Receipts: served-spec.lock.json 1454 ops (`--check` OK); GEMBA-WALK `--run` exit 0, 55/55
-  (shell 3/3, node 7/7, walk Playwright 341 passed/1 skipped) and `--check` OK; T2 `--run`/
-  `--check` OK; T4 coach/T16 sop `--run`/`--check` OK; T14 toolkit-gate `--check` OK; T2/T4/T16
-  project receipts re-recorded; design-pack data list (`--design-check`) green.
-- Static gates green at HEAD: fmt, migration ledger (288), registry invariants 1391, data
-  architecture 368/4599, governance, agent wiring (+ self-test), walk coverage 90/1391 (0
-  gaps), grounding, ui-parity, claims `--check`, `test_verify_claims` 57/57,
-  claims27/CLM, programme_progress_docs all, shortcut_rollup all 14, early-gate.
+- Static gates green at HEAD: fmt, migration ledger 294, registry invariants 1392, data
+  architecture 368 tables/4600 columns, agent wiring, claims `--check`,
+  `test_verify_claims` 64/64, early-gate.
 
-**What remains:** the single PR, owner-gated only.
+**What remains:** merge `origin/main` `b9b96f9849` (and any later tip), resolve the conflict
+list from check 1a, re-run `gate-affected.sh`, then the single PR (owner-gated only).
 
 **Environment notes (measured this session):**
-- The shared `target/claude` was rebuilt by peer sessions mid-session, so a freshly built
-  `conveyor` binary was overwritten by another worktree's build 10 minutes later. Build, copy the
-  binary privately and verify `--print-openapi | grep research.protocol_list` before running it.
-- Ports 55432/56379/8930/8932 were held by peer sessions' stacks; the walk suite ran against a
-  private stack on 55434/56380/8931 with `WALK_API=http://127.0.0.1:8931` (the GEMBA playwright
-  config keeps `BASE_URL` unset and starts `dev-server.mjs` on 8932, proxying to WALK_API).
-- The design-pack data bundle must be materialised from the pin
+- The shared `target/claude` is rebuilt by peer sessions; build, copy the binary privately and
+  verify `--print-openapi | grep research.protocol_list` before running it. If the copied binary
+  is killed with SIGKILL and the kernel log says `load code signature error 2`, run
+  `codesign -f -s - <binary>` (ad-hoc re-sign) and retry.
+- `scripts/ci/gate-affected.sh` takes ~50–85 min for this lane; `origin/main` moves hourly, so
+  its check 1a (end) frequently refuses after a green run — the fix is a merge plus one more
+  run. Check 2b needs `PATH` with the ffmpeg-full cell (`/opt/homebrew/Cellar/ffmpeg-full/9.1_1/bin`
+  first — Homebrew `ffmpeg` lacks `drawtext`), `GATE_AFFECTED_REMOTE=`,
+  `GATE_LOCAL_NEXTEST=1`, `NEXTEST_BIN=$HOME/.cargo/bin/cargo-nextest`. `cargo-guard` refused
+  clippy once at 22 GiB free (30 GiB floor); `CARGO_GUARD_MIN_FREE_GB=10` completed the run.
+- Port 8932 is needed by the GEMBA walk dev-server: check `lsof -iTCP:8932` first (another
+  worktree's orphaned `apps/web/e2e/*-stub.mjs` held it once). Walk suite ran on a private
+  stack: PG 55434, Redis 56380, signed binary on 8931, `WALK_API=http://127.0.0.1:8931`.
+- The design-pack data bundle must be materialised from the current pin
   (`fetch-design-pack.sh` + `install-design-pack-pin.sh` + `build-design-pack.sh --no-fetch`)
-  after a merge; `verify-project.py` needs CONVEYOR_SSH_KEY for the charter checks, so gate
-  receipts are re-recorded with the gate scripts' `--run` and project receipt content blocks are
-  refreshed from each gate's `--binding` digests.
+  after a merge that changes the pin; `verify-project.py` needs CONVEYOR_SSH_KEY, so gate
+  receipts are re-recorded with the gate scripts' `--run` and the T14 content block is refreshed
+  from `check-t14-toolkit-gate.py --binding`.
 
 ---
 
