@@ -52,13 +52,9 @@ preserved, not rewritten; the reconciled contract is `docs/SPEC.md` D25 and `doc
   - Contract-delta register totals labelled **Inventory snapshot 2026-11-09** (inventory, not
     current status or backlog).
   - Migration-sequence section notes **284 tracked `.sql` files** through `0289_produce_qc_result.sql`
-    at this delivery head (`origin/main` `1daf5094e8`) (242 at `origin/main` `2389a9f0e0`;
-    `0267_tenant_service_endpoint_contract_drop.sql` and `0268_dev_gate_set.sql` added on the
-    self-development lane, `0269_tool_timeout_bound_1500.sql` added by the #3503 action-timeout
-    fix, `0270_tool_row_timeout_backfill.sql` added by the #3532/#3534 `media.generate_image`
-    timeout backfill, `0271_tool_row_timeout_backfill_rls.sql` added by the #3538/#3541
-    RLS-aware backfill, and `0289_produce_qc_result.sql` added by the #2441 P5 signup removal
-    lifecycle; the earlier 236 predated the main merge that added `0239`–`0246`); applied
+    at this delivery head (`origin/main` `b9b96f9849`) (247 at `origin/main` `1daf5094e8`;
+    the later block includes `0277_tenant_removal.sql` from #3471/P5 and the architecture
+    buildout migrations through `0289_produce_qc_result.sql`); applied
     migrations are never deleted or rewritten (CONTRACT §2).
   - Early remaining/progress notes for S12, S14, S17 and S20 superseded with the later build
     records and evidence (`docs/evidence/S17-CORE.md` §P4 and §Final live receipts for S17).
@@ -66,8 +62,8 @@ preserved, not rewritten; the reconciled contract is `docs/SPEC.md` D25 and `doc
   files tracked at `origin/main` and all 284 tracked at the delivery head remain present.
 
 Result: **CF-18.2 migration preservation: PASS** (0 deleted, 0 renamed; 284/284 base `.sql` files
-present at `origin/main` `1daf5094e8`, 284/284 at the delivery head — `0267_tenant_service_endpoint_contract_drop.sql`,
-`0268_dev_gate_set.sql`, `0269_tool_timeout_bound_1500.sql`, `0270_tool_row_timeout_backfill.sql`, `0271_tool_row_timeout_backfill_rls.sql` and `0289_produce_qc_result.sql` present). **CF-18.2 slice rows and stale counts: PASS** (26/26 slice rows name
+present at `origin/main` `b9b96f9849`, 284/284 at the delivery head — `0277_tenant_removal.sql` and
+`0289_produce_qc_result.sql` present). **CF-18.2 slice rows and stale counts: PASS** (26/26 slice rows name
 an issue or a closed-with-evidence state; stale-claim guards clean).
 
 ## P3 — relative links resolve and `git diff --check` clean (CF-18.3, #18 DoD line 91)
@@ -91,6 +87,7 @@ count was reconciled from 244/`0268_dev_gate_set.sql` to 245/`0269_tool_timeout_
 after #3534 merged `0270_tool_row_timeout_backfill.sql` on `origin/main` `bcfe2ef69e` the count
 was reconciled to 246/`0270_tool_row_timeout_backfill.sql`, and after #3541 merged
 `0271_tool_row_timeout_backfill_rls.sql` on `origin/main` `9ec6b13df0` it was reconciled to
-253/`0289_produce_qc_result.sql` (the #2441 P5 signup removal lifecycle); `bash
+247/`0271_tool_row_timeout_backfill_rls.sql`; after the #3449 and #3471 merges landed it was
+reconciled to 284/`0289_produce_qc_result.sql`; `bash
 scripts/ci/tests/closure_followup_18.sh` exits 0 with 284/284 base `.sql` files and 284/284 at
 the delivery head preserved.
