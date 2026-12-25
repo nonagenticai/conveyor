@@ -1073,6 +1073,13 @@
    "log_file": "logs/48587426050.log"
   },
   {
+   "test": "apply_moves_accepted_to_applied_and_creates_a_draft_version",
+   "revision": "13ba3657bafe230b98045d63ccf20f5fe0297cab",
+   "run_id": "51638999680",
+   "status": "passed",
+   "runner": "github-actions ci #51638999680 (PR #3471 head 13ba3657ba, checks-shard 1-8 success)"
+  },
+  {
    "test": "approval_gates_execution_and_a_second_decision_changes_nothing",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
@@ -1430,6 +1437,13 @@
    "status": "passed",
    "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
    "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "discard_removes_only_a_draft_and_refuses_active_or_retired",
+   "revision": "13ba3657bafe230b98045d63ccf20f5fe0297cab",
+   "run_id": "51638999680",
+   "status": "passed",
+   "runner": "github-actions ci #51638999680 (PR #3471 head 13ba3657ba, checks-shard 1-8 success)"
   },
   {
    "test": "disconnect_is_idempotent",
@@ -2346,6 +2360,13 @@
    "status": "passed",
    "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
    "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "update_creates_the_next_draft_from_an_active_source_and_copies_absent_fields",
+   "revision": "13ba3657bafe230b98045d63ccf20f5fe0297cab",
+   "run_id": "51638999680",
+   "status": "passed",
+   "runner": "github-actions ci #51638999680 (PR #3471 head 13ba3657ba, checks-shard 1-8 success)"
   },
   {
    "test": "update_requires_if_match_then_moves_the_version",
