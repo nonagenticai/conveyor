@@ -13,6 +13,7 @@ const GROUPS = [
   "Knowledge & memory",
   "Measure & improve",
   "Operations",
+  "Strategy & growth",
 ];
 
 test("the map marks the current destination and keeps each group's first destination one click away", async ({

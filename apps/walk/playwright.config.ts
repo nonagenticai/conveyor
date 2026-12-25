@@ -3,7 +3,8 @@ import { defineConfig } from "@playwright/test";
 // Two modes, one runner (the apps/web convention):
 //   BASE_URL set      -> target that origin, start no web server (the deployed game host)
 //   DEV_AUTH_TOKEN set -> the dev cookie (local/CI); unset -> real OIDC with E2E_USER/E2E_PASS
-const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8932";
+const port = process.env.WALK_PORT ?? "8932";
+const baseURL = process.env.BASE_URL ?? `http://127.0.0.1:${port}`;
 const base = new URL(baseURL);
 const token = process.env.DEV_AUTH_TOKEN;
 const devLogin = token?.startsWith("dev:") ? token.slice(4) : token;
@@ -68,9 +69,11 @@ export default defineConfig({
   webServer: process.env.BASE_URL
     ? undefined
     : {
-        command: "node dev-server.mjs",
+        command: `PORT=${port} node dev-server.mjs`,
         url: `${baseURL}/__health`,
-        reuseExistingServer: true,
+        // An explicit WALK_PORT is owned by this run: never attach to another worktree's
+        // dev server (all worktrees default to 8932 and reuseExistingServer would mix trees).
+        reuseExistingServer: !process.env.WALK_PORT,
         timeout: 30_000,
       },
 });

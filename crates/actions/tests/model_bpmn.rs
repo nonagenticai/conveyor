@@ -84,6 +84,146 @@ async fn models_create_accepts_bpmn_and_refuses_an_unknown_language() {
     );
 }
 
+/// The action refuses XMI for a BPMN model as a typed 422 (`wrong_language`), never a 500.
+#[tokio::test]
+async fn models_export_xmi_refuses_a_bpmn_model_with_a_typed_422() {
+    let (_pg, running) = fixture().await;
+    let (status, body) = running
+        .invoke(
+            "models.create",
+            TOKEN,
+            json!({
+                "title": "A BPMN process",
+                "language": "bpmn",
+                "language_version": "2.0",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let model_id = output(&body)["id"].as_str().expect("model id").to_owned();
+
+    let (status, body) = running
+        .invoke(
+            "models.export_xmi",
+            TOKEN,
+            json!({"model_id": model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "XMI has no BPMN representation; the refusal is the caller's 422, not a 500: {body}"
+    );
+    assert_eq!(body["errors"][0]["field"], "model_id", "{body}");
+    assert_eq!(body["errors"][0]["code"], "wrong_language", "{body}");
+    let detail = body["errors"][0]["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("bpmn") && detail.contains("XMI"),
+        "the refusal names the language and the format: {detail}"
+    );
+}
+
+/// The C-U6 ArchiMate programme-binding report is not applicable to a BPMN model, so
+/// `models.traceability` must not report every ArchiMate key as a missing binding.
+#[tokio::test]
+async fn models_traceability_reports_no_false_bindings_for_a_bpmn_model() {
+    let (_pg, running) = fixture().await;
+    let (status, body) = running
+        .invoke(
+            "models.create",
+            TOKEN,
+            json!({
+                "title": "A BPMN process",
+                "language": "bpmn",
+                "language_version": "2.0",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let model_id = output(&body)["id"].as_str().expect("model id").to_owned();
+    let (status, body) = running
+        .invoke(
+            "model_elements.create",
+            TOKEN,
+            json!({"model_id": model_id, "kind": "task", "name": "Do the work"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "models.traceability",
+            TOKEN,
+            json!({"model_id": model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "models.traceability: {body}");
+    let trace = output(&body);
+    assert_eq!(
+        trace["elements"].as_array().map(Vec::len),
+        Some(1),
+        "{trace}"
+    );
+    assert_eq!(trace["untraced"], 1, "{trace}");
+    let bindings = &trace["bindings"];
+    assert_eq!(bindings["complete"], json!(false), "{trace}");
+    assert_eq!(
+        bindings["element_counts"]["complete"],
+        json!(false),
+        "the element-count completeness must not claim completeness outside ArchiMate: {trace}"
+    );
+    assert_eq!(
+        bindings["unbound"].as_array().map(Vec::len),
+        Some(0),
+        "no ArchiMate key is reported missing on a BPMN model: {trace}"
+    );
+    assert_eq!(
+        bindings["duplicates"].as_array().map(Vec::len),
+        Some(0),
+        "{trace}"
+    );
+    assert_eq!(
+        bindings["element_counts"]["missing_keys"]
+            .as_array()
+            .map(Vec::len),
+        Some(0),
+        "{trace}"
+    );
+    for field in [
+        "capability",
+        "value_stream",
+        "stage",
+        "course_of_action",
+        "principle",
+    ] {
+        assert_eq!(
+            bindings["element_counts"][field],
+            json!(0),
+            "{field}: {trace}"
+        );
+        let expected_field = format!("{field}_expected");
+        assert_eq!(
+            bindings["element_counts"][expected_field.as_str()],
+            json!(0),
+            "{expected_field}: {trace}"
+        );
+    }
+}
+
 #[test]
 fn a_bpmn_model_is_refused_by_name_as_xmi() {
     let snapshot = ModelSnapshot {

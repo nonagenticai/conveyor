@@ -15,16 +15,28 @@
       "path": "models/w2v-gap.uml.json"
     }
   ],
-  "artefacts": [],
+  "artefacts": [
+    "artefacts/component_surface.json",
+    "artefacts/u1_captions_sequence.json",
+    "artefacts/u2_music_sequence.json",
+    "artefacts/u3_inbox_sequence.json",
+    "artefacts/u4_annotations_sequence.json",
+    "artefacts/u5_branches_sequence.json",
+    "artefacts/u6_appreview_sequence.json"
+  ],
   "processes": [],
   "notation": {
     "uml": {
-      "required": false,
-      "keys": [],
-      "reason": "The subject is software structure and ordered behaviour \u2014 six unit components over the existing conveyor actions/executor/documents/store, their external services (ASR, narrative model, object storage), and one sequence per unit \u2014 so the component and sequence diagram families are the legitimate ones. The adopted standard has no artifact_type_key naming either family: its only UML-named diagram rows are business_use_case (B/HLD) and application_use_case (C/HLD), and this subject is neither an actor-goal set nor a use-case model. The model is authored as a draft register unit; the binding and type key wait on programme-architect per the uml-modeller Procedure step 1 and Refusal 'the standard has no UML diagram type at the project's phase/plateau'. No type is invented here.",
+      "required": true,
+      "keys": [
+        "component_diagram",
+        "sequence_diagram"
+      ],
+      "reason": "The subject is software structure and ordered behaviour \u2014 six unit components over the existing conveyor actions/executor/documents/store, their external services (ASR, narrative model, object storage), and one sequence per unit \u2014 so the component and sequence diagram families are the legitimate ones. The adopted standard now seeds component_diagram and sequence_diagram at C/HLD (crates/store/src/architecture.rs seed_standard_tx, migration 0286), and the component view and six unit sequence views are bound to those keys.",
       "sources": [
-        "crates/store/src/architecture.rs \u2014 the seeded diagram rows (application_communication, application_use_case, process_application_realization, application_migration, software_distribution at C/HLD; business_use_case and process_flow at B/HLD)",
-        "the uml-modeller skill, Procedure step 1 and the refused-invention clause"
+        "crates/store/src/architecture.rs \u2014 seed_standard_tx carries component_diagram and sequence_diagram at C/HLD (non-mandatory)",
+        "migrations/0286_architecture_standard_diagram_types.sql \u2014 the component_diagram and sequence_diagram artifact_type rows",
+        "the uml-modeller skill, the seeded-key table"
       ]
     },
     "bpmn": {
@@ -38,6 +50,6 @@
     }
   },
   "notes": [
-    "model-artefacts.py --check --project W2V-GAP exits 1 with 'no artefact binds this model' BY DESIGN: 'artefacts' is empty and the standard has no artifact_type_key for component/sequence at this phase. --self-test and --coverage --check stay green; the binding waits on programme-architect."
+    "The UML model is bound to the seeded component_diagram and sequence_diagram standard rows (migration 0286); the bindings are offline source-of-record drafts, live apply and approval pending."
   ]
 }

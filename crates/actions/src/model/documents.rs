@@ -20,7 +20,23 @@ pub use crate::board::views::IdIn as ModelIdIn;
 
 // ── model ───────────────────────────────────────────────────────────────────────────────
 
+/// Distinguish an ABSENT member from an explicit `null` on a nullable patch field.
+///
+/// Plain `Option<Option<T>>` cannot do it: serde maps JSON `null` to the OUTER `None`, so a
+/// patch that means "clear it" would read as "leave it". This keeps `null` as `Some(None)`.
+pub(crate) fn deserialize_present<'de, T, D>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
+where
+    T: Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    Option::<T>::deserialize(deserializer).map(Some)
+}
+
 /// Create a model.
+///
+/// The model is anchored to at most one of `project_id`, `programme_id` and `portfolio_id`
+/// (`model_scope_anchor_check`, 0270); naming more than one is refused `422`
+/// `model-anchor-conflict`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ModelCreateIn {
     /// The display title.
@@ -32,9 +48,15 @@ pub struct ModelCreateIn {
     /// The description.
     #[serde(default)]
     pub description: String,
-    /// Attach the model to a project in this tenant.
+    /// Attach the model to a project in this tenant. At most one anchor may be set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_id: Option<Uuid>,
+    /// Attach the model to a programme in this tenant. At most one anchor may be set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub programme_id: Option<Uuid>,
+    /// Attach the model to a portfolio in this tenant. At most one anchor may be set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
     /// Free-form metadata, read whole.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meta: Option<Value>,
@@ -67,6 +89,12 @@ pub struct ModelOut {
     /// The owning project, when attached.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project_id: Option<String>,
+    /// The owning programme, when attached.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub programme_id: Option<String>,
+    /// The owning portfolio, when attached.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<String>,
     /// `archimate` or `uml`.
     pub language: String,
     /// `3.2` or `2.5.1`.
@@ -104,9 +132,30 @@ pub struct ModelUpdateIn {
     /// The new description.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    /// Attach the model to a project. Absent leaves the column unchanged.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub project_id: Option<Uuid>,
+    /// Set or clear the project anchor. Absent leaves it unchanged; `null` clears it; a UUID
+    /// sets it. The resulting model carries at most one anchor.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub project_id: Option<Option<Uuid>>,
+    /// Set or clear the programme anchor. Absent leaves it unchanged; `null` clears it; a UUID
+    /// sets it. The resulting model carries at most one anchor.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub programme_id: Option<Option<Uuid>>,
+    /// Set or clear the portfolio anchor. Absent leaves it unchanged; `null` clears it; a UUID
+    /// sets it. The resulting model carries at most one anchor.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub portfolio_id: Option<Option<Uuid>>,
     /// Replace the metadata document.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meta: Option<Value>,
@@ -596,6 +645,99 @@ pub struct ElementTraceOut {
     pub incoming: i64,
 }
 
+/// Binding counts per binding category (C-U6, conveyor#3164).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BindingCountsOut {
+    /// Active capability rows in the tenant.
+    pub capabilities_active: i64,
+    /// Active capability rows with exactly one active `traces` link to their element.
+    pub capabilities_bound: i64,
+    /// Active SAFe value-stream rows in the tenant.
+    pub value_streams_active: i64,
+    /// Active value-stream rows with exactly one active `traces` link to their element.
+    pub value_streams_bound: i64,
+    /// Campaigns anchored to the model's programme.
+    pub campaigns_total: i64,
+    /// Campaigns with exactly one `realises` link to a `course_of_action` element.
+    pub campaigns_bound: i64,
+    /// Benefit profiles in the model's programme.
+    pub benefits_total: i64,
+    /// Benefit profiles with exactly one `realises` link from an `outcome` element.
+    pub benefits_bound: i64,
+    /// Strategy sets anchored to the model's programme.
+    pub strategy_sets_total: i64,
+    /// Strategy sets with exactly one `derives` link to a `goal` element.
+    pub strategy_sets_bound: i64,
+}
+
+/// The model element counts C-U6 enforces, with the expected counts.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BindingElementCountsOut {
+    /// Capability elements present.
+    pub capability: i64,
+    /// Value-stream elements present (stages excluded).
+    pub value_stream: i64,
+    /// Stage elements present (`value_stream` elements with `meta.type="stage"`).
+    pub stage: i64,
+    /// Course-of-action elements present.
+    pub course_of_action: i64,
+    /// Principle elements present.
+    pub principle: i64,
+    /// Expected active capability elements (21, C-11 excluded).
+    pub capability_expected: i64,
+    /// Expected value-stream elements (3).
+    pub value_stream_expected: i64,
+    /// Expected stage elements (14).
+    pub stage_expected: i64,
+    /// Expected course-of-action elements (7).
+    pub course_of_action_expected: i64,
+    /// Expected principle elements (33).
+    pub principle_expected: i64,
+    /// Expected keys absent or of the wrong kind.
+    pub missing_keys: Vec<String>,
+    /// Whether every count equals its expected count and no expected key is missing.
+    pub complete: bool,
+}
+
+/// One row or element with no active binding (or a missing required element).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BindingGapOut {
+    /// What kind of binding is missing (`capability`, `value_stream`, `campaign`, …).
+    pub kind: String,
+    /// The row key or code (`C-01`, `vs-01`, `B1`, …).
+    pub key: String,
+    /// The row label, when one exists.
+    pub label: String,
+    /// Why it is reported unbound.
+    pub detail: String,
+}
+
+/// One duplicate binding or duplicate canonical key.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BindingDuplicateOut {
+    /// What is duplicated (`model_element.meta.key`, `trace_link.traces`, …).
+    pub kind: String,
+    /// The duplicated key or id.
+    pub key: String,
+    /// The named refusal detail.
+    pub detail: String,
+}
+
+/// The C-U6 binding-completeness report over the model and its programme.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BindingCompletenessOut {
+    /// True only when every binding, element count and uniqueness rule holds.
+    pub complete: bool,
+    /// Counts per binding category.
+    pub counts: BindingCountsOut,
+    /// Element counts and expected keys.
+    pub element_counts: BindingElementCountsOut,
+    /// Unbound rows/elements; never invented.
+    pub unbound: Vec<BindingGapOut>,
+    /// Duplicate bindings or canonical keys, each named.
+    pub duplicates: Vec<BindingDuplicateOut>,
+}
+
 /// A model's traceability report.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct TraceabilityOut {
@@ -605,6 +747,9 @@ pub struct TraceabilityOut {
     pub elements: Vec<ElementTraceOut>,
     /// Elements with no trace link in either direction.
     pub untraced: i64,
+    /// C-U6 binding completeness over the programme catalogue, campaigns, benefits and
+    /// strategy sets (models.traceability is the binding check; conveyor#3164).
+    pub bindings: BindingCompletenessOut,
 }
 
 /// Ask for a model's gaps.

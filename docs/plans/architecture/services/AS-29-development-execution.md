@@ -72,10 +72,10 @@ Feature: Development execution
 
 | @verify | Verify |
 |---|---|
-| `svc-29.1` | `cargo test -p conveyor-actions --test dev_family` |
-| `svc-29.2` | `cargo test -p conveyor-actions --test dev_family` |
+| `svc-29.1` | `cargo test -p conveyor-actions --test integration dev_family` |
+| `svc-29.2` | `cargo test -p conveyor-actions --test integration dev_family` |
 | `svc-29.3` | `bash scripts/ci/tests/rollback_drill.sh` |
-| `svc-29.4` | `cargo test -p conveyor-actions --test dev_family` |
+| `svc-29.4` | `cargo test -p conveyor-actions --test integration dev_family` |
 
 ## INVEST
 
@@ -92,9 +92,9 @@ Feature: Development execution
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-29.1` | merge row against the verified head | `cargo test -p conveyor-actions --test dev_family` |
-| `svc-29.2` | 409, no merge row | `cargo test -p conveyor-actions --test dev_family` |
+| `svc-29.1` | merge row against the verified head | `cargo test -p conveyor-actions --test integration dev_family` |
+| `svc-29.2` | 409, no merge row | `cargo test -p conveyor-actions --test integration dev_family` |
 | `svc-29.3` | previous revision restored, failure recorded | `bash scripts/ci/tests/rollback_drill.sh` |
-| `svc-29.4` | refusal, no lane or claim row | `cargo test -p conveyor-actions --test dev_family` |
+| `svc-29.4` | refusal, no lane or claim row | `cargo test -p conveyor-actions --test integration dev_family` |
 
 Invariant proved: **INV-SVC-6** (no completion without evidence) and **INV-SVC-2**.

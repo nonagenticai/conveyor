@@ -104,10 +104,10 @@ Feature: content creation runs as governed conveyor work
 ```
 
 Verify: `crates/actions/tests/registry.rs` (to update) — M5A.1
-Verify: `crates/produce/tests/` (to create) — M5A.2
-Verify: `docs/plans/merqi/M5A/acceptance/audio.md` (to create) — M5A.3
-Verify: `docs/plans/merqi/M5A/procedure-conversion.md` (to create) — M5A.4
-Verify: `docs/plans/merqi/M5A/acceptance/budget.md` (to create) — M5A.5
+Verify: `crates/produce/tests/` — M5A.2
+Verify: `docs/plans/merqi/M5A/acceptance/audio.md` — M5A.3
+Verify: `docs/plans/merqi/M5A/procedure-conversion.md` — M5A.4
+Verify: `docs/plans/merqi/M5A/acceptance/budget.md` — M5A.5
 
 ## Capabilities
 

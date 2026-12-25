@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "W2V-GAP",
+  "artifact_type_key": "sequence_diagram",
+  "authoring_key": "w2v-gap-sequence_diagram-u1-captions-v1",
+  "model": "models/w2v-gap.uml.json",
+  "view": "view-captions-sequence",
+  "title": "W2V-GAP \u2014 U1 caption build, export and burn-in",
+  "purpose": "The primary ordered interaction of U1: the tenant operator or reviewer's Captions pane invokes the caption build/export handler, which records through the store and document store and runs media jobs on the executor against object storage. Bound to the seeded sequence_diagram row (migration 0286).",
+  "scope": "W2V-GAP \u2014 the U1 caption build, export and burn-in sequence (C/HLD offline draft; no live row).",
+  "stakeholders": [
+    "The programme office",
+    "the programme architect"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Sequence",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

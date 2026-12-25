@@ -1,0 +1,1000 @@
+{
+  "schema": "merqi/tenant-b-strategy-set/v1",
+  "version": 1,
+  "status": "local-definitions-live-pending",
+  "title": "raisemytickets — strategy and brand set (tenant B)",
+  "subject": {
+    "name": "raisemytickets",
+    "tenant_role": "B",
+    "tenant_slug": "raisemyticket",
+    "site_slug": "raisemytickets",
+    "market_position": "the ticketing-sales product application in the conveyor estate: conveyor authors and publishes its marketing, sales and website content from an approved strategy and brand set, while its conversation runtime stays the separate agent platform"
+  },
+  "package": {
+    "path": "docs/plans/merqi/M8/tenant-b",
+    "manifest": "docs/plans/merqi/M8/tenant-b/manifest.json",
+    "brand_facts": "docs/plans/merqi/M8/tenant-b/brand-facts.json",
+    "evidence": "docs/plans/merqi/M8/tenant-b/evidence.json",
+    "evidence_markdown": "docs/plans/merqi/M8/tenant-b/evidence.md"
+  },
+  "live_status": {
+    "authoring": "live-pending",
+    "person_approval": "live-pending",
+    "agent_self_approval": "not claimed",
+    "approval_rows_claimed": false,
+    "note": "Local Wave E.4 definition only: no live document, strategy set, claim, brand identity, campaign, lead, conversation or approval row exists for this package; the owner acts are recorded in evidence.json and evidence.md. The live run is blocked by the Wave D tenant A proof (#3164, #3337), owner approval and the Wave E ruling 26 lift scope (local definitions only)."
+  },
+  "positioning": {
+    "statement": "raisemytickets.com is the ticketing-sales product application in the conveyor estate: conveyor authors and publishes its marketing, sales and website content from an evidence-backed, person-approved strategy and brand set, while its conversation runtime stays the separate agent platform (B-01, B-02, B-03, B-04, B-05).",
+    "market": "The ticketing-sales audience of raisemytickets.com, served through tenant B (tenant slug `raisemyticket`, site slug `raisemytickets`) beside tenant A (merqi) and tenant C (`commonpractice`). The recorded current tenants are `nonagentic` (software), `AHTAPol` (health-technology-assessment) and `w2v` (media); raisemytickets.com is a product application, not one of those tenants (B-01, B-10, B-23, B-32).",
+    "category": "ticketing-sales product application whose marketing, sales and website content conveyor authors and publishes into a shared website harness it does not own (B-01, B-02, B-03, B-05, B-13).",
+    "value_proposition": "Pull-based marketing, website content and campaign work for raisemytickets.com, authorised through a person-approved strategy + brand set and run through the same tenant-scoped conveyor procedures and actions proven first in tenant A (B-02, B-15, B-16, B-18, B-24, B-25, B-26).",
+    "differentiator": "One governed operating model in tenant B: strategy + brand set, campaign, lead capture/qualification/handover and diagnostics, with every claim citing a published source, a person approving every claim and the brand identity, no forked procedure, no shared data across tenants and no external CRM (B-15, B-17, B-18, B-19, B-24, B-25, B-26).",
+    "derived_from_claims": [
+      "B-01",
+      "B-02",
+      "B-03",
+      "B-04",
+      "B-05",
+      "B-10",
+      "B-13",
+      "B-15",
+      "B-16",
+      "B-17",
+      "B-18",
+      "B-19",
+      "B-21",
+      "B-23",
+      "B-24",
+      "B-25",
+      "B-26",
+      "B-29",
+      "B-32"
+    ],
+    "live_pending": [
+      "External market sizing, firmographics and buyer titles for raisemytickets.com are not recorded in published repository sources; no segment size or buyer title is invented.",
+      "No pricing, offer, revenue or unit-cost model is recorded: BUSINESS-ARCHITECTURE.md §2 records the commercial model as GAP."
+    ]
+  },
+  "icp": {
+    "label": "the ticketing-sales product-application audience of raisemytickets.com, delivered as client tenant B (`raisemyticket`) under the same procedures as tenant A (B-01, B-10, B-15, B-23)",
+    "first_subject": {
+      "subject": "raisemytickets",
+      "tenant_role": "B",
+      "tenant_slug": "raisemyticket",
+      "site_slug": "raisemytickets",
+      "claim_refs": ["B-01", "B-10", "B-15", "B-23", "B-27", "B-32"]
+    },
+    "current_tenants": [
+      {
+        "slug": "raisemyticket",
+        "role": "B",
+        "industry": "ticketing sales (raisemytickets.com product application)",
+        "claim_refs": ["B-01", "B-10", "B-23"]
+      },
+      {
+        "slug": "merqi",
+        "role": "A",
+        "industry": "not recorded in the cited source (GAP)",
+        "claim_refs": ["B-10", "B-23"]
+      },
+      {
+        "slug": "commonpractice",
+        "role": "C",
+        "industry": "not recorded in the cited source (GAP)",
+        "claim_refs": ["B-10", "B-23"]
+      }
+    ],
+    "recorded_estate_tenants": [
+      {
+        "slug": "nonagentic",
+        "industry": "software",
+        "claim_refs": ["B-32"]
+      },
+      {
+        "slug": "AHTAPol",
+        "industry": "health-technology-assessment",
+        "claim_refs": ["B-32"]
+      },
+      {
+        "slug": "w2v",
+        "industry": "media",
+        "claim_refs": ["B-32"]
+      }
+    ],
+    "product_applications": [
+      {
+        "name": "raisemytickets.com",
+        "claim_refs": ["B-01", "B-02", "B-05", "B-30"]
+      },
+      {
+        "name": "conveyor itself",
+        "claim_refs": ["B-05"]
+      },
+      {
+        "name": "merqi.nl",
+        "claim_refs": ["B-05"]
+      },
+      {
+        "name": "w2v media estate",
+        "claim_refs": ["B-05"]
+      }
+    ],
+    "fit_signals": [
+      {
+        "signal": "A ticketing-sales product application whose conversation runtime is the separate agent platform, with conveyor authoring its marketing, sales and website content (B-01, B-02, B-04).",
+        "claim_refs": ["B-01", "B-02", "B-04"]
+      },
+      {
+        "signal": "Website content published into a shared website harness the conveyor does not own, with the website model one app on three site slugs and commerce-first sections (B-03, B-05, B-11, B-13, B-14).",
+        "claim_refs": ["B-03", "B-05", "B-11", "B-13", "B-14"]
+      },
+      {
+        "signal": "Pull-based marketing and content run inside the same governed system — strategy and brand set, campaign, lead qualification and handover — with no bought lists, no bulk spam and no sales pipeline (B-16, B-25).",
+        "claim_refs": ["B-16", "B-25"]
+      },
+      {
+        "signal": "A client tenant beside tenant A and tenant C that reuses the same procedures and actions under its own tenant row-level security, with no forked procedure and no cross-tenant sharing (B-10, B-15, B-17, B-23, B-25, B-27).",
+        "claim_refs": ["B-10", "B-15", "B-17", "B-23", "B-25", "B-27"]
+      },
+      {
+        "signal": "Evidence-backed claims with person approval and a strict `campaign.create` anchored to the tenant's own strategy set and a published course-of-action element (B-18, B-19, B-21, B-24, B-26).",
+        "claim_refs": ["B-18", "B-19", "B-21", "B-24", "B-26"]
+      },
+      {
+        "signal": "Marketing and sales work rides the existing Portfolio & plan destinations as work and walk role presets, with no new Marketing or Sales rooms (B-28).",
+        "claim_refs": ["B-28"]
+      }
+    ],
+    "live_pending": [
+      "External ICP firmographics, segment sizing and buyer titles for raisemytickets.com are not recorded in published sources and remain a live-pending owner act.",
+      "No pricing, revenue or unit-cost model is recorded: BUSINESS-ARCHITECTURE.md §2 records the commercial model as GAP.",
+      "No subject-specific strategy approval exists: every claim and the brand identity are live-pending person approval."
+    ]
+  },
+  "personas": [
+    {
+      "id": "PER-01",
+      "name": "RaiseMyTickets product-application audience",
+      "role_basis": "SH-08 in ARCHITECTURE-VISION §2; BA-11 in BUSINESS-ARCHITECTURE §3.1",
+      "needs": [
+        "Pull-based marketing and content for raisemytickets.com authored by conveyor and published into the shared website harness.",
+        "A conversation runtime powered by the separate agent platform, not absorbed by conveyor.",
+        "Evidence-backed claims and a brand identity approved by a person before use."
+      ],
+      "message_claims": ["B-01", "B-02", "B-03", "B-04", "B-05", "B-06", "B-07", "B-12", "B-16"],
+      "evidence": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+        "section": "2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)",
+        "quotes": ["Operating staff and target audiences of merqi.nl, raisemytickets.com, w2v"]
+      }
+    },
+    {
+      "id": "PER-02",
+      "name": "Tenant operator (tenant B)",
+      "role_basis": "SH-06 in ARCHITECTURE-VISION §2; BA-01..BA-03 in BUSINESS-ARCHITECTURE §3.1",
+      "needs": [
+        "Tenant-scoped defaults and catalogue rows for tenant B (tenant slug `raisemyticket`, site slug `raisemytickets`).",
+        "Auditable, licensed marketing and sales work inside the same governed record, isolated from other tenants by row-level security.",
+        "No shared data across tenants and no external CRM."
+      ],
+      "message_claims": ["B-10", "B-11", "B-12", "B-13", "B-17", "B-23", "B-25", "B-27", "B-28"],
+      "evidence": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+        "section": "2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)",
+        "quotes": ["Tenants (`nonagentic`, `AHTAPol`, `w2v`) and `app_user` seats", "Tenant-scoped defaults and catalogue rows"]
+      }
+    },
+    {
+      "id": "PER-03",
+      "name": "Delivery team and agent session",
+      "role_basis": "SH-05 in ARCHITECTURE-VISION §2; BA-09 in BUSINESS-ARCHITECTURE §3.1",
+      "needs": [
+        "The same procedures and actions as tenant A, run under tenant B's own row-level security.",
+        "Every claim citing an approved source and a strict `campaign.create` anchored to the tenant's own strategy set and published course-of-action element.",
+        "Person approval that keeps agents from self-approving claims or the brand identity."
+      ],
+      "message_claims": ["B-15", "B-17", "B-18", "B-19", "B-21", "B-22", "B-24", "B-26", "B-27"],
+      "evidence": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+        "section": "2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)",
+        "quotes": ["Implementers bound via `job_binding`; claim units as issues/lanes"]
+      }
+    },
+    {
+      "id": "PER-04",
+      "name": "Programme owner / SRO",
+      "role_basis": "SH-01 in ARCHITECTURE-VISION §2; BA-04 in BUSINESS-ARCHITECTURE §3.1",
+      "needs": [
+        "Coherent capability and benefit realisation across the estate.",
+        "A person-approved strategy + brand set for tenant B before any campaign runs live.",
+        "Decisions that are auditable at the level of a single decision, with no agent self-approval."
+      ],
+      "message_claims": ["B-10", "B-15", "B-17", "B-18", "B-20", "B-29"],
+      "evidence": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+        "section": "2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)",
+        "quotes": ["Accountable for coherent capability and benefits; authorises mandate, brief, tranches"]
+      }
+    },
+    {
+      "id": "PER-05",
+      "name": "Marketing/sales staff (role preset)",
+      "role_basis": "Marketing staff role preset in M0/stakeholders.md; D5 work and walk role presets",
+      "needs": [
+        "Campaigns, targets and content reachable on the existing Portfolio & plan destinations.",
+        "A commerce-first website section set and governed outbound email through `email.send`.",
+        "Evidence-backed claims and a brand identity approved by a person before use."
+      ],
+      "message_claims": ["B-06", "B-11", "B-12", "B-16", "B-25", "B-26", "B-28"],
+      "evidence": {
+        "path": "docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md",
+        "section": "Decision",
+        "quotes": ["**Marketing and Sales exist as work and as walk role presets.**", "**No Marketing or Sales rooms in the walk.**"]
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "B-01",
+      "text": "raisemytickets.com is a product application in the ticketing-sales domain, and its conversation runtime is the separate agent platform.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md",
+        "section": "2. Business model and operating model",
+        "evidence_quotes": [
+          "raisemytickets.com (ticketing sales, conversation runtime is the separate agent platform)"
+        ]
+      },
+      "source_ref": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md § 2. Business model and operating model"
+    },
+    {
+      "id": "B-02",
+      "text": "For product applications including raisemytickets.com, the conveyor authors and publishes the marketing, sales and website content; it does not absorb the product application's runtime (D80, D82).",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "0.4 Product applications and tenants",
+        "evidence_quotes": [
+          "merqi.nl (marketing), raisemytickets.com (ticketing sales, whose conversation runtime is the separate agent platform)",
+          "For each, the conveyor authors and publishes the marketing, sales and website **content**; it does not absorb the product application's runtime (D80, D82)."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 0.4 Product applications and tenants"
+    },
+    {
+      "id": "B-03",
+      "text": "Website scaffolding and hosting are a separate harness repository that the product sites share; the conveyor authors and publishes content into it and does not own the harness, with the web-presence project W1 as the boundary.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "0.4 Product applications and tenants",
+        "evidence_quotes": [
+          "Website **scaffolding and hosting** are a separate harness repository that the product sites share; the conveyor authors and publishes content into it and does not own the harness. The web-presence project W1 is the boundary."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 0.4 Product applications and tenants"
+    },
+    {
+      "id": "B-04",
+      "text": "The agent platform stays a separate product and an MCP consumer of the conveyor, and it also powers the raisemytickets.com conversation.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "15.1 V2 decisions (D28–D100; D1–D27 of V1 stand, except D14 and D22 as amended below)",
+        "evidence_quotes": [
+          "The agent platform stays a **separate product and an MCP consumer** of the conveyor; it also powers the raisemytickets.com conversation."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 15.1 V2 decisions (D28–D100; D1–D27 of V1 stand, except D14 and D22 as amended below)"
+    },
+    {
+      "id": "B-05",
+      "text": "merqi.nl, raisemytickets.com, the w2v estate and future tenant applications are product applications whose marketing, sales and website content the conveyor authors and publishes into a separate shared harness it does not own (D82).",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "15.1 V2 decisions (D28–D100; D1–D27 of V1 stand, except D14 and D22 as amended below)",
+        "evidence_quotes": [
+          "merqi.nl, raisemytickets.com, the w2v estate and future tenant applications are **product applications** whose marketing, sales and website content the conveyor authors and publishes.",
+          "Website scaffolding and hosting are a **separate shared harness** that the conveyor does not own; the web-presence project (W1) is the boundary."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 15.1 V2 decisions (D28–D100; D1–D27 of V1 stand, except D14 and D22 as amended below)"
+    },
+    {
+      "id": "B-06",
+      "text": "The RaiseMyTickets web-chat demo page is titled 'Ask RaiseMyTickets — live demo', and its widget session displays title 'RaiseMyTickets' with display colour '#0B1437', CSAT and attachments enabled.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/web-presence/site-parity-inventory.md",
+        "section": "2.2 raisemytickets.com — the widget is already on `agent`",
+        "evidence_quotes": [
+          "<title>Ask RaiseMyTickets — live demo</title>",
+          "body has `display.title = \"RaiseMyTickets\"`, `display.colour = \"#0B1437\"`",
+          "`csat_enabled: true`, `attachments: true`"
+        ]
+      },
+      "source_ref": "docs/plans/web-presence/site-parity-inventory.md § 2.2 raisemytickets.com — the widget is already on `agent`"
+    },
+    {
+      "id": "B-07",
+      "text": "chat.raisemytickets.com is a static chat.html served by the RMT site's own nginx; its widget is the agent platform widget and RMT does not consume chat-bridge or care-bus today.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/web-presence/site-parity-inventory.md",
+        "section": "2.2 raisemytickets.com — the widget is already on `agent`",
+        "evidence_quotes": [
+          "`chat.raisemytickets.com` is a static `chat.html` served by the RMT site's own nginx",
+          "its widget is the **agent** platform widget",
+          "RMT does **not** consume chat-bridge or care-bus today."
+        ]
+      },
+      "source_ref": "docs/plans/web-presence/site-parity-inventory.md § 2.2 raisemytickets.com — the widget is already on `agent`"
+    },
+    {
+      "id": "B-08",
+      "text": "raisemytickets.com carries one locale (en), 11 source HTML pages, 6 dist HTML files, one page per locale, 4 sitemap entries and no hreflang alternates.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/web-presence/site-parity-inventory.md",
+        "section": "4. Per-site recreation checklist",
+        "evidence_quotes": [
+          "| source HTML pages (excl. `dist/`) | 409 | 11 | 6 |",
+          "| `dist/` HTML files | 764 | 6 | 32 |",
+          "| locales | 10 (`ar de es fr he nl pl ru zh` + `en` at root) | 1 (`en`) | 8 (`ar de en es fr he nl pl`) |",
+          "| pages per locale | 44 | 1 | 4 |",
+          "| sitemap `<loc>` | 421 | 4 | 32 |",
+          "| hreflang alternates | present (4,070 occurrences) | none | none |"
+        ]
+      },
+      "source_ref": "docs/plans/web-presence/site-parity-inventory.md § 4. Per-site recreation checklist"
+    },
+    {
+      "id": "B-09",
+      "text": "raisemytickets.com is built with make build → scripts/build.py, verified with make verify = build + i18n extract/audit/leak + dist-drift, runs ci-cd.yaml, and carries 2,163 LOC / 10 files of Python to remove.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/web-presence/site-parity-inventory.md",
+        "section": "4. Per-site recreation checklist",
+        "evidence_quotes": [
+          "`make build` → `scripts/build.py`",
+          "`make verify` = build + i18n extract/audit/leak + dist-drift",
+          "| CI | `ci-cd.yaml`, `dist-sync.yaml`, `knowledge-refresh.yaml`, `main-andon.yaml` | `ci-cd.yaml` | `ci-cd.yaml` |",
+          "2,163 LOC / 10 files"
+        ]
+      },
+      "source_ref": "docs/plans/web-presence/site-parity-inventory.md § 4. Per-site recreation checklist"
+    },
+    {
+      "id": "B-10",
+      "text": "D12 ruling 8 defines tenant C = commonpractice as its own tenant beside A (merqi) and B (RMT).",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Decision",
+        "evidence_quotes": [
+          "**The book funnel is tenant C = `commonpractice`**, its own tenant beside A (merqi) and B (RMT)."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Decision"
+    },
+    {
+      "id": "B-11",
+      "text": "Websites v1 sections are commerce-first: hero, prose, pricing/plans, FAQ, form/CTA; blog post, demo/canvas and the chat-driven estimator come later.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Decision",
+        "evidence_quotes": [
+          "**Websites v1 sections are commerce-first**: hero, prose, pricing/plans, FAQ, form/CTA. Blog post, demo/canvas and the chat-driven estimator come later."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Decision"
+    },
+    {
+      "id": "B-12",
+      "text": "v1 outbound keeps the Microsoft 365 sender behind the governed email.send action; maddy is deferred to bulk, with one usage row per send either way.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Decision",
+        "evidence_quotes": [
+          "**v1 outbound keeps the Microsoft 365 sender** (OAuth client credentials, From the owner's nonagentic.ai sender address) behind the governed `email.send` action; maddy is deferred to bulk. One usage row per send either way."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Decision"
+    },
+    {
+      "id": "B-13",
+      "text": "The website model is one app with three site slugs (merqi, raisemytickets, commonpractice), a commerce-first section set, and an English-first route set at cutover.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Consequences",
+        "evidence_quotes": [
+          "The website model is one app with three site slugs (`merqi`, `raisemytickets`, `commonpractice`), a commerce-first section set, and an English-first route set at cutover."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Consequences"
+    },
+    {
+      "id": "B-14",
+      "text": "The website repository is named websites (private, conveyor-maintained), and websites CI runs on in-cluster ARC runners.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Decision",
+        "evidence_quotes": [
+          "**The repository is named `websites`** (private, conveyor-maintained).",
+          "**`websites` CI runs on in-cluster ARC runners.**"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Decision"
+    },
+    {
+      "id": "B-15",
+      "text": "First proving ground is conveyor's own GTM — tenant A (nonagentic); client tenants (B, C) reuse the same procedures afterwards.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "section": "Rulings 25–36",
+        "evidence_quotes": [
+          "First proving ground is conveyor's own GTM — tenant A (`nonagentic`)",
+          "client tenants (B, C) reuse the same procedures afterwards"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/V2-ROADMAP.md § Rulings 25–36"
+    },
+    {
+      "id": "B-16",
+      "text": "The merqi v2 pull-based motion is to study the target, build a relevant hyper-personal asset, place it where the target already spends time; consent at capture, no bought lists, no bulk spam; diagnostics grade the loop; Sales is deferred (ruling 26) at lead capture, qualification and a handover record.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "section": "Vision",
+        "evidence_quotes": [
+          "study the target, build a relevant hyper-personal asset, place it where the target already spends time; consent at capture, no bought lists, no bulk spam; diagnostics grade the loop.",
+          "**Sales is deferred** (ruling 26): V1 stops at **lead capture + qualification + a handover record** to a manual sales process."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/V2-ROADMAP.md § Vision"
+    },
+    {
+      "id": "B-17",
+      "text": "All strategy data is isolated by row-level security, and one tenant's strategy set is invisible to another.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Tenant isolation and subjects",
+        "evidence_quotes": [
+          "All strategy data is isolated by row-level security: tenant A cannot read tenant C's strategy documents or rows (the read is refused), and one tenant's strategy set is invisible to another."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Tenant isolation and subjects"
+    },
+    {
+      "id": "B-18",
+      "text": "A person approves every claim and the brand identity and an agent cannot self-approve either; an unapproved claim cannot be used or published.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Person approval",
+        "evidence_quotes": [
+          "**A person approves every claim and the identity**, and an agent cannot self-approve either.",
+          "**An unapproved claim cannot be used or published**: the publish path (`documents.request_publish` / `documents.publish`) and any consuming strategy action refuse a claim or identity without a current person approval for its version."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Person approval"
+    },
+    {
+      "id": "B-19",
+      "text": "Every claim must cite an approved source (an existing governed document or evidence record in the tenant); saving a claim without a source is refused with 422 naming the missing source.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Evidence citation",
+        "evidence_quotes": [
+          "Every claim must cite an approved source (an existing governed document or evidence record in the tenant).",
+          "Saving a claim without a source is refused with **422** naming the missing source."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Evidence citation"
+    },
+    {
+      "id": "B-20",
+      "text": "The brand identity is grounded in BrandFacts supplied by analyse.brand or brand facts recorded by the caller, with provenance stored alongside so the identity can be traced to its input.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Brand identity and brand facts",
+        "evidence_quotes": [
+          "is grounded in `BrandFacts` supplied by **`analyse.brand` (#2435)** — palette, typography and voice vocabulary — or brand facts recorded by the caller.",
+          "The brand facts and their provenance (the analysed document, the action/source and the recorded facts) are stored alongside the identity so the identity can be traced to its input."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Brand identity and brand facts"
+    },
+    {
+      "id": "B-21",
+      "text": "The strategy module governs the strategy + brand set through five actions: strategy.set_create, strategy.set_get, strategy.claim_add, strategy.claim_use and strategy.brand_identity_set.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Design",
+        "evidence_quotes": [
+          "governs authoring and reading the strategy + brand set: `strategy.set_create`, `strategy.set_get`, `strategy.claim_add`, `strategy.claim_use` and `strategy.brand_identity_set`"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Design"
+    },
+    {
+      "id": "B-22",
+      "text": "Every strategy action resolves to a capability in the autonomy model — it is never ungoverned — and the strategy.* starter capability pattern is provisioned in the starter capability set (crates/store/src/provisioning.rs).",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Capability and autonomy",
+        "evidence_quotes": [
+          "Every strategy action resolves to a capability in the autonomy model — it is never **ungoverned**.",
+          "Starter capability patterns for the `strategy.*` actions are provisioned in the starter capability set (`crates/store/src/provisioning.rs`)"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Capability and autonomy"
+    },
+    {
+      "id": "B-23",
+      "text": "The canonical tenant slugs are commonpractice, merqi and raisemyticket, and the site slugs are commonpractice, merqi and raisemytickets, written for tenant C first and reused.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/wave-e/client-tenant-campaigns.md",
+        "section": "What exists at HEAD",
+        "evidence_quotes": [
+          "documents the canonical tenant slugs `commonpractice`, `merqi` and `raisemyticket`, and the site slugs `commonpractice`, `merqi` and `raisemytickets`, written for tenant C first and reused"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/wave-e/client-tenant-campaigns.md § What exists at HEAD"
+    },
+    {
+      "id": "B-24",
+      "text": "Strict campaign.create requires a reviewed brief, an accountable seat, a strategy_set_id, a published course_of_action_element_id, a programme/project and a CRM board/list.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/wave-e/client-tenant-campaigns.md",
+        "section": "What exists at HEAD",
+        "evidence_quotes": [
+          "Strict `campaign.create`: requires a reviewed brief, an accountable seat, `strategy_set_id`, a published `course_of_action_element_id`, programme/project and a CRM board/list"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/wave-e/client-tenant-campaigns.md § What exists at HEAD"
+    },
+    {
+      "id": "B-25",
+      "text": "Client-tenant campaigns reuse the same pull-demand procedures proven first in tenant A; no new actions per client, no shared data across tenants, no external CRM (D4) and no sales pipeline (ruling 26).",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/wave-e/client-tenant-campaigns.md",
+        "section": "Local definition",
+        "evidence_quotes": [
+          "client-tenant campaigns are the same pull-demand procedures proven first in tenant A (ruling 27), run per tenant; no new actions per client, no shared data across tenants, no external CRM (D4), and no sales pipeline (ruling 26)."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/wave-e/client-tenant-campaigns.md § Local definition"
+    },
+    {
+      "id": "B-26",
+      "text": "The per-tenant campaign sequence is approved strategy + brand set (strategy.*) → campaign created with campaign.create (strategy set + published course of action) → Wave D rows D1/D3/D5/D6 and shipped D4 lead capture/qualification/handover → diagnostics measurement; every step tenant-scoped.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/wave-e/client-tenant-campaigns.md",
+        "section": "Local definition",
+        "evidence_quotes": [
+          "approved strategy + brand set (`strategy.*`) → campaign created with `campaign.create` (strategy set + published course of action) → Wave D rows D1/D3/D5/D6 and the shipped D4 lead capture/qualification/handover → diagnostics measurement; every step tenant-scoped."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/wave-e/client-tenant-campaigns.md § Local definition"
+    },
+    {
+      "id": "B-27",
+      "text": "Client tenants reuse the same procedures and actions as tenant A (ruling 27), with no forked procedure and no cross-tenant sharing; tenant B is raisemytickets (D12 ruling 8) and tenant C (commonpractice) is the second strategy subject.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/wave-e/client-tenant-campaigns.md",
+        "section": "What is absent or designed",
+        "evidence_quotes": [
+          "client tenants reuse the same procedures and actions as tenant A (ruling 27)",
+          "there is no forked procedure and no cross-tenant sharing",
+          "Tenant C (`commonpractice`) is the second strategy subject; tenant B is `raisemytickets` (D12 ruling 8)."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/wave-e/client-tenant-campaigns.md § What is absent or designed"
+    },
+    {
+      "id": "B-28",
+      "text": "Marketing and Sales exist as work and walk role presets, not line-management departments, with no Marketing or Sales rooms in the walk; campaign, lead and pipeline work rides the existing Portfolio & plan destinations.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md",
+        "section": "Decision",
+        "evidence_quotes": [
+          "**No line-management structure.**",
+          "**Marketing and Sales exist as work and as walk role presets.**",
+          "**No Marketing or Sales rooms in the walk.** Campaign, lead and pipeline work rides the existing Portfolio & plan destinations"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md § Decision"
+    },
+    {
+      "id": "B-29",
+      "text": "The strategy + brand set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity (name, voice, visuals, narrative and Perceived Value Index candidate identity), each as a governed conveyor document with a version.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "The strategy + brand set",
+        "evidence_quotes": [
+          "the subject's place in its market and the value it claims",
+          "the ideal customer profile the motion targets",
+          "the human roles inside the ICP and what each needs",
+          "the claims the subject makes, each citing an approved source",
+          "the message hierarchy per persona and placement, derived from the approved claims",
+          "**name**, **voice**, **visuals**, **narrative** and the **Perceived Value Index candidate identity**",
+          "Each element is a governed conveyor document with a version"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § The strategy + brand set"
+    },
+    {
+      "id": "B-30",
+      "text": "Product applications are clients, not backends; commonpractice, book-fulfillment, raisemytickets-site and nonagentic-homepage are named among them.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "11.2 The estate — what exists today (measured 2026-11-11)",
+        "evidence_quotes": [
+          "**Product applications are clients, not backends:** `commonpractice` (+ coaching), `book-fulfillment`, `frappe`, `tsymeon-*`, `merqi-*`, `chat-bridge*`, `raisemytickets-site`, `nonagentic-homepage`, `early-access-intake`."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 11.2 The estate — what exists today (measured 2026-11-11)"
+    },
+    {
+      "id": "B-31",
+      "text": "commonpractice remains the second strategy subject (ruling 31) through the same strategy.* actions.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/wave-e/README.md",
+        "section": "Out of scope",
+        "evidence_quotes": [
+          "commonpractice remains the second strategy subject (ruling 31) through the same `strategy.*` actions."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/wave-e/README.md § Out of scope"
+    },
+    {
+      "id": "B-32",
+      "text": "The recorded current tenants are nonagentic (software), AHTAPol (health-technology-assessment) and w2v (media); raisemytickets.com is a product application, not one of those tenants.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md",
+        "section": "2. Business model and operating model",
+        "evidence_quotes": [
+          "`nonagentic` (software), `AHTAPol` (health-technology-assessment), `w2v` (media)",
+          "raisemytickets.com (ticketing sales, conversation runtime is the separate agent platform)"
+        ]
+      },
+      "source_ref": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md § 2. Business model and operating model"
+    }
+  ],
+  "messaging": {
+    "hierarchy": {
+      "primary": {
+        "message": "raisemytickets.com is the ticketing-sales product application in the conveyor estate: conveyor authors and publishes its marketing, sales and website content from a person-approved strategy and brand set, while its conversation runtime stays the separate agent platform, and tenant B (`raisemyticket`) runs the same tenant-isolated procedures as tenant A.",
+        "derived_from_claims": ["B-01", "B-02", "B-03", "B-04", "B-05", "B-10", "B-13", "B-15", "B-17", "B-18", "B-25", "B-26", "B-29"]
+      },
+      "supporting": [
+        {
+          "message": "raisemytickets.com is a ticketing-sales product application whose conversation demo page is served by the separate agent platform widget (title RaiseMyTickets, display colour #0B1437), not chat-bridge or care-bus.",
+          "derived_from_claims": ["B-01", "B-04", "B-06", "B-07"]
+        },
+        {
+          "message": "Tenant B (`raisemyticket`) sits beside tenant A (merqi) and tenant C (`commonpractice`) and reuses the same procedures and actions as tenant A, with no forked procedure and no cross-tenant sharing.",
+          "derived_from_claims": ["B-10", "B-15", "B-17", "B-23", "B-25", "B-27", "B-31"]
+        },
+        {
+          "message": "The pull-based motion is study the target, build a relevant hyper-personal asset, place it where the target already spends time; consent at capture, no bought lists, no bulk spam; diagnostics grade the loop; Sales is deferred at lead capture, qualification and a handover record.",
+          "derived_from_claims": ["B-16", "B-25"]
+        },
+        {
+          "message": "Every claim cites an approved source and is refused without one; the strategy + brand set is authored through the five strategy.* actions and a person approves every claim and the brand identity — an agent cannot self-approve either.",
+          "derived_from_claims": ["B-18", "B-19", "B-20", "B-21", "B-22", "B-29"]
+        },
+        {
+          "message": "Website content is published into a shared harness the conveyor does not own; the website model is one app with three site slugs, commerce-first sections and an English-first route set, with raisemytickets.com English-only today.",
+          "derived_from_claims": ["B-03", "B-05", "B-08", "B-09", "B-11", "B-13", "B-14"]
+        },
+        {
+          "message": "Strict campaign.create anchors a campaign to the tenant's own strategy set and a published course-of-action element, with a CRM board/list; the per-tenant sequence runs approved strategy + brand set → campaign → Wave D rows → diagnostics.",
+          "derived_from_claims": ["B-21", "B-24", "B-25", "B-26"]
+        },
+        {
+          "message": "Outbound email keeps the Microsoft 365 sender behind the governed email.send action, and marketing/sales work rides the existing Portfolio & plan destinations as work and walk role presets, with no new rooms.",
+          "derived_from_claims": ["B-12", "B-28"]
+        }
+      ]
+    },
+    "placements": [
+      {
+        "id": "MP-01",
+        "placement": "product_site",
+        "surface": "raisemytickets.com (site slug `raisemytickets`) and its measured hosts",
+        "persona_ids": ["PER-01", "PER-02", "PER-05"],
+        "message": "raisemytickets.com is the ticketing-sales product application: conveyor authors its marketing, sales and website content, and its chat demo page uses the separate agent platform widget (title RaiseMyTickets, colour #0B1437).",
+        "derived_from_claims": ["B-01", "B-02", "B-06", "B-07", "B-13", "B-32"],
+        "placement_evidence": [
+          {
+            "path": "docs/SPEC_V2.md",
+            "section": "0.4 Product applications and tenants",
+            "quotes": ["merqi.nl (marketing), raisemytickets.com (ticketing sales, whose conversation runtime is the separate agent platform)"]
+          },
+          {
+            "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+            "section": "Consequences",
+            "quotes": ["The website model is one app with three site slugs (`merqi`, `raisemytickets`, `commonpractice`)"]
+          }
+        ]
+      },
+      {
+        "id": "MP-02",
+        "placement": "website_harness",
+        "surface": "the shared `websites` harness site slug `raisemytickets` — commerce-first sections, English-first at cutover",
+        "persona_ids": ["PER-01", "PER-02", "PER-05"],
+        "message": "The raisemytickets site is one of three site slugs in one website model: commerce-first sections (hero, prose, pricing/plans, FAQ, form/CTA), English-only today (1 locale) and English-first at cutover, rendered by the conveyor-maintained `websites` repository.",
+        "derived_from_claims": ["B-03", "B-08", "B-09", "B-11", "B-13", "B-14"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+            "section": "Decision",
+            "quotes": ["**Websites v1 sections are commerce-first**: hero, prose, pricing/plans, FAQ, form/CTA."]
+          },
+          {
+            "path": "docs/plans/web-presence/site-parity-inventory.md",
+            "section": "4. Per-site recreation checklist",
+            "quotes": ["| locales | 10 (`ar de es fr he nl pl ru zh` + `en` at root) | 1 (`en`) | 8 (`ar de en es fr he nl pl`) |"]
+          }
+        ]
+      },
+      {
+        "id": "MP-03",
+        "placement": "chat_widget",
+        "surface": "chat.raisemytickets.com static chat.html serving the agent platform web-chat widget",
+        "persona_ids": ["PER-01"],
+        "message": "Ask RaiseMyTickets — live demo: the RMT chat page is a static chat.html served by the RMT site's own nginx using the agent platform widget; RMT does not consume chat-bridge or care-bus today.",
+        "derived_from_claims": ["B-04", "B-06", "B-07"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/web-presence/site-parity-inventory.md",
+            "section": "2.2 raisemytickets.com — the widget is already on `agent`",
+            "quotes": ["<title>Ask RaiseMyTickets — live demo</title>", "`chat.raisemytickets.com` is a static `chat.html` served by the RMT site's own nginx"]
+          }
+        ]
+      },
+      {
+        "id": "MP-04",
+        "placement": "outbound_email",
+        "surface": "governed `email.send` with the Microsoft 365 sender in v1",
+        "persona_ids": ["PER-01", "PER-05"],
+        "message": "Outbound email for tenant B keeps the Microsoft 365 sender behind the governed email.send action, with one usage row per send and maddy deferred to bulk.",
+        "derived_from_claims": ["B-12", "B-16"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+            "section": "Decision",
+            "quotes": ["behind the governed `email.send` action; maddy is deferred to bulk."]
+          }
+        ]
+      },
+      {
+        "id": "MP-05",
+        "placement": "existing_destinations",
+        "surface": "existing Portfolio & plan destinations in the operator app and Gemba Walk — no new walk room (D5)",
+        "persona_ids": ["PER-02", "PER-03", "PER-05"],
+        "message": "Marketing and sales run as work and walk role presets on the existing Portfolio & plan destinations, with no Marketing or Sales rooms and no line-management structure.",
+        "derived_from_claims": ["B-25", "B-28"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md",
+            "section": "Decision",
+            "quotes": ["**Marketing and Sales exist as work and as walk role presets.**", "Campaign, lead and pipeline work rides the existing Portfolio & plan destinations"]
+          }
+        ]
+      },
+      {
+        "id": "MP-06",
+        "placement": "operator_ui",
+        "surface": "the tenant B console: strategy.* authoring, approvals and campaign.create",
+        "persona_ids": ["PER-02", "PER-03", "PER-04"],
+        "message": "Tenant B authors its own strategy + brand set through the five strategy.* actions under tenant row-level security, cites an approved source for every claim, and creates campaigns only with its own anchored strategy set and a published course-of-action element.",
+        "derived_from_claims": ["B-17", "B-18", "B-19", "B-21", "B-24", "B-26"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/merqi/M8/strategy-capability.md",
+            "section": "Capability and autonomy",
+            "quotes": ["Every strategy action resolves to a capability in the autonomy model — it is never **ungoverned**."]
+          },
+          {
+            "path": "docs/plans/merqi/wave-e/client-tenant-campaigns.md",
+            "section": "What exists at HEAD",
+            "quotes": ["Strict `campaign.create`: requires a reviewed brief, an accountable seat, `strategy_set_id`, a published `course_of_action_element_id`, programme/project and a CRM board/list"]
+          }
+        ]
+      }
+    ],
+    "live_pending": [
+      "No campaign copy, offer, price, CTA or placement schedule is published for raisemytickets.com; offers, pricing and campaign runs are Wave D or later owner acts.",
+      "The live run is blocked by the Wave D tenant A proof (#3164, #3337) and owner approval."
+    ]
+  },
+  "brand_identity": {
+    "name": "raisemytickets",
+    "name_recorded_variants": ["RaiseMyTickets", "raisemytickets.com", "raisemytickets"],
+    "voice": {
+      "attributes": [
+        {
+          "rule_id": "V-01",
+          "attribute": "Evidence-first: state the source or mark unverified; never make an as-is claim without a source."
+        },
+        {
+          "rule_id": "V-02",
+          "attribute": "Honest pending states: no invented metrics, no placeholder success, no \"completed\" without the acceptance output."
+        },
+        {
+          "rule_id": "V-03",
+          "attribute": "Separation of duties: the role that builds a gate's subject never certifies it, and the human signs."
+        },
+        {
+          "rule_id": "V-04",
+          "attribute": "Person approval: a person approves every claim and the brand identity; an agent cannot self-approve either."
+        },
+        {
+          "rule_id": "V-05",
+          "attribute": "Published copy carries no private host, credential or repository path."
+        },
+        {
+          "rule_id": "V-06",
+          "attribute": "Fail closed on missing configuration: refuse before the first model call or action, naming what is missing."
+        }
+      ],
+      "brand_voice_terms": {
+        "required_terms": [],
+        "forbidden_terms": []
+      },
+      "note": "The repository records no raisemytickets-specific BrandVoice term allow-list or deny-list; both term lists are left empty rather than invented (live-pending owner act).",
+      "source": "brand-facts.json#facts.voice_rules"
+    },
+    "visuals": {
+      "palette_light": {},
+      "palette_dark": {},
+      "brand_mark": null,
+      "typography": [],
+      "recorded_colours": [
+        {
+          "token": "webchat.display.colour",
+          "value": "#0B1437"
+        }
+      ],
+      "tagline": {
+        "status": "recorded variants; canonical selection live-pending owner act",
+        "variants": ["Ask RaiseMyTickets — live demo"],
+        "source": "brand-facts.json#facts.tagline"
+      },
+      "unavailable": {
+        "light_palette": "GAP — no published source records a light palette for raisemytickets; only the web-chat display colour #0B1437 is recorded (docs/plans/web-presence/site-parity-inventory.md § 2.2).",
+        "dark_palette": "GAP — no published source records a dark palette for raisemytickets.",
+        "brand_mark": "GAP — no published source records a raisemytickets brand mark.",
+        "typography": "GAP — no published source records raisemytickets typography."
+      },
+      "source": "brand-facts.json#facts.visuals"
+    },
+    "narrative": "raisemytickets.com is the ticketing-sales product application in the conveyor estate: conveyor authors and publishes its marketing, sales and website content, while its conversation runtime is the separate agent platform, not a conveyor runtime. Tenant B (`raisemyticket`) sits beside tenant A (merqi) and tenant C (`commonpractice`), reuses the same procedures and actions as tenant A under its own tenant row-level security, and authors its own evidence-backed, person-approved strategy + brand set before any campaign runs. The website model is one app with three site slugs, commerce-first sections and an English-first cutover; marketing and sales work rides the existing Portfolio & plan destinations, and v1 outbound stays behind the governed email.send action.",
+    "narrative_derived_from_claims": [
+      "B-01",
+      "B-02",
+      "B-03",
+      "B-04",
+      "B-05",
+      "B-10",
+      "B-11",
+      "B-12",
+      "B-13",
+      "B-15",
+      "B-16",
+      "B-17",
+      "B-18",
+      "B-19",
+      "B-25",
+      "B-26",
+      "B-28",
+      "B-29"
+    ],
+    "perceived_value_index": {
+      "candidate": true,
+      "status": "candidate identity — live-pending owner approval",
+      "candidate_identity": {
+        "subject": "raisemytickets",
+        "name": "raisemytickets",
+        "value_proposition": "Pull-based marketing, website content and campaign work for raisemytickets.com, authorised through a person-approved strategy + brand set and run through the same tenant-scoped conveyor procedures and actions proven first in tenant A.",
+        "differentiator": "One governed operating model in tenant B with evidence-backed, person-approved claims, strict campaign.create anchors and no cross-tenant sharing.",
+        "proof_claims": [
+          "B-01",
+          "B-04",
+          "B-05",
+          "B-06",
+          "B-07",
+          "B-15",
+          "B-17",
+          "B-18",
+          "B-19",
+          "B-20",
+          "B-21",
+          "B-22",
+          "B-24",
+          "B-25",
+          "B-26",
+          "B-29"
+        ]
+      },
+      "scoring": {
+        "status": "live-pending",
+        "definition": null,
+        "score": null,
+        "note": "No published Perceived Value Index definition, dimensions, formula or score exists in the repository; the candidate identity is authored and scoring is a live-pending owner act. No score is invented."
+      },
+      "approval_status": "live-pending"
+    },
+    "brand_facts": {
+      "palette": ["#0B1437"],
+      "typography": [],
+      "voice": {
+        "required_terms": [],
+        "forbidden_terms": []
+      }
+    },
+    "brand_facts_provenance": {
+      "source": "caller",
+      "document_id": null,
+      "note": "Caller-recorded facts from published repository sources: docs/plans/web-presence/site-parity-inventory.md § 2.2 (name RaiseMyTickets, page title, web-chat display colour #0B1437) and § 1, § 4; docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md; docs/plans/merqi/M0/governance.md; docs/plans/merqi/M0/mandate.md; docs/plans/merqi/M8/strategy-capability.md; docs/SPEC_V2.md. No analyse.brand extraction has run; light/dark palettes, brand mark and typography are recorded as unavailable GAPs, not invented."
+    },
+    "approval_status": "live-pending"
+  }
+}

@@ -19,6 +19,7 @@ use crate::spec::FieldError;
 pub mod agents;
 pub mod capabilities;
 pub mod domains;
+pub mod portfolio;
 pub(crate) mod readiness;
 pub mod usage;
 pub mod views;
@@ -41,6 +42,18 @@ pub(crate) fn capability_out(record: &CapabilityRecord) -> CapabilityOut {
         status: record.status.clone(),
         meta: record.meta.clone(),
         action_patterns: record.action_patterns.clone(),
+        version: record.version,
+        created_at: record.created_at,
+        updated_at: record.updated_at,
+    }
+}
+
+/// One domain row as the wire returns it.
+pub(crate) fn domain_out(record: &conveyor_store::capability_domain::DomainRecord) -> DomainOut {
+    DomainOut {
+        id: record.id,
+        code: record.code.clone(),
+        label: record.label.clone(),
         version: record.version,
         created_at: record.created_at,
         updated_at: record.updated_at,

@@ -497,6 +497,7 @@
   "views": [
     {
       "key": "view-w2v-gap-components",
+      "artifact_type_key": "component_diagram",
       "kind": "uml_diagram",
       "name": "W2V-GAP — Six units and the conveyor surface they reuse",
       "meta": {
@@ -533,6 +534,7 @@
     },
     {
       "key": "view-captions-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "W2V-GAP — U1 caption build, export and burn-in",
       "meta": {
@@ -563,6 +565,7 @@
     },
     {
       "key": "view-music-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "W2V-GAP — U2 music upload, attach and ducking compile",
       "meta": {
@@ -592,6 +595,7 @@
     },
     {
       "key": "view-inbox-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "W2V-GAP — U3 review queue read and dismiss",
       "meta": {
@@ -615,6 +619,7 @@
     },
     {
       "key": "view-annotations-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "W2V-GAP — U4 annotation create, apply and dismiss",
       "meta": {
@@ -639,6 +644,7 @@
     },
     {
       "key": "view-branches-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "W2V-GAP — U5 storyboard branch, three-way diff and merge",
       "meta": {
@@ -664,6 +670,7 @@
     },
     {
       "key": "view-appreview-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "W2V-GAP — U6 app capture, assess and report",
       "meta": {

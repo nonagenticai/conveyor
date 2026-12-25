@@ -112,28 +112,123 @@ pub const LIFT_DOOR: f32 = 4.65;
 pub const LIFT_WIDTH: f32 = 2.8;
 pub const LIFT_LEAF_DEPTH: f32 = 0.08;
 
-/// The leaves slide to the jambs. While their gap is narrower than the body at
-/// `x`, stop the depth sweep at the face of the door and leave side motion free.
-pub fn stop_at_lift_door(x: f32, from_z: f32, to_z: f32, open: f32) -> f32 {
-    let offset = (x - LIFT_X).abs();
-    let half_width = LIFT_WIDTH / 2.0;
-    if offset >= half_width || offset + AVATAR_RADIUS <= half_width * open {
-        return to_z;
-    }
+/// The Kata tower's own lift car, on the west side of the lobby (#3586 BGG.11).
+pub const KATA_LIFT_X: f32 = -12.4;
+/// The floors the Kata tower lift serves: T2 Kata Office, T1 Kata Management and the three
+/// basements (B1–B3).
+pub const KATA_STOPS: [u32; 5] = [2, 3, 6, 7, 8];
 
-    let clearance = AVATAR_RADIUS + LIFT_LEAF_DEPTH / 2.0;
-    if from_z >= LIFT_DOOR && to_z < from_z {
-        return to_z.max(from_z.min(LIFT_DOOR + clearance));
-    }
-    if from_z < LIFT_DOOR && to_z > from_z {
-        return to_z.min(from_z.max(LIFT_DOOR - clearance));
-    }
-    to_z
+/// One of the building's two vertical lift shafts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Shaft {
+    /// The main lift, against the east stairs, stopping at all nine floors.
+    #[default]
+    Main,
+    /// The Kata tower lift, serving only [`KATA_STOPS`].
+    Kata,
 }
 
+const MAIN_STOPS: [u32; LEVELS as usize] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+
+impl Shaft {
+    pub const ALL: [Shaft; 2] = [Shaft::Main, Shaft::Kata];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Main => "Main lift",
+            Self::Kata => "Kata lift",
+        }
+    }
+
+    pub fn x(self) -> f32 {
+        match self {
+            Self::Main => LIFT_X,
+            Self::Kata => KATA_LIFT_X,
+        }
+    }
+
+    pub fn back(self) -> f32 {
+        LIFT_BACK
+    }
+
+    pub fn door(self) -> f32 {
+        LIFT_DOOR
+    }
+
+    pub fn width(self) -> f32 {
+        LIFT_WIDTH
+    }
+
+    pub fn leaf_depth(self) -> f32 {
+        LIFT_LEAF_DEPTH
+    }
+
+    /// The floors this shaft stops at, ascending.
+    pub fn stops(self) -> &'static [u32] {
+        match self {
+            Self::Main => &MAIN_STOPS,
+            Self::Kata => &KATA_STOPS,
+        }
+    }
+
+    /// Whether this shaft stops at `floor`.
+    pub fn serves(self, floor: u32) -> bool {
+        self.stops().contains(&floor)
+    }
+
+    /// Whether a body at `(x, z)` stands inside this shaft's cabin.
+    pub fn inside_lift(self, x: f32, z: f32) -> bool {
+        (x - self.x()).abs() < self.width() / 2.0 - AVATAR_RADIUS
+            && (self.back() + AVATAR_RADIUS..self.door() - AVATAR_RADIUS).contains(&z)
+    }
+
+    /// Whether `(x, z)` stands in the cabin or the lobby directly before its doors.
+    pub fn near_lift(self, x: f32, z: f32) -> bool {
+        (x - self.x()).abs() < 1.65 && (self.door()..=self.door() + 1.30).contains(&z)
+    }
+
+    /// Whether `(x, z)` is in the door's sweep band.
+    pub fn in_doorway(self, x: f32, z: f32) -> bool {
+        (x - self.x()).abs() < self.width() / 2.0 && (z - self.door()).abs() < 0.40
+    }
+
+    /// The leaves slide to the jambs. While their gap is narrower than the body at `x`, stop
+    /// the depth sweep at the face of this shaft's door and leave side motion free.
+    pub fn stop_at_lift_door(self, x: f32, from_z: f32, to_z: f32, open: f32) -> f32 {
+        let offset = (x - self.x()).abs();
+        let half_width = self.width() / 2.0;
+        if offset >= half_width || offset + AVATAR_RADIUS <= half_width * open {
+            return to_z;
+        }
+        let clearance = AVATAR_RADIUS + self.leaf_depth() / 2.0;
+        if from_z >= self.door() && to_z < from_z {
+            return to_z.max(from_z.min(self.door() + clearance));
+        }
+        if from_z < self.door() && to_z > from_z {
+            return to_z.min(from_z.max(self.door() - clearance));
+        }
+        to_z
+    }
+
+    /// The cabin footprint for collision and camera checks.
+    pub fn cabin(self) -> Aabb2 {
+        Aabb2::from_bounds(
+            self.x() - self.width() / 2.0,
+            self.back(),
+            self.x() + self.width() / 2.0,
+            self.door(),
+        )
+    }
+}
+
+/// The main shaft's door rule; kept for the single-lift callers and tests.
+pub fn stop_at_lift_door(x: f32, from_z: f32, to_z: f32, open: f32) -> f32 {
+    Shaft::Main.stop_at_lift_door(x, from_z, to_z, open)
+}
+
+/// Whether `(x, z)` stands inside the main shaft's cabin.
 pub fn inside_lift(x: f32, z: f32) -> bool {
-    (x - LIFT_X).abs() < LIFT_WIDTH / 2.0 - AVATAR_RADIUS
-        && (LIFT_BACK + AVATAR_RADIUS..LIFT_DOOR - AVATAR_RADIUS).contains(&z)
+    Shaft::Main.inside_lift(x, z)
 }
 
 #[cfg(test)]
@@ -200,6 +295,36 @@ mod tests {
             stop_at_lift_door(LIFT_X + LIFT_WIDTH, outside, inside, 0.0),
             inside
         );
+    }
+
+    #[test]
+    fn the_kata_door_stops_at_the_kata_shaft_only() {
+        let kata = Shaft::Kata;
+        let clearance = AVATAR_RADIUS + kata.leaf_depth() / 2.0;
+        let lobby = kata.door() + clearance;
+        assert_eq!(
+            kata.stop_at_lift_door(kata.x(), lobby + 0.1, kata.door() - 1.0, 0.0),
+            lobby
+        );
+        assert_eq!(
+            stop_at_lift_door(kata.x(), lobby + 0.1, kata.door() - 1.0, 0.0),
+            kata.door() - 1.0
+        );
+        assert_eq!(
+            kata.stop_at_lift_door(kata.x(), kata.door() - 1.0, lobby + 0.5, 0.0),
+            kata.door() - clearance
+        );
+        assert_eq!(
+            kata.stop_at_lift_door(kata.x(), lobby + 0.1, kata.door() - 1.0, 1.0),
+            kata.door() - 1.0
+        );
+        assert!(kata.inside_lift(kata.x(), kata.door() - 0.8));
+        assert!(!Shaft::Main.inside_lift(kata.x(), kata.door() - 0.8));
+        assert!(kata.near_lift(kata.x(), kata.door() + 0.5));
+        assert!(!Shaft::Main.near_lift(kata.x(), kata.door() + 0.5));
+        assert!(kata.serves(2) && kata.serves(3) && kata.serves(8));
+        assert!(!kata.serves(5));
+        assert!(Shaft::Main.serves(5));
     }
 
     #[test]

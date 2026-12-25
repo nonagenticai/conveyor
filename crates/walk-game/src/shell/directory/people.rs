@@ -74,7 +74,7 @@ pub(crate) struct Roster<'w, 's> {
 }
 
 fn available(seat: &PlayerSeat, travel: &Travel) -> bool {
-    seat.walks() && travel.stairs.is_none() && !travel.lift.locks_movement()
+    seat.walks() && travel.stairs.is_none() && !travel.lifts.locks_movement()
 }
 
 fn action(

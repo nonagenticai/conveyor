@@ -324,16 +324,18 @@ async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scoped tx");
-    create_secret_tx(
-        &mut tx,
-        seeded.tenant,
-        "licence.token",
-        b"kbr-estate-licence-token",
-        "tenant",
-    )
-    .await
-    .expect("seal the licence token");
-    tx.commit().await.expect("commit the licence token");
+    for name in ["tts.token", "asr.token", "licence.token"] {
+        create_secret_tx(
+            &mut tx,
+            seeded.tenant,
+            name,
+            b"kbr-estate-licence-token",
+            "tenant",
+        )
+        .await
+        .expect("seal the service credential");
+    }
+    tx.commit().await.expect("commit the service credentials");
 }
 
 async fn stub_speech_host() -> (String, Arc<AtomicUsize>) {
@@ -1971,7 +1973,7 @@ fn m5t_p3_1_the_wbs_baseline_registers_and_change_control_are_published() {
     assert!(build_docs.contains("documents.json"));
     let registration = read_repo("scripts/ci/tests/merqi_m0_registration.sh");
     assert!(
-        registration.contains("build-docs.py && python3 docs/design/scripts/build-docs.py --check"),
+        registration.contains("build-docs.py --check >/dev/null 2>&1 || python3 docs/design/scripts/build-docs.py) && python3 docs/design/scripts/build-docs.py --check"),
         "the registration harness builds the pack before the --check gate"
     );
 }

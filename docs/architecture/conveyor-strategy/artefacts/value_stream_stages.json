@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONVEYOR-STRATEGY",
+  "artifact_type_key": "value_stream_stages",
+  "authoring_key": "conveyor-strategy-value_stream_stages-v1",
+  "model": "models/business_hld.archimate.json",
+  "view": "view-value-stream-process",
+  "title": "Conveyor — value stream to process",
+  "purpose": "Value-stream stages view of the Phase B business architecture: the value streams and the business processes that realize their stages (BA1.3, owner-decided 2026-12-19; model offline draft).",
+  "scope": "CONVEYOR-STRATEGY Phase B draft (owner-decided 2026-12-19; not published)",
+  "stakeholders": [
+    "Owner / sponsoring group",
+    "Architecture Board",
+    "programme architect"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Value Stream",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

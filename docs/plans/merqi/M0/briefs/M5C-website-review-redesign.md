@@ -95,10 +95,10 @@ Feature: website review and redesign produce documents, never a live change
     And the procedures declare document effects with no deployment action
 ```
 
-Verify: `docs/plans/merqi/M5C/acceptance/review-report.md` (to create) — M5C.1
-Verify: `docs/plans/merqi/M5C/acceptance/redesign-spec.md` (to create) — M5C.2
-Verify: `docs/plans/merqi/M5C/acceptance/cro-seo.md` (to create) — M5C.3
-Verify: `docs/plans/merqi/M5C/procedure-conversion.md` (to create) — M5C.4
+Verify: `docs/plans/merqi/M5C/acceptance/review-report.md` — M5C.1
+Verify: `docs/plans/merqi/M5C/acceptance/redesign-spec.md` — M5C.2
+Verify: `docs/plans/merqi/M5C/acceptance/cro-seo.md` — M5C.3
+Verify: `docs/plans/merqi/M5C/procedure-conversion.md` — M5C.4
 
 ## Capabilities
 

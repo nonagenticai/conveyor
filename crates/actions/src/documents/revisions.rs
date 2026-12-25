@@ -210,6 +210,10 @@ async fn documents_request_publish(
             "this output is already public",
         ));
     }
+    // M8 (#3341): the author's publish request follows the same publishability gate as
+    // `documents.publish` — a strategy-set or brand-identity document with an unapproved claim
+    // or identity cannot be requested for publication, and no request or event is written.
+    crate::strategy::require_publishable_tx(&mut *tx, ctx.tenant, input.id, action).await?;
     let expected = crate::control::require_precondition_with(
         &ctx,
         action,

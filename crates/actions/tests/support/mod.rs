@@ -715,6 +715,35 @@ pub async fn record_dry_run(pg: &Pg, tenant: TenantId, action: &str, input: &Val
     tx.commit().await.expect("commit the dry run");
 }
 
+/// Seed an in-force earned `auto` waiver for `action` in `tenant`.
+///
+/// For tests whose subject is not the approval-policy gate itself but an action that now
+/// declares an `approval_target` and enforces the gate at its handler (for example
+/// `decks.render` / `produce.deck` after WP-M6 D3). The waiver is the same earned shape the
+/// gate suite proves: `waived` with an `Auto` approver, typed conditions and a future expiry.
+pub async fn allow_action(pg: &Pg, tenant: TenantId, action: &str) {
+    let mut tx = begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the action waiver");
+    conveyor_store::approval_policy::set(
+        &mut tx,
+        tenant,
+        &conveyor_store::approval_policy::ApprovalPolicy {
+            action: action.to_owned(),
+            approval: conveyor_store::approval_policy::ApprovalRequirement::Waived,
+            self_approval: conveyor_store::approval_policy::SelfApproval::Forbidden,
+            approver_kind: conveyor_domain::development::ApproverKind::Auto,
+            conditions: json!({"max_reverts": 0}),
+            expires_at: Some(chrono::Utc::now() + chrono::Duration::days(1)),
+            required_decisions: 1,
+        },
+        None,
+    )
+    .await
+    .expect("seed the earned action waiver");
+    tx.commit().await.expect("commit the earned action waiver");
+}
+
 /// An APPROVED gate for `action` with exactly this input, for a test that has to get past the
 /// destructive gate (#282, #285).
 ///
@@ -2000,6 +2029,11 @@ pub async fn seed_live_check_probe(
 /// The variable is process-global, so two tests that set it concurrently would each call the
 /// other's server. Every laya test in a binary holds this for its stub's lifetime.
 pub static LAYA_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Serializes every test that flips `CONVEYOR_PROBE_ALLOW_LOOPBACK` (the test-only loopback
+/// destination hatch). The variable is process-global across the whole integration binary, so
+/// all probe/endpoint test modules share this one lock rather than each holding a private mutex.
+pub static PROBE_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// A laya stub: one answer document (re-settable) at `/v1/systemone`, with a call counter.
 ///

@@ -41,27 +41,27 @@ form is **derived** from that catalogue and is not authored independently; the o
 
 ## 2. Data principles
 
-- **P1 — One record database, born-locked.** Every service owns exactly one database and one user.
+- **AP-11 — One record database, born-locked.** Every service owns exactly one database and one user.
   A delivery service never reuses another's credentials and never queries another's tables. Exchange
   is by typed action, not by join.
-- **P2 — Tenant isolation is a database policy, not a query convention.** Every tenant-scoped table
+- **AP-01 — Tenant isolation is a database policy, not a query convention.** Every tenant-scoped table
   enables and forces row-level security with a `tenant_isolation` policy keyed on
   `app_current_tenant()`. A table without a tenant column is a deliberate global, named in the
   catalogue's `tenancy_allowlist` with its reason; the gate refuses an un-explained table.
-- **P3 — Identity and concurrency are explicit.** Rows carry `uuidv7()` primary keys (time-ordered),
+- **AP-02 — Identity and concurrency are explicit.** Rows carry `uuidv7()` primary keys (time-ordered),
   natural keys where the domain has one (`tenant.slug`, `project.key`, `programme.key`), and a
   `version` column on mutable aggregates for `If-Match`. An append-only fact carries `created_at`
   and no `version`.
-- **P4 — The outbox is the only fan-out source.** `event` is the transactional outbox: a state
+- **AP-03 — The outbox is the only fan-out source.** `event` is the transactional outbox: a state
   change and its event commit together, and every consumer reads the outbox rather than another
   domain's tables.
-- **P5 — Append-only facts are told apart from mutable aggregates.** The catalogue declares each
+- **AP-04 — Append-only facts are told apart from mutable aggregates.** The catalogue declares each
   table's `lifecycle_class` (`append-only`, `mutable`, `soft-delete`, `configuration`) and
   `scripts/check-data-architecture.py --check` verifies it against the derived columns: an
   append-only table may not carry `updated_at` or `deleted_at` without an authored exception and
   reason (the grant-enforced ledgers carry one), a soft-delete table must carry `deleted_at`, and a
   mutable or configuration table may not carry `deleted_at`.
-- **P6 — Generated artefacts are never hand-edited.** The physical catalogue section of this
+- **AP-05 — Generated artefacts are never hand-edited.** The physical catalogue section of this
   document and `diagrams/er-canonical.mmd` are written by `--write`; a hand edit fails `--check`.
   The same rule applies to the published design snapshot, which only the publisher writes.
 
@@ -205,14 +205,18 @@ Every tenant-scoped table in the record runs `ALTER TABLE … ENABLE ROW LEVEL S
 the table owner is then subject to the policy too. A migration that backfills across tenants
 temporarily uses `NO FORCE` and restores `FORCE`, the pattern the Phase C artefact seed follows.
 
-Eight tables are deliberately global, and the catalogue's `tenancy_allowlist` names them with the
+13 tables are deliberately global, and the catalogue's `tenancy_allowlist` names them with the
 reason: `tenant` (the root itself — its id is the scoping key), `app_user` (a global identity; the
 tenant scope is carried by `membership`), `platform_admin` (a platform operator grant),
-`host_registry` (the estate host registry), `commercial_price` (a global price list),
-`dependency_registry` (the estate dependency registry), `gate_kind` (the global gate vocabulary)
-and `worker_heartbeat` (global worker liveness). The gate refuses a table with no RLS statement
-and no reason, and refuses an allowlisted table that does carry RLS — so the boundary cannot drift
-in either direction.
+`host_registry` (the estate host registry), `commercial_price` (a global commercial price list),
+`dependency_registry` (the estate dependency registry), `gate_kind` (the global approval-gate
+vocabulary), `worker_heartbeat` (global worker liveness), `data_classification_class` (the global
+closed classification vocabulary), `data_retention_class` (the global closed retention-class
+vocabulary), `master_entity` (the global master entity register), `signup_approvals` (the
+platform-scoped signup intake/approval queue outside tenant RLS) and `source_of_truth_matrix` (the
+global source-of-truth matrix). The gate refuses a table with no RLS statement and no reason, and
+refuses an allowlisted table that does carry RLS — so the boundary cannot drift in either
+direction.
 
 ## 6. Lifecycle, retention and deletion
 
@@ -273,7 +277,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-319 tables in 13 bounded contexts; 3952 columns; 28 core entities.
+370 tables in 13 bounded contexts; 4612 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -285,10 +289,11 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `architecture_contract` | architecture | force | mutable | 22 | `0054_architecture.sql` |
 | `architecture_iteration` | architecture | force | mutable | 9 | `0141_project_stage_iterations.sql` |
 | `architecture_iteration_focus` | architecture | force | mutable | 8 | `0141_project_stage_iterations.sql` |
-| `architecture_maturity` | architecture | force | mutable | 11 | `0054_architecture.sql` |
-| `architecture_skill_assessment` | architecture | force | mutable | 12 | `0054_architecture.sql` |
+| `architecture_maturity` | architecture | force | mutable | 12 | `0054_architecture.sql` |
+| `architecture_review_calendar` | architecture | force | mutable | 12 | `0280_waiver_review_calendar.sql` |
+| `architecture_skill_assessment` | architecture | force | mutable | 13 | `0054_architecture.sql` |
 | `architecture_waiver` | architecture | force | mutable | 15 | `0054_architecture.sql` |
-| `artifact_type` | architecture | force | configuration | 12 | `0054_architecture.sql` |
+| `artifact_type` | architecture | force | configuration | 13 | `0054_architecture.sql` |
 | `compliance_assessment` | architecture | force | mutable | 14 | `0215_governance_compliance.sql` |
 | `compliance_capa_action` | architecture | force | mutable | 15 | `0215_governance_compliance.sql` |
 | `compliance_control` | architecture | force | mutable | 12 | `0215_governance_compliance.sql` |
@@ -304,7 +309,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `data_retention_policy` | architecture | force | mutable | 13 | `0210_data_governance.sql` |
 | `governance_body` | architecture | force | mutable | 14 | `0054_architecture.sql` |
 | `governed_asset` | architecture | force | mutable | 24 | `0002_domain.sql` |
-| `model` | architecture | force | mutable | 13 | `0009_s08_models.sql` |
+| `model` | architecture | force | mutable | 15 | `0009_s08_models.sql` |
 | `model_element` | architecture | force | mutable | 11 | `0009_s08_models.sql` |
 | `model_relationship` | architecture | force | mutable | 10 | `0009_s08_models.sql` |
 | `model_validation_run` | architecture | force | append-only | 10 | `0009_s08_models.sql` |
@@ -325,7 +330,6 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `benefit_profile` | benefits | force | mutable | 28 | `0044_plan_spine.sql` |
 | `benefit_transition` | benefits | force | mutable | 14 | `0044_plan_spine.sql` |
 | `governed_asset_benefit_binding` | benefits | force | append-only | 5 | `0136_benefit_plan_structures.sql` |
-| `business_capability` | delivery | force | mutable | 12 | `0145_safe_work_items.sql` |
 | `dev_gate_set` | delivery | force | mutable | 10 | `0268_dev_gate_set.sql` |
 | `development_closure` | delivery | force | append-only | 17 | `0068_development_project.sql` |
 | `development_project` | delivery | force | mutable | 15 | `0068_development_project.sql` |
@@ -404,7 +408,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `inference_call` | inference | force | append-only | 29 | `0024_s16_inference_audit.sql` |
 | `laya_inference_config` | inference | force | mutable | 8 | `0040_organisation.sql` |
 | `memory_record_exclusion` | inference | force | append-only | 7 | `0205_knowledge_read_models.sql` |
-| `prompt` | inference | force | mutable | 11 | `0030_prompt_catalogue.sql` |
+| `prompt` | inference | force | mutable | 12 | `0030_prompt_catalogue.sql` |
 | `prompt_audit` | inference | force | mutable | 11 | `0024_s16_inference_audit.sql` |
 | `prompt_audit_finding` | inference | force | mutable | 22 | `0024_s16_inference_audit.sql` |
 | `prompt_section` | inference | force | append-only | 10 | `0030_prompt_catalogue.sql` |
@@ -444,7 +448,11 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `blog_open_question` | knowledge | force | append-only | 10 | `0167_blog_evidence.sql` |
 | `blog_review` | knowledge | force | append-only | 12 | `0167_blog_evidence.sql` |
 | `document` | knowledge | force | mutable | 24 | `0013_documents.sql` |
+| `i18n_catalogue` | knowledge | force | mutable | 15 | `0257_locale_catalog.sql` |
+| `i18n_catalogue_entry` | knowledge | force | mutable | 7 | `0257_locale_catalog.sql` |
+| `i18n_locale` | knowledge | force | mutable | 12 | `0257_locale_catalog.sql` |
 | `knowledge_retrieval` | knowledge | force | append-only | 8 | `0104_knowledge_retrieval_ledger.sql` |
+| `knowledge_retrieval_leaf` | knowledge | force | append-only | 7 | `0251_lineage_gap_closure.sql` |
 | `music_attachment` | knowledge | force | mutable | 8 | `0155_music_track.sql` |
 | `music_track` | knowledge | force | mutable | 17 | `0155_music_track.sql` |
 | `narration_cast_pin` | knowledge | force | mutable | 6 | `0181_narration.sql` |
@@ -469,10 +477,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `storyboard_scene` | knowledge | force | mutable | 8 | `0154_storyboard.sql` |
 | `storyboard_snapshot` | knowledge | force | append-only | 8 | `0202_storyboard_authoring.sql` |
 | `storyboard_vo_line` | knowledge | force | mutable | 10 | `0154_storyboard.sql` |
+| `strategy_artefact` | knowledge | force | mutable | 12 | `0259_icp_gtm_campaign_management.sql` |
+| `strategy_artefact_claim` | knowledge | force | append-only | 6 | `0259_icp_gtm_campaign_management.sql` |
 | `strategy_brand_fact` | knowledge | force | append-only | 7 | `0200_strategy_capability.sql` |
 | `strategy_brand_identity` | knowledge | force | mutable | 20 | `0200_strategy_capability.sql` |
 | `strategy_claim` | knowledge | force | mutable | 15 | `0200_strategy_capability.sql` |
-| `strategy_set` | knowledge | force | mutable | 14 | `0200_strategy_capability.sql` |
+| `strategy_set` | knowledge | force | mutable | 16 | `0200_strategy_capability.sql` |
 | `tool_request` | knowledge | force | mutable | 13 | `0234_authoring_materialisation.sql` |
 | `app_licence` | licensing | force | mutable | 9 | `0001_platform.sql` |
 | `commercial_price` | licensing | none | configuration | 8 | `0045_commercial_price.sql` |
@@ -484,6 +494,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `data_quality_rule` | operations | force | mutable | 13 | `0211_data_quality.sql` |
 | `data_quality_threshold` | operations | force | append-only | 9 | `0211_data_quality.sql` |
 | `feedback` | operations | force | mutable | 14 | `0080_feedback.sql` |
+| `improvement_baseline` | operations | force | append-only | 19 | `0250_improvement_baseline.sql` |
 | `metric_reconciliation` | operations | force | append-only | 12 | `0059_metrics.sql` |
 | `metric_threshold` | operations | force | append-only | 8 | `0059_metrics.sql` |
 | `collaboration_request` | organisation | force | mutable | 13 | `0122_collaboration.sql` |
@@ -565,25 +576,54 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `book_email_log` | work | force | append-only | 8 | `0197_book_requests_downloads.sql` |
 | `book_interview_token` | work | force | configuration | 7 | `0197_book_requests_downloads.sql` |
 | `book_request` | work | force | mutable | 12 | `0197_book_requests_downloads.sql` |
-| `campaign` | work | force | mutable | 10 | `0208_campaign_lead_sales.sql` |
+| `campaign` | work | force | mutable | 19 | `0208_campaign_lead_sales.sql` |
+| `campaign_budget` | work | force | mutable | 9 | `0258_campaign_budget.sql` |
+| `campaign_budget_approval` | work | force | append-only | 11 | `0258_campaign_budget.sql` |
+| `campaign_diagnostic` | work | force | append-only | 20 | `0255_campaign_diagnostics.sql` |
+| `campaign_member` | work | force | append-only | 7 | `0259_icp_gtm_campaign_management.sql` |
+| `campaign_performance_report` | work | force | append-only | 12 | `0261_campaign_performance_discovery.sql` |
+| `campaign_target` | work | force | append-only | 10 | `0259_icp_gtm_campaign_management.sql` |
+| `campaign_transition` | work | force | append-only | 10 | `0259_icp_gtm_campaign_management.sql` |
 | `card` | work | force | mutable | 30 | `0002_domain.sql` |
 | `card_label` | work | force | append-only | 4 | `0004_board.sql` |
 | `card_ledger` | work | force | append-only | 9 | `0053_card_ledger.sql` |
 | `card_type` | work | force | mutable | 10 | `0002_domain.sql` |
 | `comment` | work | force | mutable | 9 | `0004_board.sql` |
+| `company` | work | force | mutable | 11 | `0247_sales_pipeline.sql` |
+| `contact` | work | force | mutable | 11 | `0247_sales_pipeline.sql` |
+| `contact_company_link` | work | force | append-only | 9 | `0247_sales_pipeline.sql` |
 | `conversation` | work | force | mutable | 15 | `0018_copilot.sql` |
 | `conversation_turn` | work | force | mutable | 13 | `0018_copilot.sql` |
 | `custom_field` | work | force | mutable | 12 | `0004_board.sql` |
 | `custom_field_value` | work | force | mutable | 7 | `0004_board.sql` |
+| `deal` | work | force | mutable | 14 | `0247_sales_pipeline.sql` |
+| `demand_sequence` | work | force | mutable | 12 | `0254_demand_sequences.sql` |
+| `demand_sequence_enrollment` | work | force | mutable | 14 | `0254_demand_sequences.sql` |
+| `demand_sequence_step` | work | force | append-only | 11 | `0254_demand_sequences.sql` |
+| `demand_sequence_step_execution` | work | force | append-only | 14 | `0254_demand_sequences.sql` |
+| `discovery_record` | work | force | append-only | 12 | `0261_campaign_performance_discovery.sql` |
+| `gtm_cadence` | work | force | mutable | 13 | `0249_gtm_engine.sql` |
+| `gtm_measurement` | work | force | append-only | 13 | `0249_gtm_engine.sql` |
+| `gtm_plan` | work | force | mutable | 14 | `0249_gtm_engine.sql` |
+| `gtm_run` | work | force | mutable | 21 | `0249_gtm_engine.sql` |
+| `gtm_run_step` | work | force | append-only | 12 | `0249_gtm_engine.sql` |
+| `icp_claim_link` | work | force | append-only | 6 | `0259_icp_gtm_campaign_management.sql` |
+| `icp_persona` | work | force | mutable | 15 | `0259_icp_gtm_campaign_management.sql` |
+| `icp_profile` | work | force | mutable | 14 | `0259_icp_gtm_campaign_management.sql` |
+| `icp_segment` | work | force | mutable | 13 | `0259_icp_gtm_campaign_management.sql` |
 | `label` | work | force | mutable | 9 | `0004_board.sql` |
 | `lead` | work | force | mutable | 14 | `0208_campaign_lead_sales.sql` |
 | `lead_capture` | work | force | append-only | 6 | `0192_lead_capture.sql` |
 | `lead_handover` | work | force | append-only | 15 | `0212_lead_qualification_handover.sql` |
+| `lead_link` | work | force | append-only | 9 | `0256_crm_typed_links.sql` |
 | `lead_qualification` | work | force | append-only | 13 | `0212_lead_qualification_handover.sql` |
 | `list` | work | force | mutable | 11 | `0002_domain.sql` |
+| `opportunity` | work | force | mutable | 20 | `0247_sales_pipeline.sql` |
+| `pricing_basis` | work | force | mutable | 15 | `0253_proposals_pricing_contracts.sql` |
 | `process` | work | force | mutable | 22 | `0015_s11_procedure.sql` |
 | `process_map` | work | force | mutable | 11 | `0035_process_tree.sql` |
 | `process_step` | work | force | mutable | 24 | `0015_s11_procedure.sql` |
+| `produce_qc_result` | work | force | append-only | 11 | `0289_produce_qc_result.sql` |
 | `review_item` | work | force | mutable | 11 | `0156_review_item.sql` |
 | `run` | work | force | mutable | 32 | `0002_domain.sql` |
 | `run_annotation` | work | force | mutable | 13 | `0159_run_annotation.sql` |
@@ -592,7 +632,22 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `run_nudge` | work | force | append-only | 8 | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable | 27 | `0015_s11_procedure.sql` |
 | `run_step_gate` | work | force | append-only | 10 | `0174_run_step_gate.sql` |
+| `sales_contract` | work | force | mutable | 19 | `0253_proposals_pricing_contracts.sql` |
+| `sales_contract_acceptance` | work | force | configuration | 16 | `0260_pricing_acceptance.sql` |
+| `sales_document_template` | work | force | append-only | 12 | `0260_pricing_acceptance.sql` |
+| `sales_pipeline` | work | force | mutable | 12 | `0247_sales_pipeline.sql` |
+| `sales_proposal` | work | force | mutable | 17 | `0253_proposals_pricing_contracts.sql` |
+| `sales_proposal_acceptance` | work | force | configuration | 16 | `0260_pricing_acceptance.sql` |
+| `sales_proposal_claim` | work | force | append-only | 6 | `0253_proposals_pricing_contracts.sql` |
+| `sales_proposal_line` | work | force | append-only | 12 | `0253_proposals_pricing_contracts.sql` |
+| `sales_quote` | work | force | append-only | 20 | `0260_pricing_acceptance.sql` |
+| `sales_quote_line` | work | force | append-only | 9 | `0260_pricing_acceptance.sql` |
+| `sales_step` | work | force | mutable | 15 | `0247_sales_pipeline.sql` |
 | `sales_transition` | work | force | append-only | 17 | `0208_campaign_lead_sales.sql` |
+| `sdr_conversation_export` | work | force | append-only | 9 | `0248_sdr_conversation.sql` |
+| `sdr_handover` | work | force | append-only | 13 | `0248_sdr_conversation.sql` |
+| `sdr_policy` | work | force | mutable | 11 | `0248_sdr_conversation.sql` |
+| `sdr_qualification` | work | force | append-only | 15 | `0248_sdr_conversation.sql` |
 | `task` | work | force | mutable | 12 | `0004_board.sql` |
 | `task_list` | work | force | mutable | 10 | `0004_board.sql` |
 | `workflow` | work | force | mutable | 10 | `0019_s13_workflow.sql` |

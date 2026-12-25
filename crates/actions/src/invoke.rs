@@ -851,9 +851,9 @@ impl ActionError {
             503,
             "unconfigured",
             format!(
-                "tenant {tenant} has no sealed \"licence.token\"; the licence-gated service \
-                 refuses an unauthenticated call, so nothing was sent; seal a token minted for \
-                 the destination's licence app"
+                "tenant {tenant} has no sealed canonical service credential; the licence-gated \
+                 service refuses an unauthenticated call, so nothing was sent; seal the service's \
+                 `<service>.token` credential"
             ),
         )
     }
@@ -1245,13 +1245,21 @@ pub(crate) fn licence_app_for_service(service: &str) -> Option<&'static str> {
     }
 }
 
-/// The sealed secret a licence-gated destination's tenant credential lives under: the public
-/// image host's `image_gen.token`, or the shared `licence.token` for the audio hosts.
-fn licence_secret_for_service(service: &str) -> &'static str {
-    if service == crate::integrations::imagegen::SERVICE {
-        crate::integrations::imagegen::TOKEN_SECRET
-    } else {
-        crate::integrations::audio::LICENCE_TOKEN_SECRET
+/// The sealed secret a licence-gated destination's tenant credential lives under: the
+/// canonical `<service>.token` (`tts.token`, `asr.token`, `image_gen.token`); the legacy shared
+/// `licence.token` is no longer a fallback for catalogued services.
+fn licence_secret_for_service(service: &str) -> String {
+    match service {
+        crate::integrations::audio::SPEECH_SERVICE | "speech" => {
+            crate::integrations::audio::SPEECH_TOKEN_SECRET.to_owned()
+        }
+        crate::integrations::audio::TRANSCRIBE_SERVICE | "transcription" => {
+            crate::integrations::audio::TRANSCRIBE_TOKEN_SECRET.to_owned()
+        }
+        // media_discovery is outside the tenant-services catalogue and keeps the shared
+        // licence secret its provisioning path seals.
+        "media_discovery" => crate::integrations::audio::LICENCE_TOKEN_SECRET.to_owned(),
+        other => crate::service_endpoint::service::credential_name(other),
     }
 }
 
@@ -1260,7 +1268,9 @@ fn licence_gated_auth(auth: Option<&str>) -> bool {
     matches!(
         auth,
         Some(name)
-            if name == crate::integrations::audio::LICENCE_TOKEN_SECRET
+            if name == crate::integrations::audio::SPEECH_TOKEN_SECRET
+                || name == crate::integrations::audio::TRANSCRIBE_TOKEN_SECRET
+                || name == crate::integrations::audio::LICENCE_TOKEN_SECRET
                 || name == crate::integrations::imagegen::TOKEN_SECRET
     )
 }
@@ -1411,6 +1421,85 @@ fn budget_exceeded(detail: String) -> ActionError {
     ActionError::new(429, "tool_budget_exceeded", detail)
 }
 
+/// The WP-CB campaign-programme budget refusal for one assessed budget, when it is crossed.
+///
+/// A call tied to a campaign run whose read-time spend has reached the effective ceiling is
+/// refused before dispatch unless a person-approved increase raised that ceiling; spend at or
+/// above the configured approval threshold with no approved increase is likewise refused until
+/// a person approves an increase (`campaign.budget_approval_request`). A pending approval is not
+/// an approval, and no action self-approves.
+pub(crate) fn campaign_budget_refusal(
+    assessment: &store::campaign_budget::BudgetAssessment,
+) -> Option<ActionError> {
+    use store::campaign_budget::BudgetBlock;
+    match assessment.block()? {
+        BudgetBlock::CeilingExceeded {
+            spent_usd,
+            effective_ceiling_usd,
+        } => Some(ActionError::new(
+            429,
+            "campaign_budget_exceeded",
+            format!(
+                "campaign {} has spent {spent_usd} USD of its {effective_ceiling_usd} USD \
+                 programme budget; the paid call was refused before dispatch — a person-approved \
+                 budget increase (campaign.budget_approval_request) is required to cross the \
+                 ceiling",
+                assessment.budget.campaign_id
+            ),
+        )),
+        BudgetBlock::ApprovalRequired {
+            spent_usd,
+            threshold_usd,
+        } => Some(ActionError::new(
+            429,
+            "campaign_budget_approval_required",
+            format!(
+                "campaign {} has spent {spent_usd} USD, at or above its {threshold_usd} USD \
+                 approval threshold; the paid call was refused before dispatch until a person \
+                 approves a budget increase (campaign.budget_approval_request)",
+                assessment.budget.campaign_id
+            ),
+        )),
+    }
+}
+
+/// Enforce any campaign-programme budget tied to `run_id` (WP-CB).
+///
+/// Reads the budget assessments for the run's campaigns at read time; an empty list (no campaign
+/// budget) leaves the existing run-budget behaviour unchanged. A refusal happens before any
+/// handler or destination is reached, and a read error fails closed as an internal error.
+async fn enforce_campaign_budget(
+    pool: &PgPool,
+    registry: &Registry,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<(), ActionError> {
+    let captured: Vec<String> = registry
+        .iter()
+        .filter(|spec| spec.captures_usage)
+        .map(|spec| spec.name.to_string())
+        .collect();
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, run = %run_id, "scope the campaign budget read");
+            ActionError::internal()
+        })?;
+    let assessments =
+        store::campaign_budget::run_campaign_budgets_tx(&mut tx, tenant, run_id, &captured).await;
+    let _ = tx.rollback().await;
+    let assessments = assessments.map_err(|error| {
+        tracing::error!(%error, run = %run_id, "read the run's campaign spend budget");
+        ActionError::internal()
+    })?;
+    for assessment in &assessments {
+        if let Some(error) = campaign_budget_refusal(assessment) {
+            return Err(error);
+        }
+    }
+    Ok(())
+}
+
 /// The SPEC's typed tenant-quota refusal: nothing was dispatched, so nothing is charged.
 fn usage_quota_exceeded(detail: String) -> ActionError {
     ActionError::new(429, "usage_quota_exceeded", detail)
@@ -1538,6 +1627,8 @@ async fn enforce_run_budget(
             ActionError::internal()
         })?;
     let budget = store::inference::run_budget_tx(&mut tx, tenant, run_id, &captured).await;
+    let campaign_budgets =
+        store::campaign_budget::run_campaign_budgets_tx(&mut tx, tenant, run_id, &captured).await;
     let _ = tx.rollback().await;
     let budget = match budget {
         Ok(budget) => budget,
@@ -1549,6 +1640,10 @@ async fn enforce_run_budget(
             return Err(ActionError::internal());
         }
     };
+    let campaign_budgets = campaign_budgets.map_err(|error| {
+        tracing::error!(%error, run = %run_id, "read the run's campaign spend budget");
+        ActionError::internal()
+    })?;
     let Some(limit) = budget.limit_usd else {
         return Err(budget_exceeded(format!(
             "run {run_id} has no spend budget: declare `limits.cost_budget_usd` on the job \
@@ -1562,6 +1657,13 @@ async fn enforce_run_budget(
              refused before dispatch",
             budget.spent_usd
         )));
+    }
+    // WP-CB: a campaign-programme budget tied to this run is enforced beside the run ceiling;
+    // no budget row for the run's campaigns leaves the existing behaviour unchanged.
+    for assessment in &campaign_budgets {
+        if let Some(error) = campaign_budget_refusal(assessment) {
+            return Err(error);
+        }
     }
     Ok(())
 }
@@ -1904,6 +2006,15 @@ pub async fn precheck(
         && let Some(run_id) = request.usage.as_ref().and_then(|usage| usage.run_id)
     {
         enforce_run_budget(pool, registry, tenant, run_id).await?;
+    }
+
+    // WP-CB: a spend-effect call that does not capture usage still checks any campaign-programme
+    // budget tied to its run before dispatch. No campaign budget leaves the existing behaviour.
+    if matches!(spec.effect, crate::spec::Effect::Spend)
+        && !spec.captures_usage
+        && let Some(run_id) = request.usage.as_ref().and_then(|usage| usage.run_id)
+    {
+        enforce_campaign_budget(pool, registry, tenant, run_id).await?;
     }
 
     // The reserved `_version` member is stripped BEFORE validation (CONTRACT §6); the
@@ -3770,6 +3881,26 @@ fn drain_sse_lines(
 
 /// Send an UNMETERED request under the action timeout. A timeout abandons the call: there is no
 /// provider work already paid for, and a background spend is not wanted.
+/// Dispatch one prepared external request the way its action declares: metered (detached drain)
+/// or plain, streaming or not. Shared by the sync route and the async-job fallback.
+async fn send_sync_request(
+    builder: reqwest::RequestBuilder,
+    captures_usage: bool,
+    streams_completion: bool,
+    timeout: Duration,
+    progress_key: Option<crate::progress::ProgressKey>,
+) -> Result<ExternalResponse, ()> {
+    if captures_usage {
+        if streams_completion {
+            send_metered_stream(builder, timeout, progress_key).await
+        } else {
+            send_metered(builder, timeout).await
+        }
+    } else {
+        send_once(builder, timeout).await
+    }
+}
+
 async fn send_once(
     builder: reqwest::RequestBuilder,
     timeout: Duration,
@@ -4248,41 +4379,29 @@ async fn invoke_external(
             .expect("a model service is catalogued");
         // The catalogue makes `api_format` a required field for every model service: never
         // silently default a missing registration to `inference_router` (conveyor#3533 P4).
-        let format = record
-            .api_format
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(str::to_owned)
-            .or_else(|| found.default_model_format.map(str::to_owned))
-            .or_else(|| {
-                if found.formats.len() == 1 {
-                    found.formats.first().map(|format| (*format).to_owned())
-                } else {
-                    None
-                }
-            });
-        let Some(format) = format else {
-            let elapsed = started.elapsed().as_millis() as i32;
-            record_failure(
-                pool,
-                call.name,
-                call.version,
-                ctx,
-                &input_hash,
-                request,
-                "error",
-                "error",
-                elapsed,
-                None,
-            )
-            .await;
-            settle_claim(&claim_settled);
-            return Err(crate::service_endpoint::field_error(
-                "missing_required_field",
-                "api_format",
-                format!("api_format is required for service {canonical_service:?}"),
-            ));
+        let format = match crate::service_endpoint::resolve_registered_api_format(
+            found,
+            record.api_format.as_deref(),
+        ) {
+            Ok(format) => format,
+            Err(error) => {
+                let elapsed = started.elapsed().as_millis() as i32;
+                record_failure(
+                    pool,
+                    call.name,
+                    call.version,
+                    ctx,
+                    &input_hash,
+                    request,
+                    "error",
+                    "error",
+                    elapsed,
+                    None,
+                )
+                .await;
+                settle_claim(&claim_settled);
+                return Err(error);
+            }
         };
         let model = record.model.clone().or_else(|| {
             if format == "systemone_jev" {
@@ -4386,6 +4505,23 @@ async fn invoke_external(
             match opened {
                 Ok(bytes) => {
                     if let Some((token, source)) = bearer_and_source_from_secret(bytes) {
+                        // A minted `source: "licences"` envelope is valid only for the
+                        // deployment standard-dependency URL; a tenant-chosen destination
+                        // requires a raw tenant bearer, so the minted token is never sent there.
+                        if source.as_deref() == Some("licences")
+                            && !crate::service_endpoint::service::is_deployment_standard_destination(
+                                &canonical_service,
+                                &base,
+                            )
+                        {
+                            tracing::warn!(
+                                action = call.name,
+                                service = %canonical_service,
+                                secret = name,
+                                "refusing a minted licence envelope for a tenant-chosen destination"
+                            );
+                            continue;
+                        }
                         alias_supplied = Some(name) == request.credential_alias.as_deref();
                         if alias_supplied {
                             alias_source = source;
@@ -4494,6 +4630,18 @@ async fn invoke_external(
                 && call.captures_usage
         }
     };
+    // Async job dialect for the long media calls: the model hosts answer them through
+    // POST/GET /v1/jobs with the sync body as `input`. A destination without the job surface
+    // (404/405/501, or 503 jobs_not_configured — a BYO vendor) takes the sync route below,
+    // whose request is built either way.
+    let job_kind: Option<&'static str> = match call.name {
+        "analyse.ocr" => Some("ocr"),
+        "media.generate_image" => Some("image"),
+        "produce.speech" => Some("speech"),
+        "media.transcribe" => Some("transcription"),
+        _ => None,
+    };
+    let mut job_input: Option<Value> = None;
     let mut builder = match upload {
         Some(upload) => {
             // One document's bytes, fetched under the caller's tenant and hash-verified by the
@@ -4527,6 +4675,13 @@ async fn invoke_external(
                 loaded
             };
             upload_units = crate::integrations::audio::wav_duration_secs(&loaded.bytes);
+            if job_kind == Some("transcription") {
+                job_input = Some(serde_json::json!({
+                    "audio_base64": crate::integrations::jobs::encode_base64(&loaded.bytes),
+                    "filename": crate::integrations::jobs::upload_filename(&loaded.content_type),
+                    "word_timestamps": false,
+                }));
+            }
             let part = reqwest::multipart::Part::bytes(loaded.bytes)
                 .file_name("upload")
                 .mime_str(&loaded.content_type)
@@ -4615,6 +4770,9 @@ async fn invoke_external(
                     object.insert("stream".to_owned(), Value::Bool(true));
                 }
             }
+            if job_kind.is_some() {
+                job_input = body.clone();
+            }
             match (method, body) {
                 ("POST", Some(body)) => client.post(url.as_str()).json(&body),
                 ("POST", None) => client.post(url.as_str()),
@@ -4628,12 +4786,15 @@ async fn invoke_external(
             }
         }
     };
+    // The headers the sync request carries, collected once so the async job legs (submit, poll,
+    // cancel) present the exact same credential and identity.
+    let mut headers: Vec<(String, String)> = Vec::new();
     if let Some(correlation) = &correlation {
-        builder = builder.header("X-Correlation-Id", correlation);
+        headers.push(("X-Correlation-Id".to_owned(), correlation.clone()));
     }
     if let Some(prepared) = &gateway_prepared {
         for (name, value) in &prepared.headers {
-            builder = builder.header(*name, *value);
+            headers.push(((*name).to_owned(), (*value).to_owned()));
         }
     }
     // The caller's tenant, for the external actions that scope themselves to it (every current
@@ -4657,18 +4818,18 @@ async fn invoke_external(
             (Some(token), Some(_)) if licence_gated_auth(auth) => format!("Bearer {token}"),
             _ => ctx.tenant.to_string(),
         };
-        builder = builder.header(TENANT_HEADER, tenant_header);
+        headers.push((TENANT_HEADER.to_owned(), tenant_header));
         // Model calls also carry the attribution identity. Without the actor the router books
         // the cost event with no actor at all (its fallback is the router's own service
         // account); without the project it books no project, which is exactly what the two
         // `service_key=inference-router` coverage floors fire on. The project value is the
         // tenant-level id the billing owner ruling defines for an app with no fr project.
         if call.captures_usage {
-            builder = builder.header(ACTOR_HEADER, ctx.actor_id.to_string());
-            builder = builder.header(
-                PROJECT_HEADER,
+            headers.push((ACTOR_HEADER.to_owned(), ctx.actor_id.to_string()));
+            headers.push((
+                PROJECT_HEADER.to_owned(),
                 tenant_level_project_id(ctx.tenant).to_string(),
-            );
+            ));
         }
     }
     // The strata_rag dependency rule sends the same identity headers as the `Strata` client:
@@ -4677,18 +4838,21 @@ async fn invoke_external(
     if let Some(dependency) = &strata_dependency
         && dependency.service == crate::integrations::strata_dependency::StrataService::Rag
     {
-        builder = builder.header("X-App-Id", crate::integrations::strata_dependency::APP_ID);
+        headers.push((
+            "X-App-Id".to_owned(),
+            crate::integrations::strata_dependency::APP_ID.to_owned(),
+        ));
         if let Some(actor) = dependency.actor
             && !call.captures_usage
         {
-            builder = builder.header(ACTOR_HEADER, actor.to_string());
+            headers.push((ACTOR_HEADER.to_owned(), actor.to_string()));
         }
     }
     // The caller's Idempotency-Key is the mutation's dedupe contract (CONTRACT §5). A declared
     // destination that implements the same contract (the coding service) refuses a call without
     // the header, so the engine forwards the key it already claimed.
     if let Some(key) = request.idempotency_key.as_deref() {
-        builder = builder.header("Idempotency-Key", key);
+        headers.push(("Idempotency-Key".to_owned(), key.to_owned()));
     }
     if let Some(token) = &bearer {
         match gateway_prepared
@@ -4697,13 +4861,13 @@ async fn invoke_external(
             .unwrap_or(crate::service_endpoint::gateway::AuthHeader::Bearer)
         {
             crate::service_endpoint::gateway::AuthHeader::Bearer => {
-                builder = builder.bearer_auth(token)
+                headers.push(("Authorization".to_owned(), format!("Bearer {token}")));
             }
             crate::service_endpoint::gateway::AuthHeader::XApiKey => {
-                builder = builder.header("x-api-key", token)
+                headers.push(("x-api-key".to_owned(), token.clone()));
             }
             crate::service_endpoint::gateway::AuthHeader::XGoogApiKey => {
-                builder = builder.header("x-goog-api-key", token)
+                headers.push(("x-goog-api-key".to_owned(), token.clone()));
             }
         }
     }
@@ -4711,7 +4875,10 @@ async fn invoke_external(
     // JSON explicitly instead of relying on the service's default. It matters: the narration
     // contract answers raw `audio/wav` unless `Accept` names JSON.
     if call.artefact.is_some() {
-        builder = builder.header(reqwest::header::ACCEPT, "application/json");
+        headers.push(("Accept".to_owned(), "application/json".to_owned()));
+    }
+    for (name, value) in &headers {
+        builder = builder.header(name.as_str(), value.as_str());
     }
 
     // A METERED call (inference, imagegen, audio) is already prefilled by the provider when it is
@@ -4725,14 +4892,61 @@ async fn invoke_external(
     // `(tenant, request_id)`. The metered stream forwards `data: {"progress": …}` frames into it;
     // a direct call (no broker) has no sink and records nothing.
     let progress_key = crate::progress::lookup(ctx.tenant, request.request_id.as_deref());
-    let result = if call.captures_usage {
-        if streams_completion {
-            send_metered_stream(builder, timeout, progress_key).await
-        } else {
-            send_metered(builder, timeout).await
+    let mut job_unreachable = false;
+    let result = if let (Some(kind), Some(job_body)) = (job_kind, job_input.as_ref()) {
+        match crate::integrations::jobs::run(crate::integrations::jobs::JobCall {
+            client: &client,
+            base: &base,
+            headers: &headers,
+            kind,
+            input: job_body,
+            timeout_ms,
+            poll_interval: None,
+            service,
+            action: call.name,
+        })
+        .await
+        {
+            crate::integrations::jobs::JobAttempt::Answer {
+                status,
+                body,
+                retry_after,
+            } => {
+                // `media.transcribe` speaks the OpenAI transcription dialect, whose default
+                // answer is `{text, usage}`; the ASR job stores the richer TranscriptionResponse,
+                // so project a successful job answer to the shape the sync route answers.
+                let body = if call.name == "media.transcribe" && status.is_success() {
+                    crate::integrations::jobs::openai_transcription_body(&body).unwrap_or(body)
+                } else {
+                    body
+                };
+                Ok(Ok((status, bytes::Bytes::from(body), retry_after)))
+            }
+            crate::integrations::jobs::JobAttempt::Timeout => Err(()),
+            crate::integrations::jobs::JobAttempt::Unsupported => {
+                send_sync_request(
+                    builder,
+                    call.captures_usage,
+                    streams_completion,
+                    timeout,
+                    progress_key,
+                )
+                .await
+            }
+            crate::integrations::jobs::JobAttempt::Unreachable => {
+                job_unreachable = true;
+                Err(())
+            }
         }
     } else {
-        send_once(builder, timeout).await
+        send_sync_request(
+            builder,
+            call.captures_usage,
+            streams_completion,
+            timeout,
+            progress_key,
+        )
+        .await
     };
 
     let elapsed = started.elapsed().as_millis().min(i32::MAX as u128) as i32;
@@ -4819,6 +5033,19 @@ async fn invoke_external(
 
     let (status, body, retry_after_secs) = match result {
         Err(_) => {
+            if job_unreachable {
+                // The async job leg could not reach the destination: the same transport
+                // failure the sync send reports (breaker counts it, no status to classify).
+                return failure(
+                    ActionError::upstream_unreachable(service),
+                    true,
+                    Some((
+                        None,
+                        conveyor_domain::inference::RefusalCause::Outage.as_str(),
+                    )),
+                )
+                .await;
+            }
             return failure(
                 ActionError::timeout(call.name, timeout_ms),
                 false,

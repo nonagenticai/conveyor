@@ -65,8 +65,8 @@ Verify: the harness scenarios at #88 (`apps/server/tests/`, to create there); th
 ## Risks
 
 - A blocker is unmerged, so the harness cannot compile → check per part before writing: the expected action names and the loop-test listing.
-- The audit primitive is mistaken for coverage → P9 must count `audit_event` per transition and fail on a missing row.
-- No conveyor-side budget refusal → P10 fails, not passes; check `git grep -n budget_exceeded -- crates apps/server`.
+- The audit primitive is mistaken for coverage → AP-08 must count `audit_event` per transition and fail on a missing row.
+- No conveyor-side budget refusal → AP-09 fails, not passes; check `git grep -n budget_exceeded -- crates apps/server`.
 - P6/P7 live halves wait on the deployment slice #8 (S14); #18 is closed and must not be cited as the blocker.
 - Benefit attribution degrades to prose → check that "operational area" is a `benefit_profile` field and `benefits.transition_upsert` stores both measurements.
 

@@ -91,11 +91,12 @@ use super::render;
 /// (migration 0237), the one compiler's callers and the closed manifest decision/budget
 /// vocabulary; and for the deep-duplication workflow lane: §11.3 now names the `redundancy`
 /// batch kind and its `coding.redundancy/1` structural-candidate document, and the
-/// `code_duplication_analysis` process's redundancy dispatch; the model is unchanged, so this
-/// is a spec re-pin, not a model edit; re-pinned again for #3508, where the FR retirement
-/// wording changed (the `fr` toolkit retired with fr; V1 D19) and the model is unchanged.
-pub const SPEC_V2_SHA256: &str = "c44deeac2e5453293ca6df537cedee6a94a0126c6de6af3a6d1a22708ab527f6";
-
+/// `code_duplication_analysis` process's redundancy dispatch; re-pinned after the 2026-12-24
+/// merges of origin/main into the architecture-buildout lane: the merged SPEC_V2 text carries
+/// both the lane's AP-01…AP-33 projection and main's prompt-knowledge parts, preparation stage
+/// and closed prompt improvement loop (§7.7/§9.4, ADR 0041, #3471) plus #3508's FR retirement
+/// wording. The model is unchanged, so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "93a1e4fa3af8c06105a66f2ecb759e128d56a2ee04162a57dfc8f6f241953a71";
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
 /// Every slice in the table except the ones not yet built: `T18` (the real V2 UI), which is

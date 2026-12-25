@@ -24,7 +24,7 @@ Every current-state claim below is one of:
 
 1. **a resolving repository path** (verified with `test -e` at authoring time);
 2. **a named spec section** (`docs/SPEC_V2.md` §…);
-3. **a measured count** read from `docs/design/data/coverage.json` (72 project rows; vocabulary
+3. **a measured count** read from `docs/design/data/coverage.json` (81 project rows; vocabulary
    `built | partial | planned | absent | proposed | standing | archived | unproven`),
    `docs/design/data/actions.json` (the served-action census, build output, version 1) or
    `seed/organisation.json` (the seeded organisation spine).
@@ -52,10 +52,10 @@ Measured from `seed/organisation.json` (version 1):
 |---|---|---|
 | Industries | **3** | `software` (tenant `nonagentic`), `health-technology-assessment` (tenant `AHTAPol`), `media` (tenant `w2v`) |
 | Departments | **14** | software 5, health-technology-assessment 4, media 5; ordered, primary first (`docs/SPEC_V2.md` §4.1) |
-| Jobs | **50** | software 31, health-technology-assessment 9, media 10; `active` 5, `draft` 45 |
+| Jobs | **61** | software 42, health-technology-assessment 9, media 10; `active` 21, `draft` 40 |
 
 The job rows are seeded positions with a `definition`, `department`, `industry`, `family`, `status`
-and `title`. Which job bindings are published to an immutable release, and which of the 5 `active`
+and `title`. Which job bindings are published to an immutable release, and which of the 21 `active`
 jobs are actually bound to a live run, is **`to measure`**.
 
 The catalogue and binding machinery exists in the measured application layer: coverage project
@@ -67,36 +67,43 @@ organisation families: `industries.*` (3), `departments.*` (2), `jobs.*` (7), `j
 
 ### 2.2 Programmes and projects in the seed
 
-`seed/programme.json` holds **72 project rows** (`projects` array). The measured status breakdown
+`seed/programme.json` holds **75 project rows** (`projects` array). `docs/design/data/coverage.json`
+measures **81 project rows** (`summary.projects.total`): the 75 seeded projects plus six rows
+registered after the seed (five `ARCH-*` rows and one blog article). The measured status breakdown
 from `docs/design/data/coverage.json` `summary.projects` is:
 
 | Measured status | Count |
 |---|---|
-| `built` | 2 (S08, S10) |
+| `built` | 10 (S05, S06, S06c, S15, S18, S19, S21, T17, T19F, T3) |
 | `standing` | 1 (PLATFORM) |
-| `planned` | 19 |
-| `unproven` | 49 |
+| `planned` | 14 |
+| `unproven` | 55 |
 | `archived` | 1 (S06a) |
 | `partial` / `absent` / `proposed` | 0 |
-| **Total** | **72** |
+| **Total** | **81** |
 
-Open-unit position: **34** rows with open units, **38** without. By track: `v1` 26, `v2` 22,
-`merqi` 12, `programme` 7, `agent` 1, `maturity` 3, `web` 1.
+Open-unit position: **38** rows with open units, **43** without. By track: `v1` 26, `v2` 22,
+`merqi` 13, `programme` 9, `architecture` 5, `maturity` 2, `agent` 1, `web` 1, `content` 1,
+untracked 1.
+
+The coverage record's measured project lifecycle (`summary.projects.by_project_status`) counts
+**66 of 81 rows active** (the other 15: `closed` 10, `draft` 2, `paused` 2, `archived` 1).
 
 The seed's own lifecycle `status` field measures a different axis and is reported separately so the
-two are not conflated: `closed` 51, `active` 15, `draft` 2, `paused` 2, `archived` 1.
+two are not conflated: `closed` 49, `active` 21, `draft` 2, `paused` 2, `archived` 1.
 
 ### 2.3 Business services that run today
 
 The capability model names 17 business services across 17 capabilities
 (`docs/plans/architecture/capability-model.md` §5). A service is counted here as **served** only
-when its action family is present in the 1274-action census (`docs/design/data/actions.json`); the
-proof that it runs live is the coverage record's, and only S08 and S10 are `built`/`PROVEN`.
-
+when its action family is present in the 1413-action census (`docs/design/data/actions.json`); the
+proof that it runs live is the coverage record's: ten projects are `built` (`S05`, `S06`, `S06c`,
+`S15`, `S18`, `S19`, `S21`, `T17`, `T19F`, `T3`; 13 rows are `PROVEN`), while `S08` and `S10` are
+`unproven`.
 | Business service | Capability | Served action family (census) |
 |---|---|---|
 | BS-01 Portfolio and programme | C-01 | `portfolios.*`, `programmes.*`, `tranches.*`, `wbs.*`, `baselines.*`, `benefits.*` |
-| BS-02 Architecture management | C-02 | `architecture.*` (44) |
+| BS-02 Architecture management | C-02 | `architecture.*` (45) |
 | BS-03 Project delivery | C-03 | `projects.*`, `pm.*`, `development_projects.*` |
 | BS-04 Work-package completion | C-04 | `cards.*` (20), `boards.*`, `runs.*`, `approvals.*`, `proofs.*` |
 | BS-05 Decision forums | C-05 | `meetings.*` (14), `architecture.board_*` |
@@ -104,22 +111,27 @@ proof that it runs live is the coverage record's, and only S08 and S10 are `buil
 | BS-07 Measurement and improvement | C-07 | `metrics.*` (10), `evals.*`, `eval_*`, `benchmark_*`, `coach.*`, `kata.*` (14), `lessons.*` |
 | BS-08 Tool governance | C-08 | `tools.*` (15), `toolkits.*`, `tool_bindings.*`, `tool_calls.*`, `tool_authoring.*`, `procedures.*`, `authoring.*` |
 | BS-09 Software delivery | C-09 | `dev.*`, `ops.*` (22) |
-| BS-12 Content production | C-12 | `produce.*` (22), `media.*` (29), `studio.*` (24), `documents.*` (17), `decks.*`, `sheets.*`, `music.*`, `speech.*` |
-| BS-13 Content analysis | C-13 | `analyse.*` (9) |
+| BS-10 Marketing campaign and lead intake | C-10 | `campaign.*` (3), `lead.*` (7) |
+| BS-11 Sales lead-to-order | C-11 | `sales.*` (2) |
+| BS-12 Content production | C-12 | `produce.*` (22), `media.*` (28), `studio.*` (24), `documents.*` (17), `decks.*`, `sheets.*`, `music.*`, `speech.*` |
+| BS-13 Content analysis | C-13 | `analyse.*` (18) |
 | BS-14 Website review and redesign | C-14 | `webdesign.*`, `webscraper.*` |
 | BS-15 Web presence | C-15 | `publish.start`, `publish.status` |
 | BS-16 Knowledge and memory | C-16 | `knowledge.query`, `retrieval.query`, `memory.*` |
 | BS-17 Agent integration | C-17 | `projects.execute`, `channels.*`, `capability_agents.*` |
 
-**Absent business services.** BS-10 Marketing campaign and lead intake and BS-11 Sales
-lead-to-order have **no served action family**: the census contains no `campaign.*`, `lead.*` or
-`sales.*` action (`docs/design/data/actions.json`; `docs/plans/architecture/capability-model.md`
-§5.3 marks both `ABSENT — gap`). A lead exists today only as a typed card through `cards.*`.
+**Marketing and sales action families.** BS-10 Marketing campaign and lead intake and BS-11 Sales
+lead-to-order have served action families in the census: `campaign.*` (3: `campaign.create`,
+`campaign.get`, `campaign.list`), `lead.*` (7) and `sales.*` (2: `sales.advance`, `sales.approve`)
+(`docs/design/data/actions.json`; `docs/plans/architecture/capability-model.md` §5.3). The delivery
+projects M3 and M4 still measure 0 actions / 0 modules / 0 tables (M3 `unproven`, M4 `planned`), and
+C-11 is `DEFERRED` in the capability catalogue.
 
-### 2.4 Business capabilities that are absent
+### 2.4 Business capabilities without a measured delivery
 
-- **C-10 Marketing** and **C-11 Sales** — no application service, no action family, no measured
-  project module (coverage rows M3/M4 are `planned`; M0–M2 are `unproven`).
+- **C-10 Marketing** and **C-11 Sales** — action families exist (`campaign.*`, `lead.*`, `sales.*`),
+  but their delivery projects M3 and M4 measure 0 actions / 0 modules / 0 tables (M3 `unproven`,
+  M4 `planned`; C-11 `DEFERRED`; M0–M2 are `unproven`).
 - **C-07's standing CMMI-5 loop** — the instruments (evals, benchmarks, inference ledger, metering)
   exist, but the standing loop is project **C1**, measured `planned`; the loop is not a running
   capability today (`docs/SPEC_V2.md` §0.5, D85–D86).
@@ -155,12 +167,10 @@ its Rust side is `crates/walk-world` through the `crates/*` glob.
 
 ### 3.2 Action families served
 
-`docs/design/data/actions.json` (version 1, a build output) contains **1274 actions** across **207
-distinct family prefixes**. The largest measured families include: `architecture.*` 44, `blog.*` 38,
-`erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29, `projects.*` 24, `storyboards.*` 24,
-`studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22, `book.*` 21, `cards.*` 20,
-`coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18, `documents.*` 17, `models.*` 16, `tools.*` 15.
-
+`docs/design/data/actions.json` (version 1, a build output) contains **1413 actions** across **221 distinct family prefixes**. The largest measured families include: `architecture.*` 45, `blog.*` 38,
+`erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29, `campaign.*` 27, `projects.*` 24, `storyboards.*` 24,
+`studio.*` 24, `benefits.*` 23, `ops.*` 22, `produce.*` 22, `book.*` 21, `cards.*` 20, `coding_workspaces.*` 20,
+`content.*` 19, `data.*` 19, `analyse.*` 18, `documents.*` 17.
 This is broader than the spec's §10.4 table because V1 process, research, media, blog and
 studio surfaces are retained alongside the V2 families. §10.4 is the normative family table; the
 census is the served floor.
@@ -212,15 +222,16 @@ The spec also names reused-not-created rows: `programme`, `project`, `card`, `ru
 §11.8. The four computed views `chain_of_command`, `position_queue`, `working_set` and `team_queue`
 are **computed, never stored** (§10.3, §4.7).
 
-Measured footprint (2026-12-15, `python3 -I scripts/check-data-architecture.py --check` and
-`ls migrations/*.sql | wc -l`): **183 migration files** under `migrations/`; the catalogue
-`docs/design/architecture/data-entities.json` derives **239 tables in 13 bounded contexts**, 28 core entities, **231 force-RLS tables and 8 globally allowlisted tables** (`app_user`,
-`commercial_price`, `dependency_registry`, `gate_kind`, `host_registry`, `platform_admin`,
-`tenant`, `worker_heartbeat`), 490 foreign-key relationships across 205 entities, and a lifecycle
-split of 171 mutable-in-place / 60 append-only / 8 mutable-no-history with zero soft-delete tables.
-`coverage.json` attributes **145 table sightings across 30 projects**, **400 action declarations
-across 31 projects** and **56 module sightings across 33 projects**; a table sighting is a
-per-project attribution, not a deduplicated schema count. The full-scope review is
+Measured footprint (2026-12-23, HEAD `6b56c67aa7`; `python3 -I scripts/check-data-architecture.py --root . --check` and
+`ls migrations/*.sql | wc -l`): **284 migration files** under `migrations/` through `0289_produce_qc_result.sql` (main's `0267`–`0279` keep their numbers; the lane's block is `0280`–`0289`, renumbered over main's blocks at the 2026-12-24 merges; the lane's `0289_produce_qc_result.sql` adds the direct `produce.qc` result read model); the catalogue
+`docs/design/architecture/data-entities.json` derives **370 tables in 13 bounded contexts**, 28 core entities, **357 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
+`commercial_price`, `data_classification_class`, `data_retention_class`, `dependency_registry`,
+`gate_kind`, `host_registry`, `master_entity`, `platform_admin`, `signup_approvals`,
+`source_of_truth_matrix`, `tenant`, `worker_heartbeat`), 912 foreign-key relationships across 332
+entities, 1753 glossary terms (a non-empty `glossary_term` on all 370 rows), and a lifecycle split of 249 mutable-in-place / 110 append-only / 11 configuration with
+zero soft-delete tables. `coverage.json` attributes **151 table sightings across 32 projects**,
+**444 action declarations across 34 projects** and **57 module sightings across 34 projects**; a
+table sighting is a per-project attribution, not a deduplicated schema count. The full-scope review is
 [`data-architecture-review.md`](data-architecture-review.md) and the data-management roadmap is
 [`data-maturity-roadmap.md`](data-maturity-roadmap.md); the live database row count remains
 `to measure`.
@@ -331,23 +342,25 @@ record, not a live probe; the **current deployed revision, pod count and health 
 The four gap shapes TOGAF phase E consumes. No remedy is stated here; remedy belongs to the future
 state.
 
-### 6.1 Capability with no application service
+### 6.1 Capability with no proven application service
 
-- **C-10 Marketing** and **C-11 Sales** have no action family (`docs/plans/architecture/capability-model.md`
-  §5.3); the census has no `campaign.*`, `lead.*` or `sales.*` action.
+- **C-10 Marketing** and **C-11 Sales** have action families in the census (`campaign.*` 3, `lead.*`
+  7, `sales.*` 2; `docs/plans/architecture/capability-model.md` §5.3), but their delivery projects
+  M3 and M4 measure 0 actions / 0 modules / 0 tables (M3 `unproven`, M4 `planned`), and C-11 is
+  `DEFERRED`.
 - **C-07's standing improvement loop** is project **C1**, measured `planned`; instruments exist,
   the standing loop does not.
 - The **T12 one-organisation loop** is `unproven`; no cross-capability cycle is proven.
 
 ### 6.2 Application with no data owner
 
-- **29 of 72 project rows measure zero actions, zero modules and zero tables**; **40 of 71 measure
+- **36 of 81 project rows measure zero actions, zero modules and zero tables**; **47 of 81 measure
   zero actions** (`docs/design/data/coverage.json`). Where no action family exists, no served
   application service owns a data aggregate.
 - **Two executable-process vocabularies coexist.** `crates/workflow` (the V1 DAG engine, kept until
   the last flow retires — `Cargo.toml` lines 8–9) and the served `processes.*`, `workflows.*`,
   `workflow_runs.*`, `process_maps.*`, `process_runs.*` families sit beside the V2
-  `procedure`/`procedure_step` PDDL model (§5.6, §10.3). P1/P10 require one record per fact and one
+  `procedure`/`procedure_step` PDDL model (§5.6, §10.3). AP-11/AP-09 require one record per fact and one
   engine; today the tree measures both.
 - `apps/billing-shim`, `apps/inference-router` and `apps/licenses` are service-side components
   whose records belong to `billing_service`/`licenses`/the router (§10.1), not to a conveyor
@@ -377,14 +390,10 @@ state.
 
 ### 6.5 Proof gap (the headline)
 
-**49 of 72 rows are `unproven`** by the coverage record's live-probe rule and **19 are `planned`**;
-only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served surface is broad
-`docs/design/data/actions.json` (version 1, a build output) contains **1274 actions** across **207
-distinct family prefixes**. The largest measured families include: `architecture.*` 44, `blog.*` 38,
-`erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29, `projects.*` 24, `storyboards.*` 24,
-`studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22, `book.*` 21, `cards.*` 20,
-`coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18, `documents.*` 17, `models.*` 16, `tools.*` 15.
-**code-present, proof-thin**, and every statement of "live" beyond §1.1's 2026-11-10 record is
+**54 of 81 rows are `unproven`** by the coverage record's live-probe rule and **15 are `planned`**;
+**10 are `built`** (S05, S06, S06c, S15, S18, S19, S21, T17, T19F, T3), **1 is `standing`**
+(PLATFORM) and **1 is `archived`** (S06a). The served surface is broad
+(1413 actions) while the proven surface is narrow. The as-is baseline is therefore**code-present, proof-thin**, and every statement of "live" beyond §1.1's 2026-11-10 record is
 `to measure`.
 
 ## 7. What this baseline does not claim
@@ -408,25 +417,31 @@ distinct family prefixes**. The largest measured families include: `architecture
 ### `to measure` register
 
 1. Current deployed revision, pod count and `/health` (last written: §1.1, 2026-11-10).
-2. Which seeded jobs are bound to a published immutable release, and which of the 5 `active` jobs
+2. Which seeded jobs are bound to a published immutable release, and which of the 21 `active` jobs
    have live runs.
-3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 239 tables from the migrations (`data-entities.json`, 2026-12-15).
-`docs/design/data/actions.json` (version 1, a build output) contains **1274 actions** across **207
-distinct family prefixes**. The largest measured families include: `architecture.*` 44, `blog.*` 38,
-`erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29, `projects.*` 24, `storyboards.*` 24,
-`studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22, `book.*` 21, `cards.*` 20,
-`coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18, `documents.*` 17, `models.*` 16, `tools.*` 15.
+3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 370 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-23; `370 tables in 13 bounded contexts; 4612 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over the merged tree — (370 tables; 284 migrations) — the `6b56c67aa7` baseline held 269; migrations through `0289_produce_qc_result.sql`), while the **live** table count remains to measure.
+4. Whether the 1413 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
 7. `apps/billing-shim`, `apps/inference-router` and `apps/licenses` internal persistence and
    retention.
-8. ~~The §10.3 table-name-to-migration mapping~~ — enumerated at the baseline: every catalogued
+8. ~~The §10.3 table-name-to-migration mapping~~ — enumerated at HEAD: every catalogued
    table carries its `created_in` migration in `docs/design/architecture/data-entities.json`
-   (239 tables; 183 migrations).
+   (370 tables; 284 migrations at the merged tree; 269 at `6b56c67aa7`).
 9. The measured architecture maturity score (the capability model's column is a target, not a
-   measured value).
-10. V2 route coverage in `apps/web` (the 31 design-pack screens are design evidence, not app
-    routes: measured `live` 11, `legacy` 7, `proposed` 5, `unproven` 8).
+   measured value). The recorded baseline assessment exists — 2026-11-19, nine dimensions,
+   `docs/plans/architecture/preliminary/architecture-maturity-model.md` §3 and
+   `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` (`maturity_list`) — and a
+   prepared Board-pending re-assessment is at
+   `docs/evidence/architecture-preliminary/maturity-reassessment-2026-12-22.md`; no re-assessment
+   row is recorded live, and the measured/adopted score after the buildout remains Board-pending
+   (`architecture.maturity_assess` recording is live-pending).
+10. V2 route coverage in `apps/web` — measured from `docs/design/v2.js` by
+    `scripts/build-coverage.py` (`screens()`; build output `docs/design/data/coverage.json`
+    `summary.screens`: 34 design-pack screens — design evidence, not app routes — `live` 22,
+    `legacy` 7, `proposed` 5, `unproven` 0); `docs/evidence/v2-coverage.json` additionally
+    measures 18 SPEC_V2 §10.5 destinations `exists`, 1 `extend` (`actions:operations`) and 0
+    `new` (83 `exists` / 1 `extend` / 0 `new` in all).
 
 The two diagrams are
 [`current-state-domains.mmd`](../../design/architecture/diagrams/current-state-domains.mmd) and

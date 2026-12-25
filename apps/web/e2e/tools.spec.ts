@@ -193,13 +193,22 @@ test("[four-state][error] a failed tools read is the error panel, with a retry",
 // @verify=t14-tools-page-lists-registry — the rows come from the live `tools.list`, not a fixture.
 test("[four-state][happy] the catalogue renders a live published tool", async ({ page, request }) => {
   const published = await toolkit(request);
-  const cataloguePage = await invoke<{ items: { toolkit: string; tool: string }[] }>(
-    request,
-    "tools.list",
-    { page: { limit: 200 } },
-  );
-  const row = cataloguePage.items.find((item) => item.toolkit === published.key);
-  expect(row, "the published coding toolkit has at least one tool").toBeTruthy();
+  // The list page caps at 200 rows and the catalogue now holds more than that (the `erp`
+  // toolkit's internal tools publish alongside coding), so read the cursor pages until the
+  // published coding toolkit's row is found rather than assuming it is on page one.
+  let row: { toolkit: string; tool: string } | undefined;
+  let cursor: string | null | undefined;
+  for (let index = 0; index < 50 && !row; index += 1) {
+    const cataloguePage = await invoke<{
+      items: { toolkit: string; tool: string }[];
+      next_cursor?: string | null;
+    }>(request, "tools.list", {
+      page: cursor ? { limit: 200, cursor } : { limit: 200 },
+    });
+    row = cataloguePage.items.find((item) => item.toolkit === published.key);
+    cursor = cataloguePage.next_cursor;
+    if (!cursor) break;
+  }  expect(row, "the published coding toolkit has at least one tool").toBeTruthy();
 
   await page.goto("/tools");
   await expect(page.getByRole("heading", { name: "Tools" })).toBeVisible();

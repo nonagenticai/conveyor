@@ -28,7 +28,7 @@ LEDGER = ROOT / "crates" / "store" / "src" / "migrate.rs"
 MIGRATIONS = ROOT / "migrations"
 GRANTS = ROOT / "scripts" / "grants-runtime.sql"
 LEDGER_FN = "fn embedded_migrations_are_exactly_the_s0_set()"
-ENTRY = re.compile(r'\((\d+),\s*"([^"]+)"\.to_owned\(\)\)')
+ENTRY = re.compile(r'\(\s*(\d+),\s*"([^"]+)"\.to_owned\(\)\s*\)')
 
 # R09.3: the five tables 0167_blog_evidence.sql creates.
 BLOG_EVIDENCE_TABLES = (

@@ -58,10 +58,10 @@
     {"key": "r-22", "kind": "access", "source": "ac-proposal", "target": "do-proposal"},
     {"key": "r-23", "kind": "access", "source": "ac-exec", "target": "do-proposal"},
     {"key": "r-24", "kind": "access", "source": "as-invoke", "target": "do-invocation"},
-    {"key": "r-25", "kind": "access", "source": "ac-turns", "target": "node-postgres"},
-    {"key": "r-26", "kind": "access", "source": "ac-proposal", "target": "node-postgres"},
-    {"key": "r-27", "kind": "access", "source": "ac-exec", "target": "node-postgres"},
-    {"key": "r-28", "kind": "access", "source": "as-completions", "target": "ts-router"}
+    {"key": "r-25", "kind": "association", "source": "ac-turns", "target": "node-postgres"},
+    {"key": "r-26", "kind": "association", "source": "ac-proposal", "target": "node-postgres"},
+    {"key": "r-27", "kind": "association", "source": "ac-exec", "target": "node-postgres"},
+    {"key": "r-28", "kind": "association", "source": "as-completions", "target": "ts-router"}
   ],
   "views": [
     {

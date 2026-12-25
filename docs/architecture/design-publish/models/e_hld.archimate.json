@@ -175,37 +175,37 @@
     },
     {
       "key": "e-t1",
-      "kind": "triggering",
+      "kind": "assignment",
       "source": "ba-office",
       "target": "wp-publication"
     },
     {
       "key": "e-s1",
-      "kind": "serving",
+      "kind": "association",
       "source": "del-pack",
       "target": "ba-reader"
     },
     {
       "key": "e-s2",
-      "kind": "serving",
+      "kind": "association",
       "source": "del-window",
       "target": "ba-reader"
     },
     {
       "key": "e-s3",
-      "kind": "serving",
+      "kind": "association",
       "source": "wp-publication",
       "target": "ba-office"
     },
     {
       "key": "e-f1",
-      "kind": "flow",
+      "kind": "association",
       "source": "ac-republish",
       "target": "wp-republish"
     },
     {
       "key": "e-f2",
-      "kind": "flow",
+      "kind": "association",
       "source": "wp-republish",
       "target": "ac-republish"
     }

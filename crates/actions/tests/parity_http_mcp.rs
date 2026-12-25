@@ -1619,6 +1619,8 @@ async fn seed_model(pg: &support::Pg, ctx: &Ctx) -> Uuid {
             ctx.tenant,
             &store::model::NewModel {
                 project_id: None,
+                programme_id: None,
+                portfolio_id: None,
                 language: "archimate".to_owned(),
                 language_version: "3.2".to_owned(),
                 title,
@@ -2538,6 +2540,19 @@ async fn seed_arch_artifact(
     artifact_type_id: Option<Uuid>,
 ) -> Uuid {
     scoped(pg, ctx, async move |conn| {
+        let document: Uuid = sqlx::query_scalar(
+            "INSERT INTO document (tenant_id, project_id, title)
+             VALUES ($1, $2, $3) RETURNING id",
+        )
+        .bind(ctx.tenant.as_uuid())
+        .bind(project)
+        .bind(format!(
+            "Parity artefact document {}",
+            Uuid::now_v7().simple()
+        ))
+        .fetch_one(&mut *conn)
+        .await
+        .expect("insert a parity artefact document");
         let entries = [store::architecture::NewEntry {
             axis_a: "parity".to_owned(),
             axis_b: "value".to_owned(),
@@ -2554,11 +2569,11 @@ async fn seed_arch_artifact(
                 plateau: "psa".to_owned(),
                 artifact_kind: "catalog".to_owned(),
                 title: format!("Parity artefact {}", Uuid::now_v7().simple()),
-                change_initiative: None,
+                change_initiative: Some("the architecture programme".to_owned()),
                 purpose: Some("parity".to_owned()),
-                stakeholders: None,
-                scope: None,
-                document_id: None,
+                stakeholders: Some(json!(["the architecture board"])),
+                scope: Some("the delivery programme's architecture repository".to_owned()),
+                document_id: Some(document),
                 contract_id: None,
                 meta: None,
                 author_id: Some(ctx.alice_user),
@@ -2581,6 +2596,19 @@ async fn seed_arch_approved_artifact(
     artifact_type_id: Option<Uuid>,
 ) -> Uuid {
     scoped(pg, ctx, async move |conn| {
+        let document: Uuid = sqlx::query_scalar(
+            "INSERT INTO document (tenant_id, project_id, title)
+             VALUES ($1, $2, $3) RETURNING id",
+        )
+        .bind(ctx.tenant.as_uuid())
+        .bind(project)
+        .bind(format!(
+            "Parity artefact document {}",
+            Uuid::now_v7().simple()
+        ))
+        .fetch_one(&mut *conn)
+        .await
+        .expect("insert a parity artefact document");
         let entries = [store::architecture::NewEntry {
             axis_a: "parity".to_owned(),
             axis_b: "value".to_owned(),
@@ -2597,11 +2625,11 @@ async fn seed_arch_approved_artifact(
                 plateau: "psa".to_owned(),
                 artifact_kind: "catalog".to_owned(),
                 title: format!("Parity artefact {}", Uuid::now_v7().simple()),
-                change_initiative: None,
+                change_initiative: Some("the architecture programme".to_owned()),
                 purpose: Some("parity".to_owned()),
-                stakeholders: None,
-                scope: None,
-                document_id: None,
+                stakeholders: Some(json!(["the architecture board"])),
+                scope: Some("the delivery programme's architecture repository".to_owned()),
+                document_id: Some(document),
                 contract_id: None,
                 meta: None,
                 author_id: Some(ctx.alice_user),
@@ -2635,6 +2663,7 @@ async fn seed_arch_approved_artifact(
                 created.id,
                 created.version,
                 ctx.alice_user,
+                None,
             )
             .await
             .expect("approve the seeded artefact")
@@ -2661,6 +2690,43 @@ async fn seed_arch_type(pg: &support::Pg, ctx: &Ctx, key: &str) -> Uuid {
     .await
 }
 
+/// Two identical maturity assessment groups for the `assessments_remove` sample (#3154 P1).
+async fn seed_arch_duplicate_maturity(pg: &support::Pg, ctx: &Ctx) -> (Uuid, Uuid) {
+    let duplicate = Uuid::now_v7();
+    let retained = Uuid::now_v7();
+    let dimensions = [
+        ("architecture_process", 2),
+        ("architecture_development", 1),
+        ("business_linkage", 1),
+        ("senior_management", 1),
+        ("operating_unit_participation", 1),
+        ("architecture_communication", 1),
+        ("it_security", 1),
+        ("architecture_governance", 1),
+        ("investment_strategy", 1),
+    ];
+    scoped(pg, ctx, async move |conn| {
+        for group in [duplicate, retained] {
+            for (dimension, score) in dimensions {
+                sqlx::query(
+                    "INSERT INTO architecture_maturity
+                         (tenant_id, assessment_id, stage, dimension, score)
+                     VALUES ($1, $2, 'parity', $3, $4)",
+                )
+                .bind(ctx.tenant.as_uuid())
+                .bind(group)
+                .bind(dimension)
+                .bind(score)
+                .execute(&mut *conn)
+                .await
+                .expect("seed a maturity dimension");
+            }
+        }
+    })
+    .await;
+    (duplicate, retained)
+}
+
 /// One governance body row per round (the key is unique, so two rounds never share a row).
 async fn seed_arch_board(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     scoped(pg, ctx, async move |conn| {
@@ -2673,7 +2739,7 @@ async fn seed_arch_board(pg: &support::Pg, ctx: &Ctx) -> Uuid {
                 name: "Parity Board".to_owned(),
                 charter: "parity charter".to_owned(),
                 commissioning_authority: "parity programme".to_owned(),
-                decision_limits: json!({}),
+                decision_limits: json!({ "approval": "parity" }),
                 members: json!([{ "role": "parity architect" }]),
                 meeting_type_key: None,
             },
@@ -2757,6 +2823,52 @@ async fn seed_arch_live_contract(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> 
     contract
 }
 
+/// One live Statement of Intent on a project (the Phase-G gate's SoI precondition, #3153 P2).
+async fn seed_arch_live_statement_of_intent(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> Uuid {
+    let contract = scoped(pg, ctx, async move |conn| {
+        store::architecture::request_contract_tx(
+            conn,
+            ctx.tenant,
+            &store::architecture::NewContract {
+                project_id: project,
+                kind: "statement_of_intent".to_owned(),
+                phase_code: "g".to_owned(),
+                title: format!("Parity statement of intent {}", Uuid::now_v7().simple()),
+                purpose: "record the parity statement of intent".to_owned(),
+                scope: "parity statement of intent".to_owned(),
+                review_date: "2027-01-15"
+                    .parse()
+                    .expect("the fixture review date parses"),
+                body: json!({ "enacting_actions": ["architecture.contracts_approve"] }),
+                requested_by: support::reviewer_id(pg).await,
+                supersedes_id: None,
+            },
+        )
+        .await
+        .expect("seed a statement of intent")
+        .id
+    })
+    .await;
+    scoped(pg, ctx, async move |conn| {
+        let record = store::architecture::get_contract_tx(conn, ctx.tenant, contract)
+            .await
+            .expect("read the statement of intent")
+            .expect("the prepared statement of intent exists");
+        store::architecture::approve_contract_tx(
+            conn,
+            ctx.tenant,
+            contract,
+            record.version,
+            ctx.alice_user,
+            None,
+        )
+        .await
+        .expect("approve the statement of intent");
+    })
+    .await;
+    contract
+}
+
 /// One compliance review row on a contract.
 async fn seed_arch_review(pg: &support::Pg, ctx: &Ctx, project: Uuid, contract: Uuid) -> Uuid {
     scoped(pg, ctx, async move |conn| {
@@ -2786,6 +2898,37 @@ async fn seed_arch_review(pg: &support::Pg, ctx: &Ctx, project: Uuid, contract: 
 /// every set, so the sample's fixture holds both: three approved Preliminary artefacts of this
 /// project, the profile that names them, and the board decision that adopts it.
 async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
+    let principles_snapshot: Value = serde_json::from_str(include_str!(
+        "../../../docs/architecture/principles/catalogue.v5.json"
+    ))
+    .expect("the PF-1 v5 snapshot");
+    let principles_entries: Vec<store::architecture::NewEntry> = principles_snapshot["entries"]
+        .as_array()
+        .expect("the PF-1 v5 snapshot entries")
+        .iter()
+        .enumerate()
+        .map(|(position, entry)| store::architecture::NewEntry {
+            axis_a: entry["id"].as_str().expect("the AP id").to_owned(),
+            axis_b: entry["short_name"]
+                .as_str()
+                .expect("the short name")
+                .to_owned(),
+            value: json!({
+                "statement": entry["statement"],
+                "rationale": entry["rationale"],
+                "implications": entry["implications"],
+                "enforcement": entry["enforcement"],
+                "category": entry["category"],
+                "origin": entry["origin"],
+            }),
+            position: i32::try_from(position).unwrap_or(i32::MAX),
+        })
+        .collect();
+    let principles_meta = json!({
+        "snapshot_sha256": principles_snapshot["snapshot_sha256"]
+            .as_str()
+            .expect("the PF-1 v5 snapshot hash"),
+    });
     scoped(pg, ctx, async move |conn| {
         store::architecture::seed_standard_tx(&mut *conn, ctx.tenant)
             .await
@@ -2805,24 +2948,28 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
             .fetch_one(&mut *conn)
             .await
             .expect("read the seeded artifact_type");
-            let document_id: Option<Uuid> = if kind == "diagram" {
-                Some(
-                    sqlx::query_scalar(
-                        "INSERT INTO document (tenant_id, project_id, title)
-                         VALUES ($1, $2, $3) RETURNING id",
-                    )
-                    .bind(ctx.tenant.as_uuid())
-                    .bind(project)
-                    .bind(format!("Parity {key} diagram"))
-                    .fetch_one(&mut *conn)
-                    .await
-                    .expect("insert a parity document"),
+            let document_id: Option<Uuid> = Some(
+                sqlx::query_scalar(
+                    "INSERT INTO document (tenant_id, project_id, title)
+                     VALUES ($1, $2, $3) RETURNING id",
                 )
+                .bind(ctx.tenant.as_uuid())
+                .bind(project)
+                .bind(format!("Parity {key} document"))
+                .fetch_one(&mut *conn)
+                .await
+                .expect("insert a parity document"),
+            );
+            let meta = if kind == "diagram" {
+                Some(json!({ "viewpoint": "the preliminary gate" }))
+            } else if kind == "principles_catalog" {
+                Some(principles_meta.clone())
             } else {
                 None
             };
-            let meta = (kind == "diagram").then(|| json!({ "viewpoint": "the preliminary gate" }));
-            let entries = if matches!(kind, "catalog" | "principles_catalog" | "matrix") {
+            let entries = if kind == "principles_catalog" {
+                principles_entries.clone()
+            } else if matches!(kind, "catalog" | "matrix") {
                 vec![store::architecture::NewEntry {
                     axis_a: key.to_owned(),
                     axis_b: "value".to_owned(),
@@ -2842,10 +2989,10 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
                     plateau: "psa".to_owned(),
                     artifact_kind: kind.to_owned(),
                     title: format!("Parity {key}"),
-                    change_initiative: None,
+                    change_initiative: Some("the architecture programme".to_owned()),
                     purpose: Some("the preliminary gate's fixture".to_owned()),
-                    stakeholders: None,
-                    scope: None,
+                    stakeholders: Some(json!(["the architecture board"])),
+                    scope: Some("the delivery programme's architecture repository".to_owned()),
                     document_id,
                     contract_id: None,
                     meta,
@@ -2855,12 +3002,47 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
             )
             .await
             .expect("seed a preliminary artefact");
+            if kind == "principles_catalog" {
+                // ADMP2.1: a principles catalogue is approved only under an approved, subject-
+                // bound architecture-board decision from an active, non-stub board.
+                let board: Uuid = sqlx::query_scalar(
+                    "INSERT INTO governance_body
+                        (tenant_id, kind, key, name, charter, commissioning_authority,
+                         decision_limits, members, status)
+                     VALUES ($1, 'architecture_board', 'parity-artefact-board',
+                             'Parity artefact board', 'parity: approve principles catalogues',
+                             'parity programme', $2, $3, 'active')
+                     ON CONFLICT (tenant_id, key) DO UPDATE SET status = 'active'
+                     RETURNING id",
+                )
+                .bind(ctx.tenant.as_uuid())
+                .bind(json!({ "approvals": ["principles_catalog"] }))
+                .bind(json!([{ "role": "parity architect" }]))
+                .fetch_one(&mut *conn)
+                .await
+                .expect("seed the parity artefact board");
+                sqlx::query(
+                    "INSERT INTO approval
+                        (tenant_id, gate, kind, status, required_decisions, meta)
+                     VALUES ($1, 'architecture_board', 'architecture_board', 'approved', 1, $2)",
+                )
+                .bind(ctx.tenant.as_uuid())
+                .bind(json!({
+                    "body_id": board,
+                    "subject_kind": "artifact",
+                    "subject_id": artifact.id.to_string(),
+                }))
+                .execute(&mut *conn)
+                .await
+                .expect("seed the principles catalogue board decision");
+            }
             store::architecture::approve_artifact_tx(
                 &mut *conn,
                 ctx.tenant,
                 artifact.id,
                 artifact.version,
                 ctx.alice_user,
+                None,
             )
             .await
             .expect("approve the preliminary artefact");
@@ -2895,7 +3077,7 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
                 name: "Parity profile board".to_owned(),
                 charter: "parity: adopt the ADM profile".to_owned(),
                 commissioning_authority: "parity programme".to_owned(),
-                decision_limits: json!({}),
+                decision_limits: json!({ "approval": "parity" }),
                 members: json!([{ "role": "parity architect" }]),
                 meeting_type_key: None,
             },
@@ -2962,6 +3144,35 @@ async fn seed_arch_project(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     })
     .await;
     project
+}
+
+/// The approved `architecture.phases_advance` gate the parity phase-advance sample resolves for
+/// its project and Preliminary phase. The MCP transport cannot carry a call-level approval id, so
+/// the store resolves the matching approved approval; both transports then succeed (200) with the
+/// same advance response.
+async fn seed_arch_phase_advance_approval(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> Uuid {
+    scoped(pg, ctx, async move |conn| {
+        sqlx::query_scalar(
+            "INSERT INTO approval
+                (tenant_id, project_id, gate, kind, status, required_decisions, requested_by, meta)
+             VALUES ($1, $2, 'architecture.phases_advance', 'architecture', 'approved', 1, $3, $4)
+             RETURNING id",
+        )
+        .bind(ctx.tenant.as_uuid())
+        .bind(project)
+        .bind(ctx.alice_user)
+        .bind(json!({
+            "description": "parity: advance Preliminary",
+            "proposed_input": {
+                "project_id": project.to_string(),
+                "phase_code": "preliminary",
+            },
+        }))
+        .fetch_one(&mut *conn)
+        .await
+        .expect("seed the phase-advance approval")
+    })
+    .await
 }
 
 /// Seed one valid tool draft (T15's parity fixtures): one closed read operation, with a
@@ -4614,9 +4825,11 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             seed_pm_approved_gate(pg, ctx, project, "charter").await;
             if sample.name == "pm.route_gate" {
                 // T9 (#81): the sample routes the `design` gate, which resolves only against a
-                // live architecture contract AND its Phase-G compliance review.
+                // live architecture contract, its Phase-G compliance review and (#3153 P2) the
+                // project's live Statement of Intent.
                 let contract = seed_arch_live_contract(pg, ctx, project).await;
                 seed_arch_review(pg, ctx, project, contract).await;
+                seed_arch_live_statement_of_intent(pg, ctx, project).await;
             }
             ctx.push(sample.name, project);
         }
@@ -4638,7 +4851,7 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "architecture.artifacts_create" => {
             // #526: a create names its project and its standard type; both are prepared here.
             let project = seed_parity_project(pg, ctx).await;
-            let artifact_type = seed_arch_type(pg, ctx, "principles_catalog").await;
+            let artifact_type = seed_arch_type(pg, ctx, "data_entity_catalog").await;
             ctx.push("architecture.artifacts_create.project", project);
             ctx.push("architecture.artifacts_create.type", artifact_type);
         }
@@ -4646,12 +4859,30 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         | "architecture.artifacts_entries"
         | "architecture.artifacts_links"
         | "architecture.artifacts_update"
-        | "architecture.artifacts_approve"
         | "architecture.artifacts_supersede" => {
             // conveyor#1575 P2: approve refuses an untyped artefact, and these samples share
-            // one fixture, so it names the standard type.
-            let artifact_type = seed_arch_type(pg, ctx, "principles_catalog").await;
+            // one fixture, so it names the standard type. A non-principles catalogue type keeps
+            // this generic fixture out of the principles-board-decision rule.
+            let artifact_type = seed_arch_type(pg, ctx, "data_entity_catalog").await;
             let artifact = seed_arch_artifact(pg, ctx, None, Some(artifact_type)).await;
+            ctx.push(sample.name, artifact);
+        }
+        "architecture.artifacts_approve" => {
+            // The action refuses the artefact's author as approver (AP-03 dual control). The
+            // sample's caller is `dev:alice`, so the prepared row is authored by the second
+            // member (`bob`) and alice approves it.
+            let artifact_type = seed_arch_type(pg, ctx, "data_entity_catalog").await;
+            let artifact = seed_arch_artifact(pg, ctx, None, Some(artifact_type)).await;
+            sqlx::query(
+                "UPDATE architecture_artifact SET author_id = $3
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(ctx.tenant.as_uuid())
+            .bind(artifact)
+            .bind(ctx.bob_user)
+            .execute(&pg.super_pool)
+            .await
+            .expect("re-author the parity artefact for the distinct approver");
             ctx.push(sample.name, artifact);
         }
         "architecture.artifacts_retire" => {
@@ -4659,7 +4890,7 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             // and in the same project. Approval bumps each row to version 2, the sample's
             // precondition.
             let project = seed_parity_project(pg, ctx).await;
-            let artifact_type = seed_arch_type(pg, ctx, "principles_catalog").await;
+            let artifact_type = seed_arch_type(pg, ctx, "data_entity_catalog").await;
             let target = seed_arch_approved_artifact(pg, ctx, Some(project), None).await;
             let replacement =
                 seed_arch_approved_artifact(pg, ctx, Some(project), Some(artifact_type)).await;
@@ -4678,6 +4909,12 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let body = seed_arch_board(pg, ctx).await;
             ctx.push(sample.name, body);
         }
+        "architecture.assessments_remove" => {
+            // Two identical groups per round; the sample removes the duplicate and keeps the twin.
+            let (duplicate, retained) = seed_arch_duplicate_maturity(pg, ctx).await;
+            ctx.push("architecture.assessments_remove.duplicate", duplicate);
+            ctx.push("architecture.assessments_remove.retained", retained);
+        }
         "architecture.contracts_get"
         | "architecture.contracts_approve"
         | "architecture.contracts_supersede" => {
@@ -4692,6 +4929,7 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "architecture.phases_advance" => {
             let project = seed_arch_project(pg, ctx).await;
             seed_arch_profile(pg, ctx, project).await;
+            seed_arch_phase_advance_approval(pg, ctx, project).await;
             ctx.push("architecture.phases_advance", project);
         }
         "architecture.reviews_record" => {
@@ -5023,6 +5261,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("benefits.realization_plan", json!({}), None),
         plain("benefits.report", json!({}), None),
         plain("benefits.strategy", json!({}), None),
+        plain("benefits.trace", json!({}), None),
         plain("benefits.transition", json!({}), None),
         plain("blog.beat_slices", json!({}), None),
         plain("blog.check", json!({}), None),
@@ -5087,7 +5326,33 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("cadences.plan", json!({}), None),
         plain("cadences.refine", json!({}), None),
         plain("cadences.retro", json!({}), None),
+        plain("campaign.archive", json!({}), None),
+        plain("campaign.budget_approval_request", json!({}), None),
+        plain("campaign.budget_get", json!({}), None),
+        plain("campaign.budget_list", json!({}), None),
+        plain("campaign.budget_set", json!({}), None),
+        plain("campaign.close", json!({}), None),
         plain("campaign.create", json!({}), None),
+        plain("campaign.diagnose", json!({}), None),
+        plain("campaign.diagnostics_get", json!({}), None),
+        plain("campaign.diagnostics_list", json!({}), None),
+        plain("campaign.get", json!({}), None),
+        plain("campaign.lifecycle_get", json!({}), None),
+        plain("campaign.list", json!({}), None),
+        plain("campaign.member_add", json!({}), None),
+        plain("campaign.member_list", json!({}), None),
+        plain("campaign.pause", json!({}), None),
+        plain("campaign.performance_generate", json!({}), None),
+        plain("campaign.performance_report_get", json!({}), None),
+        plain("campaign.performance_report_list", json!({}), None),
+        plain("campaign.qc_findings_get", json!({}), None),
+        plain("campaign.resume", json!({}), None),
+        plain("campaign.schedule_set", json!({}), None),
+        plain("campaign.target_add", json!({}), None),
+        plain("campaign.target_list", json!({}), None),
+        plain("campaign.transition_list", json!({}), None),
+        plain("campaign.update", json!({}), None),
+        plain("campaign.usage_get", json!({}), None),
         plain("capabilities.create", json!({}), None),
         plain("capabilities.design", json!({}), None),
         plain("capabilities.publish", json!({}), None),
@@ -5109,6 +5374,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("coding_workspaces.impact", json!({}), None),
         plain("coding_workspaces.revisions", json!({}), None),
         plain("coding_workspaces.traceability", json!({}), None),
+        plain("company.create", json!({}), None),
+        plain("company.get", json!({}), None),
+        plain("company.list", json!({}), None),
         plain("compliance.assessments_complete", json!({}), None),
         plain("compliance.assessments_get", json!({}), None),
         plain("compliance.assessments_list", json!({}), None),
@@ -5138,6 +5406,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("compliance.obligations_get", json!({}), None),
         plain("compliance.obligations_list", json!({}), None),
         plain("compliance.obligations_update", json!({}), None),
+        plain("contact.create", json!({}), None),
+        plain("contact.get", json!({}), None),
+        plain("contact.lead_links", json!({}), None),
+        plain("contact.link_company", json!({}), None),
+        plain("contact.link_lead", json!({}), None),
+        plain("contact.links", json!({}), None),
+        plain("contact.list", json!({}), None),
         plain("content.benchmark_record", json!({}), None),
         plain("content.copy_check", json!({}), None),
         plain("content.evidence_check", json!({}), None),
@@ -5158,13 +5433,25 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("content.seo_a11y_check", json!({}), None),
         plain("content.video_input_pack", json!({}), None),
         plain("context.manifest_get", json!({}), None),
+        plain("contract.accept", json!({}), None),
+        plain("contract.acceptance_get", json!({}), None),
+        plain("contract.acceptance_list", json!({}), None),
+        plain("contract.create", json!({}), None),
+        plain("contract.get", json!({}), None),
+        plain("contract.list", json!({}), None),
+        plain("contract.send", json!({}), None),
+        plain("contract.submit", json!({}), None),
         plain("conversations.import_turns", json!({}), None),
         plain("conversations.upsert", json!({}), None),
+        plain("coverage.census", json!({}), None),
+        plain("coverage.diff", json!({}), None),
+        plain("coverage.read", json!({}), None),
         plain("data.catalog_get", json!({}), None),
         plain("data.catalog_list", json!({}), None),
         plain("data.classification_list", json!({}), None),
         plain("data.classification_set", json!({}), None),
         plain("data.crosswalk_get", json!({}), None),
+        plain("data.crosswalk_set", json!({}), None),
         plain("data.glossary_get", json!({}), None),
         plain("data.glossary_list", json!({}), None),
         plain("data.incident_close", json!({}), None),
@@ -5179,6 +5466,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("data.quality_rule_set", json!({}), None),
         plain("data.retention_list", json!({}), None),
         plain("data.retention_set", json!({}), None),
+        plain("deal.close", json!({}), None),
+        plain("deal.get", json!({}), None),
+        plain("deal.list", json!({}), None),
+        plain("deal.open", json!({}), None),
         plain("decks.animate", json!({}), None),
         plain("decks.slide_preview", json!({}), None),
         plain("decks.templates", json!({}), None),
@@ -5187,7 +5478,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("development_projects.live_verify", json!({}), None),
         plain("development_projects.sync_github", json!({}), None),
         plain("discovery.citations", json!({}), None),
+        plain("discovery.get", json!({}), None),
+        plain("discovery.list", json!({}), None),
         plain("discovery.paper", json!({}), None),
+        plain("discovery.record", json!({}), None),
         plain("discovery.references", json!({}), None),
         plain("discovery.search", json!({}), None),
         plain("discovery.sources", json!({}), None),
@@ -5278,10 +5572,38 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("github.workflows_dispatch", json!({}), None),
         plain("github.workflows_enable", json!({}), None),
         plain("github.workflows_list", json!({}), None),
+        plain("governance.agent_raci", json!({}), None),
         plain("governance.bodies_update", json!({}), None),
+        plain("governance.capability_matrix", json!({}), None),
         plain("governance.dashboard", json!({}), None),
         plain("governance.policies_list", json!({}), None),
         plain("governance.policies_set_review", json!({}), None),
+        plain("governance.policy_history", json!({}), None),
+        plain("gtm.cadence_get", json!({}), None),
+        plain("gtm.cadence_list", json!({}), None),
+        plain("gtm.cadence_set", json!({}), None),
+        plain("gtm.campaign_create", json!({}), None),
+        plain("gtm.measurement_get", json!({}), None),
+        plain("gtm.measurement_list", json!({}), None),
+        plain("gtm.measurement_record", json!({}), None),
+        plain("gtm.plan_create", json!({}), None),
+        plain("gtm.plan_get", json!({}), None),
+        plain("gtm.plan_list", json!({}), None),
+        plain("gtm.run_complete", json!({}), None),
+        plain("gtm.run_fail", json!({}), None),
+        plain("gtm.run_get", json!({}), None),
+        plain("gtm.run_list", json!({}), None),
+        plain("gtm.run_start", json!({}), None),
+        plain("gtm.run_step", json!({}), None),
+        plain("gtm.run_step_get", json!({}), None),
+        plain("gtm.run_step_list", json!({}), None),
+        plain("i18n.catalog_get", json!({}), None),
+        plain("i18n.catalog_list", json!({}), None),
+        plain("i18n.catalog_set", json!({}), None),
+        plain("i18n.locale_list", json!({}), None),
+        plain("improvements.baseline_get", json!({}), None),
+        plain("improvements.baseline_list", json!({}), None),
+        plain("improvements.baseline_upsert", json!({}), None),
         plain("job_releases.preview_conflicts", json!({}), None),
         plain("job_releases.withdraw", json!({}), None),
         plain("jobs.create", json!({}), None),
@@ -5313,6 +5635,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("media_discovery.score", json!({}), None),
         plain("media_discovery.search", json!({}), None),
         plain("media_discovery.sources", json!({}), None),
+        plain("metrics.data_maturity", json!({}), None),
         plain("metrics.predictability", json!({}), None),
         plain("models.export_bpmn", json!({}), None),
         plain("music.attach", json!({}), None),
@@ -5330,6 +5653,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("nonfunctional_requirements.get", json!({}), None),
         plain("nonfunctional_requirements.list", json!({}), None),
         plain("nonfunctional_requirements.update", json!({}), None),
+        plain("opportunity.advance", json!({}), None),
+        plain("opportunity.create", json!({}), None),
+        plain("opportunity.get", json!({}), None),
+        plain("opportunity.list", json!({}), None),
+        plain("opportunity.paid_step", json!({}), None),
+        plain("opportunity.step_document", json!({}), None),
         plain("ops.dependency_health", json!({}), None),
         plain("ops.host_metrics", json!({}), None),
         plain("ops.metrics", json!({}), None),
@@ -5344,9 +5673,21 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("pi_risks.get", json!({}), None),
         plain("pi_risks.list", json!({}), None),
         plain("pi_risks.update", json!({}), None),
+        plain("pipeline.create", json!({}), None),
+        plain("pipeline.get", json!({}), None),
+        plain("pipeline.list", json!({}), None),
         plain("portfolio.recommend", json!({}), None),
         plain("portfolio.recommendation_set_status", json!({}), None),
         plain("portfolio.recommendations", json!({}), None),
+        plain("pricing.basis_create", json!({}), None),
+        plain("pricing.basis_get", json!({}), None),
+        plain("pricing.basis_list", json!({}), None),
+        plain("pricing.quote_compute", json!({}), None),
+        plain("pricing.quote_get", json!({}), None),
+        plain("pricing.quote_list", json!({}), None),
+        plain("pricing.template_get", json!({}), None),
+        plain("pricing.template_list", json!({}), None),
+        plain("pricing.template_set", json!({}), None),
         plain("produce.asset", json!({}), None),
         plain("produce.blueprints", json!({}), None),
         plain("produce.deck", json!({}), None),
@@ -5378,6 +5719,15 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("prompt_findings.apply", json!({}), None),
         plain("prompt_recipes.diff", json!({}), None),
         plain("prompt_recipes.discard", json!({}), None),
+        plain("prompt_recipes.update", json!({}), None),
+        plain("proposal.accept", json!({}), None),
+        plain("proposal.acceptance_get", json!({}), None),
+        plain("proposal.acceptance_list", json!({}), None),
+        plain("proposal.create", json!({}), None),
+        plain("proposal.get", json!({}), None),
+        plain("proposal.list", json!({}), None),
+        plain("proposal.send", json!({}), None),
+        plain("proposal.submit", json!({}), None),
         plain("research.artifact_lookup", json!({}), None),
         plain("research.book_query", json!({}), None),
         plain("research.media_search", json!({}), None),
@@ -5391,8 +5741,23 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("review.waive", json!({}), None),
         plain("runs.abandon", json!({}), None),
         plain("runs.context_get", json!({}), None),
+        plain("runs.pause", json!({}), None),
+        plain("runs.regenerate", json!({}), None),
+        plain("runs.resume", json!({}), None),
         plain("sales.advance", json!({}), None),
         plain("sales.approve", json!({}), None),
+        plain("sdr.conversation_export", json!({}), None),
+        plain("sdr.handover", json!({}), None),
+        plain("sdr.policy_get", json!({}), None),
+        plain("sdr.policy_set", json!({}), None),
+        plain("sdr.qualify", json!({}), None),
+        plain("sequence.add_step", json!({}), None),
+        plain("sequence.create", json!({}), None),
+        plain("sequence.enroll", json!({}), None),
+        plain("sequence.get", json!({}), None),
+        plain("sequence.list", json!({}), None),
+        plain("sequence.run_step", json!({}), None),
+        plain("sequence.status", json!({}), None),
         plain("service_endpoint.test", json!({}), None),
         plain("site.inventory_list", json!({}), None),
         plain("site.plan", json!({}), None),
@@ -5423,11 +5788,21 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("strategic_themes.get", json!({}), None),
         plain("strategic_themes.list", json!({}), None),
         plain("strategic_themes.update", json!({}), None),
+        plain("strategy.artefact_get", json!({}), None),
+        plain("strategy.artefact_list", json!({}), None),
+        plain("strategy.artefact_set", json!({}), None),
         plain("strategy.brand_identity_set", json!({}), None),
         plain("strategy.claim_add", json!({}), None),
         plain("strategy.claim_use", json!({}), None),
+        plain("strategy.icp_get", json!({}), None),
+        plain("strategy.icp_list", json!({}), None),
+        plain("strategy.icp_match", json!({}), None),
+        plain("strategy.icp_set", json!({}), None),
+        plain("strategy.persona_set", json!({}), None),
+        plain("strategy.segment_set", json!({}), None),
         plain("strategy.set_create", json!({}), None),
         plain("strategy.set_get", json!({}), None),
+        plain("strategy.set_list", json!({}), None),
         plain("studio.caption_transcribe", json!({}), None),
         plain("studio.caption_update", json!({}), None),
         plain("studio.clip_regenerate", json!({}), None),
@@ -8481,6 +8856,14 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample
         },
         {
+            // A pure read over the catalogue rows: no sample creates a business catalogue
+            // capability (the parity anchor has no `catalogue_id`), so the output is the same
+            // on both transports and neither invents a link.
+            let mut sample = expecting(plain("capabilities.portfolio", json!({}), None), 200);
+            sample.deterministic = true;
+            sample
+        },
+        {
             // An upsert on (capability, pack, version): the second transport replays the first by
             // idempotency key, and a re-execution writes the same row.
             let mut sample = plain("capabilities.bind_knowledge", json!({}), None);
@@ -9497,6 +9880,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "name": "Parity Board",
                     "charter": "parity charter",
                     "commissioning_authority": "parity programme",
+                    "decision_limits": { "approval": "parity" },
+                    "members": [{ "role": "parity architect" }],
                 })
             });
             expecting(sample, 201)
@@ -9574,6 +9959,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "phase_code": "preliminary",
                 })
             });
+            // Phase advance is gated by the approved `architecture.phases_advance` approval
+            // the prepare step seeds for this project and Preliminary; the store resolves it by
+            // project+phase (no call-level id needed by MCP), so both transports compare the
+            // real successful advance response.
             expecting(sample, 200)
         },
         {
@@ -9644,11 +10033,24 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             });
             expecting(sample, 201)
         },
+        {
+            // #3154 P1: the duplicate group is removed against its retained twin. The
+            // destructive gate is waived for this sample by the sweep's earned waiver.
+            let mut sample = plain("architecture.assessments_remove", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "assessment_id": ctx.pop("architecture.assessments_remove.duplicate"),
+                    "reason": "parity: duplicate of the retained group",
+                })
+            });
+            expecting(sample, 200)
+        },
         expecting(
             plain(
                 "architecture.skills_assess",
                 json!({
-                    "role": "solution_architect",
+                    "role": "Architect",
                     "job_key": "architect",
                     "scores": [
                         {"key": "general", "score": 4},
@@ -11566,6 +11968,17 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("seed the parity industry");
+    // #3154 P2: the skills assessment sample names the seeded `architect` job_catalogue row.
+    sqlx::query(
+        "INSERT INTO job_catalogue
+             (tenant_id, job_key, industry_id, family, title, status, definition)
+         VALUES ($1, 'architect', $2, 'architecture', 'Architect', 'active', '{}'::jsonb)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(org_industry)
+    .execute(&pg.super_pool)
+    .await
+    .expect("seed the parity architect job");
     let org_department: Uuid = sqlx::query_scalar(
         "INSERT INTO department (tenant_id, name, industry_id, ordinal, is_primary)
          VALUES ($1, 'delivery', $2, 1, true) RETURNING id",
@@ -11866,6 +12279,13 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         .filter(|spec| !spec.name.starts_with("ops."))
     {
         seed_earned_waiver(&mut tx, ctx.tenant, &spec.name).await;
+    }
+    // WP-M6 (D3): the deck render pair declares an approval_target and enforces the
+    // approval-policy gate itself; the parity sweep's subject is transport parity (the 200
+    // body byte for byte), so admit both through the same earned waiver. The gate's own
+    // scenarios live in `deck_policy.rs`.
+    for action in ["decks.render", "produce.deck"] {
+        seed_earned_waiver(&mut tx, ctx.tenant, action).await;
     }
     tx.commit().await.expect("commit the earned waivers");
 

@@ -22,10 +22,24 @@ test("[four-state][happy] the portfolio renders the tenant's in-flight set, neve
   const title = `e2e portfolio ${Date.now()}`;
   await createBoardCard(request, title);
 
-  const response = await request.get("/api/projects?limit=200", { headers: authFor() });
-  expect(response.ok()).toBe(true);
-  const document = (await response.json()) as { items: { name: string }[] };
-  const names = document.items.map((project) => project.name);
+  // The screen paginates every project row; read the same full set, not just the first page,
+  // so the no-fixture check stays true once a tenant carries more than 200 projects.
+  const names: string[] = [];
+  let cursor: string | null = null;
+  for (;;) {
+    const path = cursor
+      ? `/api/projects?limit=200&cursor=${encodeURIComponent(cursor)}`
+      : "/api/projects?limit=200";
+    const response = await request.get(path, { headers: authFor() });
+    expect(response.ok()).toBe(true);
+    const document = (await response.json()) as {
+      items: { name: string }[];
+      next_cursor?: string | null;
+    };
+    names.push(...document.items.map((project) => project.name));
+    if (!document.next_cursor) break;
+    cursor = document.next_cursor;
+  }
   expect(names).toContain(title);
 
   await page.goto("/portfolio");
@@ -425,7 +439,9 @@ test("@verify=portfolio-tabs-1 the selected tab follows the URL and defaults to 
   page,
 }) => {
   await page.goto("/portfolio");
-  await expect(page.getByTestId("portfolio-overview")).toBeVisible();
+  // The screen reads every project's WBS rows on load; at the suite's tenant size under load
+  // that can outlast the 10 s expect default (measured in the full suite).
+  await expect(page.getByTestId("portfolio-overview")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("portfolio-tab-overview")).toHaveClass(/selected/);
 
   await page.getByTestId("portfolio-tab-backlog").click();
@@ -434,7 +450,9 @@ test("@verify=portfolio-tabs-1 the selected tab follows the URL and defaults to 
 
   // A reload keeps the Backlog tab selected.
   await page.reload();
-  await expect(page.getByTestId("portfolio-tab-backlog")).toHaveClass(/selected/);
+  await expect(page.getByTestId("portfolio-tab-backlog")).toHaveClass(/selected/, {
+    timeout: 30_000,
+  });
   await expect(page.getByTestId("capacity-note")).toBeVisible();
 
   // An absent or unknown tab facet opens Overview.
@@ -1287,6 +1305,9 @@ test("@verify=VIEWP3.2 the artefact repository counts diagram types and names th
   ).length;
 
   await page.goto(`/projects/${fixture.project.id}/wp/${cardId}`);
+  // Wait for the work-package spec read to settle: its completion rebuilds the panel and would
+  // reset the repository toggle if the click landed before it.
+  await expect(page.getByTestId("work-package-spec")).toContainText("User story");
   await page.getByTestId("wp-artefact-repository-toggle").click();
   const repo = page.getByTestId("wp-artefact-repository");
   await expect(repo).toBeVisible();
@@ -1312,6 +1333,7 @@ test("@verify=VIEWP3.2 the artefact repository counts diagram types and names th
     }),
   );
   await page.goto(`/projects/${fixture.project.id}/wp/${cardId}`);
+  await expect(page.getByTestId("work-package-spec")).toContainText("User story");
   await page.getByTestId("wp-artefact-repository-toggle").click();
   await expect(page.getByTestId("artefact-repository-empty")).toContainText(
     "No diagram artefact exists in this tenant yet.",

@@ -60,7 +60,6 @@ use conveyor_analysis::providers::{
 use conveyor_store as store;
 
 use crate::documents::actions::{NewBytesDocument, create_from_bytes};
-use crate::invoke::bearer_from_secret;
 use crate::service_endpoint::gateway::join_endpoint;
 use crate::service_endpoint::probe::{ClientError, guarded_client};
 use crate::{ActionError, FieldError, HandlerCtx};
@@ -98,7 +97,7 @@ const DIALECTS: [&str; 5] = ["kling", "runway", "veo", "sora", "seedance"];
 const VIDEOS_PATH: &str = "/v1/videos";
 
 /// The action's declared budget (ms): the poll budget sits strictly inside it.
-const TIMEOUT_MS: u32 = 1_200_000;
+const TIMEOUT_MS: u32 = 1_500_000;
 
 /// The default total poll budget (18 min), strictly inside [`TIMEOUT_MS`].
 const DEFAULT_POLL_BUDGET_MS: u64 = 1_080_000;
@@ -206,7 +205,7 @@ struct Clip {
     kind = "internal",
     scopes = ["capabilities:write"],
     idempotent = true,
-    timeout_ms = 1_200_000,
+    timeout_ms = 1_500_000,
     effect = "spend",
     confirm = "none",
     tenancy = "tenant"
@@ -260,13 +259,17 @@ pub(crate) async fn generate_video(
     // The bearer is the tenant's sealed `video_gen.token`; the contract makes `token` a required
     // field of the service, so a missing or empty credential is refused before any request.
     let bearer = match store::secret::open_named_tx(&mut *tx, ctx.tenant, TOKEN_SECRET).await {
-        Ok(bytes) => bearer_from_secret(bytes).ok_or_else(|| {
-            invalid(
-                "token",
-                "token_required",
-                "the sealed video_gen.token credential is empty",
-            )
-        })?,
+        Ok(bytes) => {
+            crate::service_endpoint::service::bearer_for_destination(SERVICE, &base, bytes)
+                .map_err(|detail| invalid("token", "token_required", detail))?
+                .ok_or_else(|| {
+                    invalid(
+                        "token",
+                        "token_required",
+                        "the sealed video_gen.token credential is empty",
+                    )
+                })?
+        }
         Err(store::secret::SecretError::NotFound) => {
             return Err(ActionError::new(
                 503,

@@ -172,12 +172,12 @@ silent fork.
 ## 5. The buildout under its own capability — measured 2026-12-24
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from the live public design snapshot (`docs/design/data/snapshot.js`) of the
+from the installed design-pack-data bundle **17b17c4c6d** (`docs/design/data/snapshot.js`) of the
 live programme at **2026-12-24** (the snapshot generated stamp is 2026-12-24T15:24:35.500425+00:00 and its git
-sha is `8640da776a`; the manifest carries generated_at 2026-12-24T15:24:35.500425+00:00 /
-git_sha `8640da776ad05a75f110ea09de59c2ce3359b986`, migration **272** `slot sync secret trigger`, tenant
+sha is `e4cf308a0d`; the bundle manifest carries generated_at 2026-12-24T15:24:35.500425+00:00 /
+git_sha `e4cf308a0d36703257601af4cb2479f18fb95129`, migration **277** `tenant removal`, tenant
 `nonagentic`). The command, the transport and the sha256 of the four source projections are
-committed in `docs/evidence/study-snapshot-2026-12-24-2/figures.json`; no count below is typed from
+committed in `docs/evidence/study-snapshot-2026-12-24/figures.json`; no count below is typed from
 memory. The 2026-12-16 re-measure answered the daily freshness check (#1708) and the
 bundle refresh: #1977 put the five guide-paired plans and their source document on the record
 (against the 15:12Z measure, documents moved 1,785→1,859, governed assets 277→283 and approved
@@ -237,9 +237,11 @@ profiles, measurements, registers, streams, iterations, dependencies and plan bi
 ADM phase unset 4→**5**; programme stage unset 6→**7**); projects without a live contract 28→**29**
 (the new unlinked project `PROCESS-FLOW-PROBE-2026-12-24`); streams' unassigned 20→**21**;
 tranches, contracts, compliance reviews, benefit profiles, measurements, registers, iterations,
-dependencies and plan bindings unchanged. **Later on 2026-12-24 the live public snapshot
-(generated_at 2026-12-24T15:24:35.500425+00:00, git_sha 8640da776a) re-measured the record again**:
-documents 2,219→**2,220** (all published); every other figure unchanged.
+dependencies and plan bindings unchanged.
+**On 2026-12-24 the bundle 17b17c4c6d** re-measured the live record after the superseding T14
+closure review (issue #3610): documents 2,219→**2,220** (all published); governed assets,
+projects, tranches, contracts, compliance reviews, benefit profiles, measurements, registers,
+streams, iterations, dependencies and plan bindings unchanged.
 
 - **The programme carries 82 projects**: 10 closed, 67 active, 2 paused (`M2`, under the owner's
   2026-12-10 merqi pause, and `M6`), 2 draft (`BLOG-PROGRAMME` and `M7`) and 1 archived
@@ -436,13 +438,10 @@ a benefits discipline is supposed to make visible.
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
-- `docs/evidence/study-snapshot-2026-12-24-2/` — the measured figures behind §5 on the live
-  public snapshot generated 2026-12-24T15:24:35Z (2,220 documents, 315 governed assets, 16 closed
-  / 2 authorised tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 82 live
-  projects), the command, the transport and the sha256 of the source projections.
-- `docs/evidence/study-snapshot-2026-12-24/` — the earlier same-day record on the installed
-  bundle 4a205e3633 (2,219 documents, 315 governed assets, 16 closed / 2 authorised tranches,
-  18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 82 live projects).
+- `docs/evidence/study-snapshot-2026-12-24/` — the measured figures behind §5 on the 2026-12-24
+  bundle 17b17c4c6d (2,220 documents, 315 governed assets, 16 closed / 2 authorised
+  tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 82 live projects),
+  the command, the transport and the sha256 of the source projections.
 - `docs/evidence/study-snapshot-2026-12-23/` — the prior record (measured 2026-12-23) on the
   bundle d63966eb6c (2,215 documents, 313 governed assets, 16 closed / 2 authorised
   tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 81 live projects),

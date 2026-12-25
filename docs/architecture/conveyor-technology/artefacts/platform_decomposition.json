@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONVEYOR-TECHNOLOGY",
+  "model": "models/technology_hld.archimate.json",
+  "stakeholders": [
+    "Architecture Board",
+    "programme architect",
+    "delivery teams and agent sessions"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": [],
+  "artifact_type_key": "platform_decomposition",
+  "authoring_key": "conveyor-technology-platform_decomposition-v1",
+  "view": "view-platform-decomposition",
+  "title": "Conveyor — Phase D platform decomposition diagram",
+  "purpose": "Phase D platform decomposition of the technology baseline (ADM-D-GAP-03, owner scope 2026-12-22): the Kubernetes namespace node and the local docker compose proof environment node composing their system software (PostgreSQL 19 + pgvector, PgBouncer, Redis, the conveyor-server binary), and the nodes serving the MCP surface and the in-process tool broker (TECH-B-01–18, ADM-PHASES.md §1.1).",
+  "scope": "CONVEYOR-TECHNOLOGY Phase D / HLD offline draft (model-artefacts source of record); not published, no live row",
+  "viewpoint": "Technology"
+}

@@ -193,7 +193,7 @@ jobs:
               continue
             fi
             case "$path" in
-              Dockerfile|.dockerignore|docker/*|rust-toolchain.toml|Cargo.lock|crates/*/build.rs|crates/api/*|crates/actions/*|docs/design/data/actions.json|served-spec.lock.json) image_needed=true ;;
+              Dockerfile|.dockerignore|docker/*|rust-toolchain.toml|Cargo.lock|crates/*/build.rs|crates/api/*|crates/actions/*|apps/server/*|docs/design/data/actions.json|served-spec.lock.json) image_needed=true ;;
             esac
           done <<< "$changed"
           echo "image_needed=$image_needed" >> "$GITHUB_OUTPUT"
@@ -481,7 +481,11 @@ jobs:
     # unless the merge queue proved this exact SHA (#2684). The queue now runs this job too.
     if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Measured 2026-12-24 (PR #3471): the fixture steps take 23–29 min and the slow apt ffmpeg
+    # install alone took 306 s on a busy runner, so the 30 min limit cancelled the job at cargo
+    # clippy (started 11:14:19Z, cancelled 11:15:04Z); a loaded runner then took 36 min (run
+    # 51583467355). 60 min leaves headroom for the clippy step and the merge-queue build.
+    timeout-minutes: 60
     permissions:
       contents: read
       issues: read
@@ -494,7 +498,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          # #3442: the claimed-branch reconciliation harness resolves recorded
+          # The verify-key gap harnesses (#3411-#3422) assert historical receipts and
+          # commits, so this job needs full history (the policy and design jobs already fetch it).
+          # #3442: the claimed-branch reconciliation harness also resolves recorded
           # commit SHAs with git cat-file/rev-list; a shallow checkout hides them.
           fetch-depth: 0
           persist-credentials: false
@@ -649,12 +655,119 @@ jobs:
       - name: issue-dor dispatchable trigger fixture
         run: bash scripts/ci/tests/issue_dor_dispatch.sh
 
+      # The generic tranche -> project -> work package hierarchy resolver (two independently
+      # named programme fixtures + the snapshot/seed shapes) and its gap classes.
+      - name: programme hierarchy fixtures
+        run: python3 -I scripts/ci/tests/test_programme_hierarchy.py
+
+      # The closure and hierarchy-binding gate: every closure class, idempotent comments,
+      # forward-only hierarchy gaps, the reopen-premature dry-run/apply matrix and the workflow
+      # contract (job-scoped issues: write, pinned actions, no run-block interpolation).
+      - name: issue integrity gate fixtures
+        run: python3 -I scripts/ci/tests/test_issue_integrity.py
+
+      # The prompt recipe screen inventory (part labels, preparation policy, draft-from and
+      # eval-evidence controls) — static, no browser; the Playwright run is the web job's.
+      - name: prompt recipe web inventory
+        run: bash scripts/ci/tests/prompt_parts_web.sh
+
       # #3041: the committed registry is the fallback every gate reads; its scheduled refresh
       # must exist and the file must be fresh, carry every open issue and name no dead workflow.
       - name: issue registry freshness
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci/tests/issue_registry_fresh.sh
+
+      # #3344 P4: the refresh carries no push: main trigger, so a merged refresh PR cannot
+      # spawn the next refresh; issue events (including edited) and the schedule remain.
+      - name: issue registry trigger contract
+        run: bash scripts/ci/tests/issue_registry_trigger.sh
+
+      # #3344: the derived-data currency checks — coverage.js staleness names the real
+      # committed record, the registry refresh reacts to issue edits, and DATA-DIA.1 refuses
+      # a stale pre-rendered SVG against its .mmd source.
+      - name: studio derived-data currency checks
+        run: bash scripts/ci/tests/studio_derived_data_checks.sh
+
+      # #1396: #1323's action-code drift passed every PR gate because the only lock check lived in
+      # the `image` job's smoke, and a PR's image job runs only when `image_needed` (packaging
+      # paths). This step sits in the required PR job, cannot be skipped by a classifier, and
+      # builds the binary on the `checks` rust-cache restored at the top of this job.
+      # A stale served-spec.lock.json must red the PR, not deploy-block every unit behind it.
+      # It runs here, before the gap harnesses: one of those tests (keybind_gap_content_estate)
+      # asserts the same lock, so when the lock is stale it failed first and the artifact upload
+      # below never ran (#3471). Fail-fast on the lock also hands the lane the regenerated lock
+      # before the slower design-pack and gap steps.
+      # #1354 measures adoption of this gate.
+      # #2201: the check is now a WRITER. It regenerates the lock from the built binary through the
+      # one shared command (scripts/ci/served-spec-lock.sh) that gate-affected.sh and gate.sh also
+      # run, and fails when the committed file differs. The regenerated file is uploaded so a lane
+      # whose schema change moved the contract can commit it without a local compile.
+      - name: build the conveyor binary for the served-spec lock
+        run: cargo build --locked -q -p conveyor-server --bin conveyor
+      - name: served-spec lock (regenerated from the sources; a stale lock must not merge)
+        id: served_spec_lock
+        run: bash scripts/ci/served-spec-lock.sh --binary target/debug/conveyor --check
+      - name: upload the regenerated lock for a lane that cannot compile locally
+        # A condition with no status-check function is implicitly `&& success()`, so the
+        # previous `steps.served_spec_lock.outcome == 'failure'` never fired on the failing job
+        # and no artifact was ever produced. `failure()` makes the upload run exactly when the
+        # lock step reds the job.
+        if: failure() && steps.served_spec_lock.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: served-spec-lock
+          path: served-spec.lock.json
+          if-no-files-found: ignore
+
+      # The gap harnesses below execute the real design-pack gates (coverage, claims, the
+      # register, the ADR rows) and the media ffmpeg contract, so checks-fast materialises the
+      # base-pinned snapshot and builds the source-derived pack the same way the design-pack
+      # job does (#3463), and installs the same pandoc/ffmpeg prerequisites.
+      - name: pandoc for the gap harnesses (the pages are rendered from source)
+        run: bash scripts/ci/install-tool.sh pandoc
+
+      - name: ffmpeg for the gap harnesses
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -1
+          ffprobe -version | head -1
+
+      - name: design pack for the verify-key gap harnesses (base-pinned snapshot + build)
+        env:
+          # #3463: pin the database-derived bundle to the PR base's immutable tag, never the
+          # shared mutable staging branch.
+          PACK_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/fetch-design-pack.sh
+          bash scripts/ci/install-design-pack-pin.sh
+          bash scripts/ci/build-design-pack.sh --no-fetch
+
+      # #3411–#3422: closed-unit @verify gap bindings — each harness executes the closed
+      # issue's scenario evidence offline and emits attester-readable verdict lines for its
+      # KBR.<area>.<issue> parts and the closed-unit keys it binds.
+      - name: verify-key gap bindings
+        run: |
+          bash scripts/ci/tests/keybind_gap_media.sh
+          bash scripts/ci/tests/keybind_gap_content-estate.sh
+          bash scripts/ci/tests/keybind_gap_produce-decks.sh
+          bash scripts/ci/tests/keybind_gap_connections.sh
+          bash scripts/ci/tests/keybind_gap_ci.sh
+          bash scripts/ci/tests/keybind_gap_governance-claims.sh
+          bash scripts/ci/tests/keybind_gap_c2-signup.sh
+          bash scripts/ci/tests/keybind_gap_spec-evidence.sh
+          bash scripts/ci/tests/keybind_gap_coding-toolkit.sh
+          # #2440's PRV.P3.1-PRV.P3.3 removal/removal-retry/resolve lifecycle landed on this
+          # lane (platform_provisioning.rs + migration 0242), so all three parts run here.
+          bash scripts/ci/tests/keybind_gap_provisioning-lsr.sh KBR.PROVLSR.2167
+          bash scripts/ci/tests/keybind_gap_provisioning-lsr.sh KBR.PROVLSR.2440
+          bash scripts/ci/tests/keybind_gap_provisioning-lsr.sh KBR.PROVLSR.3047
+          bash scripts/ci/tests/keybind_gap_superseded-fixes.sh
 
       - name: per-path destination stub fixtures
         run: bash scripts/ci/tests/stub_paths.sh
@@ -846,33 +959,6 @@ jobs:
 
       - name: cargo clippy
         run: cargo clippy --all-targets --locked -- -D warnings
-
-      # #1396: #1323's action-code drift passed every PR gate because the only lock check lived in
-      # the `image` job's smoke, and a PR's image job runs only when `image_needed` (packaging
-      # paths). This step sits in the required PR job, cannot be skipped by a classifier, and
-      # builds the binary with the same `checks` rust-cache the clippy step just warmed.
-      # A stale served-spec.lock.json must red the PR, not deploy-block every unit behind it.
-      # #1354 measures adoption of this gate.
-      # #2201: the check is now a WRITER. It regenerates the lock from the built binary through the
-      # one shared command (scripts/ci/served-spec-lock.sh) that gate-affected.sh and gate.sh also
-      # run, and fails when the committed file differs. The regenerated file is uploaded so a lane
-      # whose schema change moved the contract can commit it without a local compile.
-      - name: build the conveyor binary for the served-spec lock
-        run: cargo build --locked -q -p conveyor-server --bin conveyor
-      - name: served-spec lock (regenerated from the sources; a stale lock must not merge)
-        id: served_spec_lock
-        run: bash scripts/ci/served-spec-lock.sh --binary target/debug/conveyor --check
-      - name: upload the regenerated lock for a lane that cannot compile locally
-        # A condition with no status-check function is implicitly `&& success()`, so the
-        # previous `steps.served_spec_lock.outcome == 'failure'` never fired on the failing job
-        # and no artifact was ever produced. `failure()` makes the upload run exactly when the
-        # lock step reds the job.
-        if: failure() && steps.served_spec_lock.outcome == 'failure'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: served-spec-lock
-          path: served-spec.lock.json
-          if-no-files-found: ignore
 
   # Secret scan. Dir-mode fingerprints are what `.betterleaksignore` holds (see its header), and a
   # full-tree scan is the honest one for a repo whose whole point is being public.
@@ -2472,7 +2558,9 @@ jobs:
     # and push/merge_group skip it, and `checks` already accepts those skips on those paths.
     if: ${{ always() && !github.event.repository.private && github.event_name == 'pull_request' && needs.classify.result == 'success' && needs.checks-shard.result == 'success' && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Covers the wait for web.yml's concurrent run: its job timeout is 50 minutes, plus the
+    # short run-discovery / upload-lag retries and the attestation itself.
+    timeout-minutes: 60
     permissions:
       contents: read
       issues: read
@@ -2485,6 +2573,10 @@ jobs:
           # the synthetic merge of base+head, so a `harness`/`script` route would execute the
           # merged tree while its row claims `head.sha` (#2512).
           ref: ${{ github.event.pull_request.head.sha }}
+          # The gap-unit harnesses (#3411–#3422) verify historical receipts with `git show` /
+          # `git cat-file`; a depth-1 checkout lacks those commits, so the declared harnesses
+          # fail here with `unit_scenario_unverified`. Fetch full history.
+          fetch-depth: 0
           persist-credentials: false
       - name: fetch the PR base branch (the DORGATE baseline ref)
         # The DORGATE harnesses derive the `main@<sha>` baseline from `origin/main`; a
@@ -2495,15 +2587,21 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          git fetch --no-tags --depth=1 origin \
+          git fetch --no-tags origin \
             "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: junit-*
           path: ${{ runner.temp }}/junit
       # conveyor#2539 P2: the web suite's Playwright JUnit is the `test:web` proof route. It is
-      # written by web.yml as an artifact named with the head sha; a bounded wait (<=120 s) then
-      # an absent artifact leaves the web rows deferred (naming the missing web run), never passed.
+      # written by web.yml as an artifact named with the head sha. web.yml runs concurrently with
+      # this workflow (a separate pull_request workflow, job timeout 50 minutes) and uploads its
+      # artifact at the end of its job, even on failure — so a fixed 120 s artifact poll lost a
+      # real run (50924515939: the artifact appeared ~46 s after the poll gave up). Resolve the
+      # web run for this head, wait (bounded) for it to complete, then download the artifact with
+      # a short bounded retry for upload lag. A failed/cancelled web run never fails this step:
+      # its JUnit is still evidence and `web-gate` owns the suite's verdict. No web run or no
+      # artifact leaves the web rows deferred (naming the missing web run), never passed.
       - name: fetch the web run's JUnit for the head
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -2513,16 +2611,69 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$WORK/web-junit"
-          for _ in $(seq 1 12); do
-            id=$(gh api "repos/$REPO/actions/artifacts?name=web-junit-$HEAD_SHA&per_page=10" \
-              --jq '[.artifacts[] | select(.expired == false)][0].id // empty' 2>/dev/null || true)
-            if [ -n "$id" ]; then
-              gh api "repos/$REPO/actions/artifacts/$id/zip" > "$WORK/web-junit.zip"
-              unzip -q -o "$WORK/web-junit.zip" -d "$WORK/web-junit"
-              break
-            fi
+          # Resolve the latest `web.yml` pull_request run for this head; a run may not exist the
+          # instant this job starts, so retry briefly. web.yml's concurrency cancels a superseded
+          # PR run, so the newest created run for this head is the live one.
+          run_id=""
+          discover_deadline=$(( $(date +%s) + 120 ))
+          while :; do
+            run_id=$(gh run list --repo "$REPO" --workflow web.yml \
+              --event pull_request --commit "$HEAD_SHA" --limit 20 \
+              --json databaseId,createdAt \
+              --jq 'sort_by(.createdAt) | last | .databaseId // empty' 2>/dev/null || true)
+            if [ -n "$run_id" ]; then break; fi
+            if [ "$(date +%s)" -ge "$discover_deadline" ]; then break; fi
             sleep 10
           done
+          if [ -z "$run_id" ]; then
+            echo "no web.yml pull_request run found for $HEAD_SHA; web rows stay deferred"
+          else
+            # Wait for the run to reach completed, bounded at the web job's 50-minute timeout
+            # plus two minutes for status propagation; the 60-minute job budget keeps checkout
+            # and attestation room. Capture status/conclusion for the log; never fail on red.
+            wait_deadline=$(( $(date +%s) + 52 * 60 ))
+            poll_errors=0
+            while :; do
+              state=$(gh run view "$run_id" --repo "$REPO" \
+                --json status,conclusion \
+                --jq '[.status, (.conclusion // "")] | join(" ")' 2>/dev/null || true)
+              status="${state%% *}"
+              conclusion="${state#* }"
+              if [ -z "$status" ]; then
+                poll_errors=$((poll_errors + 1))
+                if [ "$poll_errors" -ge 3 ]; then
+                  echo "web run $run_id: status API failed $poll_errors times; continuing without waiting"
+                  break
+                fi
+              else
+                poll_errors=0
+              fi
+              if [ "$status" = "completed" ]; then
+                echo "web run $run_id completed (conclusion: ${conclusion:-unknown})"
+                break
+              fi
+              if [ "$(date +%s)" -ge "$wait_deadline" ]; then
+                echo "web run $run_id did not complete within the wait (status: ${status:-unknown})"
+                break
+              fi
+              sleep 15
+            done
+            # The upload is the last step of the web job; allow only a short bounded lag after
+            # the run completes before treating the artifact as absent (a non-UI PR uploads
+            # nothing, so this must not stall the job).
+            id=""
+            for attempt in 1 2 3; do
+              id=$(gh api "repos/$REPO/actions/artifacts?name=web-junit-$HEAD_SHA&per_page=10" \
+                --jq '[.artifacts[] | select(.expired == false)][0].id // empty' 2>/dev/null || true)
+              if [ -n "$id" ]; then
+                gh api "repos/$REPO/actions/artifacts/$id/zip" > "$WORK/web-junit.zip"
+                unzip -q -o "$WORK/web-junit.zip" -d "$WORK/web-junit"
+                break
+              fi
+              if [ "$attempt" = "3" ]; then break; fi
+              sleep 5
+            done
+          fi
           find "$WORK/web-junit" -name '*.xml' -print || true
       - name: prove every DoD row against the executed tests
         env:

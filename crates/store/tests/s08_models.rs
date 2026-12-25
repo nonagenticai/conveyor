@@ -38,6 +38,8 @@ fn first_page() -> ModelPage {
 fn archimate(title: &str) -> NewModel {
     NewModel {
         project_id: None,
+        programme_id: None,
+        portfolio_id: None,
         language: "archimate".to_owned(),
         language_version: "3.2".to_owned(),
         title: title.to_owned(),

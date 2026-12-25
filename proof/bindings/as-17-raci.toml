@@ -1,0 +1,153 @@
+# AS-17 RACI — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "an authorised administrator in a tenant scope and a project subject"
+[step.emit]
+kind = "precondition"
+name = "authorised_admin_project_subject"
+[step.emit.args]
+role = "admin"
+tenancy = "tenant"
+subject = "project"
+
+[[step]]
+kind = "given"
+pattern = "a project subject with one accountable seat"
+[step.emit]
+kind = "precondition"
+name = "subject_with_accountable_seat"
+
+[[step]]
+kind = "given"
+pattern = "a project subject with no accountable seat"
+[step.emit]
+kind = "precondition"
+name = "subject_no_accountable_seat"
+
+[[step]]
+kind = "given"
+pattern = "a project subject whose accountable seat is held by a member"
+[step.emit]
+kind = "precondition"
+name = "accountable_seat_held_by_member"
+
+[[step]]
+kind = "when"
+pattern = "raci.assign is invoked for the A, R, C and I letters"
+[step.emit]
+kind = "when"
+action = "raci.assign"
+
+[[step]]
+kind = "when"
+pattern = "raci.list and raci.matrix are invoked for that project"
+[step.emit]
+kind = "when"
+action = "raci.list"
+
+[[step]]
+kind = "when"
+pattern = "raci.assign is invoked with letter A for a second seat"
+[step.emit]
+kind = "when"
+action = "raci.assign"
+
+[[step]]
+kind = "when"
+pattern = "raci.assign is invoked with letter R"
+[step.emit]
+kind = "when"
+action = "raci.assign"
+
+[[step]]
+kind = "when"
+pattern = "raci.assign is invoked with letter R on another seat held by the same member"
+[step.emit]
+kind = "when"
+action = "raci.assign"
+
+[[step]]
+kind = "then"
+pattern = "four assignment rows are listed and the matrix row is complete with four cells"
+[step.emit]
+kind = "clause"
+name = "response_contains"
+[step.emit.args]
+action = "raci.list"
+rows = 4
+matrix_complete = true
+matrix_cells = 4
+
+[[step]]
+kind = "then"
+pattern = "raci.revoke removes a row with its version and a replayed revoke is not found"
+[step.emit]
+kind = "clause"
+name = "revoked_versioned"
+[step.emit.args]
+action = "raci.revoke"
+versioned = true
+replay_status = "404"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 409 accountable_exists"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "accountable_exists"
+
+[[step]]
+kind = "then"
+pattern = "no second accountable row is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "raci_assignment"
+letter = "A"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 422 responsible_required"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "responsible_required"
+
+[[step]]
+kind = "then"
+pattern = "no assignment row is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "raci_assignment"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 422 dual_control_same_holder"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "dual_control_same_holder"
+
+[[step]]
+kind = "then"
+pattern = "no responsible assignment row is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "raci_assignment"
+letter = "R"
+count = 0

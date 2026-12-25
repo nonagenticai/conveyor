@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "STUDIO",
+  "artifact_type_key": "sequence_diagram",
+  "authoring_key": "studio-sequence_diagram-transcribe-document-v1",
+  "model": "studio-content-tools.uml.json",
+  "view": "view-transcribe-document-sequence",
+  "title": "STUDIO \u2014 media.transcribe document path",
+  "purpose": "The ordered media.transcribe path: the tenant operator's Transcript pane (/studio/transcribe) invokes media.transcribe, the action handler reaches the audio model host, and the document store records and serves the rendered document. Bound to the seeded sequence_diagram row (migration 0286).",
+  "scope": "STUDIO \u2014 the media.transcribe document sequence (C/HLD offline draft; no live row).",
+  "stakeholders": [
+    "The programme office",
+    "the programme architect"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Sequence",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

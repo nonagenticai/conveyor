@@ -15,8 +15,9 @@ Status: design. This document is the build contract for the M5V delivery: a full
 non-linear editor inside the conveyor web app, with AI proposals a human decides, preview and
 proxy, partial re-render on the existing media executor, collaboration and tenant-isolated media
 services. It contains no private hostname, repository slug or credential. Every action name,
-scope and executor kind below is a declaration to be implemented; counts that can move as slices
-land are owned by the registry tests, not by this prose.
+scope and executor kind below is declared in `docs/design/data/actions.json` and implemented in
+the action modules; counts that can move as slices land are owned by the registry tests, not by
+this prose.
 
 ## 1. Authority and decisions
 
@@ -466,10 +467,10 @@ segment is reused rather than re-rendered (§6.2).
 | Media executor | `media.probe_video`, `media.analyze_video`, `media.analyze_audio`, `media.thumbnail`, `media.concat_audio`, `media.transcribe` | Ingest probing, QC, poster frames, audio joins and ASR are existing capabilities. |
 | Generation | `media.generate_image`, `media.generate_video`, `produce.speech` | Tenant-service calls and the video submit/poll transport already exist; `studio.media_generate` selects one and links the result into the bin. |
 | Production | `produce.script`, `produce.brief`, `produce.storyboard`, `produce.qc` | Brief/script/storyboard text and QC feed the timeline; the studio does not duplicate them. The deferred `produce.render` primitive is realised here as `studio.render_start` over the existing compile kinds, not as a second action. |
-| Analysis | `analyse.video`, `analyse.audio`, `analyse.inspect` | Existing evidence actions; the studio reads their documents. |
+| Analysis | `analyse.video`, `media.analyze_audio`, `analyse.inspect` | Existing evidence actions; the studio reads their documents. |
 | Cards/boards | `cards.get`, `cards.update`, `cards.create`, board/list reads | Project identity and metadata are cards. |
 | Collaboration | `messages.list`, `messages.post`, thread reads | Comments are the card thread (§3.5). |
-| Jobs | `jobs.get`, `jobs.events`, `jobs.cancel` | Render and preview status use the job ledger. |
+| Jobs | `jobs.get`, `jobs.list` | Render and preview status use the job ledger. |
 
 ### 5.4 The full mirror set
 
@@ -838,9 +839,9 @@ never a store error leak. Render plans carry only tenant-owned document ids and 
 ## 10. Acceptance
 
 The unit is issue #1749. Its ten scenarios are the Definition of Done; this table names the
-observable outcome and the test to create. The issue body remains the wording of record.
+observable outcome and the verifying test. The issue body remains the wording of record.
 
-| ID | Observable outcome | Test to create |
+| ID | Observable outcome | Verifying test |
 |---|---|---|
 | `@verify=M5V.1` | A project opens from a `video_project` card with one revision-1 timeline and two media documents (stored document + web URL); a second tenant reads neither. | `crates/actions/tests/studio_media.rs` |
 | `@verify=M5V.2` | Trim, split, cross-track move and transition each write a revision with its operation record; undo restores the exact prior body and redo restores the edited body. | `crates/actions/tests/studio_timeline.rs` |
@@ -929,6 +930,6 @@ the design, schema and unit tests do not.
 | Code | Cards, card types and the claim columns the studio does not use | `crates/store/src/card.rs` |
 | Code | The Leptos route table and screen pattern | `apps/web/src/app.rs`, `apps/web/src/screens/documents.rs` |
 | Code | Collaboration threads, messages and resolution | `crates/store/src/collaboration.rs` |
-| Test | Timeline actions and history | `crates/actions/tests/studio_timeline.rs` (to create) |
-| Test | Render, partial re-render and loudness | `apps/media/tests/render_timeline.rs` (to create) |
-| Test | Studio end to end | `apps/web/e2e/studio-end-to-end.spec.ts` (to create) |
+| Test | Timeline actions and history | `crates/actions/tests/studio_timeline.rs` |
+| Test | Render, partial re-render and loudness | `apps/media/tests/render_timeline.rs` |
+| Test | Studio end to end | `apps/web/e2e/studio-end-to-end.spec.ts` |

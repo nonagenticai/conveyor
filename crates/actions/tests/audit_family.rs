@@ -330,6 +330,11 @@ impl Fixture {
         conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
             .await
             .expect("the tenant catalogue import");
+        // WP-M6 (D3): the audit workflow's slides step invokes decks.render, which now enforces
+        // its approval-policy gate; admit it through an earned waiver (the gate has its own
+        // suite in deck_policy.rs).
+        support::allow_action(&pg, seeded.tenant, "decks.render").await;
+        support::allow_action(&pg, seeded.tenant, "produce.deck").await;
         let stub = Stub::start().await;
         stub.configure();
         support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &stub.base, None)
@@ -344,7 +349,7 @@ impl Fixture {
         };
         // The speech host's licence gate introspects the tenant's sealed licence token.
         fixture
-            .seal("licence.token", b"audit-family-licence-token")
+            .seal("tts.token", b"audit-family-licence-token")
             .await;
         fixture
     }

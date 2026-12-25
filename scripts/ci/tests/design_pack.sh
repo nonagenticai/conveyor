@@ -71,6 +71,11 @@ chk "the data parts union equals the whole data list" \
   "$( { bash scripts/ci/design-pack.sh --list --data-part 1; bash scripts/ci/design-pack.sh --list --data-part 2; bash scripts/ci/design-pack.sh --list --data-part 3; } | diff - <(bash scripts/ci/design-pack.sh --list --data) >/dev/null && echo yes || echo no)" "yes"
 chk "the data list names the coverage check" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'build-coverage.py --check')" "1"
+# #3161/#3162: every @verify scenario of the two new lane harnesses runs in the one data list.
+chk "the data list names the seven arch_principles_derivation scenarios once each" \
+  "$(dp_list="$(bash scripts/ci/design-pack.sh --list --data)"; hits="$(printf '%s\n' "$dp_list" | grep -E '^bash scripts/ci/tests/arch_principles_derivation\.sh PU3\.[1-7]$' || true)"; printf '%s/%s' "$(printf '%s\n' "$hits" | grep -c . || true)" "$(printf '%s\n' "$hits" | sort -u | grep -c . || true)")" "7/7"
+chk "the data list names the four arch_strategy_architect scenarios once each" \
+  "$(dp_list="$(bash scripts/ci/design-pack.sh --list --data)"; hits="$(printf '%s\n' "$dp_list" | grep -E '^bash scripts/ci/tests/arch_strategy_architect\.sh CU7\.[1-4]$' || true)"; printf '%s/%s' "$(printf '%s\n' "$hits" | grep -c . || true)" "$(printf '%s\n' "$hits" | sort -u | grep -c . || true)")" "4/4"
 # #1242/#1364: the gap ledger is built and verified from the data list, never committed.
 chk "the data list names the gap-ledger self-test (#1242)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-v2-gap-ledger.py --self-test')" "1"

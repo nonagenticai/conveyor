@@ -83,7 +83,7 @@ PY
 
 check="$(python3 -I scripts/seed-adr-register.py --check)"
 printf '%s\n' "$check" | grep -q "ADR sources: 42 " || bad "the seed register is not the 42-source register"
-printf '%s\n' "$check" | grep -q "rows: 109 (42 adr + 67 spec)" || bad "the seed register is not 109 rows (42 adr + 67 spec)"
+printf '%s\n' "$check" | grep -q "rows: 111 (42 adr + 69 spec)" || bad "the seed register is not 111 rows (42 adr + 69 spec)"
 printf '%s\n' "$check" | grep -q "check: OK" || bad "seed-adr-register --check is not OK"
 [ "$fail" -eq 0 ] || exit 1
 

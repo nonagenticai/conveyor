@@ -43,8 +43,8 @@
     {"key": "r-14", "kind": "serving", "source": "ac-actions", "target": "ba-pm"},
     {"key": "r-15", "kind": "serving", "source": "ac-actions", "target": "ba-delivery-ops"},
     {"key": "r-16", "kind": "serving", "source": "ac-actions", "target": "ba-coach-kata"},
-    {"key": "r-17", "kind": "access", "source": "ac-store", "target": "node-postgres"},
-    {"key": "r-18", "kind": "access", "source": "ac-budget", "target": "node-router"}
+    {"key": "r-17", "kind": "association", "source": "ac-store", "target": "node-postgres"},
+    {"key": "r-18", "kind": "association", "source": "ac-budget", "target": "node-router"}
   ],
   "views": [
     {

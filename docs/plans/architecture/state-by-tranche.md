@@ -66,18 +66,18 @@ plateau column reports only what a project plan declares; the seed declares none
 | 1 | authorised | S02, T1, T11 (3) | tranche-0 review decides continue; T0 measures 15 actions / 3 modules / 9 tables | every tranche-1 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
 | 2 | planned | S03, T2 (2) | tranche-1 review decides continue; S02/T1/T11 measured but unproven | every tranche-2 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
 | 3 | planned | S04, T13, T3 (3) | tranche-2 review decides continue; S03/T2 measured but unproven | every tranche-3 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
-| 4 | planned | S05, S07, S09, T4, T9, T10, T14, T16, T18, T19 (10) | tranche-3 review decides continue; S04/T13/T3 measured but unproven | every tranche-4 project meets its acceptance with published evidence; review records continue/pause/stop | PSA + HLD declared by T19's design |
-| 5 | planned | S06, S08, S17, T7, T17 (5) | tranche-4 review decides continue; T9/T19 measure actions and tables, unproven | every tranche-5 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
-| 6 | planned | S06a, S06b, S10, S11, T19F (5) | tranche-5 review decides continue; S08 is the first `built`/`PROVEN` row | every tranche-6 project meets its acceptance with published evidence; review records continue/pause/stop | PSA + HLD declared by T19F's design |
-| 7 | planned | S06c, S15, S16 (3) | tranche-6 review decides continue; S10 is `built`/`PROVEN`; S06a is archived | every tranche-7 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
-| 8 | planned | S06d, S13, S19 (3) | tranche-7 review decides continue; S15/S16 measured but unproven | every tranche-8 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
-| 9 | planned | S18, S20, S21 (3) | tranche-8 review decides continue; S13/S19 measured but unproven | every tranche-9 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
-| 10 | planned | S12, T5, T20 (3) | tranche-9 review decides continue; S18/S20 measured but unproven | every tranche-10 project meets its acceptance with published evidence; review records continue/pause/stop | PSA + HLD + capability declared by T20's register |
+| 4 | planned | S05, S07, S09, T4, T9, T10, T14, T16, T18, T19 (10) | tranche-3 review decides continue; T3 is `built`/`PROVEN`, S04/T13 measured but unproven | every tranche-4 project meets its acceptance with published evidence; review records continue/pause/stop | PSA + HLD declared by T19's design |
+| 5 | planned | S06, S08, S17, T7, T17 (5) | tranche-4 review decides continue; T3 and S05 are `built`/`PROVEN`; T9/T19 measure actions and tables, unproven | every tranche-5 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
+| 6 | planned | S06a, S06b, S10, S11, T19F (5) | tranche-5 review decides continue; S06 and T17 are `built`/`PROVEN`; S08 is measured, unproven | every tranche-6 project meets its acceptance with published evidence; review records continue/pause/stop | PSA + HLD declared by T19F's design |
+| 7 | planned | S06c, S15, S16 (3) | tranche-6 review decides continue; T19F is `built`/`PROVEN`; S10 is measured, unproven; S06a is archived | every tranche-7 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
+| 8 | planned | S06d, S13, S19 (3) | tranche-7 review decides continue; S06c and S15 are `built`/`PROVEN`; S16 measured but unproven | every tranche-8 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
+| 9 | planned | S18, S20, S21 (3) | tranche-8 review decides continue; S19 is `built`/`PROVEN`; S13 measured but unproven | every tranche-9 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
+| 10 | planned | S12, T5, T20 (3) | tranche-9 review decides continue; S18 and S21 are `built`/`PROVEN`; S20 measured but unproven | every tranche-10 project meets its acceptance with published evidence; review records continue/pause/stop | PSA + HLD + capability declared by T20's register |
 | 11 | planned | S14, T6, T8 (3) | tranche-10 review decides continue; T5 measures 11 actions, unproven | every tranche-11 project meets its acceptance with published evidence; review records continue/pause/stop | none declared (closure docs say capability only) |
-| 12 | planned | T15 (1) | tranche-11 review decides continue; S14 is `planned`, T6/T8 measured but unproven | every tranche-12 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
+| 12 | planned | T15 (1) | tranche-11 review decides continue; S14/T6/T8 measured but unproven | every tranche-12 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
 | 13 | planned | A1, T12 (2) | tranche-12 review decides continue; T15 measures 10 actions, unproven | every tranche-13 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
-| 14 | planned | M0, M1, M2, W1 (4) | the owner authorises the merqi increment; M0 is registered | M0's definition set is accepted; M1 and M2 publish; W1's boundary is defined; review records continue/pause/stop | W1 declares Preliminary and HLD (proposed) |
-| 15 | planned | ASSET, BLOG-PROGRAMME, C1, C2, M3, M4, M5A, M5B, M5C, M5T, M5V, M6 (12) | tranche-14 review decides continue | M3, M4, M5A–M5C meet their BDD acceptance; W1, C1, BLOG-PROGRAMME, ASSET, C2 meet theirs; M6 reopens only on a measured case; review records continue/pause/stop | PSA + HLD + capability declared by M5T's artefacts |
+| 14 | planned | CODING-DRILL, M0, M1, M2, W1, WEBSITE-PROSPECTS (6) | the owner authorises the merqi increment; M0 is registered | M0's definition set is accepted; M1 and M2 publish; W1's boundary is defined; review records continue/pause/stop | W1 declares Preliminary and HLD (proposed) |
+| 15 | planned | ASSET, BLOG-PROGRAMME, C1, C2, CONTENT, M3, M4, M5A, M5B, M5C, M5T, M5V, M6, M8 (14) | tranche-14 review decides continue | M3, M4, M5A, M5B, M5C, M5T, M5V and M8 meet their BDD acceptance; W1, C1, BLOG-PROGRAMME, ASSET and C2 meet theirs; M6 reopens only on a measured case; review records continue/pause/stop | PSA + HLD + capability declared by M5T's artefacts |
 | 16 | planned | M7 (1) | tranche-15 review decides continue | the remaining w2v services retire with parity evidence, the drop register is signed, live probes pass; the old applications are untouched (D4) | none declared |
 
 ## 3. Tranches 0–16
@@ -129,8 +129,9 @@ surface (`current-state.md` §6.5).
 
 **Exit state.** The envelope (`docs/SPEC_V2.md` §0), the ownership matrix (§10.1), the plan spine
 contract (§12 T0) and the one-executor rule exist; the coverage instrument (`P0`/B6) and the seed
-both exist, but their status readings differ (the seed records 51 `built`, the coverage record 2
-`built`/`PROVEN`), which the evidence rule preserves rather than reconciles. Plateau: none declared
+both exist, but their status readings differ (the seed's `measured_status` records 55 `built`,
+the coverage record 10 `built`/`PROVEN`), which the evidence rule preserves rather than
+reconciles. Plateau: none declared
 by the seed; the only declared plateau in this tranche is GEMBA-WALK's PSA + HLD
 (`docs/plans/inception/GEMBA-WALK/02-architecture-design.md`).
 The review checks each project's acceptance with published evidence and records continue, pause or
@@ -213,7 +214,7 @@ proven.
 |---|---|---|---|---|
 | S04 | active / unproven | 3/3 | action registry — derive, manifest, OpenAPI, MCP, invocation, ingest | none |
 | T13 | closed / unproven | 3/3 | tool platform — broker, effect classes, credential profiles, MinIO adapter | 11 open: #2443, #2410 ready; #2412, #2406, #2379, #2359, #2169, #2168 claimed; #2440, #2293 needs-human; #2426 not-ready |
-| T3 | active / unproven | 3/3 | PM job — charter, WBS, baseline, staffing, gate routing, closure | none |
+| T3 | active / built (PROVEN) | 3/3 | PM job — charter, WBS, baseline, staffing, gate routing, closure | none |
 
 **Project current → future.**
 
@@ -235,15 +236,15 @@ continue, pause or stop.
 - **Exit (definition):** "every project in tranche 4 (S05, S07, S09, T10, T14, T16, T18, T19, T4,
   T9) meets its acceptance with published evidence, and the review records continue, pause or stop".
 
-**Entry state (measured now).** Sixteen earlier rows: 14 `unproven`, 1 `planned`, 1 `standing`;
-61 actions and 52 table sightings. The registry and tool platform are measured; none of tranche 0–3
+**Entry state (measured now).** Sixteen earlier rows: 13 `unproven`, 1 `built`, 1 `planned`,
+1 `standing`; 61 actions and 52 table sightings. The registry and tool platform are measured; T3
 is `built`/`PROVEN`.
 
 **Projects in this tranche.**
 
 | Key | Status (seed / measured) | Tranche (declared/computed) | Delivers | Open units |
 |---|---|---|---|---|
-| S05 | closed / unproven | 4/4 | board — projects, boards, lists, cards, labels, comments, tasks, fields, webhooks, SSE | none |
+| S05 | closed / built (PROVEN) | 4/4 | board — projects, boards, lists, cards, labels, comments, tasks, fields, webhooks, SSE | none |
 | S07 | closed / unproven | 4/4 | requirements, catalogues, revisions, quality scoring, search | none |
 | S09 | closed / unproven | 4/4 | documents, repositories, secrets, workers UI, reports/metrics, billing display | none |
 | T10 | closed / unproven | 4/4 | SAFe cadence and MSP tranches | #2166 claimed |
@@ -264,7 +265,7 @@ is `built`/`PROVEN`.
 | T10 | 0 actions / 0 modules / 1 table sighting | SAFe backlog/WSJF/PI planning/demo/inspect-and-adapt; tranche review, benefits strategy and realization (§12 T10) | `migrations/0056_cadence_tranche.sql` |
 | T14 | 3 actions / 1 module measured | the estate-toolkit import wave, each with a probe and one live call (§12 T14) | `crates/actions/src/toolkits` |
 | T16 | 5 actions measured | SOP/RDF/OWL/BPMN ingestion to governed procedure drafts and knowledge packs (§12 T16) | coverage row T16; §12 T16 |
-| T18 | 0 measured; 31 design-pack screens not app routes (`current-state.md` §7) | every V2 destination as a route with its spec and honest states (§12 T18) | `docs/plans/T18-real-v2-ui.md` |
+| T18 | 0 measured; 34 design-pack screens not app routes (`current-state.md` §7) | every V2 destination as a route with its spec and honest states (§12 T18) | `docs/plans/T18-real-v2-ui.md` |
 | T19 | 12 actions / 1 module / 5 table sightings | `meeting_type`/`meeting`/agenda/attendance/position; quorum and three decision rules (§12 T19) | `crates/actions/src/meetings.rs`; `migrations/0065_meetings.sql` |
 | T4 | 4 actions / 2 table sightings | the kanban-coach taxonomy, closed remedy set, per-signature uniqueness, depth cap (§12 T4) | `migrations/0057_coach.sql` |
 | T9 | 29 actions / 1 module / 11 table sightings | the ADM capability: Preliminary, A–H, typed artefacts, contracts, compliance, waivers (§12 T9) | `crates/actions/src/architecture.rs`; `migrations/0054_architecture.sql` |
@@ -282,18 +283,18 @@ or stop.
 - **Exit (definition):** "every project in tranche 5 (S06, S08, S17, T17, T7) meets its acceptance
   with published evidence, and the review records continue, pause or stop".
 
-**Entry state (measured now).** Twenty-six earlier rows: 23 `unproven`, 2 `planned`, 1 `standing`;
-211 actions and 87 table sightings. The board, ADM, forums, cadence and ingestion surfaces are
-measured, not proven.
+**Entry state (measured now).** Twenty-six earlier rows: 21 `unproven`, 2 `built`, 2 `planned`,
+1 `standing`; 211 actions and 87 table sightings. S05 is `built`/`PROVEN`; ADM, forums, cadence
+and ingestion are measured, unproven.
 
 **Projects in this tranche.**
 
 | Key | Status (seed / measured) | Tranche (declared/computed) | Delivers | Open units |
 |---|---|---|---|---|
-| S06 | closed / unproven | 5/5 | control plane — claims, runs, approvals, andon, comms, notifications | none |
-| S08 | closed / built (PROVEN) | 5/5 | governance, modelling, render and export | none |
+| S06 | closed / built (PROVEN) | 5/5 | control plane — claims, runs, approvals, andon, comms, notifications | none |
+| S08 | closed / unproven | 5/5 | governance, modelling, render and export | none |
 | S17 | closed / unproven | 5/5 | native benchmark harness | none |
-| T17 | closed / unproven | 5/5 | tenant asset authoring | #2439 ready |
+| T17 | closed / built (PROVEN) | 5/5 | tenant asset authoring | #2439 ready |
 | T7 | closed / unproven | 5/5 | operations — incidents, runbooks, gated write set, postmortem | #2237 needs-human |
 
 **Project current → future.**
@@ -301,7 +302,7 @@ measured, not proven.
 | Key | As-is element(s) it changes | Future element(s) it creates | Evidence |
 |---|---|---|---|
 | S06 | 17 actions / 1 module / 4 table sightings | claims, runs, approvals, andon, comms and notifications | `docs/plans/slices/S06-control-plane.md`; `crates/actions/src/channel` |
-| S08 | 44 actions / 0 modules / 8 table sightings; already `built`/`PROVEN` | governance, modelling, render and export (continues as the proven row) | `migrations/0008_s08_portfolio.sql`; coverage S08 |
+| S08 | 44 actions / 0 modules / 8 table sightings; measured, unproven | governance, modelling, render and export | `migrations/0008_s08_portfolio.sql`; coverage S08 |
 | S17 | 0 actions / 2 modules / 4 table sightings | the native benchmark harness | `docs/plans/slices/S17-benchmark-harness.md`; `apps/server/src/sandbox.rs` |
 | T17 | 6 actions / 1 module / 2 table sightings | tenant asset authoring from briefs/documents to published catalogue (§12 T17) | `crates/actions/src/authoring`; `migrations/0064_authoring.sql` |
 | T7 | 15 actions / 1 module measured; `ops.host_*` absent | the full operations set including `ops.host_*` and the gated write set (§12 T7; closes G-09) | `crates/ops`; `docs/SPEC_V2.md` §10.4.1 |
@@ -317,8 +318,9 @@ continue, pause or stop.
 - **Exit (definition):** "every project in tranche 6 (S06a, S06b, S10, S11, T19F) meets its
   acceptance with published evidence, and the review records continue, pause or stop".
 
-**Entry state (measured now).** Thirty-one earlier rows: 27 `unproven`, 1 `built`, 2 `planned`,
-1 `standing`; 293 actions and 105 table sightings. S08 is the first proven row.
+**Entry state (measured now).** Thirty-one earlier rows: 24 `unproven`, 4 `built`, 2 `planned`,
+1 `standing`; 293 actions and 105 table sightings. S05, S06, T3 and T17 are `built`/`PROVEN`;
+S08 is measured, unproven.
 
 **Projects in this tranche.**
 
@@ -326,9 +328,9 @@ continue, pause or stop.
 |---|---|---|---|---|
 | S06a | archived / archived | 6/6 | `mcp_server` signed channel, both directions (retired) | none |
 | S06b | closed / unproven | 6/6 | agent direct interface — the conveyor's own MCP surface | none |
-| S10 | closed / built (PROVEN) | 6/6 | Copilot / AG-UI — one action surface, proposals, conversations | none |
+| S10 | closed / unproven | 6/6 | Copilot / AG-UI — one action surface, proposals, conversations | none |
 | S11 | closed / unproven | 6/6 | processes, steps and SOPs — executable documentation | none |
-| T19F | closed / unproven | 6/6 | decision-forum governance (follow-on) | none |
+| T19F | closed / built (PROVEN) | 6/6 | decision-forum governance (follow-on) | none |
 
 **Project current → future.**
 
@@ -336,7 +338,7 @@ continue, pause or stop.
 |---|---|---|---|
 | S06a | the retired signed `mcp_server` channel | none — the row is `archived`; no target element | coverage row S06a (`archived`) |
 | S06b | 1 action / 2 modules measured | the conveyor's own MCP surface (`/mcp`, task-level `projects.execute`) | `docs/plans/slices/S06b-agent-direct-interface.md`; `crates/actions/src/mcp` |
-| S10 | 1 action / 1 module / 2 table sightings; already `built`/`PROVEN` | the copilot/AG-UI surface (continues as the proven row) | `crates/api/src/copilot`; coverage S10 |
+| S10 | 1 action / 1 module / 2 table sightings; measured, unproven | the copilot/AG-UI surface | `crates/api/src/copilot`; coverage S10 |
 | S11 | 13 actions / 0 modules / 5 table sightings | processes, steps and SOPs as executable documentation | `docs/plans/slices/S11-procedures.md`; `migrations/0015_s11_procedure.sql` |
 | T19F | 5 actions measured; no reviewed `meeting_type` route | the reviewed policy route and the explicit T9 board / T10 cadence binding (§12 T19F) | `docs/plans/T19F-meeting-bindings.md` |
 
@@ -353,16 +355,16 @@ continue, pause or stop.
 - **Exit (definition):** "every project in tranche 7 (S06c, S15, S16) meets its acceptance with
   published evidence, and the review records continue, pause or stop".
 
-**Entry state (measured now).** Thirty-six earlier rows: 30 `unproven`, 1 `archived`, 2 `built`,
-2 `planned`, 1 `standing`; 313 actions and 112 table sightings. The MCP direct surface and the two
-proven rows (S08, S10) exist; S06a is archived.
+**Entry state (measured now).** Thirty-six earlier rows: 27 `unproven`, 1 `archived`, 5 `built`,
+2 `planned`, 1 `standing`; 313 actions and 112 table sightings. S05, S06, T3, T17 and T19F are
+`built`/`PROVEN`; S08 and S10 are measured, unproven; S06a is archived.
 
 **Projects in this tranche.**
 
 | Key | Status (seed / measured) | Tranche (declared/computed) | Delivers | Open units |
 |---|---|---|---|---|
-| S06c | closed / unproven | 7/7 | MCP tasks — a long-running project asks for input | none |
-| S15 | closed / unproven | 7/7 | capability, knowledge and memory | #2115 claimed |
+| S06c | closed / built (PROVEN) | 7/7 | MCP tasks — a long-running project asks for input | none |
+| S15 | closed / built (PROVEN) | 7/7 | capability, knowledge and memory | #2115 claimed |
 | S16 | closed / unproven | 7/7 | inference ledger and prompt audit | none |
 
 **Project current → future.**
@@ -382,9 +384,9 @@ Plateau: none declared. The review checks the three acceptances and records cont
 - **Exit (definition):** "every project in tranche 8 (S06d, S13, S19) meets its acceptance with
   published evidence, and the review records continue, pause or stop".
 
-**Entry state (measured now).** Thirty-nine earlier rows: 33 `unproven`, 1 `archived`, 2 `built`,
-2 `planned`, 1 `standing`; 324 actions and 120 table sightings. The MCP task surface and
-knowledge/memory are measured, not proven.
+**Entry state (measured now).** Thirty-nine earlier rows: 28 `unproven`, 1 `archived`, 7 `built`,
+2 `planned`, 1 `standing`; 324 actions and 120 table sightings. S06c and S15 are `built`/`PROVEN`;
+S16 and the other measured rows are unproven.
 
 **Projects in this tranche.**
 
@@ -392,7 +394,7 @@ knowledge/memory are measured, not proven.
 |---|---|---|---|---|
 | S06d | closed / unproven | 8/8 | interaction connector standard — web, Telegram, MCP first | none |
 | S13 | closed / unproven | 8/8 | process engine, judge, map and care-bus; the process is the executor, the DAG retained as the tool-sequence engine | #2115 claimed |
-| S19 | closed / unproven | 8/8 | eval builder | none |
+| S19 | closed / built (PROVEN) | 8/8 | eval builder | none |
 
 **Project current → future.**
 
@@ -412,17 +414,17 @@ acceptances and records continue, pause or stop.
 - **Exit (definition):** "every project in tranche 9 (S18, S20, S21) meets its acceptance with
   published evidence, and the review records continue, pause or stop".
 
-**Entry state (measured now).** Forty-two earlier rows: 36 `unproven`, 1 `archived`, 2 `built`,
-2 `planned`, 1 `standing`; 325 actions and 122 table sightings. The process engine and eval builder
-are measured, not proven.
+**Entry state (measured now).** Forty-two earlier rows: 30 `unproven`, 1 `archived`, 8 `built`,
+2 `planned`, 1 `standing`; 325 actions and 122 table sightings. S19 is `built`/`PROVEN`; the
+process engine and the other measured rows are unproven.
 
 **Projects in this tranche.**
 
 | Key | Status (seed / measured) | Tranche (declared/computed) | Delivers | Open units |
 |---|---|---|---|---|
-| S18 | closed / unproven | 9/9 | kata continuous improvement | #2069 claimed |
+| S18 | closed / built (PROVEN) | 9/9 | kata continuous improvement | #2069 claimed |
 | S20 | closed / unproven | 9/9 | eval hillclimb | none |
-| S21 | closed / unproven | 9/9 | message construction (the compiled prompt) | #2237 needs-human |
+| S21 | closed / built (PROVEN) | 9/9 | message construction (the compiled prompt) | #2237 needs-human |
 
 **Project current → future.**
 
@@ -441,16 +443,16 @@ Plateau: none declared. The review checks the three acceptances and records cont
 - **Exit (definition):** "every project in tranche 10 (S12, T5, T20) meets its acceptance with
   published evidence, and the review records continue, pause or stop".
 
-**Entry state (measured now).** Forty-five earlier rows: 39 `unproven`, 1 `archived`, 2 `built`,
-2 `planned`, 1 `standing`; 338 actions and 128 table sightings. The kata instruments and compiled
-prompt are measured, not proven.
+**Entry state (measured now).** Forty-five earlier rows: 31 `unproven`, 1 `archived`, 10 `built`,
+2 `planned`, 1 `standing`; 338 actions and 128 table sightings. S18 and S21 are `built`/`PROVEN`;
+S20 and the other measured rows are unproven.
 
 **Projects in this tranche.**
 
 | Key | Status (seed / measured) | Tranche (declared/computed) | Delivers | Open units |
 |---|---|---|---|---|
-| S12 | closed / planned | 10/10 | UI build-out | 3 open: #2342 claimed; #2444, #2407 blocked |
-| T5 | closed / unproven | 10/10 | kata — six Gets, prediction, candidate, measurement, adoption | none |
+| S12 | closed / unproven | 10/10 | UI build-out | 3 open: #2342 claimed; #2444, #2407 blocked |
+| T5 | active / unproven | 10/10 | kata — six Gets, prediction, candidate, measurement, adoption | none |
 | T20 | active / unproven | 10/5 | org charts, the chain of command and RACI | #1256 ready |
 
 **Project current → future.**
@@ -474,8 +476,8 @@ refusal and the vacant-seat refusal, plus the S12/T5 acceptances; it records con
 - **Exit (definition):** "every project in tranche 11 (S14, T6, T8) meets its acceptance with
   published evidence, and the review records continue, pause or stop".
 
-**Entry state (measured now).** Forty-eight earlier rows: 41 `unproven`, 1 `archived`, 2 `built`,
-3 `planned`, 1 `standing`; 378 actions and 139 table sightings. T5 and T20 are measured, not proven.
+**Entry state (measured now).** Forty-eight earlier rows: 34 `unproven`, 1 `archived`, 10 `built`,
+2 `planned`, 1 `standing`; 378 actions and 139 table sightings. T5 and T20 are measured, not proven.
 
 **Projects in this tranche.**
 
@@ -504,8 +506,8 @@ one-evidence-ref refusal, and S14's cutover evidence; it records continue, pause
 - **Exit (definition):** "every project in tranche 12 (T15) meets its acceptance with published
   evidence, and the review records continue, pause or stop".
 
-**Entry state (measured now).** Fifty-one earlier rows: 43 `unproven`, 1 `archived`, 2 `built`,
-4 `planned`, 1 `standing`; 390 actions and 143 table sightings. The development project and memory
+**Entry state (measured now).** Fifty-one earlier rows: 37 `unproven`, 1 `archived`, 10 `built`,
+2 `planned`, 1 `standing`; 390 actions and 143 table sightings. The development project and memory
 are measured, not proven.
 
 **Projects in this tranche.**
@@ -530,8 +532,8 @@ approval, narrowed BYO binding and refused effect-ceiling breach; it records con
 - **Exit (definition):** "every project in tranche 13 (T12) meets its acceptance with published
   evidence, and the review records continue, pause or stop".
 
-**Entry state (measured now).** Fifty-two earlier rows: 44 `unproven`, 1 `archived`, 2 `built`,
-4 `planned`, 1 `standing`; 400 actions and 145 table sightings. Tool authoring is measured, not
+**Entry state (measured now).** Fifty-two earlier rows: 38 `unproven`, 1 `archived`, 10 `built`,
+2 `planned`, 1 `standing`; 400 actions and 145 table sightings. Tool authoring is measured, not
 proven.
 
 **Projects in this tranche.**
@@ -539,7 +541,7 @@ proven.
 | Key | Status (seed / measured) | Tranche (declared/computed) | Delivers | Open units |
 |---|---|---|---|---|
 | A1 | closed / unproven | 13/4 | agent layer capability record (role prompts, first grant, wiring report, product view) | none |
-| T12 | closed / unproven | 13/13 | one organisation loop — the V2 acceptance | #2237 needs-human |
+| T12 | active / unproven | 13/13 | one organisation loop — the V2 acceptance | #2237 needs-human |
 
 The definition's exit text names only T12; the seed assigns A1 to tranche 13. §5 reports the
 disagreement.
@@ -562,27 +564,31 @@ full loop and benefit delta; it records continue, pause or stop.
   outputs; W1's boundary to the shared website harness is defined; the review records continue,
   pause or stop".
 
-**Entry state (measured now).** Fifty-four earlier rows: 46 `unproven`, 1 `archived`, 2 `built`,
-4 `planned`, 1 `standing`; 400 actions and 145 table sightings. The one-organisation loop is
+**Entry state (measured now).** Fifty-four earlier rows: 40 `unproven`, 1 `archived`, 10 `built`,
+2 `planned`, 1 `standing`; 400 actions and 145 table sightings. The one-organisation loop is
 measured (T12), not proven.
 
 **Projects in this tranche.**
 
 | Key | Status (seed / measured) | Tranche (declared/computed) | Delivers | Open units |
 |---|---|---|---|---|
+| CODING-DRILL | active / unproven | 14/0 | coding-drill — the live ladder proof: an agent provisions a repo in the coding tool | none |
 | M0 | active / unproven | 14/0 | programme registration — the merqi consolidation increment | none |
 | M1 | closed / unproven | 14/1 | as-is audit of the merqi applications | none |
 | M2 | paused / unproven | 14/1 | full capability design — content workspace and fabric orchestration | none |
-| W1 | active / planned | 14/6 | web presence — brief → reviewed page spec → publish into the shared harness | #2457 ready |
+| W1 | active / unproven | 14/6 | web presence — brief → reviewed page spec → publish into the shared harness | none |
+| WEBSITE-PROSPECTS | active / unproven | 14/0 | website prospects — the CRM prospect intake pipeline | none |
 
 **Project current → future.**
 
 | Key | As-is element(s) it changes | Future element(s) it creates | Evidence |
 |---|---|---|---|
+| CODING-DRILL | no live coding-ladder proof | the live ladder probe: an agent provisions a repo in the coding tool | `docs/decisions/0035-coding-drill-decision-record.md` |
 | M0 | no merqi consolidation record | the registered definition set adopted at the tranche-14 review | `docs/plans/merqi/M0-programme-registration.md`; dossier §2 |
 | M1 | the five merqi sources (read-only) | the capability inventory, disposition register, duplication map and measured baselines | `docs/plans/merqi/M1/capability-inventory.md`; dossier §2 |
 | M2 | no merqi architecture contract | the live architecture contract, typed ADM artefacts, reuse map, validation and the D6 implementation decision | `docs/plans/merqi/M2/architecture-design.md`; dossier §3 |
-| W1 | the shared website harness is external; W1 is `planned` (`current-state.md` §6.4, G-11) | the page spec, brief authoring, review gate, publication seam and site inventory (§12 W1) | `docs/plans/web-presence.md`; dossier §13 |
+| W1 | the shared website harness is external; W1 is unproven (`current-state.md` §6.4, G-11) | the page spec, brief authoring, review gate, publication seam and site inventory (§12 W1) | `docs/plans/web-presence.md`; dossier §13 |
+| WEBSITE-PROSPECTS | no CRM prospect intake pipeline | the website prospects intake pipeline holding the CRM intake cards | `docs/decisions/0039-website-prospects-decision-record.md` |
 
 **Exit state.** The as-is audit, the target design and the publication seam's boundary are defined
 (`future-state.md` §7.2). Plateau: W1 declares "Preliminary and HLD (proposed)"
@@ -593,40 +599,42 @@ declared tranche (14) and computed level (6) disagree; §5 explains why.
 ### 3.15 Tranche 15 — planned
 
 - **Entry (definition):** "the tranche-14 review decides continue".
-- **Exit (definition):** "M3, M4, M5A, M5B and M5C meet their BDD acceptance with published
-  evidence; W1, C1, BLOG-PROGRAMME, ASSET and C2 meet theirs; M6 reopens only on a measured case;
-  the review records continue, pause or stop".
+- **Exit (definition):** "M3, M4, M5A, M5B, M5C, M5T, M5V and M8 meet their BDD acceptance with
+  published evidence; W1, C1, BLOG-PROGRAMME, ASSET and C2 meet theirs; M6 reopens only on a
+  measured case; the review records continue, pause or stop".
 
-**Entry state (measured now).** Fifty-eight earlier rows: 49 `unproven`, 1 `archived`, 2 `built`,
-5 `planned`, 1 `standing`; 400 actions and 145 table sightings. The merqi definition set and W1
-exist as documents; none is proven.
+**Entry state (measured now).** Sixty earlier rows: 46 `unproven`, 1 `archived`, 10 `built`,
+2 `planned`, 1 `standing`; 400 actions and 145 table sightings. The merqi definition set and W1
+exist as documents; the ten built rows are S05, S06, S06c, S15, S18, S19, S21, T17, T19F and T3.
 
 **Projects in this tranche.**
 
 | Key | Status (seed / measured) | Tranche (declared/computed) | Delivers | Open units |
 |---|---|---|---|---|
-| M3 | active / planned | 15/2 | sales capability — lead as typed card; governed demo/pricing/proposal/contract steps | #2453 ready |
+| M3 | active / unproven | 15/2 | sales capability — lead as typed card; governed demo/pricing/proposal/contract steps | #2453 ready |
 | M4 | active / planned | 15/2 | marketing capability — discovery, campaigns, scored lead handover | #2454 ready |
 | M5A | active / planned | 15/2 | content creation — text, stills, audio | 10: #2416, #2433, #2434, #2437, #2438 ready; #2117, #2118, #2442, #2445 claimed; #2417 blocked; rollup #2415 |
 | M5B | active / planned | 15/2 | content analysis — QC, performance, research | #2435, #2436 ready; #2119, #2121 blocked |
 | M5C | active / planned | 15/2 | website review and redesign | #2409 claimed; #2120 blocked |
-| M5T | active / planned | 15/1 | content tool estate and per-tenant service credentials | #2441 ready |
-| M5V | active / planned | 15/1 | video editing studio — multi-track NLE | #2418 ready |
-| M6 | paused / planned | 15/3 | growth and Twenty — reopen only on a measured case | #2455 ready |
+| M5T | active / unproven | 15/1 | content tool estate and per-tenant service credentials | #2441 ready |
+| M5V | active / unproven | 15/1 | video editing studio — multi-track NLE | #2418 ready |
+| M6 | paused / unproven | 15/3 | growth and Twenty — reopen only on a measured case | none |
+| M8 | active / unproven | 15/3 | strategy and brand capability — the strategy and brand set | #3337, #3341 ready |
 | C1 | active / planned | 15/2 | measurement and improvement — the CMMI-5 loop | #2458 ready |
-| C2 | active / planned | 15/5 | data governance and management — the data maturity roadmap (metadata, governance, lineage, master data) | #2781, #2783, #2784 ready; #2782 blocked on #2781 |
+| C2 | active / unproven | 15/5 | data governance and management — the data maturity roadmap (metadata, governance, lineage, master data) | none |
+| CONTENT | active / unproven | 15/0 | content production — reviewed content package through one governed path | none |
 | BLOG-PROGRAMME | draft / planned | 15/0 | blog programme — one project/run per article | rollup #1940 open |
-| ASSET | active / planned | 15/0 | asset-authoring register — every approved row resolves to a governed output | #1289 ready |
+| ASSET | active / unproven | 15/0 | asset-authoring register — every approved row resolves to a governed output | #1289 ready |
 
-The definition's exit text names W1 (seed tranche 14), and omits M5T and M5V (seed tranche 15).
-§5 reports both disagreements.
+The definition's exit text names W1 (seed tranche 14) and omits CONTENT (seed tranche 15); it
+names M5T, M5V and M8. §5 reports both disagreements.
 
 **Project current → future.**
 
 | Key | As-is element(s) it changes | Future element(s) it creates | Evidence |
 |---|---|---|---|
-| M3 | no sales action family; a lead exists only as a typed card (`current-state.md` §2.3) | AS-33 as the target sales service; a lead card with linked contact/company cards; governed sales procedures (`future-state.md` §3.4) | `docs/plans/merqi/M0/briefs/M3-sales-capability.md`; dossier §4 |
-| M4 | no marketing action family; C-10 absent (`current-state.md` §2.4) | AS-31 as the target marketing service, plus AS-32 blog; discovery/enrichment, campaigns/sequences, scored handover (`future-state.md` §3.4) | `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`; dossier §5 |
+| M3 | `sales.*` family exists (`sales.advance`, `sales.approve`), but M3 measures 0 actions / 0 modules / 0 tables (`unproven`); a lead is also a typed card (`current-state.md` §2.3) | AS-33 as the target sales service; a lead card with linked contact/company cards; governed sales procedures (`future-state.md` §3.4) | `docs/plans/merqi/M0/briefs/M3-sales-capability.md`; dossier §4 |
+| M4 | `campaign.*` (3) and `lead.*` (7) families exist, but M4 measures 0 actions / 0 modules / 0 tables (`planned`); C-10 is not measured (`current-state.md` §2.4) | AS-31 as the target marketing service, plus AS-32 blog; discovery/enrichment, campaigns/sequences, scored handover (`future-state.md` §3.4) | `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`; dossier §5 |
 | M5A | no `produce.still`; content production is not a registered action | `produce.still`, the text/document path, the audio path, converted production procedures, budget enforcement | `docs/plans/merqi/M0/briefs/M5A-content-creation.md`; dossier §6 |
 | M5B | no `produce.qc`; analysis procedures are not rows | `produce.qc`, analysis procedures, performance reads, research evidence | `docs/plans/merqi/M0/briefs/M5B-content-analysis.md`; dossier §7 |
 | M5C | no website review/redesign procedure | the review report and redesign specification/mockup as documents; no live change | `docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md`; dossier §8 |
@@ -636,6 +644,8 @@ The definition's exit text names W1 (seed tranche 14), and omits M5T and M5V (se
 | C1 | the instruments exist; the standing loop is `planned` (`current-state.md` §2.4, G-02) | the standing CMMI-5 loop: baseline, causal analysis, versioned change, adoption decision | `docs/plans/maturity/C1-measurement-and-improvement.md`; dossier §14 |
 | C2 | the table catalogue and the ledgers exist; metadata is table-level and lineage is prose (`data-architecture-review.md` `DA-R01`–`DA-R10`) | data governance, lineage, master data and metadata management over the existing record | `docs/plans/maturity/C2-data-governance-and-management.md`; dossier §15 |
 | BLOG-PROGRAMME | no blog production seam in this register | the article production seam (one project/run per article), research/evidence/check/publish tools, the register | `docs/plans/blog/00-INDEX.md`; dossier §16 |
+| CONTENT | no channel-neutral content production path | a reviewed, evidence-backed content package passing deterministic checks and browser QA, delivered through one governed path | `docs/plans/content-production.md` |
+| M8 | no strategy and brand set above positioning | the strategy and brand set: positioning, ICP, personas, evidence-backed claims, messaging and brand identity, with a person approving every claim and the identity | `docs/plans/merqi/M8/strategy-capability.md` |
 | ASSET | approved architecture rows are not all governed outputs | every approved row model- or document-backed, rendered and live-verified; exceptions recorded; coverage instrument | `docs/plans/asset-authoring-synthesis.md`; dossier §17 |
 
 **Exit state.** Marketing and Sales run as typed-card service contracts; content is produced and
@@ -653,15 +663,16 @@ it records continue, pause or stop.
 - **Exit (definition):** "the remaining w2v services are retired with parity evidence, the drop
   register is signed, and live probes pass; the old applications are untouched (D4)".
 
-**Entry state (measured now).** Seventy earlier rows: 49 `unproven`, 1 `archived`, 2 `built`,
-17 `planned`, 1 `standing`; 400 actions and 145 table sightings. The merqi/content/web outputs are
-registered or planned; none is proven beyond S08 and S10.
+**Entry state (measured now).** Seventy-four earlier rows: 54 `unproven`, 1 `archived`,
+10 `built`, 8 `planned`, 1 `standing`; 441 actions and 151 table sightings. The merqi/content/web
+outputs are registered or planned; the ten built rows are S05, S06, S06c, S15, S18, S19, S21,
+T17, T19F and T3; S08 and S10 are unproven.
 
 **Projects in this tranche.**
 
 | Key | Status (seed / measured) | Tranche (declared/computed) | Delivers | Open units |
 |---|---|---|---|---|
-| M7 | draft / planned | 16/3 | w2v cutover and decommission with parity evidence | #2456 ready |
+| M7 | draft / unproven | 16/3 | w2v cutover and decommission with parity evidence | #2456 ready |
 
 **Project current → future.**
 
@@ -676,7 +687,7 @@ pause or stop.
 
 ## 4. Consolidated per-project table
 
-72 rows, one per `seed/programme.json` project, ordered by declared tranche. `T` is
+75 rows, one per `seed/programme.json` project, ordered by declared tranche. `T` is
 declared/computed (coverage). Current state is the coverage row (`status` / proof, measured
 actions-modules-table sightings); future state is the target element; plateau is the plan's declared
 plateau or `—` (the seed declares none); open units are the labelled open issues with their status.
@@ -698,8 +709,8 @@ plateau or `—` (the seed declares none); open units are the labelled open issu
 | T2 | Decision ladder | 2/2 | unproven, 11/3/0 | decision ledger, policy, laya, generation split | — | — |
 | S04 | Action registry | 3/3 | unproven, 20/1/1 | derive, manifest, OpenAPI, MCP, ingest | — | — |
 | T13 | Tool platform | 3/3 | unproven, 0/0/4 | broker, effect classes, credentials, MinIO adapter | — | #2443, #2410 ready; #2412, #2406, #2379, #2359, #2169, #2168 claimed; #2440, #2293 needs-human; #2426 not-ready |
-| T3 | PM job | 3/3 | unproven, 7/0/0 | PM charter → closure | — | — |
-| S05 | Board | 4/4 | unproven, 39/1/9 | projects/boards/lists/cards/fields/webhooks/SSE | — | — |
+| T3 | PM job | 3/3 | built/PROVEN, 7/0/0 | PM charter → closure | — | — |
+| S05 | Board | 4/4 | built/PROVEN, 39/1/9 | projects/boards/lists/cards/fields/webhooks/SSE | — | — |
 | S07 | Requirements and search | 4/4 | unproven, 32/1/3 | catalogues, revisions, quality, search | — | — |
 | S09 | Documents and integrations | 4/4 | unproven, 26/1/4 | documents, repos, secrets, reports, billing display | — | — |
 | T4 | Kanban coach | 4/4 | unproven, 4/0/2 | taxonomy, remedy set, uniqueness, depth cap | — | — |
@@ -709,59 +720,64 @@ plateau or `—` (the seed declares none); open units are the labelled open issu
 | T16 | SOP/RDF/OWL ingestion | 4/4 | unproven, 5/0/0 | governed ingestion to procedure drafts | — | — |
 | T18 | Real V2 UI | 4/4 | planned, 0/0/0 | every V2 destination as a route + spec | — | #2342, #2115 claimed; #2444, #2407 blocked |
 | T19 | Decision forums | 4/4 | unproven, 12/1/5 | meetings, quorum, three decision rules | PSA + HLD | #2237 needs-human |
-| S06 | Control plane | 5/5 | unproven, 17/1/4 | claims, runs, approvals, andon, comms | — | — |
-| S08 | Governance and modelling | 5/5 | built/PROVEN, 44/0/8 | governance, modelling, render, export | — | — |
+| S06 | Control plane | 5/5 | built/PROVEN, 17/1/4 | claims, runs, approvals, andon, comms | — | — |
+| S08 | Governance and modelling | 5/5 | unproven, 44/0/8 | governance, modelling, render, export | — | — |
 | S17 | Benchmark harness | 5/5 | unproven, 0/2/4 | native benchmark harness | — | — |
-| T17 | Tenant asset authoring | 5/5 | unproven, 6/1/2 | brief/documents → published catalogue | — | #2439 ready |
+| T17 | Tenant asset authoring | 5/5 | built/PROVEN, 6/1/2 | brief/documents → published catalogue | — | #2439 ready |
 | T7 | Operations | 5/5 | unproven, 15/1/0 | incidents, runbooks, `ops.host_*`, postmortem | — | #2237 needs-human |
 | S06a | Signed MCP channel | 6/6 | archived, 0/0/0 | none (retired) | — | — |
 | S06b | Agent direct interface | 6/6 | unproven, 1/2/0 | own MCP surface | — | — |
-| S10 | Copilot / AG-UI | 6/6 | built/PROVEN, 1/1/2 | one action surface, proposals, conversations | — | — |
+| S10 | Copilot / AG-UI | 6/6 | unproven, 1/1/2 | one action surface, proposals, conversations | — | — |
 | S11 | Processes and SOPs | 6/6 | unproven, 13/0/5 | executable process documentation | — | — |
-| T19F | Forum governance | 6/6 | unproven, 5/0/0 | reviewed `meeting_type`, board/cadence binding | PSA + HLD | — |
-| S06c | MCP tasks | 7/7 | unproven, 1/1/0 | long-running tasks with input requests | — | — |
-| S15 | Capability, knowledge, memory | 7/7 | unproven, 10/3/5 | capability/knowledge/memory rows | — | #2115 claimed |
+| T19F | Forum governance | 6/6 | built/PROVEN, 5/0/0 | reviewed `meeting_type`, board/cadence binding | PSA + HLD | — |
+| S06c | MCP tasks | 7/7 | built/PROVEN, 1/1/0 | long-running tasks with input requests | — | — |
+| S15 | Capability, knowledge, memory | 7/7 | built/PROVEN, 10/3/5 | capability/knowledge/memory rows | — | #2115 claimed |
 | S16 | Inference ledger | 7/7 | unproven, 0/2/3 | `inference_call` ledger, prompt audit | — | — |
 | S06d | Connector standard | 8/8 | unproven, 0/4/2 | web, Telegram, MCP connectors | — | — |
 | S13 | Process engine and map | 8/8 | unproven, 1/1/0 | one procedure executor; DAG as tool-sequence engine | — | #2115 claimed |
-| S19 | Eval builder | 8/8 | unproven, 0/1/0 | eval builder | — | — |
-| S18 | Kata improvement | 9/9 | unproven, 1/1/0 | kata instruments and adoption | — | #2069 claimed |
+| S19 | Eval builder | 8/8 | built/PROVEN, 0/1/0 | eval builder | — | — |
+| S18 | Kata improvement | 9/9 | built/PROVEN, 1/1/0 | kata instruments and adoption | — | #2069 claimed |
 | S20 | Eval hillclimb | 9/9 | unproven, 0/1/1 | `eval_climb` | — | — |
-| S21 | Message construction | 9/9 | unproven, 12/4/5 | the compiled prompt | — | #2237 needs-human |
-| S12 | UI build-out | 10/10 | planned, 0/0/0 | V1 UI build-out | — | #2342 claimed; #2444, #2407 blocked |
+| S21 | Message construction | 9/9 | built/PROVEN, 12/4/5 | the compiled prompt | — | #2237 needs-human |
+| S12 | UI build-out | 10/10 | unproven, 0/0/0 | V1 UI build-out | — | #2342 claimed; #2444, #2407 blocked |
 | T5 | Kata | 10/10 | unproven, 11/1/5 | six Gets, held-out measurement, adoption | — | — |
 | T20 | Org charts and RACI | 10/5 | unproven, 29/3/6 | position graph, chain of command, RACI, resolver | PSA + HLD + capability | #1256 ready |
-| S14 | Cutover | 11/11 | planned, 0/0/0 | deploy, seed, rehearse, decommission | — | #2115 claimed; #2237 needs-human |
+| S14 | Cutover | 11/11 | unproven, 0/0/0 | deploy, seed, rehearse, decommission | — | #2115 claimed; #2237 needs-human |
 | T6 | Development project | 11/11 | unproven, 9/1/3 | self-development with rollback | — | — |
 | T8 | Organisational memory | 11/11 | unproven, 3/2/1 | lessons, evidence, promotion | — | — |
 | T15 | Tool authoring and BYO | 12/12 | unproven, 10/2/2 | OpenAPI import, scaffold, remote MCP, binding | — | — |
 | A1 | Agent layer record | 13/4 | unproven, 0/0/0 | role prompts, first grant, wiring gate, usage view | — | — |
 | T12 | One organisation loop | 13/13 | unproven, 0/1/0 | audited request→delivery→ops→lesson; measured benefit | — | #2237 needs-human |
+| CODING-DRILL | Coding drill | 14/0 | unproven, 0/0/0 | live ladder proof: an agent provisions a repo in the coding tool | — | — |
 | M0 | Merqi registration | 14/0 | unproven, 0/0/0 | the registered merqi definition set | — | — |
 | M1 | Merqi as-is audit | 14/1 | unproven, 0/0/0 | inventory, dispositions, duplication map, baselines | — | — |
 | M2 | Merqi capability design | 14/1 | unproven, 0/0/0 | architecture contract, typed artefacts, validation | — | — |
-| W1 | Web presence | 14/6 | planned, 0/0/0 | page spec, review gate, publication seam, inventory | HLD (proposed) | #2457 ready |
-| ASSET | Asset-authoring register | 15/6 | planned, 0/0/0 | governed, rendered, live-verified asset rows | — | #1289 ready |
+| W1 | Web presence | 14/6 | unproven, 0/0/0 | page spec, review gate, publication seam, inventory | HLD (proposed) | #2457 ready |
+| WEBSITE-PROSPECTS | Website prospects | 14/0 | unproven, 0/0/0 | CRM prospect intake pipeline | — | — |
+| ASSET | Asset-authoring register | 15/6 | unproven, 0/0/0 | governed, rendered, live-verified asset rows | — | #1289 ready |
 | BLOG-PROGRAMME | Blog programme | 15/0 | planned, 0/0/0 | article production seam and publish path | — | rollup #1940 |
 | C1 | CMMI-5 loop | 15/2 | planned, 0/0/0 | baseline, causal analysis, change, adoption | — | #2458 ready |
-| C2 | Data governance and management | 15/5 | planned, 0/0/0 | catalogue, governance, lineage, master data | — | #2781, #2783, #2784 ready; #2782 blocked on #2781 |
-| M3 | Sales capability | 15/2 | planned, 0/0/0 | lead typed card; governed sales procedures | — | #2453 ready |
+| C2 | Data governance and management | 15/5 | unproven, 0/0/0 | catalogue, governance, lineage, master data | — | #2781, #2783, #2784 ready; #2782 blocked on #2781 |
+| CONTENT | Content production | 15/0 | unproven, 0/0/0 | reviewed, evidence-backed content package through one governed path | — | — |
+| M3 | Sales capability | 15/2 | unproven, 0/0/0 | lead typed card; governed sales procedures | — | #2453 ready |
 | M4 | Marketing capability | 15/2 | planned, 0/0/0 | discovery, campaigns, scored handover | — | #2454 ready |
 | M5A | Content creation | 15/2 | planned, 0/0/0 | text/still/audio production, budget gate | — | #2416, #2433, #2434, #2437, #2438 ready; #2117, #2118, #2442, #2445 claimed; #2417 blocked |
 | M5B | Content analysis | 15/2 | planned, 0/0/0 | QC, performance, research | — | #2435, #2436 ready; #2119, #2121 blocked |
 | M5C | Website review/redesign | 15/2 | planned, 0/0/0 | review report and redesign documents | — | #2409 claimed; #2120 blocked |
-| M5T | Content tool estate | 15/1 | planned, 0/0/0 | tool catalogue, tenant endpoint registry | PSA + HLD + capability | #2441 ready |
-| M5V | Video editing studio | 15/1 | planned, 0/0/0 | multi-track NLE on the media executor | — | #2418 ready |
-| M6 | Growth and Twenty | 15/3 | planned, 0/0/0 | reopen-or-retire decision on measured evidence | — | #2455 ready |
-| M7 | w2v retirement | 16/3 | planned, 0/0/0 | parity-checked retirement, signed drop register | — | #2456 ready |
+| M5T | Content tool estate | 15/1 | unproven, 15/0/2 | tool catalogue, tenant endpoint registry | PSA + HLD + capability | #2441 ready |
+| M5V | Video editing studio | 15/1 | unproven, 21/1/0 | multi-track NLE on the media executor | — | #2418 ready |
+| M6 | Growth and Twenty | 15/3 | unproven, 0/0/0 | reopen-or-retire decision on measured evidence | — | #2455 ready |
+| M8 | Strategy capability | 15/3 | unproven, 5/0/4 | strategy and brand set: positioning, ICP, personas, claims, messaging, identity | — | #3337, #3341 ready |
+| M7 | w2v retirement | 16/3 | unproven, 0/0/0 | parity-checked retirement, signed drop register | — | #2456 ready |
 
 ## 5. What this document does not claim
 
 1. **The declared tranche is the seed's, not the graph's.** `seed/programme.json` `meta.tranche` is
    used for membership. The coverage record's `tranche` is `scripts/build-coverage.py`'s longest
-   dependency path, and it differs for **19 rows**: A1 (13/4), ASSET (15/6), BLOG-PROGRAMME (15/0),
-   C1 (15/2), C2 (15/5), M0 (14/0), M1 (14/1), M2 (14/1), M3 (15/2), M4 (15/2), M5A (15/2), M5B (15/2),
-   M5C (15/2), M5T (15/1), M5V (15/1), M6 (15/3), M7 (16/3), T20 (10/5), W1 (14/6). The cause is a
+   dependency path, and it differs for **23 rows**: A1 (13/4), ASSET (15/6), BLOG-PROGRAMME (15/0),
+   C1 (15/2), C2 (15/5), CODING-DRILL (14/0), CONTENT (15/0), M0 (14/0), M1 (14/1), M2 (14/1),
+   M3 (15/2), M4 (15/2), M5A (15/2), M5B (15/2), M5C (15/2), M5T (15/1), M5V (15/1), M6 (15/3),
+   M7 (16/3), M8 (15/3), T20 (10/5), W1 (14/6), WEBSITE-PROSPECTS (14/0). The cause is a
    seed `depends_on` set that does not chain the merqi increment to its tranche predecessors (M0 has
    no dependency; the M5* rows depend only on M0/M1/M2; T20's latest dependency is tranche-4 T19).
    The declared tranche is the review's; the computed level is the earliest the dependencies allow.
@@ -771,10 +787,11 @@ plateau or `—` (the seed declares none); open units are the labelled open issu
    writes `—` elsewhere. It does not infer HLD or SD from `adm_phase`.
 3. **Exit text and project set disagree in four places.** (a) Tranche 0's exit text lists seven
    projects and omits GEMBA-WALK (seed tranche 0). (b) Tranche 13's exit text lists only T12 and
-   omits A1 (seed tranche 13). (c) Tranche 15's exit text omits M5T and M5V (seed tranche 15) and
-   names W1 (seed tranche 14, also named in tranche 14's text and in `future-state.md` §7.2).
-   (d) Tranche 14's text and seed set agree (M0, M1, M2, W1). The disagreements are reported, not
-   resolved: changing a tranche set is a reviewed change to the seed and the definition.
+   omits A1 (seed tranche 13). (c) Tranche 14's exit text names M0, M1, M2 and W1 and omits
+   CODING-DRILL and WEBSITE-PROSPECTS (seed tranche 14). (d) Tranche 15's exit text names W1
+   (seed tranche 14) and omits CONTENT (seed tranche 15); it names M5T, M5V and M8. The
+   disagreements are reported, not resolved: changing a tranche set is a reviewed change to the
+   seed and the definition.
 4. **No live probe was run.** Current state is `docs/design/data/coverage.json` as committed; the
    last written deployment measurement is `docs/SPEC_V2.md` §1.1 (2026-11-10). "Measured now" means
    the committed record, not a live service.
@@ -785,9 +802,10 @@ plateau or `—` (the seed declares none); open units are the labelled open issu
    `seed/programme-definition.json` `tranches[].state`; project status is
    `docs/design/data/coverage.json` and the seed. This document neither upgrades a status nor sets
    one.
-7. **S08/S10 are the only `built`/`PROVEN` rows.** Every other `built`/`closed` seed status is
-   `unproven` in the coverage record by its proof rule (`current-state.md` §1, §6.5); the document
-   repeats that and does not treat a closed unit as a proof.
+7. **Ten rows are `built`/`PROVEN` (S05, S06, S06c, S15, S18, S19, S21, T17, T19F, T3).** S08
+   and S10 are `unproven`; every other `built`/`closed` seed status is `unproven` in the coverage
+   record by its proof rule (`current-state.md` §1, §6.5); the document repeats that and does not
+   treat a closed unit as a proof.
 8. **No invented names.** Every project key is a `seed/programme.json` row; every target element is
    named in `docs/SPEC_V2.md` §10.3/§10.4/§11.8/§12, `docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md`,
    or the project's resolving plan. No private slug, host or email is cited.

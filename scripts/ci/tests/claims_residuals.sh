@@ -55,7 +55,7 @@ import pathlib
 residuals = json.loads(pathlib.Path("scripts/claims/action-residuals.json").read_text(encoding="utf-8"))
 rows = residuals.get("residuals") or {}
 assert rows, "the residual set is empty"
-write_classes = {"write", "destructive", "spend", "send"}
+write_classes = {"write", "publish", "destructive", "spend", "send"}
 for name, entry in rows.items():
     assert entry.get("class") not in write_classes, f"{name}: write-class row left in the residual set"
     assert entry.get("reason"), f"{name}: residual has no reason"
@@ -73,7 +73,9 @@ PY
     # The deterministic synthesis rules (const, anyOf parent/branch merge, nested required
     # objects, RESOLVE without uuid format) pass their tests; the live sweep receipt is in the
     # ledger; the actions this unit turned PROVEN are proven by a 2xx read receipt; no action
-    # row is FALSE; and the residual count is below the pre-sweep baseline of 237.
+    # row is FALSE; and the residual count in the pre-sweep action corpus (the 1,140 actions at
+    # commit 2abc09d919, before the #3011 sweep) is below the pre-sweep baseline of 237. Later
+    # registrations add residuals of their own; action-residuals.py --check keeps the full set exact.
     python3 -I scripts/verify-claims.py --self-test >/dev/null 2>&1 \
       || fail "verify-claims.py --self-test failed"
     python3 -I scripts/claims/action-residuals.py --self-test >/dev/null 2>&1 \
@@ -115,8 +117,13 @@ for subject in (
     assert 200 <= int(receipt.get("exit", 0)) < 300, f"{subject}: no 2xx receipt"
     assert receipt.get("output_sha256") == (row.get("evidence") or {}).get("sha256"), subject
 residuals = json.loads(pathlib.Path("scripts/claims/action-residuals.json").read_text(encoding="utf-8"))
-count = len(residuals.get("residuals") or {})
-assert count < 237, f"the residual set is {count}, not below the 237 baseline"
+baseline = json.loads(pathlib.Path("scripts/claims/pre-sweep-actions.json").read_text(encoding="utf-8"))
+baseline_actions = set(baseline["actions"])
+rows = residuals.get("residuals") or {}
+count = sum(1 for name in rows if name in baseline_actions)
+assert count < 237, (
+    f"the residual set restricted to the pre-sweep corpus is {count}, not below the 237 baseline"
+)
 PY
     run true
     ;;

@@ -75,7 +75,7 @@
         "level": "portfolio",
         "status": "implemented",
         "implementation": {
-          "table": "business_capability"
+          "table": "capability"
         }
       },
       {
@@ -295,7 +295,14 @@
     "information-plan",
     "communications-plan",
     "quality-plan",
-    "resource-plan"
+    "resource-plan",
+    "business-model-canvas",
+    "target-operating-model",
+    "go-to-market",
+    "three-horizon-planning",
+    "enterprise-continuum",
+    "swot-balanced-scorecard",
+    "strategic-workshop-sequence"
   ],
   "aliases": {
     "brief": "project-brief",
@@ -3738,6 +3745,15 @@
           {
             "kind": "computed",
             "name": "waiver_status"
+          },
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "architecture-governance-log",
+              "scope": "programme"
+            }
           }
         ]
       },
@@ -6487,6 +6503,730 @@
       },
       "verifier": "generate-standards.py --check-category resource-plan",
       "document_authored": true
+    },
+    "business-model-canvas": {
+      "required": [
+        "Planning horizons",
+        "Key partners",
+        "Key activities",
+        "Value propositions",
+        "Customer relationships",
+        "Customer segments",
+        "Key resources",
+        "Channels",
+        "Cost structure",
+        "Revenue streams"
+      ],
+      "optional": [
+        "ArchiMate anchors",
+        "Gaps",
+        "Links"
+      ],
+      "skeleton": "# Business Model Canvas by planning horizon\n\nOne canvas for each planning horizon (slide 55 note): H1, H2 and H3, each carrying the nine Canvas building blocks (slide 55; 3 canvases x 9 blocks = 27 cells). Cells stay GAP until a workshop or the owner fills them; no content is invented (TC-GAP-01).\n\n## Planning horizons\n\nH1 - Horizon 1 - Improvements to the current situation: shared strategy GAP; department strategy GAP (body cells blank in deck slide 54; TC-GAP-01).\nH2 - Horizon 2 - Renewal and new business: shared strategy GAP; department strategy GAP (body cells blank in deck slide 54; TC-GAP-01).\nH3 - Horizon 3 - Innovation and future developments: shared strategy GAP; department strategy GAP (body cells blank in deck slide 54; TC-GAP-01).\n\n## Key partners\n\nGAP - no horizon-allocated content in the package sources (TC-GAP-01). Source prompt: partners and suppliers. ArchiMate anchor: GAP (TC-GAP-02).\n\n## Key activities\n\nGAP - no horizon-allocated content in the package sources (TC-GAP-01). Source prompt: activities. ArchiMate anchor: `capability` - put the key capabilities needed for the business model here (articles §4); capabilities C-01…C-22 are a workshop candidate only, not horizon-allocated (TC-GAP-01).\n\n## Value propositions\n\nGAP - no horizon-allocated content in the package sources (TC-GAP-01). Source prompt: value. ArchiMate anchor: GAP (TC-GAP-02). Workshop candidate only: carry strategy to completed work package on positions, gates, baselines and evidence (BUSINESS-ARCHITECTURE.md §2).\n\n## Customer relationships\n\nGAP - no horizon-allocated content in the package sources (TC-GAP-01). Source prompt: relationships. ArchiMate anchor: GAP (TC-GAP-02).\n\n## Customer segments\n\nGAP - no horizon-allocated content in the package sources (TC-GAP-01). Source prompt: customer segments. ArchiMate anchor: GAP (TC-GAP-02). Workshop candidate only: tenants nonagentic, AHTAPol and w2v; product applications conveyor, merqi.nl, raisemytickets.com and the w2v media estate (BUSINESS-ARCHITECTURE.md §2).\n\n## Key resources\n\nGAP - no horizon-allocated content in the package sources (TC-GAP-01). Source prompt: resources. ArchiMate anchor: GAP (TC-GAP-02).\n\n## Channels\n\nGAP - no horizon-allocated content in the package sources (TC-GAP-01). Source prompt: channels. ArchiMate anchor: GAP (TC-GAP-02). Workshop candidate only: Leptos web UI (apps/web), Bevy game UI / Gemba Walk client (apps/walk), MCP (/mcp) (BUSINESS-ARCHITECTURE.md §2; SPEC V2 §0.3).\n\n## Cost structure\n\nGAP - no horizon-allocated content in the package sources (TC-GAP-01); the commercial model (price, revenue, unit cost) is not stated as a business model in the sources (BUSINESS-ARCHITECTURE.md §2). Source prompt: cost structure. ArchiMate anchor: GAP (TC-GAP-02).\n\n## Revenue streams\n\nGAP - no horizon-allocated content in the package sources (TC-GAP-01); the commercial model (price, revenue, unit cost) is not stated as a business model in the sources (BUSINESS-ARCHITECTURE.md §2). Source prompt: revenue streams. ArchiMate anchor: GAP (TC-GAP-02).\n\n## ArchiMate anchors\n\nOnly `key_activities` to `capability` is stated (articles §4); the mapping for the other eight blocks is GAP (TC-GAP-02).\n\n## Gaps\n\nTC-GAP-01 (horizon canvas cells and shared/department strategy cells), TC-GAP-02 (Canvas-block to ArchiMate mapping), TC-GAP-09 (live publication).\n\n## Links\n\nStrategy artefacts, strategic-workshop sequence and Enterprise Continuum.\n",
+      "standard": "TOGAF",
+      "level": "programme",
+      "subject_kind": "programme",
+      "mandatory": true,
+      "due": false,
+      "spec": "§8.1",
+      "document_category": "business-model-canvas",
+      "sources": {
+        "Planning horizons": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "business-model-canvas",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Key partners": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "business-model-canvas",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Key activities": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "business-model-canvas",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Value propositions": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "business-model-canvas",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Customer relationships": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "business-model-canvas",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Customer segments": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "business-model-canvas",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Key resources": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "business-model-canvas",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Channels": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "business-model-canvas",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Cost structure": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "business-model-canvas",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Revenue streams": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "business-model-canvas",
+              "scope": "programme"
+            }
+          }
+        ]
+      },
+      "verifier": "generate-standards.py --check-category business-model-canvas",
+      "document_authored": true,
+      "meta": {
+        "grounded_in": "docs/conveyor-strategy-architecture-2026-12-19/05-model/STRATEGY-ARTEFACTS.md §1; BUSINESS-ARCHITECTURE.md §2",
+        "authored": "2026-12-22",
+        "evidence": "docs/evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/README.md"
+      }
+    },
+    "target-operating-model": {
+      "required": [
+        "Operating model statement",
+        "Operating structure",
+        "Outcome chain",
+        "Consumers, products and channels",
+        "External boundaries",
+        "Commercial model"
+      ],
+      "optional": [
+        "Target-state gap",
+        "Gaps",
+        "Links"
+      ],
+      "skeleton": "# Target operating model\n\nThe operating model the strategic architecture targets, derived from the stated business and operating-model facts (BUSINESS-ARCHITECTURE.md §2) and the strategic-workshop sequence (Workshop 2 carries the Target operating model; slide 53). Unstated cells stay GAP.\n\n## Operating model statement\n\nConveyor is one multi-agent framework that carries a real outcome from strategy to a completed work package for its own estate and for the tenant product applications it serves (SPEC V2 §0.1, §0.4): one record and one gate set across four layers - Strategy, Tactical programme/architecture management, Operational project execution and Operational work-package completion - and a layer never invents a second store of the layer above (SPEC V2 §0.1). Stated operating model in one sentence (BUSINESS-ARCHITECTURE.md §2): strategy and scope are held in portfolio, programme, tranche, benefit-profile and architecture-artifact rows; projects and work packages execute through cards, runs, approvals and evidence; every gate is a typed approval; the CMMI-5 loop turns measured deviation into a versioned configuration change; and every layer reports to the same tenant-scoped record.\n\n## Operating structure\n\nOne position graph, two chains: the line chain (tenant to department to job, permanent) and the change chain (portfolio to programme to project to work package, temporary). RACI assignments name a position, never a user; a vacant seat keeps authority and loses its vote (SPEC V2 §4.7; BUSINESS-ARCHITECTURE.md §2).\n\n## Outcome chain\n\nStrategy rows to tactical architecture rows to project execution rows to work-package completion rows; top-down objectives, baselines and gates and bottom-up coach/kata improvement write one decision ledger (SPEC V2 §0.1; BUSINESS-ARCHITECTURE.md §2).\n\n## Consumers, products and channels\n\nTenants nonagentic (software), AHTAPol (health-technology-assessment) and w2v (media); product applications conveyor, merqi.nl, raisemytickets.com and the w2v media estate; value proposition candidate: carry strategy to completed work package on positions, gates, baselines and evidence, measure benefits against frozen baselines and run the CMMI-5 improvement loop standing; channels: exactly three surfaces - Leptos web UI (apps/web), Bevy game UI / Gemba Walk client (apps/walk) and MCP (/mcp) (BUSINESS-ARCHITECTURE.md §2; SPEC V2 §0.3).\n\n## External boundaries\n\nThe agent platform is a separate product and an MCP consumer with no shared runtime or decision store; shared website scaffolding/hosting harness (conveyor authors and publishes content, does not own it); product application runtimes are not absorbed; video/render is deferred; customer care and tenant provisioning sit outside conveyor (BUSINESS-ARCHITECTURE.md §2; SPEC V2 §0.6).\n\n## Commercial model\n\nGAP - price, revenue and unit cost are not stated as a business model in the sources; the only cost measures named are benefit-profile cost groups and metering/billing rows (BUSINESS-ARCHITECTURE.md §2; SPEC V2 §8.3).\n\n## Target-state gap\n\nGAP - no source states a current-to-target operating-model delta or assigns the Workshop 2 output; the operating model above is the stated model, not an invented target delta (STRATEGY-ARTEFACTS.md §3; TC-GAP-01).\n\n## Gaps\n\nOperating-model workshop output cell and target delta GAP; commercial model GAP; live publication GAP (TC-GAP-09).\n\n## Links\n\nBusiness model canvas, go-to-market, strategic-workshop sequence.\n",
+      "standard": "TOGAF",
+      "level": "programme",
+      "subject_kind": "programme",
+      "mandatory": true,
+      "due": false,
+      "spec": "§8.1",
+      "document_category": "target-operating-model",
+      "sources": {
+        "Operating model statement": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "target-operating-model",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Operating structure": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "target-operating-model",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Outcome chain": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "target-operating-model",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Consumers, products and channels": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "target-operating-model",
+              "scope": "programme"
+            }
+          }
+        ],
+        "External boundaries": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "target-operating-model",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Commercial model": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "target-operating-model",
+              "scope": "programme"
+            }
+          }
+        ]
+      },
+      "verifier": "generate-standards.py --check-category target-operating-model",
+      "document_authored": true,
+      "meta": {
+        "grounded_in": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §2; 05-model/STRATEGY-ARTEFACTS.md §3",
+        "authored": "2026-12-22",
+        "evidence": "docs/evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/README.md"
+      }
+    },
+    "go-to-market": {
+      "required": [
+        "Consumers and segments",
+        "Value proposition",
+        "Channels and surfaces",
+        "Commercial model",
+        "Go-to-market motion"
+      ],
+      "optional": [
+        "External boundaries",
+        "Gaps",
+        "Links"
+      ],
+      "skeleton": "# Go-to-market\n\nThe go-to-market view of the strategic architecture, derived from the stated consumers, value proposition, channels and commercial-model facts (BUSINESS-ARCHITECTURE.md §2). Anything the sources do not state stays GAP.\n\n## Consumers and segments\n\nStated consumers (BUSINESS-ARCHITECTURE.md §2): tenants nonagentic (software), AHTAPol (health-technology-assessment) and w2v (media); product applications conveyor, merqi.nl, raisemytickets.com and the w2v media estate. Segmentation, prioritisation, pricing tiers and target revenue: GAP - no source assigns them.\n\n## Value proposition\n\nStated value proposition candidate (BUSINESS-ARCHITECTURE.md §2): carry strategy to completed work package on positions, gates, baselines and evidence; measure benefits against frozen baselines; run the CMMI-5 improvement loop standing. Per-segment messaging and proof: GAP.\n\n## Channels and surfaces\n\nStated channels (BUSINESS-ARCHITECTURE.md §2; SPEC V2 §0.3): exactly three surfaces - Leptos web UI (apps/web), Bevy game UI / Gemba Walk client (apps/walk) and MCP (/mcp); the agent platform is an MCP client, not a fourth surface. Channel strategy, funnel, ownership and metrics: GAP.\n\n## Commercial model\n\nGAP - price, revenue and unit cost are not stated as a business model in the sources; the only cost measures named are benefit-profile cost groups and metering/billing rows (BUSINESS-ARCHITECTURE.md §2; SPEC V2 §8.3).\n\n## Go-to-market motion\n\nGAP - no source states a launch plan, campaign, sales motion, partner model or go-to-market sequence.\n\n## External boundaries\n\nThe agent platform is a separate product and MCP consumer with no shared runtime or decision store; shared website scaffolding/hosting harness (conveyor authors and publishes content, does not own it); product application runtimes are not absorbed; customer care and tenant provisioning sit outside conveyor (BUSINESS-ARCHITECTURE.md §2).\n\n## Gaps\n\nCommercial model GAP; segmentation, pricing, motion and channel metrics GAP; live publication GAP (TC-GAP-09).\n\n## Links\n\nBusiness model canvas, target operating model, strategic-workshop sequence.\n",
+      "standard": "TOGAF",
+      "level": "programme",
+      "subject_kind": "programme",
+      "mandatory": true,
+      "due": false,
+      "spec": "§8.1",
+      "document_category": "go-to-market",
+      "sources": {
+        "Consumers and segments": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "go-to-market",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Value proposition": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "go-to-market",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Channels and surfaces": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "go-to-market",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Commercial model": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "go-to-market",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Go-to-market motion": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "go-to-market",
+              "scope": "programme"
+            }
+          }
+        ]
+      },
+      "verifier": "generate-standards.py --check-category go-to-market",
+      "document_authored": true,
+      "meta": {
+        "grounded_in": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §2; SPEC V2 §0.3",
+        "authored": "2026-12-22",
+        "evidence": "docs/evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/README.md"
+      }
+    },
+    "three-horizon-planning": {
+      "required": [
+        "Horizon 1 — Improvements to the current situation",
+        "Horizon 2 — Renewal and new business",
+        "Horizon 3 — Innovation and future developments",
+        "Sequencing boundary"
+      ],
+      "optional": [
+        "Shared and department strategy",
+        "Gaps",
+        "Links"
+      ],
+      "skeleton": "# Three-horizon planning\n\nThe three-horizon planning table from deck slide 54 (both decks): three horizons and two strategy columns - Shared strategy and Department strategy. Every body cell is blank in the deck and stays GAP (TC-GAP-01).\n\n## Horizon 1 — Improvements to the current situation\n\nShared strategy: GAP - body cell blank in deck slide 54 (TC-GAP-01). Department strategy: GAP - body cell blank in deck slide 54 (TC-GAP-01).\n\n## Horizon 2 — Renewal and new business\n\nShared strategy: GAP - body cell blank in deck slide 54 (TC-GAP-01). Department strategy: GAP - body cell blank in deck slide 54 (TC-GAP-01).\n\n## Horizon 3 — Innovation and future developments\n\nShared strategy: GAP - body cell blank in deck slide 54 (TC-GAP-01). Department strategy: GAP - body cell blank in deck slide 54 (TC-GAP-01).\n\n## Sequencing boundary\n\nThe package's tranches and the canonical units' waves 1-4 are delivery sequencing, not three-horizon content; no source maps a tranche or wave to H1, H2 or H3 (TC-GAP-01). The horizon table is the same table the Business Model Canvas uses (STRATEGY-ARTEFACTS.md §1.1).\n\n## Shared and department strategy\n\nOne row per horizon with Shared strategy and Department strategy columns; each cell GAP until a workshop or the owner fills it (TC-GAP-01).\n\n## Gaps\n\nTC-GAP-01 (all horizon strategy cells), TC-GAP-09 (live publication).\n\n## Links\n\nBusiness model canvas, strategic-workshop sequence.\n",
+      "standard": "TOGAF",
+      "level": "programme",
+      "subject_kind": "programme",
+      "mandatory": true,
+      "due": false,
+      "spec": "§8.1",
+      "document_category": "three-horizon-planning",
+      "sources": {
+        "Horizon 1 — Improvements to the current situation": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "three-horizon-planning",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Horizon 2 — Renewal and new business": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "three-horizon-planning",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Horizon 3 — Innovation and future developments": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "three-horizon-planning",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Sequencing boundary": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "three-horizon-planning",
+              "scope": "programme"
+            }
+          }
+        ]
+      },
+      "verifier": "generate-standards.py --check-category three-horizon-planning",
+      "document_authored": true,
+      "meta": {
+        "grounded_in": "docs/conveyor-strategy-architecture-2026-12-19/05-model/STRATEGY-ARTEFACTS.md §2.1 (deck slide 54)",
+        "authored": "2026-12-22",
+        "evidence": "docs/evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/README.md"
+      }
+    },
+    "enterprise-continuum": {
+      "required": [
+        "Architecture Building Block (ABB)",
+        "Solution Building Block (SBB)",
+        "Deployed solutions",
+        "ArchiMate approaches",
+        "Plateaus are a separate abstraction",
+        "Industry capability templates"
+      ],
+      "optional": [
+        "Capability identification method",
+        "Gaps",
+        "Links"
+      ],
+      "skeleton": "# Enterprise Continuum and industry capability templates\n\nThe TOGAF Enterprise Continuum as three levels - Architecture Building Blocks (ABBs), Solution Building Blocks (SBBs) and deployed solutions - with the three ArchiMate modelling approaches and the industry capability template references (STRATEGY-ARTEFACTS.md §4; articles §7 and §5). No conveyor instance is authored; unanswered choices stay GAP.\n\n## Architecture Building Block (ABB)\n\nReference level: the logical/architecture level, compared to TOGAF's logical application distinction (articles §7). Status: DRAFT reference - modelled only through the approaches below; no conveyor ABB instance authored.\n\n## Solution Building Block (SBB)\n\nReference level: the physical/solution level, compared to TOGAF's physical application distinction (articles §7). Status: DRAFT reference - modelled only through the approaches below; no conveyor SBB instance authored.\n\n## Deployed solutions\n\nGAP (TC-GAP-06) - the third continuum level. The readable article focuses on ABB/SBB rather than deployed solutions and promises a final article connecting approach 1 to deployed solutions that is not in the sources; no modelling approach is stated.\n\n## ArchiMate approaches\n\nThree source-stated approaches (articles §7): (1) New architectures - a physical application_component representing the SBB is assigned to a logical application_component representing the ABB, modelled as an application_function; (2) An additional layer - the logical application_component is realized by physical application components modelled as artifact (Technology layer); (3) Separate models - logical and physical applications are both application_component, two specializations, as in the Open Group IT4IT reference model. No package decision selects one approach; the choice stays open (GAP).\n\n## Plateaus are a separate abstraction\n\nThe Enterprise Continuum levels are ABB, SBB and deployed solutions, not plateaus (articles §7). Plateaus are the Implementation & Migration construct adopted separately; the two abstractions are not merged.\n\n## Industry capability templates\n\nReference only (articles §5 step 2): BIAN - industry capability template for banking; Business Architecture Guild - generic and industry capability templates. No external content is copied, no external id is mapped to C-01…C-22, and the capability vocabulary does not change; no banking tenant exists (nonagentic software, AHTAPol health-technology-assessment, w2v media) (TC-GAP-08).\n\n## Capability identification method\n\nFive steps (articles §5): (1) Define the scope using the business motivation model and business leaders; (2) Identify capabilities, using generic and industry-specific templates, and establish a regular review process; (3) Organize into levels and connect applications to capabilities; (4) Validate with business owners and customer experience; (5) Link supporting applications, assess priority, complexity and efficiency, and place projects on a strategic roadmap.\n\n## Gaps\n\nTC-GAP-06 (deployed solutions approach), TC-GAP-07 (closed 2026-12-22 - application_function is a profile kind), TC-GAP-08 (industry template content and mapping), TC-GAP-09 (live publication).\n\n## Links\n\nBusiness model canvas, target operating model, three-horizon planning.\n",
+      "standard": "TOGAF",
+      "level": "programme",
+      "subject_kind": "programme",
+      "mandatory": true,
+      "due": false,
+      "spec": "§8.1",
+      "document_category": "enterprise-continuum",
+      "sources": {
+        "Architecture Building Block (ABB)": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "enterprise-continuum",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Solution Building Block (SBB)": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "enterprise-continuum",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Deployed solutions": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "enterprise-continuum",
+              "scope": "programme"
+            }
+          }
+        ],
+        "ArchiMate approaches": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "enterprise-continuum",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Plateaus are a separate abstraction": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "enterprise-continuum",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Industry capability templates": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "enterprise-continuum",
+              "scope": "programme"
+            }
+          }
+        ]
+      },
+      "verifier": "generate-standards.py --check-category enterprise-continuum",
+      "document_authored": true,
+      "meta": {
+        "grounded_in": "docs/conveyor-strategy-architecture-2026-12-19/05-model/STRATEGY-ARTEFACTS.md §4 (articles §7, §5)",
+        "authored": "2026-12-22",
+        "evidence": "docs/evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/README.md"
+      }
+    },
+    "swot-balanced-scorecard": {
+      "required": [
+        "Strengths",
+        "Weaknesses",
+        "Opportunities",
+        "Threats",
+        "Financial",
+        "Customer",
+        "Internal business processes",
+        "Learning and growth"
+      ],
+      "optional": [
+        "Scenario analyses",
+        "ArchiMate anchors",
+        "Gaps",
+        "Links"
+      ],
+      "skeleton": "# SWOT and Balanced Scorecard\n\nStandard SWOT fields and Balanced Scorecard perspectives as template slots [T]: the package sources name the assessments only and do not enumerate their detail; no conveyor content or target is invented (STRATEGY-ARTEFACTS.md §2.2-§2.3; articles §3).\n\n## Strengths\n\nGAP - no SWOT content is recorded in the package sources; AS-01…AS-08 contain no SWOT assessment (TC-GAP-03). Standard SWOT field [T]; ArchiMate anchor: assessment (Motivation), no element exists.\n\n## Weaknesses\n\nGAP - no SWOT content is recorded in the package sources; AS-01…AS-08 contain no SWOT assessment (TC-GAP-03). Standard SWOT field [T]; ArchiMate anchor: assessment (Motivation), no element exists.\n\n## Opportunities\n\nGAP - no SWOT content is recorded in the package sources; AS-01…AS-08 contain no SWOT assessment (TC-GAP-03). Standard SWOT field [T]; ArchiMate anchor: assessment (Motivation), no element exists.\n\n## Threats\n\nGAP - no SWOT content is recorded in the package sources; AS-01…AS-08 contain no SWOT assessment (TC-GAP-03). Standard SWOT field [T]; ArchiMate anchor: assessment (Motivation), no element exists.\n\n## Financial\n\nGAP - no target invented (TC-GAP-04). Standard Balanced Scorecard perspective [T]; articles §3 names Balanced Scorecards only and gives no perspectives, measures or targets.\n\n## Customer\n\nGAP - no target invented (TC-GAP-04). Standard Balanced Scorecard perspective [T]; articles §3 names Balanced Scorecards only and gives no perspectives, measures or targets.\n\n## Internal business processes\n\nGAP - no target invented (TC-GAP-04). Standard Balanced Scorecard perspective [T]; articles §3 names Balanced Scorecards only and gives no perspectives, measures or targets.\n\n## Learning and growth\n\nGAP - no target invented (TC-GAP-04). Standard Balanced Scorecard perspective [T]; articles §3 names Balanced Scorecards only and gives no perspectives, measures or targets.\n\n## Scenario analyses\n\nGAP - named alongside SWOT and the Balanced Scorecard by articles §3; no conveyor content and no template structure is stated in the package sources (TC-GAP-03).\n\n## ArchiMate anchors\n\nSWOT: assessment (Motivation) is the profile kind for assessments; no SWOT element exists in AS-01…AS-08. Balanced Scorecard: no ArchiMate kind is named by the sources; goals GO-01…GO-12 and outcomes are motivation-layer candidates for a future assignment, but no source states the mapping (GAP).\n\n## Gaps\n\nTC-GAP-03 (SWOT and scenario-analysis content/structure), TC-GAP-04 (Balanced Scorecard perspectives, measures and targets; the KPI/measure set is P-BA-05 #3121), TC-GAP-09 (live publication).\n\n## Links\n\nThree-horizon planning, strategic-workshop sequence.\n",
+      "standard": "TOGAF",
+      "level": "programme",
+      "subject_kind": "programme",
+      "mandatory": true,
+      "due": false,
+      "spec": "§8.1",
+      "document_category": "swot-balanced-scorecard",
+      "sources": {
+        "Strengths": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "swot-balanced-scorecard",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Weaknesses": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "swot-balanced-scorecard",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Opportunities": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "swot-balanced-scorecard",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Threats": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "swot-balanced-scorecard",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Financial": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "swot-balanced-scorecard",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Customer": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "swot-balanced-scorecard",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Internal business processes": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "swot-balanced-scorecard",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Learning and growth": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "swot-balanced-scorecard",
+              "scope": "programme"
+            }
+          }
+        ]
+      },
+      "verifier": "generate-standards.py --check-category swot-balanced-scorecard",
+      "document_authored": true,
+      "meta": {
+        "grounded_in": "docs/conveyor-strategy-architecture-2026-12-19/05-model/STRATEGY-ARTEFACTS.md §2.2-§2.3 (articles §3)",
+        "authored": "2026-12-22",
+        "evidence": "docs/evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/README.md"
+      }
+    },
+    "strategic-workshop-sequence": {
+      "required": [
+        "Inputs",
+        "Workshop 1",
+        "Workshop 2",
+        "Workshop 3",
+        "Cross-workshop rule",
+        "Workshop notes"
+      ],
+      "optional": [
+        "Facilitation fields",
+        "Workshop artefacts",
+        "Gaps",
+        "Links"
+      ],
+      "skeleton": "# Strategic-workshop sequence\n\nThe facilitated workshop sequence from slides 52-56 (both decks and originals): four inputs, three workshops with three items each, the cross-workshop rule and the blank workshop notes (STRATEGY-ARTEFACTS.md §3).\n\n## Inputs\n\nAmbition; Vision; Public policy; Market (slide 53).\n\n## Workshop 1\n\nThree horizons; Business Model Canvas; Power grid (slide 53).\n\n## Workshop 2\n\nBusiness Model Canvas; Target operating model; Business blueprint (slide 53).\n\n## Workshop 3\n\nAdaptive architecture; Value stream map; Capability map (slide 53).\n\n## Cross-workshop rule\n\nThe Business Model Canvas spans Workshops 1 and 2 (slide 53).\n\n## Workshop notes\n\nBlank - slide 56 \"Workshop notes\" carries no content; the note text is the style reference only.\n\n## Facilitation fields\n\nGAP (TC-GAP-05) - workshop duration, facilitator role, attendees, entry/exit criteria and outputs are not in the sources; slide 56 is blank.\n\n## Workshop artefacts\n\nWorkshop 1 carries Three horizons and the Business Model Canvas (H1…H3); Workshop 2 carries the Business Model Canvas again; Workshop 1 carries the Power grid (no conveyor instance authored, GAP); Workshop 3 carries the Value stream map and Capability map, with no source assigning a specific workshop output to them (GAP).\n\n## Gaps\n\nTC-GAP-05 (facilitation fields), TC-GAP-09 (live publication).\n\n## Links\n\nBusiness model canvas, three-horizon planning, target operating model, enterprise continuum.\n",
+      "standard": "TOGAF",
+      "level": "programme",
+      "subject_kind": "programme",
+      "mandatory": true,
+      "due": false,
+      "spec": "§8.1",
+      "document_category": "strategic-workshop-sequence",
+      "sources": {
+        "Inputs": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "strategic-workshop-sequence",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Workshop 1": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "strategic-workshop-sequence",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Workshop 2": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "strategic-workshop-sequence",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Workshop 3": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "strategic-workshop-sequence",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Cross-workshop rule": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "strategic-workshop-sequence",
+              "scope": "programme"
+            }
+          }
+        ],
+        "Workshop notes": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "strategic-workshop-sequence",
+              "scope": "programme"
+            }
+          }
+        ]
+      },
+      "verifier": "generate-standards.py --check-category strategic-workshop-sequence",
+      "document_authored": true,
+      "meta": {
+        "grounded_in": "docs/conveyor-strategy-architecture-2026-12-19/05-model/STRATEGY-ARTEFACTS.md §3 (deck slides 52-56)",
+        "authored": "2026-12-22",
+        "evidence": "docs/evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/README.md"
+      }
     }
   },
   "on_demand": [

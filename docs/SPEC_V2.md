@@ -24,7 +24,7 @@ is re-opened by this document.
 
 **Adoption record (2026-11-26).** This document is the adopted V2 operating model. It was reviewed in three
 sessions (the v1 review record lives in the archived v1 PRs: a deep adversarial audit returned NO with four
-findings, all fixed, and a fresh validator returned PASS); the decisions run to D99 as §15.1 records, and §15.2's
+findings, all fixed, and a fresh validator returned PASS); the decisions run to D100 as §15.1 records, and §15.2's
 open questions were resolved or renumbered by those decisions, so the current text is authoritative. The model is
 live: `apps/web` carries the §10.5 destinations as real routes with Playwright specs, the programme's
 TOGAF/SAFe/PMP/MSP artefacts are rows with gates and evidence, and the programme record is published at
@@ -66,10 +66,29 @@ decision ledger; neither is a side channel.
 
 ### 0.2 Capability domains and the projects that deliver them
 
-Every domain is a registered project in `seed/programme.json`; its live status is the coverage record
-(`docs/design/data/coverage.json`), never this table.
+The authoritative capability catalogue is the `capability` aggregate: **22 capabilities
+`C-01…C-22` defined**, of which **21 are the active catalogue** (`C-01…C-10`, `C-12…C-22`) once
+C-U1 (#3147) lands, with **`C-11` DEFERRED** until M3 opens (C-U0;
+`docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md`
+§3; the migrations seed no C-01…C-22 rows at this head). They are grouped into seven **L1 capability
+domains**, seeded as per-tenant platform defaults that tenants may relabel and extend:
 
-| Domain | What the tenant gets | Projects |
+| L1 default capability domain | Capabilities (L2) |
+|---|---|
+| `strategy_architecture` | C-18, C-02, C-19, C-20 |
+| `programme_benefits` | C-01, C-21 |
+| `organisation_governance` | C-05, C-06 |
+| `delivery_operations` | C-03, C-04, C-09 |
+| `market_content` | C-10…C-15 |
+| `measurement_data` | C-07, C-16, C-22 |
+| `platform_tools` | C-08, C-17 |
+
+The five items below are **programme delivery areas** (project groupings), not capability domains.
+Every delivery area is a registered project grouping in `seed/programme.json`; its live status is
+the coverage record (`docs/design/data/coverage.json`, a gitignored build output regenerated and
+verified by `python3 scripts/build-coverage.py --check`), never this table.
+
+| Delivery area | What the tenant gets | Projects |
 |---|---|---|
 | **Organisational management** | the model itself: positions, releases, bindings, decision ladder, forums, RACI | T0–T4, T7–T12, T19, T19F, T20 |
 | **Software delivery** | development projects, the coding estate, tool authoring and BYO | T6, T13–T17 |
@@ -106,7 +125,7 @@ W1 is the boundary.
 
 The configuration — roles, jobs, processes, procedures, prompts, tools — is measured like any other
 subject (D85): a change needs an instrument, a frozen version, a held-out case and a noise band before
-adoption (P5). The improvement loop is the CMMI-5 shape by design (D86): process-performance baselines,
+adoption (AP-04). The improvement loop is the CMMI-5 shape by design (D86): process-performance baselines,
 causal analysis on the deviation, a configuration change, and an adoption decision recorded against
 the measurement. The instruments exist (evals, benchmarks, hillclimb, the inference ledger, metering);
 C1 makes the loop standing rather than occasional.
@@ -248,21 +267,52 @@ First principles the spec is built on:
 
 ---
 
-## 3. Principles — hard invariants
+## 3. Principles — PF-1 v5 (AP-01…AP-33)
 
-| # | Principle | Enforcement |
-|---|---|---|
-| P1 | **One record per fact.** No concept is stored in two systems; systems join by pinned reference | Ownership matrix (§10.1); a contract test per seam |
-| P2 | **Rule → laya → generation → human.** An LLM never selects, routes, classifies or approves | The decision ladder (§7); generation results have no path to a state transition |
-| P3 | **No work without a card; no transition without an action; no completion without evidence** | Domain layer; `card_type.definition` acceptance; `run`/`approval` rows |
-| P4 | **The executor never approves its own work** | Dual control on gates; `decided_by_kind`; approver ≠ assignee/executor. D77 admits one exception: a tenant with exactly one active human member may record `self_approval = allowed` on a governance gate, and that human may then decide it, recorded on the decision |
-| P5 | **Measurement before adoption.** A change to a procedure, prompt, job or code path needs an instrument | Eval/benchmark version pin; sign-offs; noise band |
-| P6 | **The meta-jobs are ordinary jobs.** PM, coach, kata, development and operations use the same catalogue, card, run and approval primitives | No hard-coded role logic; every role is a `job_key` |
-| P7 | **The system builds itself under its own gates.** Development projects change conveyor and its dependency repos through the same process | D34 guardrails; merge/deploy gates |
-| P8 | **Fail closed on missing configuration.** An unresolved binding, pack, prompt source or tool refuses before the first model call or action | `409 *_not_ready` with `blocking[]` |
-| P9 | **Every model call is ledgered and budgeted** | `inference_call`; per-run/per-tenant budgets |
-| P10 | **No speculative aggregates.** A table exists because a named procedure uses it and a metric reads it | Design review; `D40`; usage measured after one programme cycle |
-| P11 | **Tenant configuration over code.** Every policy, threshold, limit, gate condition and approval kind is a versioned tenant-scoped row with a platform default; code implements mechanisms, never policy values | `*_policy`/`*_config` rows; a policy change is itself a gate; a hard-coded policy value is a review finding |
+PF-1 v5 is the one architecture-principles catalogue: **33 entries AP-01…AP-33** — 20 core principles
+(AP-01…AP-10 system invariants; AP-11…AP-20 architecture principles) and 13 data principles (AP-21…AP-33)
+— adopted 2026-12-19 (D100). The committed hash-bound snapshot
+`docs/architecture/principles/catalogue.v5.json` mirrors the governed
+`architecture_artifact(type='principles_catalog')` (artefact `01a29265-dc42-7a32-9421-fda93f18518e`, artifact_version 1, live row
+version 2, catalogue v5, approved 2026-12-20, superseding v4 `01a26a20-e88e-71d6-87b4-8aaacace8015`). This section is a checked projection of that snapshot and
+`scripts/ci/check-principles.py` refuses any divergence. The legacy principle id series are retired; the
+old-to-new crosswalk is in §15.1 (D100).
+
+| # | Short name | Principle | Enforcement |
+|---|---|---|---|
+| AP-01 | Decision ladder | Rule → laya → generation → human: an LLM never selects, routes, classifies or approves. | Decision ladder §7; no path from a generation result to a state transition; D30. Existing. Catalogue citation check NEW. |
+| AP-02 | Card, action and evidence | No work without a card; no transition without an action; no completion without evidence. | Domain layer; `card_type.definition` acceptance; `run`/`approval` rows. Existing. |
+| AP-03 | Independent approval (dual control) | The executor never approves its own work; dual control applies to every gate, with D77's sole-holder exception recorded on the decision. | Dual control; `decided_by_kind`; `crates/actions/tests/approval_policies.rs` (`allowed_self_approval_cannot_be_stored`); D77; `architecture_phase_review.rs`. Existing. |
+| AP-04 | Measurement before adoption | A change to a procedure, prompt, job or code path needs a frozen instrument, a version pin and a noise band before adoption. | Eval/benchmark version pin; sign-offs; noise band; C1/GO-06. Instruments existing; standing measurement instrument gap (parallel track). |
+| AP-05 | Meta-jobs are ordinary jobs | PM, coach, kata, development and operations use the same catalogue, card, run and approval primitives; no role is hard-coded. | No hard-coded role logic; every role a `job_key`; seed job catalogue; T3–T7. Existing. |
+| AP-06 | Builds itself under its own gates | Development projects change conveyor and dependency repos through the same lane, PR, CI, review, merge and deploy gates. | D34 guardrails; merge/deploy gates; T6 closed; conveyor hooks/CI. Existing. |
+| AP-07 | Fail closed on missing configuration | An unresolved binding, pack, prompt source or tool refuses before the first model call or action, naming what is missing. | `409 *_not_ready` with `blocking[]`. Existing. |
+| AP-08 | Model calls ledgered and budgeted | Every inference call writes an `inference_call` row and is bounded by a per-run and per-tenant budget. | `inference_call`; per-run/per-tenant budgets; §7.5. Existing; verify budget refusal at HEAD. |
+| AP-09 | No speculative aggregates | A table or aggregate exists only when a named procedure uses it and a metric reads it; zero-use is retired. | Design review; D40; `crates/actions/src/toolkits/usage.rs` zero-use report. Existing. |
+| AP-10 | Tenant configuration over code | Every policy, threshold, limit, gate condition and approval kind is a versioned tenant-scoped row with a platform default; code implements mechanisms, never policy values. | `*_policy`/`*_config` rows; policy-change gate; `approval_policies.rs`; review finding. Existing. |
+| AP-11 | One record per fact; one model, store, registry | No concept is stored in two systems; the programme is rows in one Postgres database through one action registry, one table and one set of actions per concept. | Ownership matrix §10.1; contract test per seam; `crates/actions/src/lib.rs`; `migrations/*.sql`; registry tests. Existing. |
+| AP-12 | Every mutation is an action | Every write goes through an action with scope, tenant, precondition and event; no handler, UI or script writes SQL. | `crates/actions/src/invoke.rs`; `committed_action_dump_matches_the_registry`. Existing. |
+| AP-13 | Structural tenant isolation | Every tenant-owned table enables and forces row-level security; every query runs under the tenant scope, and a cross-tenant id resolves to 404. | `crates/store/src/scope.rs`; RLS in every migration; `a_foreign_tenant_parent_id_resolves_to_404_never_to_a_write`; `scripts/check-data-architecture.py --check`. Existing. |
+| AP-14 | Publication is a decision | A row is public only when an admin's publish decision makes it public; author writes never publish and author markup is never executable. | `crates/actions/src/documents/revisions.rs`; `crates/render/src/markdown.rs`. Existing. |
+| AP-15 | Versioned, attributable, reversible outputs | Every text output carries author, content hash and revision history; every edit is versioned and restore copies a version forward. | `migrations/0042_document_workflow.sql`; `crates/store/src/document.rs`. Existing. |
+| AP-16 | Programme truth is computed | Project status, units, dependencies and expected outputs come from measured sources and are regenerated by scripts, never hand-written. | `scripts/build-coverage.py --check`; `crates/store/src/seed_programme.rs`; `scripts/audit-programme-conformance.py`; `scripts/check-output-standard.py`. Existing; `scripts/build-programme-seed.py` retired by design (not restored). |
+| AP-17 | Gates refuse | A quality gate is a refusal with an actionable reason, exercised by a test that proves the refusal; a gate that never refused in a full cycle is broken. | `crates/actions/tests/authoring_standard.rs`; `crates/actions/src/programme.rs` (`409 blocked_by`). Existing; refusal-rate instrument NEW. |
+| AP-18 | Typed dependencies, explicit gates | A project dependency is typed and the programme gate enforces its blocking kind; a tranche review is a programme decision on evidence. | `migrations/0044_plan_spine.sql`; `crates/actions/tests/plan_spine.rs`. Existing. |
+| AP-19 | Secrets never leave their boundary | A secret is write-only: no action returns its value, and no secret, token or private host enters the public repository or a published output. | `crates/actions/src/documents/secrets.rs`; `scripts/ci/no-private-refs.sh`. Existing. |
+| AP-20 | One deployable service per concept | A service the organisation depends on is this workspace's own code or an absorbed, contract-tested module behind an action; a second deployment of the same concept is retired. | `docs/decisions/0005-absorption-sequence-and-repo-scope.md`; `crates/actions/src/ops/`. Existing. |
+| AP-21 | One record database, born-locked | Every service owns exactly one database and one user; exchange is by typed action, not by join. | Born-locked database provision (CONNECT revoked from PUBLIC); ownership matrix §10.1; contract test per seam. Existing. |
+| AP-22 | Tenant isolation is a database policy | Every tenant-scoped table enables and forces row-level security with a `tenant_isolation` policy keyed on `app_current_tenant()`; a table without a tenant column is a deliberate global named in the catalogue's `tenancy_allowlist` with its reason. | `crates/store/src/scope.rs`; RLS ENABLE and FORCE with `tenant_isolation` in every tenant-scoped migration; `scripts/check-data-architecture.py --check` tenancy allowlist. Existing. |
+| AP-23 | Identity and concurrency are explicit | Rows carry `uuidv7()` primary keys, natural keys where the domain has one, and a `version` column on mutable aggregates for `If-Match`; an append-only fact carries `created_at` and no `version`. | `scripts/check-data-architecture.py --check` derives primary keys and columns; `If-Match` version checks in the action envelope. Existing. |
+| AP-24 | The outbox is the only fan-out source | `event` is the transactional outbox: a state change and its event commit together, and every consumer reads the outbox rather than another domain's tables. | `crates/store/src/outbox.rs`; `migrations/0001_platform.sql` `event` table; consumers read through typed actions. Existing. |
+| AP-25 | Append-only facts vs mutable aggregates | Every table declares its `lifecycle_class` (`append-only`, `mutable`, `soft-delete`, `configuration`), and the catalogue check verifies the declaration against the derived columns: append-only carries no `updated_at` or `deleted_at` without an authored exception and reason, soft-delete carries `deleted_at`, and mutable or configuration carries no `deleted_at`. | `scripts/check-data-architecture.py --check` lifecycle check; `docs/design/architecture/data-entities.json` `lifecycle_class`. Existing. |
+| AP-26 | Generated artefacts are never hand-edited | Generated artefacts — the physical catalogue, the canonical ERD and the published design snapshot — are written only by their generator; a hand edit fails the check. | `scripts/check-data-architecture.py --write` and `--check`; `scripts/ci/build-design-pack.sh`; the publisher only writes the snapshot. Existing. |
+| AP-27 | Metadata is data, generated and annotated | The catalogue derives the physical facts from the migrations and authors only what SQL cannot say; a field is described before it can be used: a column with no definition, owner and classification is a gate failure, not an omission. | `scripts/check-data-architecture.py --check`; `docs/design/architecture/data-entities.json` (`data-entities/v2`) column dictionary and glossary. Existing. |
+| AP-28 | Lineage is a derived read model | Lineage edges are computed from recorded ledgers, stored references, hashes and declared schema or model links; the record does not add a write path only to please a lineage graph. | `crates/store/src/trace_link.rs`; `docs/design/architecture/data-lineage-gaps.json`; lineage read model over recorded ledgers. Existing. |
+| AP-29 | Governance is rows | Owner, steward, classification, retention class, quality rule and threshold are rows or catalogue fields with an evidence gate; measures are computed at read time from rows (D37), never stored as opinions. | `scripts/check-data-governance.py --check`; `docs/design/architecture/data-governance.json`. Existing. |
+| AP-30 | Master data once | Every master fact has one canonical key and one system of record; a cross-system identity is a pinned crosswalk entry, and the record never copies another system's row to resolve identity. | `docs/design/architecture/master-data.json`; ownership matrix §10.1; pinned crosswalk. Existing. |
+| AP-31 | Lifecycle is declared and verified | Append-only facts, mutable aggregates, soft-delete rows and retention classes are declared; the catalogue check verifies the declaration against the columns; retention is a policy with an enforcing test, not a constant in a prune function. | `scripts/check-data-architecture.py --check`; retention policy with enforcing test. Existing. |
+| AP-32 | Dissemination is evidenced | Every served page or published output carries a recorded reference (id, hash, version) to the document rows and record rows it was produced from. | `scripts/ci/build-design-pack.sh`; `docs/design/architecture/data-entities.json` served record and page provenance. Existing. |
+| AP-33 | External stores are in the inventory | Every persistent store is named with its owner, boundary, retention class and access path; a persistent store that appears in no inventory is drift. | `scripts/check-data-architecture.py --check` external-store inventory; `docs/plans/architecture/data-architecture-review.md` §2. Existing. |
 
 ---
 
@@ -525,7 +575,7 @@ lapsed delegation is ignored by the resolver and never needs a sweep. The vocabu
 
 **What this is not.** It is not a second role store: `membership.role`, `tenant_role_scope` and `job_authority` stay the
 principals and the defaults, and a position refines them. It is not a tenant: a tenant remains the isolation and
-configuration boundary (P11), and one tenant may run several programmes and several line charts. It is not a chat: no
+configuration boundary (AP-10), and one tenant may run several programmes and several line charts. It is not a chat: no
 message moves a card, and no conversation is a decision.
 
 ---
@@ -700,7 +750,7 @@ A procedure is the executable form of a standard operating procedure: an ordered
   hosts embeddings.
 - **Gates.** Every SOP-derived artefact is a draft behind a review gate (default: human, tenant-configurable). The
   procedure, its knowledge pairing and its conversion are versioned and measured like any other procedure change
-  (P5); a batch never publishes itself, and no SOP can grant a tool or widen an effect ceiling.
+  (AP-04); a batch never publishes itself, and no SOP can grant a tool or widen an effect ceiling.
 
 ### 5.7 Tenant asset authoring — from chat and documents (draft)
 
@@ -726,7 +776,7 @@ Rules:
 - **The authoring job family is ordinary jobs** on the two executors (§4.5); the pipeline is a procedure, not a
   hard-coded wizard.
 - **Instruments:** drafts accepted vs rejected, revisions per artefact, time from intake to first published job. An
-  authored catalogue is measured by use — an asset no procedure uses is retired (P10).
+  authored catalogue is measured by use — an asset no procedure uses is retired (AP-09).
 - **The chat surface does not decide.** Chat input is a request; rules/laya route it; the LLM drafts; a person
   approves. Tenant asset creation is subject to the same decision ladder as any work (§7).
 
@@ -812,7 +862,7 @@ agent step (or the evidence was supplied by a person or a waiver), it is `assert
 the override metric. The 2026-12-06 runner-invocation rule (#1589) continues to bind every other step and remains the
 definition of `executed` evidence. Independent verification remains: the bound agent step must have succeeded on a
 run created from an INVEST-ready spec at the card's current spec version under a job binding; the `card_done` gate
-still requires approval under §5.4/P4 (the executor never approves its own work, with dual control where required); a
+still requires approval under §5.4/AP-03 (the executor never approves its own work, with dual control where required); a
 registered scenario executor's runner attempt still yields `executed` evidence and takes precedence over an agent
 declaration for the same scenario; and the explicit-citation path remains an assertion.
 
@@ -1048,7 +1098,7 @@ decision store. The meeting card's DoD is *every agenda item closed with an outc
 
 | Row | Holds |
 |---|---|
-| `meeting_type` | the forum's policy: purpose, `agenda_sources[]` (the L0 query the item set comes from), required participation (departments and positions with minimum counts), quorum, decision rule (`unanimous \| majority \| chair`), evidence minimum, decision window, timebox and allowed outcome kinds; tenant-scoped and versioned (P11), and who may convene is an authority row, not code |
+| `meeting_type` | the forum's policy: purpose, `agenda_sources[]` (the L0 query the item set comes from), required participation (departments and positions with minimum counts), quorum, decision rule (`unanimous \| majority \| chair`), evidence minimum, decision window, timebox and allowed outcome kinds; tenant-scoped and versioned (AP-10), and who may convene is an authority row, not code |
 | `meeting` | one instance: `card_id`, convener (`governance_body \| job_binding \| app_user`), `meeting_type` version, `opens_at`, `decision_window_end`; one live instance per cadence slot (`uq_meeting_live`, the `uq_run_live` analogue) |
 | `meeting_agenda_item` | sequence, the resolved object (`approval \| register_item \| asset \| cadence`), `participating_departments[]`, evidence refs and the typed outcome |
 | `meeting_attendance` | participant (`job_binding \| app_user`), seat role (`chair \| member \| presenter \| observer \| delegate`), department, invitation and response state; delegation only where the type allows it |
@@ -1062,7 +1112,7 @@ rows themselves; `meeting_position` carries the stance, rationale, conditions an
 decision. The item's outcome is derived in that order — the meeting's rule over the decision rows and the attendance
 quorum first, then the linked approval's policy (required decisions, distinct approvers, evidence, conflict exclusion)
 — and the stricter result wins. A meeting never lowers dual control, never waives evidence and never bypasses
-P4: a participant whose own work an item judges is excluded by the same conflict rule, and an `observer` position
+AP-03: a participant whose own work an item judges is excluded by the same conflict rule, and an `observer` position
 never counts. A majority counts cast positions; abstentions count toward quorum, not toward the majority; a tie
 defers. `chair` means the chair's position carries once quorum exists and every required department has stated one.
 Laya may pre-check whether an item is decision-ready (the §7.3 gate pre-check case); it never scores a position.
@@ -1103,14 +1153,14 @@ closed; it is deferred with a reason.
 **What a meeting is not.** Not a chat — no transcript is a decision and no thread is a minute. Not a handoff — work is
 still assigned by cards. Not a gate bypass — the venue changes nothing in a gate's policy. Not unbounded — a
 `meeting_type` whose instances produce no decision over a cadence cycle is flagged and retired, exactly as a
-never-refused gate is flagged (P10). Minutes are a `governed_asset(kind='minutes')` drafted from the rows and published
+never-refused gate is flagged (AP-09). Minutes are a `governed_asset(kind='minutes')` drafted from the rows and published
 behind the chair's gate; the rows remain the record.
 
 **Meetings are metered.** Participant-hours derive from attendance × duration and enter the same roll-up as tokens and
 tool spend at D52's tenant, department, programme, project and job grain, with `meeting_attendance` as a third source
 row beside `inference_call` and `tool_call`. The instruments: decision latency (item opened → decided), agenda
 conversion (items decided ÷ items scheduled), quorum-miss rate, commitment slippage, action closure, person-hours per
-decision and decisions per meeting. The aggregate passes P10: its named procedures are the Architecture Board and
+decision and decisions per meeting. The aggregate passes AP-09: its named procedures are the Architecture Board and
 Design Board sittings, the programme board and tranche reviews, PI planning, the system demo, inspect & adapt, design
 review and incident review; the metrics above are what reads it.
 
@@ -1556,6 +1606,49 @@ The manifest `budget` document carries `prompt_budget_chars`, `sections` (`posit
 a stable tail of at least 1,024 chars follows and is at least one tenth of the prompt); `agent.run` also records
 `context_budget_chars` and `compiled_prompt_chars`.
 
+**Prompt parts and preparation.** The section kinds are grouped into the three knowledge parts
+`PromptPart`: **knowledge** (`knowledge`), **procedure** (`system`, `process`) and **context**
+(`capability`, `role`, `project_card`, `memory`; trust order unchanged). Every compile runs one
+preparation stage before rendering (ADR 0041): deterministic validation and pruning first, then —
+when the recipe's `prompt.prepare` policy (`mode` `deterministic|auto`, `compact`, `laya`,
+`max_compactions` 0–4, optional per-part `*_budget_chars`; default `{}` is `auto`) allows and the
+tenant authored a `prompt_prepare` decision policy — one laya decision through the real
+`ladder.prepare` → `laya.classify` → `ladder.evaluate` path, then agent compaction through the
+seeded `prompt_compact@1` recipe when a part is still over budget or the prepared prompt
+exceeds the recipe's whole-prompt ceiling. Deterministic pruning drops
+knowledge hits lowest-ranked first, non-current procedure steps farthest first, and oldest
+memory/prior steps first; it never edits instruction, capability, role, project or card text.
+Part caps are explicit or a share of the whole-prompt ceiling (procedure 25%, knowledge 35%,
+context the remainder). laya answers `sufficient | prune | compact | refuse`; no policy skips with
+`laya_no_policy`, an unavailable laya is recorded and degrades deterministically, and `refuse`
+refuses `409 capability_not_ready` code `prompt_prepare_refused`. Compaction items are keyed
+(`knowledge:<id>`, `memory:<uuid>`, `stepbody:<id>`, `process_description`,
+`request_action_text`); the JSON answer's ids must be a subset, texts non-empty, each item no
+longer than its input and the total strictly smaller; at most `max_compactions` calls per compile, each an `inference_call` with
+`prompt_ref='prompt_compact@1'` and `call_role='compaction'`. After pruning and compaction an
+explicit per-part ceiling or the whole-prompt ceiling keeps the measured
+`SectionOverBudget`/`PromptOverBudget` refusal (a derived part share is only a pruning target); nothing is silently truncated. The
+context manifest `budget` records `parts` (`part`, `source_kinds`, `before_chars`, `after_chars`,
+`budget_chars`, `pruned`, `over_budget`, `compacted`) and `preparation` (`policy`, `decisions`
+with `part`, `step ∈ validate|prune|laya|compact`, `decision ∈ validated|pruned|over_budget|
+skipped|refused|compacted`, `reason_code`, `before_chars`, `after_chars`, `pruned_count`,
+`kept_ids`, `dropped_ids`, and `over_budget`); no prompt or compacted text is stored.
+
+**Prompt improvement loop.** `prompt_recipes.update` creates the next draft from an existing
+version (optional title, budget, `prepare`, sections; `expected_version` guard). The prompt audit
+inventories every recipe section kind (non-system sections by a stable
+`source_kind/required/selector/budget_chars` descriptor) under the `recipe:<key>@<version>#<pos>`
+location grammar, and `prompt_findings.apply` applies an accepted finding to any section (System
+rewrite/add/remove as before; non-system remove, or rewrite from a JSON object replacement with
+`selector`, `budget_chars`, `required`), always into a draft. An eval prompt subject compiles a
+fact-bearing recipe when the eval case supplies `prompt_facts` (capability, role, project/card,
+process/step, knowledge hits, prior steps) through the same preparation stage; `prompt_climb` may
+target a draft candidate of the eval's own prompt key. `prompt_recipes.activate` accepts
+`eval_run_id` and optional `signoff_id` evidence pinned to that exact version (a reverted climb
+round is refused as evidence); tenant setting
+`prompt_improvement.require_eval` enforces it (`422 eval_evidence_required` /
+`eval_evidence_invalid`), default off.
+
 ---
 
 ## 8. Executable rigour — TOGAF, SAFe, PMP, MSP
@@ -1629,9 +1722,10 @@ the reassessment date. A waiver without an owner and a review date is refused.
 **The contracts are the gate objects.** `architecture_contract` carries four kinds across the ADM: the **Statement of
 Architecture Work** (A — assignment, scope, responsibilities, acceptance criteria; distinct from the designs produced
 under it), the **delivery contract** (after F — delivery commitments and the method for assessing compliance), the
-**statement of intent / business usage agreement** (at completion — intended use, ownership, measures of
-effectiveness), and the **Request for Architecture Work** (H — further architecture work, reviewed by the Design
-Board). A contract change is a new version and re-opens its gate; the approved version's body is immutable.
+**statement of intent / business usage agreement** (Phase G — implementation governance; intended use, ownership,
+measures of effectiveness), and the **Request for Architecture Work** (H — further architecture work, reviewed by
+the Design Board). The Phase-G design gate requires the project's live statement of intent alongside the live delivery
+contract. A contract change is a new version and re-opens its gate; the approved version's body is immutable.
 
 **Maturity and skills are measured, not asserted.** The **architecture maturity** assessment scores nine dimensions
 (architecture process; architecture development; business linkage; senior-management involvement; operating-unit
@@ -1680,17 +1774,20 @@ output standard's `standards` map resolves to a migration table or a registered 
 | Backlog refinement | a scheduled job that re-scores WSJF and flags stale items |
 | Epic → Feature → Enabler → Story | `epic` is a portfolio-scoped row with a horizon, a lean business case and a funding state; `feature` is tranche-scoped (the ART) and team-bound, with an enabler kind; a `card` is the story and links to its feature |
 | Architectural runway (NFRs) | a `nonfunctional_requirement` row carries an ISO/IEC 25010 quality attribute, a measurable target and its measurement, scoped to **exactly one** programme, project or enabler `feature`; an enabler traces to the `architecture_artifact` rows it builds through `trace_link` |
-| Business capability | `business_capability` is the capability catalogue; it is distinct from the AI-agent `capability` aggregate (see the note below) |
+| Business capability | the `capability` aggregate is the one capability definition: the business capability catalogue (portfolio, parent, domain, owner) and the AI-agent capability usage (action coverage, executor, autonomy and readiness) are two usages of the same row (see the note below) |
 | System demo | a cadence event requiring each completed deliverable to exhibit its evidence; no demo, no credit |
 | Inspect & adapt | a retro card producing lessons and kata candidates; owned by the coach |
 | Lean governance | gates at value boundaries (phase/increment), enumerated in a `gate_kind` vocabulary, not per card |
 | Release on demand | a cadence kind `release` plus the recorded release evidence; conveyor records releases, it does not deploy estates |
 | Large Solution | **excluded** — solution trains, solution intent and supplier coordination are out of scope for a single-value-stream programme (§8.6) |
 
-**Two capabilities, two tables.** `capability` is the **AI-agent** aggregate
-(`migrations/0020_capability.sql`: model and prompt references); the SAFe/TOGAF business capability
-is `business_capability`. The table comment on `capability` says so, so an audit that reads
-`capability` for portfolio capability sees the collision instead of a false pass.
+**One capability definition, two usages.** `capability` (`migrations/0020_capability.sql`, merged in
+`migrations/0187_capability_merge.sql`) is the one capability aggregate. One row carries both
+usages: the business capability catalogue (portfolio, parent, domain, owner) — `C-01…C-22`, 22
+defined, 21 active once C-U1 (#3147) lands, `C-11` DEFERRED, in seven seeded default domains — and
+the AI-agent capability usage (action coverage, `capability_agent`, readiness on
+`process_runs.start`). The legacy `business_capability` table remains in the schema until DU4
+(#3165) drops it after one release with no reader; it is not a capability catalogue.
 
 Each event in the table is a **meeting instance** (§6.8) of a tenant `meeting_type`: PI planning's items resolve the
 plan approval and the capacity commitments, the system demo's items exhibit evidence, and inspect & adapt's items
@@ -1775,7 +1872,7 @@ roles: PM, BCM, SRO and architect are jobs using the same card, run, approval an
 depends on and the operational area that must change. A dependency slip names the benefits put at risk through the
 benefit-map edges. A tranche review with no evidence is refused. A gate that never refused a tranche or a benefit in
 a full cycle is flagged as broken, not healthy. The programme closes only with a realization plan that names
-post-closure measurement. These rules satisfy P10: the named procedures are programme definition, tranche review and
+post-closure measurement. These rules satisfy AP-09: the named procedures are programme definition, tranche review and
 benefits realization; the metrics are benefits realised versus planned, tranche gate outcomes and benefit-at-risk
 count, all computed from rows.
 
@@ -1901,6 +1998,13 @@ alert / failed run / eval delta / prompt finding / coach escalation
 
 This is one loop, not four. The kata-executor's inputs are the prompt findings and eval deltas V1 already produces;
 the coach's escalations are cards; the PM's closure record is evidence; the operations postmortem feeds it back.
+
+**Prompt improvement closes on the same loop (ADR 0041).** a prompt finding is accepted by a
+person and applied to a draft recipe version (`prompt_findings.apply`, any section), or a draft
+candidate is authored with `prompt_recipes.update`; the candidate is measured as a prompt eval
+subject (fact-bearing when the case supplies `prompt_facts`) and by a `prompt_climb` round whose
+target may be the draft version; activation names the verified `eval_run_id` (and optional
+`signoff_id`) evidence and, when `prompt_improvement.require_eval` is enabled, refuses without it.
 
 ---
 
@@ -2302,7 +2406,7 @@ The conveyor owns the catalogue, the broker and the ledger. It does not route th
 | **Tool grant** | the release's operation allowlist (`op`, `variant`, `max_side_effect`, `enabled`) and per-call tool gate | the conveyor binding (tool existence + credential) |
 | **Tool call** | one audited invocation: run/step, tool version, input hash, status, latency, bytes, cost | `action_invocation` |
 
-**P1 applied: one owner, two rows.** The release's grant names the operations the job may use (inside the release
+**AP-11 applied: one owner, two rows.** The release's grant names the operations the job may use (inside the release
 hash); the binding pins the toolkit versions and the credential alias. Both are conveyor rows; the release never
 carries tool content, and the binding never widens the grant.
 
@@ -2346,7 +2450,7 @@ Notes that keep the table honest:
   not by conveyor jobs directly (D42). Migration is expected, not exceptional: where a Python source must change to
   fit the conveyor's contracts it is re-architected rather than line-ported (owner, 2026-11-11).
 - **Planned tools enter as `draft`.** An AHTAPol service that is specified but not live gets a catalogue entry and no
-  binding; it cannot be called until its slice deploys it and its probe passes (P8).
+  binding; it cannot be called until its slice deploys it and its probe passes (AP-07).
 - **`8812` is two distinct services.** `lean4_prover` is a launchd process on the media host reached by a
   ServiceEntry; the AHTAPol R stats sidecar is a separate planned container reached only by 8808 and 8813 over
   internal HTTP. Same port number, different hosts and networks — never the same toolkit, and a port is not an
@@ -2596,7 +2700,7 @@ it is served over HTTP, MCP and OpenAPI from one declaration.
 
 Per tool: calls, success rate, p95 latency, error classes, cost. Per job: tool-budget usage. Every published tool has
 a `tools.probe` (read-only health); a probe failure unbinds the tool from new runs (`409 tool_not_ready`) while
-in-flight runs finish. A tool with zero calls over one programme cycle is flagged and retired (P10). A schema-drift
+in-flight runs finish. A tool with zero calls over one programme cycle is flagged and retired (AP-09). A schema-drift
 signature — the backend changed under the contract — opens a kata, not a silent retry.
 
 ### 11.10 Object storage — direct MinIO, tenant-separated (D57)
@@ -2666,7 +2770,7 @@ organisation loop and every project's kata. **C2** starts after T9 and T11; it i
 everything else is a job that uses them. T16 follows the tool spine and is the first authoring feature built on it;
 T17 generalises T16 to every tenant asset. The legacy kag and w2v Rust rewrites are governed by
 `docs/SPEC_LEGACY_KAG.md` — a separate spec, not a V2 slice; V2 fixes only their direction (D54). A tenant that does
-not use a V2 aggregate does not ship it (P10).
+not use a V2 aggregate does not ship it (AP-09).
 
 ---
 
@@ -2700,7 +2804,7 @@ which confidence, which policy, which person, which evidence.
 
 | # | Risk | Mitigation |
 |---|---|---|
-| R1 | **Over-abstraction** — the v4 lesson: four `wf_*` types "serve nothing", the generator was deleted | P10: no aggregate without a named procedure and a metric; T0–T3 only the spine; kill any table with zero use after one programme cycle |
+| R1 | **Over-abstraction** — the v4 lesson: four `wf_*` types "serve nothing", the generator was deleted | AP-09: no aggregate without a named procedure and a metric; T0–T3 only the spine; kill any table with zero use after one programme cycle |
 | R2 | **Meta-job recursion** — coach cards about coach cards; 9/9 katas failed | closed triage/remedy sets, per-signature uniqueness, depth cap, evidence-before-kata, failed kata keeps the cord |
 | R3 | **Reimplementation drift** — the conveyor duplicates concepts from the agent platform and they diverge | the conveyor owns its model (D33); the agent is a client with its own roadmap; concept parity is tested only where a channel contract depends on it; no runtime import |
 | R4 | **LLM decision creep** — routing logic reappears in prompts | the decision-ladder types; generation result has no transition path; a code-review rule and a negative test per surface |
@@ -2712,12 +2816,12 @@ which confidence, which policy, which person, which evidence.
 | R10 | **Standards cosplay** — TOGAF/SAFe in name only | a lean profile with named artefacts and gates; no certification claims; the first architecture project is the test |
 | R11 | **MCP contract break at cutover** | V1 R11 stands: the tool surface is versioned; S06b's tool-contract test; a job release pins the expected tool keys |
 | R12 | **Operations blast radius** | read-first; namespace-scoped service account; dry-run; dual control; andon; no cluster-admin |
-| R13 | **Tool sprawl** — dozens of unowned backends; a tool nobody calls | one toolkit owner per service; `tools.probe`; zero-use retirement after a programme cycle (P10); bindings reviewed with the job |
+| R13 | **Tool sprawl** — dozens of unowned backends; a tool nobody calls | one toolkit owner per service; `tools.probe`; zero-use retirement after a programme cycle (AP-09); bindings reviewed with the job |
 | R14 | **SSRF / credential leak** — a procedure or a tenant reaches an arbitrary URL or exfiltrates a secret | destination aliases only; sealed credential injection; redaction fields; response caps; BYO destinations reviewed at registration |
 | R15 | **Tool contract drift** — a backend changes under a published schema | pinned toolkit version; scheduled probe; a drift signature unbinds and opens a kata; a changed contract is a new version, never a silent patch |
 | R16 | **BYO blast radius** — a tenant tool writes or spends beyond its station | declarative-only BYO; effect ceiling per binding; tenant rate/budget limits; promotion requires platform review |
 | R17 | **Authoring injection / knowledge poisoning** — an SOP, document, diagram or chat message carries instructions or false doctrine into a procedure or any tenant asset | every source is untrusted input; every derived artefact is a draft behind a human gate; provenance is recorded; no source can grant a tool, widen an effect ceiling or change a policy; the procedure, its source and its knowledge pack are reviewed and versioned |
-| R18 | **Tenant-configuration sprawl** — thousands of per-case refinements and autonomy policies diverge, and nobody can explain why a decision happened | platform defaults; every refinement and policy is versioned and gated; every decision row pins the policy, refinement and laya config versions; a per-tenant configuration report; unused refinements are retired (P10) |
+| R18 | **Tenant-configuration sprawl** — thousands of per-case refinements and autonomy policies diverge, and nobody can explain why a decision happened | platform defaults; every refinement and policy is versioned and gated; every decision row pins the policy, refinement and laya config versions; a per-tenant configuration report; unused refinements are retired (AP-09) |
 | R19 | **The AHTAPol plan rests on archived kag components** — its service documents assume the kag gateway, `karma_service`, `hirag_service` and `kag_orchestrator`, all archived and undeployed | re-home each function per `SPEC_LEGACY_KAG.md` before the AHTAPol slice that needs it; no archived component may be bound as a tool; the slice gates on the re-homed service's probe, never on the old name |
 | R20 | **Meeting theatre** — the calendar grows, decisions are claimed in conversation, attendance is courtesy and the minutes do not match what was decided | every agenda item resolves a typed object and needs evidence; a closed outcome set; quorum and the decision rule are policy; commitments need an owner and a date; a minute line must match a recorded position; participant-hours are metered and decision-free forums are retired |
 
@@ -2725,9 +2829,9 @@ which confidence, which policy, which person, which evidence.
 
 ## 15. Decisions and open questions
 
-### 15.1 V2 decisions (D28–D99; D1–D27 of V1 stand, except D14 and D22 as amended below)
+### 15.1 V2 decisions (D28–D100; D1–D27 of V1 stand, except D14 and D22 as amended below)
 
-**D28–D99 are this spec's decisions.** They are written as answers because a spec that only lists questions is not
+**D28–D100 are this spec's decisions.** They are written as answers because a spec that only lists questions is not
 reviewable; each can be accepted, amended or rejected as a unit, and the entries carrying an owner ruling are marked
 with its date. D33, D41, D43 and D45 carry the first review's owner rulings of 2026-11-11; D46–D48 record the procedure/SOP model, the SOP feature and
 the scope that review produced; **D49–D55 carry the second review's owner rulings of 2026-11-11** (portfolio and
@@ -2763,7 +2867,7 @@ decision forum.
 | **D47** | **SOP ingestion** | Procedure design and management is a first-class feature: a tenant supplies SOPs (PDF, web URL, other; single or batch); the conveyor harvests and curates the domain knowledge and converts the SOP into **procedural knowledge (the Procedural Knowledge Ontology)** and a **procedure draft with PDDL steps**. The same pipeline designs capabilities, agents and jobs. It uses the web/research tools (and `lean4_prover` where formal checking helps). Every SOP-derived artefact is a draft behind a human gate; an unreviewed SOP never binds a job |
 | **D48** | **Scope** | The conveyor is a **general engine for intelligent work execution** for **project, continuous-line and line-management work**. It starts with a real **IT department — development and operations** — because it must develop and operate itself, then extends to any capability/department in any industry. **It does not do customer care**: that remains the agent platform's own product. Human-in-the-loop is configurable per tenant and may be offloaded to the agent platform over MCP with the agent's own autonomy configuration |
 | **D49** | **Portfolio and programme** | A **portfolio** *was* defined as all projects and programmes in flight for a tenant — a read model over the rows with no portfolio row of its own; **superseded in part by D78 (2026-12-02): the portfolio is a first-class row holding programmes and solo projects**. A **programme** is *a set of projects with shared configuration and project-level dependencies*: its `shared_config` (knowledge pins, job families, approval-policy defaults, budget, cadence) is inherited by its projects, and `project_dependency` edges (`blocks \| needs \| supersedes \| informs`) are the dependency graph. A project may stand alone (owner, 2026-11-11) |
-| **D50** | **Tenant configuration over code** | Almost everything is tenant-configurable: policies, thresholds, gate conditions, approval kinds, limits and autonomy. Every such value is a versioned tenant-scoped row with a platform default; the database model, the UI and the code accommodate it, and code implements mechanisms, never policy values (P11). Auto-merge is one instance: its conditions are configuration, not a hard-coded track record (owner, 2026-11-11) |
+| **D50** | **Tenant configuration over code** | Almost everything is tenant-configurable: policies, thresholds, gate conditions, approval kinds, limits and autonomy. Every such value is a versioned tenant-scoped row with a platform default; the database model, the UI and the code accommodate it, and code implements mechanisms, never policy values (AP-10). Auto-merge is one instance: its conditions are configuration, not a hard-coded track record (owner, 2026-11-11) |
 | **D51** | **Per-case decision configuration** | Laya thresholds are configured by each tenant per decision case: a platform `decision_policy` defines the case; a tenant `decision_policy_refinement` overrides the threshold/rule, fail action and optionally the laya inference config, and `laya_inference_config` pins model, params and timeout per tenant. Every decision records the policy, refinement and config versions it used (owner, 2026-11-11) |
 | **D52** | **Metering** | Metering is fine-grained and shown at every organisational level: roll-ups at tenant, department/industry, programme and project; job-level cost; drill-down to run, step and individual call. Cost is derived at read time from `inference_call`/`tool_call`; `billing_service` remains the charging system and the conveyor reconciles to it (owner, 2026-11-11) |
 | **D53** | **Procedural knowledge and process documents** | The **action space** (procedure steps in PDDL) and **procedural knowledge** (the published procedure itself: intent, ordered steps, actions, gates, declared outputs and failure branches) are two faces of the same procedure, never a separate relational ontology. The owner decision of 2026-11-19 removed the PKO store this decision originally specified; T16's re-scope implements RDF/OWL/Turtle as a **strata knowledge-pack import** whose job id is the procedure's `knowledge_pack_ref` — never read at runtime by the conveyor, which runs no RDF store, no graph store and no reasoner. BPMN 2.0, Visio and draw.io exports ingest on the same path into procedure drafts. Every derived artefact is a draft behind a review gate (owner, 2026-11-11; amended 2026-11-19; amended 2026-12-06: BPMN 2.0 is also a **model language** — the modelling face of the same procedure — while the procedure draft stays the single executable home, so a re-ingest supersedes the draft and a model row changes only through `models.*`) |
@@ -2781,7 +2885,7 @@ decision forum.
 | **D65** | **Measure the real routes, not the mock** | The V2 coverage instrument (`scripts/build-v2-coverage.py`) resolves each §10.5 destination against `apps/web/src/app.rs` and its named Playwright spec. `exists` requires the real route **and** the spec; a V1 ancestor route may justify `extend`, never `exists`; the mock's page is cited as design reference only. A destination's verdict is therefore independent of the pack's page registry (proposed 2026-11-22, from the real-UI review) |
 | **D66** | **Meetings are the decision forum** | Much of the organisation's high-level work — programme management, architecture, analysis, project management — is done in meetings between positions from different departments, and those meetings make the decisions. V2 models a meeting as a **card** (never a fifth unit and never a chat) whose agenda items resolve existing `approval` rows; `meeting_type` policy rows declare `agenda_sources[]`, required cross-department participation, quorum, the decision rule (`unanimous \| majority \| chair`), the evidence minimum, the decision window and the closed outcome set (`decision \| commitment \| action \| information \| deferred`); participants are `job_binding`s or humans with a typed position per item; each qualifying seat writes one `approval_decision` row (`via='meeting'`) on the linked approval, the item outcome derives from those rows by the type's rule, and the stricter of the meeting's rule and the approval's policy wins. Commitments become dependency edges or cards; actions become cards; minutes are a chaired `governed_asset(kind='minutes')` drafted from the rows. **The owner, and any human, holds a seat like any other** — invited, briefed, able to raise items, state positions, attach conditions, make a commitment for their seat, delegate it and record dissent, live in the meeting room or asynchronously from the web UI, Telegram or the agent front end over MCP. The LLM drafts agendas, pre-read packs and minutes; it never selects, decides, infers a position or marks attendance. Meetings are metered in participant-hours as a third D52 source, and a forum that produces no decision over a cycle is retired (owner, 2026-11-22) |
 | **D67** | **The Gemba Walk is a candidate primary client** | The owner directs (2026-11-26) that a separate, game-style client may become the primary UI. It is built at `/walk/` from the same image and origin, with **all features and all functionality** — every read and every write through the existing action registry, no new table, action, event or port, and no fixture data. It is not a §10.5 destination and does not change the V2 coverage record (D65). `apps/web` remains normative until a measured parity gate — every §10.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip; accessibility and performance budgets are met — and the owner selects it. Primacy is then a runbook step with an old-route redirect map and a freeze/retirement path for `apps/web`; the surface is additive and the decision reverses without data loss until the app is deleted. **Supersedes in part** ADR 0013 decision 1 and D64 for this client only; the single action registry, the single decision store and the no-fixture rule are unchanged (owner, 2026-11-26) |
-| **D68** | **The Gemba Walk has its own host and its own public client** | The owner directs (2026-11-27) that the game is a secondary UI that may become primary and must have its own Keycloak setup and `https://game.nonagentic.ai`. The walk is served at the game host's root (`/portfolio`, `/board/:id`), from the same image and service as the API, so the API is same-origin and no CORS is added; the operator origin's `/walk/*` returns a 308 to the game host. The game host is a router-level boundary: it serves only the walk tree, `/config.json` and the API, and refuses the operator surfaces (`/mcp`, `/design`, the operator index). A dedicated **public client `conveyor-game`** lives in the existing `conveyor` realm (not a new realm: that would duplicate users and break single sign-on), with PKCE S256, redirect `https://game.nonagentic.ai/*`, its web origin and the `conveyor` audience mapper; the API accepts an `azp` allowlist of exactly `{conveyor-web, conveyor-game}` while the configured audience remains `conveyor`. Production sign-in is part of the delivery and is proven with a real `conveyor-e2e` sign-in, not deferred. **Supersedes D67 in part** (the `/walk/` sub-site and the same-client default) and ADR 0021 decisions 1 and 4 in part; the parity goal, the action registry, the data model, the no-fixture rule and the P6 primacy decision are unchanged (owner, 2026-11-27; ADR 0024; change request CR-WALK-001) |
+| **D68** | **The Gemba Walk has its own host and its own public client** | The owner directs (2026-11-27) that the game is a secondary UI that may become primary and must have its own Keycloak setup and `https://game.nonagentic.ai`. The walk is served at the game host's root (`/portfolio`, `/board/:id`), from the same image and service as the API, so the API is same-origin and no CORS is added; the operator origin's `/walk/*` returns a 308 to the game host. The game host is a router-level boundary: it serves only the walk tree, `/config.json` and the API, and refuses the operator surfaces (`/mcp`, `/design`, the operator index). A dedicated **public client `conveyor-game`** lives in the existing `conveyor` realm (not a new realm: that would duplicate users and break single sign-on), with PKCE S256, redirect `https://game.nonagentic.ai/*`, its web origin and the `conveyor` audience mapper; the API accepts an `azp` allowlist of exactly `{conveyor-web, conveyor-game}` while the configured audience remains `conveyor`. Production sign-in is part of the delivery and is proven with a real `conveyor-e2e` sign-in, not deferred. **Supersedes D67 in part** (the `/walk/` sub-site and the same-client default) and ADR 0021 decisions 1 and 4 in part; the parity goal, the action registry, the data model, the no-fixture rule and the primacy decision are unchanged (owner, 2026-11-27; ADR 0024; change request CR-WALK-001) |
 | **D69** | **The delivery-item standard** | Every work package, and every run and step/attempt below it, carries a BDD user story (`As a …, I want …, so that …`), Gherkin acceptance criteria with a `@verify` per scenario, an INVEST Definition of Ready with six evidenced criteria, and an acceptance-criteria-based Definition of Done derived from the `card_done` gate's evidence. `work_package_spec` is the single home on the card; `cards.spec_get\|spec_put` read and write it; the DoR is refused at run start and the DoD at the `done` list, with typed 422 codes. The buildout's unit-issue contract is the same standard, and the public record publishes each unit's typed delivery artefacts — the story, the Gherkin scenarios, the INVEST rows and the DoD rows — never an issue body, an author or a private reference (owner, 2026-11-28; amended 2026-11-30). A meeting, coach or system card is not a work package and is outside the rule; a card type may add criteria, never remove one (owner, 2026-11-28) |
 
 | **D70** | **One position graph, two chains** | A `position` is a seat with one command parent, in one of two chains: the **line** chain (tenant → department → job, permanent) or the **change** chain (portfolio → programme → project → work package, temporary). A parent must be in the same chain at the same or a broader scope (`422 position_scope_violation`), and a loop is `422 position_cycle`. A seat names its holder, so a decision records the seat and not only the user (owner, 2026-11-30) |
@@ -2793,14 +2897,14 @@ decision forum.
 | **D76** | **The escalation path is computed, not described** | An escalation resolves to the lowest ancestor in the chain holding the decision class, or refuses `409 no_authority_in_chain`. `charter.escalation path` becomes advisory; the chain is authoritative. This replaces §6.6 rule 6's hardcoded order (owner, 2026-11-30) |
 | **D77** | **The sole-holder waiver** | A tenant with exactly one active human member may record `self_approval = allowed` on a governance gate; that human may then decide the gate, and the decision records `sole_holder_waiver: true` in `via`. The waiver is inert the moment a second human joins; the quorum and §11.4's destructive-ops floor are untouched (owner, 2026-12-01) |
 | **D78** | **The owner's 2026-12-02 core mechanics** | The owner re-scopes five mechanics (2026-12-02; the measured backlog is `docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md`, U1–U16). **Portfolios:** a tenant runs one or more first-class portfolios; each holds programmes and solo projects; a programme holds projects; a project belongs to exactly one portfolio, through its programme or directly as a solo project (`portfolio_id` on `programme` and `project`; a solo project has `portfolio_id` and no `programme_id`); the in-flight set is a read over the portfolio's members. **Presence and live run interaction:** a tenant presence read and stream, stop via `runs.cancel`, and a `runs.nudge` that pauses the executor at the next step/tool boundary, injects the steering message and resumes; agent-to-agent messaging uses the collaboration layer. **Andon:** global per tenant today, with a `scope_kind`/`scope_id` model that is tenant-configurable for future floor, group, agent, portfolio, programme, project and work-package scopes. **Full stack:** kata target surfaces extend to the application, cluster and host; operations monitors the whole stack the conveyor runs on, including its deployed dependencies, with two-tier access (platform operators see the estate; tenant operations seats see a redacted health summary plus their own app and runs). **Collaboration:** the §6.6/§6.8 mechanics stand; the structured requests, message threads and three queues are completed in U14. The detail is designed in U2, U3, U8, U11, U14 and U15; this decision records the requirement, not a built state. **Supersedes D49 in part** and amends the andon scope and kata surface lists (owner, 2026-12-02) |
-| **D79** | **SAFe 6.0 as the conformance target, with the Large Solution level excluded** | V2 pins the output standard's framework families to editions — **SAFe 6.0**, TOGAF 10, MSP 5th edition, PMBOK Guide 7th edition, SPEC V2 and 03-DELIVERY — and makes the SAFe claim machine-checked at three levels. **L1 rows:** every SAFe concept in §8.2 is a typed row (value stream, tranche-as-ART, team membership, epic/feature/enabler/story, PI objectives, ROAM risks, confidence votes, strategic themes, value-stream budgets, business capability, non-functional requirements and the architectural runway) or an explicit exclusion. **L2 gates:** every value-boundary gate is an enumerated `gate_kind` with its boundary, and an unknown gate auto-registers as boundary `other` rather than bypassing the vocabulary. **L3 measures:** the output standard's `standards` block declares each template's edition and a concept→implementation map; `framework_targets.rs` refuses an `implemented` claim that does not resolve to a migration table or a registered action, and asserts the required concept set is complete. The **Large Solution** level (solution trains, solution intent, supplier coordination) is excluded as correct scoping for a single-value-stream programme, and the exclusion is stated in §8.2, §8.6 and the concept map. The AI-agent `capability` aggregate keeps its name; the business capability is `business_capability`, with a table comment naming the collision. (proposed 2026-12-05, from the SAFe 6.0 conformance review; the programme tranche is the ART and a tranche is a topic/area grouping of projects — owner model, 2026-12-05) |
+| **D79** | **SAFe 6.0 as the conformance target, with the Large Solution level excluded** | V2 pins the output standard's framework families to editions — **SAFe 6.0**, TOGAF 10, MSP 5th edition, PMBOK Guide 7th edition, SPEC V2 and 03-DELIVERY — and makes the SAFe claim machine-checked at three levels. **L1 rows:** every SAFe concept in §8.2 is a typed row (value stream, tranche-as-ART, team membership, epic/feature/enabler/story, PI objectives, ROAM risks, confidence votes, strategic themes, value-stream budgets, business capability, non-functional requirements and the architectural runway) or an explicit exclusion. **L2 gates:** every value-boundary gate is an enumerated `gate_kind` with its boundary, and an unknown gate auto-registers as boundary `other` rather than bypassing the vocabulary. **L3 measures:** the output standard's `standards` block declares each template's edition and a concept→implementation map; `framework_targets.rs` refuses an `implemented` claim that does not resolve to a migration table or a registered action, and asserts the required concept set is complete. The **Large Solution** level (solution trains, solution intent, supplier coordination) is excluded as correct scoping for a single-value-stream programme, and the exclusion is stated in §8.2, §8.6 and the concept map. The AI-agent `capability` aggregate keeps its name; `capability` is the one definition with two usages — the business capability catalogue (22 defined, 21 active once C-U1 (#3147) lands, `C-11` DEFERRED, seven seeded default domains) and the AI-agent run capability — and the legacy `business_capability` table remains until DU4 (#3165) drops it after one release with no reader; it is not a capability catalogue. (proposed 2026-12-05, from the SAFe 6.0 conformance review; the programme tranche is the ART and a tranche is a topic/area grouping of projects — owner model, 2026-12-05) |
 
 | **D80** | **The scope envelope** | The conveyor is **one multi-agent framework** that carries the whole outcome chain — strategy, tactical programme and architecture management, operational project execution, operational work-package completion — and applies MSP/TOGAF/SAFe/PMP the way a human organisation does, for its own estate and for the product applications its tenants own (§0.1–§0.2). A capability is in scope when it is a registered project with a plan and an owner; the coverage record, not this decision, states whether it is built (owner, 2026-12-13) |
 | **D81** | **The agent platform is a separate consumer** | The agent platform stays a **separate product and an MCP consumer** of the conveyor; it also powers the raisemytickets.com conversation. Conveyor absorbs none of its runtime, holds no runtime dependency on it and keeps no second decision store; **D59 stands**. Reaffirmed against the reading that "include the agent platform" meant runtime absorption (owner, 2026-12-13) |
 | **D82** | **Product applications and the web-presence boundary** | merqi.nl, raisemytickets.com, the w2v estate and future tenant applications are **product applications** whose marketing, sales and website content the conveyor authors and publishes. Website scaffolding and hosting are a **separate shared harness** that the conveyor does not own; the web-presence project (W1) is the boundary. This amends M5C's "never deploys" to "does not own the harness; it publishes content into it" (owner, 2026-12-13) |
 | **D83** | **Three interaction surfaces** | The only user surfaces are the **Leptos web UI** (`apps/web`), the **Bevy Gemba Walk** (`apps/walk`) and **MCP** (`/mcp`). Every other client, including a conversation product, is a consumer of one of them; no fourth surface is added without a decision (owner, 2026-12-13) |
 | **D84** | **Content scope stands at D7** | The multimedia scope is text/documents, stills, audio and website content; **video and render production stay deferred**. "All multimedia content necessary" is read as D7's set for the pull-based marketing and sales work; a video capability needs a new owner decision (owner, 2026-12-13) |
-| **D85** | **Configuration is an evaluation subject** | Roles, jobs, processes and procedures join prompts, runs and retrieval as **eval subjects** (the `eval.subject_kind` CHECK allows `completions`, `copilot`, `process`, `external`, `agent_run` and `prompt`, the sixth kind added by `migrations/0221_eval_prompt_subject.sql`; a `prompt` subject requires `eval.prompt_ref` to pin `<key>@<version>` and enters through `completions.create`; **memory as an eval subject is proposed and not wired** — no `memory` subject kind exists): a configuration change is measured with a frozen instrument, a held-out case and a noise band before adoption (P5), and the eval subject table in the knowledge workbench is extended by one row per subject family (owner, 2026-12-13) |
+| **D85** | **Configuration is an evaluation subject** | Roles, jobs, processes and procedures join prompts, runs and retrieval as **eval subjects** (the `eval.subject_kind` CHECK allows `completions`, `copilot`, `process`, `external`, `agent_run` and `prompt`, the sixth kind added by `migrations/0221_eval_prompt_subject.sql`; a `prompt` subject requires `eval.prompt_ref` to pin `<key>@<version>` and enters through `completions.create`; **memory as an eval subject is proposed and not wired** — no `memory` subject kind exists): a configuration change is measured with a frozen instrument, a held-out case and a noise band before adoption (AP-04), and the eval subject table in the knowledge workbench is extended by one row per subject family (owner, 2026-12-13) |
 | **D86** | **CMMI-5 by design** | Telemetry → configuration improvement is a **standing programme capability**, not an occasional campaign: process-performance baselines, causal analysis on the measured deviation, a versioned configuration change, and an adoption decision recorded against the measurement. The instruments exist (evals, benchmarks, hillclimb, inference ledger, metering); C1 makes the loop a standing project measured from day 1 (owner, 2026-12-13) |
 | **D87** | **Data governance and management is a standing project** | C2 — Data governance and management is registered as a standing project in the maturity track at tranche 15: the data maturity roadmap orders four data units — metadata management (#2781), data governance (#2782), data lineage (#2783) and master data management (#2784) — and the application-surface unit (#2796) over the full data scope of the measured review (`docs/plans/architecture/data-architecture-review.md`), with no second store and no shadow history (D37). Its plan is `docs/plans/maturity/C2-data-governance-and-management.md`. The owner approved the project row on 2026-12-15, answering the roadmap §8 open question (owner, 2026-12-15) |
 | **D88** | **A2UI Basic Catalog is the canvas language** | The canvas renders the A2UI 1.0 surface language with the Basic Catalog (`https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json`): the four envelopes (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`), the 18 Basic components, `{"@path": "/json/pointer"}` bindings, a `Button`'s `action: {event: {name, context}}` and the canonical `{locale, direction}` metadata dialect. The conveyor owns the emitter, validator and Leptos renderer with no runtime dependency on another implementation, and hand-written markup outside the catalog is not accepted (§6.9; ADR 0040) (owner, 2026-12-18) |
@@ -2815,12 +2919,13 @@ decision forum.
 | **D97** | **Definition meeting normalisation and deterministic lookup** | Meeting-type names in `binding_convenes` are compared trimmed on both sides; the canonical `meta.convener_meeting_types` list is authoritative when present, and legacy `meta.authority` meeting-type names are harvested only when the canonical list is absent (deduplicated, deterministic order). The definition lookup for a project or programme subject is deterministic across all linked requests (a request with a pending definition approval first, then the newest linked request ordered by `updated_at DESC, id DESC`), request-scoped for a `project_request` subject, and `definition_start`/`definition_synthesize` refuse a complete draft at another stage by naming the stage they need (`proposed`) and the stored stage (CD-5.7–CD-5.10) |
 | **D98** | **Ask answers on chain/step failure and a bodyless success** | Every terminal run-failure transition, including the direct workflow-node failure (class `workflow_failed`, detail `a workflow node failed`) and process-step failure sites, returns the failure answer `The agent could not answer: <class>: <detail>` to the ask-linked conversation in the same transaction as the run failure (CD-6.1). When an ask-linked run finishes `succeeded` (through the executor's finish path or `runs.finish`) and its last step output carries no string `body`, the conversation still receives the fixed answer `The agent finished the run without a recorded answer.` through the run-id-keyed answer helper; a recorded body remains the answer (CD-6.2) |
 | **D99** | **Programme progress surface** | The `progress` surface supports the `programme` subject: the title is the programme's name, `open_url` is `/portfolio/{id}`, and the items come from the programme's rows, falling back to a `Current phase` item carrying the programme's status when nothing richer exists (the same fallback shape as the project arm); it returns none only when the programme row is absent for the tenant (CD-6.3) |
+| **D100** | **PF-1 v5 principles catalogue — AP-01…AP-33** | Adopted 2026-12-19 (owner decisions R-01/R-02; owner direction 2026-12-20: full redo of the principles catalogue in one fresh `AP-01…AP-33` sequence — 20 core principles and 13 data principles — with the repo-wide citation re-key and citation lint, #3146). The one governed architecture-principles catalogue is PF-1 v5, `architecture_artifact(type='principles_catalog')` `01a29265-dc42-7a32-9421-fda93f18518e` (artifact_version 1, live row version 2, approved 2026-12-20 by conveyor-approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545`, document `01a2757c-9199-7578-9358-31365340f499`), project PLATFORM `01a1d039-0d39-79ce-84b6-1173b94bc67f`, phase preliminary, plateau psa, superseding v4 `01a26a20-e88e-71d6-87b4-8aaacace8015` (superseded 2026-12-20); its hash-bound snapshot is `docs/architecture/principles/catalogue.v5.json` and §3 of this document is the checked projection. The retired old ids — the earlier proposed `AP-01…AP-20`, `SPEC P1…P11`, `PF-1 v4 P1…P10`, `DP-1…DP-13` — resolve through the old-to-new crosswalk recorded beside this decision at the end of §15.1 |
 
 **D70–D76 are adopted (owner, 2026-11-30).** They record the recommendation prepared for issue #1070. The owner's
 instruction in the 2026-11-30 session approved this lane on the owner's behalf, and the table rows carry the owner
 date; no separate `approved_by` or approval row is written. **D77 is adopted by the owner's 2026-12-01 decision**
 ("we have to be able to deal with a 1 user tenant"), recorded from the session's question and answer; it extends
-§5.4/P4 for the one-human tenant only and is built by #1197. **D78 is adopted by the owner's 2026-12-02 direction**
+§5.4/AP-03 for the one-human tenant only and is built by #1197. **D78 is adopted by the owner's 2026-12-02 direction**
 (the five core mechanics); it supersedes D49 in part and records the requirements the units design. **D88–D94
 carry the owner's 2026-12-18 direction** on the conversation surface, the A2UI canvas, seat-bound conversations,
 project-request intake and the definition meeting (ADR 0040). **D95–D97 carry the session-5 coordinator
@@ -2830,6 +2935,24 @@ D91–D93 without changing D88–D94's scope. **D98–D99 carry the session-6 co
 2026-12-18** (CD-6.1–CD-6.3) on the same lane — the chain/step failure and bodyless-success ask answers, and
 the programme progress surface — completing D88–D97 without changing their scope.
 
+
+
+
+#### D100 crosswalk — old ids to AP-01…AP-33
+
+<!-- principles-crosswalk:start -->
+Adopted 2026-12-19 with PF-1 v5 (`01a29265-dc42-7a32-9421-fda93f18518e`), approved 2026-12-20 on the live record, superseding v4 `01a26a20-e88e-71d6-87b4-8aaacace8015`; the old ids are retired.
+
+| Legacy source | Old → new |
+|---|---|
+| Proposed v5 namespace | AP-01→AP-01, AP-02→AP-02, AP-03→AP-03, AP-04→AP-04, AP-05→AP-05, AP-06→AP-06, AP-07→AP-07, AP-08→AP-08, AP-09→AP-09, AP-10→AP-10, AP-11→AP-11, AP-12→AP-12, AP-13→AP-13, AP-14→AP-14, AP-15→AP-15, AP-16→AP-16, AP-17→AP-17, AP-18→AP-18, AP-19→AP-19, AP-20→AP-20 (re-authored in the fresh 33-entry sequence) |
+| SPEC_V2 §3 | P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10 |
+| PF-1 v4 | P1→AP-11, P2→AP-12, P3→AP-13, P4→AP-14, P5→AP-15, P6→AP-16, P7→AP-17, P8→AP-18, P9→AP-19, P10→AP-20 |
+| Data principles (DP) | DP-1→AP-21, DP-2→AP-22, DP-3→AP-23, DP-4→AP-24, DP-5→AP-25, DP-6→AP-26, DP-7→AP-27, DP-8→AP-28, DP-9→AP-29, DP-10→AP-30, DP-11→AP-31, DP-12→AP-32, DP-13→AP-33 |
+| Data architecture Phase C | P1→AP-21, P2→AP-22, P3→AP-23, P4→AP-24, P5→AP-25, P6→AP-26 |
+| Data architecture review §3.1 | P7→AP-27, P8→AP-28, P9→AP-29, P10→AP-30, P11→AP-31, P12→AP-32, P13→AP-33 |
+| Design fixture (docs/design/v2.js) | P-01→AP-11, P-02→AP-17, P-03→AP-10, P-04→AP-20, P-05→AP-03, P-06→AP-04 |
+<!-- principles-crosswalk:end -->
 
 
 ### 15.2 Open questions at review
@@ -2960,10 +3083,10 @@ closed — one runtime, two live executor kinds behind an internal seam.
 | D20 (capability/knowledge/memory) | **Extended** by D28 (organisation layer), D33 (ownership), D36 (lessons), D37 (metrics). One clarification: the conveyor owns the job release and its knowledge pins; there is no second copy in the agent platform |
 | D21 (MCP tasks) / D22 (executor model) | **D21 retained. D22 amended by D46; D61 (accepted) adds the seam**: two live executor kinds (`procedure`, `internal_agent`) behind one internal `Executor` contract, with an extensible kind (D61 accepted 2026-12-10); the external agent executor is retired; an external runtime is a non-goal until D61's conditions hold; the conveyor never depends on `agent` |
 | D23 (inference ledger/prompt audit) | **Retained**; D30 adds the decision ledger beside it |
-| D24–D27 (benchmark, eval, hillclimb, compiled prompts) | **Retained**; they are the instruments D32/D37/P5 rely on. D27 governs every prompt the conveyor runs, including the internal agent's (§7.7) |
+| D24–D27 (benchmark, eval, hillclimb, compiled prompts) | **Retained**; they are the instruments D32/D37/AP-04 rely on. D27 governs every prompt the conveyor runs, including the internal agent's (§7.7) |
 | D19's statement that `nonagenticai_mcp_server` remains the agent platform's gateway for every other backend | **Retained for the agent platform; amended for the conveyor** by D44: the conveyor implements its own broker and never routes through it |
 | D14 (adjacent services — `artifacts` not absorbed) | **Amended by D57**: `artifact_service`/`storage-api` stay outside, but the conveyor does not call them for its own bytes — it uses MinIO directly under tenant prefixes |
-| No V1 decision is superseded **by V2** | D18 was superseded by V1's own D19; D6 is clarified (V1's in-app engine is the executor; the n8n product is reference only); D14 is amended by D57; V2 adds D28–D99 and does not re-open the V1 build |
+| No V1 decision is superseded **by V2** | D18 was superseded by V1's own D19; D6 is clarified (V1's in-app engine is the executor; the n8n product is reference only); D14 is amended by D57; V2 adds D28–D100 and does not re-open the V1 build |
 
 ## Appendix C — What we carry from the old design, and what we delete
 
