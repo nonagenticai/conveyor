@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>DRAFT — Viewpoints and Mermaid diagrams (conveyor target architecture) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/05-model/VIEWPOINTS.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="draft--viewpoints-and-mermaid-diagrams-conveyor-target-architecture">DRAFT — Viewpoints and Mermaid diagrams (conveyor target architecture)</h1>
+<p><strong>Status:</strong> DRAFT input to C-U9 (not a published artefact; no content_hash). These diagrams mirror the relationships in <code>conveyor-target.archimate.json</code> (143 elements, 141 relationships) and the canonical unit set in <code>../INDEX.md</code>. Mermaid node ids drop the hyphen from the canonical id (<code>AP-01</code> -&gt; <code>ap01</code>, <code>C-01</code> -&gt; <code>c01</code>, <code>VS-01</code> -&gt; <code>vs01</code>, <code>ST-01</code> -&gt; <code>st01</code>, <code>COA-01</code> -&gt; <code>coa01</code>, <code>GO-01</code> -&gt; <code>go01</code>, <code>OUT-04</code> -&gt; <code>out04</code>, <code>P-U1</code> -&gt; <code>PU1</code>); every label starts with the canonical id.</p>
+<p><strong>Global legend (all diagrams).</strong></p>
+<ul>
+<li><code>--&gt;|influence|</code> = Motivation influence in the model direction <code>source -&gt; target</code> (driver/assessment/principle -&gt; goal).</li>
+<li><code>--&gt;|realization|</code> = Motivation/Strategy realization in the model direction <code>source -&gt; target</code> (requirement -&gt; principle, outcome -&gt; goal, capability -&gt; requirement, capability -&gt; course_of_action, course_of_action -&gt; goal, value_stream -&gt; outcome).</li>
+<li><code>--&gt;|serving|</code> = Strategy serving in the model direction <code>capability -&gt; value_stream</code>.</li>
+<li><code>--&gt;|composition|</code> = Strategy composition in the model direction <code>value_stream -&gt; stage</code> (a stage is a <code>value_stream</code> element with <code>meta.key='st-xx'</code>).</li>
+<li><code>--&gt;|flow|</code> = Strategy flow between stages in the documented sequence.</li>
+<li>Dashed red nodes (<code>gap</code>) are <strong>annotations only — not elements and not edges</strong>; no ArchiMate relation is implied.</li>
+<li>No Business-layer elements (business actor/role/process/function/service/object) are drawn: the package defines none. See <code>README.md</code> gap list.</li>
+</ul>
+<hr />
+<h2 id="a-motivation-overview">(a) Motivation overview</h2>
+<p><strong>Source:</strong> <code>conveyor-target.archimate.json</code> Motivation elements and relationships; <code>00-decisions/01-principles-authoritative.md</code> §2a/§2b; <code>00-decisions/03-data-architecture-evolution.md</code> §3.1; <code>01-prior/02-strategy-motivation-analysis.md</code> §3–§4 (chains 1–4, crosswalk §4a).</p>
+<p><strong>Legend:</strong> purple = Motivation elements; <code>influence</code> and <code>realization</code> arrows follow the model direction. The derivation edges <code>AP -&gt; GO</code> are from <code>00-decisions/01-principles-authoritative.md</code> §2b (mapped to <code>principle -[influence]-&gt; goal</code> as the P0 model uses); requirement/principle and goal edges from chains are marked in each relationship's <code>meta.source</code> in the JSON. SH-01..SH-08, CON-01..CON-08, RQ-04 and RQ-11 have no relationship edge in the model (gap box).</p>
+<pre class="mermaid"><code>flowchart TB
+  classDef mot fill:#eee6f7,stroke:#6a3d9a,color:#111
+  classDef gap fill:#fde8e8,stroke:#b33,stroke-dasharray:4 3,color:#111
+
+  subgraph DRV[&quot;Drivers (4 of 10 connected)&quot;]
+    dr02[&quot;DR-02 Programme judged on realized benefits&quot;]:::mot
+    dr04[&quot;DR-04 CMMI-5 measurement-driven improvement by design&quot;]:::mot
+    dr05[&quot;DR-05 Duplicated marketing/sales/growth apps&quot;]:::mot
+    dr07[&quot;DR-07 Durable handoff, decision and claim row&quot;]:::mot
+  end
+  subgraph ASM[&quot;Assessments (2 of 8 connected)&quot;]
+    as04[&quot;AS-04 Distrusted apps; baselines unmeasured&quot;]:::mot
+    as08[&quot;AS-08 Benefit measurement state (2026-12-16)&quot;]:::mot
+  end
+  subgraph PRN[&quot;Principles AP-01..AP-20 (all 20 connected via derivation/influence)&quot;]
+    ap01[&quot;AP-01 Decision ladder&quot;]:::mot
+    ap02[&quot;AP-02 Card, action and evidence&quot;]:::mot
+    ap03[&quot;AP-03 Independent approval (dual control)&quot;]:::mot
+    ap04[&quot;AP-04 Measurement before adoption&quot;]:::mot
+    ap05[&quot;AP-05 Meta-jobs are ordinary jobs&quot;]:::mot
+    ap06[&quot;AP-06 Builds itself under its own gates&quot;]:::mot
+    ap07[&quot;AP-07 Fail closed on missing configuration&quot;]:::mot
+    ap08[&quot;AP-08 Model calls ledgered and budgeted&quot;]:::mot
+    ap09[&quot;AP-09 No speculative aggregates&quot;]:::mot
+    ap10[&quot;AP-10 Tenant configuration over code&quot;]:::mot
+    ap11[&quot;AP-11 One record per fact; one model, store, registry&quot;]:::mot
+    ap12[&quot;AP-12 Every mutation is an action&quot;]:::mot
+    ap13[&quot;AP-13 Structural tenant isolation&quot;]:::mot
+    ap14[&quot;AP-14 Publication is a decision&quot;]:::mot
+    ap15[&quot;AP-15 Versioned, attributable, reversible outputs&quot;]:::mot
+    ap16[&quot;AP-16 Programme truth is computed&quot;]:::mot
+    ap17[&quot;AP-17 Gates refuse&quot;]:::mot
+    ap18[&quot;AP-18 Typed dependencies, explicit gates&quot;]:::mot
+    ap19[&quot;AP-19 Secrets never leave their boundary&quot;]:::mot
+    ap20[&quot;AP-20 One deployable service per concept&quot;]:::mot
+  end
+  subgraph REQ[&quot;Requirements RQ-01..RQ-14 (12 connected; RQ-04 and RQ-11 unconnected)&quot;]
+    rq01[&quot;RQ-01 Delivery-item standard (D69)&quot;]:::mot
+    rq02[&quot;RQ-02 Typed ADM artefacts and phase gates (D63)&quot;]:::mot
+    rq03[&quot;RQ-03 Benefit profile six field groups&quot;]:::mot
+    rq05[&quot;RQ-05 Decision ladder enforcement&quot;]:::mot
+    rq06[&quot;RQ-06 Dual control on gates&quot;]:::mot
+    rq07[&quot;RQ-07 Fail closed on missing configuration&quot;]:::mot
+    rq08[&quot;RQ-08 Every model call ledgered and budgeted&quot;]:::mot
+    rq09[&quot;RQ-09 Measured configuration change&quot;]:::mot
+    rq10[&quot;RQ-10 Tenant policy rows over code&quot;]:::mot
+    rq12[&quot;RQ-12 Strategy claim evidence and person approval (M8)&quot;]:::mot
+    rq13[&quot;RQ-13 Campaign is a regular MSP programme&quot;]:::mot
+    rq14[&quot;RQ-14 Tenant isolation structural&quot;]:::mot
+  end
+  subgraph GOAL[&quot;Goals GO-01..GO-12 (GO-09 isolated: meta trace only)&quot;]
+    go01[&quot;GO-01 Auditable decisions (B1)&quot;]:::mot
+    go02[&quot;GO-02 One model, one store; jobs not code paths&quot;]:::mot
+    go03[&quot;GO-03 Governed delivery-item completion&quot;]:::mot
+    go04[&quot;GO-04 Benefits realised against frozen baselines&quot;]:::mot
+    go05[&quot;GO-05 Self-development under own gates (B3)&quot;]:::mot
+    go06[&quot;GO-06 CMMI-5 loop standing (B11)&quot;]:::mot
+    go07[&quot;GO-07 Tool estate governed through one broker (B2)&quot;]:::mot
+    go08[&quot;GO-08 Pull-based marketing and sales on governed runs (B8)&quot;]:::mot
+    go09[&quot;GO-09 Strategy-to-completed-work-package outcome chain&quot;]:::mot
+    go10[&quot;GO-10 Public, reviewable design record (B4)&quot;]:::mot
+    go11[&quot;GO-11 Tenant-owned model, three surfaces, agent platform MCP-only&quot;]:::mot
+    go12[&quot;GO-12 Predictable delivery (B6)&quot;]:::mot
+  end
+  subgraph OUT[&quot;Outcomes (labels from chain diagrams only)&quot;]
+    out04[&quot;OUT-04 Every decision auditable (O3)&quot;]:::mot
+    out05[&quot;OUT-05 Conveyor runs itself (O5)&quot;]:::mot
+    out07[&quot;OUT-07 Marketing and sales run on governed runs (O8)&quot;]:::mot
+    out10[&quot;OUT-10 Configuration changes measured (O11)&quot;]:::mot
+  end
+  subgraph GAPS[&quot;Unconnected Motivation elements in the model (no relationship edge)&quot;]
+    sh[&quot;SH-01..SH-08 stakeholders (8)&quot;]:::gap
+    con[&quot;CON-01..CON-08 constraints (8 requirement meta.type=constraint)&quot;]:::gap
+    rqiso[&quot;RQ-04 Requirements Catalog types; RQ-11 Three interaction surfaces&quot;]:::gap
+    goiso[&quot;GO-09 (meta trace only; no relationship edge)&quot;]:::gap
+  end
+
+  dr02 --&gt;|influence| go04
+  dr07 --&gt;|influence| go01
+  dr04 --&gt;|influence| go06
+  dr04 --&gt;|influence| go05
+  dr05 --&gt;|influence| go08
+  as08 --&gt;|influence| go04
+  as04 --&gt;|influence| go08
+
+  ap01 --&gt;|influence| go01
+  ap02 --&gt;|influence| go01
+  ap02 --&gt;|influence| go03
+  ap03 --&gt;|influence| go01
+  ap03 --&gt;|influence| go05
+  ap03 --&gt;|influence| go08
+  ap04 --&gt;|influence| go04
+  ap04 --&gt;|influence| go06
+  ap05 --&gt;|influence| go02
+  ap05 --&gt;|influence| go07
+  ap06 --&gt;|influence| go04
+  ap06 --&gt;|influence| go05
+  ap07 --&gt;|influence| go01
+  ap08 --&gt;|influence| go01
+  ap08 --&gt;|influence| go06
+  ap09 --&gt;|influence| go07
+  ap09 --&gt;|influence| go12
+  ap10 --&gt;|influence| go01
+  ap11 --&gt;|influence| go02
+  ap12 --&gt;|influence| go01
+  ap12 --&gt;|influence| go02
+  ap13 --&gt;|influence| go11
+  ap14 --&gt;|influence| go01
+  ap15 --&gt;|influence| go01
+  ap16 --&gt;|influence| go12
+  ap17 --&gt;|influence| go01
+  ap18 --&gt;|influence| go12
+  ap19 --&gt;|influence| go10
+  ap20 --&gt;|influence| go07
+
+  rq01 --&gt;|realization| ap02
+  rq02 --&gt;|realization| ap06
+  rq03 --&gt;|realization| ap04
+  rq05 --&gt;|realization| ap01
+  rq06 --&gt;|realization| ap03
+  rq07 --&gt;|realization| ap07
+  rq08 --&gt;|realization| ap08
+  rq09 --&gt;|realization| ap04
+  rq10 --&gt;|realization| ap10
+  rq12 --&gt;|realization| ap03
+  rq14 --&gt;|realization| ap13
+  rq13 --&gt;|realization| go08
+
+  out05 --&gt;|realization| go05
+  out07 --&gt;|realization| go08
+  out10 --&gt;|realization| go06</code></pre>
+<hr />
+<h2 id="b-strategy-capability-map-grouped-by-the-7-domains">(b) Strategy capability map grouped by the 7 domains</h2>
+<p><strong>Source:</strong> <code>conveyor-target.archimate.json</code> capabilities <code>c-01..c-10, c-12..c-22</code> with <code>meta.domain</code> from <code>00-decisions/02-capability-catalogue-decision.md</code> §3 (L1 -&gt; L2 map, §3a, §3b); serving edges from §3b and <code>01-prior/02-strategy-motivation-analysis.md</code> §4 chains.</p>
+<p><strong>Legend:</strong> each subgraph is one of the 7 L1 default domains (<code>capability_domain</code> codes; tenant-editable defaults). <code>serving</code> arrows point capability -&gt; value_stream in the model direction. C-11 (Sales, <code>market_content</code>) is DEFERRED and excluded (22 defined / 21 active). Goals, stages and AP citations from §3b are stored as <code>meta</code> on each capability (not drawn as edges here); capability -&gt; course_of_action edges are shown in diagram (d).</p>
+<pre class="mermaid"><code>flowchart LR
+  classDef cap fill:#f6ecd2,stroke:#8a6d1f,color:#111
+  classDef vs fill:#e2f0d9,stroke:#3b7a2a,color:#111
+  classDef gap fill:#fde8e8,stroke:#b33,stroke-dasharray:4 3,color:#111
+
+  subgraph D1[&quot;strategy_architecture - Strategy &amp; architecture&quot;]
+    c18[&quot;C-18 Strategy and motivation modelling&quot;]:::cap
+    c02[&quot;C-02 Enterprise architecture design (ADM)&quot;]:::cap
+    c19[&quot;C-19 Architecture governance and compliance&quot;]:::cap
+    c20[&quot;C-20 Capability-based planning&quot;]:::cap
+  end
+  subgraph D2[&quot;programme_benefits - Programme &amp; benefits&quot;]
+    c01[&quot;C-01 Portfolio and programme management&quot;]:::cap
+    c21[&quot;C-21 Benefits realisation management&quot;]:::cap
+  end
+  subgraph D3[&quot;organisation_governance - Organisation &amp; governance&quot;]
+    c05[&quot;C-05 Decision forums&quot;]:::cap
+    c06[&quot;C-06 Accountability assignment (RACI)&quot;]:::cap
+  end
+  subgraph D4[&quot;delivery_operations - Delivery &amp; operations&quot;]
+    c03[&quot;C-03 Project delivery&quot;]:::cap
+    c04[&quot;C-04 Work-package completion&quot;]:::cap
+    c09[&quot;C-09 Software delivery and operations&quot;]:::cap
+  end
+  subgraph D5[&quot;market_content - Market &amp; content (C-11 Sales DEFERRED, excluded)&quot;]
+    c10[&quot;C-10 Marketing&quot;]:::cap
+    c12[&quot;C-12 Content production&quot;]:::cap
+    c13[&quot;C-13 Content analysis&quot;]:::cap
+    c14[&quot;C-14 Website review and redesign&quot;]:::cap
+    c15[&quot;C-15 Web presence&quot;]:::cap
+  end
+  subgraph D6[&quot;measurement_data - Measurement &amp; data&quot;]
+    c07[&quot;C-07 Measurement and improvement&quot;]:::cap
+    c16[&quot;C-16 Knowledge and memory&quot;]:::cap
+    c22[&quot;C-22 Data architecture and ownership&quot;]:::cap
+  end
+  subgraph D7[&quot;platform_tools - Platform &amp; tools&quot;]
+    c08[&quot;C-08 Tool governance&quot;]:::cap
+    c17[&quot;C-17 Agent integration&quot;]:::cap
+  end
+  subgraph VSS[&quot;Value streams&quot;]
+    vs01[&quot;VS-01 Concept-to-realized-benefit&quot;]:::vs
+    vs02[&quot;VS-02 Telemetry-to-configuration improvement&quot;]:::vs
+    vs03[&quot;VS-03 Brief-to-published campaign/site&quot;]:::vs
+  end
+  gapc11[&quot;GAP: C-11 Sales is DEFERRED, not active until M3 opens; excluded from the model&quot;]:::gap
+
+  c01 --&gt;|serving| vs01
+  c02 --&gt;|serving| vs01
+  c03 --&gt;|serving| vs01
+  c04 --&gt;|serving| vs01
+  c05 --&gt;|serving| vs01
+  c06 --&gt;|serving| vs01
+  c07 --&gt;|serving| vs02
+  c08 --&gt;|serving| vs01
+  c09 --&gt;|serving| vs01
+  c09 --&gt;|serving| vs02
+  c10 --&gt;|serving| vs03
+  c12 --&gt;|serving| vs03
+  c13 --&gt;|serving| vs03
+  c14 --&gt;|serving| vs03
+  c15 --&gt;|serving| vs03
+  c16 --&gt;|serving| vs01
+  c16 --&gt;|serving| vs02
+  c17 --&gt;|serving| vs01
+  c18 --&gt;|serving| vs01
+  c18 --&gt;|serving| vs03
+  c19 --&gt;|serving| vs01
+  c20 --&gt;|serving| vs01
+  c21 --&gt;|serving| vs01
+  c22 --&gt;|serving| vs01
+  c22 --&gt;|serving| vs02</code></pre>
+<hr />
+<h2 id="c-value-streams-vs-01vs-03-composed-of-stages-st-01st-14">(c) Value streams VS-01..VS-03 composed of stages ST-01..ST-14</h2>
+<p><strong>Source:</strong> <code>conveyor-target.archimate.json</code> value_stream/stage elements and composition/flow/realization edges; <code>00-decisions/03-data-architecture-evolution.md</code> §3.1; <code>01-prior/02-strategy-motivation-analysis.md</code> §3.10.</p>
+<p><strong>Legend:</strong> <code>composition</code> arrows point value_stream -&gt; stage; <code>flow</code> arrows point stage -&gt; next stage in the documented sequence; <code>realization</code> arrows point value_stream -&gt; outcome. ST-01..ST-14 are <code>value_stream</code> elements with <code>meta.key='st-xx'</code> and <code>meta.type='stage'</code> (a stage is not an ArchiMate kind). ST-14 (Sales) is deferred until M3 opens.</p>
+<pre class="mermaid"><code>flowchart LR
+  classDef vs fill:#e2f0d9,stroke:#3b7a2a,color:#111
+  classDef st fill:#f6ecd2,stroke:#8a6d1f,color:#111
+  classDef out fill:#eee6f7,stroke:#6a3d9a,color:#111
+  classDef gap fill:#fde8e8,stroke:#b33,stroke-dasharray:4 3,color:#111
+
+  subgraph VS1[&quot;VS-01 Concept-to-realized-benefit&quot;]
+    vs01[&quot;VS-01 Concept-to-realized-benefit&quot;]:::vs
+    st01[&quot;ST-01 Strategy&quot;]:::st
+    st02[&quot;ST-02 Tactical architecture&quot;]:::st
+    st03[&quot;ST-03 Project execution&quot;]:::st
+    st04[&quot;ST-04 Work-package completion&quot;]:::st
+  end
+  subgraph VS2[&quot;VS-02 Telemetry-to-configuration improvement (CMMI-5 loop)&quot;]
+    vs02[&quot;VS-02 Telemetry-to-configuration improvement&quot;]:::vs
+    st05[&quot;ST-05 Detect/escalate&quot;]:::st
+    st06[&quot;ST-06 Diagnose (coach/kata)&quot;]:::st
+    st07[&quot;ST-07 Change&quot;]:::st
+    st08[&quot;ST-08 Measure &amp; adopt&quot;]:::st
+  end
+  subgraph VS3[&quot;VS-03 Brief-to-published campaign/site&quot;]
+    vs03[&quot;VS-03 Brief-to-published campaign/site&quot;]:::vs
+    st09[&quot;ST-09 Strategy + brand set&quot;]:::st
+    st10[&quot;ST-10 Prospecting/reconnaissance&quot;]:::st
+    st11[&quot;ST-11 Content plan &amp; production&quot;]:::st
+    st12[&quot;ST-12 Placement &amp; demand&quot;]:::st
+    st13[&quot;ST-13 Lead qualification &amp; handover&quot;]:::st
+    st14[&quot;ST-14 Sales (deferred, M3)&quot;]:::st
+  end
+  subgraph OUTS[&quot;Outcomes&quot;]
+    out04[&quot;OUT-04 Every decision auditable (O3)&quot;]:::out
+    out10[&quot;OUT-10 Configuration changes measured (O11)&quot;]:::out
+    out07[&quot;OUT-07 Marketing and sales run on governed runs (O8)&quot;]:::out
+    out05[&quot;OUT-05 Conveyor runs itself (O5) - no value_stream realization edge&quot;]:::gap
+  end
+
+  vs01 --&gt;|composition| st01
+  vs01 --&gt;|composition| st02
+  vs01 --&gt;|composition| st03
+  vs01 --&gt;|composition| st04
+  st01 --&gt;|flow| st02
+  st02 --&gt;|flow| st03
+  st03 --&gt;|flow| st04
+
+  vs02 --&gt;|composition| st05
+  vs02 --&gt;|composition| st06
+  vs02 --&gt;|composition| st07
+  vs02 --&gt;|composition| st08
+  st05 --&gt;|flow| st06
+  st06 --&gt;|flow| st07
+  st07 --&gt;|flow| st08
+
+  vs03 --&gt;|composition| st09
+  vs03 --&gt;|composition| st10
+  vs03 --&gt;|composition| st11
+  vs03 --&gt;|composition| st12
+  vs03 --&gt;|composition| st13
+  vs03 --&gt;|composition| st14
+  st09 --&gt;|flow| st10
+  st10 --&gt;|flow| st11
+  st11 --&gt;|flow| st12
+  st12 --&gt;|flow| st13
+  st13 --&gt;|flow| st14
+
+  vs01 --&gt;|realization| out04
+  vs02 --&gt;|realization| out10
+  vs03 --&gt;|realization| out07</code></pre>
+<hr />
+<h2 id="d-outcome--benefit-chain-go--out-from-the-documented-chains">(d) Outcome / benefit chain GO / OUT from the documented chains</h2>
+<p><strong>Source:</strong> <code>conveyor-target.archimate.json</code> realization edges among capabilities, courses of action, value streams, outcomes and goals; <code>01-prior/02-strategy-motivation-analysis.md</code> §4 chains 1–4; <code>00-decisions/02-capability-catalogue-decision.md</code> §3b (C-21).</p>
+<p><strong>Legend:</strong> <code>realization</code> arrows follow the model direction (<code>capability -&gt; course_of_action</code>, <code>course_of_action -&gt; goal</code>, <code>value_stream -&gt; outcome</code>, <code>outcome -&gt; goal</code>). GAP boxes are annotations only. <strong>OUT-04 -&gt; GO-01 (chain 1) and OUT-04 -&gt; GO-04 (chain 3) conflict: both edges are omitted</strong>; resolve in C-U7. Chain 4's diagram labels "RQ-14" with RQ-12's M8 definition; the model translates that edge to RQ-12 by definition match (documented in README). COA-03/04/05/07 and GO-09 have no realization edge in the model.</p>
+<pre class="mermaid"><code>flowchart TB
+  classDef strat fill:#f6ecd2,stroke:#8a6d1f,color:#111
+  classDef mot fill:#eee6f7,stroke:#6a3d9a,color:#111
+  classDef gap fill:#fde8e8,stroke:#b33,stroke-dasharray:4 3,color:#111
+
+  subgraph CAPS[&quot;Capabilities realizing courses of action&quot;]
+    c01[&quot;C-01 Portfolio and programme management&quot;]:::strat
+    c07[&quot;C-07 Measurement and improvement&quot;]:::strat
+    c10[&quot;C-10 Marketing&quot;]:::strat
+    c12[&quot;C-12 Content production&quot;]:::strat
+    c13[&quot;C-13 Content analysis&quot;]:::strat
+    c14[&quot;C-14 Website review and redesign&quot;]:::strat
+    c15[&quot;C-15 Web presence&quot;]:::strat
+  end
+  subgraph COAS[&quot;Courses of action&quot;]
+    coa01[&quot;COA-01 Strategy-first closure (M8)&quot;]:::strat
+    coa02[&quot;COA-02 Pull demand generation (Wave D)&quot;]:::strat
+    coa06[&quot;COA-06 Run the CMMI-5 measurement loop standing&quot;]:::strat
+  end
+  subgraph VSS[&quot;Value streams&quot;]
+    vs01[&quot;VS-01 Concept-to-realized-benefit&quot;]:::strat
+    vs02[&quot;VS-02 Telemetry-to-configuration improvement&quot;]:::strat
+    vs03[&quot;VS-03 Brief-to-published campaign/site&quot;]:::strat
+  end
+  subgraph OUTS[&quot;Outcomes (Motivation; labels from chain diagrams only)&quot;]
+    out04[&quot;OUT-04 Every decision auditable (O3)&quot;]:::mot
+    out05[&quot;OUT-05 Conveyor runs itself (O5)&quot;]:::mot
+    out07[&quot;OUT-07 Marketing and sales run on governed runs (O8)&quot;]:::mot
+    out10[&quot;OUT-10 Configuration changes measured (O11)&quot;]:::mot
+  end
+  subgraph GOALS[&quot;Goals GO-01..GO-12&quot;]
+    go01[&quot;GO-01 Auditable decisions (B1)&quot;]:::mot
+    go04[&quot;GO-04 Benefits realised against frozen baselines&quot;]:::mot
+    go05[&quot;GO-05 Self-development under own gates (B3)&quot;]:::mot
+    go06[&quot;GO-06 CMMI-5 loop standing (B11)&quot;]:::mot
+    go08[&quot;GO-08 Pull-based marketing and sales on governed runs (B8)&quot;]:::mot
+    go09[&quot;GO-09 Strategy-to-completed-work-package chain (meta trace only)&quot;]:::mot
+    go10[&quot;GO-10 Public, reviewable design record (B4)&quot;]:::mot
+    go11[&quot;GO-11 Tenant-owned model, three surfaces, MCP-only agent platform&quot;]:::mot
+    go12[&quot;GO-12 Predictable delivery (B6)&quot;]:::mot
+  end
+  subgraph GAPS[&quot;GAP annotations (not ArchiMate elements or edges)&quot;]
+    gapout04[&quot;GAP: OUT-04 -&gt; GO-01 (chain 1) vs OUT-04 -&gt; GO-04 (chain 3) conflict unresolved; both edges omitted (C-21, reconcile C-U7)&quot;]:::gap
+    gapcoa[&quot;GAP: COA-03, COA-04, COA-05, COA-07 have no realization edge in the model (no explicit chain line)&quot;]:::gap
+    gapgo09[&quot;GAP: GO-09 has no relationship edge (only capability meta traces in d02 §3b)&quot;]:::gap
+  end
+
+  c01 --&gt;|realization| coa01
+  c07 --&gt;|realization| coa06
+  c10 --&gt;|realization| coa02
+  c12 --&gt;|realization| coa02
+  c13 --&gt;|realization| coa02
+  c14 --&gt;|realization| coa02
+  c15 --&gt;|realization| coa02
+
+  coa01 --&gt;|realization| go04
+  coa01 --&gt;|realization| go08
+  coa02 --&gt;|realization| go08
+  coa06 --&gt;|realization| go06
+
+  vs01 --&gt;|realization| out04
+  vs02 --&gt;|realization| out10
+  vs03 --&gt;|realization| out07
+
+  out05 --&gt;|realization| go05
+  out07 --&gt;|realization| go08
+  out10 --&gt;|realization| go06</code></pre>
+<hr />
+<h2 id="e-roadmap--plateau-waves-14-canonical-units">(e) Roadmap / plateau waves 1–4 (canonical units)</h2>
+<p><strong>Source:</strong> <code>../INDEX.md</code> § "Canonical delivery units (from readiness review §1 + MF-4 C-U9; full detail in the decision docs and 06-final-review-readiness.md)"; <code>../00-decisions/06-final-review-readiness.md</code> §1 (waves, dependency table).</p>
+<p><strong>Legend:</strong> subgraph = wave; arrow <code>prerequisite --&gt; dependent</code> = the "Depends on" relation in the INDEX table (not an ArchiMate relationship). Wave 1 = P-U1 · C-U1 · C-U2 · C-U3 (owner sign-off signed 2026-12-19); Wave 2 = C-U0, P-U2, C-U9, C-U4; Wave 3 = C-U5, C-U7, C-U8, P-U3; Wave 4 = C-U6, DU4. PT-1/PT-2 are governed programme work, not delivery units. DU4 also requires C-U1/C-U4 shipped and one release.</p>
+<pre class="mermaid"><code>flowchart TB
+  classDef w1 fill:#e2f0d9,stroke:#3b7a2a,color:#111
+  classDef w2 fill:#f6ecd2,stroke:#8a6d1f,color:#111
+  classDef w3 fill:#eee6f7,stroke:#6a3d9a,color:#111
+  classDef w4 fill:#e6f0f7,stroke:#2a5d7a,color:#111
+  classDef pt fill:#f2f2f2,stroke:#666,stroke-dasharray:4 3,color:#111
+
+  subgraph W1[&quot;Wave 1 (owner sign-off signed 2026-12-19, readiness §3)&quot;]
+    PU1[&quot;P-U1 Publish PF-1 v5 AP-01..AP-20, snapshot, SPEC §3 projection, receipt&quot;]:::w1
+    CU1[&quot;C-U1 0227 domain vocabulary 9 to 7 + create-only 21 active capabilities seed + capabilities.portfolio&quot;]:::w1
+    CU2[&quot;C-U2 trace_link END_TYPES 10 to 18 (code only)&quot;]:::w1
+    CU3[&quot;C-U3 Model-backed ADM artefacts + staleness gate + Board subject_kind=model&quot;]:::w1
+  end
+  subgraph W2[&quot;Wave 2&quot;]
+    CU0[&quot;C-U0 Capability reconciliation docs, SPEC §8.2/D79, map re-point&quot;]:::w2
+    PU2[&quot;P-U2 AP-## namespace/ID migration + check-principles.py lint&quot;]:::w2
+    CU9[&quot;C-U9 Publish programme Motivation/Strategy model core (COA/VS/ST/21 active capabilities/Motivation spine/AP-01..20)&quot;]:::w2
+    CU4[&quot;C-U4 0226 join anchors + strategy/campaign fields + strict campaign.create + campaign.get/list&quot;]:::w2
+  end
+  subgraph W3[&quot;Wave 3&quot;]
+    CU5[&quot;C-U5 benefits.trace read incl. benefit_link text-ref resolution&quot;]:::w3
+    CU7[&quot;C-U7 strategy-architect skill + viewpoints + allowlist tests&quot;]:::w3
+    CU8[&quot;C-U8 Console Motivation &amp; Strategy tab + benefit rail + Playwright&quot;]:::w3
+    PU3[&quot;P-U3 Derivation/realization refresh, phase-gate refusal, evidence truth&quot;]:::w3
+  end
+  subgraph W4[&quot;Wave 4&quot;]
+    CU6[&quot;C-U6 Bind published model to campaigns/benefits/strategy sets + live authoring + mirror + binding-completeness check&quot;]:::w4
+    DU4[&quot;DU4 Contract migration 0228 drop business_capability (after one release)&quot;]:::w4
+  end
+  subgraph PT[&quot;Parallel-track programme work (not delivery units)&quot;]
+    PT1[&quot;PT-1 Benefit baselines BL-01..BL-05&quot;]:::pt
+    PT2[&quot;PT-2 Close 100 live contracts without compliance review&quot;]:::pt
+  end
+
+  PU1 --&gt; CU0
+  PU1 --&gt; PU2
+  PU1 --&gt; CU9
+  PU1 --&gt; CU6
+  CU0 --&gt; PU2
+  PU2 --&gt; PU3
+  CU1 --&gt; CU9
+  CU2 --&gt; CU9
+  CU3 --&gt; CU9
+  CU1 --&gt; CU4
+  CU2 --&gt; CU4
+  CU9 --&gt; CU4
+  CU2 --&gt; CU5
+  CU4 --&gt; CU5
+  CU2 --&gt; CU7
+  CU4 --&gt; CU7
+  CU5 --&gt; CU7
+  CU3 --&gt; CU8
+  CU4 --&gt; CU8
+  CU5 --&gt; CU8
+  CU9 --&gt; CU6
+  CU5 --&gt; CU6
+  CU7 --&gt; CU6
+  CU4 --&gt; CU6
+  CU2 --&gt; CU6
+  CU3 --&gt; CU6
+  CU1 --&gt; CU6
+  CU0 --&gt; DU4
+  CU1 --&gt; DU4
+  CU4 --&gt; DU4</code></pre>
+<hr />
+<h2 id="f-togaf-adm-governance-cycle-mapped-to-package-sections-and-phases">(f) TOGAF ADM governance cycle mapped to package sections and phases</h2>
+<p><strong>Source:</strong> <code>00-decisions/02-capability-catalogue-decision.md</code> §4B (ADM cycle facilitation table + capability-based planning chain) and §3 (7 domains, 21 active capabilities); <code>00-decisions/03-data-architecture-evolution.md</code> §3–§4; <code>00-decisions/01-principles-authoritative.md</code>; <code>01-prior/03-app-capability-analysis.md</code> §3 (repo tables/actions); source decks <code>03-sources/01-deck-togaf-adm-non-agentic.md</code> slides 11, 13, 14–16, 19–23 and <code>03-sources/02-deck-adm-applied-architecture-capability.md</code> slides 5–6, 11, 13; <code>01-prior/02-strategy-motivation-analysis.md</code> §5 (G-07).</p>
+<p><strong>Legend:</strong> arrows are <strong>ADM phase progression</strong> (Preliminary -&gt; A -&gt; B -&gt; C -&gt; D -&gt; E -&gt; F -&gt; G -&gt; H -&gt; A on change) and <code>---</code> touching Requirements management is a continuous touchpoint annotation, not ArchiMate relationships; each phase node lists the facilitating capabilities (canonical C-IDs) and package artefacts/units. Red dashed nodes are GAPs. Requirements management (continuous) is a side lane, not a phase. GAPs: Board charter; compliance categories/waiver cycle; contract chain; maturity/skills baseline; Phase D/E thin facilitation.</p>
+<pre class="mermaid"><code>flowchart LR
+  classDef phase fill:#e6f0f7,stroke:#2a5d7a,color:#111
+  classDef gov fill:#f6ecd2,stroke:#8a6d1f,color:#111
+  classDef gap fill:#fde8e8,stroke:#b33,stroke-dasharray:4 3,color:#111
+
+  PRE[&quot;Preliminary&lt;br/&gt;C-19, C-02, C-18, C-06, C-22&lt;br/&gt;adm_profile, artifact_type, governance_body, principles_catalog AP-01..20, derivation/realization&lt;br/&gt;d01; d02 section 4B; P0 model; P-U1&quot;]:::phase
+  A[&quot;A Architecture Vision&lt;br/&gt;C-18, C-20, C-21&lt;br/&gt;stakeholder_map, driver_goal_objective, requirements_catalog, solution_concept, SoAW&lt;br/&gt;d02 section 4B; C-U9, C-U3&quot;]:::phase
+  B[&quot;B Business Architecture&lt;br/&gt;C-20, C-18, C-02&lt;br/&gt;business_capability_map (22 defined / 21 active), VS-01..03 + ST-01..14&lt;br/&gt;d02 section 3/4B; C-U1, C-U9&quot;]:::phase
+  C[&quot;C Data Architecture&lt;br/&gt;C-22, C-02&lt;br/&gt;data_entities / data-entities.json, check-data-architecture.py&lt;br/&gt;d03 section 3-4; C-U1&quot;]:::phase
+  D[&quot;D Technology Architecture&lt;br/&gt;C-02, C-08&lt;br/&gt;technology_standards; phase D advance BUILT&lt;br/&gt;GAP: thin facilitation (see gapPhaseDE)&quot;]:::phase
+  E[&quot;E Opportunities &amp; Solutions&lt;br/&gt;C-20, C-21, C-02&lt;br/&gt;gap_analysis, candidate_solutions, project_context_diagram, benefits_diagram, solution_concept&lt;br/&gt;GAP: thin facilitation (see gapPhaseDE)&quot;]:::phase
+  F[&quot;F Migration Planning&lt;br/&gt;C-20, C-01, C-02&lt;br/&gt;implementation_migration_plan, business_capability_map, delivery_contract (after F), plateau-plan.md&lt;br/&gt;C-U6&quot;]:::phase
+  G[&quot;G Implementation Governance&lt;br/&gt;C-19, C-03, C-09&lt;br/&gt;compliance_review per delivery project, waiver owner+date, design gate pm.route_gate&lt;br/&gt;GAP: 100 of 151 live contracts have no compliance review (G-07)&quot;]:::phase
+  H[&quot;H Architecture Change Management&lt;br/&gt;C-19, C-07, C-04&lt;br/&gt;project_register_item(kind=change) or kata, request_for_architecture, end-of-tranche review&lt;br/&gt;d02 section 4B&quot;]:::phase
+  RM[&quot;Requirements management (continuous)&lt;br/&gt;C-18, C-19&lt;br/&gt;governed_asset requirement; types condition / constraint / assumption / delta&lt;br/&gt;AP-01..AP-20; RQ-01..RQ-14&quot;]:::gov
+  SIGNOFF[&quot;Owner sign-off checklist&lt;br/&gt;readiness review section 3 (17 rows); d01/d02/d03 decisions&lt;br/&gt;P-U1, C-U1 ... C-U6 waves&quot;]:::gov
+  gapBoard[&quot;GAP: Board charter&lt;br/&gt;organisational role and updated charter undefined (deck slide 11); SH-03 claims charter + decision limits, not documented in the package&quot;]:::gap
+  gapCompliance[&quot;GAP: compliance categories + waiver cycle&lt;br/&gt;six levels exist in architecture_compliance_review and waivers_* actions; formal review process, waiver approval and ongoing waiver management to define (deck slide 13); G-07 coverage gap&quot;]:::gap
+  gapContract[&quot;GAP: contract chain&lt;br/&gt;SAW (A) to Delivery contract (after F) to Business usage agreement / Statement of Intent (at completion) to Request for Architecture Work (H) not wired as a documented chain; architecture_contract has 4 kinds (deck slides 14-16; 03-app-capability-analysis section 3)&quot;]:::gap
+  gapMaturity[&quot;GAP: maturity / skills baseline&lt;br/&gt;9 maturity dimensions and 7 skill categories tables + actions built, but AS-06 is CLAIMED and P0 baseline documents only proposed; no measured baseline (deck slides 19-23)&quot;]:::gap
+  gapPhaseDE[&quot;GAP: Phase D and E&lt;br/&gt;D is only C-02 + C-08 technology_standards; E is only C-20 + C-21 + C-02 artefacts; no dedicated capability/unit/artefact chain (deck slides 5-6 frame C/D as architecture tooling and E as organisational change)&quot;]:::gap
+
+  PRE --&gt; A
+  A --&gt; B
+  B --&gt; C
+  C --&gt; D
+  D --&gt; E
+  E --&gt; F
+  F --&gt; G
+  G --&gt; H
+  H --&gt;|&quot;change request / next ADM iteration&quot;| A
+  RM --- PRE
+  RM --- A
+  RM --- B
+  RM --- C
+  RM --- D
+  RM --- E
+  RM --- F
+  RM --- G
+  RM --- H</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/VIEWPOINTS.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

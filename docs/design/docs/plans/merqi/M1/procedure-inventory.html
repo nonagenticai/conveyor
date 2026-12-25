@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M1 — the w2v orchestrator procedure set, for conversion · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M1/procedure-inventory.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m1--the-w2v-orchestrator-procedure-set-for-conversion">M1 — the w2v orchestrator procedure set, for conversion</h1>
+<p>D2 (owner, 2026-12-04): every w2v analysis or content-creation job is a conveyor project or work package; the orchestrator's procedures convert to database-resident conveyor procedures, knowledge and other artefacts. No orchestrator service, scheduler or Studio SPA is a target. This inventory is the migration source: every production definition with its source path and its conveyor home, or <code>dropped</code> with a reason.</p>
+<p>Sources are relative paths inside the read-only w2v orchestrator input (D4), cited as <code>w2v-orchestrator:&lt;path&gt;</code>; the repository is named by public role. The source of truth for the project-type set is <code>w2v-orchestrator:src/services/blueprints/registry.py</code>; the stage definitions are the <code>StageSpec</code> lists in <code>w2v-orchestrator:src/services/blueprints/*.py</code>.</p>
+<h2 id="1-project-types-17-rows">1. Project types (17 rows)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Definition</th>
+<th>Source</th>
+<th>Conveyor conversion target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR-P01</td>
+<td>project type <code>action_reel</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/action_reel.py:DAGBlueprint</code></td>
+<td>blueprint <code>action_reel</code> (4 phases: brief, source_ingest, asset_search, render)</td>
+</tr>
+<tr>
+<td>PR-P02</td>
+<td>project type <code>app_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/app_review.py:DAGBlueprint</code></td>
+<td>blueprint <code>app_review</code> (4 phases: capture, inspect, analyse, report)</td>
+</tr>
+<tr>
+<td>PR-P03</td>
+<td>project type <code>audiobook</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audiobook.py:DAGBlueprint</code></td>
+<td>blueprint <code>audiobook</code> (3 phases: script, narration, compile)</td>
+</tr>
+<tr>
+<td>PR-P04</td>
+<td>project type <code>audit_video</code> (conveyor-only)</td>
+<td><code>crates/produce/blueprints/audit_video.json</code></td>
+<td>blueprint <code>audit_video</code> (4 phases: extract_frames, ocr, vision_verification, report); no orchestrator project type measured</td>
+</tr>
+<tr>
+<td>PR-P05</td>
+<td>project type <code>course</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/course.py:DAGBlueprint</code></td>
+<td>blueprint <code>course</code> (4 phases: outline, per_lesson_compilation, stitch, thumbnail)</td>
+</tr>
+<tr>
+<td>PR-P06</td>
+<td>project type <code>cro_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code></td>
+<td>blueprint <code>cro_audit</code> (3 phases: crawl, analyse, report)</td>
+</tr>
+<tr>
+<td>PR-P07</td>
+<td>project type <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:DAGBlueprint</code></td>
+<td>blueprint <code>demo_video</code> (5 phases: brief, screen_capture, narration, render, publish)</td>
+</tr>
+<tr>
+<td>PR-P08</td>
+<td>project type <code>generic</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/generic.py:DAGBlueprint</code></td>
+<td>blueprint <code>generic</code> (11 phases)</td>
+</tr>
+<tr>
+<td>PR-P09</td>
+<td>project type <code>growth_bundle</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/growth_bundle.py:DAGBlueprint</code></td>
+<td>blueprint <code>growth_bundle</code> (4 phases: crawl, analyse, score, report)</td>
+</tr>
+<tr>
+<td>PR-P10</td>
+<td>project type <code>lesson</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/lesson.py:DAGBlueprint</code></td>
+<td>blueprint <code>lesson</code> (6 phases)</td>
+</tr>
+<tr>
+<td>PR-P11</td>
+<td>project type <code>marketing_scorecard</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code></td>
+<td>blueprint <code>marketing_scorecard</code> (3 phases: gather, score, report)</td>
+</tr>
+<tr>
+<td>PR-P12</td>
+<td>project type <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:DAGBlueprint</code></td>
+<td>blueprint <code>promo</code> (5 phases: brief, script, source_ingest, asset_search, render)</td>
+</tr>
+<tr>
+<td>PR-P13</td>
+<td>project type <code>seo_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code></td>
+<td>blueprint <code>seo_audit</code> (3 phases: crawl, analyse, report)</td>
+</tr>
+<tr>
+<td>PR-P14</td>
+<td>project type <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:DAGBlueprint</code></td>
+<td>refactor onto blueprint <code>demo_video</code> (authored lines/package as brief parameters)</td>
+</tr>
+<tr>
+<td>PR-P15</td>
+<td>project type <code>web_design</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/web_design.py:DAGBlueprint</code></td>
+<td>blueprint <code>web_design</code> (4 phases: capture, redesign, screenshot, deliver)</td>
+</tr>
+<tr>
+<td>PR-P16</td>
+<td>project type <code>web_design_v2</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/web_design_v2.py:DAGBlueprint</code></td>
+<td>blueprint <code>web_design_v2</code> (4 phases: capture, redesign, screenshot, deliver)</td>
+</tr>
+<tr>
+<td>PR-P17</td>
+<td>project type <code>website_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/website_review.py:DAGBlueprint</code></td>
+<td>blueprint <code>website_review</code> (3 phases: capture, analyse, report)</td>
+</tr>
+</tbody>
+</table>
+<p>The measured comparison: <strong>16</strong> orchestrator project types and <strong>16</strong> conveyor blueprints; <strong>15</strong> are common. The orchestrator has <code>showcase</code> (authored demo payloads) with no conveyor blueprint — it refactors onto <code>demo_video</code>. Conveyor has <code>audit_video</code> with no orchestrator project type — the orchestrator's <code>src/services/stages/audit_video/</code> directory holds shared base classes for the seo/cro video chain, not a registered project type.</p>
+<h2 id="2-stagestep-definitions-140-rows">2. Stage/step definitions (140 rows)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Definition</th>
+<th>Source</th>
+<th>Conveyor conversion target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR-P18</td>
+<td>stage <code>source_ingest</code> in <code>action_reel</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/action_reel.py:StageSpec(name="source_ingest")</code></td>
+<td>blueprint <code>action_reel</code> phase source_ingest (<code>webscraper.scrape_bulk</code>)</td>
+</tr>
+<tr>
+<td>PR-P19</td>
+<td>stage <code>footage_probe</code> in <code>action_reel</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/action_reel.py:StageSpec(name="footage_probe")</code></td>
+<td>procedure row (M2 storage): probe the supplied footage; calls <code>media.probe_video</code></td>
+</tr>
+<tr>
+<td>PR-P20</td>
+<td>stage <code>shot_analysis</code> in <code>action_reel</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/action_reel.py:StageSpec(name="shot_analysis")</code></td>
+<td>procedure row (M2 storage): analyse each shot for selection; calls <code>analyse.video</code></td>
+</tr>
+<tr>
+<td>PR-P21</td>
+<td>stage <code>segment_select</code> in <code>action_reel</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/action_reel.py:StageSpec(name="segment_select")</code></td>
+<td>procedure/knowledge row (M2 storage): select the segments from the analysis</td>
+</tr>
+<tr>
+<td>PR-P22</td>
+<td>stage <code>music_select</code> in <code>action_reel</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/action_reel.py:StageSpec(name="music_select")</code></td>
+<td>procedure row (M2 storage): select the music from the tenant library; calls <code>music.list</code></td>
+</tr>
+<tr>
+<td>PR-P23</td>
+<td>stage <code>cut_plan</code> in <code>action_reel</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/action_reel.py:StageSpec(name="cut_plan")</code></td>
+<td>procedure/knowledge row (M2 storage): the cut plan over the selected segments</td>
+</tr>
+<tr>
+<td>PR-P24</td>
+<td>stage <code>graphics_design</code> in <code>action_reel</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/action_reel.py:StageSpec(name="graphics_design")</code></td>
+<td>procedure row (M2 storage): the overlay graphics design and render; calls <code>media.record_browser</code></td>
+</tr>
+<tr>
+<td>PR-P25</td>
+<td>stage <code>narrate</code> in <code>action_reel</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/action_reel.py:StageSpec(name="narrate")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>produce.speech</code></td>
+</tr>
+<tr>
+<td>PR-P26</td>
+<td>stage <code>compile</code> in <code>action_reel</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/action_reel.py:StageSpec(name="compile")</code></td>
+<td>blueprint <code>action_reel</code> phase render (<code>media.compile_video</code>)</td>
+</tr>
+<tr>
+<td>PR-P27</td>
+<td>stage <code>render_manifest</code> in <code>action_reel</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/action_reel.py:StageSpec(name="render_manifest")</code></td>
+<td>procedure row (M2 storage): the render/delivery manifest; calls <code>produce.deliver</code></td>
+</tr>
+<tr>
+<td>PR-P28</td>
+<td>stage <code>app_inspect</code> in <code>app_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/app_review.py:StageSpec(name="app_inspect")</code></td>
+<td>blueprint <code>app_review</code> phase inspect (<code>analyse.inspect</code>)</td>
+</tr>
+<tr>
+<td>PR-P29</td>
+<td>stage <code>app_critique</code> in <code>app_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/app_review.py:StageSpec(name="app_critique")</code></td>
+<td>blueprint <code>app_review</code> phase analyse (<code>analyse.assess</code>)</td>
+</tr>
+<tr>
+<td>PR-P30</td>
+<td>stage <code>app_review_script</code> in <code>app_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/app_review.py:StageSpec(name="app_review_script")</code></td>
+<td>procedure row (M2 storage): write the review narration; calls <code>produce.script</code></td>
+</tr>
+<tr>
+<td>PR-P31</td>
+<td>stage <code>app_review_record</code> in <code>app_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/app_review.py:StageSpec(name="app_review_record")</code></td>
+<td>procedure row (M2 storage): record the app walkthrough; calls <code>media.record_browser</code></td>
+</tr>
+<tr>
+<td>PR-P32</td>
+<td>stage <code>app_review_compile</code> in <code>app_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/app_review.py:StageSpec(name="app_review_compile")</code></td>
+<td>procedure row (M2 storage): compile the review video; calls <code>media.compile_video</code></td>
+</tr>
+<tr>
+<td>PR-P33</td>
+<td>stage <code>growth_bundle</code> in <code>app_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/app_review.py:StageSpec(name="growth_bundle")</code></td>
+<td>procedure/knowledge row (M2 storage): compose the typed snippet pack from analyse/script outputs</td>
+</tr>
+<tr>
+<td>PR-P34</td>
+<td>stage <code>audiobook_ingest</code> in <code>audiobook</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audiobook.py:StageSpec(name="audiobook_ingest")</code></td>
+<td>procedure row (M2 storage): ingest the manuscript and split it into chapters; calls <code>documents.ingest</code></td>
+</tr>
+<tr>
+<td>PR-P35</td>
+<td>stage <code>audiobook_plan</code> in <code>audiobook</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audiobook.py:StageSpec(name="audiobook_plan")</code></td>
+<td>procedure row (M2 storage): plan chapters, pacing and pronunciation; calls <code>produce.script</code></td>
+</tr>
+<tr>
+<td>PR-P36</td>
+<td>stage <code>audiobook_segment</code> in <code>audiobook</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audiobook.py:StageSpec(name="audiobook_segment")</code></td>
+<td>procedure/knowledge row (M2 storage): segment the manuscript for synthesis</td>
+</tr>
+<tr>
+<td>PR-P37</td>
+<td>stage <code>audiobook_cast</code> in <code>audiobook</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audiobook.py:StageSpec(name="audiobook_cast")</code></td>
+<td>procedure/knowledge row (M2 storage): cast the voices</td>
+</tr>
+<tr>
+<td>PR-P38</td>
+<td>stage <code>audiobook_direct</code> in <code>audiobook</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audiobook.py:StageSpec(name="audiobook_direct")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>produce.speech</code></td>
+</tr>
+<tr>
+<td>PR-P39</td>
+<td>stage <code>audiobook_narrate</code> in <code>audiobook</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audiobook.py:StageSpec(name="audiobook_narrate")</code></td>
+<td>blueprint <code>audiobook</code> phase narration (<code>produce.speech</code>)</td>
+</tr>
+<tr>
+<td>PR-P40</td>
+<td>stage <code>audiobook_qa</code> in <code>audiobook</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audiobook.py:StageSpec(name="audiobook_qa")</code></td>
+<td>procedure row (M2 storage): QA the narration against the text; calls <code>produce.qc</code></td>
+</tr>
+<tr>
+<td>PR-P41</td>
+<td>stage <code>audiobook_stitch</code> in <code>audiobook</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audiobook.py:StageSpec(name="audiobook_stitch")</code></td>
+<td>blueprint <code>audiobook</code> phase compile (<code>media.concat_audio</code>)</td>
+</tr>
+<tr>
+<td>PR-P42</td>
+<td>stage <code>course_outline</code> in <code>course</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/course.py:StageSpec(name="course_outline")</code></td>
+<td>blueprint <code>course</code> phase outline (<code>produce.script</code>)</td>
+</tr>
+<tr>
+<td>PR-P43</td>
+<td>stage <code>source_ingest</code> in <code>course</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/course.py:StageSpec(name="source_ingest")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>webscraper.scrape_bulk</code></td>
+</tr>
+<tr>
+<td>PR-P44</td>
+<td>stage <code>media_discovery</code> in <code>course</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/course.py:StageSpec(name="media_discovery")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>media_discovery.search</code></td>
+</tr>
+<tr>
+<td>PR-P45</td>
+<td>stage <code>course_compile_lessons</code> in <code>course</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/course.py:StageSpec(name="course_compile_lessons")</code></td>
+<td>blueprint <code>course</code> phase per_lesson_compilation (<code>media.compile_video</code>)</td>
+</tr>
+<tr>
+<td>PR-P46</td>
+<td>stage <code>course_stitch</code> in <code>course</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/course.py:StageSpec(name="course_stitch")</code></td>
+<td>blueprint <code>course</code> phase stitch (<code>media.compile_video</code>)</td>
+</tr>
+<tr>
+<td>PR-P47</td>
+<td>stage <code>growth_bundle</code> in <code>course</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/course.py:StageSpec(name="growth_bundle")</code></td>
+<td>procedure/knowledge row (M2 storage): compose the typed snippet pack from analyse/script outputs</td>
+</tr>
+<tr>
+<td>PR-P48</td>
+<td>stage <code>ai_image_gen</code> in <code>course</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/course.py:StageSpec(name="ai_image_gen")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>media.generate_image</code></td>
+</tr>
+<tr>
+<td>PR-P49</td>
+<td>stage <code>course_thumbnail</code> in <code>course</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/course.py:StageSpec(name="course_thumbnail")</code></td>
+<td>blueprint <code>course</code> phase thumbnail (<code>media.thumbnail</code>)</td>
+</tr>
+<tr>
+<td>PR-P50</td>
+<td>stage <code>source_ingest</code> in <code>cro_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>source_ingest</code> generated in the factory)</td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>webscraper.scrape_bulk</code></td>
+</tr>
+<tr>
+<td>PR-P51</td>
+<td>stage <code>cro_audit_scan</code> in <code>cro_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>cro_audit_scan</code> generated in the factory)</td>
+<td>blueprint <code>cro_audit</code> phase crawl (<code>analyse.site</code>)</td>
+</tr>
+<tr>
+<td>PR-P52</td>
+<td>stage <code>cro_audit_script</code> in <code>cro_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>cro_audit_script</code> generated in the factory)</td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>produce.script</code></td>
+</tr>
+<tr>
+<td>PR-P53</td>
+<td>stage <code>cro_audit_slides</code> in <code>cro_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>cro_audit_slides</code> generated in the factory)</td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>decks.render</code></td>
+</tr>
+<tr>
+<td>PR-P54</td>
+<td>stage <code>cro_audit_narrate</code> in <code>cro_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>cro_audit_narrate</code> generated in the factory)</td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>produce.speech</code></td>
+</tr>
+<tr>
+<td>PR-P55</td>
+<td>stage <code>cro_audit_record</code> in <code>cro_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>cro_audit_record</code> generated in the factory)</td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>media.record_browser</code></td>
+</tr>
+<tr>
+<td>PR-P56</td>
+<td>stage <code>cro_audit_compile</code> in <code>cro_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>cro_audit_compile</code> generated in the factory)</td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>media.compile_video</code></td>
+</tr>
+<tr>
+<td>PR-P57</td>
+<td>stage <code>demo_video_gen</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="demo_video_gen")</code></td>
+<td>procedure row (M2 storage): generate the BDD demo suite and narration spine; calls <code>media.run_gherkin</code></td>
+</tr>
+<tr>
+<td>PR-P58</td>
+<td>stage <code>script_doctor</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="script_doctor")</code></td>
+<td>procedure row (M2 storage): the script quality loop (evaluator over the line spine); calls <code>produce.script</code></td>
+</tr>
+<tr>
+<td>PR-P59</td>
+<td>stage <code>source_ingest</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="source_ingest")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>webscraper.scrape_bulk</code></td>
+</tr>
+<tr>
+<td>PR-P60</td>
+<td>stage <code>claim_finish</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="claim_finish")</code></td>
+<td>procedure/knowledge row (M2 storage): the claim-softening loop before publish</td>
+</tr>
+<tr>
+<td>PR-P61</td>
+<td>stage <code>retention_plan</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="retention_plan")</code></td>
+<td>procedure/knowledge row (M2 storage): the hook/retention evaluator and its knowledge</td>
+</tr>
+<tr>
+<td>PR-P62</td>
+<td>stage <code>reconcile_timeline</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="reconcile_timeline")</code></td>
+<td>procedure/knowledge row (M2 storage): the timeline reconciliation between script, narration and footage</td>
+</tr>
+<tr>
+<td>PR-P63</td>
+<td>stage <code>voice_director</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="voice_director")</code></td>
+<td>procedure/knowledge row (M2 storage): the narration performance direction (voice, pace, emphasis)</td>
+</tr>
+<tr>
+<td>PR-P64</td>
+<td>stage <code>demo_video_narrate</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="demo_video_narrate")</code></td>
+<td>blueprint <code>demo_video</code> phase narration (<code>produce.speech</code>)</td>
+</tr>
+<tr>
+<td>PR-P65</td>
+<td>stage <code>demo_video_record</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="demo_video_record")</code></td>
+<td>blueprint <code>demo_video</code> phase screen_capture (<code>media.record_browser</code>)</td>
+</tr>
+<tr>
+<td>PR-P66</td>
+<td>stage <code>demo_video_footage_direction</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="demo_video_footage_direction")</code></td>
+<td>procedure/knowledge row (M2 storage): the footage direction brief</td>
+</tr>
+<tr>
+<td>PR-P67</td>
+<td>stage <code>demo_video_compile</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="demo_video_compile")</code></td>
+<td>blueprint <code>demo_video</code> phase render (<code>media.compile_video</code>)</td>
+</tr>
+<tr>
+<td>PR-P68</td>
+<td>stage <code>demo_video_footage_critique</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="demo_video_footage_critique")</code></td>
+<td>procedure row (M2 storage): the footage quality read; calls <code>analyse.video</code></td>
+</tr>
+<tr>
+<td>PR-P69</td>
+<td>stage <code>demo_video_encode_master</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="demo_video_encode_master")</code></td>
+<td>procedure row (M2 storage): the encode-to-master step; calls <code>media.compile_video</code></td>
+</tr>
+<tr>
+<td>PR-P70</td>
+<td>stage <code>final_critique</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="final_critique")</code></td>
+<td>procedure row (M2 storage): the final deliverable quality read; calls <code>produce.qc</code></td>
+</tr>
+<tr>
+<td>PR-P71</td>
+<td>stage <code>growth_bundle</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="growth_bundle")</code></td>
+<td>procedure/knowledge row (M2 storage): compose the typed snippet pack from analyse/script outputs</td>
+</tr>
+<tr>
+<td>PR-P72</td>
+<td>stage <code>render_manifest</code> in <code>demo_video</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/demo_video.py:StageSpec(name="render_manifest")</code></td>
+<td>procedure row (M2 storage): the render/delivery manifest; calls <code>produce.deliver</code></td>
+</tr>
+<tr>
+<td>PR-P73</td>
+<td>stage <code>brief_intake</code> in <code>generic</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/generic.py:StageSpec(name="brief_intake")</code></td>
+<td>blueprint <code>generic</code> phase brief (<code>produce.brief</code>)</td>
+</tr>
+<tr>
+<td>PR-P74</td>
+<td>stage <code>script_draft</code> in <code>generic</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/generic.py:StageSpec(name="script_draft")</code></td>
+<td>blueprint <code>generic</code> phase script (<code>produce.script</code>)</td>
+</tr>
+<tr>
+<td>PR-P75</td>
+<td>stage <code>storyboard_draft</code> in <code>generic</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/generic.py:StageSpec(name="storyboard_draft")</code></td>
+<td>blueprint <code>generic</code> phase storyboard (<code>produce.storyboard</code>)</td>
+</tr>
+<tr>
+<td>PR-P76</td>
+<td>stage <code>narrate</code> in <code>generic</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/generic.py:StageSpec(name="narrate")</code></td>
+<td>blueprint <code>generic</code> phase narration (<code>produce.speech</code>)</td>
+</tr>
+<tr>
+<td>PR-P77</td>
+<td>stage <code>video_render</code> in <code>generic</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/generic.py:StageSpec(name="video_render")</code></td>
+<td>blueprint <code>generic</code> phase render (<code>media.compile_video</code>)</td>
+</tr>
+<tr>
+<td>PR-P78</td>
+<td>stage <code>ai_image_gen</code> in <code>generic</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/generic.py:StageSpec(name="ai_image_gen")</code></td>
+<td>blueprint <code>generic</code> phase stills (<code>media.generate_image</code>)</td>
+</tr>
+<tr>
+<td>PR-P79</td>
+<td>stage <code>ai_video_gen</code> in <code>generic</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/generic.py:StageSpec(name="ai_video_gen")</code></td>
+<td>blueprint <code>generic</code> phase generated_video (<code>media.produce_video</code>) consumed after <code>media.generate_video</code></td>
+</tr>
+<tr>
+<td>PR-P80</td>
+<td>stage <code>motion_graphics_gen</code> in <code>generic</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/generic.py:StageSpec(name="motion_graphics_gen")</code></td>
+<td>blueprint <code>generic</code> phase motion_graphics (<code>media.record_browser</code>)</td>
+</tr>
+<tr>
+<td>PR-P81</td>
+<td>stage <code>source_ingest</code> in <code>generic</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/generic.py:StageSpec(name="source_ingest")</code></td>
+<td>blueprint <code>generic</code> phase source_ingest (<code>webscraper.scrape_bulk</code>)</td>
+</tr>
+<tr>
+<td>PR-P82</td>
+<td>stage <code>media_discovery</code> in <code>generic</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/generic.py:StageSpec(name="media_discovery")</code></td>
+<td>blueprint <code>generic</code> phase asset_search (<code>media_discovery.search</code>)</td>
+</tr>
+<tr>
+<td>PR-P83</td>
+<td>stage <code>growth_bundle</code> in <code>growth_bundle</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/growth_bundle.py:StageSpec(name="growth_bundle")</code></td>
+<td>procedure/knowledge row (M2 storage): compose the typed snippet pack from analyse/script outputs</td>
+</tr>
+<tr>
+<td>PR-P84</td>
+<td>stage <code>lesson_script</code> in <code>lesson</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/lesson.py:StageSpec(name="lesson_script")</code></td>
+<td>blueprint <code>lesson</code> phase script (<code>produce.script</code>)</td>
+</tr>
+<tr>
+<td>PR-P85</td>
+<td>stage <code>lesson_slides</code> in <code>lesson</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/lesson.py:StageSpec(name="lesson_slides")</code></td>
+<td>blueprint <code>lesson</code> phase slides (<code>decks.render</code>)</td>
+</tr>
+<tr>
+<td>PR-P86</td>
+<td>stage <code>lesson_narrate</code> in <code>lesson</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/lesson.py:StageSpec(name="lesson_narrate")</code></td>
+<td>blueprint <code>lesson</code> phase narration (<code>produce.speech</code>)</td>
+</tr>
+<tr>
+<td>PR-P87</td>
+<td>stage <code>ai_image_gen</code> in <code>lesson</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/lesson.py:StageSpec(name="ai_image_gen")</code></td>
+<td>blueprint <code>lesson</code> phase stills (<code>media.generate_image</code>)</td>
+</tr>
+<tr>
+<td>PR-P88</td>
+<td>stage <code>lesson_record</code> in <code>lesson</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/lesson.py:StageSpec(name="lesson_record")</code></td>
+<td>blueprint <code>lesson</code> phase record (<code>media.record_browser</code>)</td>
+</tr>
+<tr>
+<td>PR-P89</td>
+<td>stage <code>lesson_compile</code> in <code>lesson</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/lesson.py:StageSpec(name="lesson_compile")</code></td>
+<td>blueprint <code>lesson</code> phase compile (<code>media.compile_video</code>)</td>
+</tr>
+<tr>
+<td>PR-P90</td>
+<td>stage <code>ai_video_gen</code> in <code>lesson</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/lesson.py:StageSpec(name="ai_video_gen")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>media.generate_video</code></td>
+</tr>
+<tr>
+<td>PR-P91</td>
+<td>stage <code>source_ingest</code> in <code>lesson</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/lesson.py:StageSpec(name="source_ingest")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>webscraper.scrape_bulk</code></td>
+</tr>
+<tr>
+<td>PR-P92</td>
+<td>stage <code>media_discovery</code> in <code>lesson</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/lesson.py:StageSpec(name="media_discovery")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>media_discovery.search</code></td>
+</tr>
+<tr>
+<td>PR-P93</td>
+<td>stage <code>source_ingest</code> in <code>marketing_scorecard</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>source_ingest</code> generated in the factory)</td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>webscraper.scrape_bulk</code></td>
+</tr>
+<tr>
+<td>PR-P94</td>
+<td>stage <code>marketing_scorecard_scan</code> in <code>marketing_scorecard</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>marketing_scorecard_scan</code> generated in the factory)</td>
+<td>blueprint <code>marketing_scorecard</code> phase gather (<code>analyse.brand</code>) and score (<code>analyse.content</code>)</td>
+</tr>
+<tr>
+<td>PR-P95</td>
+<td>stage <code>promo_analyze</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="promo_analyze")</code></td>
+<td>procedure row (M2 storage): extract the typed insights from the brief; calls <code>analyse.content</code></td>
+</tr>
+<tr>
+<td>PR-P96</td>
+<td>stage <code>promo_script</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="promo_script")</code></td>
+<td>blueprint <code>promo</code> phase script (<code>produce.script</code>)</td>
+</tr>
+<tr>
+<td>PR-P97</td>
+<td>stage <code>promo_storyboard</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="promo_storyboard")</code></td>
+<td>procedure/knowledge row (M2 storage): draft the promo storyboard</td>
+</tr>
+<tr>
+<td>PR-P98</td>
+<td>stage <code>promo_narrate</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="promo_narrate")</code></td>
+<td>procedure row (M2 storage): narrate the promo; calls <code>produce.speech</code></td>
+</tr>
+<tr>
+<td>PR-P99</td>
+<td>stage <code>promo_render</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="promo_render")</code></td>
+<td>blueprint <code>promo</code> phase render (<code>media.compile_video</code>)</td>
+</tr>
+<tr>
+<td>PR-P100</td>
+<td>stage <code>promo_footage_critique</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="promo_footage_critique")</code></td>
+<td>procedure row (M2 storage): read the footage quality; calls <code>analyse.video</code></td>
+</tr>
+<tr>
+<td>PR-P101</td>
+<td>stage <code>promo_review</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="promo_review")</code></td>
+<td>procedure row (M2 storage): review the assembled promo; calls <code>analyse.assess</code></td>
+</tr>
+<tr>
+<td>PR-P102</td>
+<td>stage <code>growth_bundle</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="growth_bundle")</code></td>
+<td>procedure/knowledge row (M2 storage): compose the typed snippet pack from analyse/script outputs</td>
+</tr>
+<tr>
+<td>PR-P103</td>
+<td>stage <code>promo_image_prompts</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="promo_image_prompts")</code></td>
+<td>procedure row (M2 storage): write the per-shot image prompts; calls <code>media.generate_image</code></td>
+</tr>
+<tr>
+<td>PR-P104</td>
+<td>stage <code>ai_image_gen</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="ai_image_gen")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>media.generate_image</code></td>
+</tr>
+<tr>
+<td>PR-P105</td>
+<td>stage <code>promo_visual_director</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="promo_visual_director")</code></td>
+<td>procedure/knowledge row (M2 storage): direct the visuals</td>
+</tr>
+<tr>
+<td>PR-P106</td>
+<td>stage <code>promo_slides</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="promo_slides")</code></td>
+<td>procedure row (M2 storage): render the per-line slides; calls <code>decks.render</code></td>
+</tr>
+<tr>
+<td>PR-P107</td>
+<td>stage <code>promo_footage_direction</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="promo_footage_direction")</code></td>
+<td>procedure/knowledge row (M2 storage): direct the footage</td>
+</tr>
+<tr>
+<td>PR-P108</td>
+<td>stage <code>promo_sound_director</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="promo_sound_director")</code></td>
+<td>procedure/knowledge row (M2 storage): direct the sound</td>
+</tr>
+<tr>
+<td>PR-P109</td>
+<td>stage <code>promo_html</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="promo_html")</code></td>
+<td>procedure row (M2 storage): render the HTML segments; calls <code>media.render_html</code></td>
+</tr>
+<tr>
+<td>PR-P110</td>
+<td>stage <code>ai_video_gen</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="ai_video_gen")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>media.generate_video</code></td>
+</tr>
+<tr>
+<td>PR-P111</td>
+<td>stage <code>promo_motion_brief</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="promo_motion_brief")</code></td>
+<td>procedure row (M2 storage): write the motion brief; calls <code>media.record_browser</code></td>
+</tr>
+<tr>
+<td>PR-P112</td>
+<td>stage <code>motion_graphics_gen</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="motion_graphics_gen")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>media.record_browser</code></td>
+</tr>
+<tr>
+<td>PR-P113</td>
+<td>stage <code>site_capture</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="site_capture")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>analyse.site</code></td>
+</tr>
+<tr>
+<td>PR-P114</td>
+<td>stage <code>source_ingest</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="source_ingest")</code></td>
+<td>blueprint <code>promo</code> phase source_ingest (<code>webscraper.scrape_bulk</code>)</td>
+</tr>
+<tr>
+<td>PR-P115</td>
+<td>stage <code>media_discovery</code> in <code>promo</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/promo.py:StageSpec(name="media_discovery")</code></td>
+<td>blueprint <code>promo</code> phase asset_search (<code>media_discovery.search</code>)</td>
+</tr>
+<tr>
+<td>PR-P116</td>
+<td>stage <code>source_ingest</code> in <code>seo_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>source_ingest</code> generated in the factory)</td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>webscraper.scrape_bulk</code></td>
+</tr>
+<tr>
+<td>PR-P117</td>
+<td>stage <code>seo_audit_scan</code> in <code>seo_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>seo_audit_scan</code> generated in the factory)</td>
+<td>blueprint <code>seo_audit</code> phase crawl (<code>analyse.site</code>)</td>
+</tr>
+<tr>
+<td>PR-P118</td>
+<td>stage <code>seo_audit_script</code> in <code>seo_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>seo_audit_script</code> generated in the factory)</td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>produce.script</code></td>
+</tr>
+<tr>
+<td>PR-P119</td>
+<td>stage <code>seo_audit_slides</code> in <code>seo_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>seo_audit_slides</code> generated in the factory)</td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>decks.render</code></td>
+</tr>
+<tr>
+<td>PR-P120</td>
+<td>stage <code>seo_audit_narrate</code> in <code>seo_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>seo_audit_narrate</code> generated in the factory)</td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>produce.speech</code></td>
+</tr>
+<tr>
+<td>PR-P121</td>
+<td>stage <code>seo_audit_record</code> in <code>seo_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>seo_audit_record</code> generated in the factory)</td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>media.record_browser</code></td>
+</tr>
+<tr>
+<td>PR-P122</td>
+<td>stage <code>seo_audit_compile</code> in <code>seo_audit</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/audit_family.py:build_audit_blueprint</code> (stage <code>seo_audit_compile</code> generated in the factory)</td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>media.compile_video</code></td>
+</tr>
+<tr>
+<td>PR-P123</td>
+<td>stage <code>demo_video_gen</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="demo_video_gen")</code></td>
+<td>procedure row (M2 storage): generate the BDD demo suite and narration spine; calls <code>media.run_gherkin</code></td>
+</tr>
+<tr>
+<td>PR-P124</td>
+<td>stage <code>script_doctor</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="script_doctor")</code></td>
+<td>procedure row (M2 storage): the script quality loop (evaluator over the line spine); calls <code>produce.script</code></td>
+</tr>
+<tr>
+<td>PR-P125</td>
+<td>stage <code>source_ingest</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="source_ingest")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>webscraper.scrape_bulk</code></td>
+</tr>
+<tr>
+<td>PR-P126</td>
+<td>stage <code>claim_finish</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="claim_finish")</code></td>
+<td>procedure/knowledge row (M2 storage): the claim-softening loop before publish</td>
+</tr>
+<tr>
+<td>PR-P127</td>
+<td>stage <code>retention_plan</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="retention_plan")</code></td>
+<td>procedure/knowledge row (M2 storage): the hook/retention evaluator and its knowledge</td>
+</tr>
+<tr>
+<td>PR-P128</td>
+<td>stage <code>reconcile_timeline</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="reconcile_timeline")</code></td>
+<td>procedure/knowledge row (M2 storage): the timeline reconciliation between script, narration and footage</td>
+</tr>
+<tr>
+<td>PR-P129</td>
+<td>stage <code>voice_director</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="voice_director")</code></td>
+<td>procedure/knowledge row (M2 storage): the narration performance direction (voice, pace, emphasis)</td>
+</tr>
+<tr>
+<td>PR-P130</td>
+<td>stage <code>demo_video_narrate</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="demo_video_narrate")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>produce.speech</code></td>
+</tr>
+<tr>
+<td>PR-P131</td>
+<td>stage <code>demo_video_record</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="demo_video_record")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>media.record_browser</code></td>
+</tr>
+<tr>
+<td>PR-P132</td>
+<td>stage <code>showcase_slides</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="showcase_slides")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>decks.render</code></td>
+</tr>
+<tr>
+<td>PR-P133</td>
+<td>stage <code>demo_video_sound_director</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="demo_video_sound_director")</code></td>
+<td>procedure/knowledge row (M2 storage): the sound direction brief</td>
+</tr>
+<tr>
+<td>PR-P134</td>
+<td>stage <code>demo_video_footage_direction</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="demo_video_footage_direction")</code></td>
+<td>procedure/knowledge row (M2 storage): the footage direction brief</td>
+</tr>
+<tr>
+<td>PR-P135</td>
+<td>stage <code>demo_video_compile</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="demo_video_compile")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>media.compile_video</code></td>
+</tr>
+<tr>
+<td>PR-P136</td>
+<td>stage <code>demo_video_footage_critique</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="demo_video_footage_critique")</code></td>
+<td>procedure row (M2 storage): the footage quality read; calls <code>analyse.video</code></td>
+</tr>
+<tr>
+<td>PR-P137</td>
+<td>stage <code>demo_video_encode_master</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="demo_video_encode_master")</code></td>
+<td>procedure row (M2 storage): the encode-to-master step; calls <code>media.compile_video</code></td>
+</tr>
+<tr>
+<td>PR-P138</td>
+<td>stage <code>final_critique</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="final_critique")</code></td>
+<td>procedure row (M2 storage): the final deliverable quality read; calls <code>produce.qc</code></td>
+</tr>
+<tr>
+<td>PR-P139</td>
+<td>stage <code>growth_bundle</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="growth_bundle")</code></td>
+<td>procedure/knowledge row (M2 storage): compose the typed snippet pack from analyse/script outputs</td>
+</tr>
+<tr>
+<td>PR-P140</td>
+<td>stage <code>render_manifest</code> in <code>showcase</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/showcase.py:StageSpec(name="render_manifest")</code></td>
+<td>procedure row (M2 storage): the render/delivery manifest; calls <code>produce.deliver</code></td>
+</tr>
+<tr>
+<td>PR-P141</td>
+<td>stage <code>web_design</code> in <code>web_design</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/web_design.py:StageSpec(name="web_design")</code></td>
+<td>blueprint <code>web_design</code> phase redesign (<code>produce.redesign</code>) and screenshot (<code>media.render_html</code>) in one stage</td>
+</tr>
+<tr>
+<td>PR-P142</td>
+<td>stage <code>brand_extract</code> in <code>web_design_v2</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/web_design_v2.py:StageSpec(name="brand_extract")</code></td>
+<td>procedure row (M2 storage): extract the brand from the site; calls <code>analyse.brand</code></td>
+</tr>
+<tr>
+<td>PR-P143</td>
+<td>stage <code>design</code> in <code>web_design_v2</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/web_design_v2.py:StageSpec(name="design")</code></td>
+<td>blueprint <code>web_design_v2</code> phase redesign (<code>produce.redesign</code>)</td>
+</tr>
+<tr>
+<td>PR-P144</td>
+<td>stage <code>verify</code> in <code>web_design_v2</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/web_design_v2.py:StageSpec(name="verify")</code></td>
+<td>procedure row (M2 storage): verify the design against the brief; calls <code>produce.qc</code></td>
+</tr>
+<tr>
+<td>PR-P145</td>
+<td>stage <code>assemble</code> in <code>web_design_v2</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/web_design_v2.py:StageSpec(name="assemble")</code></td>
+<td>blueprint <code>web_design_v2</code> phase deliver (<code>produce.deliver</code>)</td>
+</tr>
+<tr>
+<td>PR-P146</td>
+<td>stage <code>website_critique</code> in <code>website_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/website_review.py:StageSpec(name="website_critique")</code></td>
+<td>blueprint <code>website_review</code> phase analyse (<code>analyse.assess</code>)</td>
+</tr>
+<tr>
+<td>PR-P147</td>
+<td>stage <code>website_redesign</code> in <code>website_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/website_review.py:StageSpec(name="website_redesign")</code></td>
+<td>procedure row (M2 storage): design the site redesign; calls <code>produce.redesign</code></td>
+</tr>
+<tr>
+<td>PR-P148</td>
+<td>stage <code>website_review_script</code> in <code>website_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/website_review.py:StageSpec(name="website_review_script")</code></td>
+<td>procedure row (M2 storage): write the review narration; calls <code>produce.script</code></td>
+</tr>
+<tr>
+<td>PR-P149</td>
+<td>stage <code>website_review_record</code> in <code>website_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/website_review.py:StageSpec(name="website_review_record")</code></td>
+<td>procedure row (M2 storage): record the review; calls <code>media.record_browser</code></td>
+</tr>
+<tr>
+<td>PR-P150</td>
+<td>stage <code>site_capture</code> in <code>website_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/website_review.py:StageSpec(name="site_capture")</code></td>
+<td>blueprint <code>website_review</code> phase capture (<code>analyse.site</code>)</td>
+</tr>
+<tr>
+<td>PR-P151</td>
+<td>stage <code>source_ingest</code> in <code>website_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/website_review.py:StageSpec(name="source_ingest")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>webscraper.scrape_bulk</code></td>
+</tr>
+<tr>
+<td>PR-P152</td>
+<td>stage <code>media_discovery</code> in <code>website_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/website_review.py:StageSpec(name="media_discovery")</code></td>
+<td>procedure row (M2 storage): convert the stage ordering and parameters; calls <code>media_discovery.search</code></td>
+</tr>
+<tr>
+<td>PR-P153</td>
+<td>stage <code>website_review_visual_director</code> in <code>website_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/website_review.py:StageSpec(name="website_review_visual_director")</code></td>
+<td>procedure row (M2 storage): direct the visuals; calls <code>analyse.assess</code></td>
+</tr>
+<tr>
+<td>PR-P154</td>
+<td>stage <code>website_review_slide_plan</code> in <code>website_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/website_review.py:StageSpec(name="website_review_slide_plan")</code></td>
+<td>procedure row (M2 storage): plan the slides; calls <code>analyse.assess</code></td>
+</tr>
+<tr>
+<td>PR-P155</td>
+<td>stage <code>website_review_slides</code> in <code>website_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/website_review.py:StageSpec(name="website_review_slides")</code></td>
+<td>procedure row (M2 storage): render the slides; calls <code>decks.render</code></td>
+</tr>
+<tr>
+<td>PR-P156</td>
+<td>stage <code>website_review_compile</code> in <code>website_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/website_review.py:StageSpec(name="website_review_compile")</code></td>
+<td>procedure row (M2 storage): compile the review video; calls <code>media.compile_video</code></td>
+</tr>
+<tr>
+<td>PR-P157</td>
+<td>stage <code>growth_bundle</code> in <code>website_review</code></td>
+<td><code>w2v-orchestrator:src/services/blueprints/website_review.py:StageSpec(name="growth_bundle")</code></td>
+<td>procedure/knowledge row (M2 storage): compose the typed snippet pack from analyse/script outputs</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-authoring-presets--the-deliverable-style-templates-5-rows">3. Authoring presets — the deliverable style templates (5 rows)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Definition</th>
+<th>Source</th>
+<th>Conveyor conversion target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR-P158</td>
+<td>authoring preset <code>default</code></td>
+<td><code>w2v-orchestrator:src/services/planning/presets.py:Preset(name="default")</code> + <code>src/services/planning/presets/default.yaml</code></td>
+<td>knowledge row (M2 storage): the <code>default</code> style knobs (150 wpm, −16 LUFS, neutral, 2 voices, dialogue on, cut, autopilot); no conveyor preset exists today</td>
+</tr>
+<tr>
+<td>PR-P159</td>
+<td>authoring preset <code>launch_film_punchy</code></td>
+<td><code>w2v-orchestrator:src/services/planning/presets.py:Preset(name="launch_film_punchy")</code> + <code>src/services/planning/presets/launch_film_punchy.yaml</code></td>
+<td>knowledge row (M2 storage): the <code>launch_film_punchy</code> style knobs (165 wpm, −14 LUFS, energetic, 2 voices, dialogue on, cut, autopilot); no conveyor preset exists today</td>
+</tr>
+<tr>
+<td>PR-P160</td>
+<td>authoring preset <code>explainer_calm</code></td>
+<td><code>w2v-orchestrator:src/services/planning/presets.py:Preset(name="explainer_calm")</code> + <code>src/services/planning/presets/explainer_calm.yaml</code></td>
+<td>knowledge row (M2 storage): the <code>explainer_calm</code> style knobs (135 wpm, −16 LUFS, calm, 1 voice, dialogue off, dissolve, preview); no conveyor preset exists today</td>
+</tr>
+<tr>
+<td>PR-P161</td>
+<td>authoring preset <code>demo_forward</code></td>
+<td><code>w2v-orchestrator:src/services/planning/presets.py:Preset(name="demo_forward")</code> + <code>src/services/planning/presets/demo_forward.yaml</code></td>
+<td>knowledge row (M2 storage): the <code>demo_forward</code> style knobs (155 wpm, −15 LUFS, confident, 2 voices, dialogue on, cut, preview); no conveyor preset exists today</td>
+</tr>
+<tr>
+<td>PR-P162</td>
+<td>authoring preset <code>founder_story</code></td>
+<td><code>w2v-orchestrator:src/services/planning/presets.py:Preset(name="founder_story")</code> + <code>src/services/planning/presets/founder_story.yaml</code></td>
+<td>knowledge row (M2 storage): the <code>founder_story</code> style knobs (145 wpm, −16 LUFS, warm, 1 voice, dialogue off, dissolve, careful); no conveyor preset exists today</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-prompt-templates-21-rows">4. Prompt templates (21 rows)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Definition</th>
+<th>Source</th>
+<th>Conveyor conversion target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR-P163</td>
+<td>prompt template <code>analysis/site_analysis.md</code></td>
+<td><code>w2v-orchestrator:templates/analysis/site_analysis.md</code></td>
+<td>knowledge row (M2 storage): the site-analysis prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P164</td>
+<td>prompt template <code>editing/video_edit_plan.md</code></td>
+<td><code>w2v-orchestrator:templates/editing/video_edit_plan.md</code></td>
+<td>knowledge row (M2 storage): the video edit-plan prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P165</td>
+<td>prompt template <code>scripts/base_prompt.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/base_prompt.md</code></td>
+<td>knowledge row (M2 storage): the shared script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P166</td>
+<td>prompt template <code>scripts/about.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/about.md</code></td>
+<td>knowledge row (M2 storage): the about-page script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P167</td>
+<td>prompt template <code>scripts/blog_index.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/blog_index.md</code></td>
+<td>knowledge row (M2 storage): the blog-index script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P168</td>
+<td>prompt template <code>scripts/blog_post.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/blog_post.md</code></td>
+<td>knowledge row (M2 storage): the blog-post script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P169</td>
+<td>prompt template <code>scripts/contact.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/contact.md</code></td>
+<td>knowledge row (M2 storage): the contact-page script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P170</td>
+<td>prompt template <code>scripts/dashboard.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/dashboard.md</code></td>
+<td>knowledge row (M2 storage): the dashboard script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P171</td>
+<td>prompt template <code>scripts/documentation.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/documentation.md</code></td>
+<td>knowledge row (M2 storage): the documentation script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P172</td>
+<td>prompt template <code>scripts/faq.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/faq.md</code></td>
+<td>knowledge row (M2 storage): the FAQ script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P173</td>
+<td>prompt template <code>scripts/form_page.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/form_page.md</code></td>
+<td>knowledge row (M2 storage): the form-page script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P174</td>
+<td>prompt template <code>scripts/gallery.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/gallery.md</code></td>
+<td>knowledge row (M2 storage): the gallery script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P175</td>
+<td>prompt template <code>scripts/generic.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/generic.md</code></td>
+<td>knowledge row (M2 storage): the generic-page script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P176</td>
+<td>prompt template <code>scripts/homepage.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/homepage.md</code></td>
+<td>knowledge row (M2 storage): the homepage script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P177</td>
+<td>prompt template <code>scripts/landing.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/landing.md</code></td>
+<td>knowledge row (M2 storage): the landing-page script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P178</td>
+<td>prompt template <code>scripts/login.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/login.md</code></td>
+<td>knowledge row (M2 storage): the login-page script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P179</td>
+<td>prompt template <code>scripts/pricing.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/pricing.md</code></td>
+<td>knowledge row (M2 storage): the pricing-page script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P180</td>
+<td>prompt template <code>scripts/product_listing.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/product_listing.md</code></td>
+<td>knowledge row (M2 storage): the product-listing script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P181</td>
+<td>prompt template <code>scripts/product_page.md</code></td>
+<td><code>w2v-orchestrator:templates/scripts/product_page.md</code></td>
+<td>knowledge row (M2 storage): the product-page script prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P182</td>
+<td>prompt template <code>storyline/chapter_structure.md</code></td>
+<td><code>w2v-orchestrator:templates/storyline/chapter_structure.md</code></td>
+<td>knowledge row (M2 storage): the chapter-structure prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>PR-P183</td>
+<td>prompt template <code>storyline/storyline_development.md</code></td>
+<td><code>w2v-orchestrator:templates/storyline/storyline_development.md</code></td>
+<td>knowledge row (M2 storage): the storyline-development prompt; a template in a repository file is out of contract (D2)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-summary">5. Summary</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Measured value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>orchestrator project types</td>
+<td>16</td>
+</tr>
+<tr>
+<td>conveyor blueprints</td>
+<td>16 (15 common, 1 conveyor-only <code>audit_video</code>)</td>
+</tr>
+<tr>
+<td>orchestrator-only project type</td>
+<td>1 (<code>showcase</code>, refactored onto <code>demo_video</code>)</td>
+</tr>
+<tr>
+<td><code>StageSpec</code> definitions</td>
+<td>140</td>
+</tr>
+<tr>
+<td>stage directories / <code>.py</code> files in the 16 blueprint dirs</td>
+<td>18 / 141</td>
+</tr>
+<tr>
+<td>stage files carrying the 9 shared primitive names</td>
+<td>46</td>
+</tr>
+<tr>
+<td>authoring presets</td>
+<td>5</td>
+</tr>
+<tr>
+<td>prompt templates</td>
+<td>21</td>
+</tr>
+<tr>
+<td>rows with a <code>dropped</code> target</td>
+<td>0 — every definition has a named conveyor home or conversion step</td>
+</tr>
+</tbody>
+</table>
+<p>The conversion rule: a stage whose operation is a registered action targets the blueprint phase that binds it; a stage with no phase targets a procedure row (M2 storage) that calls the action; pure direction/selection/planning stages target a procedure or knowledge row. No stage is ported as code.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M1/procedure-inventory.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

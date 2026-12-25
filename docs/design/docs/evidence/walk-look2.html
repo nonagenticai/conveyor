@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>LOOK-2 — the reference look (issue #1407) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-look2.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="look-2--the-reference-look-issue-1407">LOOK-2 — the reference look (issue #1407)</h1>
+<p>Measured 2026-12-04 on the reference M4 Pro, against the artifact built from the unit branch <code>issue/1407-game-look2</code>, in Chromium under the machine-wide browser lease (ANGLE Metal Renderer: Apple M4 Pro, WebGL2). The direction is the owner's (2026-12-03): the flat, stylised presentation is superseded by the cinematic interior of the GTA 6 reference set.</p>
+<h2 id="what-changed">What changed</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1 the character</td>
+<td>17 <code>AnimationPlayer</code>s with <strong>no <code>AnimationGraphHandle</code></strong> — every target was silently skipped, so the whole floor stood in the glTF's bind pose (arms out)</td>
+<td>every animation root is wired to the graph and holds a real stance; the avatar walks with the clip while it moves and freezes where it stops</td>
+</tr>
+<tr>
+<td>P1 the wardrobe</td>
+<td>nine identical blue-striped runners</td>
+<td>each figure wears its own muted cloth colour, the player a pale one</td>
+</tr>
+<tr>
+<td>P2 the light</td>
+<td>one sun over a flat ambient of 650; no reflections</td>
+<td>a generated sky as <code>EnvironmentMapLight</code> (diffuse + mip-prefiltered specular cubes), a named EV100 exposure, ambient cut to 420</td>
+</tr>
+<tr>
+<td>P3 the surfaces</td>
+<td>seven 256 px noise patterns, no normal maps</td>
+<td>sixteen generated images: albedo, metal-roughness and normal maps per material, tangents generated on every primitive</td>
+</tr>
+<tr>
+<td>P3 the floor</td>
+<td>grey terrazzo noise with dark chips, stretched over 5 m tiles</td>
+<td>warm polished stone slabs with grout joints, a joint height field and a roughness map</td>
+</tr>
+<tr>
+<td>P4 the camera</td>
+<td>boom 4.4 m at 0.22 rad (a diorama angle), FOV 58</td>
+<td>boom 3.4 m at 0.10 rad, 1.66 m over the slab (eye level), 0.42 m over the shoulder, FOV 55</td>
+</tr>
+<tr>
+<td>P5 the deploy</td>
+<td>the image copied <code>web/index.html</code>, <code>platform.js</code>, <code>web/pkg</code> — <strong>never <code>web/assets</code></strong>, so the deployed host had no character model</td>
+<td><code>web/assets</code> ships; the model is 281 KB after the stripper</td>
+</tr>
+</tbody>
+</table>
+<h2 id="machine-readable-look-surface">Machine-readable look surface</h2>
+<p><code>state().look</code> on O1, measured in the browser:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>textured</code></td>
+<td>21</td>
+<td>materials carrying a base-colour texture</td>
+</tr>
+<tr>
+<td><code>images</code></td>
+<td>16</td>
+<td>generated images (albedo, roughness and normal per material)</td>
+</tr>
+<tr>
+<td><code>normalMapped</code></td>
+<td>22</td>
+<td>materials carrying a normal map</td>
+</tr>
+<tr>
+<td><code>environment</code></td>
+<td>true</td>
+<td>the camera carries the sky's <code>EnvironmentMapLight</code></td>
+</tr>
+<tr>
+<td><code>exposure</code></td>
+<td>9.7</td>
+<td>EV100, Bevy's Blender-calibrated default, named so it cannot drift</td>
+</tr>
+<tr>
+<td><code>lights</code> / <code>shadowLights</code></td>
+<td>7 / 1</td>
+<td>the sun plus six ceiling fixtures; one shadow caster</td>
+</tr>
+<tr>
+<td><code>wired</code> / <code>targets</code></td>
+<td>374 / 374</td>
+<td>every animated target names a player that has a graph</td>
+</tr>
+<tr>
+<td><code>players</code></td>
+<td>17</td>
+<td>one per animated root (the avatar and one per figure)</td>
+</tr>
+<tr>
+<td><code>colliders</code></td>
+<td>30</td>
+<td>solids on O1, rebuilt per floor</td>
+</tr>
+</tbody>
+</table>
+<h2 id="engine-limits--measured-not-assumed">Engine limits — measured, not assumed</h2>
+<p>Recorded from the browser console at boot on this device:</p>
+<ul>
+<li><strong>SSAO is unavailable on wasm.</strong> <code>ScreenSpaceAmbientOcclusionPlugin not loaded. GPU lacks support: Limits::max_storage_textures_per_shader_stage is less than 5.</code></li>
+<li><strong>Volumetric fog and the GPU environment filter need compute.</strong> <code>Disabling EnvironmentMapGenerationPlugin because compute is not supported on this platform.</code> and <code>AtmospherePlugin not loaded. GPU lacks support for compute shaders.</code></li>
+<li><strong><code>GeneratedEnvironmentMapLight</code> and reflection probes are out.</strong> Probes need binding arrays WebGL2 does not have, so the camera-attached <code>EnvironmentMapLight</code> is the only IBL path.</li>
+</ul>
+<p>The sky is therefore generated on the CPU and filtered by hand: the diffuse map is convolved over a 0.95 rad cone at 16 px, and the specular map is a 64 px cube whose cone widens per mip. Light shafts would need a WebGPU path; they are out of scope and recorded as such.</p>
+<h2 id="artifact-and-budgets">Artifact and budgets</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm (raw, name section stripped)</td>
+<td>60,139,815 B</td>
+</tr>
+<tr>
+<td>glue <code>walk_game.js</code></td>
+<td>106,812 B</td>
+</tr>
+<tr>
+<td>wasm gzip (level 9)</td>
+<td>12,367,426 B</td>
+</tr>
+<tr>
+<td><strong>transfer measured (gzip wasm + glue)</strong></td>
+<td><strong>12,474,238 B</strong></td>
+</tr>
+<tr>
+<td>CR-WALK-004's proposed ceiling</td>
+<td>12,582,912 B</td>
+</tr>
+<tr>
+<td>head-room</td>
+<td>108,674 B (0.9 %)</td>
+</tr>
+<tr>
+<td>character model</td>
+<td>280,740 B (was 438,044 B)</td>
+</tr>
+</tbody>
+</table>
+<p>The unit <em>added</em> features and still came in under the ceiling because two dead weights were removed: the character's embedded JPEG stripe map (157 KB, stripped by <code>scripts/ci/strip-glb-image.py</code>, which reproduces the asset byte-for-byte) and the <code>jpeg</code> decoder it forced into the wasm (~174 KB gzip).</p>
+<h2 id="defects-the-browser-found--each-fixed-each-recorded-in-the-code">Defects the browser found — each fixed, each recorded in the code</h2>
+<ol type="1">
+<li><strong>The walk cycle never worked.</strong> <code>attach_players</code> skipped any root that already had an <code>AnimationPlayer</code>; the glTF loader inserts one but never a graph handle, so all 17 players had no graph and every character stayed in the bind pose. The published <code>wired</code>/<code>elapsed</code> fields are the instrument that now catches it.</li>
+<li><strong><code>Exposure::default()</code> is EV100 9.7, not 0.</strong> Pinning 0.0 — which reads like "no exposure compensation" — is 2^9.7 ≈ 830× brighter and washed the whole frame to white.</li>
+<li><strong>The environment intensity is in candela, not "1.0 is normal".</strong> 1400 clipped the interior white before the exposure was understood; 700 with the sun at 30 000 lux is the recorded setting.</li>
+<li><strong>Bevy probes <code>&lt;asset&gt;.meta</code> on every load.</strong> With no meta file it 404s, and a browser console error reds the e2e specs. <code>AssetMetaCheck::Never</code> is correct for a game with no asset processor.</li>
+<li><strong>A wood and a brushed-metal pattern did not tile.</strong> <code>noise(u * 3.0, v * 64.0, 64, …)</code> shifts the lattice by a non-multiple of its period across the seam; <code>noise_xy</code> gives each axis its own period. The native test <code>the_height_fields_tile_exactly</code> now guards every height field.</li>
+<li><strong>Normal maps need tangents.</strong> Bevy's PBR fragment shader gates the whole normal-mapping block on <code>VERTEX_TANGENTS</code>, and its primitives do not write them; they are generated once per primitive.</li>
+</ol>
+<h2 id="e2e">e2e</h2>
+<p>Command: <code>npx playwright test</code> in <code>crates/walk-game/e2e</code>, against a real conveyor server on 8951 (Postgres 18 + Redis containers, the published image migrated with <code>--dev-seed</code>, the game host configured so <code>/config.json</code> answers <code>conveyor-game</code>).</p>
+<p><code>npx playwright test</code> in <code>crates/walk-game/e2e</code> on the merged tree (<code>origin/main</code> at 231cf9942): <strong>25 passed, 0 failed</strong>. The suite runs in no CI job, so this local run is its gate. It covers <code>look</code>, <code>world</code>, <code>building</code>, <code>ui</code>, <code>platform</code>, <code>destinations</code> and <code>verify</code>.</p>
+<p>The <code>@verify</code> scenarios this unit added: <code>LOOK.1.1</code>, <code>LOOK.1.2</code>, <code>LOOK.2.1</code>, <code>LOOK.3.1</code>, <code>LOOK.4.1</code>. <code>LOOK.2.2</code> (a captured frame showing the sun's shadows) is recorded by the frames in this unit's evidence rather than asserted from the state surface; <code>LOOK.5.1</code> is the deploy check below.</p>
+<h2 id="the-frames">The frames</h2>
+<table>
+<thead>
+<tr>
+<th>Frame</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>walk-look2-walk.jpg</code></td>
+<td>the avatar mid-stride among figures standing at their stations — the walk cycle working</td>
+</tr>
+<tr>
+<td><code>walk-look2-room.jpg</code></td>
+<td>the stone floor with the sun's shadows across it, the curtain wall, the boards</td>
+</tr>
+</tbody>
+</table>
+<h2 id="look-3--the-real-assets-same-unit-second-slice-2026-12-04">LOOK-3 — the real assets (same unit, second slice, 2026-12-04)</h2>
+<p>The owner's follow-up: the reference read wants assets that exist on the internet, adapted for the game — not more generated patterns. This slice keeps every LOOK-2 part and scenario and replaces the placeholders as each download lands. The unit is still one branch and one PR.</p>
+<h3 id="sources-and-adaptation">Sources and adaptation</h3>
+<p>Every source is CC0 or OFL and pinned by sha256 in <code>web/assets/look/manifest.json</code>; the licence table with the conversion note per file is <code>web/assets/look/LICENSES.md</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Asset</th>
+<th>Source</th>
+<th>Adaptation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>environment / reflections</td>
+<td>ambientCG <code>IndoorEnvironmentHDRI003</code> 1K (EXR)</td>
+<td>decoded to float, rotated so the brightest window sits at <code>SUN_EULER</code>, exposure-normalised, warmed, GGX-prefiltered into the 64 px specular cube + mips and the 16 px cosine diffuse cube; packed as <code>sky/sky.walkcube</code> (274 444 B)</td>
+</tr>
+<tr>
+<td>floor</td>
+<td>ambientCG <code>Terrazzo001</code> 1K</td>
+<td>512 px albedo (sRGB), OpenGL normal, roughness packed into G with metallic 0 in B</td>
+</tr>
+<tr>
+<td>walls / ceiling / columns</td>
+<td>Poly Haven <code>grey_plaster</code> 1K</td>
+<td>same packing</td>
+</tr>
+<tr>
+<td>timber</td>
+<td>Poly Haven <code>wooden_floor_02</code> 1K</td>
+<td>same packing, tint-neutral</td>
+</tr>
+<tr>
+<td>city backdrop</td>
+<td>Poly Haven <code>venice_sunset</code> 1K HDR</td>
+<td>Radiance RGBE decoded, 120°×60° window, ACES tonemap, Vice City pink/purple/orange grade, deterministic skyline + landmark silhouettes, stored bottom-up for <code>Plane3d</code> (1024×512)</td>
+</tr>
+<tr>
+<td>palms</td>
+<td>Kenney Nature Kit <code>tree_palmDetailedTall.glb</code></td>
+<td>7 instances outside the glazing, re-dressed as dark non-metallic silhouettes so their crowns sit in the window band</td>
+</tr>
+<tr>
+<td>HUD / body / wordmark</td>
+<td>Google Fonts <code>Barlow-Regular</code>, <code>BarlowCondensed-SemiBold</code>, <code>DMSerifDisplay-Regular</code> (OFL)</td>
+<td>Latin subsets via fontTools, loaded as <code>Font</code> assets</td>
+</tr>
+</tbody>
+</table>
+<h3 id="what-the-runtime-does">What the runtime does</h3>
+<ul>
+<li><code>SkyCubeLoader</code> parses the <code>.walkcube</code> container and adopts it over the camera's analytic <code>EnvironmentMapLight</code>; a missing or malformed file leaves the LOOK-2 sky in place.</li>
+<li>The nine surface maps load with explicit sRGB/linear settings; the adopted CPU mip chains are built because the JPEG loader emits one level and WebGL2 samples an incomplete texture as black. The generated maps remain the fallback.</li>
+<li><code>apply_look_font</code> re-fonts every default <code>TextFont</code> (Barlow), marks HUD labels condensed and the wordmark display; an unparsed font leaves FiraMono.</li>
+<li><code>dress_floors</code> stamps the palms, the neon rail/uprights and the identity-uv wordmark plane onto each new <code>FloorRoot</code>; the four-way uv grid measured the plane's identity as the upright, unmirrored orientation.</li>
+<li>The camera gains <code>DistanceFog</code> (warm, 40–400 m), <code>Vignette</code>, <code>ChromaticAberration</code> and <code>LensDistortion</code>; the glass reflectance dropped to 0.28 because 0.75 mirrored the bright interior over the sunset.</li>
+</ul>
+<h3 id="engine-limit-measured-again">Engine limit measured again</h3>
+<p><code>Disabling depth of field on this platform because depth textures aren't supported correctly</code> (<code>bevy_post_process-0.20.1/src/dof/mod.rs:670</code>). DOF is out; SSAO, atmosphere and the GPU environment filter remain out for the previously recorded reasons.</p>
+<h3 id="look-surface-browser-o1-final-head">Look surface (browser, O1, final head)</h3>
+<p><code>skySource: "hdri"</code>, <code>backdrop: "hdri"</code>, <code>assetTextures: 9</code>, <code>fonts: 3</code>, <code>palms: 7</code>, <code>palmModel: true</code>, <code>palmsDressed: 21</code>, <code>palmPosition: [-24, 2.8, 22]</code>, <code>neon: true</code>, <code>fog/vignette/chromaticAberration/lensDistortion: true</code>, <code>environment: true</code>, <code>bloom: true</code>, <code>exposure: 9.7</code>, <code>tonemapping: "aces_fitted"</code>, no console errors.</p>
+<h3 id="budget">Budget</h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm gzip (level 9)</td>
+<td>12 646 158 B</td>
+</tr>
+<tr>
+<td>glue gzip (level 9)</td>
+<td>15 407 B</td>
+</tr>
+<tr>
+<td><strong>wire transfer (wasm + glue)</strong></td>
+<td><strong>12 661 565 B</strong></td>
+</tr>
+<tr>
+<td>CR-WALK-004 proposed ceiling</td>
+<td>12 582 912 B</td>
+</tr>
+<tr>
+<td>over the proposed ceiling</td>
+<td>78 653 B</td>
+</tr>
+<tr>
+<td><strong>new ceiling (measured + 64 KiB)</strong></td>
+<td><strong>12 727 101 B</strong> — <strong>approved by the owner 2026-12-04</strong> (CR-WALK-005)</td>
+</tr>
+<tr>
+<td>committed look assets</td>
+<td>1 049 423 B in 21 files, outside the wasm row; loaded progressively</td>
+</tr>
+</tbody>
+</table>
+<p>The wasm delta is the <code>jpeg</code> decoder plus the look loader/code; the alternative (no runtime decoder) forfeits the real-texture requirement. The owner approved the increase on 2026-12-04; the decision and its arithmetic are CR-WALK-005. The assets are fetched after boot, so the 60 s Slow-4G readiness row is not blocked.</p>
+<h3 id="the-frames-1">The frames</h3>
+<table>
+<thead>
+<tr>
+<th>Frame</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>walk-look3-boot.jpg</code></td>
+<td>the furnished O1: terrazzo, plaster, timber, the neon rail and the upright wordmark, the HUD's condensed/display faces</td>
+</tr>
+<tr>
+<td><code>walk-look3-glass.jpg</code></td>
+<td>the same floor through the curtain wall: the graded sunset skyline and the palm silhouettes</td>
+</tr>
+</tbody>
+</table>
+<h3 id="gates">Gates</h3>
+<ul>
+<li>The walk-game native tests (95 lib tests + 5 <code>tests/look_assets.rs</code>: manifest source/licence/hash, sky container, 512 px JPEGs, sfnt/glb) are green through the build guard.</li>
+<li><code>npx playwright test</code> (crates/walk-game/e2e): <strong>36 passed, 0 failed</strong> against a current <code>sha-cb2b152</code> server stack (the suite now includes main's board spec).</li>
+<li><code>python3 scripts/walk-game/look-assets.py verify</code> is now a <code>bevy.yml</code> step, so the committed bake is hashed offline in CI.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/walk-look2.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

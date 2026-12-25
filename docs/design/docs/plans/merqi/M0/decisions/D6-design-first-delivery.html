@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>D6 — Design-first delivery: M1 evidence, one full capability design, fresh-agent validation · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/decisions/D6-design-first-delivery.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="d6--design-first-delivery-m1-evidence-one-full-capability-design-fresh-agent-validation">D6 — Design-first delivery: M1 evidence, one full capability design, fresh-agent validation</h1>
+<h2 id="context">Context</h2>
+<p>The pack had M2 as a target-architecture project and M3–M7 delivering slices after it. The owner asked for a big upfront design that includes all tool development and implementation work before any implementation decision, and then answered the follow-up questions on sequencing and validation.</p>
+<h2 id="decision">Decision</h2>
+<p><strong>Sequence.</strong> M1's as-is audit runs first: it produces the evidenced capability inventory, dispositions and measured baselines from the four input repositories and the w2v stack. The full capability design starts from that evidence; it does not invent as-is behaviour.</p>
+<p><strong>One full capability design.</strong> M2 is expanded from "target architecture and dependency decisions" to a single design covering:</p>
+<ul>
+<li>the marketing flows: target discovery, enrichment, multi-channel engagement, lead scoring and handover;</li>
+<li>the sales flows and CRM cards: lead intake, demo, pricing, proposal, contract, onboarding, with the typed lead card, its links and its pipeline board;</li>
+<li>content creation and analysis: the w2v production and analysis tools (<code>produce.still</code>, <code>produce.render</code>, <code>produce.qc</code>, <code>analyse.*</code>, <code>media.*</code>, <code>decks.*</code>) and the orchestrator's procedures converted to database-resident procedures and knowledge;</li>
+<li>any autonomy-governance gap confirmed by <code>M0/autonomy-governance-coverage.md</code>.</li>
+</ul>
+<p>The design covers every flow, destination (including the reuse of existing <code>apps/web</code> and walk destinations), action family, aggregate/table, procedure, tool, schema and licence gate. It is reviewed and priced. <strong>No implementation unit is claimed before the design is approved.</strong></p>
+<p><strong>Fresh-agent validation.</strong> The design is validated by agents that did not author it: <code>validator-deep</code>, then <code>aa-pr-auditor</code> on the PR; <code>quality-manager</code>'s independent acceptance is the repo fallback. The verdict is recorded as evidence in the design pack before the owner's decision.</p>
+<p><strong>Owner implementation decision.</strong> After the validation, the owner decides go/no-go and the build order (and any execution or hosting choice the design exposes) as one recorded decision in the register. The decision is the gate that opens M3–M7.</p>
+<p><strong>This session is documents only.</strong> It creates and updates M0 pack documents locally; it does not implement, commit or push.</p>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>M2's brief and acceptance are rewritten: M2.3 (Gemba rooms) becomes the client-surface reuse map; M2.4 (dependency decisions) becomes the input-only dependency confirmation.</li>
+<li>M3–M7 remain delivery candidates but do not start until the design is approved and the owner's implementation decision is recorded.</li>
+<li>The session playbook gains a design-validation step; the start gate no longer asks the owner for a Gemba placement or a Twenty fork decision, and M1 source access becomes the kickoff blocker.</li>
+<li>The design pack carries the fresh-agent verdict as evidence; the builder never signs its own gate.</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Owner answers, 2026-12-04 (this session): "Full capability design"; "M1 first, then design"; "validation after design with fresh agents"; "only local document creation/updates during this session".</li>
+<li><code>M0/governance.md</code> §3 — the fresh-verifier column and the separation of duties; §5 — evidence discipline.</li>
+<li><code>M0/briefs/M2-target-architecture.md</code> — the design brief that is expanded.</li>
+</ul>
+<h2 id="alternatives">Alternatives</h2>
+<ul>
+<li><strong>Design plus tool spikes</strong> — rejected in favour of the full design; spikes are not the gate.</li>
+<li><strong>Tools first</strong> — rejected: the design must cover the tool development, not follow it.</li>
+<li><strong>Design plus implementation options</strong> — not chosen; the owner decides implementation after one design and its validation.</li>
+<li><strong>Incremental design per delivery project</strong> — rejected as the owner's direction: one design before any implementation.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>D4-fresh-build-posture.md</code></li>
+<li><code>D5-marketing-sales-operating-model.md</code></li>
+<li><code>../briefs/M2-target-architecture.md</code></li>
+<li><code>../session-playbook.md</code></li>
+<li><code>../governance.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/decisions/D6-design-first-delivery.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

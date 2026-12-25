@@ -1,0 +1,522 @@
+{
+  "counts": {
+    "P0": 0,
+    "P1": 3,
+    "P2": 60,
+    "P3": 0
+  },
+  "excluded_test_projects": [],
+  "gaps": [
+    {
+      "detail": "project is active in tranche 14 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "M0"
+    },
+    {
+      "detail": "declared outputs are not published: benefit-profile, benefits-map, benefits-strategy, blueprint, brief-template, governance, inception-analysis, programme-plan, project-brief, projects-dossier, realization-plan, reuse-map, stakeholder-profiles, tranche-plan, tranche-review",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "M0"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "T20"
+    },
+    {
+      "detail": "1 declared dependency edge(s) carry no blocks|needs|supersedes|informs kind",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "dependency_untyped",
+      "severity": "P2",
+      "subject": "programme"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "BLOG-PROGRAMME"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M0:benefit-profile"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M0:benefits-map"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M0:benefits-strategy"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M0:blueprint"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M0:brief-template"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M0:governance"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M0:inception-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M0:programme-plan"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M0:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M0:projects-dossier"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M0:realization-plan"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M0:reuse-map"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M0:stakeholder-profiles"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M0:tranche-plan"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M0:tranche-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:acceptance-criteria"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:architecture-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:architecture-artifact"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:architecture-design"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:definition-of-done"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:definition-of-ready"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:inception-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:project-registers"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:user-stories"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:acceptance-criteria"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:architecture-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:architecture-design"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:definition-of-done"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:definition-of-ready"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:evidence"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:inception-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:project-registers"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T20:user-stories"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "WEBSITE-PROSPECTS"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "BLOG-PROGRAMME"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "M0"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "M2"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T20"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "WEBSITE-PROSPECTS"
+    },
+    {
+      "detail": "no tranche is declared",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P2",
+      "subject": "WEBSITE-PROSPECTS"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P2",
+      "subject": "M2"
+    },
+    {
+      "detail": "no WBS node is published for the active project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "wbs_absent",
+      "severity": "P2",
+      "subject": "M0"
+    },
+    {
+      "detail": "no WBS node is published for the active project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "wbs_absent",
+      "severity": "P2",
+      "subject": "T20"
+    },
+    {
+      "detail": "no WBS node is published for the active project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "wbs_absent",
+      "severity": "P2",
+      "subject": "WEBSITE-PROSPECTS"
+    }
+  ],
+  "snapshot": {
+    "generated_at": "2026-12-10T19:55:38.892775+00:00",
+    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
+    "path": "data",
+    "tenant": "nonagentic"
+  },
+  "version": 1
+}

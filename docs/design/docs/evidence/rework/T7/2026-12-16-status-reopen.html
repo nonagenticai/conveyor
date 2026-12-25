@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T7 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T7/2026-12-16-status-reopen.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t7--status-reconciled-to-the-measured-acceptance-2026-12-16">T7 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2907, P1/P2/P3. The live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="p1--executable-capability-acceptance">P1 — executable capability acceptance</h2>
+<ul>
+<li><code>acceptance/programme/T7.toml</code> now binds <code>T7-ops-gate</code> (<code>kind="command"</code>, in <code>gate_checks</code>): <code>python3 -I scripts/check-t7-ops-gate.py --self-test</code> → <code>t7-ops-gate: 3 clauses and 11 tests are mapped and bound</code>, exit 0. The script maps every clause of the declared T7 gate to named tests in <code>crates/actions/tests/{ops,ops_write,ops_host,destructive_gate}.rs</code> and <code>crates/api/tests/ops_incident.rs</code>, proves the registry declares <code>ops.incident</code>, <code>ops.triage</code>, <code>ops.mitigate</code>, <code>ops.postmortem</code>, <code>ops.resolve</code> and the four <code>effect = "destructive"</code> verbs (<code>ops.restart</code>, <code>ops.scale</code>, <code>ops.rollback</code>, <code>ops.flag_flip</code>), and checks the live-proof steps in <code>scripts/ops-live-proof.sh</code>.</li>
+<li>The Phase-G review delegation gap was repaired through the governed contract reissue chain (see <code>2026-12-16-review-repair.md</code>): delivery contract <code>01a27ff6-51d2-739e-a567-cbc31aab3464</code> (live v2) supersedes <code>01a23ac3-af34-78d0-8231-aa4c1307f33c</code>, approved by board decision <code>01a27ff6-90b7-7e05-9232-daa5dc11b148</code> under the published delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>; review <code>01a27ff7-cf06-7977-a57b-f2817604d413</code> (compliant) cites that published delegation.</li>
+<li>Fresh live snapshot after the repair and the reopen (deployed pod binary, <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T17:09:45Z): <code>python3 scripts/verify-project.py --project T7 --snapshot docs/design/data --evidence-dir docs/evidence/rework</code> → <strong>red, 19 checks, 3 failures</strong> (<code>docs/evidence/rework/T7.json</code>): <code>T7-ops-gate</code> passes (exit 0, 3 clauses and 11 tests mapped and bound), and the two newly-due active-only conformance checks fail after the reopen:
+<ul>
+<li><code>T7-artefact-standard</code> (P1) — <code>1 mandatory artefact package(s) open: std-safe-epic-t7:T7</code>: every in-flight project owes an epic (§8.2, #1950) and T7 has no published epic document; this package is not due while the project is closed and became due when the row was reopened.</li>
+<li><code>T7-rework</code> (P1) — <code>2 unresolved P0/P1 package(s): std-safe-epic-t7:T7 (P1), seed_live_drift:T7 (P1)</code>: <code>seed_live_drift:T7</code> records <code>seed status 'closed' != live status 'active'</code>; the seed register is a shared input outside this unit, so the drift is recorded rather than edited.</li>
+<li><code>gate</code> (P0) — aggregates the two red gate checks.</li>
+</ul></li>
+</ul>
+<h2 id="p2--output-provenance-red-shared-mechanism-pending">P2 — output provenance (red, shared mechanism pending)</h2>
+<ul>
+<li>36 T7 outputs in the published index (<code>docs/design/docs/outputs.js</code>): 36 carry a recorded gate and owner <code>georgiedekker</code>; 0 render <code>Gate unrecorded</code>; 0 placeholder/TODO bodies; 0 thin bodies (the two 62-word pages are rendered-SVG figures, not placeholders).</li>
+<li>All 36 carry <code>provenance.commit = null</code> (pages show <code>data-provenance-commit="unrecorded"</code>) pending the shared output-provenance mechanism (#2918 / batch branch); 13 of 36 titles are retrospective bulk authoring (2026-11-27/29).</li>
+<li><code>node docs/design/scripts/check-outputs.cjs</code> → <code>2169 page(s) and the index agree</code>, exit 0.</li>
+</ul>
+<h2 id="p3--live-status-reopened-read-back-verified">P3 — live status (reopened, read-back verified)</h2>
+<p>Before the action the live row was <code>closed</code> at version 15 (<code>meta.viability = "rework"</code>). Because P2 does not pass, <code>projects.reopen</code> was invoked through <code>scripts/programme-record.py</code> with the reason, decision reference <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, cost and scope recorded on <code>meta</code>; it exited 0 and read the row back:</p>
+<ul>
+<li><code>status</code>: <code>active</code> (version 16, previously <code>closed</code> at version 15)</li>
+<li><code>meta.reopen_reason</code>: the measured P2 gap (36 T7 outputs carry <code>provenance.commit=null</code>; 13 retrospective outputs) with the P1 capability check and review repair noted</li>
+<li><code>meta.reopen_decision_ref</code>: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></li>
+<li><code>meta.reopen_cost</code>: <code>one acceptance repair unit (#2907); no scope or delivery change</code></li>
+<li><code>meta.reopen_scope</code>: the <code>T7-ops-gate</code> capability check and the re-issued live delivery contract/review stand; output commit provenance and retrospective bulk authoring remain</li>
+</ul>
+<p>The write is stored at <code>2026-12-16-status-reopen.json</code>; the read-back is stored at <code>2026-12-16-projects-get.json</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T7/2026-12-16-status-reopen.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

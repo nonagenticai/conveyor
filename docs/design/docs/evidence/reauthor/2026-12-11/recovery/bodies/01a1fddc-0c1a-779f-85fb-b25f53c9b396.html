@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure evidence — P0 (retrospective, U5a) · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-11/recovery/bodies/01a1fddc-0c1a-779f-85fb-b25f53c9b396.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-evidence--p0-retrospective-u5a">Closure evidence — P0 (retrospective, U5a)</h1>
+<h2 id="claim">Claim</h2>
+<p>The programme-definition project P0 is re-closed through its one closure gate on the record the snapshot carries — a board-approved delivery contract, an approved scope baseline, a compliant Phase-G review and a closure gate decided by an approver distinct from its requester — retrospectively and dated 2026-11-26, with one item kept open: the artefact packages that were red at the 2026-11-25 acceptance record and that the content pack supplies the content for.</p>
+<h2 id="evidence">Evidence</h2>
+<h1 id="closure--p0-programme-definition-retrospective-2026-11-26">Closure — P0 programme definition (retrospective, 2026-11-26)</h1>
+<p>The programme-definition project P0 is re-closed through the one gate on the record the snapshot carries: the board-approved delivery contract <code>01a1fdd4-ab0f-7802-b7a7-2541a2902e6b</code>, the approved scope baseline <code>01a1fbb1-b05c-76b6-a5ac-7186fb859dcc</code>, the compliant Phase-G review <code>01a1fdd7-8227-7441-8f43-385bd3e186fa</code> and the closure gate <code>01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda</code> decided by an approver distinct from its requester. This statement is retrospective and dated 2026-11-26. It records the closure and keeps one item open: the artefact packages that were red at the 2026-11-25 acceptance record and that this content pack supplies the content for.</p>
+<h2 id="verification">Verification</h2>
+<ul>
+<li>Byte check: extract the <code>closure</code> key from <code>docs/evidence/rework/tranche-0/rework-content-P0.json</code> and compare it with the bytes under Evidence; they are identical.</li>
+<li>Record check: the statement names the delivery contract <code>01a1fdd4-ab0f-7802-b7a7-2541a2902e6b</code>, the scope baseline <code>01a1fbb1-b05c-76b6-a5ac-7186fb859dcc</code>, the Phase-G review <code>01a1fdd7-8227-7441-8f43-385bd3e186fa</code> and the closure gate <code>01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda</code>. The pack's acceptance record <code>docs/evidence/rework/P0.json</code> checks the same closure gate and reads "latest closure gate 01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda decided by a distinct approver", and checks the same scope baseline, "approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d".</li>
+<li>Acceptance check: <code>docs/evidence/rework/P0.json</code> (schema <code>project-acceptance/v1</code>, manifest <code>acceptance/programme/P0.toml</code>, generated 2026-12-11T06:26:23Z from snapshot <code>ce94b75bb</code>) reads verdict <code>green</code> with 19 checks, 0 failures and 0 warnings; its gate reads "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded."</li>
+<li>Re-runnable check: <code>python3 scripts/verify-project.py --project P0 --snapshot &lt;fresh&gt;</code> is the project's acceptance run; <code>docs/evidence/rework/P0.md</code> records it green (15 checks, 0 failures) at <code>d7293f96</code>.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>docs/evidence/rework/tranche-0/rework-content-P0.json</code> (the <code>closure</code> key).</li>
+<li><code>docs/evidence/rework/P0.json</code> (the acceptance record); <code>docs/evidence/rework/P0.md</code> (the rework note).</li>
+<li>Issue #526 (the U5a retrospective rework).</li>
+<li>Records named in the statement: delivery contract <code>01a1fdd4-ab0f-7802-b7a7-2541a2902e6b</code>, scope baseline <code>01a1fbb1-b05c-76b6-a5ac-7186fb859dcc</code>, Phase-G review <code>01a1fdd7-8227-7441-8f43-385bd3e186fa</code>, closure gate <code>01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda</code>.</li>
+<li>This document: <code>01a1fddc-0c1a-779f-85fb-b25f53c9b396</code>.</li>
+</ul>
+<h2 id="gap">Gap</h2>
+<ul>
+<li>The original body was never committed. Its recorded identity is sha256 <code>6d8dcd4f13823b2eb1dc53b6629a734622772ef1953182969c0b2ec5d1d09d21</code>, 2560 bytes, status 200, as read at commit <code>9150ff2a49</code> and recorded 2026-12-10 (<code>docs/evidence/claims.json</code>). This body was authored 2026-12-11 from the pack and the recorded facts; it is not a recovery of those bytes.</li>
+<li>The closure statement keeps one item open: the artefact packages that were red at the 2026-11-25 acceptance record. This evidence records that state and makes no claim that the red was cleared. The pack supplies the content, and its acceptance record generated 2026-12-11 reads green, but the record does not state when or by which acceptance the red cleared.</li>
+<li>The acceptance record generated 2026-12-11 checks a live delivery contract <code>01a23cf4-16b0-71c3-89af-1b1986f6d4de</code> (board decision <code>01a23cf4-2945-7649-8df0-b7f9edf8d614</code>) and a review <code>01a2420d-f6ef-7a68-89b3-0c9a5a393121</code>, not the contract <code>01a1fdd4-ab0f-7802-b7a7-2541a2902e6b</code> and review <code>01a1fdd7-8227-7441-8f43-385bd3e186fa</code> the closure statement names. The record does not date that supersession, so this body asserts neither that the later records superseded the named ones nor that both sets were ever live together.</li>
+<li>The record carries no authored narrative for this document other than the closure text; the Claim and Verification sections summarize the pack and the named records.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-11/recovery/bodies/01a1fddc-0c1a-779f-85fb-b25f53c9b396.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

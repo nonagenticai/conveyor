@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S03 TOGAF architecture-artifact-instance Links repair (2026-12-16, issue #2865) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S03/2026-12-16-togaf-links-repair.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s03-togaf-architecture-artifact-instance-links-repair-2026-12-16-issue-2865">S03 TOGAF architecture-artifact-instance Links repair (2026-12-16, issue #2865)</h1>
+<p>The fresh standards audit found five approved S03 TOGAF architecture-artifact-instance rows partial: their architecture repository link set was empty (<code>std-togaf-architecture-artifact-instance-&lt;artifact&gt;:S03</code>, P2, section <code>Links</code> derived by <code>artifact_links</code> from <code>architecture.json</code> <code>links</code>). The 2026-11-22 approved re-authoring (artefacts <code>01a27b05-*</code>) did not carry the derivation/dependency edges the superseded <code>01a202*</code>/<code>01a2023b</code> chain held. The governed <code>architecture.artifacts_link</code> action was invoked through <code>scripts/programme-record.py</code> with read-back <code>architecture.artifacts_links</code> to restore the four edges that place all five rows in the architecture repository trace.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>From</th>
+<th>To</th>
+<th>Kind</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>01a27b05-2f42-781e-81e6-d8f55cfd2b20</code></td>
+<td><code>01a27b05-60c7-765d-97e2-65a6eef82f31</code></td>
+<td>derivation</td>
+<td>link <code>01a2805a-7407-7da9-8e4c-c03d98615ee9</code> created; Driver/Goal/Objective Catalog derives the Requirements Catalog</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>01a27b05-60c7-765d-97e2-65a6eef82f31</code></td>
+<td><code>01a23aa4-b608-7628-b864-29898587924a</code></td>
+<td>derivation</td>
+<td>link <code>01a2805a-8152-745b-96cd-8f4f997658fe</code> created; Requirements Catalog derives the S03 solution concept</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>01a27b05-92c1-778a-b19c-d248079199f4</code></td>
+<td><code>01a27b05-60c7-765d-97e2-65a6eef82f31</code></td>
+<td>dependency</td>
+<td>link <code>01a2805a-8ea1-7cc7-a150-f79f5bc3a872</code> created; Stakeholder Map depends on the Requirements Catalog</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>01a27b05-c992-7f5d-a25b-efe5ebbecc82</code></td>
+<td><code>01a27b05-ff1d-7c02-8623-18730e14f23a</code></td>
+<td>derivation</td>
+<td>link <code>01a2805a-9b54-7e11-bb4d-0c06515e5f1b</code> created; Data Entity/Data Component Catalog derives the Technology Standards Catalog</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S03/2026-12-16-togaf-links-repair.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

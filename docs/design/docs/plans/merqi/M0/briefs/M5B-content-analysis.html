@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5B — Content analysis (QC, performance, research) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/briefs/M5B-content-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5b--content-analysis-qc-performance-research">M5B — Content analysis (QC, performance, research)</h1>
+<h2 id="outcome">Outcome</h2>
+<p>Content analysis runs as governed conveyor work: produced assets are quality-checked (<code>produce.qc</code>), campaign performance is analysed from the records the campaign already holds, and audience/market research uses the existing scraping and analysis actions — all as registered actions and database-resident procedures that store their findings and evidence as conveyor documents. The three analysis domains D7 fixes (production QC, campaign performance, audience/market research) are delivered; no second analytics store or client is built.</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> <code>produce.qc</code> and its schema/effect; the analysis procedures and the converted orchestrator analysis stages; <code>analyse.*</code> (<code>analyse.content</code> is registered) and <code>webscraper.*</code>; the campaign performance read (from programme, campaign, run, card and channel records the design confirms); the analysis blueprints (<code>app_review</code>, <code>growth_bundle</code>, <code>marketing_scorecard</code>, <code>audit_video</code>) as M1 measures their phases; the documents that hold the findings.</p>
+<p><strong>Out:</strong> content creation tools (M5A); the website review and redesign blueprints (M5C); external channel integrations or publishing (D7); a second analytics/event store or a client-side dashboard; invented performance data where no source exists.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Question the analysis answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>analyse.*</code> (app, brand, content, report, site, video)</td>
+<td>which analysis is already an action, and which output does it store?</td>
+</tr>
+<tr>
+<td><code>webscraper.*</code></td>
+<td>which research inputs are already available?</td>
+</tr>
+<tr>
+<td><code>produce.qc</code> (absent) and the blueprint quality phases</td>
+<td>what does QC check, on which artefact, and what does it record?</td>
+</tr>
+<tr>
+<td>The sixteen blueprints' analysis set</td>
+<td>which analysis procedure must convert, and which is deferred or already carried by <code>analyse.*</code>?</td>
+</tr>
+<tr>
+<td>Campaign, run, card and channel records</td>
+<td>which performance facts exist in conveyor, and which are unmeasured?</td>
+</tr>
+<tr>
+<td><code>docs/plans/05-W2V-ABSORPTION.md</code> §dispositions</td>
+<td>which analysis services are absorbed or out?</td>
+</tr>
+<tr>
+<td><code>M0/decisions/D7…</code>, <code>D8…</code>, <code>D9…</code></td>
+<td>the analysis scope, the project split and the operating control</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inception-units">Inception units</h2>
+<p><code>analysis</code> (the analysis capability, its data sources and the orchestrator analysis inventory) and <code>architecture</code> (the analysis design against M2's contract).</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>blocked-by</td>
+<td>M2</td>
+<td>the contract that owns the analysis actions, procedures and document types</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M5A</td>
+<td>QC checks the artefacts M5A produces</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M4 (acceptance)</td>
+<td>marketing consumes the performance and research outputs</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M7</td>
+<td>analysis services retire only with parity evidence</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<pre class="gherkin"><code>Feature: content analysis is governed, evidenced and stored as documents
+
+  @verify=M5B.1
+  Scenario: the QC action is registered and records findings
+    Given a produced asset and the QC criteria
+    When produce.qc runs
+    Then the QC findings are recorded against the asset
+    And the result is reachable from the campaign record
+
+  @verify=M5B.2
+  Scenario: an analysis procedure runs end to end
+    Given a published analysis blueprint in the v1 scope
+    When its procedure runs
+    Then every phase resolves to a registered action
+    And the run stores its analysis document with its evidence
+
+  @verify=M5B.3
+  Scenario: campaign performance is analysed from recorded facts
+    Given a campaign with recorded runs, cards and outcomes
+    When the performance analysis runs
+    Then the document names its data sources and the window
+    And no figure is reported without a source
+
+  @verify=M5B.4
+  Scenario: audience and market research uses the existing actions
+    Given a research question
+    When the research procedure runs
+    Then webscraper.* and analyse.* supply the evidence
+    And the result is stored as a document with its sources
+
+  @verify=M5B.5
+  Scenario: the analysis procedures are database-resident
+    Given the orchestrator analysis inventory
+    When the conversion is complete
+    Then each analysis stage and step is a procedure or knowledge row
+    And no analysis definition remains hardcoded in an application</code></pre>
+<p>Verify: <code>docs/plans/merqi/M5B/acceptance/qc.md</code> (to create) — M5B.1 Verify: <code>crates/produce/tests/</code> (to create) — M5B.2 Verify: <code>docs/plans/merqi/M5B/acceptance/performance.md</code> (to create) — M5B.3 Verify: <code>docs/plans/merqi/M5B/acceptance/research.md</code> (to create) — M5B.4 Verify: <code>docs/plans/merqi/M5B/procedure-conversion.md</code> (to create) — M5B.5</p>
+<h2 id="capabilities">Capabilities</h2>
+<p>Solution architecture, Rust delivery, analysis pipelines, evidence standards.</p>
+<h2 id="plan">Plan</h2>
+<p><code>docs/plans/merqi/M0/briefs/M5B-content-analysis.md</code>; the project registers when its first unit is opened, after the tranche-14 review. Where a performance source does not exist, the analysis says <code>unmeasured</code>; it never invents one.</p>
+<p>Session starter: <code>docs/plans/merqi/M0/session-playbook.md</code> §M5B — the first unit, skills and registration.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/briefs/M5B-content-analysis.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

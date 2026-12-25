@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-29 — Development execution · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-29-development-execution.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-29--development-execution">AS-29 — Development execution</h1>
+<p>Layer: application · Capability: <strong>C-09</strong> Software delivery · Business service: <strong>BS-09</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dev.open</code></td>
+<td>open the lane for a claimed unit</td>
+</tr>
+<tr>
+<td><code>dev.implement</code></td>
+<td>apply the change on the lane</td>
+</tr>
+<tr>
+<td><code>dev.verify</code></td>
+<td>run the gate and record its verdict at the head</td>
+</tr>
+<tr>
+<td><code>dev.merge</code></td>
+<td>merge only after a green verdict</td>
+</tr>
+<tr>
+<td><code>dev.release</code></td>
+<td>deploy the merged revision</td>
+</tr>
+<tr>
+<td><code>dev.rollback</code></td>
+<td>restore the previous revision</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>development job</strong>, I want <strong>one executor that carries lane → PR → CI → merge → deploy → verify with a recorded rollback</strong>, so that <strong>a change is proved at an exact revision rather than declared done from a green-looking screen</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Development execution
+  # source: capability-model.md §5 (AS-29); action family dev.*
+
+  @verify=svc-29.1
+  Scenario: a unit is merged only after its gate is green
+    Given a claimed unit on a pushed lane
+    When dev.verify records a green verdict at the lane head
+    And dev.merge is invoked
+    Then the merge is recorded against that exact head
+    And the unit&#39;s evidence names the verdict
+
+  @verify=svc-29.2
+  Scenario: a merge before a green verdict is refused
+    Given a lane with no passing verdict at its head
+    When dev.merge is invoked
+    Then the call is refused with a 409
+    And no merge row is written
+
+  @verify=svc-29.3
+  Scenario: a failed deploy is rolled back
+    Given a release that fails its live probe
+    When dev.rollback is invoked
+    Then the previous revision is restored
+    And the failed revision is recorded, not erased
+
+  @verify=svc-29.4
+  Scenario: opening a lane without a claimed unit is refused
+    Given no claimed issue and no pushed lane
+    When dev.open is invoked
+    Then the call is refused
+    And no lane or claim row is written</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-29.1</code></td>
+<td><code>cargo test -p conveyor-actions --test dev_family</code></td>
+</tr>
+<tr>
+<td><code>svc-29.2</code></td>
+<td><code>cargo test -p conveyor-actions --test dev_family</code></td>
+</tr>
+<tr>
+<td><code>svc-29.3</code></td>
+<td><code>bash scripts/ci/tests/rollback_drill.sh</code></td>
+</tr>
+<tr>
+<td><code>svc-29.4</code></td>
+<td><code>cargo test -p conveyor-actions --test dev_family</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>the <code>dev.*</code> verbs compose coding, git and CI actions; the change is in that module and its tests</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the sequence and the exact-head evidence are fixed; the backend call shapes settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-09; T6's self-development path is this service</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td><code>dev.*</code> is in <code>actions.json</code>; <code>crates/actions/tests/dev_family.rs</code> and the rollback drill exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios, each with an existing command</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-29.1</code></td>
+<td>merge row against the verified head</td>
+<td><code>cargo test -p conveyor-actions --test dev_family</code></td>
+</tr>
+<tr>
+<td><code>svc-29.2</code></td>
+<td>409, no merge row</td>
+<td><code>cargo test -p conveyor-actions --test dev_family</code></td>
+</tr>
+<tr>
+<td><code>svc-29.3</code></td>
+<td>previous revision restored, failure recorded</td>
+<td><code>bash scripts/ci/tests/rollback_drill.sh</code></td>
+</tr>
+<tr>
+<td><code>svc-29.4</code></td>
+<td>refusal, no lane or claim row</td>
+<td><code>cargo test -p conveyor-actions --test dev_family</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-6</strong> (no completion without evidence) and <strong>INV-SVC-2</strong>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-29-development-execution.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

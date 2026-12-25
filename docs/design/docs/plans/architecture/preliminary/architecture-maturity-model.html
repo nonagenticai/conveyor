@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture maturity model — nine dimensions, 0–5 scale, baseline and milestones · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/preliminary/architecture-maturity-model.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-maturity-model--nine-dimensions-05-scale-baseline-and-milestones">Architecture maturity model — nine dimensions, 0–5 scale, baseline and milestones</h1>
+<p><strong>Adopted under the Preliminary phase by the owner on 2026-12-19</strong> (decision <code>Table B #2</code>, <code>DECISION-REGISTER.md</code> §2b on the #3100 package; decision date and adoption date 2026-12-19). This page authors the nine-dimension maturity model; the <code>architecture_maturity</code> rows are its dated record (<code>migrations/0054_architecture.sql:309-335</code>). No score or target is invented below: the baseline is the recorded receipt and the milestones are the owner deck's adopted definitions.</p>
+<h2 id="1-the-nine-dimensions">1. The nine dimensions</h2>
+<p>The dimension keys are the schema and domain vocabulary (<code>crates/domain/src/architecture.rs</code> <code>MATURITY_DIMENSIONS</code>, <code>migrations/0054_architecture.sql:314-318</code>; <code>SPEC_V2.md</code> §8.1):</p>
+<table>
+<thead>
+<tr>
+<th>key</th>
+<th>Dimension (TOGAF)</th>
+<th>What the dimension reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>architecture_process</code></td>
+<td>Architecture process</td>
+<td>The architecture process is documented, communicated and followed; roles and responsibilities have a RACI.</td>
+</tr>
+<tr>
+<td><code>architecture_development</code></td>
+<td>Architecture development</td>
+<td>Architecture processes, documents, standards, baseline and target states exist and link to targets.</td>
+</tr>
+<tr>
+<td><code>business_linkage</code></td>
+<td>Business linkage</td>
+<td>The connection between architecture and business strategy and drivers is explicit.</td>
+</tr>
+<tr>
+<td><code>senior_management</code></td>
+<td>Senior-management involvement</td>
+<td>Management understands and is involved in the architecture work.</td>
+</tr>
+<tr>
+<td><code>operating_unit_participation</code></td>
+<td>Operating-unit participation</td>
+<td>Responsibilities are assigned and the process is accepted beyond the technology function.</td>
+</tr>
+<tr>
+<td><code>architecture_communication</code></td>
+<td>Architecture communication</td>
+<td>Architecture artefacts are updated and shared periodically.</td>
+</tr>
+<tr>
+<td><code>it_security</code></td>
+<td>IT security</td>
+<td>Security roles and responsibilities are clear and the process is part of architecture.</td>
+</tr>
+<tr>
+<td><code>architecture_governance</code></td>
+<td>Architecture governance</td>
+<td>Governance covers standards and patterns (the Board, compliance and waivers).</td>
+</tr>
+<tr>
+<td><code>investment_strategy</code></td>
+<td>IT investment and acquisition strategy</td>
+<td>Investment and acquisition decisions adhere to patterns and standards.</td>
+</tr>
+</tbody>
+</table>
+<p>The schema CHECK on <code>architecture_maturity.dimension</code> (<code>migrations/0054_architecture.sql:314-318</code>) and the domain constant <code>MATURITY_DIMENSIONS</code> (<code>crates/domain/src/architecture.rs</code>) carry these nine keys; a row for any other key is refused.</p>
+<h2 id="2-the-05-scale">2. The 0–5 scale</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Score</th>
+<th>Label</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">0</td>
+<td>None</td>
+<td>The practice does not exist.</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Initial</td>
+<td>Ad hoc, informal, individual initiative.</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>Under development</td>
+<td>Basic process documented; limited or implicit connection.</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td>Defined</td>
+<td>Process implemented, communicated and generally followed.</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td>Managed</td>
+<td>The practice is measured and managed.</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td>Measured</td>
+<td>The practice is measured and improved from evidence.</td>
+</tr>
+</tbody>
+</table>
+<p>The scale is the schema CHECK <code>score BETWEEN 0 AND 5</code> on <code>architecture_maturity</code> (<code>migrations/0054_architecture.sql:319</code>) and the TOGAF scale named in <code>SPEC_V2.md</code> §8.1 ("none, initial, under development, defined, managed, measured") and the owner deck 1 slide 20.</p>
+<h2 id="3-baseline-measured-recorded">3. Baseline (measured, recorded)</h2>
+<p>The recorded baseline is the one dated assessment in the live receipt <code>docs/evidence/t9-live/architecture-reads-20261210T194140Z.json</code> (<code>maturity_list</code>, stage <code>under development (baseline 2026-11-19)</code>, assessed 2026-11-19). It is the baseline the Board adopts; no score is re-typed from memory.</p>
+<table>
+<thead>
+<tr>
+<th>key</th>
+<th>Dimension</th>
+<th style="text-align: right;">Baseline (2026-11-19)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>architecture_process</code></td>
+<td>Architecture process</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>it_security</code></td>
+<td>IT security</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>senior_management</code></td>
+<td>Senior-management involvement</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>architecture_development</code></td>
+<td>Architecture development</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>business_linkage</code></td>
+<td>Business linkage</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>architecture_communication</code></td>
+<td>Architecture communication</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>architecture_governance</code></td>
+<td>Architecture governance</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>investment_strategy</code></td>
+<td>IT investment and acquisition strategy</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>operating_unit_participation</code></td>
+<td>Operating-unit participation</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recorded defect.</strong> The receipt carries two <code>assessment_id</code>s with identical dimension rows (<code>01a1f2ca-fdf6-7698-b685-e1e94dd454be</code> and <code>01a1f2c2-3e8c-730f-906d-cd2baf65722a</code>), recorded as ART.16 in <code>docs/evidence/t9-live/README.md</code>. The baseline above is that single measured state; the duplicate group is a gap this model does not conceal (the <code>architecture.assessments_remove</code> action named by the README is not present in the code at <code>main@12ce8da82f</code>).</p>
+<h2 id="4-milestones--baseline-stage-1-stage-2">4. Milestones — Baseline, Stage 1, Stage 2</h2>
+<p>The owner deck (slide 20) gives the development stages as an illustrative plan: <strong>Architecture process 2 → 3 → 4; the other eight dimensions 1 → 2 → 3</strong> (Baseline → Stage 1 → Stage 2). The milestone <em>definitions</em> below are the deck's adopted descriptions (slide 22 baseline, slide 23 Stage 1). The Board records the dated target score per dimension with <code>architecture.maturity_plan</code>; a target is a recorded Board decision, never asserted here.</p>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Baseline description (slide 22)</th>
+<th>Stage 1 milestone (slide 23)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Architecture process</td>
+<td>2 — Basic process documented using internal control standards, with a RACI of roles and responsibilities.</td>
+<td>3 — Process implemented, communicated to business and IT, and generally followed.</td>
+</tr>
+<tr>
+<td>Architecture development</td>
+<td>1 — Architecture processes, documents and standards established informally and ad hoc.</td>
+<td>2 — IT vision, principles, business–IT alignment, baseline and target states documented; standards exist but do not always link to targets; technical reference model and patterns defined.</td>
+</tr>
+<tr>
+<td>Business linkage</td>
+<td>1 — Minimal or implicit connection to business strategy and drivers.</td>
+<td>2 — Explicit connection to business strategy.</td>
+</tr>
+<tr>
+<td>Senior-management involvement</td>
+<td>1 — Limited management awareness of, or involvement in, the architecture process.</td>
+<td>2 — Management understands the architecture work.</td>
+</tr>
+<tr>
+<td>Operating-unit participation</td>
+<td>1 — Limited acceptance of the architecture process within technology and change functions.</td>
+<td>2 — Responsibilities assigned.</td>
+</tr>
+<tr>
+<td>Architecture communication</td>
+<td>1 — Documents stored in a shared repository, with little attention to the process or its improvement.</td>
+<td>2 — Architecture artefacts updated and shared periodically.</td>
+</tr>
+<tr>
+<td>IT security</td>
+<td>1 — Security involvement depends on individual initiative and ad hoc requests.</td>
+<td>2 — Clear security roles and responsibilities.</td>
+</tr>
+<tr>
+<td>Architecture governance</td>
+<td>1 — No explicit governance of architecture standards.</td>
+<td>2 — Governance covers selected standards and patterns.</td>
+</tr>
+<tr>
+<td>IT investment and acquisition strategy</td>
+<td>1 — Limited strategy and portfolio involvement in architecture, with little use of standards.</td>
+<td>2 — Limited investment and acquisition strategy, with some adherence to patterns and standards.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Stage 2</strong> is the next development stage in the deck's plan: the capability is <em>defined and managed</em> against the Stage 1 milestone (score 4 for Architecture process, 3 for the other eight dimensions in the deck's illustrative table, slide 20).</p>
+<p>The measured baseline is ahead of the deck's illustrative baseline on eight of the nine dimensions (three at 3, five at 2) and equal on <code>operating_unit_participation</code> (1 = 1), so the milestone schedule is read against the measured baseline row-by-row, not against the illustrative numbers.</p>
+<h2 id="5-deconfliction-with-as-06">5. Deconfliction with AS-06</h2>
+<p>AS-06 is an <strong>assessment element of the prior Motivation analysis</strong> (<code>01-prior/02 §3.3</code>): "Architecture capability baseline — maturity and skills · Nine maturity dimensions 0–5; seven skill categories; P0 baseline documents proposed · T9 §2 L47–50; SPEC §8.1; 0054 maturity/skills tables · CLAIMED (rows/actions BUILT)"; <code>TRACEABILITY.md</code> GAP-09 records it as an orphan with no influence edge.</p>
+<p>Deconflicted position:</p>
+<ul>
+<li><strong>AS-06 stays the assessment element in the Motivation model.</strong> It is not deleted, re-keyed or duplicated by this model; GAP-09 (no influence edge) stays a TRACEABILITY gap and is not invented here.</li>
+<li><strong>This page is the method + baseline record; the dated <code>architecture_maturity</code> row is the evidence.</strong> AS-06's status is corrected from "P0 baseline documents proposed" to: instrument BUILT (<code>architecture.maturity_assess|maturity_plan|maturity_list</code>, <code>migrations/0054_architecture.sql:309-335</code>) and a <strong>recorded baseline</strong> (2026-11-19, <code>docs/evidence/t9-live/architecture-reads-20261210T194140Z.json</code>), superseding the P0 <code>maturity-assessment</code> (MA-1) proposal.</li>
+<li><strong>No second score set is created.</strong> The architecture capability has exactly one maturity assessment family: <code>architecture_maturity</code> (this model), distinct from the per-capability <code>maturity:{as_is,to_be}</code> (<code>03</code> §3.3) and from <code>metrics.maturity</code> (C0–C5 process evidence) and the data-maturity roadmap (<code>docs/plans/architecture/data-maturity-roadmap.md</code>).</li>
+</ul>
+<h2 id="6-instrument-and-evidence">6. Instrument and evidence</h2>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Schema (9 dimensions, score 0–5, <code>assessed_at</code>, <code>stage</code>, <code>evidence</code>)</td>
+<td><code>migrations/0054_architecture.sql:309-335</code></td>
+</tr>
+<tr>
+<td>Domain vocabulary</td>
+<td><code>crates/domain/src/architecture.rs</code> <code>MATURITY_DIMENSIONS</code></td>
+</tr>
+<tr>
+<td>Actions</td>
+<td><code>architecture.maturity_assess</code>, <code>architecture.maturity_plan</code>, <code>architecture.maturity_list</code> (<code>crates/actions/src/architecture.rs</code>)</td>
+</tr>
+<tr>
+<td>Test proving a dimension is required</td>
+<td><code>crates/api/tests/architecture_capability.rs::a_maturity_assessment_needs_every_dimension</code></td>
+</tr>
+<tr>
+<td>Recorded baseline receipt</td>
+<td><code>docs/evidence/t9-live/architecture-reads-20261210T194140Z.json</code> (<code>maturity_list</code>)</td>
+</tr>
+<tr>
+<td>Duplicate assessment defect</td>
+<td><code>docs/evidence/t9-live/README.md</code> (ART.16)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Open gaps.</strong> The duplicate assessment group (ART.16) is unrepaired and the named removal action is absent on main; <code>architecture.maturity_plan</code> has registry entries but no behavioural test; no dated target plan has been recorded yet (the Board records it via <code>architecture.maturity_plan</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/preliminary/architecture-maturity-model.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

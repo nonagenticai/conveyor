@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T2 Phase-G compliance review — delegation reference repair (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T2-review-record.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t2-phase-g-compliance-review--delegation-reference-repair-2026-12-16">T2 Phase-G compliance review — delegation reference repair (2026-12-16)</h1>
+<p>The live delivery contract <code>01a23ac8-20de-7bcd-b542-097a0bc12072</code> carried its Phase-G compliance review <code>01a23ac8-3257-707e-bea1-82c6817a95bf</code> (level <code>compliant</code>) whose <code>evidence.delegation_ref</code> was <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>. That standing-delegation document was superseded in the 2026-12 re-authoring and is no longer published, so the T2 acceptance manifest check <code>T2-review</code> was red.</p>
+<p>The current published replacement, "Standing delegation extension — the U5 programme rework (2026-11-21)", is decision document <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (active, publishable, published, owned by P0).</p>
+<p>A same-contract <code>architecture.reviews_record</code> call was attempted first (input <code>docs/evidence/rework/T2-review-input.json</code>) and the deployed engine refused it: <code>409 the compliance review: this delivery contract already records its one level</code>. The refusal is captured at <code>docs/evidence/rework/T2-contract-revision/00-same-contract-refusal.err</code>. The store holds one review per <code>(tenant, project, contract)</code> and exposes no review-update action, so the unchanged verdict was recorded on a new live revision of the same delivery contract through the governed chain documented in <code>docs/evidence/rework/T2-contract-revision.md</code> and captured under <code>docs/evidence/rework/T2-contract-revision/</code>.</p>
+<p>The new live delivery contract is <code>01a27f92-dd32-7827-9e2b-fd56f4cc884f</code> (requested by the existing requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>, board-approved by <code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> under the published delegation). Its Phase-G compliance review is <code>01a27f93-cea3-7c16-89f0-f0898e2db366</code>, level <code>compliant</code>, same findings, outcome and evidence, with <code>evidence.delegation_ref</code> = <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T2-review-record.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

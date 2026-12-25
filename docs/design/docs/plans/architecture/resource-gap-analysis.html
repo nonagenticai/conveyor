@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Resource gap analysis — capabilities against resources · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/resource-gap-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="resource-gap-analysis--capabilities-against-resources">Resource gap analysis — capabilities against resources</h1>
+<p>This analysis tests the capability→resource model (<code>docs/plans/architecture/capability-model.md</code>) against the updated programme register and the project plans it maps to. It answers two questions: are the seventeen capabilities defined well enough for a layered service architecture, and do the resources each capability needs actually exist, have an owner, and have a delivering project?</p>
+<h2 id="1-method">1. Method</h2>
+<p><strong>Chain compared.</strong> For every capability C-01…C-17: the delivering project key(s) in the capability catalogue (<code>docs/plans/architecture/capability-model.md</code> §2), the project row in <code>seed/programme.json</code> (key, track, tranche, status, <code>measured_status</code>, <code>depends_on</code>, <code>issues</code>), the project's plan/brief and artefact set (<code>docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md</code>, the merqi index <code>docs/plans/merqi/00-INDEX.md</code>, and the per-project plans), and the resource the capability cites in the realization matrix (§4) and service map (§5). The register's status vocabulary was not re-derived: it was read (<code>status</code>, <code>measured_status</code>, coverage <code>status</code>/<code>proof</code>).</p>
+<p><strong>Evidence rule.</strong> Every statement is one of: a resolving path; a <code>file:line</code>; or a value read from a checked-in JSON at this worktree on 2026-12-13. Measured reads used here: <code>seed/programme.json</code> has 71 projects; <code>docs/design/data/actions.json</code> has 1140 action names at <code>version: 1</code>; <code>docs/design/data/issues.json</code> has 1,217 issues. No runtime probe, no live service call and no private host, slug or credential appears. A resource that is "absent" means absent from the cited registry, not necessarily from the estate.</p>
+<p><strong>Severity.</strong> <strong>P1</strong> = blocks a capability or a tranche (the deliverable cannot be built or accepted as modelled). <strong>P2</strong> = a definition or mapping defect that misstates who delivers or who is accountable; it can be fixed inside the named plan without blocking delivery.</p>
+<h2 id="2-capability-definition-check">2. Capability definition check</h2>
+<p>A well-formed capability here has one outcome, an accountable seat in the human-seat catalogue (<code>capability-model.md</code> §3.4, R-H01–R-H12) and at least one delivering project that is a seed row. Verdict is one of <strong>Sound</strong>, <strong>Definition</strong>, <strong>Seat</strong>, <strong>Delivering set</strong>, <strong>Absent service</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Outcome</th>
+<th>Seat</th>
+<th>Delivering project(s)</th>
+<th>Verdict and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>C-01</strong> Portfolio and programme management</td>
+<td>one record-holding outcome</td>
+<td>SRO/BCM/PM (R-H01–H03)</td>
+<td>T1, T10, T11</td>
+<td><strong>Sound</strong></td>
+</tr>
+<tr>
+<td><strong>C-02</strong> Architecture management</td>
+<td>one</td>
+<td>programme architect (R-H04) + Architecture Board — the Board is a <code>governance_body</code> row, not a seat</td>
+<td>T9, T19F, T20</td>
+<td><strong>Seat</strong>: name the Board's chair/sitting seat in §3.4</td>
+</tr>
+<tr>
+<td><strong>C-03</strong> Project delivery</td>
+<td>one</td>
+<td>project manager/PM job (R-H06)</td>
+<td>T3, T6, T10</td>
+<td><strong>Sound</strong></td>
+</tr>
+<tr>
+<td><strong>C-04</strong> Work-package completion</td>
+<td>one</td>
+<td>implementer/bound job (R-H10)</td>
+<td>T0, T1, T18</td>
+<td><strong>Sound</strong></td>
+</tr>
+<tr>
+<td><strong>C-05</strong> Decision forums</td>
+<td>one</td>
+<td>"meeting chair" — no R-H row; <code>governance_body</code> is a row, not a seat</td>
+<td>T19, T19F</td>
+<td><strong>Seat</strong>: add the chair seat and stop naming a data object as accountable</td>
+</tr>
+<tr>
+<td><strong>C-06</strong> Accountability (RACI)</td>
+<td>one</td>
+<td>RACI <code>A</code> (R-H12)</td>
+<td>T20 (sole; seed <code>active</code>, <code>measured_status</code> null)</td>
+<td><strong>Sound</strong> (watch: single, unmeasured delivering project)</td>
+</tr>
+<tr>
+<td><strong>C-07</strong> Measurement and improvement</td>
+<td>four steps (baseline→analyse→version→adopt)</td>
+<td>quality manager/kata owner (R-H05, R-H08)</td>
+<td>T5, T11, S17–S21, C1, C2</td>
+<td><strong>Definition</strong>: narrow to the adoption decision as the outcome; instrumentation is the enabler</td>
+</tr>
+<tr>
+<td><strong>C-08</strong> Tool governance</td>
+<td>one</td>
+<td>"toolkit owner per service" — no R-H row</td>
+<td>T13, T14, T15 (omits M5T)</td>
+<td><strong>Seat + Delivering set</strong>: add the toolkit-owner seat; add M5T (per-tenant endpoint/credential registry)</td>
+</tr>
+<tr>
+<td><strong>C-09</strong> Software delivery</td>
+<td>one</td>
+<td>"development job; release gate" — a gate is not a seat</td>
+<td>T6, T13, T16</td>
+<td><strong>Seat</strong>: name the release-manager seat instead of the gate</td>
+</tr>
+<tr>
+<td><strong>C-10</strong> Marketing</td>
+<td>one</td>
+<td>"M4/M6 accountable seat" — generic, not an R-H row</td>
+<td>M4, M6, BLOG-PROGRAMME</td>
+<td><strong>Seat + Delivering set + Absent service</strong>: drop M6 (paused CRM-gap project); map to R-H12; AS-31 is <code>ABSENT</code></td>
+</tr>
+<tr>
+<td><strong>C-11</strong> Sales</td>
+<td>one</td>
+<td>"M3/M6 accountable seat" — generic</td>
+<td>M3, M6</td>
+<td><strong>Seat + Delivering set + Absent service</strong>: drop M6; AS-33 is <code>ABSENT</code>, BS-11 has no application service</td>
+</tr>
+<tr>
+<td><strong>C-12</strong> Content production</td>
+<td>broad list (text, documents, stills, audio, website, studio)</td>
+<td>"M5A/M5T/M5V/ASSET accountable seat" — project keys in a seat cell</td>
+<td>M5A, M5T, M5V, ASSET, BLOG-PROGRAMME</td>
+<td><strong>Definition + Delivering set</strong>: remove "website content" (C-15 owns it); ASSET is an architecture-asset register, not production; M5T is C-08</td>
+</tr>
+<tr>
+<td><strong>C-13</strong> Content analysis</td>
+<td>one</td>
+<td>"M5B accountable seat" — generic</td>
+<td>M5B</td>
+<td><strong>Seat</strong>: map to R-H12</td>
+</tr>
+<tr>
+<td><strong>C-14</strong> Website review and redesign</td>
+<td>one</td>
+<td>"M5C accountable seat" — generic</td>
+<td>M5C, W1</td>
+<td><strong>Delivering set + Seat</strong>: W1 authors/publishes (C-15), it does not review/redesign; map the seat</td>
+</tr>
+<tr>
+<td><strong>C-15</strong> Web presence</td>
+<td>one</td>
+<td>"W1 accountable seat" — generic</td>
+<td>W1</td>
+<td><strong>Seat</strong>: map to R-H12</td>
+</tr>
+<tr>
+<td><strong>C-16</strong> Knowledge and memory</td>
+<td>one</td>
+<td>"knowledge owner; T8 job" — a project key in a seat cell</td>
+<td>T8, T16, S17–S21</td>
+<td><strong>Delivering set + Seat</strong>: S15 is the project literally named "Capability, knowledge and memory" and is omitted; S17–S21 are measurement instruments</td>
+</tr>
+<tr>
+<td><strong>C-17</strong> Agent integration</td>
+<td>one</td>
+<td>"A1 accountable seat; channel owner" — neither an R-H row</td>
+<td>A1, T0, T19</td>
+<td><strong>Delivering set + Seat</strong>: the MCP surface is S06b/S06c and channels are S06d; T19 is decision forums; A1 is a document-only record</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Summary.</strong> 13 of 17 capabilities need a fix: 2 definitions (C-07, C-12); 11 capabilities name an owner seat that is not an R-H row (C-02, C-05, C-08, C-09, C-10, C-11, C-13, C-14, C-15, C-16, C-17); and 7 delivering-set errors (C-08, C-10, C-11, C-12, C-14, C-16, C-17). Two capabilities — C-10 and C-11 — have no application service at all (see P1-01). C-01, C-03, C-04 and C-06 are sound as defined.</p>
+<h2 id="3-resource-gap-findings">3. Resource gap findings</h2>
+<h3 id="p1--blocks-a-capability-or-a-tranche">P1 — blocks a capability or a tranche</h3>
+<p><strong>P1-01 — Marketing and Sales have no application service.</strong></p>
+<ul>
+<li><strong>Resource:</strong> the action family / application service (<code>R-A05</code> registry and the AS row).</li>
+<li><strong>Capability:</strong> C-10, C-11; business services BS-10, BS-11.</li>
+<li><strong>Projects:</strong> M3 (#2453), M4 (#2454), both seed <code>active</code>/<code>proposed</code>, tranche 15.</li>
+<li><strong>Gap:</strong> absent. <code>docs/design/data/actions.json</code> (1140 names, version 1) has no <code>campaign.*</code>, <code>lead.*</code> or <code>sales.*</code> family. The model records AS-31 and AS-33 as <code>ABSENT — gap</code> (<code>capability-model.md:235,237</code>) and lists them first among services needing a BDD (<code>:325-326</code>). BS-11 (Sales) therefore has <strong>no</strong> application service below it, and BS-10 has only AS-32 (blog).</li>
+<li><strong>Evidence:</strong> <code>capability-model.md:235,237,325-326</code>; <code>docs/design/data/actions.json</code> (read); <code>seed/programme.json</code> M3/M4 rows; <code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code>, <code>M4-marketing-capability.md</code>.</li>
+<li><strong>Remedy:</strong> in M3/M4, decide and register the service contract — either a new <code>cards.*</code>/<code>card_types.*</code>/<code>custom_fields.*</code> typed-card path declared as the service, or a new action family in <code>docs/SPEC_V2.md</code> §10.4 — and add a service-level BDD (<code>@verify</code>) per scenario. Do not start #2453/#2454 against an unregistered service.</li>
+</ul>
+<p><strong>P1-02 — Entitlement and metering are unbound; the licence prerequisite is unowned.</strong></p>
+<ul>
+<li><strong>Resource:</strong> R-T09 <code>licenses</code>/<code>billing_service</code> (<code>capability-model.md:112</code>).</li>
+<li><strong>Capability:</strong> C-08 (tool governance, credential/effect/budget), C-11, C-12 (spend).</li>
+<li><strong>Projects:</strong> M5T (#2441), M3 (#2453), M5A (D5), M5V.</li>
+<li><strong>Gap:</strong> unlicensed/unowned. §4 cites R-T09 only for C-01 and C-07 (<code>capability-model.md:166,172</code>). C-08 owns credential profiles and the <code>tool_call</code> ledger but does not cite entitlement, and its delivering set omits M5T (<code>:76</code>), although M5T's own brief makes "platform exposure and licences as a recorded prerequisite" (<code>docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md:373</code>; <code>M5T-content-tool-estate.md</code>). M3.3 requires a licence gate and metering before spend (<code>dossier:163</code>); M5A.5 requires a per-programme budget (<code>dossier:249</code>).</li>
+<li><strong>Evidence:</strong> as above; <code>capability-model.md:112,166,172</code>; <code>docs/SPEC_V2.md:1544</code> (charging and entitlement owner).</li>
+<li><strong>Remedy:</strong> add R-T09 serving edges to C-08, C-11 and C-12; add M5T to C-08's delivered-by set; add an acceptance criterion to M5T (a tenant's licence app key is registered and one paid call is metered) and to M3/M5A (the gate refuses before spend). Treat "licence app key registered" as a prerequisite of #2441/#2453, not a later integration.</li>
+</ul>
+<p><strong>P1-03 — <code>laya</code> is an orphan resource: the System-1 rung is not attached to any capability.</strong></p>
+<ul>
+<li><strong>Resource:</strong> R-T05 <code>laya</code> (<code>capability-model.md:108</code>, TS-05 at <code>:263</code>).</li>
+<li><strong>Capability:</strong> the choice/score path behind C-02, C-04, C-06 and C-17.</li>
+<li><strong>Projects:</strong> T2 (built), T13; every service BDD that takes a decision.</li>
+<li><strong>Gap:</strong> unowned. No row of the §4 realization matrix cites R-T05 (<code>:166-182</code>). The technology is catalogued and appears only as TS-05 for AS-21 (eval/benchmark), yet the decision ladder L0–L3 makes it the L1 rung for every selection/score decision (<code>programme-architecture.md:131-133</code>; <code>docs/SPEC_V2.md:1567</code>).</li>
+<li><strong>Evidence:</strong> <code>capability-model.md:108,166-182,263</code>; <code>programme-architecture.md:131-133</code>; <code>docs/SPEC_V2.md:1567</code>.</li>
+<li><strong>Remedy:</strong> either add <code>serving</code> edges from R-T05 to the capabilities that decide, or add one sentence to §7 stating that laya serves the executor (not a capability) — and make the per-service BDD's fail-closed scenario name the laya dependency. Do not leave it both catalogued and unlinked.</li>
+</ul>
+<h3 id="p2--definition-or-mapping-defects">P2 — definition or mapping defects</h3>
+<p><strong>P2-04 — Capability owner seats are missing from the human-seat catalogue.</strong></p>
+<ul>
+<li><strong>Resource:</strong> R-H01–R-H12 (<code>capability-model.md:134-146</code>).</li>
+<li><strong>Capability:</strong> C-02, C-05, C-08, C-10, C-11, C-13, C-14, C-15, C-16, C-17.</li>
+<li><strong>Projects:</strong> T9/T19/T20, T13, M3/M4, M5B, M5C, W1, T8, A1.</li>
+<li><strong>Gap:</strong> unowned. The catalogue names "meeting chair", "toolkit owner per service", "knowledge owner", "channel owner" and "M4/M6/M5B/M5C/ASSET accountable seat"; none is an R-H row. R-H11 (tenant seat holder) and R-H12 (accountable seat) are generic.</li>
+<li><strong>Evidence:</strong> <code>capability-model.md:70,73,76,78-85</code> vs <code>:134-146</code>.</li>
+<li><strong>Remedy:</strong> add the named seats as R-H13… rows, or rewrite each capability's owner cell to "accountable seat (R-H12)" and put the specific seat in the project plan. Never put a project key (<code>ASSET</code>, <code>T8</code>, <code>M5T</code>) in a seat cell.</li>
+</ul>
+<p><strong>P2-05 — C-16's delivering set omits S15 and includes measurement instruments.</strong></p>
+<ul>
+<li><strong>Resource/project:</strong> S15 "Capability, knowledge and memory" (<code>seed/programme.json</code>, tranche 7, closed/built); S17–S21 are benchmark/eval/hillclimb.</li>
+<li><strong>Capability:</strong> C-16.</li>
+<li><strong>Gap:</strong> unowned/mis-mapped.</li>
+<li><strong>Evidence:</strong> <code>capability-model.md:84</code>; <code>seed/programme.json</code> S15, S17–S21; coverage S15 <code>unproven/UNPROVEN</code>.</li>
+<li><strong>Remedy:</strong> C-16 delivered-by = S15, T8, T16. S17–S21 belong to C-07.</li>
+</ul>
+<p><strong>P2-06 — C-17's delivering set omits the MCP surface and includes decision forums.</strong></p>
+<ul>
+<li><strong>Resource/project:</strong> S06b (agent direct interface), S06c (MCP tasks), S06d (interaction connector standard); <code>projects.execute</code> and <code>channels.*</code> are in the registry.</li>
+<li><strong>Capability:</strong> C-17.</li>
+<li><strong>Gap:</strong> mis-mapped.</li>
+<li><strong>Evidence:</strong> <code>capability-model.md:85</code>; <code>seed/programme.json</code> S06b/S06c/S06d; <code>docs/design/data/actions.json</code> (<code>projects.execute</code>, <code>channels.*</code>).</li>
+<li><strong>Remedy:</strong> C-17 delivered-by = S06b, S06c, S06d, A1; drop T19.</li>
+</ul>
+<p><strong>P2-07 — M6 is a paused CRM/autonomy project but is listed as delivering Marketing and Sales.</strong></p>
+<ul>
+<li><strong>Resource/project:</strong> M6 (<code>seed/programme.json</code> <code>status=paused</code>, <code>measured_status=proposed</code>).</li>
+<li><strong>Capability:</strong> C-10, C-11.</li>
+<li><strong>Gap:</strong> wrong owner. M6's own outcome is native CRM cards plus a confirmed autonomy-governance gap (<code>docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md:445-485</code>); it retires if the reopen finds no gap.</li>
+<li><strong>Evidence:</strong> <code>capability-model.md:79,80</code>; dossier §11; seed M6 row.</li>
+<li><strong>Remedy:</strong> remove M6 from C-10/C-11's delivered-by, or mark it conditional on the reopen; place it in the Implementation &amp; Migration layer.</li>
+</ul>
+<p><strong>P2-08 — C-12/C-14/C-15 overlap, and project keys are used as seats.</strong></p>
+<ul>
+<li><strong>Resource:</strong> E02 (shared harness), E05 (product applications); projects ASSET, W1, M5T.</li>
+<li><strong>Capability:</strong> C-12, C-14, C-15.</li>
+<li><strong>Gap:</strong> duplicated/ambiguous. C-12 claims "website content" that C-15 owns; C-14 lists W1, which is C-15's authoring/publish project; C-12 lists ASSET (an architecture-artefact register) and M5T (tool governance).</li>
+<li><strong>Evidence:</strong> <code>capability-model.md:80,82,83</code>; dossier §13 (W1) and §8 (M5C).</li>
+<li><strong>Remedy:</strong> remove "website content" from C-12; C-14 delivered by M5C only; C-15 by W1; move M5T to C-08 and drop ASSET from C-12.</li>
+</ul>
+<p><strong>P2-09 — <code>apps/media</code> (R-A04) is an application component placed in the technology column with no node beneath it.</strong></p>
+<ul>
+<li><strong>Resource:</strong> R-A04 (<code>capability-model.md:96</code>), R-T08 cluster (<code>:111</code>).</li>
+<li><strong>Capability:</strong> C-12, C-13, C-14.</li>
+<li><strong>Gap:</strong> layer misclassification / absent node. AS-34, AS-35, AS-38 and AS-39 list R-A04 as a "technology service" (<code>:238-243</code>), but §3.1 defines it as an application component and no technology node or host is shown under it.</li>
+<li><strong>Evidence:</strong> <code>capability-model.md:96,238-243</code>.</li>
+<li><strong>Remedy:</strong> move R-A04 to the application column and add R-T08 (or the media host) as the node beneath it; or restate R-A04 as the application service and give it TS-08.</li>
+</ul>
+<p><strong>P2-10 — The realization matrix understates the cross-cutting record, identity and event services.</strong></p>
+<ul>
+<li><strong>Resource:</strong> R-T01 PostgreSQL, R-T07 Keycloak, R-T03 Redis, R-T08 Kubernetes.</li>
+<li><strong>Capability:</strong> all.</li>
+<li><strong>Gap:</strong> matrix incompleteness. R-T01 is missing from C-11, C-13, C-14 and C-15 even though those services write documents/rows; R-T07 appears only for C-17 although every capability is tenant-authenticated; R-T03 only for C-04; R-T08 only for C-09.</li>
+<li><strong>Evidence:</strong> <code>capability-model.md:166-182</code> vs <code>:104-111</code>; <code>docs/SPEC_V2.md:1533-1547</code>.</li>
+<li><strong>Remedy:</strong> add an "all services" statement (T01/T03/T07/T08 serve every capability) to §4, or add the explicit edges. This is a model-accuracy fix, not a new dependency.</li>
+</ul>
+<p><strong>P2-11 — Seed issue attribution: #2418 is M5V, seeded under M5A.</strong></p>
+<ul>
+<li><strong>Resource/project row:</strong> M5A, M5V.</li>
+<li><strong>Capability:</strong> C-12.</li>
+<li><strong>Gap:</strong> project-row defect. <code>seed/programme.json</code> lists <code>2418</code> under M5A; M5V's <code>issues</code> is <code>[1749]</code>. <code>docs/design/data/issues.json</code> labels #2418 <code>unit</code>, <code>status:ready</code>, <strong>M5V</strong>; the dossier assigns it to M5V's next unit (<code>dossier:443</code>) and M5A's next unit is #2416 (<code>dossier:254</code>).</li>
+<li><strong>Evidence:</strong> <code>seed/programme.json</code> M5A/M5V rows; <code>docs/design/data/issues.json</code> #2418; <code>dossier:254,443</code>.</li>
+<li><strong>Remedy:</strong> move <code>2418</code> from M5A to M5V in <code>seed/programme.json</code>; regenerate coverage.</li>
+</ul>
+<p><strong>P2-12 — The Gemba Walk project and <code>apps/walk</code> realize no capability beyond C-04.</strong></p>
+<ul>
+<li><strong>Resource:</strong> R-A03 <code>apps/walk</code> (<code>capability-model.md:95</code>); project GEMBA-WALK (<code>seed/programme.json</code>, closed, <code>measured_status=planned</code>; coverage <code>HONEST-EMPTY</code>).</li>
+<li><strong>Capability:</strong> C-04 only (<code>:169</code>); the walk is a co-equal surface for every destination (<code>programme-architecture.md:192-197</code>).</li>
+<li><strong>Gap:</strong> unowned/orphan.</li>
+<li><strong>Evidence:</strong> <code>capability-model.md:95,169</code>; seed GEMBA-WALK; <code>docs/plans/GEMBA-WALK.md</code>.</li>
+<li><strong>Remedy:</strong> either add R-A03 as a serving resource to the capabilities the walk renders, or state in §7 that the walk is a surface (implementation layer), not a capability realizer, and record GEMBA-WALK there.</li>
+</ul>
+<p><strong>P2-13 — A1 is a document-only record but carries C-17.</strong></p>
+<ul>
+<li><strong>Resource:</strong> A1 / R-E01.</li>
+<li><strong>Capability:</strong> C-17.</li>
+<li><strong>Projects:</strong> A1 (seed <code>closed</code>, <code>measured_status=built</code>; coverage <code>unproven/HONEST-EMPTY</code>: 0 actions, 0 modules, 0 tables).</li>
+<li><strong>Gap:</strong> unproven resource. C-17's realization rests on a record with no measured surface.</li>
+<li><strong>Evidence:</strong> <code>docs/design/data/coverage.json</code> A1; dossier §15.</li>
+<li><strong>Remedy:</strong> add a live probe/gate to A1, or reclassify A1 as an implementation artefact and let S06b/S06c/S06d carry C-17.</li>
+</ul>
+<h2 id="4-layering-check">4. Layering check</h2>
+<p><strong>Business → application.</strong> BS-01…BS-17 map one-to-one to C-01…C-17. Every application service AS-01…AS-44 sits under a business service, so no application service is orphaned above. The gap is the reverse: <strong>BS-11 (Sales) has no application service at all</strong>, and BS-10 (Marketing) has only the blog service; AS-31 and AS-33 are <code>ABSENT</code> (<code>capability-model.md:235,237</code>). The Marketing &amp; Sales domain therefore fails the layer test until P1-01 is fixed.</p>
+<p><strong>Application → technology.</strong> Every application service with an action family names at least one technology service, except AS-31/AS-33 (none). Two caveats: AS-34/35/38/39 name R-A04, an application component, in the technology column (P2-09); and AS-36/37/40/41 omit R-T01 although they write or read conveyor rows (P2-10). The technology catalogue itself is complete for the modelled domains: TS-01…TS-09 cover record, object, event, generation, choice, knowledge, identity, workload and entitlement.</p>
+<p><strong>ABSENT services and the layer.</strong> AS-31 (campaign/lead intake) and AS-33 (sales lead-to-order) block the application layer for C-10/C-11; C-11 blocks the whole layer. AS-40 (publication seam), AS-41 (knowledge query) and AS-43 (MCP task surface) are not absent — their families exist — but have no service-level BDD (<code>capability-model.md:327-329</code>), so their acceptance is undefined rather than their service.</p>
+<p><strong>Verdict.</strong> The three-layer separation holds for 15 of 17 capabilities. It does not hold for C-10 and C-11, and it is misdrawn for the content services that use R-A04 as their technology layer. Fixing P1-01 and P2-09 restores the model.</p>
+<h2 id="5-plan-impacts">5. Plan impacts</h2>
+<table>
+<thead>
+<tr>
+<th>Plan file</th>
+<th>Change required</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/plans/architecture/capability-model.md</code></td>
+<td>§2: narrow C-07 and C-12; correct delivered-by for C-08/C-10/C-11/C-12/C-14/C-16/C-17. §3.4: add the named owner seats or map to R-H12. §4: add R-T05/R-T09 and the cross-cutting T01/T03/T07/T08. §5.3: replace AS-31/AS-33 <code>ABSENT</code> with the decided service</td>
+<td>P1-01, P1-02, P1-03, P2-04…P2-10</td>
+</tr>
+<tr>
+<td><code>docs/plans/architecture/programme-architecture.md</code></td>
+<td>§4/§5: name the M3/M4 application service and its action family; §7: state licences/metering, laya and identity as cross-cutting technology services</td>
+<td>P1-01, P1-02, P1-03</td>
+</tr>
+<tr>
+<td><code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code></td>
+<td>Add the service contract (typed-card path or a new <code>sales.*</code> family) as a deliverable and a BDD scenario; name the licence app key</td>
+<td>P1-01, P1-02, P2-07</td>
+</tr>
+<tr>
+<td><code>docs/plans/merqi/M0/briefs/M4-marketing-capability.md</code></td>
+<td>Same: register the campaign/lead service and its BDD; name the accountable seat</td>
+<td>P1-01, P2-07</td>
+</tr>
+<tr>
+<td><code>docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md</code></td>
+<td>Add "a tenant licence app key is registered and one paid call is metered" to D5</td>
+<td>P1-02</td>
+</tr>
+<tr>
+<td><code>docs/plans/merqi/M0/briefs/M5A-content-creation.md</code></td>
+<td>Cite R-T09 in D5 (budget) and name the licence gate</td>
+<td>P1-02</td>
+</tr>
+<tr>
+<td><code>docs/plans/merqi/M5V/video-editor-design.md</code></td>
+<td>Name the tenant service's licence app in the tenant-resolution path</td>
+<td>P1-02</td>
+</tr>
+<tr>
+<td><code>docs/plans/inception/W1/00-project-brief.md</code>; <code>docs/plans/web-presence.md</code></td>
+<td>Add the AS-40 service-level BDD (#2457): page-spec → harness contract</td>
+<td>capability-model §6 item 3</td>
+</tr>
+<tr>
+<td><code>seed/programme.json</code></td>
+<td>Move <code>2418</code> from M5A to M5V; regenerate coverage</td>
+<td>P2-11</td>
+</tr>
+<tr>
+<td><code>docs/plans/GEMBA-WALK.md</code>; <code>programme-architecture.md</code> §8</td>
+<td>Declare the walk a surface (implementation layer), or add R-A03 to the capabilities it renders</td>
+<td>P2-12</td>
+</tr>
+<tr>
+<td><code>docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md</code></td>
+<td>State M6 does not deliver C-10/C-11; capability model drops it</td>
+<td>P2-07</td>
+</tr>
+<tr>
+<td><code>docs/SPEC_V2.md</code> §10.4</td>
+<td>If the typed-card substitution is rejected, add the Marketing/Sales action family; otherwise record the substitution in §10.4</td>
+<td>P1-01</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-what-this-report-does-not-claim">6. What this report does not claim</h2>
+<ul>
+<li><strong>Not delivery status.</strong> Status authority is <code>docs/design/data/coverage.json</code> and <code>seed/programme.json</code> (<code>docs/SPEC_V2.md</code> §0.2, §0.7); this report reads them, it does not replace them.</li>
+<li><strong>Not a live measurement.</strong> No probe, run or service call was made. "Absent" means absent from the cited registry, not proven absent from the estate.</li>
+<li><strong>Not a capability re-decision.</strong> The definition fixes are recommendations for the Board and the owning projects; this report does not rewrite the catalogue or the seed.</li>
+<li><strong>Not a full ArchiMate validation.</strong> It tests the derivation in <code>capability-model.md</code>, not the <code>models.*</code> artefact or its profile legality.</li>
+<li><strong>Not the product runtimes, the shared harness or the agent platform.</strong> They remain external (D80–D82, D81/D59), as the model states.</li>
+<li><strong>Not a plan for the unmodelled projects.</strong> M1, M2, M7, PLATFORM, DESIGN-PUBLISH, SPEC-V2 and GEMBA-WALK are definition/implementation or platform rows; they are outside the capability catalogue by design, except for the GEMBA-WALK surface note (P2-12).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/resource-gap-analysis.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,3079 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Baseline — One organisation loop · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-13/T12-bodies/T12/project-baseline.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-baseline--one-organisation-loop">Project Baseline — One organisation loop</h1>
+<h2 id="scope">Scope</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:26.522859+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-1364-79f5-95b7-a043a8499d31&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T12-B2&quot;,
+            &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-B1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion depends on #852&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;Fixtures are test-only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The closure review was never published&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R5&quot;,
+            &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22d2b-11b6-70d3-81ed-0582ec03a182&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;V2&#39;s acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T15:55:26.522859+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:26.522859+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-1364-79f5-95b7-a043a8499d31&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T12-B2&quot;,
+            &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-B1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion depends on #852&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;Fixtures are test-only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The closure review was never published&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R5&quot;,
+            &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22d2b-11b6-70d3-81ed-0582ec03a182&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;V2&#39;s acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T15:55:26.522859+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:30.275984+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-2113-7ace-9bc1-db29a4719a48&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T12-B2&quot;,
+            &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-B1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion depends on #852&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;Fixtures are test-only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The closure review was never published&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R5&quot;,
+            &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22d2b-11b6-70d3-81ed-0582ec03a182&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;V2&#39;s acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T15:55:30.275984+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:37.910906+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-3ecd-7cde-90a8-b08b42761d84&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T12-B2&quot;,
+            &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-B1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion depends on #852&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;Fixtures are test-only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The closure review was never published&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R5&quot;,
+            &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22d2b-11b6-70d3-81ed-0582ec03a182&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;V2&#39;s acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T15:55:37.910906+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="schedule">Schedule</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:30.275984+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-2113-7ace-9bc1-db29a4719a48&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T12-B2&quot;,
+            &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-B1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion depends on #852&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;Fixtures are test-only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The closure review was never published&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R5&quot;,
+            &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22d2b-11b6-70d3-81ed-0582ec03a182&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;V2&#39;s acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T15:55:30.275984+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:26.522859+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-1364-79f5-95b7-a043a8499d31&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T12-B2&quot;,
+            &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-B1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion depends on #852&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;Fixtures are test-only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The closure review was never published&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R5&quot;,
+            &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22d2b-11b6-70d3-81ed-0582ec03a182&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;V2&#39;s acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T15:55:26.522859+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:30.275984+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-2113-7ace-9bc1-db29a4719a48&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T12-B2&quot;,
+            &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-B1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion depends on #852&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;Fixtures are test-only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The closure review was never published&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R5&quot;,
+            &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22d2b-11b6-70d3-81ed-0582ec03a182&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;V2&#39;s acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T15:55:30.275984+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:37.910906+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-3ecd-7cde-90a8-b08b42761d84&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T12-B2&quot;,
+            &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-B1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion depends on #852&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;Fixtures are test-only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The closure review was never published&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R5&quot;,
+            &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22d2b-11b6-70d3-81ed-0582ec03a182&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;V2&#39;s acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T15:55:37.910906+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="cost">Cost</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:37.910906+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-3ecd-7cde-90a8-b08b42761d84&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T12-B2&quot;,
+            &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-B1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion depends on #852&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;Fixtures are test-only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The closure review was never published&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R5&quot;,
+            &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22d2b-11b6-70d3-81ed-0582ec03a182&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;V2&#39;s acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T15:55:37.910906+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:26.522859+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-1364-79f5-95b7-a043a8499d31&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T12-B2&quot;,
+            &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-B1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion depends on #852&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;Fixtures are test-only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The closure review was never published&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R5&quot;,
+            &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22d2b-11b6-70d3-81ed-0582ec03a182&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;V2&#39;s acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T15:55:26.522859+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:30.275984+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-2113-7ace-9bc1-db29a4719a48&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T12-B2&quot;,
+            &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-B1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion depends on #852&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;Fixtures are test-only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The closure review was never published&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R5&quot;,
+            &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22d2b-11b6-70d3-81ed-0582ec03a182&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;V2&#39;s acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T15:55:30.275984+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:37.910906+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-3ecd-7cde-90a8-b08b42761d84&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T12-B2&quot;,
+            &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-B1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion depends on #852&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;Fixtures are test-only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The closure review was never published&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R5&quot;,
+            &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22d2b-11b6-70d3-81ed-0582ec03a182&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;V2&#39;s acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T15:55:37.910906+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="approval">Approval</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:26.522859+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22d2b-1441-79ca-8be7-56748c7b5165&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22d2b-1364-79f5-95b7-a043a8499d31&quot;,
+        &quot;description&quot;: &quot;Approve the scope baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:57:00.147816+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:30.275984+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22d2b-21ec-7f98-8ca0-5073bfe5817e&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22d2b-2113-7ace-9bc1-db29a4719a48&quot;,
+        &quot;description&quot;: &quot;Approve the schedule baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:55:33.820279+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:37.910906+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22d2b-3fa6-7bf5-bd6d-44fbd82c7a1a&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22d2b-3ecd-7cde-90a8-b08b42761d84&quot;,
+        &quot;description&quot;: &quot;Approve the cost baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:55:41.31597+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;work.json#/approvals&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:26.522859+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-1364-79f5-95b7-a043a8499d31&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T12-B2&quot;,
+            &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-B1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion depends on #852&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;Fixtures are test-only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The closure review was never published&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R5&quot;,
+            &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22d2b-11b6-70d3-81ed-0582ec03a182&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;V2&#39;s acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T15:55:26.522859+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:30.275984+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-2113-7ace-9bc1-db29a4719a48&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T12-B2&quot;,
+            &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-B1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion depends on #852&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;Fixtures are test-only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The closure review was never published&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R5&quot;,
+            &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22d2b-11b6-70d3-81ed-0582ec03a182&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;V2&#39;s acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T15:55:30.275984+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:37.910906+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-3ecd-7cde-90a8-b08b42761d84&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T12-B2&quot;,
+            &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-B1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion depends on #852&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-D1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-A1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;Fixtures are test-only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-I1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The closure review was never published&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R5&quot;,
+            &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R4&quot;,
+            &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R3&quot;,
+            &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R2&quot;,
+            &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T12-R1&quot;,
+            &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;mitigated&quot;,
+            &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22d2b-11b6-70d3-81ed-0582ec03a182&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;V2&#39;s acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T15:55:37.910906+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-13/T12-bodies/T12/project-baseline.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

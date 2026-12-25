@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Programme brief — merqi consolidation increment · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/programme-brief.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="programme-brief--merqi-consolidation-increment">Programme brief — merqi consolidation increment</h1>
+<h2 id="1-vision">1. Vision</h2>
+<p>A tenant's marketing and sales work runs inside conveyor: targets are found, enriched and engaged by governed runs; leads become typed cards with linked contact/company cards; demos, proposals and contracts are produced from templates and approvals; paid media renders are metered; and every action, decision and artefact is the same conveyor record the rest of the programme uses. The capability is visible in the operator app and in the walk's existing Portfolio &amp; plan destinations; no new walk rooms are built (D5), and nothing is invented by a client.</p>
+<h2 id="2-benefit-candidates-baselines-unmeasured">2. Benefit candidates (baselines unmeasured)</h2>
+<table>
+<thead>
+<tr>
+<th>Candidate</th>
+<th>Why it matters</th>
+<th>Baseline</th>
+<th>Target</th>
+<th>Measure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lead response time</td>
+<td>revenue depends on speed to first meaningful contact</td>
+<td>unmeasured — M1</td>
+<td>fixed after M1</td>
+<td>time from inbound lead to first recorded outreach</td>
+</tr>
+<tr>
+<td>Campaign-to-lead conversion</td>
+<td>shows whether pull-based marketing produces pipeline</td>
+<td>unmeasured — M1</td>
+<td>fixed after M1</td>
+<td>qualified leads per campaign / spend</td>
+</tr>
+<tr>
+<td>Manual touches per closed deal</td>
+<td>agentic sales should remove handoffs, not add them</td>
+<td>unmeasured — M1</td>
+<td>fixed after M1</td>
+<td>recorded manual interventions per deal</td>
+</tr>
+<tr>
+<td>Cost per produced asset</td>
+<td>production is paid; duplication is expensive</td>
+<td>unmeasured — M1</td>
+<td>fixed after M1</td>
+<td>metered cost per produced asset</td>
+</tr>
+<tr>
+<td>Incident rate on marketing/sales flows</td>
+<td>reliability of the capability</td>
+<td>unmeasured — M1</td>
+<td>fixed after M1</td>
+<td>failed runs and silent-failure reports per week</td>
+</tr>
+</tbody>
+</table>
+<p>The candidate "duplicated surfaces retired" is withdrawn: the old applications are left untouched (D4), so this programme does not retire them and cannot claim their retirement as a benefit. The flow measures remain, and M1 still measures them while the old practice runs.</p>
+<p>No benefit profile is created until M1 measures the baseline while the old applications still run. An unmeasured baseline is reported <code>unmeasured</code>, never zero.</p>
+<h2 id="3-cost-timescale-and-effort">3. Cost, timescale and effort</h2>
+<p>Unmeasured. M1 inventories the surfaces and M2 estimates the delivery; the programme brief is re-baselined at the tranche-14 review with those measurements. The known cost classes are: the v1 content gap (<code>produce.still</code>, <code>produce.qc</code>, the unresolved text/asset/audio phases), the marketing and sales domain actions, the native typed-card model, and any confirmed autonomy-governance gap. Video/render is in v1 through the tenant's external provider (D10, which supersedes D7's exclusion in part); <code>produce.render</code> is deferred to M5V (#1749) under CR-M5T-004. There is no growth refactor, no CRM fork, no data migration and no decommission of the old applications.</p>
+<h2 id="4-risks">4. Risks</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Impact</th>
+<th>Response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The current applications' behaviour is not trustworthy</td>
+<td>a ported feature may be a hallucinated or broken one</td>
+<td>M1 classifies every surface keep/refactor/drop/reuse with evidence; drops are signed</td>
+</tr>
+<tr>
+<td>The old applications stay in service and drift</td>
+<td>conveyor cannot claim their retirement as a benefit</td>
+<td>input-only posture (D4); conveyor takes no dependency; the flow is measured on its own</td>
+</tr>
+<tr>
+<td>Autonomy-governance coverage is assumed</td>
+<td>the growth surface is not actually covered</td>
+<td><code>M0/autonomy-governance-coverage.md</code> records covered/partial/absent; M2 designs only a confirmed gap</td>
+</tr>
+<tr>
+<td>Content toolset gap</td>
+<td>marketing/sales flows cannot produce or QC their assets</td>
+<td>M5A delivers <code>produce.still</code> and the text/audio path; M5B delivers <code>produce.qc</code> and the analysis procedures</td>
+</tr>
+<tr>
+<td>Video/render is assumed in scope</td>
+<td>delivery waits on a capability that does not exist yet</td>
+<td>D10 puts video in v1 through tenant-registered external providers and defers <code>produce.render</code> to M5V (#1749, CR-M5T-004); the live leg stays blocked until a provider is designated</td>
+</tr>
+<tr>
+<td>Autonomous spend runs away</td>
+<td>paid generation has no ceiling</td>
+<td>D9 gives each programme a budget; the server refuses or routes to a person</td>
+</tr>
+<tr>
+<td>Licensing and metering drift</td>
+<td>paid renders without a gate</td>
+<td>M2 designs the gates; M3/M4 accept only metered paths</td>
+</tr>
+<tr>
+<td>Scope spread across four old applications</td>
+<td>delivery stalls</td>
+<td>the dossier's tranches and the tranche reviews decide continue/pause/stop</td>
+</tr>
+<tr>
+<td>The big design misses the mark</td>
+<td>implementation starts on a wrong design</td>
+<td>fresh-agent validation and the owner's implementation decision (D6)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-delivery-options">5. Delivery options</h2>
+<ol type="1">
+<li><strong>Do nothing.</strong> The old applications keep running: duplicated surfaces, silent cross-application failures and unreviewed code continue; the w2v services keep their own control plane. Rejected by the owner's direction.</li>
+<li><strong>Lift and shift.</strong> Rewrite the existing behaviour as-is. Rejected: the existing behaviour is the thing being distrusted, and "fully refactored" is the owner's instruction.</li>
+<li><strong>Objective-first rebuild in conveyor (chosen).</strong> Define the capability from the objective, audit the old applications for capabilities worth carrying, build them as conveyor actions and procedures, keep only the dependencies that earn their place, and leave the old applications untouched (D4).</li>
+<li><strong>Buy a marketing suite.</strong> Not considered: the differentiator is the conveyor operating model and the w2v production toolset already absorbed.</li>
+</ol>
+<h2 id="6-candidate-projects-and-timing">6. Candidate projects and timing</h2>
+<table>
+<thead>
+<tr>
+<th>Tranche</th>
+<th>Projects</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14</td>
+<td>M0 definition; M1 as-is audit; M2 full capability design</td>
+<td>now, after this registration</td>
+</tr>
+<tr>
+<td>15</td>
+<td>M3 sales; M4 marketing; M5A content creation; M5B content analysis; M5C website review/redesign; M6 native cards and the confirmed governance gap</td>
+<td>after the tranche-14 review and the owner's implementation decision</td>
+</tr>
+<tr>
+<td>16</td>
+<td>M7 w2v service retirement</td>
+<td>after the tranche-15 review</td>
+</tr>
+</tbody>
+</table>
+<p>Each project registers in the seed when its first unit is opened (the design-pack gate refuses a non-built project with no open unit). The briefs are in <code>M0/briefs/</code>.</p>
+<h2 id="7-current-operations-measured-summary">7. Current operations (measured summary)</h2>
+<ul>
+<li>The sales application is a Python/FastAPI service with its own PostgreSQL database and a small route surface; no frontend.</li>
+<li>The marketing application is a Python/FastAPI service with PostgreSQL + pgvector, Redis, Celery workers, a SvelteKit frontend and SDKs; it uses the CRM as its system of record.</li>
+<li>The growth application is a TypeScript Twenty app (objects, views, logic functions) with no own database; it is a BFF over an autonomy control service.</li>
+<li>The CRM is an open-source Twenty fork carried on a private branch with an SSO image overlay; its admin provisioning is a known operational requirement.</li>
+<li>The w2v Studio stack turns tenant briefs into media through blueprint DAGs; merqi already calls its brand/analysis and media capabilities, and its licensing is per-tenant.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/programme-brief.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
