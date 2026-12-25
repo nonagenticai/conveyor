@@ -2519,3 +2519,89 @@ this session. Shared worktree with peer `land-conveyor-worktree-prs` (no overlap
 - **Live acts executed and read back:** A-01 SoAW `01a2ab51-01d4-7076-9b2f-655f40470ccb` live; H-02 request_for_architecture `01a2ab51-3d24-73b6-9fc9-53b2367a08f4` live (both approved by distinct human approver under Board decision/delegation `01a2757e-5905-778d-bf46-25155d50a106`); PROGRAMME model `01a2ab51-cb22-77fb-acf9-c52f017375ac` published `2bceed08d382…` (156/230/4) + Board decision; CONVEYOR-TECHNOLOGY model `01a2ab51-d8f7-7e13-b522-4c76cce01a3c` published `f2eb045224e4…` (37/17/3) + Board decision; **31 architecture artefacts approved** (A-06 4, B-04 4, C-05 3, C-07 1, D-04 7, E-09 4, F-04 1, G-06 1, H-04 2, P-GAP-04 1, P-GAP-05 1, P-GAP-07 2), each with composed document + distinct approver + Board decision (readback in `s30-live-readback.json`: ARCH-PRELIM 20/20, ARCH-PRINCIPLES 2/2, ARCH-DATA 4/4, ARCH-BIZ 5/5); **12 P-series refactors** documents.update v1→v2 (S06,S06b,S06d,S08,S10,S11,S13,S15,S17,S19,T17,T19F; 5→5 citation replacement, 0 stale, reviews unchanged, check-principles rc 0; issues commented, reopened by issue-integrity pending linked PR; 6 remain live-pending with reasons).
 - **Refused / live-pending (no fabrication):** BL-04 baseline on B10 refused 409 `benefit_change_required` (approved profile with complete placeholder baseline needs an approved change request; BL-01/03/05 B8 collision unique reference; BL-02 unavailable) — #3186 commented, open; CONVEYOR-STRATEGY model synced + validated but publish refused 422 (329,083 bytes > 262,144 revision cap); its Board decision refused 409 (needs published revision); diagrams/catalogues B-04 created from prepared payloads without model binding; artifact documents remain compose drafts (`documents.publish` 409 approval_required, no gate opened); A-01/H-02 remaining design-board open, F-03/F-04/G-05/H-01/procedures/waiver templates left live-pending with exact reasons in README.
 - **Post-merge defect:** `design-pack-publish` runs 51713154865 / 51717510980 / 51720228978 failed DBT.2 under `fetch-depth: 2` (cannot see seed-script deletion commit `5a7d02ddd5`); open PRs #3648/#3647 already fix it; duplicate hotfix PR #3651 / issue #3650 closed/deleted. `design-pack-live` remains 1635d215ed71 pending that fix; `check-study-freshness.py --live` not re-run after publish failure. Also noticed local inventory prose stale counts (TOGAF-ARCHIMATE-GAP-INVENTORY §3.1 `1412`/`282`/`277`/next free `0288`; data-maturity-roadmap `282 files`) — follow-up docs cleanup.
+
+### Session 31 (2026-12-25) — merge `origin/main`, 512 KiB model cap, ERP invoice bridge, CONTENT WP3/WP5, truth sweep, ARCH-* companion projects; local only (no push)
+
+- **Merge:** `origin/main` `e1da7b1dc8` (post-PR #3449 squash `b9b96f9849`) merged into the lane at
+  `6244962f7e`; one add/add conflict in `STATE.md`, resolved keeping the Session 30 section; baseline
+  checkers 0. Owner answers (AskUserQuestion, 2026-12-25): raise the model revision cap to **512 KiB**;
+  **build CONTENT WP3 + WP5**; **wire the sales-acceptance → ERP invoice bridge**; **author the
+  ADM-F-GAP-03 plateau rows from plateau-plan**. Owner rule: **no GitHub publish this session** (no
+  push, PR, issue/label/comment or workflow writes) and no live DB/host writes.
+- **Commits (merge `6244962f7e` → `489193801d`, then gate-evidence + this ledger):**
+  - `2f503d9572` `REVISION_CONTENT_MAX_BYTES = 512 * 1024` in `crates/domain/src/model.rs` (+ boundary
+    tests, `s08_models` fixture, harness literals, docs); the CONVEYOR-STRATEGY business model
+    (329,083 B) fits the cap; the committed published model JSON was not edited.
+  - `b079020ada` prepared live-act authoring: PR-ARCH-01..14 structured procedures fields, F-04/G-05
+    contract bodies, H-01 changes.payload, ADM-F-GAP-03 plateau rows; `LIVEACT.3` + fixtures.
+  - `12ee7a0eef` invoice bridge: migration `0290_sales_acceptance_invoice_bridge.sql`,
+    `erp.invoice_from_acceptance` (one tx: draft `erp_contract` + receivable invoice), refusals and
+    `sales_invoice_bridge.rs` tests, PRICING.4; docs truth (PR #3449 is CI-verified/deployed; the
+    bridge is local, preflight-pending).
+  - `7485a542b2` gap register from session-30 evidence: **42 closed / 11 open**; PROGRAMME and
+    CONVEYOR-TECHNOLOGY model mirrors published; `check-programme-model-mirror.py` and harness pins.
+  - `c00f1e1356`, `e346a9c645`, `76b4191671` CONTENT WP3: `media.qa_page` runner, `content.qa_record`
+    + QA gate, `content.build_verify` sandboxed build/verify, tests and `content_wp3.sh`.
+  - `686f668fa5` CONTENT WP5: prompt/checklist pack + 8 roles in `seed/role-agents.json`,
+    `content_publication` card type + `content.publication` workflow, `content.page_list/get`, web
+    `/content` workbench screen, walk `/content` disposition + spec, tests and `content_wp5.sh`.
+  - `300f46aedd` registry/media-kind/parity/test-module/design-pack DATA wiring for the 6 new actions;
+    `6b0f1ee5da` `docs/design/data/actions.json` **1419**, served-spec lock **1485 ops**, walk census
+    **89 routes / 1419 actions** with the `/content` route and exemptions.
+  - `0cf746a2ea`, `9704b4b9cc`, `52cf4ffdfd` measured pins (285 migrations / 4613 columns / 1419
+    actions), PRICING.3 needles, claims ledger **3819 rows** (3,121 PROVEN / 695 UNPROVEN / 2
+    HONEST-EMPTY / 1 MISSING), 606 bindings / 209 residuals; `b3dfaeb9b6` stale-doc truth sweep.
+  - `6b4fe88ee7` validator and design-pack findings: `pub mod content;`, parity `expecting` wrappers,
+    workflow manifest count, real `content.build_report/1` shape, PRICING wording, docs rebuild,
+    `PROGRAMME-PROGRESS.md` regenerated (3,819 claims rows, 1419 actions / 221 families), 1413→1419
+    sweep, 8 content role texts recorded live-pending in `role-text.json`, qa_page internal-link field
+    rename (no-private-refs), db-truth remainder 0290/0291, STDTPL.1 ledger pin 290, V2-ROADMAP
+    standing-queue heading, current-state-domains re-render (light+dark+stamp).
+  - `489193801d` ARCH-BIZ / ARCH-DATA / ARCH-PRELIM / ARCH-PRINCIPLES companion manifests, models,
+    bindings, notation determinations and offline evidence READMEs + `"value_stream_stages":
+    "archimate"` in `NOTATION_BY_KEY`; peer `t10-safe-record-closure` cherry-picked it as
+    `25c8c0a989` and reported #3654 coverage green on bundle `ff33a12d02`.
+- **Validation (local, measured):**
+  - `bash scripts/ci/early-gate.sh` 0; `cargo fmt --all -- --check` 0; `git diff --check` 0; `bash
+    scripts/ci/push-check.sh` 0; `bash scripts/ci/served-spec-lock.sh --binary /tmp/s31-conveyor
+    --check` 0 (1485 ops).
+  - Server binary `/tmp/s31-conveyor` built via cargo-guard at `76b4191671` (285 migrations; 0
+    warnings); later edits are tests/docs and the qa_page field rename — preflight pending (no push).
+  - Static harness sweep `/tmp/s31-sweep.sh`: 79/80 passed; the one failure was a wrong script path
+    (`python3 scripts/check-modelling-skills.py --all`); `python3 scripts/ci/check-modelling-skills.py
+    --all` passes.
+  - Claims: `verify-claims.py --check` 0 (3819 observations), `scripts/ci/check-claims-feed.py` 0,
+    `action-residuals.py --check` 0 (247), `generate-write-bindings.py --check` 0 (606/209),
+    `test_verify_claims.py` 64 OK.
+  - Docs: `build-docs.py` 2538 documents, `--check` 0; `check-docs.cjs` 13 checks; `check-data.cjs`
+    2281 checks; `check-architecture.cjs` 284 checks; `check-architecture-diagram-renders.py` 30
+    renders; `PROGDOC.7`/`.11`/`T0-REC.4` 0; `blog_programme_register.sh` 15/15; `REM.2` 8/8;
+    `GOVP.1–3`, `RCDAP.1–2`, `PREAG.1–2`, `LIVE.1`, `ARCHROLE.*` 0; `DBT.2` 0; `STDTPL.1–2` 0;
+    `PU3.5` 0; `architecture_sources.sh` 0 (549 citations); `architecture_roles_split.sh` all 0.
+  - `model-artefacts.py --coverage --complete` 0 (148 typed rows satisfied / 57 determinations under
+    the lane pin `17b17c4c6d`; **163 satisfied / 61 determinations / 0 outstanding / 0 unclassified
+    under the fresh bundle `ff33a12d02`**); `--coverage --check` 0; `--check --project` 0 for
+    PROGRAMME, CONVEYOR-TECHNOLOGY, CONVEYOR-STRATEGY, STUDIO, W2V-GAP; all four ARCH-* projects pass
+    `check_project` against `ff33a12d02`; `check-record-asset-authoring-untracked.sh` and
+    `check-record-analysis-page-untracked.sh` 0 after regeneration.
+  - `bash scripts/ci/tests/design-pack.sh --self-test` 10/10.
+  - **Design-pack `--data` run against the lane pin (`17b17c4c6d`)** (background, 2026-12-25 ~12:24–12:45):
+    `design-pack: FAILED (data)` with 13 data checks; 12 were defects from this session's changes and
+    were fixed above (PU3.5, blog register, PROGDOC.7/.11/T0-REC.4, LIVE.1, PREAG.2, GOVP.1, RCDAP.1,
+    REM.2, DBT.2, STDTPL.1, build-docs/check-docs) and re-run individually green; the 13th was
+    `shortcut_rollup.sh` RUP-SHORTCUT.6 (the GEMBA-WALK gate evidence committed at `3e05ad0aef` binds
+    the old hashes of `scripts/build-walk-coverage.py`, `apps/walk/src/router/routes/procedures-governance.js`
+    and `docs/evidence/walk-census.json`, all changed by the `/content` walk route).
+  - **GEMBA-WALK gate refreshed locally** (`python3 -I scripts/check-gemba-walk-gate.py --run`, machine
+    browser lease held; fresh Postgres 19 `s31-gemba-pg` on 55432 + Redis `s31-gemba-redis` on 56379,
+    serve on 8940, walk dev server 8941, `migrate --dev-seed` + `--test-tenant fixtures/conveyor-test.json`):
+    first run `exit 1` — presence spec timed out because the local worker claimed every `run.execute`
+    job first; second run with the worker deliberately not started: `exit 0`, 55/55 named checks/tests (3 shell scripts, 7 node test files, the full 356-test Playwright suite), evidence committed `499906c6a1`; `RUP-SHORTCUT.6` PASS.
+- **Peer:** `t10-safe-record-closure` asked whether this lane lands the ARCH-* manifests/bundling for
+  the fresh snapshot `ff33a12d02`; committed locally `489193801d` and replied (no push this session);
+  peer cherry-picked `25c8c0a989` and reported `--coverage --complete`/`--check` green.
+- **Live-pending / CI-pending (not claimed):** CONVEYOR-STRATEGY model publish after the 512 KiB cap
+  raise; prepared live acts (F-04/G-05 contracts, H-01, plateau rows, PR-ARCH procedures); 11 open ADM
+  gap rows; 8 content role texts not yet created live (recorded live-pending in `role-text.json`); the
+  6 new actions' live proofs; no push/PR/workflow dispatch this session (owner rule); preflight and the
+  full design-pack data rerun come with the next ship session.

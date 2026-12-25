@@ -8,28 +8,30 @@ long-lived shared local worktree. The remaining buildout is done locally on a sh
 the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C-U4 model chain**. The TOGAF
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
-> **State 2026-12-25 (session 30, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
-> `origin/main` merged at `6244962f7e` (bringing `e1da7b1dc8` and the prior main advances into the
-> lane); lane HEAD `7485a542b2`. **PR #3449 merged** into `main` 2026-12-25T02:57:09Z as
-> `b9b96f98498a9100e40c5ad7c14a1a578d8c70e9`, deployed at image
-> `sha256:554abea0beb74c5bcb2cc744ce914001ffbe0a34db9104282cf3858a2e8b12bf` with 284 migrations
-> applied, `/health` and `/health/ready` 200 (`docs/evidence/RELEASE-b9b96f98498a9100e40c5ad7c14a1a578d8c70e9.md`);
-> later main commits `eed4db4e81`, `5c60e87679`, `e1da7b1dc8` deployed over it (image
-> `sha256:31956946...`, b9b96 remains an ancestor).
+> **State 2026-12-25 (session 31, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
+> `origin/main` `e1da7b1dc8` merged into the lane at `6244962f7e`; lane HEAD `499906c6a1` (last code
+> commit `489193801d`; GEMBA-WALK gate evidence `499906c6a1`; **no push this session**). Owner answers
+> 2026-12-25: model revision cap **512 KiB**; CONTENT WP3 + WP5 built; ERP invoice bridge wired;
+> plateau rows authored; no GitHub publish and no live writes this session.
 > Data architecture 370 tables / 4613 columns / 28 core / 13 contexts / 1754 glossary terms /
 > 357 force-RLS. **1419 actions** / 221 families. Migrations: **285 files** through
-> `0290_sales_acceptance_invoice_bridge.sql` at HEAD `7485a542b2` (lane block `0280`–`0290`);
-> next free **0291**.
+> `0290_sales_acceptance_invoice_bridge.sql` (lane block `0280`–`0290`); next free **0291**.
+> Claims **3819 rows** (3,121 PROVEN / 695 UNPROVEN / 2 HONEST-EMPTY / 1 MISSING); 606 write
+> bindings / 209 residuals.
 > Coverage: **82 project rows** — built 16, planned 14, unproven 50, standing 1, archived 1;
 > proof PROVEN 19 / UNPROVEN 39 / NONE 24; open units 37 with / 45 without; zero-measured 37,
 > zero-actions 48 (`docs/design/data/coverage.json`).
-> **Session-30 live acts** (2026-12-25, evidence
-> `docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md`): 31
-> architecture artefacts approved; ADM-A-GAP-01 SoAW and ADM-H-GAP-02 RfAW approved live;
-> PROGRAMME and CONVEYOR-TECHNOLOGY models published with Board decisions; 12 P-series citation
-> refactors; **42 ADM gap rows closed / 11 open**; CONVEYOR-STRATEGY model validated but publish
-> refused 422 (revision cap raised locally to 512 KiB — live publish pending). The 11 open ADM
-> gap rows, model/procedure publication, Board acts and other live acts remain live-pending.
+> **Session-31 local work:** 512 KiB cap; invoice bridge migration 0290 + `erp.invoice_from_acceptance`;
+> CONTENT WP3 (`media.qa_page`, `content.qa_record`, `content.build_verify`) and WP5 (prompt pack,
+> `content_publication` card type + `content.publication` workflow, `content.page_list/get`,
+> `/content` workbench screen, walk route); registry 1419 / served-spec 1485 ops / walk census
+> 89 routes; claims 3819; **42 ADM gap rows closed / 11 open**; ARCH-BIZ/DATA/PRELIM/PRINCIPLES
+> companion projects for the fresh snapshot (peer `t10-safe-record-closure` cherry-picked `489193801d`
+> as `25c8c0a989`; #3654 coverage green on bundle `ff33a12d02`). The 13 design-pack data failures from
+> the pre-fix run were fixed and each re-run green, including `RUP-SHORTCUT.6` after the GEMBA-WALK
+> gate evidence refresh `499906c6a1` (55/55). Full `design-pack --data` rerun pending at ship time.
+> Live-pending: CONVEYOR-STRATEGY publish after the cap raise, 8 content role texts in
+> `role-text.json`, prepared live acts, 11 open ADM rows; preflight pending (no push).
 
 ## Scope boundary — the standard's own evolution
 
