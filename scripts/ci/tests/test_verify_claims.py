@@ -2869,7 +2869,7 @@ class ProofRule(unittest.TestCase):
             "remediation_issue": None,
         }
 
-    # @verify=CLAIMPROOF.2
+    # U3.3 proof rule: the four behavioural proof kinds and their refusals.
     def test_each_behavioural_proof_kind_proves_a_claim(self) -> None:
         module = load_verify_claims()
         for proof in self.PROOFS:
@@ -2901,7 +2901,7 @@ class ProofRule(unittest.TestCase):
             )
             self.assertTrue(any("PROVEN output rests on page existence" in f for f in refused), refused)
 
-    # @verify=CLAIMPROOF.1
+    # U3.3 proof rule: page existence proves the page, not the claim.
     def test_page_existence_never_proves_an_output_claim(self) -> None:
         module = load_verify_claims()
         row = self.output_row(None)
