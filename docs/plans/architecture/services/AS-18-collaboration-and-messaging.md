@@ -30,7 +30,7 @@ Source: [`capability-model.md`](../capability-model.md) §5.1,
 | `messages.send` | send a note through the message surface |
 
 The `collaboration.*` family is 3 actions and `messages.*` is 5 actions in
-`docs/design/data/actions.json` (1413 actions, version 1).
+`docs/design/data/actions.json` (1414 actions, version 1).
 
 ## User story
 
