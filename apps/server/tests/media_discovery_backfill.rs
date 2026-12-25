@@ -124,9 +124,10 @@ async fn backfill_is_idempotent_and_dry_run_writes_nothing() {
         .await
         .expect("backfill");
     assert!(!report.dry_run);
+    assert_eq!(report.tenants_scanned as i64, baseline, "{report:?}");
     assert_eq!(report.rows_inserted, 1, "{report:?}");
     assert_eq!(report.secrets_sealed, 1, "{report:?}");
-    assert_eq!(report.skipped, 1, "{report:?}");
+    assert_eq!(report.skipped as i64 + 1, baseline, "{report:?}");
     let serialized = serde_json::to_string(&report).expect("serialize the report");
     assert!(
         !serialized.contains("licence-bearer-abc"),
