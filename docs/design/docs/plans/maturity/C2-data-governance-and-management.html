@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>C2 — Data governance and management (the data maturity roadmap) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/maturity/C2-data-governance-and-management.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="c2--data-governance-and-management-the-data-maturity-roadmap">C2 — Data governance and management (the data maturity roadmap)</h1>
+<h2 id="1-objective">1. Objective</h2>
+<p>Make the conveyor's data — the record database, the external service stores, <code>strata</code>, MinIO, the served record and the execution references — <strong>catalogued, governed, traceable, identity-resolved and measured</strong> to target maturity levels, through four ordered data units: metadata management (H0), data governance and data lineage (H1), master data management (H2), and a standing measured loop (H3), delivered as a feature of the conveyor application (#2796). C2 is the programme home for the data-management capability approved by the owner on 2026-12-15 (D87); the standing roadmap and the measured review are its plan sources.</p>
+<h2 id="2-starting-state">2. Starting state</h2>
+<p>Measured 2026-12-15 at <code>main@cb09be41de</code> in <code>docs/plans/architecture/data-architecture-review.md</code> (findings <code>DA-R01</code>–<code>DA-R10</code>) and <code>docs/plans/architecture/data-maturity-roadmap.md</code> §2.2:</p>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>As-is</th>
+<th>Evidence at the baseline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data architecture and modelling</td>
+<td>L3</td>
+<td><code>docs/design/architecture/data-architecture.md</code>; 239-table catalogue in 13 contexts; generated ERD; <code>scripts/check-data-architecture.py --check</code> clean</td>
+</tr>
+<tr>
+<td>Metadata management</td>
+<td>L2</td>
+<td><code>data-entities/v1</code> table-level only; notes on 3/239; 33 <code>COMMENT ON</code> across 19 migrations; no column dictionary, glossary or owner</td>
+</tr>
+<tr>
+<td>Data governance and ownership</td>
+<td>L1</td>
+<td>no owner/steward, classification, retention-policy, access-review or data-incident rows or actions</td>
+</tr>
+<tr>
+<td>Data lineage and provenance</td>
+<td>L2</td>
+<td>17 recorded ledger and reference tables; <code>trace_links.view</code> is one bounded chain; record-page provenance is indirect</td>
+</tr>
+<tr>
+<td>Master and reference data</td>
+<td>L1</td>
+<td>master entities exist with natural keys; no register, source-of-truth matrix or cross-system crosswalk</td>
+</tr>
+<tr>
+<td>Data quality</td>
+<td>L1</td>
+<td>structural gates only; no data-quality rule, read-time measure, threshold or incident</td>
+</tr>
+<tr>
+<td>Security, tenancy and classification</td>
+<td>L2</td>
+<td>force RLS on 231/239 tables with an 8-table allowlist gate; no data classification or PII annotation</td>
+</tr>
+<tr>
+<td>Lifecycle and retention</td>
+<td>L2</td>
+<td>lifecycle derived by column-name regex; retention is prune constants and snapshot-n=2</td>
+</tr>
+<tr>
+<td>Integration and dissemination</td>
+<td>L3</td>
+<td>transactional outbox, typed actions, pinned references, MinIO contract, served snapshot/pages</td>
+</tr>
+<tr>
+<td>Measurement and improvement</td>
+<td>L1</td>
+<td>no data maturity, quality or retention measures; <code>metrics.maturity</code> is C0–C5 process maturity</td>
+</tr>
+</tbody>
+</table>
+<p>The units filed from the roadmap are open: #2781 (metadata management), #2782 (data governance, blocked by #2781), #2783 (data lineage), #2784 (master data management) and #2796 (the application surface).</p>
+<h2 id="3-scope">3. Scope</h2>
+<p><strong>In.</strong> The full data scope of <code>docs/plans/architecture/data-architecture-review.md</code> §1: the record DB (239 tables, 13 contexts), the four external service stores (24 migration files, 88 tables), <code>strata</code>, MinIO, the served record and design pack, and the execution references; the ten maturity dimensions of <code>docs/plans/architecture/data-maturity-roadmap.md</code> §2: metadata management, data governance and ownership, data lineage and provenance, master and reference data, data quality, security/tenancy and classification, lifecycle and retention, integration and dissemination, data architecture and modelling, and measurement and improvement. The capability is also a <strong>feature of the conveyor application</strong>: the Data governance destination in <code>apps/web</code> renders the catalogue, governance coverage, lineage and master data from the served data actions (C2-D5, #2796).</p>
+<p><strong>Out.</strong> A second metrics store, decision store or shadow history (D37; <code>data-architecture.md</code> §8); a new runtime, model vendor or executor; a CMMI or DAMA appraisal or certification; video and render production (D7, SPEC_V2 §0.6); any copy of an external system's rows (SPEC_V2 §10.1).</p>
+<p>C2 adds no private path. Its units consume the action registry or add the proposed rows and actions in <code>docs/plans/architecture/data-maturity-roadmap.md</code> §4–§5 through the normal contract; a unit that proves composition can express a row adds no migration.</p>
+<h2 id="4-deliverables">4. Deliverables</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Deliverable</th>
+<th>Acceptance</th>
+<th>Unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C2-D1</td>
+<td>Metadata management: catalogue v2 (column dictionary, glossary, annotations fields) and the declared lifecycle class check</td>
+<td>a column added without a definition is refused by <code>check-data-architecture.py --check</code>; the glossary carries one definition per term; a lifecycle class that contradicts the columns is refused; the external-store inventory names every store with owner, boundary, retention class and access</td>
+<td>#2781</td>
+</tr>
+<tr>
+<td>C2-D2</td>
+<td>Data governance: ownership, classification, retention classes and quality rules with a gate and read-time measures</td>
+<td>every catalogued table resolves to an owner, a classification and a retention class or is refused by the governance gate; a retention class without an enforcing path is refused; quality rules measure at read time (no stored metric) and a breach records an incident; a systemic breach links a kata</td>
+<td>#2782</td>
+</tr>
+<tr>
+<td>C2-D3</td>
+<td>Data lineage: an end-to-end lineage read model and provenance query</td>
+<td>for a document, output page, record page, card/run and strata pack the query returns the path with each edge's recorded evidence, or names the missing edge; an edge with no recorded ref is refused as speculation; the served-record and loose-reference gaps are closed by evidence or named</td>
+<td>#2783</td>
+</tr>
+<tr>
+<td>C2-D4</td>
+<td>Master data management: master entity register, source-of-truth matrix and cross-system identity crosswalk</td>
+<td>every master entity resolves with its canonical key, natural key and one system of record; a duplicate unresolved identity is reported, never merged silently; no external row is copied</td>
+<td>#2784</td>
+</tr>
+<tr>
+<td>C2-D5</td>
+<td>Application surface: the Data governance destination in <code>apps/web</code> — Catalogue, Governance, Lineage and Master data views, backed by the served <code>data.*</code> actions, the UI map row and BDD Playwright scenarios</td>
+<td>the four views render empty, error, happy and one refusal state from the real actions and read no fixture; the Playwright spec passes in the required web-gate; the screen links the ArchiMate data entity catalogue, the UML derived logical data model, the BPMN delivery process and the unit BDD scenarios</td>
+<td>#2796</td>
+</tr>
+</tbody>
+</table>
+<p>Each deliverable is one unit with its own issue, lane and PR at build; C2 is the standing project, not a single feature. The detailed horizon tables, acceptance lines and proposed rows are in <code>docs/plans/architecture/data-maturity-roadmap.md</code> §3–§6.</p>
+<h2 id="5-data-model">5. Data model</h2>
+<p><strong>Reuse, no second store.</strong> The record tables already carry the facts the units read: <code>migrations/*.sql</code> (183 files), <code>data-entities.json</code>, <code>record_snapshot</code>/<code>record_page</code>/<code>record_state</code>/ <code>record_refresh</code>, <code>document</code>, <code>runner_artefact</code>, <code>capability_knowledge</code>, <code>knowledge_retrieval</code>, <code>work_package_memory</code>, the ledgers of <code>data-architecture-review.md</code> §2.7, <code>revision</code>, <code>trace_link</code>, <code>governance_body</code>, <code>approval</code>, <code>decision</code>, <code>metric_threshold</code>, <code>project_register_item</code>, <code>kata</code>.</p>
+<p><strong>Proposed (not built; names are the roadmap's, settled at each unit's design).</strong> Catalogue v2 (<code>data-entities/v2</code>), <code>data_glossary_term</code>, <code>data_asset_ownership</code>, <code>data_classification</code>, <code>data_retention_policy</code>, <code>data_quality_rule</code>, <code>data_incident</code>, <code>master_entity</code>, <code>identity_crosswalk</code>. Each unit first proves composition cannot express the row; any migration is forward-only and numbered from <code>ls migrations/</code> at build.</p>
+<h2 id="6-actions">6. Actions</h2>
+<p><strong>Existing families only at H0.</strong> The catalogue and glossary are read through the existing design/record read path or a read seam added by #2781; no new write family is claimed here.</p>
+<p><strong>Proposed names (planned; no handler claimed).</strong> <code>data.catalog_get|list</code>, <code>data.glossary_get|list</code>, <code>data.ownership_set|list</code>, <code>data.classification_set|list</code>, <code>data.retention_set|list</code>, <code>data.quality_rule_set|list|measure</code>, <code>data.incident_open|close|list</code>, <code>data.lineage_query</code>, <code>data.master_list</code>, <code>data.crosswalk_get|set</code>, <code>data.maturity_read</code> — each declared by its unit with existing scopes and added to the action mirrors the registry invariants require.</p>
+<h2 id="7-programme">7. Programme</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project</td>
+<td>C2 — Data governance and management (the data maturity roadmap)</td>
+</tr>
+<tr>
+<td>Tranche</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Track</td>
+<td>maturity</td>
+</tr>
+<tr>
+<td>Kind</td>
+<td>standing project — its exit is a measured data-management capability, not a feature</td>
+</tr>
+<tr>
+<td>Benefits</td>
+<td>enabling — no direct benefit; it enables B1, B3 and B7</td>
+</tr>
+<tr>
+<td>ADM</td>
+<td>Preliminary / HLD</td>
+</tr>
+<tr>
+<td>Spec</td>
+<td>§0.2, §10.1, §12 C2; D87</td>
+</tr>
+</tbody>
+</table>
+<p>C2 is enabling, not a benefit: it makes the record's data governable, traceable and catalogued. No benefit profile or map edge is added; the benefit map stays 12 profiles / 15 links.</p>
+<h2 id="8-dependencies">8. Dependencies</h2>
+<ul>
+<li><strong>T9</strong> — the architecture capability, governance bodies, approvals and the maturity instrument (<code>architecture.maturity_*</code>, <code>governance_body</code>, <code>revision</code>, <code>trace_link</code>).</li>
+<li><strong>T11</strong> — metrics, metering and maturity: the read-time metric discipline (D37) and the versioned <code>metric_threshold</code> the quality measures reuse.</li>
+<li><strong>C1</strong> — the CMMI-5 improvement loop: a systemic data-quality breach may open a kata through C1; C2 does not duplicate the loop.</li>
+</ul>
+<h2 id="9-acceptance">9. Acceptance</h2>
+<p>The project gate, recorded in the roadmap and D87:</p>
+<blockquote>
+<p>every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios</p>
+</blockquote>
+<p>Verify at build, per deliverable: the five acceptance lines in §4, each as the named test or harness of its unit's issue. No test is claimed to pass here.</p>
+<h2 id="10-programme-artefacts-and-the-application-surface">10. Programme artefacts and the application surface</h2>
+<p>C2 relates to the architecture artefacts already produced for the programme and to the application:</p>
+<ul>
+<li><strong>ArchiMate.</strong> <code>docs/design/architecture/data-entities.json</code> is the ArchiMate <code>data_entity_catalog</code> and the single owner of the data family (<code>docs/design/architecture/data-architecture.md</code> §1.1); <code>docs/plans/architecture/capability-model.md</code> (ArchiMate 3.2) realizes the capability under C-07 Measurement and improvement with C1 and C2, and <code>docs/plans/architecture/programme-architecture.md</code> carries the data layer; the canonical ERD and the data diagrams are generated from the catalogue. C2's catalogue v2 is the next version of that data entity catalogue; the governance, lineage and master-data records are the data and technology objects the roadmap adds to it.</li>
+<li><strong>UML.</strong> The catalogue's UML <code>logical_data</code> form is <strong>derived</strong> from the catalogue and never authored independently (<code>data-architecture.md</code> §1.1); C2's column dictionary and glossary complete that derived model, and the typed model artefacts under <code>docs/architecture/*/manifest.json</code> cite the catalogue and this review as sources. C2 adds no second model owner.</li>
+<li><strong>BPMN.</strong> The delivery-unit process (<code>docs/design/architecture/diagrams/bpmn-delivery.mmd</code>, SPEC_V2 §5.6–§5.7) is the process every C2 unit follows; the H1–H2 governance procedures (a quality remediation, a retention enforcement, an identity-merge approval) are authored as procedure/BPMN drafts behind the human review gate where a unit names them, and the lineage read model supplies the procedure's evidence chain.</li>
+<li><strong>BDD Gherkin.</strong> SPEC_V2 §5.8 and <code>docs/plans/07-BDD-DELIVERY.md</code> govern the units; every C2 unit's acceptance is Gherkin <code>@verify</code> scenarios (#2781 <code>DATA-META.*</code>, #2782 <code>DATA-GOV.*</code>, #2783 <code>DATA-LIN.*</code>, #2784 <code>DATA-MDM.*</code>, #2796 <code>DATA-APP.*</code>), and the application surface's Playwright spec carries the same flows with <code>@verify</code> tags.</li>
+<li><strong>The application surface (C2-D5, #2796).</strong> The capability is a feature of the conveyor application, not only rows and documents: the Data governance destination in <code>apps/web</code> (the normative web UI, SPEC_V2 §0.3) renders the Catalogue, Governance, Lineage and Master data views from the served <code>data.*</code> actions, with empty/error/happy/refusal states, a UI-map row and BDD Playwright scenarios; every action it reads is a served registry operation.</li>
+<li><strong>The typed architecture record (#2796).</strong> C2's typed record is authored at <code>docs/architecture/c2/manifest.json</code> through the governed model-artefacts path: an ArchiMate solution concept for the data-management capability (data objects: catalogue, glossary, ownership, classification, retention, quality rule, incident, master entity, crosswalk, lineage read model; application components: the <code>data.*</code> API family and the Data governance destination), a linked logical-data / business-capability artefact derived from <code>docs/design/architecture/data-entities.json</code> (which remains the single owner of the data family), and a recorded UML and BPMN determination with its reason and sources. The manifest and its determination are verified by <code>scripts/model-artefacts.py --check --project C2</code> and the coverage gate; no second data-model owner is created.</li>
+</ul>
+<h2 id="11-not-claimed">11. Not claimed</h2>
+<ul>
+<li><strong>No CMMI appraisal, DAMA-DMBOK certification or procurement.</strong> C2 implements the roadmap's evidence-anchored maturity levels; it does not claim an external assessment.</li>
+<li>No runtime change, migration or live publish in the registration unit; the seed installs on the next <code>migrate --seed</code> and the design pack rebuilds from source.</li>
+<li>No unit is claimed built; the five units (#2781–#2784 and #2796) are open in the queue.</li>
+<li>No benefit profile, map edge or tranche authorisation is created by C2's registration.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/maturity/C2-data-governance-and-management.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

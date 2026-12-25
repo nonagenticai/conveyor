@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T19 — decision forums' two diagrams, live · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/t19/20261203T110925Z/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t19--decision-forums-two-diagrams-live">T19 — decision forums' two diagrams, live</h1>
+<p>Unit: conveyor#1327 · branch <code>issue/1327-retrofit-sweep</code> · slice P29 (register row 44) Measured 2026-12-03 against the live record (operator path, tenant <code>nonagentic</code>).</p>
+<h2 id="what-was-created">What was created</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Artefact</th>
+<th>Document</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>solution_concept</code></td>
+<td><code>01a23b9c-54b2-7684-94a7-9940f2fac566</code> (approved)</td>
+<td><code>01a23b9c-335e-70e6-bca2-3f73b4f92935</code> (published)</td>
+<td><code>models/a_psa.archimate.json</code> / <code>view-solution-concept</code></td>
+</tr>
+<tr>
+<td><code>business_capability_map</code></td>
+<td><code>01a23b9e-7369-70d2-90aa-fed0904d2ce3</code> (approved)</td>
+<td><code>01a23b9d-fce3-70ad-b2f1-5d1166b41ddc</code> (published)</td>
+<td><code>models/b_hld.archimate.json</code> / <code>view-capability-map</code></td>
+</tr>
+</tbody>
+</table>
+<p>Both rows supersede the approved prose rows they replace. The capability map carries a <code>derivation</code> link to the solution concept (<code>01a23b9e-a763-788d-8612-f3b0d12c37bc</code>).</p>
+<p>Models: <code>t19-archimate-a-psa-v1</code> <code>01a23b98-5919-777a-a673-015de0eee5b5</code> (graph <code>0afc2fb5d1156e4dfaccacc06a25f059e3fcf639c31fbdd8fbb62ddcebea5f22</code>, render <code>2e6f966e4ec4a53856380c8aeb1e75cc7639b7b79909acf314f1b7e185e7a87d</code>); <code>t19-archimate-b-hld-v1</code> <code>01a23b9c-6aa3-7b2b-bc89-0bd76b12bdc4</code> (graph <code>8de560c5ac0d9c5a6fbb9bc8986d5919fbb0a8cd31a19b5228e1249b448de2bf</code>, render <code>671a40b83a509199ed9823c83cb883696938add73bdcca98a3133803b4bedf63</code>).</p>
+<p>The decision-forum use-case and process are published by <strong>T19F</strong>; this manifest cites them and does not duplicate them (the determination's <code>sources</code> name the artefacts).</p>
+<h2 id="acts-and-verification">Acts and verification</h2>
+<p><code>models.create</code> → elements/relationships → views → <code>models.validate</code> → <code>models.publish</code> → <code>models.render</code> → <code>documents.create</code> → <strong><code>documents.publish</code></strong> → <code>artifacts_supersede</code> → <code>artifacts_update</code> → <code>artifacts_link</code> → <code>artifacts_approve</code>. First apply <code>writes=189 reads=34</code> (run 20261203T110925Z, exit 0). <code>--verify --project T19</code>: OK ×2, <code>verify T19: ok</code>. Second apply <code>writes=0</code> (run 20261203T111658Z).</p>
+<h2 id="discrepancies-named-not-repaired">Discrepancies named (not repaired)</h2>
+<ol type="1">
+<li><strong>The pack lags the live record.</strong> The register's <code>backed</code> column follows the committed pack; <code>--verify</code> is the truth until the pack lane refreshes.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/asset-authoring/t19/20261203T110925Z/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

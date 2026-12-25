@@ -1,0 +1,1134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Conveyor capability catalogue — authoritative decision · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conveyor-capability-catalogue--authoritative-decision">Conveyor capability catalogue — authoritative decision</h1>
+<p><strong>Authority:</strong> architecture authority acting on the owner's delegated decision for the recommendation; formal Board/owner sign-off of the catalogue, domain structure and adoption stays the owner's (§7). <strong>Evidence:</strong> re-verified at <code>origin/main</code> = <code>719bff5352</code> (2026-12-19); line citations were originally measured at <code>d1e3b86951</code> and are to be refreshed at issue pickup (NT-1); no live DB queried. <strong>Inputs (package-relative):</strong> <code>00-decisions/01-principles-authoritative.md</code> (PF-1 v5, AP-01…AP-20), <code>01-prior/01-strategy-motivation-report-plan.md</code>, <code>01-prior/02-strategy-motivation-analysis.md</code>, <code>01-prior/03-app-capability-analysis.md</code>. <strong>Labels:</strong> BUILT / SEED / CLAIMED / PROPOSED / UNVERIFIED.</p>
+<h2 id="1-decision-summary">1. Decision summary</h2>
+<p>Adopt <strong>one evolved authoritative business capability catalogue — 22 capabilities <code>C-01…C-22</code> defined in 7 L1 capability domains, of which 21 are active seeded (<code>C-01…C-10</code>, <code>C-12…C-22</code>) and <code>C-11</code> is DEFERRED (not seeded active until M3 opens)</strong> — materialised as tenant-scoped rows in the existing <code>capability</code> aggregate (0187), imported per tenant from NEW <code>seed/capability-catalogue.json</code> by <code>store::seed::seed_catalogue</code> through a <strong>changed, create-only importer</strong> (<code>ON CONFLICT DO NOTHING</code> per <code>(tenant_id, code)</code>; <code>CapabilityImport</code> extended with <code>domain</code>/<code>owner_role</code>, portfolio default from the seed row; not a migration; <strong>direct store write, not through the action envelope</strong>, so the AP-03 + AP-12 bootstrap owner decision is O-9), and bound one-to-one to <code>models.*</code> ArchiMate <code>capability</code> elements by <code>trace_link</code>. The 7 L1 domains are <strong>seeded per-tenant platform defaults</strong> that tenants may relabel and extend (not a frozen code set; owner decision O-2). The static draft <code>capability-model.md</code> (C-01…C-17, five §0.2 project-grouping domains) becomes a <strong>checked projection</strong>; the 5 §0.2 items stay programme delivery areas, not capability domains. Keep C-03…C-17 and their definitions; re-scope C-01 (drop benefit rows) and C-02 (drop compliance/waivers, add model-backed ADM); add five architecture-practice capabilities: <strong>C-18 Strategy and motivation modelling, C-19 Architecture governance and compliance, C-20 Capability-based planning, C-21 Benefits realisation management, C-22 Data architecture and ownership</strong>. The 17 capability-envelope projects remain delivery work packages; the capability catalogue becomes the planning and reporting unit.</p>
+<ul>
+<li><strong>Keep:</strong> the C-01…C-17 anchor IDs; <strong>15 kept IDs C-03…C-17, definitions unchanged except C-09</strong> (which adds the operations clause: operate incidents/runbooks/postmortems; delivery links restored: C-07 includes C2 and C-12 includes BLOG-PROGRAMME); <code>capability</code> aggregate (0020+0187+0188+0189), <code>capability_agent</code>/readiness; <code>architecture.*</code>, <code>models.*</code>, <code>benefits.*</code>, <code>programmes.*</code>/<code>tranches.*</code>, <code>projects.*</code>, <code>cards.*</code>; the SAFe <code>value_stream</code> row as a linked concept.</li>
+<li><strong>Change:</strong> C-01 and C-02 re-scoped; 7 L1 default domain codes replace the 9-code <code>capability_domain</code> vocabulary (seeded per-tenant defaults, tenant-editable labels and extension) and the 5 §0.2 items become programme delivery areas; SPEC §8.2/D79 "two capabilities, two tables" → "one definition (<code>capability</code>), two usages".</li>
+<li><strong>Add:</strong> C-18…C-22; 3 <code>value_stream</code> elements + 14 stage elements; 7 <code>course_of_action</code> elements (model-only, no table); <strong>21 active capability model elements bound to rows</strong> (C-11 deferred, excluded until M3; 22 defined in the catalogue); 7 seeded default domain codes; <code>strategy-architect</code> skill.</li>
+<li><strong>Retire:</strong> <code>capability-model.md</code> as authority (projection only); <code>business_capabilities.*</code> remnants; the "17 projects = capabilities" view; any second capability/value-stream/COA table (none created).</li>
+<li><strong>Facilitation split:</strong> authoring/validating Motivation+Strategy = <strong>C-18</strong>; ADM design + artefact repository + models = <strong>C-02</strong>; Board/compliance/waivers = <strong>C-19</strong>; capability catalogue/value streams/COA = <strong>C-20</strong>; benefits = <strong>C-21</strong>; data architecture = <strong>C-22</strong>; contracts; delivery/change = <strong>C-03, C-04, C-09</strong> (+ contracts C-02/C-19).</li>
+</ul>
+<h2 id="2-as-is-capability-catalogue-verified-at-originmain">2. As-is capability catalogue (verified at <code>origin/main</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Element</th>
+<th>What exists</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C-01…C-17 catalogue</td>
+<td><code>docs/plans/architecture/capability-model.md</code> §2 L69–85 (17 one-line definitions, owner seat, "delivered by", maturity target); §3 resources R-A/R-T/R-D/R-H/R-E; §4 matrix; §5 17 business services / 44 application services; <code>service-catalogue.md</code></td>
+<td><strong>CLAIMED</strong> — <code>status: draft</code>, "a model document, not a <code>models.*</code> row" (L17); no DB row</td>
+</tr>
+<tr>
+<td>5 capability domains</td>
+<td><code>docs/SPEC_V2.md</code> §0.2 L67–78; <code>programme-architecture.md</code> §4 L83–98: Organisational management, Software delivery, Marketing and sales, Content/web/media, Measurement and improvement</td>
+<td><strong>CLAIMED</strong> — groupings of projects, not capabilities</td>
+</tr>
+<tr>
+<td>17 capability-envelope projects</td>
+<td><code>docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md</code> §2–§18: M1–M7, M5A–M5C, M5T, M5V, W1, C1, C2, A1, BLOG-PROGRAMME, ASSET; <code>seed/programme.json</code> 75 project rows (T0–T20 spine included)</td>
+<td><strong>SEED</strong> rows (BUILT); T9/T19F closed, T20/T3/T5 active, M2/M6 paused, M7 draft, M3 active though deferred (merqi ruling 26)</td>
+</tr>
+<tr>
+<td><code>capability</code> aggregate</td>
+<td><code>migrations/0020_capability.sql</code>, <code>0187_capability_merge.sql</code>, <code>0188_capability_domain_patterns.sql</code>, <code>0189_capability_autonomy.sql</code>; <code>capabilities.create|update|retire|design|publish|list|get|bind_knowledge</code>, <code>capability_agents.*</code>, <code>capability_domains.list|update</code>; <code>crates/store/src/capability.rs</code>, <code>capability_domain.rs</code></td>
+<td><strong>BUILT</strong> — <code>business_capability</code> merged into <code>capability</code> (ids preserved; <code>portfolio_id</code> and <code>domain_id</code> NOT NULL; <code>parent_id</code> nullable); <code>business_capabilities.*</code> retired (<code>capability_merged.rs</code> asserts absent)</td>
+</tr>
+<tr>
+<td><code>capability</code> seed rows</td>
+<td><code>seed/capability.json</code>: <strong>20</strong> agent/role capability codes (analysis, architecture, development, kanban_coach, kata, operations, project_management, workflow_engineering, …); <code>source_note</code> says "18"</td>
+<td><strong>SEED</strong> (20 rows) — tenant agent-capability vocabulary, not the C-01…C-17 business catalogue</td>
+</tr>
+<tr>
+<td><code>capability_domain</code> rows</td>
+<td><code>0188</code> seeds 9 per tenant lazily: content, website, marketing, sales_crm, fulfilment, conversation, research, money, operations (<code>capability_domain.rs</code> <code>DOMAIN_CODES</code>)</td>
+<td><strong>BUILT</strong> — a third vocabulary, matching neither §0.2 nor C-01…C-17; C-U1 replaces the default set with 7 seeded per-tenant default codes (tenant-editable labels and extension)</td>
+</tr>
+<tr>
+<td><code>capability_agent</code> + readiness</td>
+<td>0020; <code>process_runs.start</code> refuses <code>409 capability_not_ready</code>; <code>capabilities.get</code> <code>blocking[]</code>; <code>capability_agents.usage</code></td>
+<td><strong>BUILT</strong> — the "AI capability" usage of the same aggregate</td>
+</tr>
+<tr>
+<td>SAFe <code>value_stream</code> rows</td>
+<td><code>migrations/0144_safe_levels.sql:16</code>; <code>value_streams.create|get|list|update</code>; <code>programme.value_stream_id</code>; <code>value_stream_budget</code>; <code>epic.value_stream_id</code></td>
+<td><strong>BUILT</strong> — flat, portfolio-scoped, no stages; collides with ArchiMate <code>value_stream</code></td>
+</tr>
+<tr>
+<td><code>strategic_theme</code> rows</td>
+<td><code>migrations/0147_safe_portfolio_governance.sql:14</code>; <code>strategic_themes.*</code></td>
+<td><strong>BUILT</strong> — portfolio tag, no links to goals/capabilities</td>
+</tr>
+<tr>
+<td><code>course_of_action</code></td>
+<td>only <code>model_element.kind='course_of_action'</code> (<code>crates/domain/src/profile/archimate.rs</code>); no table, no action, 0 rows</td>
+<td><strong>ABSENT as rows</strong> — 7 live COAs (COA-01…07) exist only in the strategy analysis</td>
+</tr>
+<tr>
+<td>Value streams/stages</td>
+<td>VS-01…VS-03 + ST-01…ST-14 only in <code>archimate-analysis-strategy-motivation.md</code> §3.10</td>
+<td><strong>CLAIMED</strong> — no row, no model, no stages</td>
+</tr>
+<tr>
+<td>Motivation/Strategy models</td>
+<td><code>models.*</code> (<code>0009_s08_models.sql</code>), profile 30 kinds/11 relationships, <code>models.validate|publish|render|traceability|impact</code>; <code>docs/architecture/p0/models/*.archimate.json</code> = P0 Preliminary/A/E models (<code>preliminary_psa</code>, <code>a_psa</code>, <code>e_hld</code>) plus <code>b_hld</code> (B/HLD, 16 capability elements; 6 P0 capabilities in <code>business_capability_map.json</code>, plus goal-audit and principles)</td>
+<td><strong>BUILT mechanism / CLAIMED content</strong> — no programme Motivation+Strategy model</td>
+</tr>
+<tr>
+<td>Architecture repository</td>
+<td><code>migrations/0054_architecture.sql</code>; 44 <code>architecture.*</code> actions; <code>architecture_phase_review.rs:17-21</code> (Preliminary requires <code>principles_catalog</code>, <code>principle_derivation</code>, <code>principle_realization</code>)</td>
+<td><strong>BUILT</strong></td>
+</tr>
+<tr>
+<td><code>benefit_link</code> refs</td>
+<td><code>0044_plan_spine.sql:314–340</code>: <code>capability_ref</code>, <code>operational_outcome</code>, <code>strategic_objective</code> are TEXT; <code>benefit_profile.capabilities</code> JSONB</td>
+<td><strong>BUILT (text, not relational)</strong></td>
+</tr>
+<tr>
+<td>Trace bridge</td>
+<td><code>trace_link.rs</code> <code>END_TYPES</code> = 10 types, no <code>model_element</code>; <code>models.traceability</code> counts <code>model_element</code> links that cannot be written</td>
+<td><strong>BUILT read / ABSENT write</strong></td>
+</tr>
+<tr>
+<td>P0 capability map</td>
+<td><code>docs/architecture/p0/artefacts/business_capability_map.json</code> + <code>b_hld.archimate.json</code>: 6 P0-scoped capabilities (programme definition, architecture governance, benefits management, tranche governance, reuse analysis, stakeholder engagement)</td>
+<td><strong>CLAIMED snapshot</strong> — not the enterprise catalogue</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Gap to the two target purposes.</strong> (a) <em>ArchiMate strategy/motivation/core architecture design:</em> no C-ID names strategy/motivation modelling, architecture governance, capability-based planning, benefits realisation or data ownership; C-02 bundles design + governance; the programme has no Motivation+Strategy model (G-10); <code>trace_link</code> cannot reach a model element; two principle catalogues (now resolved by PF-1 v5). (b) <em>TOGAF capability-based development:</em> no planning/reporting procedure reads the capability catalogue (only run readiness reads <code>capability</code> — AP-09 fail); the 17 projects are the de-facto planning unit; value streams/stages and courses of action are not rows; C-01/C-02/C-07 conflate portfolio, benefits, architecture and improvement.</p>
+<h2 id="3-the-decided-capability-catalogue">3. The decided capability catalogue</h2>
+<p><strong>Levels.</strong> L0 = the conveyor enterprise capability envelope (context, not a row). <strong>L1 = 7 capability domains</strong> (<code>capability_domain</code>, tenant-scoped) seeded as <strong>per-tenant platform defaults</strong> — <code>strategy_architecture</code>, <code>programme_benefits</code>, <code>organisation_governance</code>, <code>delivery_operations</code>, <code>market_content</code>, <code>measurement_data</code>, <code>platform_tools</code> — which tenants may relabel and extend with their own codes (no CHECK freezes the code set; the trigger ensures defaults only; owner decision O-2/O-3). <strong>L2 = 22 capabilities</strong> C-01…C-22 defined in the catalogue, of which <strong>21 are active seeded rows</strong> (<code>C-01…C-10</code>, <code>C-12…C-22</code>; <strong>C-11 is DEFERRED and not seeded active until M3 opens</strong> — its ID/definition stay in the catalogue as DEFERRED, excluded from the 21 active rows and planning reads; owner decision O-11), each one authoritative row in <code>capability</code> (<code>code='C-01'…'C-22'</code>, <code>label</code>, <code>description</code>, <code>portfolio_id</code>, <code>domain_id</code>, <code>status</code>, <code>meta</code>), with its Strategy-layer <code>capability</code> element in <code>models.*</code> (key <code>c-01</code>…<code>c-10</code>, <code>c-12</code>…<code>c-22</code>) bound one-to-one by <code>trace_link</code> — never copied. One-to-one is enforced by test/constraint semantics: <strong>exactly one active <code>traces</code> trace_link per capability row↔︎element, and unique <code>model_element.meta.key</code> per model</strong> (C-U6/DU6 checks). <code>parent_id</code> is reserved for future L3 decomposition and is <strong>not used now</strong> (AP-09: no speculative structure). A <code>business_capability_map</code> artefact is a rendered view, not a store.</p>
+<p><strong>L1 → L2 map.</strong> <code>strategy_architecture</code>: C-18, C-02, C-19, C-20. <code>programme_benefits</code>: C-01, C-21. <code>organisation_governance</code>: C-05, C-06. <code>delivery_operations</code>: C-03, C-04, C-09. <code>market_content</code>: C-10…C-15. <code>measurement_data</code>: C-07, C-16, C-22. <code>platform_tools</code>: C-08, C-17. (The 21 active seeded rows are all of the above except C-11, which is DEFERRED and not seeded active; the catalogue still defines 22.)</p>
+<h3 id="3a-identity-definition-owner-maturity-delivery">3a. Identity, definition, owner, maturity, delivery</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Capability — the ability to …</th>
+<th>Owner role</th>
+<th>As-is → to-be (maturity 0–5)</th>
+<th>Built by (projects / units)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>C-01</strong></td>
+<td><strong>Portfolio and programme management</strong> — hold the portfolio, programme, tranche, WBS and baseline rows that set what is in flight and how it is reviewed</td>
+<td>SRO, BCM, programme manager</td>
+<td>BUILT (<code>programmes.*</code>, <code>tranches.*</code>, <code>wbs.*</code>, <code>baselines.*</code>) → 4 managed</td>
+<td>T1, T10, T11</td>
+</tr>
+<tr>
+<td><strong>C-02</strong></td>
+<td><strong>Enterprise architecture design (ADM)</strong> — run the tailored TOGAF ADM (Preliminary, A–H) over the profile-legal <code>models.*</code> graph and <code>architecture_artifact</code> repository, producing model-backed artefacts, plateaus and architecture contracts</td>
+<td>programme architect; Board chair</td>
+<td>BUILT (<code>architecture.*</code>, <code>models.*</code>) → 4 managed</td>
+<td>T9, T19F, T20; CU2, CU7</td>
+</tr>
+<tr>
+<td><strong>C-03</strong></td>
+<td><strong>Project delivery</strong> — charter, plan, baseline, gate and close a project of any project type</td>
+<td>project manager; PM job</td>
+<td>BUILT (<code>projects.*</code>, <code>pm.*</code>) → 4</td>
+<td>T3, T6, T10</td>
+</tr>
+<tr>
+<td><strong>C-04</strong></td>
+<td><strong>Work-package completion</strong> — carry a §5.8 work package (story, Gherkin, INVEST, DoD) through card, run, approval and evidence</td>
+<td>bound job; implementer seat</td>
+<td>BUILT (<code>cards.*</code>, <code>runs.*</code>, <code>proofs.*</code>) → 5 measured</td>
+<td>T0, T1, T18</td>
+</tr>
+<tr>
+<td><strong>C-05</strong></td>
+<td><strong>Decision forums</strong> — convene a typed meeting resolving agenda items into approvals with quorum, rule and minutes; Board sittings</td>
+<td>meeting chair; <code>governance_body</code></td>
+<td>BUILT (<code>meetings.*</code>, <code>board_*</code>) → 4</td>
+<td>T19, T19F</td>
+</tr>
+<tr>
+<td><strong>C-06</strong></td>
+<td><strong>Accountability assignment (RACI)</strong> — name one accountable and ≥1 responsible seat per subject with authority solver and delegation</td>
+<td>accountable seat (RACI <code>A</code>); position holder</td>
+<td>BUILT (<code>positions.*</code>, <code>authority.*</code>, <code>raci.*</code>) → 4</td>
+<td>T20</td>
+</tr>
+<tr>
+<td><strong>C-07</strong></td>
+<td><strong>Measurement and improvement</strong> — baseline process performance, analyse measured deviation, version a configuration change and record the adoption decision (CMMI-5 loop)</td>
+<td>quality manager; kata owner</td>
+<td>instruments BUILT; loop CLAIMED (C1 active; baselines unmeasured) → 5</td>
+<td>T5, T11, S17–S21, C1, C2</td>
+</tr>
+<tr>
+<td><strong>C-08</strong></td>
+<td><strong>Tool governance</strong> — own the tool estate (toolkit versions, bindings, credential profiles, effect classes, <code>tool_call</code> ledger) through one broker</td>
+<td>toolkit owner per service</td>
+<td>BUILT (<code>tools.*</code>, <code>tool_calls.*</code>) → 4</td>
+<td>T13, T14, T15</td>
+</tr>
+<tr>
+<td><strong>C-09</strong></td>
+<td><strong>Software delivery</strong> — run a development project lane → PR → CI → review → merge → deploy → live verify with rollback; operate incidents/runbooks/postmortems</td>
+<td>development job; release gate</td>
+<td>BUILT (<code>dev.*</code>, <code>ops.*</code>) → 4</td>
+<td>T6, T13, T16, T7</td>
+</tr>
+<tr>
+<td><strong>C-10</strong></td>
+<td><strong>Marketing</strong> — turn a tenant brief into pull-based campaign and content work whose leads are typed cards</td>
+<td>M4 accountable seat</td>
+<td>PARTIAL (<code>campaign.create</code>, <code>lead.*</code>, <code>strategy.*</code>) → 3</td>
+<td>M4, M6, BLOG-PROGRAMME; CU3</td>
+</tr>
+<tr>
+<td><strong>C-11</strong></td>
+<td><strong>Sales</strong> — turn a qualified lead into a governed typed sales card and run the sales procedure</td>
+<td>M3 accountable seat</td>
+<td><strong>DEFERRED</strong> (merqi ruling 26; <code>sales.advance|approve</code> exist) — defined in the catalogue, <strong>not seeded active</strong> and excluded from the 21 active rows/planning reads until M3 opens (O-11) → 3</td>
+<td>M3, M6</td>
+</tr>
+<tr>
+<td><strong>C-12</strong></td>
+<td><strong>Content production</strong> — produce text, documents, stills, audio and website content and the asset/editing studio</td>
+<td>M5A/M5T/M5V/ASSET seat</td>
+<td>PARTIAL (<code>produce.*</code>, <code>media.*</code>) → 4</td>
+<td>M5A, M5T, M5V, ASSET, BLOG-PROGRAMME</td>
+</tr>
+<tr>
+<td><strong>C-13</strong></td>
+<td><strong>Content analysis</strong> — analyse content for QC, performance and research as evidence for a gate</td>
+<td>M5B seat</td>
+<td>BUILT (<code>analyse.*</code>) → 4</td>
+<td>M5B</td>
+</tr>
+<tr>
+<td><strong>C-14</strong></td>
+<td><strong>Website review and redesign</strong> — review a site/application and produce a redesign without owning the runtime</td>
+<td>M5C seat</td>
+<td>BUILT (<code>webdesign.*</code>, <code>webscraper.*</code>) → 3</td>
+<td>M5C, W1</td>
+</tr>
+<tr>
+<td><strong>C-15</strong></td>
+<td><strong>Web presence</strong> — author a page spec, review it and publish versioned content into the shared website harness</td>
+<td>W1 seat</td>
+<td>PARTIAL (<code>publish.*</code>, <code>site_publish</code>) → 3</td>
+<td>W1</td>
+</tr>
+<tr>
+<td><strong>C-16</strong></td>
+<td><strong>Knowledge and memory</strong> — pin knowledge packs, query domain knowledge, promote lessons into reviewed memory</td>
+<td>knowledge owner; T8 job</td>
+<td>BUILT (<code>knowledge.query</code>, <code>retrieval.query</code>, <code>memory.*</code>) → 4</td>
+<td>T8, T16, S15</td>
+</tr>
+<tr>
+<td><strong>C-17</strong></td>
+<td><strong>Agent integration</strong> — serve the agent platform as an MCP consumer and bind agent capabilities through channels without absorbing its runtime</td>
+<td>A1/channel owner</td>
+<td>BUILT (<code>projects.execute</code>, <code>channels.*</code>, <code>capability_agents.*</code>) → 4</td>
+<td>A1, S06b–S06d</td>
+</tr>
+<tr>
+<td><strong>C-18</strong></td>
+<td><strong>Strategy and motivation modelling</strong> <em>(NEW)</em> — author, validate and publish the Motivation + Strategy layers (stakeholder, driver, assessment, goal, outcome, principle, requirement; resource, capability, value_stream, course_of_action) in one profile-legal <code>models.*</code> graph, and trace each element to the operational record it governs</td>
+<td>programme architect (lead); <code>strategy-architect</code>; Board approves</td>
+<td>PARTIAL (<code>models.*</code>, <code>strategy.*</code> BUILT; programme model ABSENT) → 4 managed</td>
+<td>T9, M8; C-U1, C-U9, C-U4, C-U6, C-U7</td>
+</tr>
+<tr>
+<td><strong>C-19</strong></td>
+<td><strong>Architecture governance and compliance</strong> <em>(NEW)</em> — decide and enforce architecture: Board sittings, phase gates, Phase-G compliance reviews, waivers with owner + review date, principle conformance to AP-01…AP-20</td>
+<td>Architecture Board; programme architect staffs; independent approver (AP-03)</td>
+<td>BUILT mechanism (<code>architecture.reviews_*</code>, <code>waivers_*</code>, <code>board_decide</code>, <code>phases_advance</code>) → 4 managed</td>
+<td>T9, T19F, T20; CU2</td>
+</tr>
+<tr>
+<td><strong>C-20</strong></td>
+<td><strong>Capability-based planning</strong> <em>(NEW)</em> — hold the capability catalogue, value streams and courses of action as the planning unit and trace COA → architecture contract → work package → delivery unit → evidence → benefit</td>
+<td>programme manager + programme architect; SRO/BCM; Board</td>
+<td>PARTIAL (<code>capabilities.*</code>, <code>value_streams.*</code>, <code>portfolio.in_flight</code> BUILT; COA elements and capability→project/benefit read ABSENT) → 4</td>
+<td>T1, T9, T10; C-U1, C-U9, C-U6</td>
+</tr>
+<tr>
+<td><strong>C-21</strong></td>
+<td><strong>Benefits realisation management</strong> <em>(NEW)</em> — define benefit profiles and the benefits map, measure baselines and targets, plan transitions and record whether operational improvement was realised</td>
+<td>BCM owns; SRO accepts realisation</td>
+<td>BUILT mechanism (<code>benefits.*</code>); 13 profiles / 31 measurements / 13 transitions (2026-12-16), baselines mostly unmeasured (G-06) → 4</td>
+<td>T10, T11, M1; CU8</td>
+</tr>
+<tr>
+<td><strong>C-22</strong></td>
+<td><strong>Data architecture and ownership</strong> <em>(NEW)</em> — hold the canonical data entity catalogue, ownership matrix, classification, retention, lineage, master-data identity and quality rules as one governed Phase-C model</td>
+<td>data owner/steward (<code>data_asset_ownership</code>); C2 owner; programme architect</td>
+<td>BUILT (<code>data.*</code>, <code>0210</code>, <code>0211</code>, <code>data-entities.json</code> 296 entities, <code>check-data-architecture.py</code>) → 4</td>
+<td>C2, T9 (Phase C), T11</td>
+</tr>
+</tbody>
+</table>
+<h3 id="3b-trace-links-value-streamstage-motivation-spine-principles-consumer-ap-09">3b. Trace links: value stream/stage, Motivation spine, principles, consumer (AP-09)</h3>
+<p>VS-01 Concept-to-realized-benefit = ST-01 Strategy → ST-02 Tactical architecture → ST-03 Project execution → ST-04 Work-package completion (→ OUT-04). VS-02 Telemetry-to-configuration improvement = ST-05 Detect → ST-06 Diagnose (coach/kata) → ST-07 Change → ST-08 Measure &amp; adopt (→ OUT-10). VS-03 Brief-to-published campaign/site = ST-09 Strategy+brand → ST-10 Prospecting → ST-11 Content plan &amp; production → ST-12 Placement &amp; demand → ST-13 Lead qualification &amp; handover → ST-14 Sales (deferred) (→ OUT-07). Outcome IDs are those in <code>archimate-analysis-strategy-motivation.md</code>; none invented.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>VS stage(s)</th>
+<th>Motivation (GO / OUT)</th>
+<th>AP-xx</th>
+<th>Consumer procedure / metric (AP-09)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C-01</td>
+<td>VS-01 ST-01 (ST-03)</td>
+<td>GO-09, GO-12; OUT-04 → GO-01</td>
+<td>AP-16, AP-18</td>
+<td><code>portfolio.in_flight</code>, <code>programmes.*</code>, <code>tranches.*</code>, <code>baselines.*</code>; tranche review (continue/pause/stop)</td>
+</tr>
+<tr>
+<td>C-02</td>
+<td>VS-01 ST-02</td>
+<td>GO-09, GO-01; OUT-04 → GO-01</td>
+<td>AP-11, AP-15, AP-17, AP-20</td>
+<td><code>architecture.phases_advance</code>, <code>architecture.repository_search</code>, <code>models.validate|completeness</code></td>
+</tr>
+<tr>
+<td>C-03</td>
+<td>VS-01 ST-03</td>
+<td>GO-09, GO-04; OUT-04 → GO-01</td>
+<td>AP-02, AP-18</td>
+<td><code>projects.*</code> lifecycle, <code>pm.route_gate</code>; project gate/closure records</td>
+</tr>
+<tr>
+<td>C-04</td>
+<td>VS-01 ST-04</td>
+<td>GO-03, GO-01</td>
+<td>AP-02, AP-03, AP-15</td>
+<td><code>cards.spec_get|spec_put</code> (<code>work_package_spec</code>), <code>runs.start</code> readiness, <code>card_done</code> gate</td>
+</tr>
+<tr>
+<td>C-05</td>
+<td>VS-01 ST-03</td>
+<td>GO-01, GO-09</td>
+<td>AP-03, AP-17</td>
+<td><code>meetings.open|close_item</code>, <code>architecture.board_decide</code>; decisions per meeting (B7)</td>
+</tr>
+<tr>
+<td>C-06</td>
+<td>VS-01 ST-03</td>
+<td>GO-01, GO-09</td>
+<td>AP-03</td>
+<td><code>raci.*</code>, <code>positions.*</code>, <code>authority.*</code>; one <code>A</code> per capability subject (D72)</td>
+</tr>
+<tr>
+<td>C-07</td>
+<td>VS-02 ST-05–ST-08</td>
+<td>GO-06, GO-05; OUT-10 → GO-06</td>
+<td>AP-04, AP-09, AP-10</td>
+<td><code>metrics.*</code>, <code>evals.*</code>, <code>kata.*</code>, <code>coach.*</code>; B11 measurement-before-adoption</td>
+</tr>
+<tr>
+<td>C-08</td>
+<td>VS-01 ST-04</td>
+<td>GO-07</td>
+<td>AP-19, AP-20, AP-11</td>
+<td><code>tools.call</code> → <code>tool_calls.*</code>, <code>tools.usage</code>; B2 zero-call retirement</td>
+</tr>
+<tr>
+<td>C-09</td>
+<td>VS-01 ST-04; VS-02 ST-07</td>
+<td>GO-05, GO-03; OUT-05 → GO-05</td>
+<td>AP-06, AP-17, AP-20</td>
+<td><code>dev.*</code>, <code>ops.*</code>, release gate; B3 run to live verify</td>
+</tr>
+<tr>
+<td>C-10</td>
+<td>VS-03 ST-09–ST-13</td>
+<td>GO-08; OUT-07 → GO-08</td>
+<td>AP-01, AP-03, AP-14</td>
+<td><code>campaign.create</code>, <code>lead.capture|intake|qualify|handover</code>, <code>strategy.*</code>; B8 BL-02; <code>campaign.get|list</code> (NEW CU3)</td>
+</tr>
+<tr>
+<td>C-11</td>
+<td>VS-03 ST-13–ST-14</td>
+<td>GO-08; OUT-07 → GO-08</td>
+<td>AP-03</td>
+<td><code>sales.advance|approve</code>; <strong>DEFERRED, not seeded active</strong> (merqi ruling 26); no consumer until M3 opens (owner decision O-11); excluded from the 21 active rows/planning reads</td>
+</tr>
+<tr>
+<td>C-12</td>
+<td>VS-03 ST-11</td>
+<td>GO-08; OUT-07 → GO-08</td>
+<td>AP-08, AP-19, AP-20</td>
+<td><code>produce.*</code>, <code>media.*</code>, <code>documents.*</code>; B10 BL-04 cost per deliverable</td>
+</tr>
+<tr>
+<td>C-13</td>
+<td>VS-03 ST-11</td>
+<td>GO-08</td>
+<td>AP-04, AP-14</td>
+<td><code>analyse.*</code>, <code>produce.qc</code>; QC evidence for a gate</td>
+</tr>
+<tr>
+<td>C-14</td>
+<td>VS-03 ST-10</td>
+<td>GO-08</td>
+<td>AP-14, AP-20</td>
+<td><code>webdesign.*</code>, <code>webscraper.*</code>; redesign artefact for the M5C/W1 gate</td>
+</tr>
+<tr>
+<td>C-15</td>
+<td>VS-03 ST-12</td>
+<td>GO-08, GO-10</td>
+<td>AP-14, AP-15, AP-20</td>
+<td><code>publish.start|status</code>, <code>site.plan|publish</code>; B9 page-spec/publish ledger</td>
+</tr>
+<tr>
+<td>C-16</td>
+<td>VS-02 ST-06; VS-01 ST-04</td>
+<td>GO-06, GO-01</td>
+<td>AP-04, AP-11, AP-15</td>
+<td><code>knowledge.query</code>, <code>retrieval.query</code>, <code>memory.*</code>; hit carries pack+layer; lesson needs two evidence refs</td>
+</tr>
+<tr>
+<td>C-17</td>
+<td>VS-01 ST-04</td>
+<td>GO-11, GO-12</td>
+<td>AP-01, AP-19, AP-20</td>
+<td><code>projects.execute</code>, <code>channels.*</code>, <code>capability_agents.*</code>; B12 wiring report</td>
+</tr>
+<tr>
+<td>C-18</td>
+<td>VS-01 ST-01, ST-02; VS-03 ST-09</td>
+<td>GO-09, GO-01; OUT-04 → GO-01</td>
+<td>AP-11, AP-15, AP-17</td>
+<td><code>models.validate|publish|traceability|impact</code>, <code>benefits.trace</code> (NEW CU4); ADM Phase A/B artefacts; <code>models.gaps</code></td>
+</tr>
+<tr>
+<td>C-19</td>
+<td>VS-01 ST-02</td>
+<td>GO-01; OUT-04 → GO-01</td>
+<td>AP-03, AP-11, AP-17, AP-18</td>
+<td><code>architecture.reviews_record</code>, <code>architecture.waivers_*</code>, <code>board_decide</code>, <code>phases_advance</code>; compliance-review coverage (100 of 151 live contracts lack one — G-07) + refusal counts</td>
+</tr>
+<tr>
+<td>C-20</td>
+<td>VS-01 ST-01, ST-02</td>
+<td>GO-09, GO-04</td>
+<td>AP-09, AP-16, AP-17, AP-18</td>
+<td><code>capabilities.list|get</code>, <code>capability_domains.list</code>, <code>value_streams.*</code>, <code>portfolio.in_flight</code>; capability→project/benefit read (NEW <code>capabilities.portfolio</code>)</td>
+</tr>
+<tr>
+<td>C-21</td>
+<td>VS-01 ST-01, ST-04</td>
+<td>GO-04, GO-01; <strong>OUT-04 conflict</strong> — analysis chain 1 says OUT-04 → GO-01 and chain 3 says OUT-04 → GO-04; reconcile in CU7</td>
+<td>AP-04, AP-15, AP-16</td>
+<td><code>benefits.*</code> (profile, baseline, measure, transition, realization_plan, report); tranche review; 13 profiles / 31 measurements (2026-12-16)</td>
+</tr>
+<tr>
+<td>C-22</td>
+<td>VS-01 ST-02; VS-02 ST-08</td>
+<td>GO-02, GO-12, GO-01</td>
+<td>AP-11, AP-13, AP-15, AP-16</td>
+<td><code>data.catalog_list|ownership_list|classification_list|retention_list|quality_rule_measure|lineage_query</code>; <code>scripts/check-data-architecture.py --check</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="3c-architecture-practice-capabilities--new-re-scoped-or-inside-c-01c-17">3c. Architecture-practice capabilities — new, re-scoped, or inside C-01…C-17?</h3>
+<ul>
+<li><strong>C-18 Strategy and motivation modelling — NEW.</strong> No C-ID named it; it was implicit in C-02's "typed artefacts" and C-01's strategy prose. Owns the Motivation (7 kinds) + Strategy (4 kinds) graph, legality, publish, and the <code>trace_link</code> bindings.</li>
+<li><strong>C-02 Enterprise architecture design — RE-SCOPED</strong> from "Architecture management (ADM)": keeps ADM Preliminary/A–H, plateaus, the <code>architecture_artifact</code> repository and <code>models.*</code>; loses compliance/waivers to C-19 and gains model-backed artefacts.</li>
+<li><strong>C-19 Architecture governance and compliance — NEW</strong>, split from C-02: Board, phase gates, Phase-G compliance reviews, waivers, principle-conformance verdicts.</li>
+<li><strong>C-20 Capability-based planning — NEW</strong>: capability catalogue, value streams, courses of action, tranches as capability increments (portfolio/programme execution stays C-01).</li>
+<li><strong>C-21 Benefits realisation management — NEW</strong>, split from C-01 (benefit rows) and distinct from C-07 (process/config improvement): MSP baseline → target → realisation.</li>
+<li><strong>C-03, C-04, C-09 (+ contracts in C-02/C-19) — existing delivery/change capabilities.</strong> No new delivery capability is created.</li>
+<li><strong>C-22 Data architecture and ownership — NEW</strong>: one Phase-C model (catalogue, ownership, classification, retention, lineage, master data, quality); the C2 actions already serve it but no C-ID named it.</li>
+<li>Tool governance, knowledge, agent integration, content, marketing/sales = existing C-08, C-16, C-17, C-10…C-15.</li>
+</ul>
+<h3 id="3d-three-capability-notions--one-record-per-fact-ap-11">3d. Three capability notions — one record per fact (AP-11)</h3>
+<ul>
+<li><strong><code>capability</code> row (0187) = authoritative definition.</strong> One row per <strong>active</strong> catalogue capability — <strong>21 rows C-01…C-10, C-12…C-22</strong> seeded (the catalogue defines 22; C-11 DEFERRED, excluded from active rows until M3) — in the existing aggregate (<code>portfolio_id</code> and <code>domain_id</code> NOT NULL, <code>parent_id</code> nullable; <code>status</code> per owner decision O-9; <code>meta={catalogue_id, owner_role, value_streams, goals, principles, projects, consumer}</code>); the same row also serves the AI-agent usage (<code>action_patterns</code>, <code>capability_agent</code>, <code>capability_knowledge</code>, readiness on <code>process_runs.start</code>).</li>
+<li><strong><code>capability</code> model element (ArchiMate Strategy) = the representation of the same fact</strong> in the Motivation/Strategy graph: key <code>c-01</code>…<code>c-10</code>, <code>c-12</code>…<code>c-22</code> (21 active; <code>c-11</code> only when M3 opens), bound one-to-one to the row by <code>trace_link</code> (<code>traces</code>; ends <code>capability</code> row ↔︎ <code>model_element</code>), never copied. Uniqueness semantics (test/constraint, C-U6/DU6): <strong>one active <code>traces</code> trace_link per capability row↔︎element</strong>, and <strong>unique <code>model_element.meta.key</code> per model</strong>. The element carries the legal Strategy edges (<code>resource -[assignment]-&gt; capability</code>, <code>capability -[realization]-&gt; course_of_action</code>, <code>capability -[serving]-&gt; value_stream</code>); the row carries identity, ownership, status, portfolio/domain. <code>business_capability_map</code> is a rendered model view — no third store.</li>
+<li><strong>Business vs AI capability (§8.2/D79).</strong> <code>SPEC_V2.md</code> §8.2 L1626/L1633–1636 and D79 L2718 still say <code>business_capability</code> is a separate table; <code>0187_capability_merge.sql</code> merged it (ids preserved; business identity columns <code>portfolio_id</code> and <code>domain_id</code> NOT NULL, <code>parent_id</code> nullable). Decision: <strong>one definition (<code>capability</code>), two usages</strong> — business catalogue (domain/portfolio/owner) and run capability (<code>capability_agent</code>, <code>action_patterns</code>, readiness). Mark catalogue rows <code>meta.catalogue_id='business'</code> (with <code>catalogue_version</code>); no second table. §8.2/D79 amended in C-U0.</li>
+<li><strong><code>seed/capability.json</code> 20 codes</strong> (analysis, architecture, development, …) are the tenant's agent-capability vocabulary — a usage, not C-01…C-22; they stay in <code>capability</code> mapped to the new default domains; the <code>source_note</code> "18" vs 20 rows is corrected in C-U1.</li>
+<li><strong><code>value_stream</code> collision / course of action.</strong> Keep the SAFe <code>value_stream</code> row (portfolio grouping) and the ArchiMate <code>value_stream</code> element (Strategy, with stages) as two linked concepts (<code>trace_link</code>, disclosed AP-11 binding pair — owner decision O-10); stages exist only in the model and are <strong>not an ArchiMate kind</strong>: each <code>ST-xx</code> is a <code>value_stream</code> element carrying <code>meta.key='st-xx'</code> by the §8.6 <code>meta.key</code> convention (a stage is not an ArchiMate 3.2 concept; §8.6 wording stands), composed by <code>composition</code> and sequenced by <code>flow</code>; <code>course_of_action</code> is model-only (no table), read by a named procedure via <code>trace_link</code>/<code>benefits.trace</code> (AP-09).</li>
+<li><strong>Domain migration 9 → 7 (defaults, tenant-editable).</strong> Map the nine 0188 codes: content, website, marketing, sales_crm → <code>market_content</code>; <strong>operations → <code>organisation_governance</code></strong>; fulfilment → <code>delivery_operations</code>; conversation → <code>platform_tools</code>; research, money → <code>measurement_data</code>. The 7 codes are <strong>seeded per-tenant defaults</strong> (migration seeds defaults for every tenant and remaps existing rows; trigger ensures defaults only; <strong>no CHECK freezes the code set</strong>; labels are tenant-editable via <code>capability_domains.update</code>; tenants may add their own codes). Existing tenant custom domain codes are left untouched; legacy 9 rows are deleted only when no capability references them. The 5 §0.2 items remain programme delivery areas (project groupings), not capability domains.</li>
+</ul>
+<h2 id="4-facilitation-map">4. Facilitation map</h2>
+<h3 id="a-archimate-strategy--motivation--core-architecture-design">A. ArchiMate strategy / motivation / core architecture design</h3>
+<table>
+<thead>
+<tr>
+<th>Activity</th>
+<th>Facilitating capability</th>
+<th>Procedure / role / skill</th>
+<th>BUILT vs NEW</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Author the Motivation + Strategy + Business model (elements, relationships, views)</td>
+<td><strong>C-18</strong> (lead), C-02</td>
+<td><code>models.create</code> → <code>model_elements.create</code> / <code>model_relationships.create</code> / <code>model_views.*</code>; <code>archimate-modeller</code>; NEW <code>strategy-architect</code></td>
+<td>actions BUILT; skill NEW (C-U7); model core NEW (C-U9), bindings NEW (C-U6)</td>
+</tr>
+<tr>
+<td>Validate legality, dangling ends, bindings</td>
+<td><strong>C-18</strong>, C-02</td>
+<td><code>models.validate</code>, <code>models.gaps</code>, <code>models.completeness</code>; <code>crates/domain/src/validate.rs</code> (30 kinds / 11 relationships)</td>
+<td>BUILT</td>
+</tr>
+<tr>
+<td>Derive principles AP-01…AP-20 and bind derivation/realization</td>
+<td><strong>C-18</strong>, <strong>C-19</strong></td>
+<td>PF-1 v5 <code>principles_catalog</code> artefact; <code>principle_derivation</code> / <code>principle_realization</code> views; <code>check-p0-notation.py</code>, NEW <code>check-principles.py</code></td>
+<td>mechanisms BUILT; v5 catalogue + check NEW (principle decision P-U1–P-U3)</td>
+</tr>
+<tr>
+<td>Define capability catalogue, value streams/stages, courses of action</td>
+<td><strong>C-20</strong> (lead), C-18, C-21</td>
+<td><code>capabilities.*</code>, <code>capability_domains.*</code>, <code>value_streams.*</code>; model elements; <code>strategy-architect</code> / <code>programme-architect</code></td>
+<td>rows/actions BUILT; catalogue rows + VS/stage/COA elements NEW (C-U1, C-U2, C-U9)</td>
+</tr>
+<tr>
+<td>Model-backed ADM artefacts + plateaus</td>
+<td><strong>C-02</strong> (lead), C-18</td>
+<td><code>architecture.artifacts_create|update|get</code> with <code>meta.model_id/view_id/graph_hash</code>; <code>architecture.phases_advance</code>; <code>programme-architect</code>, <code>solution-architect</code>, <code>archimate-modeller</code></td>
+<td>create/repo BUILT; hash validation + staleness gate NEW (CU2)</td>
+</tr>
+<tr>
+<td>Board approval and publication</td>
+<td><strong>C-19</strong></td>
+<td><code>architecture.board_decide</code>, <code>architecture.artifacts_approve</code>, <code>models.publish</code>, <code>documents.publish</code>; Architecture Board / owner</td>
+<td>gates BUILT; Board <code>subject_kind='model'</code> NEW (CU2)</td>
+</tr>
+<tr>
+<td>Traceability, impact and benefit queries</td>
+<td><strong>C-18</strong>, <strong>C-20</strong>, <strong>C-21</strong></td>
+<td><code>trace_links.*</code> (extended ends), <code>models.traceability|impact</code>, <code>benefits.trace</code>, <code>models.gaps</code></td>
+<td>model reads BUILT; <code>model_element</code> + operational ends NEW (CU1), <code>benefits.trace</code> NEW (CU4)</td>
+</tr>
+<tr>
+<td>Console / MCP views</td>
+<td><strong>C-02</strong>, C-20</td>
+<td><code>apps/web</code> Architecture destination + "Motivation &amp; Strategy" tab + L2 benefit rail; MCP parity</td>
+<td>destination BUILT; tab NEW (CU5)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>A headline:</strong> C-18 authors and validates the graph; C-02 designs and renders the ADM artefacts/contracts from it; C-19 approves and enforces; C-20 owns the capability/value-stream/COA vocabulary. Every activity has a capability, a role and a procedure; BUILT mechanisms are the gates, the NEW units are the bindings and reads.</p>
+<h3 id="b-togaf-capability-based-development">B. TOGAF capability-based development</h3>
+<p><strong>ADM cycle.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Facilitating capability</th>
+<th>Artefacts / actions</th>
+<th>Gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preliminary</td>
+<td><strong>C-19</strong>, C-02, C-18, C-06, C-22</td>
+<td><code>adm_profile</code> (<code>profile_tailor</code>), <code>artifact_type</code>, <code>governance_body</code>, <code>principles_catalog</code> AP-01…20, maturity/skills assessments</td>
+<td><code>architecture.phases_advance(preliminary)</code> requires principles_catalog + derivation + realization (BUILT, <code>architecture_phase_review.rs:17-21</code>)</td>
+</tr>
+<tr>
+<td>A Architecture Vision</td>
+<td><strong>C-18</strong>, C-20, C-21</td>
+<td><code>stakeholder_map</code>, <code>driver_goal_objective</code>, <code>requirements_catalog</code>, <code>solution_concept</code>, <code>statement_of_architecture_work</code></td>
+<td>phase A advance (BUILT); model-backed binding (NEW CU2)</td>
+</tr>
+<tr>
+<td>B Business Architecture</td>
+<td><strong>C-20</strong>, C-18, C-02</td>
+<td><code>business_capability_map</code> (22 defined / 21 active C-IDs + VS/stages + capability↔︎stage matrix), capability/value_stream/COA elements</td>
+<td>phase B advance requires <code>business_capability_map</code> (BUILT)</td>
+</tr>
+<tr>
+<td>C Data Architecture</td>
+<td><strong>C-22</strong>, C-02</td>
+<td><code>data_entity_catalog</code>, <code>data_entity_business_function</code>, <code>application_data</code>, conceptual/logical/data_dissemination diagrams from <code>data-entities.json</code></td>
+<td><code>check-data-architecture.py --check</code>; phase C advance (BUILT)</td>
+</tr>
+<tr>
+<td>D Technology Architecture</td>
+<td><strong>C-02</strong>, C-08</td>
+<td><code>technology_standards</code>; tool/technology service rows</td>
+<td>phase D advance (BUILT)</td>
+</tr>
+<tr>
+<td>E Opportunities &amp; Solutions</td>
+<td><strong>C-20</strong>, C-21, C-02</td>
+<td><code>gap_analysis</code>, <code>candidate_solutions</code>, <code>project_context_diagram</code>, <code>benefits_diagram</code>, <code>solution_concept</code></td>
+<td>phase E advance (BUILT)</td>
+</tr>
+<tr>
+<td>F Migration Planning</td>
+<td><strong>C-20</strong>, C-01, C-02</td>
+<td><code>implementation_migration_plan</code>, <code>business_capability_map</code>; <code>delivery_contract</code> (after F); <code>plateau-plan.md</code></td>
+<td>phase F advance + delivery_contract (BUILT)</td>
+</tr>
+<tr>
+<td>G Implementation Governance</td>
+<td><strong>C-19</strong>, C-03, C-09</td>
+<td><code>architecture_compliance_review</code> per delivery project (<code>architecture.reviews_record</code>), <code>architecture_waiver</code>, design gate <code>pm.route_gate</code></td>
+<td>one compliance level; waiver owner+date (BUILT)</td>
+</tr>
+<tr>
+<td>H Architecture Change Management</td>
+<td><strong>C-19</strong>, C-07, C-04</td>
+<td><code>project_register_item(kind='change')</code> or kata; <code>request_for_architecture</code>; end-of-tranche review</td>
+<td>phase H advance records exactly one outcome (BUILT)</td>
+</tr>
+<tr>
+<td>Requirements management (continuous)</td>
+<td><strong>C-18</strong>, C-19</td>
+<td><code>governed_asset(kind='requirement')</code> + <code>requirements.*</code> + <code>trace_link</code> (condition/constraint/assumption/delta)</td>
+<td>Requirements Catalog types (BUILT)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Capability-based planning chain.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Capability</th>
+<th>Artefact / action</th>
+<th>Gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 Strategy: driver/assessment → goal → outcome</td>
+<td><strong>C-18</strong></td>
+<td>Motivation elements (DR/AS/GO/OUT) in <code>models.*</code>; <code>strategy_set</code> (M8)</td>
+<td><code>models.validate</code>; <code>benefits.trace</code> (NEW CU4)</td>
+</tr>
+<tr>
+<td>2 Capability catalogue</td>
+<td><strong>C-20</strong>, C-18</td>
+<td>21 active <code>capability</code> rows (C-01…C-10, C-12…C-22; C-11 deferred, 22 defined) + capability elements (<code>trace_link</code>); <code>business_capability_map</code></td>
+<td><code>capabilities.list|get</code>, domain list; catalogue→project read (NEW)</td>
+</tr>
+<tr>
+<td>3 Value streams and stages</td>
+<td><strong>C-20</strong>, C-18</td>
+<td>3 <code>value_stream</code> elements + 14 stage elements (<code>composition</code>, <code>flow</code>); SAFe <code>value_stream</code> row linked</td>
+<td><code>models.validate</code>; <code>models.gaps</code></td>
+</tr>
+<tr>
+<td>4 Course of action</td>
+<td><strong>C-20</strong>, C-18</td>
+<td><code>course_of_action</code> elements COA-01…COA-07; <code>trace_link</code> from <code>strategy_set</code> / <code>campaign</code> / <code>programme</code></td>
+<td>CU3 validates a published COA element; <code>benefits.trace</code></td>
+</tr>
+<tr>
+<td>5 Work package and architecture contract</td>
+<td><strong>C-02</strong>, C-03, C-19</td>
+<td><code>wbs_node</code>, <code>architecture_contract</code> (SoAW → delivery_contract), model-backed <code>architecture_artifact</code></td>
+<td><code>architecture.phases_advance</code>; <code>pm.route_gate</code> (BUILT, +CU2 staleness)</td>
+</tr>
+<tr>
+<td>6 Delivery unit</td>
+<td><strong>C-04</strong>, C-09, C-03</td>
+<td><code>card</code> + <code>work_package_spec</code> (D69), <code>development_projects.*</code>, <code>run</code>, evidence; <code>trace_link</code> project → capability</td>
+<td>DoR/DoD gates (<code>runs.start</code>, <code>card_done</code>) (BUILT)</td>
+</tr>
+<tr>
+<td>7 Evidence</td>
+<td><strong>C-04</strong>, C-07</td>
+<td><code>proofs.*</code>, <code>proof</code>, <code>action_invocation</code>, <code>event</code>; <code>benefits.measure</code> evidence refs</td>
+<td>proof policy + <code>card_done</code> (BUILT)</td>
+</tr>
+<tr>
+<td>8 Benefit / outcome realisation</td>
+<td><strong>C-21</strong></td>
+<td><code>benefit_profile</code>, <code>benefit_link</code> (resolved to capability/outcome rows — CU8), <code>benefit_transition</code>, <code>benefits.report</code>, <code>benefits.trace</code></td>
+<td>BCM/SRO acceptance; baseline before transition (mechanism BUILT; baselines unmeasured G-06)</td>
+</tr>
+<tr>
+<td>9 Tranche/portfolio review</td>
+<td><strong>C-01</strong>, C-20, C-21, C-19</td>
+<td><code>programme_tranche</code>, tranche review, <code>portfolio.in_flight</code>, capability roll-up read</td>
+<td>continue/pause/stop on evidence (BUILT; <code>coverage.json</code> is a gitignored build product at <code>.gitignore:45-47</code>, built and checked by <code>scripts/build-coverage.py --check</code> and run by <code>scripts/ci/build-design-pack.sh</code> — not a missing file/G-12 gap)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>B headline:</strong> the ADM cycle is C-19 (Preliminary, G, H, governance) + C-02 (A–F artefact/repository) + C-18/C-20/C-21/C-22 per domain; the planning chain is C-18 → C-20 → C-02/C-19 → C-03/C-04/C-09 → C-21; every gate/artefact reuses existing families (<code>architecture.*</code>, <code>programmes.*</code>, <code>benefits.*</code>, <code>tranches.*</code>, <code>projects.*</code>, <code>cards.*</code>, <code>development_projects.*</code>).</p>
+<p><strong>Capability as the planning and reporting unit.</strong> The catalogue replaces the "17 capability-envelope projects" as the unit of planning/reporting: all 75 <code>seed/programme.json</code> project rows (including the 17) stay delivery work packages, each linked by <code>trace_link</code> (<code>project</code> ↔︎ <code>capability</code> row/element) to one or more C-IDs; the end-of-tranche review and portfolio in-flight read aggregate by C-ID (projects, contracts, benefits, evidence, VS stage) through one NEW read <code>capabilities.portfolio</code> (PROPOSED) over existing tables — no new table. <code>benefit_link.capability_ref</code> (TEXT) is resolved to C-IDs in CU8.</p>
+<h2 id="5-as-is--to-be-evolution">5. As-is → to-be evolution</h2>
+<p><strong>Target in one sentence:</strong> 21 active capability rows (22 defined; C-11 deferred) + 21 bound model elements + 3 value streams/14 stages + 7 COA elements + AP-01…AP-20 as one published Motivation/Strategy model for tenant <code>nonagentic</code>, with model-backed ADM artefacts and the capability catalogue as the planning/reporting unit. <strong>Programme delivery evolves through the same change:</strong> each unit maps to a C-ID, each tranche to a VS stage, each benefit to an outcome; the conveyor authors its own strategy/architecture/capability model as live rows (dogfooding CU7); <code>seed/programme.json</code> and the dossier remain the delivery record.</p>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Kind</th>
+<th>Owner decision?</th>
+<th>Unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SPEC_V2 §8.2 L1626, L1633–1636 + D79 L2718: "two capabilities, two tables" → one <code>capability</code> definition, two usages; re-point <code>framework_targets.rs:32</code>, <code>seed/output-standard.json</code> concept <code>business_capability</code> implementation → <code>capability</code>, <code>crates/actions/tests/safe_work_items.rs:639-643</code> (business_capability comment/<code>obj_description</code> assertion) and <code>scripts/check-data-architecture.py:112</code> (<code>business_capability</code> delivery-context regex)</td>
+<td>spec doc + tests/script</td>
+<td>O-4 (sign-off)</td>
+<td>C-U0</td>
+</tr>
+<tr>
+<td><code>capability-model.md</code>: mark checked projection; add C-18…C-22, 7 domains, VS/GO/AP/consumer columns; delete <code>business_capabilities.*</code> L199; regenerate <code>capability-resource-map.mmd</code>, <code>capability-envelope.mmd</code></td>
+<td>plan doc</td>
+<td>O-1</td>
+<td>C-U0/C-U1</td>
+</tr>
+<tr>
+<td><code>programme-architecture.md</code> §4 L83–98 → 7 default domains × 22 capabilities (21 active seeded; C-11 deferred); §2 principles → PF-1 v5 AP-01…AP-20; T9/future-state/state-by-tranche/plateau-plan references</td>
+<td>plan doc</td>
+<td>O-1, O-2</td>
+<td>C-U0</td>
+</tr>
+<tr>
+<td><code>capability_domain</code> vocabulary: 0188 9 codes → 7 <strong>seeded per-tenant default</strong> codes (migration <code>0227</code>/DU2 + <code>DOMAIN_CODES</code> + trigger; map existing rows, <code>operations</code>→<code>organisation_governance</code>; tenant-editable labels/extension; no CHECK freezing codes); <code>capability_domains.*</code> unchanged</td>
+<td>migration + code</td>
+<td>O-2</td>
+<td>C-U1</td>
+</tr>
+<tr>
+<td>NEW <code>seed/capability-catalogue.json</code>: 22 rows defined, <strong>21 active C-01…C-10, C-12…C-22</strong> (C-11 DEFERRED, not seeded active) (domain, owner, parent, VS/GO/AP/projects/consumer, <code>meta.catalogue_id</code>), imported per tenant by <code>store::seed::seed_catalogue</code> via a <strong>changed create-only importer</strong> (<code>CapabilityImport</code> extended with <code>domain</code>/<code>owner_role</code>; <code>ON CONFLICT DO NOTHING</code> per <code>(tenant_id, code)</code>; domain/portfolio from seed row; <strong>direct store write, not via the action envelope</strong>; not a migration; not <code>capabilities.create|publish</code>; <code>capabilities.publish</code> gate at <code>capabilities.rs:382-426</code> — <strong>AP-03 + AP-12 bootstrap owner decision O-9, tied to the seed-file hash</strong>); fix <code>seed/capability.json</code> note 18→20</td>
+<td>seed</td>
+<td>O-1, O-3, O-9</td>
+<td>C-U1/DU3</td>
+</tr>
+<tr>
+<td><code>trace_link</code> ends += <code>model_element</code>, <code>benefit_profile</code>, <code>programme</code>, <code>capability</code>, <code>value_stream</code>, <code>nonfunctional_requirement</code>, <code>strategy_set</code>, <code>campaign</code>; capability row ↔︎ capability element, value_stream row ↔︎ element; <code>meta.governed_asset_id</code> kept for principle/requirement</td>
+<td>action/code</td>
+<td>—</td>
+<td>C-U2</td>
+</tr>
+<tr>
+<td><code>architecture.artifacts_*</code> model-binding validation (<code>422 artifact_model_unpublished|artifact_model_stale</code>, <code>artifact_view_mismatch</code>); <code>phases_advance</code> refuses stale; <code>board_decide</code> <code>subject_kind='model'</code></td>
+<td>action/code</td>
+<td>O-6</td>
+<td>C-U3</td>
+</tr>
+<tr>
+<td>NEW <code>migrations/0226_strategy_architecture_join.sql</code> (DU1; <strong>renumbered from proposed <code>0217</code>; next free after main <code>0225</code> and memory-lane <code>0217</code>–<code>0222</code>; re-check <code>migrations/README.md</code> at pickup</strong>): composite tenant FKs (<code>(tenant_id, x)</code>) + <code>UNIQUE (tenant_id, id)</code> on <code>programme</code>/<code>project</code>/<code>portfolio</code> + composite <code>model_project_fk</code>; <code>model</code> + <code>programme_id</code>/<code>portfolio_id</code> + at-most-one CHECK; <code>strategy_set</code> + programme/portfolio; <code>campaign</code> + programme/project/strategy_set; strict <code>campaign.create</code> (requires C-U9 published COA element) + atomic <code>trace_link</code>; NEW <code>campaign.get|list</code></td>
+<td>migration + action</td>
+<td>O-7</td>
+<td>C-U4</td>
+</tr>
+<tr>
+<td>NEW read <code>benefits.trace</code>; resolve <code>benefit_link</code> text refs (<code>capability_ref</code>, <code>strategic_objective</code>, <code>operational_outcome</code>) to capability/model rows</td>
+<td>action/code</td>
+<td>—</td>
+<td>C-U5, CU8</td>
+</tr>
+<tr>
+<td>Programme Motivation/Strategy <strong>model core</strong> (tenant <code>nonagentic</code>; C-U9, Wave 2): COA-01…07, VS-01…03 + ST-01…14, 21 active capability elements (C-11 excluded until M3), Motivation spine, AP-01…AP-20 elements; published with content_hash; <strong>no campaign/benefit bindings yet</strong></td>
+<td>model artefact + live</td>
+<td>—</td>
+<td>C-U9</td>
+</tr>
+<tr>
+<td>Programme model <strong>binding + mirror</strong> (tenant <code>nonagentic</code>; C-U6, Phase 3): bind the published model to campaigns/benefits/strategy sets, live authoring, committed mirror hash-bound to the published revision, binding-completeness check (21 bound elements; one active <code>traces</code> trace_link per capability row↔︎element; unique <code>meta.key</code> per model); model-backed Phase A/B artefacts; Board approval; <code>phases_advance(b)</code></td>
+<td>model artefact + live</td>
+<td>—</td>
+<td>C-U6 (CU7)</td>
+</tr>
+<tr>
+<td>NEW <code>strategy-architect</code> skill + allowlist; extend <code>archimate-modeller</code> viewpoints; update <code>programme-architect</code> / <code>benefits-manager</code> / <code>business-analyst</code></td>
+<td>skill / governance</td>
+<td>O-8</td>
+<td>C-U7</td>
+</tr>
+<tr>
+<td>NEW read <code>capabilities.portfolio</code> (C-ID → projects, contracts, benefits, evidence, VS stage); replaces the "17 projects" reporting view</td>
+<td>action/code</td>
+<td>O-6</td>
+<td>C-U1</td>
+</tr>
+<tr>
+<td><code>apps/web</code> Architecture destination "Motivation &amp; Strategy" tab + L2 benefit rail (derived counts; explicit unlinked)</td>
+<td>surface</td>
+<td>—</td>
+<td>CU5 (prior)</td>
+</tr>
+<tr>
+<td><code>services/*</code>, <code>service-catalogue.md</code>: C-IDs stay; add C-18…C-22 service rows where actions exist</td>
+<td>plan doc</td>
+<td>O-1</td>
+<td>C-U0</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-candidate-delivery-units-skeletons-one-issue--one-branch--one-pr-mapped-to-cu0cu8">6. Candidate delivery units (skeletons; one issue = one branch = one PR; mapped to CU0–CU8)</h2>
+<p><strong>Unit prefixes:</strong> <code>C-U#</code> = this capability decision; <code>P-U#</code> = principle decision; <code>DU#</code> = data architecture evolution. <code>C-U9</code> is the Wave-2 model-core unit added by the final review (MF-4; <code>04-consistency-audit.md</code> §9).</p>
+<p><strong>Legacy alias crosswalk (correction applied 2026-12-19).</strong> <code>CU#</code> is <strong>not</strong> an identity alias for <code>C-U#</code>: the prior report's <code>CU0–CU8</code> were renumbered, re-scoped, split or merged into the canonical namespace (also see <code>04-consistency-audit.md</code> §10). Map, never equate:</p>
+<table>
+<thead>
+<tr>
+<th>Prior-report alias (<code>01-prior/01</code> §8; Agent B <code>01-prior/03</code> §5)</th>
+<th>Canonical unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CU0 (principle namespace + spec drift)</td>
+<td>split: principle half → P-U1; capability half → <strong>C-U0</strong></td>
+</tr>
+<tr>
+<td>CU1 (trace bridge)</td>
+<td>C-U2</td>
+</tr>
+<tr>
+<td>CU2 (model-backed ADM)</td>
+<td>C-U3</td>
+</tr>
+<tr>
+<td>CU3 (strategy/campaign join <code>0217</code>→<code>0226</code>)</td>
+<td>C-U4</td>
+</tr>
+<tr>
+<td>CU4 (<code>benefits.trace</code>)</td>
+<td>C-U5</td>
+</tr>
+<tr>
+<td>CU5 (console "Motivation &amp; Strategy" tab + benefit rail)</td>
+<td>C-U8</td>
+</tr>
+<tr>
+<td>CU6 (<code>strategy-architect</code> skill)</td>
+<td>C-U7</td>
+</tr>
+<tr>
+<td>CU7 (conveyor's own Motivation &amp; Strategy model)</td>
+<td>C-U6 (extended)</td>
+</tr>
+<tr>
+<td>CU8 (resolve <code>benefit_link</code> text refs)</td>
+<td>merged into C-U5</td>
+</tr>
+<tr>
+<td>—</td>
+<td><strong>C-U1</strong> (new; absorbs DU2 + DU3)</td>
+</tr>
+<tr>
+<td>—</td>
+<td><strong>C-U9</strong> (new, MF-4; programme Motivation/Strategy model core)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Bare legacy aliases remaining (not rewritten in this pass):</strong> prior-report short names remain in prose and tables — §3a Built-by column (<code>CU2, CU7</code>, <code>CU3</code>, <code>CU2</code>, <code>CU8</code>), §3b (C-10 "NEW CU3", C-18 "NEW CU4", C-21 "reconcile in CU7"), §4A (<code>CU1</code>, <code>CU2</code>, <code>CU4</code>, <code>CU5</code>), §4B ("NEW CU2", "NEW CU4", "CU3 validates", "+CU2", <code>CU8</code>, <code>CU5</code>), §5 (<code>CU8</code>, <code>CU7</code>, "CU5 (prior)"), §6 headings (<code>= CU0 revised</code> … <code>= CU7 extended</code>, and the "Not re-sketched: CU5 … CU8" note), §7 risk rows (<code>CU8</code>, <code>CU2</code>/<code>CU3</code>) and §8; and in <code>03-data-architecture-evolution.md</code> §6/§7 slash pairs (<code>C-U2/CU1</code>, <code>C-U3/CU2</code>, <code>C-U4/CU3</code>, <code>C-U5/CU4</code>, <code>C-U6/CU7</code>, <code>C-U7/CU6</code>) and the CU5 console row. Resolve each through the crosswalk above; the canonical <code>C-U#</code> / <code>P-U#</code> / <code>DU4</code> id is authoritative.</p>
+<p><strong>C-U0 (= CU0 revised) — Capability definition and catalogue reconciliation (docs/governance; no schema).</strong> <em>As the owner, I want one capability definition (0187 aggregate), one authoritative catalogue (22 defined, 21 active) and checked projections, so every model, gate and report cites one vocabulary.</em></p>
+<ul>
+<li><code>@verify=cap-recon-1</code> Given SPEC §8.2/D79, when read, then the business-vs-AI capability text says one definition (<code>capability</code>) and two usages; no <code>business_capability</code> table claim remains.</li>
+<li><code>@verify=cap-recon-2</code> Given <code>capability-model.md</code>, when checked, then it is marked a projection of the live catalogue, carries C-01…C-22 (22 defined; 21 active seeded, C-11 DEFERRED) and no <code>business_capabilities.*</code> reference.</li>
+<li><code>@verify=cap-recon-3</code> Given the decision record, when read, then C-01…C-22, the two re-scopes, five new capabilities, 7 default domains (tenant-editable) and the corrected 9→7 mapping (<code>operations</code>→<code>organisation_governance</code>) are recorded.</li>
+<li><code>@verify=cap-recon-4</code> Given <code>programme-architecture.md</code> §4 and SPEC §0.2, then the 7 L1 capability domains are named as seeded platform defaults and the 5 §0.2 items are programme delivery areas.</li>
+<li>Re-point list (SF-3): <code>crates/actions/tests/framework_targets.rs:32</code>, <code>seed/output-standard.json</code> concept <code>business_capability</code>, <code>crates/actions/tests/safe_work_items.rs:639-643</code> (table-comment/<code>obj_description('business_capability'::regclass…)</code> assertion), <code>scripts/check-data-architecture.py:112</code> (delivery-context regex).</li>
+<li>Depends: O-1, O-2, O-4. There is no schema change.</li>
+</ul>
+<p><strong>C-U1 (new; extends CU0/CU7) — Materialise the capability catalogue as rows and the 7-domain default vocabulary.</strong> <em>As a programme manager, I want the active catalogue (C-01…C-10, C-12…C-22; C-11 deferred) as tenant-scoped <code>capability</code> rows under 7 seeded default domains with owner, VS, GO, AP and project links, so the catalogue is the planning and reporting unit.</em></p>
+<ul>
+<li><code>@verify=cap-cat-1</code> Given migration <code>0227</code> applied (7 default domains seeded per tenant; existing rows remapped) and the DU3 seed import run from <code>seed/capability-catalogue.json</code> via the <strong>changed create-only importer</strong> (<code>CapabilityImport</code> extended with <code>domain</code>/<code>owner_role</code>; <code>ON CONFLICT DO NOTHING</code> per <code>(tenant_id, code)</code>; domain/portfolio from seed row; DU3 <code>@verify=data-cap-seed-1</code>), when checked, then <code>capability_domains.list</code> returns the 7 default codes (migration) and <code>capabilities.list</code> returns the <strong>21 active rows C-01…C-10, C-12…C-22</strong> with <code>meta.catalogue_id</code>, domain and owner (seed import, not migration), while the catalogue defines 22 and C-11 is DEFERRED (not seeded active).</li>
+<li><code>@verify=cap-cat-2</code> Given existing capability rows in the old 9 domains, when the migration runs, then each maps to its new domain (<code>operations</code>→<code>organisation_governance</code>; content/website/marketing/sales_crm→<code>market_content</code>; fulfilment→<code>delivery_operations</code>; conversation→<code>platform_tools</code>; research/money→<code>measurement_data</code>), no row is lost, <code>domain_id</code> stays NOT NULL, tenant custom domain codes are left untouched, and legacy 9 rows are deleted only when no capability references them.</li>
+<li><code>@verify=cap-cat-3</code> Given C-11, when listed, then it is DEFERRED and <strong>not seeded active</strong> (owner decision O-11; merqi ruling 26) — present in the catalogue as DEFERRED, excluded from the 21 active rows/planning reads, and no fictitious read is claimed.</li>
+<li><code>@verify=cap-cat-4</code> Given an active catalogue row, when <code>capabilities.get</code> runs, then it returns code, domain, owner, VS stage, GO, AP and project links.</li>
+<li><code>@verify=cap-cat-5</code> Given a tenant relabels or adds a domain code, when the migration/trigger/store runs, then the defaults are seeded only, the new/renamed row survives and the code set is not frozen by a CHECK (labels editable; <code>capability_domains.update</code>).</li>
+<li>Depends: C-U0; migration ledger <strong><code>0227</code> (DU2)</strong> — <code>0226</code> is the join migration (DU1/C-U4), not available to C-U1; catalogue rows arrive from DU3 seed import, not from migration <code>0227</code>. Also owns <code>capabilities.portfolio</code> (NEW read), the store fallback default (<code>"organisation_governance"</code>, or the tenant's first domain if that code is absent) and the provisioning starter domain mapping (<code>content</code>/<code>website</code>/<code>marketing</code>/<code>sales_crm</code>→<code>market_content</code>, <code>fulfilment</code>→<code>delivery_operations</code>, <code>conversation</code>→<code>platform_tools</code>, <code>research</code>/<code>money</code>→<code>measurement_data</code>, <code>operations</code> starter capability <code>operations_governance</code>→<code>organisation_governance</code>).</li>
+</ul>
+<p><strong>C-U2 (= CU1) — Trace bridge: model elements link to operational records.</strong> <em>As a portfolio architect, I want a model element to carry a validated trace link to the record it governs, so the motivation-to-benefit chain is one graph.</em></p>
+<ul>
+<li><code>@verify=arch-trace-1</code> Given a published outcome element and a benefit_profile, when <code>trace_links.create</code> records <code>model_element → benefit_profile</code> kind <code>realises</code>, then <code>models.traceability</code> counts one edge.</li>
+<li><code>@verify=arch-trace-2</code> Given a foreign-tenant or unknown end type, when <code>trace_links.create</code> names it, then it refuses and writes no row.</li>
+<li><code>@verify=arch-trace-3</code> Given a capability row and its model capability element, when linked, then <code>trace_links.list</code> returns the edge in both directions.</li>
+<li><code>@verify=arch-trace-4</code> Given existing <code>governed_asset → card</code> links, when read after the change, then they are unchanged.</li>
+<li>Depends: none (first).</li>
+</ul>
+<p><strong>C-U3 (= CU2) — Model-backed ADM artefacts and phase-gate staleness.</strong> <em>As a programme architect, I want an approved ADM artefact to name the published model revision it renders and a phase advance to refuse a stale binding.</em></p>
+<ul>
+<li><code>@verify=arch-bind-1</code> Given a published model view with <code>graph_hash</code>, when <code>architecture.artifacts_create</code> names <code>meta.model_id/view_id/graph_hash</code>, then it is accepted and <code>artifacts_get</code> reports the binding.</li>
+<li><code>@verify=arch-bind-2</code> Given a draft or stale model, when <code>artifacts_create</code> names it, then it refuses 422 <code>artifact_model_unpublished|artifact_model_stale</code> and writes no row.</li>
+<li><code>@verify=arch-bind-3</code> Given an approved mandatory artefact whose bound model was superseded, when <code>architecture.phases_advance</code> runs, then it refuses naming the artefact.</li>
+<li><code>@verify=arch-bind-4</code> Given an artefact with no <code>meta.model_id</code>, when read, then <code>model_binding: unbacked</code> is reported, not guessed.</li>
+<li>Depends: none (parallel with C-U2).</li>
+</ul>
+<p><strong>C-U9 (new; MF-4, Wave 2) — Publish the programme Motivation/Strategy model core.</strong> <em>As the owner, I want the programme model core — COA-01…07, VS-01…03 with ST-01…14, the 21 active capability elements, the Motivation spine and AP-01…AP-20 elements — published before any strict campaign gate opens, so <code>campaign.create</code> can validate a published COA element without a C-U4↔︎C-U6 deadlock.</em></p>
+<ul>
+<li><code>@verify=arch-model-core-1</code> Given the authored programme model (<code>programme_id</code>-anchored), when <code>models.validate</code> and <code>models.publish</code> run, then there are no error findings, a <code>content_hash</code> is returned, and the published model contains COA-01…COA-07 (<code>course_of_action</code>), VS-01…VS-03 + ST-01…ST-14 (<code>value_stream</code>, stages <code>meta.key='st-xx'</code>), 21 active capability elements (<code>c-01</code>…<code>c-10</code>, <code>c-12</code>…<code>c-22</code>; <code>c-11</code> absent until M3), the Motivation spine (DR/AS/GO/OUT/SH/RQ) and AP-01…AP-20 (<code>principle</code>, <code>ap-01</code>…<code>ap-20</code>).</li>
+<li><code>@verify=arch-model-core-2</code> Given the published model, when a COA element is read, then it is kind <code>course_of_action</code>, published in the model's current revision, and tenant-attributable — the precondition C-U4's strict <code>campaign.create</code> validates; no campaign or benefit trace bindings are written in this unit (C-U6 owns them).</li>
+<li><code>@verify=arch-model-core-3</code> Given the model core without campaign/benefit bindings, when <code>models.validate</code>/<code>models.traceability</code> run, then each active capability element exists with a unique <code>meta.key</code> per model (no duplicate keys) and unbound items are reported, not invented.</li>
+<li>Depends: C-U2 (trace ends), C-U3 (model-backed artefacts/Board model), C-U1 (catalogue rows), P-U1 (PF-1 v5). <strong>Precondition for C-U4's strict <code>campaign.create</code> gate.</strong> No new schema.</li>
+</ul>
+<p><strong>C-U4 (= CU3) — Strategy, campaign and programme join (<code>0226</code> + gated campaign creation).</strong> <em>As a GTM lead, I want a campaign created only from a tenant strategy set and a published course-of-action element, carrying its programme/project.</em></p>
+<ul>
+<li><code>@verify=arch-join-1</code> Given a tenant programme/portfolio, when <code>strategy.set_create</code> supplies <code>programme_id</code>/<code>portfolio_id</code>, then <code>set_get</code> returns both; the <code>0226</code> composite tenant FKs refuse a foreign-tenant programme/portfolio/project/strategy_set id (constraint violation, no row).</li>
+<li><code>@verify=arch-join-2</code> Given an approved strategy set, published COA element (from C-U9), programme and project, when <code>campaign.create</code> names them, then the row carries them and a <code>trace_link</code> campaign → COA exists.</li>
+<li><code>@verify=arch-join-3</code> Given a foreign strategy set or a non-COA / unpublished element, when <code>campaign.create</code> names it, then it refuses (404/422) and writes nothing; foreign-tenant anchor ids are also refused by the composite FK.</li>
+<li><code>@verify=arch-join-4</code> Given a campaign with two leads (one qualified, one handed over), when <code>campaign.get</code> runs, then it returns the joins and derived counts 2/1/1.</li>
+<li><code>@verify=arch-join-5</code> Given the existing campaign tests, when the suite runs, then every <code>campaign.create</code> caller in <code>crates/actions/tests/campaign_lead.rs</code> (inventory and update all call sites) creates a fixture strategy set + published COA element + programme/project, and the suite is green.</li>
+<li>Depends: C-U2, <strong>C-U9</strong> (published COA element — resolves the MF-4 ordering deadlock), C-U1 (catalogue rows/shared migrate ledger), O-7.</li>
+</ul>
+<p><strong>C-U5 (= CU4) — Motivation-to-benefit trace read (<code>benefits.trace</code>).</strong> <em>As a programme manager, I want one read to return the outcome→goal→driver→principle→capability→value-stream→campaign path for a benefit profile.</em></p>
+<ul>
+<li><code>@verify=arch-benefit-trace-1</code> Given a linked outcome→benefit, goal, driver, principle, capability, value stream and campaign→COA, when <code>benefits.trace</code> runs, then it returns the path with ids and kinds.</li>
+<li><code>@verify=arch-benefit-trace-2</code> Given a benefit_profile with no linked outcome, when <code>benefits.trace</code> runs, then outcome is null and <code>unlinked</code> is stated.</li>
+<li><code>@verify=arch-benefit-trace-3</code> Given a foreign benefit id, when <code>benefits.trace</code> runs, then it refuses not-found.</li>
+<li><code>@verify=arch-benefit-trace-4</code> Given a campaign with leads, when <code>benefits.trace</code> runs, then counts equal the lead rows and nothing is stored.</li>
+<li>Depends: C-U2, C-U4.</li>
+</ul>
+<p><strong>C-U6 (= CU7 extended; Phase 3) — Bind the published programme model to campaigns/benefits/strategy sets; live authoring, committed mirror and binding-completeness check.</strong> <em>As the owner, I want the published programme model (C-U9) bound to campaigns, benefits and strategy sets with live authoring, a committed mirror hash-bound to the published revision and a binding-completeness check, so every active catalogue row and element is bound or reported unbound.</em></p>
+<ul>
+<li><code>@verify=arch-model-1</code> Given the published programme model core (C-U9), when <code>models.validate</code> runs and live authoring (<code>models.create</code>/<code>model_elements.*</code>/<code>model_relationships.*</code>/<code>model_views.*</code>) is exercised, then there are no error findings and a <code>content_hash</code> is returned; the committed mirror <code>manifest.json</code> <code>content_hash</code> equals the published revision <code>content_hash</code>.</li>
+<li><code>@verify=arch-model-2</code> Given the published model, when <code>trace_links</code> binds all <strong>21 active</strong> capability elements to rows (C-01…C-10, C-12…C-22; C-11 excluded until M3 — catalogue defines 22, 21 active seeded) and all 3 SAFe <code>value_stream</code> rows to <code>vs-xx</code> elements, and campaigns/benefits/strategy sets are bound (<code>campaign → coa</code> <code>realises</code>, <code>outcome → benefit_profile</code> <code>realises</code>, <code>strategy_set → goal</code> <code>derives</code>), then <code>models.traceability</code> counts every binding and reports zero unbound active catalogue rows; <strong>uniqueness semantics enforced by test/constraint</strong>: exactly one active <code>traces</code> trace_link per capability row↔︎element, and unique <code>model_element.meta.key</code> per model (duplicate key or duplicate active binding fails named).</li>
+<li><code>@verify=arch-model-3</code> Given model-backed Phase A (<code>driver_goal_objective</code>, <code>stakeholder_map</code>, <code>requirements_catalog</code>) and Phase B (<code>business_capability_map</code>) artefacts at the published hash, when the Board approves and <code>phases_advance</code> runs, then Phase A and B advance.</li>
+<li><code>@verify=arch-model-4</code> Given the published model and benefits B1–B12, when <code>benefits.trace</code> runs, then every linked profile returns its outcome→goal→driver path and every unlinked profile is listed <code>unlinked</code>.</li>
+<li>Depends: <strong>C-U9</strong> (published model core), C-U2, C-U3, C-U4, C-U5, C-U7.</li>
+</ul>
+<p><strong>C-U7 (= CU6) — strategy-architect skill and viewpoint pack.</strong> <em>As an agent operating the conveyor, I want a skill binding my allowlist, viewpoints and decision rights for Motivation/Strategy authoring and capability links.</em></p>
+<ul>
+<li><code>@verify=arch-skill-1</code> Given <code>.claude/skills/strategy-architect/SKILL.md</code>, when the allowlist test reads it, then it lists <code>models.*</code>, <code>model_elements.create</code>, <code>model_relationships.create</code>, <code>architecture.artifacts_*</code>, <code>strategy.*</code>, <code>campaign.create</code>, <code>trace_links.*</code>, <code>benefits.trace</code>, <code>capabilities.*</code>, <code>value_streams.*</code> and no approve/decide action.</li>
+<li><code>@verify=arch-skill-2</code> Given a temporary allowlist containing <code>architecture.board_decide</code> or <code>strategy.claim.approve</code>, when the test runs, then it fails naming the action.</li>
+<li><code>@verify=arch-skill-3</code> Given the archimate-modeller viewpoint table, when read for <code>stakeholder_map</code>, <code>driver_goal_objective</code>, <code>business_capability_map</code>, <code>value_stream_map</code>, <code>benefits_diagram</code>, then every edge kind is among the 11 profile kinds.</li>
+<li>Depends: C-U2, C-U4, C-U5.</li>
+</ul>
+<p><strong>Not re-sketched:</strong> CU5 (console tab + benefit rail) and CU8 (<code>benefit_link</code> text-ref resolution) remain as specified in the prior report; CU5 follows C-U3+C-U5, CU8 follows C-U2+C-U4.</p>
+<h2 id="7-risksguardrails-and-owner-decisions">7. Risks/guardrails and owner decisions</h2>
+<h3 id="owner-decisions-and-formal-sign-offs-still-required-recommended-answer-in-the-right-column">Owner decisions and formal sign-offs still required (recommended answer in the right column)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Decision</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>O-1</strong></td>
+<td>Adopt the evolved catalogue C-01…C-22 (C-01/C-02 re-scoped; C-18…C-22 new) and retire <code>capability-model.md</code> as authority</td>
+<td>Yes — 22 defined / <strong>21 active seeded</strong> (C-01…C-10, C-12…C-22; C-11 DEFERRED), 7 default domains</td>
+</tr>
+<tr>
+<td><strong>O-2</strong></td>
+<td>Domain structure: replace the 9-code <code>capability_domain</code> vocabulary (0188) with <strong>7 seeded per-tenant default codes</strong> (tenants may relabel and extend; no CHECK freezes the code set; trigger ensures defaults only; migration seeds defaults and remaps existing rows: <code>operations</code>→<code>organisation_governance</code>, <code>content</code>/<code>website</code>/<code>marketing</code>/<code>sales_crm</code>→<code>market_content</code>, <code>fulfilment</code>→<code>delivery_operations</code>, <code>conversation</code>→<code>platform_tools</code>, <code>research</code>/<code>money</code>→<code>measurement_data</code>; legacy 9 deleted only when unreferenced); keep the 5 §0.2 items as programme delivery areas only (AP-10)</td>
+<td>Yes — one default vocabulary, tenant-editable</td>
+</tr>
+<tr>
+<td><strong>O-3</strong></td>
+<td>Tenant vs platform scope: catalogue rows are tenant-scoped (RLS); the 7 domains are platform defaults seeded per tenant and may be relabelled/extended; tenant <code>nonagentic</code> seeded 21 active rows create-only from <code>seed/capability-catalogue.json</code>; other tenants instantiate their own; no global un-tenant catalogue table</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><strong>O-4</strong> <em>(formal sign-off; substance already decided — C §3d)</em></td>
+<td>Business vs AI capability: record Board/owner sign-off and adoption date for the already-decided "one definition (<code>capability</code>), two usages", <code>meta.catalogue_id</code> marking, no new table, §8.2/D79 amendment</td>
+<td>Sign-off of decided substance + adoption date</td>
+</tr>
+<tr>
+<td><strong>O-5</strong></td>
+<td>Keep SAFe <code>value_stream</code> row and ArchiMate <code>value_stream</code> element as two linked concepts (disclosed AP-11 binding pair); stages model-only (not an ArchiMate kind; <code>meta.key='st-xx'</code> convention); <code>course_of_action</code> model-only, no table</td>
+<td>Yes — this is the choice; <strong>O-10 is the decision that ratifies it</strong></td>
+</tr>
+<tr>
+<td><strong>O-6</strong></td>
+<td>Capability catalogue becomes the planning/reporting unit; 17 capability-envelope projects remain delivery work packages linked by <code>trace_link</code>; add <code>capabilities.portfolio</code>; add Board <code>subject_kind='model'</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><strong>O-7</strong></td>
+<td><code>0226</code> scope anchors (<code>model</code>, <code>strategy_set</code>, <code>campaign</code>) with <strong>tenant-composite FKs</strong> (<code>(tenant_id, x)</code> + <code>UNIQUE (tenant_id, id)</code> on <code>programme</code>/<code>project</code>/<code>portfolio</code>, composite <code>model_project_fk</code>), strict <code>campaign.create</code> (requires a C-U9 published COA element), conveyor as SoR for campaigns/leads (prior report decisions 3–6)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><strong>O-8</strong></td>
+<td>Approve NEW <code>strategy-architect</code> skill and updated role/skill table entries (rule files owner-applied)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><strong>O-9</strong> (AP-03 + AP-12)</td>
+<td>Catalogue seed bootstrap: the <strong>changed</strong> create-only importer (<code>CapabilityImport</code> gains <code>domain</code>/<code>owner_role</code>; <code>ON CONFLICT DO NOTHING</code> per <code>(tenant_id, code)</code>; domain/portfolio from the seed row) imports the <strong>21 active</strong> rows C-01…C-10, C-12…C-22 (C-11 excluded until M3; catalogue defines 22) as a <strong>direct store write, not through the action envelope</strong>, without <code>capabilities.publish</code> (human gate <code>capabilities.rs:382-426</code>). This needs both the AP-03 bootstrap and the AP-12 action-envelope bootstrap in one owner record. Choose (i) seed rows as <code>draft</code> and publish each tenant through <code>capabilities.publish</code>, or (ii) record an owner-approved bootstrap exception (AP-03 + AP-12) for the create-only seed import</td>
+<td>Recommended: (i) seed as <code>draft</code> and publish through <code>capabilities.publish</code>; use (ii) only with catalogue-level owner/Board approval tied to the <code>seed/capability-catalogue.json</code> <strong>file hash</strong> where no second approver exists. Record before C-U1 ships</td>
+</tr>
+<tr>
+<td><strong>O-10</strong> (AP-11)</td>
+<td><strong>Ratifies O-5</strong> and picks the canonical citation rule for the disclosed dual representations: capability row↔︎ArchiMate <code>capability</code> element and SAFe <code>value_stream</code> row↔︎<code>value_stream</code> element (one-to-one <code>trace_link</code>: one active <code>traces</code> edge per capability row↔︎element; unique <code>model_element.meta.key</code> per model), plus <code>capability.meta.principles</code> duplicating <code>principle -[influence]-&gt; goal/outcome</code> edges</td>
+<td>Recommended: ratify O-5; row authoritative + one-to-one <code>trace_link</code>; <code>capability.meta.principles</code> canonical for row citations, influence edges canonical for graph (documented redundancy)</td>
+</tr>
+<tr>
+<td><strong>O-11</strong> (AP-09)</td>
+<td>C-11 is <strong>DEFERRED and not seeded active</strong> until M3 opens; the catalogue still defines 22 (C-11's ID/definition stay in the catalogue table as DEFERRED, not counted in the 21 active rows/planning reads); AP-09 retires zero-use rows</td>
+<td>Recommended (default adopted): exclude C-11 from the active seed until M3 opens — active seed = 21 capabilities (C-01…C-10, C-12…C-22); owner may override to a ratified AP-09 exception with review at M3 opening</td>
+</tr>
+<tr>
+<td><strong>O-12</strong> (AP-04)</td>
+<td>New procedures <code>benefits.trace</code>, <code>capabilities.portfolio</code> and the 21-active catalogue seed import: state the frozen instrument/noise band or why AP-04 does not apply</td>
+<td>Recommended: deterministic reads/seeds use a frozen fixture set + version pin as the instrument and record noise band N/A; if owner reads AP-04 to require statistical measurement, defer adoption until an instrument exists</td>
+</tr>
+</tbody>
+</table>
+<h3 id="risks-and-guardrails">Risks and guardrails</h3>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>How it could happen</th>
+<th>Guardrail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Catalogue bloat / executive wallpaper</td>
+<td>Aspirational capabilities added; nothing reads them</td>
+<td>22 defined / <strong>21 active seeded</strong> (C-11 DEFERRED and excluded from active rows/planning reads until M3); every active capability names a real consumer procedure/metric (AP-09); zero-use report retires (AP-09); no L3 decomposition yet</td>
+</tr>
+<tr>
+<td>Capability vs process/value-stream conflation</td>
+<td>Stages/procedures modelled as capabilities</td>
+<td>Capability = enduring ability; stages on <code>value_stream</code> elements, procedures in <code>procedure</code>; only the 11 profile relationship kinds</td>
+</tr>
+<tr>
+<td>Capability vs AI-capability confusion</td>
+<td>Two code vocabularies in one <code>capability</code> table (<code>seed/capability.json</code> 20 vs C-01…C-22)</td>
+<td><code>meta.catalogue_id</code> marks the business catalogue; one definition two usages; domain migration documented; naming rule in skill</td>
+</tr>
+<tr>
+<td>Duplication with SAFe rows (<code>value_stream</code>, <code>strategic_theme</code>, <code>epic.value_stream_id</code>)</td>
+<td>Two stores of the stream</td>
+<td>Explicit <code>trace_link</code>; keep both concepts; never auto-merge; naming rule</td>
+</tr>
+<tr>
+<td>Breaking project/benefit FKs or churn</td>
+<td>Renumbering C-IDs or rewriting <code>benefit_link</code> text</td>
+<td>Keep C-01…C-17 IDs/names; additive migration; resolve text refs by <code>trace_link</code> (CU8), no FK rewrite; 0187 ids preserved</td>
+</tr>
+<tr>
+<td>Governance theatre (AP-17)</td>
+<td>"Board approved" with no consequence</td>
+<td>CU2 stale-hash refusal, phase-advance refusal, CU3 campaign refusal; refusal-count instrument; waiver owner+date; Board decision names revision hash</td>
+</tr>
+<tr>
+<td>Standards cosplay / profile expansion</td>
+<td>Adding <code>constraint</code>/<code>plateau</code>/meaning/value to fit a diagram</td>
+<td>Profile-scoped claim, §8.6 wording stands; 30 kinds / 11 relationships; constraints = requirements tagged <em>constraint</em></td>
+</tr>
+<tr>
+<td>Unmeasured benefits (G-06) / <code>coverage.json</code> mistaken for a gap (G-12)</td>
+<td>Reporting linkage as realised benefit; a build product treated as a missing committed file</td>
+<td>Parallel track PT-1 baselines; <code>benefits.trace</code> states <code>unlinked</code>; <code>coverage.json</code> is a gitignored build product (<code>.gitignore:45-47</code>) built and checked by <code>scripts/build-coverage.py --check</code> (run by <code>scripts/ci/build-design-pack.sh</code>), not restored; linkage is not benefit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-verification-log-line-citations-originally-measured-at-originmain-d1e3b86951-re-verified-at-719bff5352-2026-12-19-where-noted-read-only">8. Verification log (line citations originally measured at <code>origin/main</code> <code>d1e3b86951</code>; re-verified at <code>719bff5352</code> 2026-12-19 where noted, read-only)</h2>
+<ol type="1">
+<li><code>docs/plans/architecture/capability-model.md</code> is <code>status: draft</code>; L17 "a model document, not a <code>models.*</code> row"; C-01…C-17 at L69–85 (C-17 = Agent integration); L199 still lists <code>business_capabilities.*</code> (retired; <code>crates/actions/tests/capability_merged.rs</code> asserts the namespace absent).</li>
+<li><code>docs/SPEC_V2.md</code> §0.2 L67–78 (5 domain table); §8.2 heading L1606, L1626, L1633–1636 "Two capabilities, two tables… <code>capability</code> is the AI-agent aggregate… <code>business_capability</code>"; D79 L2718 repeats it — contradicting <code>migrations/0187_capability_merge.sql</code> (business_capability merged into <code>capability</code>, ids preserved, <code>portfolio_id</code> and <code>domain_id</code> NOT NULL, <code>parent_id</code> nullable).</li>
+<li><code>migrations/0188_capability_domain_patterns.sql</code> creates <code>capability_domain</code> with the 9 codes content, website, marketing, sales_crm, fulfilment, conversation, research, money, operations; <code>crates/store/src/capability_domain.rs</code> <code>DOMAIN_CODES</code>; <code>capability.domain_id</code> NOT NULL; <code>0189</code> adds <code>capability_autonomy</code>; <code>0020_capability.sql</code> creates <code>capability</code>, <code>capability_agent</code>, <code>capability_knowledge</code>, <code>capability_relation</code>.</li>
+<li><code>crates/actions/src/capability/capabilities.rs</code> registers <code>capabilities.create|update|retire|design|publish|list|get|bind_knowledge</code>; <code>capability_domains.list|update</code>; <code>capability_agents.*</code>; <code>readiness.rs</code> makes <code>process_runs.start</code> refuse <code>409 capability_not_ready</code>; <code>seed/capability.json</code> has 20 rows (source_note says "18"); <code>seed/catalogue.json</code> notes "The 17 kind='capability' rows moved to seed/capability.json".</li>
+<li><code>migrations/0144_safe_levels.sql:16</code> creates flat portfolio-scoped <code>value_stream</code> + <code>programme.value_stream_id</code>; <code>0147_safe_portfolio_governance.sql:14</code> <code>strategic_theme</code>; actions <code>value_streams.*</code>, <code>strategic_themes.*</code>; no <code>course_of_action</code> table; <code>crates/domain/src/profile/archimate.rs</code> = 30 kinds (Strategy 4/4 incl. <code>capability</code>, <code>course_of_action</code>, <code>value_stream</code>, <code>resource</code>; Motivation 7/10) / 11 relationships.</li>
+<li><code>migrations/0054_architecture.sql</code> + <code>crates/actions/src/architecture.rs</code> (44 <code>architecture.*</code> actions incl. <code>phases_advance</code>, <code>board_decide</code>, <code>reviews_record</code>, <code>waivers_*</code>); <code>crates/actions/tests/architecture_phase_review.rs:17-21</code> makes <code>principles_catalog</code>, <code>principle_derivation</code>, <code>principle_realization</code> mandatory for Preliminary, and its typed profile blueprint requires <code>business_capability_map</code> at B/F.</li>
+<li><code>seed/programme.json</code> has 75 project rows (T9/T19F closed; T20/T3/T5 active; M2/M6 paused; M7 draft; M3 active); <code>docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md</code> §2–§18 defines the 17 capability-envelope projects (M1–M7, M5A–M5C, M5T, M5V, W1, C1, C2, A1, BLOG-PROGRAMME, ASSET); <code>docs/architecture/p0/artefacts/business_capability_map.json</code> shows the P0 six-capability map (snapshot).</li>
+<li><code>migrations/0210_data_governance.sql</code> + <code>0211_data_quality.sql</code> (<code>data_asset_ownership</code>, <code>data_classification</code>, <code>data_retention_policy</code>, <code>data_quality_rule</code>, <code>data_quality_threshold</code>, <code>data_incident</code>) and <code>data.*</code> actions (<code>data.catalog_list</code>, <code>data.ownership_set|list</code>, <code>data.classification_set|list</code>, <code>data.retention_set|list</code>, <code>data.quality_rule_measure</code>, <code>data.lineage_query</code>, <code>data.master_list</code>) are BUILT; <code>docs/design/architecture/data-entities.json</code> has 296 entities; latest migration on <code>origin/main</code> at <code>d1e3b86951</code> was <code>0216_process_step_wait_kind.sql</code>; <strong>at <code>719bff5352</code> it is <code>0225_autonomy_ceiling.sql</code> (216 <code>.sql</code> files, vector ends 225; <code>0223</code>–<code>0225</code> on main; memory lane <code>issue/3044-memory-defects</code> holds <code>0217</code>–<code>0222</code>)</strong> — proposed migrations renumbered <code>0226</code>/<code>0227</code>/<code>0228</code> from <code>0217</code>/<code>0218</code>/<code>0219</code> (re-check <code>migrations/README.md</code> at pickup).</li>
+<li>Re-verified at <code>719bff5352</code>: <code>import_capability_tx</code> (<code>crates/store/src/capability.rs:740-808</code>) currently upserts (UPDATE on diff <code>:790-808</code>), hard-codes default portfolio (<code>:753</code>) and domain <code>"operations"</code> (<code>:758-760</code>), and <code>CapabilityImport</code> (<code>:290-301</code>) carries only code/label/description/status/meta — hence the C-U1/DU3 importer change (MF-2). <code>.gitignore</code> ignore block is lines 45–47 (<code>45 /docs/design/data/*</code>, <code>46 !actions.json</code>, <code>47 !issues.json</code>). <code>crates/actions/tests/safe_work_items.rs:639-643</code> asserts the <code>business_capability</code> table comment and <code>obj_description('business_capability'::regclass…)</code>; <code>scripts/check-data-architecture.py:112</code> matches <code>^business_capability$</code> in the delivery context (both in the DU4/C-U0 re-point list).</li>
+</ol>
+<hr />
+<h2 id="enhancement-addendum-2026-12-19-post-review">Enhancement addendum (2026-12-19, post-review)</h2>
+<p><strong>Status: NEW — added after the sign-off review; not part of the decided text above.</strong> Method notes grounded in the TOGAF ADM / architecture-capability source decks (<code>03-sources/01-deck-togaf-adm-non-agentic.md</code>; <code>03-sources/02-deck-adm-applied-architecture-capability.md</code>) and the method audit. Every new item is labelled <strong>PROPOSED</strong> or <strong>GAP</strong> and is not decided.</p>
+<h3 id="a-viewpoints-an-owner--architecture-board-needs">A. Viewpoints an owner / Architecture Board needs</h3>
+<ul>
+<li><strong>Source grounding.</strong> The artifact inventory has three kinds — <strong>catalogs</strong> (lists of related items, e.g. principles, applications, technology standards), <strong>matrices</strong> (relationships between items, usually two axes, e.g. stakeholder maps, application-to-function mappings), <strong>diagrams</strong> (views of structure or behaviour, e.g. solution concepts, data models, application interactions) — with templates per maturity stage and a common metadata standard (<code>03-sources/01</code> slide 45; <code>03-sources/02</code> slide 45). Common artifact metadata includes status, version, author, date, reviewer and review date, related change initiative/project, purpose, stakeholders and scope, publication document or architecture contract; diagram-specific metadata names the repository building block and viewpoint (<code>03-sources/01</code> slide 47; <code>03-sources/02</code> slide 47). Phase B lists "stakeholder viewpoints and views" as a deliverable (<code>03-sources/01</code> slides 4, 42; <code>03-sources/02</code> slide 42). The Architecture Board supports the roadmap, assesses proposed changes against it and applies architecture principles when the roadmap is incomplete; it defines commissioning authority and decision limits and hands approved changes to the Design Board (<code>03-sources/01</code> slide 11).</li>
+<li><strong>GAP:</strong> only two profile-legal ArchiMate views exist in the repository (P0 <code>preliminary_psa.archimate.json</code> <code>view-principle-derivation</code> and <code>view-principle-realization</code>, Motivation viewpoint); none is authored as an <code>archimate_view</code> for the programme model. C-U9 (§6) lists elements only, C-U6 lists Phase A/B artefacts only and C-U7 extends the viewpoint table only; the mermaid diagrams in the prior analysis are not viewpoints. No artifact metadata/viewpoint register for the programme model is produced.</li>
+<li><strong>PROPOSED (not decided) — minimum viewpoint set, with <code>meta.viewpoint</code> and <code>meta.metamodel="ArchiMate 3.2"</code> on each:</strong></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Viewpoint</th>
+<th>Audience</th>
+<th>Content (pinned legal edges)</th>
+<th>Diagram key / artefact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Motivation</strong></td>
+<td>Owner</td>
+<td>driver/assessment/stakeholder <code>-[influence]-&gt;</code> goal; outcome <code>-[realization]-&gt;</code> goal; principle <code>-[influence]-&gt;</code> goal/outcome</td>
+<td><code>driver_goal_objective</code></td>
+</tr>
+<tr>
+<td><strong>Capability Map</strong></td>
+<td>Owner / Board</td>
+<td>C-01…C-22 (22 defined, 21 active; C-11 deferred) with 7 domain, owner, as-is/to-be maturity, AP citations</td>
+<td><code>business_capability_map</code></td>
+</tr>
+<tr>
+<td><strong>Value Stream</strong></td>
+<td>Board</td>
+<td>VS-01…VS-03 + ST-01…ST-14 (stages are <code>value_stream</code> elements <code>meta.key='st-xx'</code>, <code>composition</code>/<code>flow</code>); COA-01…COA-07 realised by capabilities</td>
+<td><code>value_stream_map</code></td>
+</tr>
+<tr>
+<td><strong>Benefits / Outcome</strong></td>
+<td>Owner / Board</td>
+<td>capability / value stream → outcome → goal; <code>benefit_profile</code> bindings; <code>benefits.trace</code> unlinked reporting</td>
+<td><code>benefits_diagram</code></td>
+</tr>
+<tr>
+<td><strong>Implementation &amp; Migration</strong></td>
+<td>Board</td>
+<td>plateaus, waves and units (P-U#/C-U#/DU4) mapped to capabilities/outcomes; <code>project_context_diagram</code> for delivery</td>
+<td><code>implementation_migration_plan</code> (artefact), <code>project_context_diagram</code></td>
+</tr>
+</tbody>
+</table>
+<p>plus two <strong>matrices</strong> (slides 45, 47): a compliance overlay (per capability: AP conformance, open waivers, compliance level) and a traceability matrix (C-ID × VS stage × GO/OUT × AP × consumer, currently text in §3b). <strong>PROPOSED:</strong> add the view set and metadata to C-U9/C-U6 acceptance and validate each against the 30-kind/11-relationship profile.</p>
+<h3 id="b-adm-phase-b-gaps">B. ADM Phase B gaps</h3>
+<ul>
+<li><strong>Source grounding.</strong> Phase B (Business Architecture) deliverables are: architecture terminology and definitions (separate terminology register); architecture process — adapted ADM and RCDA; stakeholder viewpoints and views; architecture framework (TOGAF and RCDA); RACI accountability matrix; architecture performance metrics and KPIs; governance framework and escalation (<code>03-sources/01</code> slides 4, 42; <code>03-sources/02</code> slide 42).</li>
+<li><strong>GAP — capability↔︎stage matrix:</strong> §4B's Phase B row names a "capability↔︎stage matrix", but no matrix content exists in the package; §3b gives VS stages per C-ID in text only. <strong>PROPOSED:</strong> publish a typed capability×stage matrix artefact (two-axis matrix, slides 45, 47) after sign-off.</li>
+<li><strong>GAP — Business-layer elements:</strong> no Business-layer elements exist in the programme model — <code>03-data-architecture-evolution.md</code> §3.1 lists Motivation 7 kinds + Strategy 4 kinds only, and C-U9 lists the Motivation spine + Strategy elements; <code>business_service</code>, <code>business_process</code>, <code>business_function</code>, <code>business_actor</code>/role are absent (the draft <code>capability-model.md</code> has 17 business services / 44 application services as a starting inventory). <strong>PROPOSED:</strong> if Phase B is claimed in full, author the Business-layer minimum and bind services to capabilities; otherwise state that Phase B is scoped to the capability map + value streams.</li>
+<li><strong>GAP — other Phase B deliverables:</strong> no terminology register (the pack's glossary is a repo schema glossary, not this pack's vocabulary), no adapted ADM/RCDA process design, no stakeholder viewpoints/views (§A above), no KPI set; RACI (C-06) and governance (C-19) exist. <strong>PROPOSED:</strong> close after owner sign-off as a Phase B package; not decided here.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

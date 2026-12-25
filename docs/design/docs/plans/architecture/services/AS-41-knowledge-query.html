@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-41 — Knowledge query · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-41-knowledge-query.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-41--knowledge-query">AS-41 — Knowledge query</h1>
+<p>Layer: application · Capability: <strong>C-16</strong> Knowledge and memory · Business service: <strong>BS-16</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5, §6.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>knowledge.query</code></td>
+<td>query domain knowledge through a capability's pinned pack binding</td>
+</tr>
+<tr>
+<td><code>retrieval.query</code></td>
+<td>query a retrieval leaf directly, for an authorised caller</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>knowledge owner</strong>, I want <strong>a query that resolves a capability's pinned knowledge pack and returns hits carrying their pack and layer</strong>, so that <strong>a caller gets the domain bytes it is bound to, with strata owning the embeddings and the conveyor owning the binding</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Knowledge query
+  # source: capability-model.md §5 (AS-41); action family knowledge.query, retrieval.query
+
+  @verify=svc-41.1
+  Scenario: a bound capability returns a hit carrying its pack and layer
+    Given a capability bound to a published knowledge pack
+    When knowledge.query is invoked for that capability
+    Then the hit carries the pack and layer metadata
+    And the upstream hit is returned unchanged
+
+  @verify=svc-41.2
+  Scenario: an unbound capability is refused
+    Given a capability with no published pack binding
+    When knowledge.query is invoked
+    Then the call is refused
+    And no query reaches the knowledge service
+
+  @verify=svc-41.3
+  Scenario: an unavailable knowledge service fails closed
+    Given strata is unreachable or its credential alias is missing
+    When knowledge.query is invoked
+    Then the call fails before returning a hit
+    And the error names the missing endpoint or credential
+
+  @verify=svc-41.4
+  Scenario: another tenant&#39;s pack is not reachable
+    Given a pack owned by a different tenant
+    When a caller in this tenant queries it
+    Then the call is refused
+    And no bytes from that pack are returned</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-41.1</code></td>
+<td><code>cargo test -p conveyor-actions --test knowledge_binding</code></td>
+</tr>
+<tr>
+<td><code>svc-41.2</code></td>
+<td><code>cargo test -p conveyor-actions --test knowledge_binding</code></td>
+</tr>
+<tr>
+<td><code>svc-41.3</code></td>
+<td><code>cargo test -p conveyor-actions --test strata_live_action</code></td>
+</tr>
+<tr>
+<td><code>svc-41.4</code></td>
+<td><code>cargo test -p conveyor-store --test capability</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>the binding rows are the conveyor's; strata owns the bytes, so the change is in the query action and its tests</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the hit contract (pack + layer) is fixed; the retrieval parameters settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-16; T8/T16 have pinned-leaf reads but no service-level BDD</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td><code>knowledge.query</code> and <code>retrieval.query</code> are in <code>actions.json</code>; <code>knowledge_binding.rs</code> exists</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one capability slice, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios, each with an existing command</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-41.1</code></td>
+<td>hit carries pack and layer</td>
+<td><code>cargo test -p conveyor-actions --test knowledge_binding</code></td>
+</tr>
+<tr>
+<td><code>svc-41.2</code></td>
+<td>refusal, no upstream query</td>
+<td><code>cargo test -p conveyor-actions --test knowledge_binding</code></td>
+</tr>
+<tr>
+<td><code>svc-41.3</code></td>
+<td>config refusal naming the endpoint</td>
+<td><code>cargo test -p conveyor-actions --test strata_live_action</code></td>
+</tr>
+<tr>
+<td><code>svc-41.4</code></td>
+<td>cross-tenant refusal, no bytes</td>
+<td><code>cargo test -p conveyor-store --test capability</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-3</strong> (tenant scope) and <strong>INV-SVC-1</strong> (strata owns the bytes; the conveyor joins by pack reference). The live half stays the ignored <code>strata_live</code> target.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-41-knowledge-query.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

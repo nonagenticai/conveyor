@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Skills Framework — seven categories, baseline and role development paths · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/preliminary/architecture-skills-framework.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-skills-framework--seven-categories-baseline-and-role-development-paths">Architecture Skills Framework — seven categories, baseline and role development paths</h1>
+<p><strong>Adopted under the Preliminary phase by the owner on 2026-12-19</strong> (decision <code>Table B #3</code>, <code>DECISION-REGISTER.md</code> §2b on the #3100 package; decision date and adoption date 2026-12-19). This page authors the seven-category assessment, the maturity-stage mapping and the role development paths; the <code>architecture_skill_assessment</code> rows are the dated record (<code>migrations/0054_architecture.sql:338-360</code>). No proficiency is invented: the baseline is the recorded receipt; the paths are authored targets to be adopted through <code>architecture.skills_assess</code>.</p>
+<h2 id="1-the-seven-categories">1. The seven categories</h2>
+<p>The category keys are the schema and domain vocabulary (<code>crates/domain/src/architecture.rs</code> <code>SKILL_CATEGORIES</code>, <code>migrations/0054_architecture.sql:344-346</code>; <code>SPEC_V2.md</code> §8.1; owner deck 1 slide 25).</p>
+<table>
+<thead>
+<tr>
+<th>key</th>
+<th>Category (TOGAF Architecture Skills Framework)</th>
+<th>Example skills (deck slide 25)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>general</code></td>
+<td>General skills</td>
+<td>Leadership, teamwork and interpersonal skills</td>
+</tr>
+<tr>
+<td><code>business</code></td>
+<td>Business skills and methods</td>
+<td>Business cases, business processes and strategic planning</td>
+</tr>
+<tr>
+<td><code>architecture</code></td>
+<td>Architecture skills</td>
+<td>Modelling, building blocks, application and role design, systems integration</td>
+</tr>
+<tr>
+<td><code>programme_management</code></td>
+<td>Programme and project management</td>
+<td>Business change, project methods and tools</td>
+</tr>
+<tr>
+<td><code>it_knowledge</code></td>
+<td>General IT knowledge</td>
+<td>Application brokering, asset management, migration planning and service levels</td>
+</tr>
+<tr>
+<td><code>technical</code></td>
+<td>Technical IT skills</td>
+<td>Software engineering, security, data exchange and data management</td>
+</tr>
+<tr>
+<td><code>legal</code></td>
+<td>Legal environment</td>
+<td>Data protection, contracts, procurement and fraud</td>
+</tr>
+</tbody>
+</table>
+<p>Each role is assessed per category at proficiency <strong>0–5</strong> (<code>architecture_skill_assessment.proficiency</code> CHECK <code>BETWEEN 0 AND 5</code>, <code>migrations/0054_architecture.sql:347</code>), with <code>role</code>, <code>job_key</code>, <code>assessed_at</code> and <code>evidence</code> (table at <code>:338-360</code>).</p>
+<h2 id="2-baseline-measured-recorded">2. Baseline (measured, recorded)</h2>
+<p>The recorded baseline is the skills assessment <code>9ce8e8d6-d665-47b6-bde7-4dcf33411686</code> in the live receipt <code>docs/evidence/t9-live/architecture-reads-20261210T194140Z.json</code> (<code>skills_list</code>), 2026-12-10:</p>
+<table>
+<thead>
+<tr>
+<th>Role (as recorded)</th>
+<th style="text-align: right;">general</th>
+<th style="text-align: right;">business</th>
+<th style="text-align: right;">architecture</th>
+<th style="text-align: right;">programme_management</th>
+<th style="text-align: right;">it_knowledge</th>
+<th style="text-align: right;">technical</th>
+<th style="text-align: right;">legal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>programme architect (maintainer sessions under the owner's authority)</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;"><strong>5</strong></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;"><strong>5</strong></td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td>maintainer sessions (AI)</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;"><strong>5</strong></td>
+<td style="text-align: right;"><strong>5</strong></td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>sponsor / owner</td>
+<td style="text-align: right;"><strong>5</strong></td>
+<td style="text-align: right;"><strong>5</strong></td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td>outside contributor</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td>business change manager (position, unstaffed)</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>programme manager (position, unstaffed)</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<p>Two roles are recorded as unstaffed positions and score 0 in every category; that is the honest baseline, not a missing data point. Total: <strong>6 roles × 7 categories = 42 proficiency rows</strong>.</p>
+<h2 id="3-maturity-stage-mapping">3. Maturity-stage mapping</h2>
+<p>The Skills Framework is aligned to the maturity model (<code>architecture-maturity-model.md</code>) — the skills a role needs at each development stage (deck slide 25: "Align skills development with the maturity stages to guide training and recruitment").</p>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Stage 1 (Defined — the team runs the process)</th>
+<th>Stage 2 (Managed — the capability measures itself)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>general</code></td>
+<td>Every architecture role: leadership, teamwork, communication (≥ 2).</td>
+<td>Every role ≥ 3; sponsorship and escalation practised.</td>
+</tr>
+<tr>
+<td><code>business</code></td>
+<td>Architecture roles understand the business case, process and strategy link (≥ 2).</td>
+<td>Business linkage (dimension 3) is measured from evidence (≥ 3).</td>
+</tr>
+<tr>
+<td><code>architecture</code></td>
+<td>The architect role models building blocks, views and artefacts to the standard (≥ 3); modellers ≥ 3.</td>
+<td>Architecture practice measured and improved (≥ 4).</td>
+</tr>
+<tr>
+<td><code>programme_management</code></td>
+<td>Architecture work planned and gated as projects/tranches (≥ 2).</td>
+<td>Portfolio and runway planned from measured capacity (≥ 3).</td>
+</tr>
+<tr>
+<td><code>it_knowledge</code></td>
+<td>Application, data, technology landscape and service levels (≥ 2).</td>
+<td>Migration planning and service levels measured (≥ 3).</td>
+</tr>
+<tr>
+<td><code>technical</code></td>
+<td>Technical architecture roles: software engineering, security, data management (≥ 3).</td>
+<td>Security and data practice evidenced (≥ 4).</td>
+</tr>
+<tr>
+<td><code>legal</code></td>
+<td>Data protection, contracts, procurement awareness (≥ 1).</td>
+<td>Contract and procurement review at the gate (≥ 2).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-role-development-paths">4. Role development paths</h2>
+<p>Authored development paths from the recorded baseline (<code>§2</code>) toward the Stage 1 mapping (<code>§3</code>). These are <strong>targets to be adopted</strong> through a dated <code>architecture.skills_assess</code> call; they are not a measured proficiency and nothing here asserts a score has been achieved.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Recorded baseline (weakest first)</th>
+<th>Development path (target)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>programme architect (maintainer sessions under the owner's authority)</td>
+<td>legal 1, business 2, programme_management 2</td>
+<td>business 2→3 (business linkage), programme_management 2→3 (portfolio/runway), legal 1→2 (contract review); architecture 5 and technical 5 are the role's anchor.</td>
+</tr>
+<tr>
+<td>maintainer sessions (AI)</td>
+<td>legal 0, business 1, programme_management 1, architecture 3</td>
+<td>business 1→2, programme_management 1→2, legal 0→1, architecture 3→4; it_knowledge 5 and technical 5 hold.</td>
+</tr>
+<tr>
+<td>sponsor / owner</td>
+<td>technical 1, legal 1, architecture 3</td>
+<td>legal 1→2, technical 1→2, architecture 3→3 (the sponsor relies on the architect for modelling); business 5 and general 5 are the role's anchor.</td>
+</tr>
+<tr>
+<td>outside contributor</td>
+<td>programme_management 0, general 1, business 1, architecture 1</td>
+<td>general 1→2, business 1→2, architecture 1→2, programme_management 0→1 before holding an architecture role.</td>
+</tr>
+<tr>
+<td>business change manager (unstaffed)</td>
+<td>all 0</td>
+<td>fill the position; first assessment at Stage 1: business 3, general 3, programme_management 2, architecture 1, it_knowledge 1, legal 1, technical 0.</td>
+</tr>
+<tr>
+<td>programme manager (unstaffed)</td>
+<td>all 0</td>
+<td>fill the position; first assessment at Stage 1: general 3, programme_management 4, business 2, it_knowledge 2, architecture 1, technical 1, legal 1.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-both-architecture-surfaces">5. Both architecture surfaces</h2>
+<p>The two surfaces where conveyor runs architecture work are scored by this same framework; neither has a second skills store.</p>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Roles / skills</th>
+<th>State against the seven categories</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Claude Code harness skills/agents</strong> (repo <code>.claude/skills</code> 30, <code>.claude/agents</code> 4; global <code>~/.claude/skills</code> ~126, <code>~/.claude/agents</code> 51)</td>
+<td>role playbooks: <code>programme-architect</code>, <code>solution-architect</code>, <code>archimate-modeller</code>, <code>uml-modeller</code>, <code>bpmn-modeller</code>, <code>pmo-lead</code>, <code>programme-manager</code>, <code>quality-manager</code>, <code>standards-author</code>, <code>benefits-manager</code>, <code>business-analyst</code>, <code>project-manager</code>, <code>release-manager</code>, <code>operations</code>, <code>kanban-coach</code>, <code>kata</code></td>
+<td>the harness skills are role playbooks, <strong>harness-only</strong> (<code>docs/plans/inception/agent-layer/harness-role-skills.md</code>) and carry no <code>job_catalogue</code> claim. No repo skill assesses maturity or the Skills Framework; no <code>strategy-architect</code> skill exists (C-U7 authors it); no repo skill covers RCDA, architecture-Board operation, taxonomy/metadata or principles authoring (<code>architecture</code> skills live in <code>programme-architect</code>, <code>solution-architect</code> and the three modellers). The global skills <code>governance-management</code> (governance bodies and forums, explicitly naming <code>architecture_board</code> and `architecture.board_open</td>
+</tr>
+<tr>
+<td><strong>Conveyor runtime agent layer</strong> (32 roles in <code>seed/role-dispositions.json</code>: 16 bound, 4 governance-only, 12 standby; <code>scripts/check-agent-wiring.py</code> asserts 16/4/12)</td>
+<td>architecture-relevant bound roles include <code>architect</code>, <code>solution_architect</code>, <code>programme_manager</code>, <code>quality_manager</code>, <code>risk_manager</code>, <code>benefits_manager</code>, <code>business_analyst</code>, <code>project_manager</code>; governance-only: <code>board</code>, <code>bcm</code>, <code>sponsoring_group</code>, <code>sro</code></td>
+<td>the runtime holds the roles and dispositions, but <code>architecture_skill_assessment.role</code>/<code>job_key</code> are free text with no FK to <code>job_catalogue</code> and no owner/approval gate on <code>architecture.skills_assess</code>; no runtime role or binding is named as owner of a skills assessment. The six assessed roles (<code>§2</code>) are the recorded ones; the bound runtime roles are not yet assessed.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Gaps recorded, not concealed:</strong> (1) the harness skills are not assessed and are not <code>job_catalogue</code> positions; (2) <code>architecture_skill_assessment.role</code> / <code>job_key</code> are not linked to <code>job_catalogue</code> (<code>migrations/0054_architecture.sql:338-360</code>); (3) no dated skills assessment has been adopted for the bound runtime roles; (4) no <code>strategy-architect</code> or maturity/skills role skill exists on either surface.</p>
+<h2 id="6-instrument-and-evidence">6. Instrument and evidence</h2>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Schema (7 categories, role, job_key, proficiency 0–5)</td>
+<td><code>migrations/0054_architecture.sql:338-360</code></td>
+</tr>
+<tr>
+<td>Domain vocabulary</td>
+<td><code>crates/domain/src/architecture.rs</code> <code>SKILL_CATEGORIES</code></td>
+</tr>
+<tr>
+<td>Actions</td>
+<td><code>architecture.skills_assess</code>, <code>architecture.skills_list</code> (<code>crates/actions/src/architecture.rs</code>)</td>
+</tr>
+<tr>
+<td>Test proving a role and its categories are required</td>
+<td><code>crates/api/tests/architecture_capability.rs::a_skills_assessment_names_its_role</code></td>
+</tr>
+<tr>
+<td>Recorded baseline receipt</td>
+<td><code>docs/evidence/t9-live/architecture-reads-20261210T194140Z.json</code> (<code>skills_list</code>)</td>
+</tr>
+<tr>
+<td>Harness role-skill disposition</td>
+<td><code>docs/plans/inception/agent-layer/harness-role-skills.md</code></td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/preliminary/architecture-skills-framework.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

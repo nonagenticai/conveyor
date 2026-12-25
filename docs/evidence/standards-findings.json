@@ -1,0 +1,4509 @@
+{
+  "audited_at": "2026-12-24",
+  "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+  "findings": [
+    {
+      "acceptance": "std-delivery-tranche-summary-tranche-17: evidence the missing section(s) Decisions, Reviews, Metrics, Exceptions of Tranche Summary — Tranche 17 from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "tranche-summary",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "tranche-summary",
+      "evidence": [
+        {
+          "artefact": "std-delivery-tranche-summary-tranche-17",
+          "section": "Decisions",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-tranche-summary-tranche-17",
+          "section": "Reviews",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-tranche-summary-tranche-17",
+          "section": "Metrics",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-tranche-summary-tranche-17",
+          "section": "Exceptions",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-tranche-summary-tranche-17",
+      "kind": "RECORD",
+      "missing": [
+        "Decisions",
+        "Reviews",
+        "Metrics",
+        "Exceptions"
+      ],
+      "owner_project": "PLATFORM",
+      "package_key": "std-delivery-tranche-summary-tranche-17:PLATFORM",
+      "problem": "The tranche-summary artefact for Tranche 17 is absent; missing required sections: Decisions, Reviews, Metrics, Exceptions.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29281-cf55-7e8a-82bb-903f1b6a28e5",
+        "key": "tranche-17",
+        "kind": "tranche",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "",
+        "title": "Tranche 17"
+      },
+      "title": "Delivery artefact absent: tranche-summary"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29283-de7e-76fe-ab99-7a32943599f1: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P1.M1.1 — complete the architecture governance baseline — Design Board, procedures, contract chain and waiver PDCA (#3153) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-de7e-76fe-ab99-7a32943599f1",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-de7e-76fe-ab99-7a32943599f1",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-de7e-76fe-ab99-7a32943599f1",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-de7e-76fe-ab99-7a32943599f1",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-de7e-76fe-ab99-7a32943599f1",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29283-de7e-76fe-ab99-7a32943599f1",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-PRELIM",
+      "package_key": "std-delivery-work-package-spec-01a29283-de7e-76fe-ab99-7a32943599f1:ARCH-PRELIM",
+      "problem": "The work-package-spec artefact for P1.M1.1 — complete the architecture governance baseline — Design Board, procedures, contract chain and waiver PDCA (#3153) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29283-de7e-76fe-ab99-7a32943599f1",
+        "key": "01a29283-de7e-76fe-ab99-7a32943599f1",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-PRELIM",
+        "title": "P1.M1.1 — complete the architecture governance baseline — Design Board, procedures, contract chain and waiver PDCA (#3153)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P1.M1.2 — harden the maturity and skills assessment surface — duplicate group, maturity plan, job linkage and owner (#3154) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-PRELIM",
+      "package_key": "std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f:ARCH-PRELIM",
+      "problem": "The work-package-spec artefact for P1.M1.2 — harden the maturity and skills assessment surface — duplicate group, maturity plan, job linkage and owner (#3154) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29283-e8e7-750b-b416-908c45f0045f",
+        "key": "01a29283-e8e7-750b-b416-908c45f0045f",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-PRELIM",
+        "title": "P1.M1.2 — harden the maturity and skills assessment surface — duplicate group, maturity plan, job linkage and owner (#3154)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29283-f345-7862-b687-136370406435: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P1.M1.3 — publish the RCDA procedure drafts and exercise the architecture runway backlog (#3155) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-f345-7862-b687-136370406435",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-f345-7862-b687-136370406435",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-f345-7862-b687-136370406435",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-f345-7862-b687-136370406435",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-f345-7862-b687-136370406435",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29283-f345-7862-b687-136370406435",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-PRELIM",
+      "package_key": "std-delivery-work-package-spec-01a29283-f345-7862-b687-136370406435:ARCH-PRELIM",
+      "problem": "The work-package-spec artefact for P1.M1.3 — publish the RCDA procedure drafts and exercise the architecture runway backlog (#3155) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29283-f345-7862-b687-136370406435",
+        "key": "01a29283-f345-7862-b687-136370406435",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-PRELIM",
+        "title": "P1.M1.3 — publish the RCDA procedure drafts and exercise the architecture runway backlog (#3155)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29283-fd30-77fd-94bc-2d4234fdeab1: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P1.M1.4 — give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring (#3156) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-fd30-77fd-94bc-2d4234fdeab1",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-fd30-77fd-94bc-2d4234fdeab1",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-fd30-77fd-94bc-2d4234fdeab1",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-fd30-77fd-94bc-2d4234fdeab1",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29283-fd30-77fd-94bc-2d4234fdeab1",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29283-fd30-77fd-94bc-2d4234fdeab1",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-PRELIM",
+      "package_key": "std-delivery-work-package-spec-01a29283-fd30-77fd-94bc-2d4234fdeab1:ARCH-PRELIM",
+      "problem": "The work-package-spec artefact for P1.M1.4 — give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring (#3156) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29283-fd30-77fd-94bc-2d4234fdeab1",
+        "key": "01a29283-fd30-77fd-94bc-2d4234fdeab1",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-PRELIM",
+        "title": "P1.M1.4 — give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring (#3156)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-126f-7ec8-9805-7b237638ee20: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P1.M2.1 — enforce the mandatory artefact metadata in the C-02/C-U3 artefact unit (#3152) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-126f-7ec8-9805-7b237638ee20",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-126f-7ec8-9805-7b237638ee20",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-126f-7ec8-9805-7b237638ee20",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-126f-7ec8-9805-7b237638ee20",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-126f-7ec8-9805-7b237638ee20",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-126f-7ec8-9805-7b237638ee20",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-PRELIM",
+      "package_key": "std-delivery-work-package-spec-01a29284-126f-7ec8-9805-7b237638ee20:ARCH-PRELIM",
+      "problem": "The work-package-spec artefact for P1.M2.1 — enforce the mandatory artefact metadata in the C-02/C-U3 artefact unit (#3152) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-126f-7ec8-9805-7b237638ee20",
+        "key": "01a29284-126f-7ec8-9805-7b237638ee20",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-PRELIM",
+        "title": "P1.M2.1 — enforce the mandatory artefact metadata in the C-02/C-U3 artefact unit (#3152)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-1bab-70a2-ae83-9fd61b5957a5: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P1.M2.2 — close the ADM phase coverage gaps — Phase D, Phase E, Phase H and Phase A content (#3157) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-1bab-70a2-ae83-9fd61b5957a5",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-1bab-70a2-ae83-9fd61b5957a5",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-1bab-70a2-ae83-9fd61b5957a5",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-1bab-70a2-ae83-9fd61b5957a5",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-1bab-70a2-ae83-9fd61b5957a5",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-1bab-70a2-ae83-9fd61b5957a5",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-PRELIM",
+      "package_key": "std-delivery-work-package-spec-01a29284-1bab-70a2-ae83-9fd61b5957a5:ARCH-PRELIM",
+      "problem": "The work-package-spec artefact for P1.M2.2 — close the ADM phase coverage gaps — Phase D, Phase E, Phase H and Phase A content (#3157) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-1bab-70a2-ae83-9fd61b5957a5",
+        "key": "01a29284-1bab-70a2-ae83-9fd61b5957a5",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-PRELIM",
+        "title": "P1.M2.2 — close the ADM phase coverage gaps — Phase D, Phase E, Phase H and Phase A content (#3157)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-2cc6-7472-b4c4-5850250afeae: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P2.M1.1 — P-U1 re-author PF-1 v5 principles catalogue (AP-01…AP-33) with repo re-key (#3146) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-2cc6-7472-b4c4-5850250afeae",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-2cc6-7472-b4c4-5850250afeae",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-2cc6-7472-b4c4-5850250afeae",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-2cc6-7472-b4c4-5850250afeae",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-2cc6-7472-b4c4-5850250afeae",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-2cc6-7472-b4c4-5850250afeae",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-PRINCIPLES",
+      "package_key": "std-delivery-work-package-spec-01a29284-2cc6-7472-b4c4-5850250afeae:ARCH-PRINCIPLES",
+      "problem": "The work-package-spec artefact for P2.M1.1 — P-U1 re-author PF-1 v5 principles catalogue (AP-01…AP-33) with repo re-key (#3146) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-2cc6-7472-b4c4-5850250afeae",
+        "key": "01a29284-2cc6-7472-b4c4-5850250afeae",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-PRINCIPLES",
+        "title": "P2.M1.1 — P-U1 re-author PF-1 v5 principles catalogue (AP-01…AP-33) with repo re-key (#3146)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-3750-7074-9abb-025199f6a9e5: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P2.M1.2 — refactor compliance reviews that cite old P# IDs from written reports into GitHub issues (R-03) (#3120) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-3750-7074-9abb-025199f6a9e5",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-3750-7074-9abb-025199f6a9e5",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-3750-7074-9abb-025199f6a9e5",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-3750-7074-9abb-025199f6a9e5",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-3750-7074-9abb-025199f6a9e5",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-3750-7074-9abb-025199f6a9e5",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-PRINCIPLES",
+      "package_key": "std-delivery-work-package-spec-01a29284-3750-7074-9abb-025199f6a9e5:ARCH-PRINCIPLES",
+      "problem": "The work-package-spec artefact for P2.M1.2 — refactor compliance reviews that cite old P# IDs from written reports into GitHub issues (R-03) (#3120) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-3750-7074-9abb-025199f6a9e5",
+        "key": "01a29284-3750-7074-9abb-025199f6a9e5",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-PRINCIPLES",
+        "title": "P2.M1.2 — refactor compliance reviews that cite old P# IDs from written reports into GitHub issues (R-03) (#3120)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-484b-7baa-b074-d83481e7cca7: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P2.M2.1 — P-U3 derivation/realization refresh, phase-gate refusal and evidence truth (#3161) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-484b-7baa-b074-d83481e7cca7",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-484b-7baa-b074-d83481e7cca7",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-484b-7baa-b074-d83481e7cca7",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-484b-7baa-b074-d83481e7cca7",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-484b-7baa-b074-d83481e7cca7",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-484b-7baa-b074-d83481e7cca7",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-PRINCIPLES",
+      "package_key": "std-delivery-work-package-spec-01a29284-484b-7baa-b074-d83481e7cca7:ARCH-PRINCIPLES",
+      "problem": "The work-package-spec artefact for P2.M2.1 — P-U3 derivation/realization refresh, phase-gate refusal and evidence truth (#3161) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-484b-7baa-b074-d83481e7cca7",
+        "key": "01a29284-484b-7baa-b074-d83481e7cca7",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-PRINCIPLES",
+        "title": "P2.M2.1 — P-U3 derivation/realization refresh, phase-gate refusal and evidence truth (#3161)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P3.M1.1 — C-U1 domain vocabulary 9→7 and DB-truth 21-capability catalogue (0232) (#3147) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-DATA",
+      "package_key": "std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e:ARCH-DATA",
+      "problem": "The work-package-spec artefact for P3.M1.1 — C-U1 domain vocabulary 9→7 and DB-truth 21-capability catalogue (0232) (#3147) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-5a7d-7fad-a42b-d54f8e3a050e",
+        "key": "01a29284-5a7d-7fad-a42b-d54f8e3a050e",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-DATA",
+        "title": "P3.M1.1 — C-U1 domain vocabulary 9→7 and DB-truth 21-capability catalogue (0232) (#3147)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-6584-7acc-aa80-86a64a0e4789: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P3.M1.2 — database-is-the-truth refactor — drop the capability seed import, add the trace meta column, drop business_capability, archive the retired seed script and fold DP-1…DP-13 (R-02/R-04/R-12/R-14/R-15/R-16/R-17) (#3117) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-6584-7acc-aa80-86a64a0e4789",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-6584-7acc-aa80-86a64a0e4789",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-6584-7acc-aa80-86a64a0e4789",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-6584-7acc-aa80-86a64a0e4789",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-6584-7acc-aa80-86a64a0e4789",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-6584-7acc-aa80-86a64a0e4789",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-DATA",
+      "package_key": "std-delivery-work-package-spec-01a29284-6584-7acc-aa80-86a64a0e4789:ARCH-DATA",
+      "problem": "The work-package-spec artefact for P3.M1.2 — database-is-the-truth refactor — drop the capability seed import, add the trace meta column, drop business_capability, archive the retired seed script and fold DP-1…DP-13 (R-02/R-04/R-12/R-14/R-15/R-16/R-17) (#3117) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-6584-7acc-aa80-86a64a0e4789",
+        "key": "01a29284-6584-7acc-aa80-86a64a0e4789",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-DATA",
+        "title": "P3.M1.2 — database-is-the-truth refactor — drop the capability seed import, add the trace meta column, drop business_capability, archive the retired seed script and fold DP-1…DP-13 (R-02/R-04/R-12/R-14/R-15/R-16/R-17) (#3117)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P3.M1.3 — C-U0 capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point (#3150) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-DATA",
+      "package_key": "std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b:ARCH-DATA",
+      "problem": "The work-package-spec artefact for P3.M1.3 — C-U0 capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point (#3150) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-6f19-7b4d-9fc4-a7f0e0ec851b",
+        "key": "01a29284-6f19-7b4d-9fc4-a7f0e0ec851b",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-DATA",
+        "title": "P3.M1.3 — C-U0 capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point (#3150)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-8255-7147-b997-09ab4fea2587: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P3.M2.1 — C-U4 0226 join anchors, strict campaign.create and campaign.get|list (#3159) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-8255-7147-b997-09ab4fea2587",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-8255-7147-b997-09ab4fea2587",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-8255-7147-b997-09ab4fea2587",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-8255-7147-b997-09ab4fea2587",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-8255-7147-b997-09ab4fea2587",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-8255-7147-b997-09ab4fea2587",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-DATA",
+      "package_key": "std-delivery-work-package-spec-01a29284-8255-7147-b997-09ab4fea2587:ARCH-DATA",
+      "problem": "The work-package-spec artefact for P3.M2.1 — C-U4 0226 join anchors, strict campaign.create and campaign.get|list (#3159) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-8255-7147-b997-09ab4fea2587",
+        "key": "01a29284-8255-7147-b997-09ab4fea2587",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-DATA",
+        "title": "P3.M2.1 — C-U4 0226 join anchors, strict campaign.create and campaign.get|list (#3159)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-8ba1-7a8d-a38f-b95a82a91cb2: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P3.M2.2 — DU4 contract migration 0228 drop business_capability (#3165) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-8ba1-7a8d-a38f-b95a82a91cb2",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-8ba1-7a8d-a38f-b95a82a91cb2",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-8ba1-7a8d-a38f-b95a82a91cb2",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-8ba1-7a8d-a38f-b95a82a91cb2",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-8ba1-7a8d-a38f-b95a82a91cb2",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-8ba1-7a8d-a38f-b95a82a91cb2",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-DATA",
+      "package_key": "std-delivery-work-package-spec-01a29284-8ba1-7a8d-a38f-b95a82a91cb2:ARCH-DATA",
+      "problem": "The work-package-spec artefact for P3.M2.2 — DU4 contract migration 0228 drop business_capability (#3165) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-8ba1-7a8d-a38f-b95a82a91cb2",
+        "key": "01a29284-8ba1-7a8d-a38f-b95a82a91cb2",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-DATA",
+        "title": "P3.M2.2 — DU4 contract migration 0228 drop business_capability (#3165)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-9cc6-75c6-b543-b6be6e27aff5: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P4.M1.1 — C-U2 trace_link END_TYPES 10→18 and trace meta column (0233) (#3148) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-9cc6-75c6-b543-b6be6e27aff5",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-9cc6-75c6-b543-b6be6e27aff5",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-9cc6-75c6-b543-b6be6e27aff5",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-9cc6-75c6-b543-b6be6e27aff5",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-9cc6-75c6-b543-b6be6e27aff5",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-9cc6-75c6-b543-b6be6e27aff5",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-MODEL",
+      "package_key": "std-delivery-work-package-spec-01a29284-9cc6-75c6-b543-b6be6e27aff5:ARCH-MODEL",
+      "problem": "The work-package-spec artefact for P4.M1.1 — C-U2 trace_link END_TYPES 10→18 and trace meta column (0233) (#3148) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-9cc6-75c6-b543-b6be6e27aff5",
+        "key": "01a29284-9cc6-75c6-b543-b6be6e27aff5",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-MODEL",
+        "title": "P4.M1.1 — C-U2 trace_link END_TYPES 10→18 and trace meta column (0233) (#3148)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-a5da-7a08-9547-a550932bfece: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P4.M1.2 — C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model (#3149) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-a5da-7a08-9547-a550932bfece",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-a5da-7a08-9547-a550932bfece",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-a5da-7a08-9547-a550932bfece",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-a5da-7a08-9547-a550932bfece",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-a5da-7a08-9547-a550932bfece",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-a5da-7a08-9547-a550932bfece",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-MODEL",
+      "package_key": "std-delivery-work-package-spec-01a29284-a5da-7a08-9547-a550932bfece:ARCH-MODEL",
+      "problem": "The work-package-spec artefact for P4.M1.2 — C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model (#3149) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-a5da-7a08-9547-a550932bfece",
+        "key": "01a29284-a5da-7a08-9547-a550932bfece",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-MODEL",
+        "title": "P4.M1.2 — C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model (#3149)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-b80d-73fd-aeb0-e20c955e4978: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P4.M2.1 — C-U9 publish the programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/AP-01…AP-20) (#3151) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-b80d-73fd-aeb0-e20c955e4978",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-b80d-73fd-aeb0-e20c955e4978",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-b80d-73fd-aeb0-e20c955e4978",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-b80d-73fd-aeb0-e20c955e4978",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-b80d-73fd-aeb0-e20c955e4978",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-b80d-73fd-aeb0-e20c955e4978",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-MODEL",
+      "package_key": "std-delivery-work-package-spec-01a29284-b80d-73fd-aeb0-e20c955e4978:ARCH-MODEL",
+      "problem": "The work-package-spec artefact for P4.M2.1 — C-U9 publish the programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/AP-01…AP-20) (#3151) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-b80d-73fd-aeb0-e20c955e4978",
+        "key": "01a29284-b80d-73fd-aeb0-e20c955e4978",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-MODEL",
+        "title": "P4.M2.1 — C-U9 publish the programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/AP-01…AP-20) (#3151)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-c16e-7067-aac3-dcd3969dcf2f: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P4.M2.2 — C-U5 benefits.trace read and benefit_link text-ref resolution (#3160) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-c16e-7067-aac3-dcd3969dcf2f",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-c16e-7067-aac3-dcd3969dcf2f",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-c16e-7067-aac3-dcd3969dcf2f",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-c16e-7067-aac3-dcd3969dcf2f",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-c16e-7067-aac3-dcd3969dcf2f",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-c16e-7067-aac3-dcd3969dcf2f",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-MODEL",
+      "package_key": "std-delivery-work-package-spec-01a29284-c16e-7067-aac3-dcd3969dcf2f:ARCH-MODEL",
+      "problem": "The work-package-spec artefact for P4.M2.2 — C-U5 benefits.trace read and benefit_link text-ref resolution (#3160) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-c16e-7067-aac3-dcd3969dcf2f",
+        "key": "01a29284-c16e-7067-aac3-dcd3969dcf2f",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-MODEL",
+        "title": "P4.M2.2 — C-U5 benefits.trace read and benefit_link text-ref resolution (#3160)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-d4ab-7d62-9209-759803c1c210: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P4.M3.1 — C-U7 strategy-architect skill, viewpoints and allowlist tests (#3162) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-d4ab-7d62-9209-759803c1c210",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-d4ab-7d62-9209-759803c1c210",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-d4ab-7d62-9209-759803c1c210",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-d4ab-7d62-9209-759803c1c210",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-d4ab-7d62-9209-759803c1c210",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-d4ab-7d62-9209-759803c1c210",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-MODEL",
+      "package_key": "std-delivery-work-package-spec-01a29284-d4ab-7d62-9209-759803c1c210:ARCH-MODEL",
+      "problem": "The work-package-spec artefact for P4.M3.1 — C-U7 strategy-architect skill, viewpoints and allowlist tests (#3162) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-d4ab-7d62-9209-759803c1c210",
+        "key": "01a29284-d4ab-7d62-9209-759803c1c210",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-MODEL",
+        "title": "P4.M3.1 — C-U7 strategy-architect skill, viewpoints and allowlist tests (#3162)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-de53-7601-a833-6dd89e8892e7: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P4.M3.2 — C-U8 console Motivation & Strategy tab, benefit rail and Playwright (#3163) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-de53-7601-a833-6dd89e8892e7",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-de53-7601-a833-6dd89e8892e7",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-de53-7601-a833-6dd89e8892e7",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-de53-7601-a833-6dd89e8892e7",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-de53-7601-a833-6dd89e8892e7",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-de53-7601-a833-6dd89e8892e7",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-MODEL",
+      "package_key": "std-delivery-work-package-spec-01a29284-de53-7601-a833-6dd89e8892e7:ARCH-MODEL",
+      "problem": "The work-package-spec artefact for P4.M3.2 — C-U8 console Motivation & Strategy tab, benefit rail and Playwright (#3163) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-de53-7601-a833-6dd89e8892e7",
+        "key": "01a29284-de53-7601-a833-6dd89e8892e7",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-MODEL",
+        "title": "P4.M3.2 — C-U8 console Motivation & Strategy tab, benefit rail and Playwright (#3163)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-e730-7446-98c2-df5d6154e2c8: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P4.M3.3 — C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check (#3164) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-e730-7446-98c2-df5d6154e2c8",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-e730-7446-98c2-df5d6154e2c8",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-e730-7446-98c2-df5d6154e2c8",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-e730-7446-98c2-df5d6154e2c8",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-e730-7446-98c2-df5d6154e2c8",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-e730-7446-98c2-df5d6154e2c8",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-MODEL",
+      "package_key": "std-delivery-work-package-spec-01a29284-e730-7446-98c2-df5d6154e2c8:ARCH-MODEL",
+      "problem": "The work-package-spec artefact for P4.M3.3 — C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check (#3164) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-e730-7446-98c2-df5d6154e2c8",
+        "key": "01a29284-e730-7446-98c2-df5d6154e2c8",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-MODEL",
+        "title": "P4.M3.3 — C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check (#3164)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29284-f7e9-76fb-b2a4-d8dca6c11d22: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P5.M1.1 — adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08) (#3111) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-f7e9-76fb-b2a4-d8dca6c11d22",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-f7e9-76fb-b2a4-d8dca6c11d22",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-f7e9-76fb-b2a4-d8dca6c11d22",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-f7e9-76fb-b2a4-d8dca6c11d22",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29284-f7e9-76fb-b2a4-d8dca6c11d22",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29284-f7e9-76fb-b2a4-d8dca6c11d22",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-BIZ",
+      "package_key": "std-delivery-work-package-spec-01a29284-f7e9-76fb-b2a4-d8dca6c11d22:ARCH-BIZ",
+      "problem": "The work-package-spec artefact for P5.M1.1 — adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08) (#3111) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29284-f7e9-76fb-b2a4-d8dca6c11d22",
+        "key": "01a29284-f7e9-76fb-b2a4-d8dca6c11d22",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-BIZ",
+        "title": "P5.M1.1 — adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08) (#3111)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29285-0216-7266-a56f-c98e997da186: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P5.M1.2 — extend the profile with the plateau kind and transition/Implementation & Migration elements (Table B #7) (#3115) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-0216-7266-a56f-c98e997da186",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-0216-7266-a56f-c98e997da186",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-0216-7266-a56f-c98e997da186",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-0216-7266-a56f-c98e997da186",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-0216-7266-a56f-c98e997da186",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29285-0216-7266-a56f-c98e997da186",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-BIZ",
+      "package_key": "std-delivery-work-package-spec-01a29285-0216-7266-a56f-c98e997da186:ARCH-BIZ",
+      "problem": "The work-package-spec artefact for P5.M1.2 — extend the profile with the plateau kind and transition/Implementation & Migration elements (Table B #7) (#3115) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29285-0216-7266-a56f-c98e997da186",
+        "key": "01a29285-0216-7266-a56f-c98e997da186",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-BIZ",
+        "title": "P5.M1.2 — extend the profile with the plateau kind and transition/Implementation & Migration elements (Table B #7) (#3115)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29285-0c77-7a8a-a94c-dcf1c59edef1: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P5.M1.3 — author the adopted Table C strategy artefacts — BMC, three-horizon, SWOT/Balanced Scorecard, workshop sequence, Enterprise Continuum and industry templates (#3116) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-0c77-7a8a-a94c-dcf1c59edef1",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-0c77-7a8a-a94c-dcf1c59edef1",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-0c77-7a8a-a94c-dcf1c59edef1",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-0c77-7a8a-a94c-dcf1c59edef1",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-0c77-7a8a-a94c-dcf1c59edef1",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29285-0c77-7a8a-a94c-dcf1c59edef1",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-BIZ",
+      "package_key": "std-delivery-work-package-spec-01a29285-0c77-7a8a-a94c-dcf1c59edef1:ARCH-BIZ",
+      "problem": "The work-package-spec artefact for P5.M1.3 — author the adopted Table C strategy artefacts — BMC, three-horizon, SWOT/Balanced Scorecard, workshop sequence, Enterprise Continuum and industry templates (#3116) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29285-0c77-7a8a-a94c-dcf1c59edef1",
+        "key": "01a29285-0c77-7a8a-a94c-dcf1c59edef1",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-BIZ",
+        "title": "P5.M1.3 — author the adopted Table C strategy artefacts — BMC, three-horizon, SWOT/Balanced Scorecard, workshop sequence, Enterprise Continuum and industry templates (#3116)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29285-1597-7dbb-a91a-95664a2d0e0f: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P5.M1.4 — author the OUT catalogue, keep both OUT-04 goal edges and run the source-grounded edge pass (GAP-06/GAP-08) (#3119) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-1597-7dbb-a91a-95664a2d0e0f",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-1597-7dbb-a91a-95664a2d0e0f",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-1597-7dbb-a91a-95664a2d0e0f",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-1597-7dbb-a91a-95664a2d0e0f",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-1597-7dbb-a91a-95664a2d0e0f",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29285-1597-7dbb-a91a-95664a2d0e0f",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-BIZ",
+      "package_key": "std-delivery-work-package-spec-01a29285-1597-7dbb-a91a-95664a2d0e0f:ARCH-BIZ",
+      "problem": "The work-package-spec artefact for P5.M1.4 — author the OUT catalogue, keep both OUT-04 goal edges and run the source-grounded edge pass (GAP-06/GAP-08) (#3119) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29285-1597-7dbb-a91a-95664a2d0e0f",
+        "key": "01a29285-1597-7dbb-a91a-95664a2d0e0f",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-BIZ",
+        "title": "P5.M1.4 — author the OUT catalogue, keep both OUT-04 goal edges and run the source-grounded edge pass (GAP-06/GAP-08) (#3119)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29285-1f86-7f4c-ae8e-de79ccb19972: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P5.M1.5 — author the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (P-BA-05) (#3121) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-1f86-7f4c-ae8e-de79ccb19972",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-1f86-7f4c-ae8e-de79ccb19972",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-1f86-7f4c-ae8e-de79ccb19972",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-1f86-7f4c-ae8e-de79ccb19972",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-1f86-7f4c-ae8e-de79ccb19972",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29285-1f86-7f4c-ae8e-de79ccb19972",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-BIZ",
+      "package_key": "std-delivery-work-package-spec-01a29285-1f86-7f4c-ae8e-de79ccb19972:ARCH-BIZ",
+      "problem": "The work-package-spec artefact for P5.M1.5 — author the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (P-BA-05) (#3121) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29285-1f86-7f4c-ae8e-de79ccb19972",
+        "key": "01a29285-1f86-7f4c-ae8e-de79ccb19972",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-BIZ",
+        "title": "P5.M1.5 — author the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (P-BA-05) (#3121)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29285-36ce-77f8-9bbb-04b1f37bc3e1: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P5.M2.1 — apply the ADM phase gate and Preliminary approval on the programme's architecture-governed projects (#3137) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-36ce-77f8-9bbb-04b1f37bc3e1",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-36ce-77f8-9bbb-04b1f37bc3e1",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-36ce-77f8-9bbb-04b1f37bc3e1",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-36ce-77f8-9bbb-04b1f37bc3e1",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-36ce-77f8-9bbb-04b1f37bc3e1",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29285-36ce-77f8-9bbb-04b1f37bc3e1",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-BIZ",
+      "package_key": "std-delivery-work-package-spec-01a29285-36ce-77f8-9bbb-04b1f37bc3e1:ARCH-BIZ",
+      "problem": "The work-package-spec artefact for P5.M2.1 — apply the ADM phase gate and Preliminary approval on the programme's architecture-governed projects (#3137) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29285-36ce-77f8-9bbb-04b1f37bc3e1",
+        "key": "01a29285-36ce-77f8-9bbb-04b1f37bc3e1",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-BIZ",
+        "title": "P5.M2.1 — apply the ADM phase gate and Preliminary approval on the programme's architecture-governed projects (#3137)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-delivery-work-package-spec-01a29285-41aa-7080-9431-53b9c096bf1f: evidence the missing section(s) User story, Acceptance criteria, Definition of ready, Definition of done of Work Package Spec — P5.M2.2 — T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4 (#3067) from seed/output-standard.json#work-package-spec, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "work-package-spec",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "work-package-spec",
+      "evidence": [
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-41aa-7080-9431-53b9c096bf1f",
+          "section": "User story",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-41aa-7080-9431-53b9c096bf1f",
+          "section": "Acceptance criteria",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-41aa-7080-9431-53b9c096bf1f",
+          "section": "Definition of ready",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-41aa-7080-9431-53b9c096bf1f",
+          "section": "Definition of done",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ],
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-delivery-work-package-spec-01a29285-41aa-7080-9431-53b9c096bf1f",
+          "section": "Tasks",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a Delivery artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-delivery-work-package-spec-01a29285-41aa-7080-9431-53b9c096bf1f",
+      "kind": "RECORD",
+      "missing": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "owner_project": "ARCH-BIZ",
+      "package_key": "std-delivery-work-package-spec-01a29285-41aa-7080-9431-53b9c096bf1f:ARCH-BIZ",
+      "problem": "The work-package-spec artefact for P5.M2.2 — T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4 (#3067) is absent; missing required sections: User story, Acceptance criteria, Definition of ready, Definition of done.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "subject": {
+        "id": "01a29285-41aa-7080-9431-53b9c096bf1f",
+        "key": "01a29285-41aa-7080-9431-53b9c096bf1f",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "ARCH-BIZ",
+        "title": "P5.M2.2 — T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4 (#3067)"
+      },
+      "title": "Delivery artefact absent: work-package-spec"
+    },
+    {
+      "acceptance": "std-safe-epic-blog-b-023-visual-management-visible-without-asking: evidence the missing section(s) Epic, Features, Enablers, WSJF of Epic — Commissioned from docs/blog/BACKLOG.md row B-023. from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "epic",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "epic",
+      "evidence": [
+        {
+          "artefact": "std-safe-epic-blog-b-023-visual-management-visible-without-asking",
+          "section": "Epic",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-blog-b-023-visual-management-visible-without-asking",
+          "section": "Features",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-blog-b-023-visual-management-visible-without-asking",
+          "section": "Enablers",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-blog-b-023-visual-management-visible-without-asking",
+          "section": "WSJF",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a SAFe artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-safe-epic-blog-b-023-visual-management-visible-without-asking",
+      "kind": "RECORD",
+      "missing": [
+        "Epic",
+        "Features",
+        "Enablers",
+        "WSJF"
+      ],
+      "owner_project": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+      "package_key": "std-safe-epic-blog-b-023-visual-management-visible-without-asking:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+      "problem": "The epic artefact for Commissioned from docs/blog/BACKLOG.md row B-023. is absent; missing required sections: Epic, Features, Enablers, WSJF.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§8.2",
+      "standard": "SAFe",
+      "subject": {
+        "id": "01a289fa-bfcd-7993-b813-6b3737433ae9",
+        "key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "kind": "project",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "title": "Commissioned from docs/blog/BACKLOG.md row B-023."
+      },
+      "title": "SAFe artefact absent: epic"
+    },
+    {
+      "acceptance": "std-safe-epic-process-flow-probe-2026-12-24: evidence the missing section(s) Epic, Features, Enablers, WSJF of Epic — PROCESS-FLOW-PROBE-2026-12-24 from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "epic",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "epic",
+      "evidence": [
+        {
+          "artefact": "std-safe-epic-process-flow-probe-2026-12-24",
+          "section": "Epic",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-process-flow-probe-2026-12-24",
+          "section": "Features",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-process-flow-probe-2026-12-24",
+          "section": "Enablers",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-process-flow-probe-2026-12-24",
+          "section": "WSJF",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a SAFe artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-safe-epic-process-flow-probe-2026-12-24",
+      "kind": "RECORD",
+      "missing": [
+        "Epic",
+        "Features",
+        "Enablers",
+        "WSJF"
+      ],
+      "owner_project": "PROCESS-FLOW-PROBE-2026-12-24",
+      "package_key": "std-safe-epic-process-flow-probe-2026-12-24:PROCESS-FLOW-PROBE-2026-12-24",
+      "problem": "The epic artefact for PROCESS-FLOW-PROBE-2026-12-24 is absent; missing required sections: Epic, Features, Enablers, WSJF.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§8.2",
+      "standard": "SAFe",
+      "subject": {
+        "id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
+        "key": "PROCESS-FLOW-PROBE-2026-12-24",
+        "kind": "project",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+        "title": "PROCESS-FLOW-PROBE-2026-12-24"
+      },
+      "title": "SAFe artefact absent: epic"
+    },
+    {
+      "acceptance": "std-msp-benefit-evaluation-b10: evidence the missing section(s) Baseline and target, Measurement method of Benefit Evaluation — Content production (text, stills, audio) usable in campaigns from msp.json#/benefit_profiles, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "benefit-evaluation",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "benefit-evaluation",
+      "evidence": [
+        {
+          "artefact": "std-msp-benefit-evaluation-b10",
+          "section": "Baseline and target",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-evaluation-b10",
+          "section": "Measurement method",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a MSP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-msp-benefit-evaluation-b10",
+      "kind": "RECORD",
+      "missing": [
+        "Baseline and target",
+        "Measurement method"
+      ],
+      "owner_project": "PLATFORM",
+      "package_key": "std-msp-benefit-evaluation-b10:PLATFORM",
+      "problem": "The benefit-evaluation artefact for Content production (text, stills, audio) usable in campaigns is partial; missing required sections: Baseline and target, Measurement method.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.3",
+      "standard": "MSP",
+      "subject": {
+        "id": "01a27f47-4899-7328-aeee-80f416ff1699",
+        "key": "B10",
+        "kind": "benefit",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "",
+        "title": "Content production (text, stills, audio) usable in campaigns"
+      },
+      "title": "MSP artefact partial: benefit-evaluation"
+    },
+    {
+      "acceptance": "std-msp-benefit-evaluation-b11: evidence the missing section(s) Baseline and target, Measurement method of Benefit Evaluation — Configuration improvement measured before adoption from msp.json#/benefit_profiles, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "benefit-evaluation",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "benefit-evaluation",
+      "evidence": [
+        {
+          "artefact": "std-msp-benefit-evaluation-b11",
+          "section": "Baseline and target",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-evaluation-b11",
+          "section": "Measurement method",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a MSP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-msp-benefit-evaluation-b11",
+      "kind": "RECORD",
+      "missing": [
+        "Baseline and target",
+        "Measurement method"
+      ],
+      "owner_project": "PLATFORM",
+      "package_key": "std-msp-benefit-evaluation-b11:PLATFORM",
+      "problem": "The benefit-evaluation artefact for Configuration improvement measured before adoption is partial; missing required sections: Baseline and target, Measurement method.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.3",
+      "standard": "MSP",
+      "subject": {
+        "id": "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+        "key": "B11",
+        "kind": "benefit",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "",
+        "title": "Configuration improvement measured before adoption"
+      },
+      "title": "MSP artefact partial: benefit-evaluation"
+    },
+    {
+      "acceptance": "std-msp-benefit-evaluation-b12: evidence the missing section(s) Baseline and target, Measurement method of Benefit Evaluation — One governed integration boundary for the agent platform and its product application from msp.json#/benefit_profiles, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "benefit-evaluation",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "benefit-evaluation",
+      "evidence": [
+        {
+          "artefact": "std-msp-benefit-evaluation-b12",
+          "section": "Baseline and target",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-evaluation-b12",
+          "section": "Measurement method",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a MSP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-msp-benefit-evaluation-b12",
+      "kind": "RECORD",
+      "missing": [
+        "Baseline and target",
+        "Measurement method"
+      ],
+      "owner_project": "PLATFORM",
+      "package_key": "std-msp-benefit-evaluation-b12:PLATFORM",
+      "problem": "The benefit-evaluation artefact for One governed integration boundary for the agent platform and its product application is partial; missing required sections: Baseline and target, Measurement method.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.3",
+      "standard": "MSP",
+      "subject": {
+        "id": "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+        "key": "B12",
+        "kind": "benefit",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "",
+        "title": "One governed integration boundary for the agent platform and its product application"
+      },
+      "title": "MSP artefact partial: benefit-evaluation"
+    },
+    {
+      "acceptance": "std-msp-benefit-evaluation-b9: evidence the missing section(s) Baseline and target, Measurement method of Benefit Evaluation — Website content authored and published through one governed path from msp.json#/benefit_profiles, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "benefit-evaluation",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "benefit-evaluation",
+      "evidence": [
+        {
+          "artefact": "std-msp-benefit-evaluation-b9",
+          "section": "Baseline and target",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-evaluation-b9",
+          "section": "Measurement method",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a MSP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-msp-benefit-evaluation-b9",
+      "kind": "RECORD",
+      "missing": [
+        "Baseline and target",
+        "Measurement method"
+      ],
+      "owner_project": "PLATFORM",
+      "package_key": "std-msp-benefit-evaluation-b9:PLATFORM",
+      "problem": "The benefit-evaluation artefact for Website content authored and published through one governed path is partial; missing required sections: Baseline and target, Measurement method.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.3",
+      "standard": "MSP",
+      "subject": {
+        "id": "01a27f47-4863-7268-b892-d3468bebd96b",
+        "key": "B9",
+        "kind": "benefit",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "",
+        "title": "Website content authored and published through one governed path"
+      },
+      "title": "MSP artefact partial: benefit-evaluation"
+    },
+    {
+      "acceptance": "std-msp-benefit-profile-b10: evidence the missing section(s) Identification and purpose, Performance, Cost, Conditions, Uncertainty and dependencies, Responsibility and attribution of Benefit Profile — Content production (text, stills, audio) usable in campaigns from msp.json#/benefit_profiles, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "benefit-profile",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "benefit-profile",
+      "evidence": [
+        {
+          "artefact": "std-msp-benefit-profile-b10",
+          "section": "Identification and purpose",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b10",
+          "section": "Performance",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b10",
+          "section": "Cost",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b10",
+          "section": "Conditions",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b10",
+          "section": "Uncertainty and dependencies",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b10",
+          "section": "Responsibility and attribution",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a MSP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-msp-benefit-profile-b10",
+      "kind": "RECORD",
+      "missing": [
+        "Identification and purpose",
+        "Performance",
+        "Cost",
+        "Conditions",
+        "Uncertainty and dependencies",
+        "Responsibility and attribution"
+      ],
+      "owner_project": "PLATFORM",
+      "package_key": "std-msp-benefit-profile-b10:PLATFORM",
+      "problem": "The benefit-profile artefact for Content production (text, stills, audio) usable in campaigns is partial; missing required sections: Identification and purpose, Performance, Cost, Conditions, Uncertainty and dependencies, Responsibility and attribution.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.3",
+      "standard": "MSP",
+      "subject": {
+        "id": "01a27f47-4899-7328-aeee-80f416ff1699",
+        "key": "B10",
+        "kind": "benefit",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "",
+        "title": "Content production (text, stills, audio) usable in campaigns"
+      },
+      "title": "MSP artefact partial: benefit-profile"
+    },
+    {
+      "acceptance": "std-msp-benefit-profile-b11: evidence the missing section(s) Identification and purpose, Performance, Cost, Conditions, Uncertainty and dependencies, Responsibility and attribution of Benefit Profile — Configuration improvement measured before adoption from msp.json#/benefit_profiles, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "benefit-profile",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "benefit-profile",
+      "evidence": [
+        {
+          "artefact": "std-msp-benefit-profile-b11",
+          "section": "Identification and purpose",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b11",
+          "section": "Performance",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b11",
+          "section": "Cost",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b11",
+          "section": "Conditions",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b11",
+          "section": "Uncertainty and dependencies",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b11",
+          "section": "Responsibility and attribution",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a MSP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-msp-benefit-profile-b11",
+      "kind": "RECORD",
+      "missing": [
+        "Identification and purpose",
+        "Performance",
+        "Cost",
+        "Conditions",
+        "Uncertainty and dependencies",
+        "Responsibility and attribution"
+      ],
+      "owner_project": "PLATFORM",
+      "package_key": "std-msp-benefit-profile-b11:PLATFORM",
+      "problem": "The benefit-profile artefact for Configuration improvement measured before adoption is partial; missing required sections: Identification and purpose, Performance, Cost, Conditions, Uncertainty and dependencies, Responsibility and attribution.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.3",
+      "standard": "MSP",
+      "subject": {
+        "id": "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+        "key": "B11",
+        "kind": "benefit",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "",
+        "title": "Configuration improvement measured before adoption"
+      },
+      "title": "MSP artefact partial: benefit-profile"
+    },
+    {
+      "acceptance": "std-msp-benefit-profile-b12: evidence the missing section(s) Identification and purpose, Performance, Cost, Conditions, Uncertainty and dependencies, Responsibility and attribution of Benefit Profile — One governed integration boundary for the agent platform and its product application from msp.json#/benefit_profiles, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "benefit-profile",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "benefit-profile",
+      "evidence": [
+        {
+          "artefact": "std-msp-benefit-profile-b12",
+          "section": "Identification and purpose",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b12",
+          "section": "Performance",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b12",
+          "section": "Cost",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b12",
+          "section": "Conditions",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b12",
+          "section": "Uncertainty and dependencies",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b12",
+          "section": "Responsibility and attribution",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a MSP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-msp-benefit-profile-b12",
+      "kind": "RECORD",
+      "missing": [
+        "Identification and purpose",
+        "Performance",
+        "Cost",
+        "Conditions",
+        "Uncertainty and dependencies",
+        "Responsibility and attribution"
+      ],
+      "owner_project": "PLATFORM",
+      "package_key": "std-msp-benefit-profile-b12:PLATFORM",
+      "problem": "The benefit-profile artefact for One governed integration boundary for the agent platform and its product application is partial; missing required sections: Identification and purpose, Performance, Cost, Conditions, Uncertainty and dependencies, Responsibility and attribution.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.3",
+      "standard": "MSP",
+      "subject": {
+        "id": "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+        "key": "B12",
+        "kind": "benefit",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "",
+        "title": "One governed integration boundary for the agent platform and its product application"
+      },
+      "title": "MSP artefact partial: benefit-profile"
+    },
+    {
+      "acceptance": "std-msp-benefit-profile-b9: evidence the missing section(s) Identification and purpose, Performance, Cost, Conditions, Uncertainty and dependencies, Responsibility and attribution of Benefit Profile — Website content authored and published through one governed path from msp.json#/benefit_profiles, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "benefit-profile",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "benefit-profile",
+      "evidence": [
+        {
+          "artefact": "std-msp-benefit-profile-b9",
+          "section": "Identification and purpose",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b9",
+          "section": "Performance",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b9",
+          "section": "Cost",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b9",
+          "section": "Conditions",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b9",
+          "section": "Uncertainty and dependencies",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-benefit-profile-b9",
+          "section": "Responsibility and attribution",
+          "snapshot": [
+            [
+              "msp.json",
+              "/benefit_profiles",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a MSP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-msp-benefit-profile-b9",
+      "kind": "RECORD",
+      "missing": [
+        "Identification and purpose",
+        "Performance",
+        "Cost",
+        "Conditions",
+        "Uncertainty and dependencies",
+        "Responsibility and attribution"
+      ],
+      "owner_project": "PLATFORM",
+      "package_key": "std-msp-benefit-profile-b9:PLATFORM",
+      "problem": "The benefit-profile artefact for Website content authored and published through one governed path is partial; missing required sections: Identification and purpose, Performance, Cost, Conditions, Uncertainty and dependencies, Responsibility and attribution.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.3",
+      "standard": "MSP",
+      "subject": {
+        "id": "01a27f47-4863-7268-b892-d3468bebd96b",
+        "key": "B9",
+        "kind": "benefit",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "",
+        "title": "Website content authored and published through one governed path"
+      },
+      "title": "MSP artefact partial: benefit-profile"
+    },
+    {
+      "acceptance": "std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac: evidence the missing section(s) Current, intermediate and target states of Blueprint — conveyor buildout from artefacts.json#/governed_assets, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "blueprint",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "blueprint",
+      "evidence": [
+        {
+          "artefact": "std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac",
+          "section": "Current, intermediate and target states",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/governed_assets",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a MSP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "kind": "RECORD",
+      "missing": [
+        "Current, intermediate and target states"
+      ],
+      "owner_project": "PLATFORM",
+      "package_key": "std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM",
+      "problem": "The blueprint artefact for conveyor buildout is partial; missing required sections: Current, intermediate and target states.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.3",
+      "standard": "MSP",
+      "subject": {
+        "id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "key": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "kind": "programme",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "",
+        "title": "conveyor buildout"
+      },
+      "title": "MSP artefact partial: blueprint"
+    },
+    {
+      "acceptance": "std-msp-business-case-01a1d039-0d24-7d16-ae52-4841e96ccfac: evidence the missing section(s) Licensing frame, Options, including doing nothing, Investment appraisal and cash flow of Business Case — conveyor buildout from artefacts.json#/governed_assets, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "business-case",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "business-case",
+      "evidence": [
+        {
+          "artefact": "std-msp-business-case-01a1d039-0d24-7d16-ae52-4841e96ccfac",
+          "section": "Licensing frame",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/governed_assets",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-business-case-01a1d039-0d24-7d16-ae52-4841e96ccfac",
+          "section": "Options, including doing nothing",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/governed_assets",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-msp-business-case-01a1d039-0d24-7d16-ae52-4841e96ccfac",
+          "section": "Investment appraisal and cash flow",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/governed_assets",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a MSP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-msp-business-case-01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "kind": "RECORD",
+      "missing": [
+        "Licensing frame",
+        "Options, including doing nothing",
+        "Investment appraisal and cash flow"
+      ],
+      "owner_project": "PLATFORM",
+      "package_key": "std-msp-business-case-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM",
+      "problem": "The business-case artefact for conveyor buildout is partial; missing required sections: Licensing frame, Options, including doing nothing, Investment appraisal and cash flow.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.3",
+      "standard": "MSP",
+      "subject": {
+        "id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "key": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "kind": "programme",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "",
+        "title": "conveyor buildout"
+      },
+      "title": "MSP artefact partial: business-case"
+    },
+    {
+      "acceptance": "std-msp-programme-brief-01a1d039-0d24-7d16-ae52-4841e96ccfac: evidence the missing section(s) Cost, timescale and effort of Programme Brief — conveyor buildout from artefacts.json#/governed_assets, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "programme-brief",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "programme-brief",
+      "evidence": [
+        {
+          "artefact": "std-msp-programme-brief-01a1d039-0d24-7d16-ae52-4841e96ccfac",
+          "section": "Cost, timescale and effort",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/governed_assets",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a MSP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-msp-programme-brief-01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "kind": "RECORD",
+      "missing": [
+        "Cost, timescale and effort"
+      ],
+      "owner_project": "PLATFORM",
+      "package_key": "std-msp-programme-brief-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM",
+      "problem": "The programme-brief artefact for conveyor buildout is partial; missing required sections: Cost, timescale and effort.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.3",
+      "standard": "MSP",
+      "subject": {
+        "id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "key": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "kind": "programme",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "",
+        "title": "conveyor buildout"
+      },
+      "title": "MSP artefact partial: programme-brief"
+    },
+    {
+      "acceptance": "std-pmp-project-registers-s01: evidence the missing section(s) Risks of Project Registers — Plan: docs/plans/slices/S01-ui-spike.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "project-registers",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "project-registers",
+      "evidence": [
+        {
+          "artefact": "std-pmp-project-registers-s01",
+          "section": "Risks",
+          "snapshot": [
+            [
+              "msp.json",
+              "/register_items",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a PMP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-pmp-project-registers-s01",
+      "kind": "RECORD",
+      "missing": [
+        "Risks"
+      ],
+      "owner_project": "S01",
+      "package_key": "std-pmp-project-registers-s01:S01",
+      "problem": "The project-registers artefact for Plan: docs/plans/slices/S01-ui-spike.md is partial; missing required sections: Risks.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.4",
+      "standard": "PMP",
+      "subject": {
+        "id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+        "key": "S01",
+        "kind": "project",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "S01",
+        "title": "Plan: docs/plans/slices/S01-ui-spike.md"
+      },
+      "title": "PMP artefact partial: project-registers"
+    },
+    {
+      "acceptance": "std-pmp-project-registers-s02: evidence the missing section(s) Risks of Project Registers — Plan: docs/plans/slices/S02-skeleton.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "project-registers",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "project-registers",
+      "evidence": [
+        {
+          "artefact": "std-pmp-project-registers-s02",
+          "section": "Risks",
+          "snapshot": [
+            [
+              "msp.json",
+              "/register_items",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a PMP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-pmp-project-registers-s02",
+      "kind": "RECORD",
+      "missing": [
+        "Risks"
+      ],
+      "owner_project": "S02",
+      "package_key": "std-pmp-project-registers-s02:S02",
+      "problem": "The project-registers artefact for Plan: docs/plans/slices/S02-skeleton.md is partial; missing required sections: Risks.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.4",
+      "standard": "PMP",
+      "subject": {
+        "id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+        "key": "S02",
+        "kind": "project",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "S02",
+        "title": "Plan: docs/plans/slices/S02-skeleton.md"
+      },
+      "title": "PMP artefact partial: project-registers"
+    },
+    {
+      "acceptance": "std-pmp-project-registers-s03: evidence the missing section(s) Risks of Project Registers — Plan: docs/plans/slices/S03-domain-schema.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "project-registers",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "project-registers",
+      "evidence": [
+        {
+          "artefact": "std-pmp-project-registers-s03",
+          "section": "Risks",
+          "snapshot": [
+            [
+              "msp.json",
+              "/register_items",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a PMP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-pmp-project-registers-s03",
+      "kind": "RECORD",
+      "missing": [
+        "Risks"
+      ],
+      "owner_project": "S03",
+      "package_key": "std-pmp-project-registers-s03:S03",
+      "problem": "The project-registers artefact for Plan: docs/plans/slices/S03-domain-schema.md is partial; missing required sections: Risks.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.4",
+      "standard": "PMP",
+      "subject": {
+        "id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+        "key": "S03",
+        "kind": "project",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "S03",
+        "title": "Plan: docs/plans/slices/S03-domain-schema.md"
+      },
+      "title": "PMP artefact partial: project-registers"
+    },
+    {
+      "acceptance": "std-pmp-project-registers-t0: evidence the missing section(s) Risks of Project Registers — SPEC_V2 slice T0 (docs/SPEC_V2.md §12) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "project-registers",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "project-registers",
+      "evidence": [
+        {
+          "artefact": "std-pmp-project-registers-t0",
+          "section": "Risks",
+          "snapshot": [
+            [
+              "msp.json",
+              "/register_items",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a PMP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-pmp-project-registers-t0",
+      "kind": "RECORD",
+      "missing": [
+        "Risks"
+      ],
+      "owner_project": "T0",
+      "package_key": "std-pmp-project-registers-t0:T0",
+      "problem": "The project-registers artefact for SPEC_V2 slice T0 (docs/SPEC_V2.md §12) is partial; missing required sections: Risks.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.4",
+      "standard": "PMP",
+      "subject": {
+        "id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+        "key": "T0",
+        "kind": "project",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "T0",
+        "title": "SPEC_V2 slice T0 (docs/SPEC_V2.md §12)"
+      },
+      "title": "PMP artefact partial: project-registers"
+    },
+    {
+      "acceptance": "std-pmp-project-registers-t1: evidence the missing section(s) Risks of Project Registers — SPEC_V2 slice T1 (docs/SPEC_V2.md §12) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "project-registers",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "project-registers",
+      "evidence": [
+        {
+          "artefact": "std-pmp-project-registers-t1",
+          "section": "Risks",
+          "snapshot": [
+            [
+              "msp.json",
+              "/register_items",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a PMP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-pmp-project-registers-t1",
+      "kind": "RECORD",
+      "missing": [
+        "Risks"
+      ],
+      "owner_project": "T1",
+      "package_key": "std-pmp-project-registers-t1:T1",
+      "problem": "The project-registers artefact for SPEC_V2 slice T1 (docs/SPEC_V2.md §12) is partial; missing required sections: Risks.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.4",
+      "standard": "PMP",
+      "subject": {
+        "id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+        "key": "T1",
+        "kind": "project",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "T1",
+        "title": "SPEC_V2 slice T1 (docs/SPEC_V2.md §12)"
+      },
+      "title": "PMP artefact partial: project-registers"
+    },
+    {
+      "acceptance": "std-pmp-project-registers-t11: evidence the missing section(s) Risks of Project Registers — SPEC_V2 slice T11 (docs/SPEC_V2.md §12) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "project-registers",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "project-registers",
+      "evidence": [
+        {
+          "artefact": "std-pmp-project-registers-t11",
+          "section": "Risks",
+          "snapshot": [
+            [
+              "msp.json",
+              "/register_items",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a PMP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-pmp-project-registers-t11",
+      "kind": "RECORD",
+      "missing": [
+        "Risks"
+      ],
+      "owner_project": "T11",
+      "package_key": "std-pmp-project-registers-t11:T11",
+      "problem": "The project-registers artefact for SPEC_V2 slice T11 (docs/SPEC_V2.md §12) is partial; missing required sections: Risks.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.4",
+      "standard": "PMP",
+      "subject": {
+        "id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+        "key": "T11",
+        "kind": "project",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "T11",
+        "title": "SPEC_V2 slice T11 (docs/SPEC_V2.md §12)"
+      },
+      "title": "PMP artefact partial: project-registers"
+    },
+    {
+      "acceptance": "std-pmp-project-registers-t2: evidence the missing section(s) Risks of Project Registers — SPEC_V2 slice T2 (docs/SPEC_V2.md §12) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "project-registers",
+      "audited_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+      "category": "project-registers",
+      "evidence": [
+        {
+          "artefact": "std-pmp-project-registers-t2",
+          "section": "Risks",
+          "snapshot": [
+            [
+              "msp.json",
+              "/register_items",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a PMP artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-pmp-project-registers-t2",
+      "kind": "RECORD",
+      "missing": [
+        "Risks"
+      ],
+      "owner_project": "T2",
+      "package_key": "std-pmp-project-registers-t2:T2",
+      "problem": "The project-registers artefact for SPEC_V2 slice T2 (docs/SPEC_V2.md §12) is partial; missing required sections: Risks.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.4",
+      "standard": "PMP",
+      "subject": {
+        "id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+        "key": "T2",
+        "kind": "project",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "T2",
+        "title": "SPEC_V2 slice T2 (docs/SPEC_V2.md §12)"
+      },
+      "title": "PMP artefact partial: project-registers"
+    }
+  ],
+  "method": "generate-standards.py resolves every declared source and every section of every applicable standards artefact against the published snapshot, its documents and the artefact standard; an unresolvable source or an unresolved mandatory section becomes a finding.",
+  "schema": "conveyor-v1-findings/v1"
+}

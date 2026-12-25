@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Inception Analysis — T18 The real V2 UI (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-T18.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="inception-analysis--t18-the-real-v2-ui-retrospective-2026-11-28">Inception Analysis — T18 The real V2 UI (retrospective, 2026-11-28)</h1>
+<h2 id="current-state">Current state</h2>
+<p>The live row at the 2026-11-28 snapshot: <code>active</code> at version 1, track <code>v2</code>, ADM phase <code>G</code>, plateau <code>capability</code>, tranche 4. Portfolio and delivery, programme and benefits, organisation and release, authoring and procedures, execution, improvement, operations, tools and architecture. The v4 audit derives 11 open packages: std-delivery-acceptance-criteria-t18, std-delivery-definition-of-done-t18, std-delivery-definition-of-ready-t18, std-delivery-user-stories-t18, std-pmp-change-control-t18, std-pmp-closure-review-t18, std-pmp-project-baseline-t18, std-pmp-project-registers-t18, std-togaf-architecture-artifact-t18, std-togaf-compliance-review-t18, std-togaf-phase-g-t18-g.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<p>Reuse <code>apps/web/src/app.rs</code> (router, sidebar and top bar), <code>api.rs</code> (If-Match, Idempotency-Key and approval-id request shapes), <code>auth.rs</code> (OIDC PKCE with an in-memory token), <code>state.rs</code> (tenant, me and manifest signals), <code>sse.rs</code>, <code>components.rs</code> and <code>palette.rs</code>; the existing screen modules and V1 specs; the e2e harness (<code>fixture.ts</code>, <code>dev-server.mjs</code>, <code>playwright.config.ts</code>) and <code>web.yml</code>; the compiled action registry of SPEC_V2 §10.4; <code>docs/design/v2.js</code> and <code>STUDIO-SPEC.md</code> as the reviewed design reference; and the programme, work and measure read models exposed by the owning slices.</p>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<p>In scope: the application shell and navigation, the route registry, the V2 destinations of SPEC_V2 §10.5 plus the execution room, the L1–L4 delivery view, one Playwright spec per destination, and the V2 coverage instrument measured from real routes. Out of scope: new tables, actions, events or ports; SSR, a mobile app or a second router; retiring or redesigning the design pack, which stays the public programme site at <code>/design/</code> and the reviewed reference (D64); the V1 routes, which are linked and not re-implemented; and any live tenant write or production fixture inside a pull request. The Phase-G review records the level <code>consistent</code> for the contract this pack requests; its finding names the historical record set as the gap the rework closes rather than claiming a gate pass.</p>
+<h2 id="risks">Risks</h2>
+<ul>
+<li>T18-R1: The stale V2 coverage record cannot be regenerated before the tranche-4 review — docs/evidence/v2-coverage.json is stale: it reports seven destination rows as exists and four as extend (Architecture, Improve, Operations, Tools) while build-v2-coverage.py --check exits 1. The Phase-G review and the evidence Gap both record the stale record, so no acceptance claim may rest on it until it is regenerated from apps/web/src/app.rs and the present specs.</li>
+<li>T18-R2: Tools and the architecture destination remain honest gates with no destination spec — apps/web/src/app.rs registers /tools and /design/adm, but they render ToolsGate and AdmGate; there is no tools.spec.ts and admin.spec.ts covers /settings/admin rather than the ADM rail. R2 says a gate route is not a destination, so the SPEC_V2 section 12 gate cannot pass while those four coverage rows read extend.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/v4/inception-T18.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

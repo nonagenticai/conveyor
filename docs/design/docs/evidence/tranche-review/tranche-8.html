@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche 8 — the exit and the review that authorises tranche 9 (#1041) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-8.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-8--the-exit-and-the-review-that-authorises-tranche-9-1041">Tranche 8 — the exit and the review that authorises tranche 9 (#1041)</h1>
+<p>Recorded live on 2026-11-30. Lane <code>issue/1041-tranche-8-review</code>; the review acts ran through the deployed pod (<code>CONVEYOR_GIT_SHA d23efc0e8</code>).</p>
+<h2 id="the-record-after-the-run">The record, after the run</h2>
+<table>
+<thead>
+<tr>
+<th>Tranche</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8</td>
+<td><strong>closed</strong></td>
+<td><code>review_at 2026-11-30T06:12:12Z</code>; review <code>01a22b15-203b-76d3-b396-cfbe9e57aca2</code> (<code>continue</code>)</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>authorised</strong></td>
+<td><code>authorisation_review_id 01a22b15-203b-76d3-b396-cfbe9e57aca2</code></td>
+</tr>
+</tbody>
+</table>
+<p>The review gate: approval <code>01a22b14-ab10-7f86-a660-cb7f12565253</code> (<code>tranches.review</code>, approve, requester <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code> ≠ approver <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), decided as a <strong>rule</strong> under the standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>. The review row reads back with <code>decision=continue</code>, <code>reviewed_by=01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, evidence pinned to <code>snapshot_sha d23efc0e854d0a0c643dc590155035be4fdc33df</code> and the three evidence arrays.</p>
+<p>The published review document is <code>01a22b15-dfdc-7677-be34-f611da6c9775</code> (<code>tranche-review</code>, project P0 <code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>, unit <code>tranche-8</code>), published <code>2026-11-30T06:13:24Z</code>, with the four headings (Evidence, Benefit status, Risk and issue register, Decision). At the deployed head <code>documents.compose</code> publishes a <code>publishable</code> output itself; the explicit <code>documents.publish</code> re-stamped <code>published_at</code> without a version bump (version 1 throughout). The Decision line cites the review id, not the tranche row (the #755 trap).</p>
+<h2 id="the-tranche-8-exit-this-review-consumed">The tranche-8 exit this review consumed</h2>
+<p>Snapshot <code>d23efc0e854d0a0c643dc590155035be4fdc33df</code> — the deployed head, generated <code>2026-11-29T21:45:45Z</code>, migration 116, manifest sha256 <code>8e05e2730d65add8ba758eef24db4a00ce04e1fbe354f530a966d5834bc971a9</code>. It was taken after #952's factory and publisher; the <code>generated_at</code> is unchanged from that run, so the record had not moved since.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Receipt</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S06d</td>
+<td>green</td>
+<td>18</td>
+</tr>
+<tr>
+<td>S13</td>
+<td>green</td>
+<td>18</td>
+</tr>
+<tr>
+<td>S19</td>
+<td>green</td>
+<td>16</td>
+</tr>
+</tbody>
+</table>
+<p><code>python3 scripts/check-tranche-exit.py --tranche 8 --snapshot &lt;post&gt;/data</code> exits 0: <em>tranche 8 exit criteria hold: every member is green and fresh</em>. The JSON is <code>docs/evidence/tranche-review/tranche-8/tranche-exit.json</code>. The three receipts were refreshed at this head (<code>docs/evidence/rework/{S06d,S13,S19}.json</code>); the receipts on main carried the #952 lane head <code>f86f3126</code>, which the squash merge did not keep as an ancestor of <code>main</code>. The verifier's register at the same snapshot returns <strong>zero</strong> open member packages at any severity (the programme-wide counts P0 9 / P1 40 / P2 3 sit on later-tranche subjects).</p>
+<h2 id="the-readiness-the-exit-rests-on">The readiness the exit rests on</h2>
+<p>The four tranche-8 cadences — pi <code>01a22399-f85e-7187-93d1-a5152a2a8ae7</code>, refinement <code>01a2239a-0803-72eb-8f6a-6d18233495d6</code>, demo <code>01a2239a-1600-773d-a35f-554d4f8c8c81</code>, retro <code>01a2239a-2408-7694-9918-32f04275fdc0</code> — both PI documents published P0/unit <code>tranche-8</code> (pi-plan <code>01a2239a-31d1-762c-b3ff-fe637bc38544</code>, pi-objectives <code>01a2239a-419e-7261-9f63-5b3e70b1da40</code>), the plan approval <code>01a2239a-69e9-70b9-a00e-68712c047657</code> under delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>, and the lesson <code>01a2239a-8339-706f-a7a1-76d4f93fd956</code> linked to the retro cadence with two card anchors. Full measurement: <code>docs/evidence/rework/tranche-8/readiness-gate.md</code>.</p>
+<h2 id="notes">Notes</h2>
+<ul>
+<li>The only writes are the review, its gate approval and its document; no other record row was touched. The inputs and every action's output are committed under <code>docs/evidence/tranche-review/tranche-8/</code>.</li>
+<li>The two review ids on the row are different acts: <code>01a22929-7e9d-79ec-b65f-dd69b6c681d5</code> authorised tranche 8 (recorded by the tranche-7 review); <code>01a22b15-203b-76d3-b396-cfbe9e57aca2</code> is tranche 8's own review, which closes it and authorises tranche 9.</li>
+<li>The tranche-8 members' ten open risks (S06d 3, S13 3, S19 4) carry no owner job on the record; they remain open into tranche 9 and are named in the review document's Risk section.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/tranche-8.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

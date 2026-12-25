@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5T — project baseline · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5T/baseline.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5t--project-baseline">M5T — project baseline</h1>
+<p>Status: baseline v1, prepared 2026-12-06; it takes effect only when the delivery contract is approved. The measurement base is <strong><code>origin/main@d8bb574bb</code>, 2026-12-06</strong>, plus the claim commit <code>0870b1ef2</code> on the lane branch <code>issue/1725-m5t-definition</code> in the lane worktree. The measurement is fixed; the delivery head moves with each slice and is cited by the evidence, not by this document. A baseline change is a change request (<code>change-control.md</code>), never an edit in place. CR-M5T-004 (owner, 2026-12-07) amends the P7 scope: <code>produce.qc</code> and <code>produce.deliver</code> replace the two asset actions and <code>produce.render</code>; the measured base above is unchanged.</p>
+<h2 id="scope">Scope</h2>
+<p><strong>Measured base</strong> (the facts the scope is sized against; all measured on the base above):</p>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Measurement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Action registry</td>
+<td>714 actions = 684 internal + 30 external (<code>crates/actions/tests/registry.rs:165-166,1018</code>)</td>
+</tr>
+<tr>
+<td>Migrations</td>
+<td>baseline head 0143 (141 files); after the S14 renumber (CR-M5T-006), head 0157 (154 files) with M5T's migrations at 0156/0157</td>
+</tr>
+<tr>
+<td>Blueprints</td>
+<td>sixteen as data; 20 unresolved phase rows in <code>crates/produce/blueprints/unresolved.json</code></td>
+</tr>
+<tr>
+<td>Programme counts</td>
+<td>54 projects / 55 created / 53 boards, moving to 55/56/54 when the M5T seed row lands</td>
+</tr>
+<tr>
+<td>Transports</td>
+<td>twelve allowlisted files (<code>crates/api/tests/externals_declared.rs</code>); <code>scripts/check-egress.py</code> is the gate</td>
+</tr>
+<tr>
+<td>Platform</td>
+<td><code>/image-gen/</code> exposed to the <code>conveyor</code> app; <code>/tts/</code> and <code>/asr/</code> have no forward rule; no video route</td>
+</tr>
+<tr>
+<td>Lane</td>
+<td>branch <code>issue/1725-m5t-definition</code>, worktree <code>.worktrees/issue-1725</code>, claim <code>0870b1ef2</code>, no PR</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Scope baseline — in.</strong> The nine parts P1–P9 and the files in <code>wbs.md</code>: the decisions and ADR register; the SAFe inception set; the delivery contract request, compliance review, WBS, baseline, registers and change control; the programme registration; the platform exposure and conveyor-tenant licences (an external change set, tracked as a dependency); the registry substrate (migrations 0157/0158, store, actions, engine, web); the production tools and the QC/delivery actions, with the asset phases binding to the existing scraper/media actions and <code>produce.render</code> deferred to M5V (#1749, CR-M5T-004); the video transport and the analysis/website actions; the blueprint reconciliation; and the live proof with one PR.</p>
+<p><strong>Scope baseline — out.</strong> Any new crate, vendor SDK, Python service or external repository (Layout A); a second secret store or dual-write; a commercial multi-provider registry (one URL and one token per service per tenant); a local video service; any live video claim until a provider or service is designated; any w2v repository edit or runtime dependency; M5A–M5C (gated by M2); and any private host, slug or credential.</p>
+<h2 id="schedule">Schedule</h2>
+<p>Stage order and gates, not calendar dates. The sequence is serial because every action slice moves the same registry, count and lock files.</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Session</th>
+<th>Delivers</th>
+<th>Gate to leave the stage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S0</td>
+<td>contract + charter</td>
+<td>#1725 contract, live M5T project row</td>
+<td><code>board.py --contract</code> and <code>--dor</code> exit 0; charter id recorded</td>
+</tr>
+<tr>
+<td>S1</td>
+<td>decisions</td>
+<td>D10, D7/D8 amendments, ADR register (P1)</td>
+<td>ADR verifier</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>inception</td>
+<td>brief, inception analysis</td>
+<td>output standard</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>architecture</td>
+<td>architecture analysis, design, typed artefacts and render, SoAW (P2)</td>
+<td><code>model-artefacts.py --check --verify</code>; build-docs</td>
+</tr>
+<tr>
+<td>S4</td>
+<td>governance</td>
+<td>contract request, compliance review, WBS, baseline, registers, change control (P3)</td>
+<td>the docs gates; the contract is <code>pending</code> until signed</td>
+</tr>
+<tr>
+<td>S5</td>
+<td>platform + licences</td>
+<td>licence tuples, ingress forward rules, route registry, conveyor-tenant mint (P5)</td>
+<td>health 200 on <code>/tts/</code> and <code>/asr/</code>; token POST 200</td>
+</tr>
+<tr>
+<td>S6</td>
+<td>registry substrate</td>
+<td>migrations 0157/0158, store, vocabulary, <code>service_endpoint.*</code> (P6)</td>
+<td>store/action/RLS tests; ledger and lock</td>
+</tr>
+<tr>
+<td>S7</td>
+<td>registry engine + web</td>
+<td>invoke precedence, <code>produce.script</code> credential, <code>/settings/services</code> e2e</td>
+<td>tenant row wins; e2e green</td>
+</tr>
+<tr>
+<td>S8</td>
+<td>production core</td>
+<td><code>produce.brief</code>, <code>storyboard</code>, <code>still</code>, shared compose transport (P7)</td>
+<td>registry counts; phases</td>
+</tr>
+<tr>
+<td>S9</td>
+<td>QC/delivery and asset-phase reuse</td>
+<td><code>produce.qc</code>, <code>produce.deliver</code>, the asset phases bound to <code>webscraper.scrape_bulk</code>/<code>media_discovery.search</code> (P7)</td>
+<td>counts; QC test; phases</td>
+</tr>
+<tr>
+<td>S10</td>
+<td>video</td>
+<td><code>media.generate_video</code> submit/poll transport, stub contract test (P8)</td>
+<td>contract test; live leg blocked</td>
+</tr>
+<tr>
+<td>S11</td>
+<td>analysis/website</td>
+<td><code>analyse.inspect|assess|extract_frames</code>, <code>produce.redesign</code>; website blueprints (P8)</td>
+<td>counts; documents</td>
+</tr>
+<tr>
+<td>S12</td>
+<td>closure</td>
+<td><code>unresolved.json</code> empty, manifest, served-spec lock, all mirrors</td>
+<td>registry green; lock green</td>
+</tr>
+<tr>
+<td>S13</td>
+<td>live proof</td>
+<td>the public platform routes, the licences, the local GPU image path, the video stub/blocked leg</td>
+<td>the proof table</td>
+</tr>
+<tr>
+<td>S14</td>
+<td>gates + PR</td>
+<td>the full gate, the issue DoD, one PR</td>
+<td>PR <code>Closes #1725</code>; CI and merge</td>
+</tr>
+</tbody>
+</table>
+<p>The design gate opens only on the live approved delivery contract; the Phase-G review follows the build evidence. The platform prerequisite gates S13's live proof, not the build slices. M2 gates M5A–M5C, not M5T.</p>
+<h2 id="cost">Cost</h2>
+<ul>
+<li><strong>One lane, one PR.</strong> All slices are commits on <code>issue/1725-m5t-definition</code>; the PR opens once, at P9. The CI budget is the PR's full run and its merge, plus at most one fix run after a red; preflight dispatches on the lane are the compile loop and are not counted.</li>
+<li><strong>No new runtime or service cost in this repository</strong> beyond the two migrations and the action catalogue. The platform prerequisite is two small change sets in estate repositories (or owner-applied); no new cluster service, host or route beyond the two forward rules.</li>
+<li><strong>No token-spend KPI</strong> (owner decision 2026-11-25). The cost baseline is the S0–S14 session sequence, the file/action delta in <code>wbs.md</code>, and the lane's CI budget — not a spend target.</li>
+<li>The benefit is enabling, not direct: tenants can register their own content services and run the blueprints end to end. M1 measures any candidate baseline; the benefit is never claimed as a realisation by this project.</li>
+</ul>
+<h2 id="approval">Approval</h2>
+<p><strong>Approved 2026-12-07.</strong> The owner authorised this approval and the four related governance decisions in this session's AskUserQuestion; the decision is recorded by the designated <code>conveyor-approver</code> seat under the standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>, never as an invented human signature.</p>
+<ul>
+<li>This baseline v1 is approved with the inception set, against the live delivery contract <code>01a25038-232f-7a77-8011-d7aef90d4267</code> (live 2026-12-07).</li>
+<li>The approver is a distinct seat: the programme-manager prepares, the Board/owner decides, and the decision records the decider and the date.</li>
+<li>A change to scope, schedule or cost goes through <code>changes.request</code> (<code>change-control.md</code>) and, once approved, a re-baselined version of this document; the approved version is immutable.</li>
+<li>The approval is recorded 2026-12-07; the Phase-G review is recorded against the live delivery contract in this session.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li>Unit: #1725; programme parent #1290</li>
+<li>WBS: <a href="wbs.html">wbs.md</a></li>
+<li>Registers: <a href="registers.html">registers.md</a></li>
+<li>Change control: <a href="change-control.html">change-control.md</a></li>
+<li>Delivery contract: <a href="delivery-contract.html">delivery-contract.md</a></li>
+<li>Architecture analysis: <a href="architecture-analysis.html">architecture-analysis.md</a></li>
+<li>Design: <a href="tool-estate-spec.html">tool-estate-spec.md</a></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5T/baseline.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

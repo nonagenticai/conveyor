@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5T — project registers · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5T/registers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5t--project-registers">M5T — project registers</h1>
+<p>The readable registers for the project; the live record is <code>pm.plan</code> (WBS and dependencies) and <code>changes.request</code> (changes). A row is a register entry, not an approval. Owners are roles; no session writes a person's approval.</p>
+<h2 id="risks">Risks</h2>
+<p>Sources: <code>tool-estate-spec.md</code> §7 (platform and licence) and §8 (video), the inception analysis, and the plan's risk list.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Risk</th>
+<th>Owner</th>
+<th>Appetite</th>
+<th>Mitigation</th>
+<th>Check / review</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R-M5T-01</td>
+<td>widening the <code>/tts/</code> and <code>/asr/</code> licence tuples to <code>conveyor</code> grants speech compute to every conveyor licence</td>
+<td>platform owner</td>
+<td>low</td>
+<td>short-expiry, metered token; incumbents stay primary; revocation is per licence</td>
+<td>the prerequisite's own tests; the metrics denies stay first; each licence change</td>
+</tr>
+<tr>
+<td>R-M5T-02</td>
+<td>path-bound metering bills speech and transcription as conveyor</td>
+<td>platform owner</td>
+<td>medium</td>
+<td>accept for v1 and record it; per-service metering is a follow-on decision</td>
+<td>the platform proof; the tranche review</td>
+</tr>
+<tr>
+<td>R-M5T-03</td>
+<td>ext_authz revocation lag leaves a revoked licence usable</td>
+<td>platform owner</td>
+<td>low</td>
+<td>short expiry; the host's licence gate is the second check</td>
+<td>the prerequisite's tests; every licence change</td>
+</tr>
+<tr>
+<td>R-M5T-04</td>
+<td>the edge's ~100 s first-byte cap fails long synthesis or transcription that works locally</td>
+<td>solution-architect</td>
+<td>medium</td>
+<td>keep long calls on the direct internal path or chunk; the edge exposes health and short calls</td>
+<td>the verified path in the spec; a bounded long-input contract test</td>
+</tr>
+<tr>
+<td>R-M5T-05</td>
+<td>tuple widening weakens an incumbent app's isolation</td>
+<td>platform owner</td>
+<td>low</td>
+<td>add <code>conveyor</code> only; keep incumbents primary; keep the metrics denies</td>
+<td>the prerequisite review; the live matrix</td>
+</tr>
+<tr>
+<td>R-M5T-06</td>
+<td>no local video service exists; the live video leg cannot be proven</td>
+<td>solution-architect</td>
+<td>medium</td>
+<td>tenant-supplied external provider; the live leg recorded blocked until a provider is designated</td>
+<td>the register row and the contract; the owner decision</td>
+</tr>
+<tr>
+<td>R-M5T-07</td>
+<td>the video stub is read as a live capability</td>
+<td>quality-manager</td>
+<td>low</td>
+<td>the contract test names the stub; the live leg is blocked in the contract, the review and the issue DoD</td>
+<td>every closure and tranche review</td>
+</tr>
+<tr>
+<td>R-M5T-08</td>
+<td>an external video provider's credentials or egress are not available when a live leg is wanted</td>
+<td>platform owner</td>
+<td>medium</td>
+<td>tenant registers URL plus sealed token; the provider decision is the owner's, not a build claim</td>
+<td>the owner decision; the live proof</td>
+</tr>
+<tr>
+<td>R-M5T-09</td>
+<td>the rolling migration 0157/0158 breaks the two-replica plus <code>migrate</code> rollout</td>
+<td>delivery sessions</td>
+<td>low</td>
+<td>compatibility view for the window only; no dual-write; no early drop</td>
+<td>the migration ledger and <code>--check-lock</code>; the P6 gate</td>
+</tr>
+<tr>
+<td>R-M5T-10</td>
+<td>a new action's mirrors drift (OpenAPI, MCP, manifest, served-spec lock, design data, counts, provenance)</td>
+<td>delivery sessions</td>
+<td>low</td>
+<td>the full mirror set in the same commit as every action</td>
+<td>registry count/name, parity, served-spec lock and coverage gates</td>
+</tr>
+<tr>
+<td>R-M5T-11</td>
+<td>one action reaches two destinations; metering and credential choice become ambiguous</td>
+<td>solution-architect</td>
+<td>low</td>
+<td>one catalogue row = one destination; <code>produce.asset</code> is retired and its phases bind to the existing scraper and media actions (CR-M5T-004)</td>
+<td>the catalogue review; the registry test</td>
+</tr>
+<tr>
+<td>R-M5T-12</td>
+<td>a blueprint gap is hidden as complete</td>
+<td>quality-manager</td>
+<td>low</td>
+<td><code>unresolved.json</code> empty, or every remaining row explicit out-of-v1 with an owner decision</td>
+<td>the manifest test; the P8 gate</td>
+</tr>
+<tr>
+<td>R-M5T-13</td>
+<td>a secret leaks through a response, log or outbox event</td>
+<td>delivery sessions</td>
+<td>low</td>
+<td>write-only credential path; <code>get</code> returns <code>credential_present</code> only; the event carries no credential</td>
+<td>the leak test; <code>no-private-refs</code>; the P6/P7 gate</td>
+</tr>
+<tr>
+<td>R-M5T-14</td>
+<td><code>produce.script</code> keeps sending no credential after the registry lands</td>
+<td>delivery sessions</td>
+<td>low</td>
+<td>the credential order applies to it like every inference caller</td>
+<td>the mock-transport precedence test; the P6/P7 gate</td>
+</tr>
+<tr>
+<td>R-M5T-15</td>
+<td>the frozen programme counts 54/55/53 and the M0 "only M0" assertions red at the seed row</td>
+<td>programme-manager</td>
+<td>low</td>
+<td>update both Rust seed tests and both M0 assertions in the P4 commit</td>
+<td><code>crates/store/tests/seed_programme.rs</code> and <code>seed_runnability.rs</code>; <code>merqi_m0_registration.sh</code></td>
+</tr>
+<tr>
+<td>R-M5T-16</td>
+<td>the shared checkout is 167 commits behind and poisons a measurement</td>
+<td>programme-manager</td>
+<td>low</td>
+<td>build only in the lane worktree; compare to <code>origin/main</code></td>
+<td>every gate runs at the lane head</td>
+</tr>
+<tr>
+<td>R-M5T-17</td>
+<td>one huge lane or PR strains the CI budget</td>
+<td>programme-manager</td>
+<td>medium</td>
+<td>slices are commits; preflight is the compile loop; one PR run and its merge, at most one fix run after a red</td>
+<td>the lane's CI budget; the S14 gate</td>
+</tr>
+<tr>
+<td>R-M5T-18</td>
+<td>a blocked live registration call is invented or forced</td>
+<td>programme-manager</td>
+<td>low</td>
+<td>use the sanctioned delivery-unit path; record a blocked auth as blocked</td>
+<td>the live row read-back; the issue DoD</td>
+</tr>
+<tr>
+<td>R-M5T-19</td>
+<td>a private host, slug or credential reaches the public tree</td>
+<td>quality-manager</td>
+<td>low</td>
+<td>service keys, environment variables and verified public routes only</td>
+<td><code>scripts/ci/no-private-refs.sh</code> at every commit</td>
+</tr>
+<tr>
+<td>R-M5T-20</td>
+<td>the SAFe fixpoint reds late, or a session signs a contract or compliance row</td>
+<td>quality-manager</td>
+<td>low</td>
+<td>publish → build-docs → publish → re-audit; the Board/owner signs, never a session</td>
+<td><code>generate-standards.py --check</code>; the audit; the Phase-G review</td>
+</tr>
+<tr>
+<td>R-M5T-21</td>
+<td><code>produce.render</code> is deferred, so P7 closes without the render primitive and a reader mistakes the gap for complete</td>
+<td>quality-manager</td>
+<td>low</td>
+<td>P7's DoD names the deferral; M5V (#1749, D11) owns the render/edit primitive; the render phases use the existing <code>media.*</code> kinds</td>
+<td>the P7 gate; the M5V issue's acceptance</td>
+</tr>
+</tbody>
+</table>
+<h2 id="issues">Issues</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Issue</th>
+<th>Raised</th>
+<th>Owner</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>I-M5T-01</td>
+<td>#1725 must carry the unit contract and pass <code>board.py --contract</code> and <code>--dor</code>; not re-run in this session</td>
+<td>2026-12-06</td>
+<td>programme-manager</td>
+<td>open — the acceptance is the two board commands at exit 0</td>
+</tr>
+<tr>
+<td>I-M5T-02</td>
+<td>the M5T delivery contract is not live</td>
+<td>2026-12-06</td>
+<td>programme-architect</td>
+<td>closed — delivery contract <code>01a25038-232f-7a77-8011-d7aef90d4267</code> live and approved 2026-12-07 by <code>conveyor-approver</code> under the standing delegation; superseded 2026-12-08 by <code>01a25730-263d-7575-965f-363c6d85a716</code> under CR-M5T-006 (I-M5T-08)</td>
+</tr>
+<tr>
+<td>I-M5T-03</td>
+<td>the platform prerequisite (licence tuples, ingress forward rules, route registry) is not applied</td>
+<td>2026-12-06</td>
+<td>platform owner</td>
+<td>closed — the change sets merged (gitops #5600/#5601, license-authz #20) and the live proof passes at 2026-12-07: health 200, TTS POST 200, ASR POST 200 after asr_backend#9</td>
+</tr>
+<tr>
+<td>I-M5T-04</td>
+<td>no external video provider is designated for a live leg</td>
+<td>2026-12-06</td>
+<td>owner</td>
+<td>blocked — the owner decision; the stub contract test proceeds independently</td>
+</tr>
+<tr>
+<td>I-M5T-05</td>
+<td>M5T is not yet in the seed programme rows or the live <code>development_projects</code> record</td>
+<td>2026-12-06</td>
+<td>programme-manager</td>
+<td>closed — seed 55 projects / 56 created / 54 boards; live <code>development_project</code> <code>01a24d64-a627-7d4b-a092-2e45aa35fc85</code> (P4)</td>
+</tr>
+<tr>
+<td>I-M5T-06</td>
+<td>no pull request exists for the unit</td>
+<td>2026-12-06</td>
+<td>programme-manager</td>
+<td>expected — one PR at P9, <code>Closes #1725</code></td>
+</tr>
+<tr>
+<td>I-M5T-07</td>
+<td>the approved SoAW and delivery-contract bodies cite the pre-renumber migration numbers (0150/0151); the lane files and documents are corrected to 0151/0152</td>
+<td>2026-12-07</td>
+<td>owner</td>
+<td>closed — the owner accepted the renumbering as an implementation-level change (CR-M5T-005, 2026-12-07); no new contract version</td>
+</tr>
+<tr>
+<td>I-M5T-08</td>
+<td>the second migration renumber (0151/0152 → 0156/0157) changes what the approved contract bodies cite</td>
+<td>2026-12-07</td>
+<td>owner</td>
+<td>closed — delivery contract <code>01a25730-263d-7575-965f-363c6d85a716</code> (approval <code>01a25730-52e1-7c57-8f6e-ee6ad66d5f07</code>) approved 2026-12-08 by <code>conveyor-approver</code> under the standing delegation; it supersedes <code>01a25038-232f-7a77-8011-d7aef90d4267</code> (CR-M5T-006)</td>
+</tr>
+<tr>
+<td>I-M5T-09</td>
+<td>the third migration renumber (0156/0157 → 0157/0158) after main's <code>0156_review_item</code></td>
+<td>2026-12-09</td>
+<td>owner</td>
+<td>recorded — CR-M5T-007; files and documents corrected; the approved bodies' pre-change citations remain immutable</td>
+</tr>
+</tbody>
+</table>
+<h2 id="assumptions">Assumptions</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Assumption</th>
+<th>Validation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A-M5T-01</td>
+<td>the licences service is the only mint, and the <code>conveyor</code> app seed exists in it</td>
+<td>the mint chain in the spec §7; a missing seed is recorded blocked</td>
+</tr>
+<tr>
+<td>A-M5T-02</td>
+<td>the platform hints are verified for <code>image_gen</code>, <code>tts</code>, <code>asr</code> and <code>laya</code>, and none for <code>video_gen</code></td>
+<td>the spec §2; the live routes</td>
+</tr>
+<tr>
+<td>A-M5T-03</td>
+<td>one URL and one token per service per tenant is sufficient for v1</td>
+<td>D10 and the spec §2; a commercial multi-provider registry is out of scope</td>
+</tr>
+<tr>
+<td>A-M5T-04</td>
+<td>the sixteen blueprints resolve with the catalogue actions and the explicit out-of-v1 rule</td>
+<td>the manifest test; the P8 gate</td>
+</tr>
+<tr>
+<td>A-M5T-05</td>
+<td>the lane worktree at the measured base is the build and measurement base</td>
+<td>repo root and <code>origin/main</code> comparisons at every gate</td>
+</tr>
+<tr>
+<td>A-M5T-06</td>
+<td>the existing reqwest/serde dependency set suffices (Layout A)</td>
+<td><code>cargo metadata --locked</code>; the preflight</td>
+</tr>
+<tr>
+<td>A-M5T-07</td>
+<td>a local stub is sufficient to prove the video transport's contract</td>
+<td>the stub test; the live leg stays blocked</td>
+</tr>
+</tbody>
+</table>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Dependency</th>
+<th>Type</th>
+<th>Owner</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D-M5T-01</td>
+<td>the platform prerequisite: licence tuples for <code>/tts/</code> and <code>/asr/</code>, the ingress forward rules, the route registry rows</td>
+<td>blocked-by (external)</td>
+<td>platform owner</td>
+<td>closed — compliance F11 met at S13; I-M5T-03: change sets merged, live proof 2026-12-07 (health 200, TTS POST 200, ASR POST 200)</td>
+</tr>
+<tr>
+<td>D-M5T-02</td>
+<td>the conveyor-tenant licence mint (app <code>conveyor</code>)</td>
+<td>blocked-by (external)</td>
+<td>platform owner</td>
+<td>closed — compliance F11 met at S13: TTS/ASR POST 200 with the conveyor-tenant token; licence <code>5e09439c-a817-4aad-965e-4ce7eb1b653b</code> active (I-M5T-03)</td>
+</tr>
+<tr>
+<td>D-M5T-03</td>
+<td>the live, approved M5T delivery contract</td>
+<td>blocked-by (governance)</td>
+<td>Architecture Board / owner</td>
+<td>closed — compliance F15; the live contract is <code>01a25730-263d-7575-965f-363c6d85a716</code> (approval <code>01a25730-52e1-7c57-8f6e-ee6ad66d5f07</code>, approved 2026-12-08), superseding <code>01a25038-232f-7a77-8011-d7aef90d4267</code></td>
+</tr>
+<tr>
+<td>D-M5T-04</td>
+<td>M2, the live platform contract</td>
+<td>related — gates M5A–M5C only, not M5T</td>
+<td>programme-architect</td>
+<td>open</td>
+</tr>
+<tr>
+<td>D-M5T-05</td>
+<td>#1290, the programme parent and tranche 15</td>
+<td>related</td>
+<td>programme-manager</td>
+<td>open (parent)</td>
+</tr>
+<tr>
+<td>D-M5T-06</td>
+<td>migrations head 0149, the expand/contract starting point</td>
+<td>delivered at the baseline</td>
+<td>delivery sessions</td>
+<td>delivered</td>
+</tr>
+<tr>
+<td>D-M5T-07</td>
+<td>the registry, count and served-spec lock files</td>
+<td>sequence (internal) — every action slice moves them</td>
+<td>programme-manager</td>
+<td>inherent</td>
+</tr>
+</tbody>
+</table>
+<h2 id="benefits">Benefits</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Benefit</th>
+<th>Profile</th>
+<th>Baseline</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B-M5T-01</td>
+<td>enabling: tenants can register their own content services and run the sixteen blueprints end to end</td>
+<td>enabling only — M1 measures any candidate baseline</td>
+<td><code>value: null</code> — unmeasured, never zero</td>
+<td>draft</td>
+</tr>
+<tr>
+<td>B-M5T-02</td>
+<td>enabling: one destination and credential model replaces the inference-only special case</td>
+<td>enabling only — measured with B-M5T-01</td>
+<td><code>value: null</code> — unmeasured</td>
+<td>draft</td>
+</tr>
+</tbody>
+</table>
+<p>The project claims no direct benefit realisation; the BCM owns the measurement and M1 the candidate baselines.</p>
+<h2 id="changes">Changes</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Change</th>
+<th>Decision</th>
+<th>Date</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C-M5T-01</td>
+<td>D10 recorded: build the tool estate now as a full SAFe project; per-tenant service credentials; video and website in v1</td>
+<td>owner direction; P1 (<code>5f4a705f2</code>)</td>
+<td>2026-12-06</td>
+</tr>
+<tr>
+<td>C-M5T-02</td>
+<td>D7's video exclusion amended in part: <code>video_gen</code> registrable and <code>media.generate_video</code> delivered</td>
+<td>M5T-ADR-003</td>
+<td>2026-12-06</td>
+</tr>
+<tr>
+<td>C-M5T-03</td>
+<td>D6's implementation gate superseded in part, for M5T only; M5A–M5C remain gated by M2</td>
+<td>D10; M5T-ADR-001</td>
+<td>2026-12-06</td>
+</tr>
+<tr>
+<td>C-M5T-04</td>
+<td>the unit contract rewrite: the old docs-only P1–P4 is superseded by the nine-part work package</td>
+<td>#1725; S0</td>
+<td>2026-12-06</td>
+</tr>
+<tr>
+<td>C-M5T-05</td>
+<td>baseline v1 (this set)</td>
+<td>approved (owner, 2026-12-07) — <code>baseline.md</code> v1, CR-M5T-003</td>
+<td>2026-12-07</td>
+</tr>
+<tr>
+<td>C-M5T-06</td>
+<td>the platform prerequisite is recorded as an external dependency, not absorbed into the conveyor diff</td>
+<td>M5T-ADR-002</td>
+<td>2026-12-06</td>
+</tr>
+</tbody>
+</table>
+<h2 id="decisions">Decisions</h2>
+<p>The decision register is <a href="adr-register.html">adr-register.md</a>: D2, D6 (superseded in part), D7 (amended in part), D8, D9, D10, ADR 0007 and M5T-ADR-001/002/003. This register records their effect on scope, risk and change; the decision text and status live there.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Unit: #1725; programme parent #1290</li>
+<li>WBS: <a href="wbs.html">wbs.md</a></li>
+<li>Baseline: <a href="baseline.html">baseline.md</a></li>
+<li>Change control: <a href="change-control.html">change-control.md</a></li>
+<li>Delivery contract: <a href="delivery-contract.html">delivery-contract.md</a></li>
+<li>Compliance review: <a href="compliance-review.html">compliance-review.md</a></li>
+<li>Design: <a href="tool-estate-spec.html">tool-estate-spec.md</a></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5T/registers.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>#2485 — the four SAFe epic documents, measured 2026-12-13 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/epics/2026-12-13-packages.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="2485--the-four-safe-epic-documents-measured-2026-12-13">#2485 — the four SAFe epic documents, measured 2026-12-13</h1>
+<p>Lane <code>issue/2485-safe-epic-documents</code>. Every count below is copied from a <code>scripts/rework_register.py</code> run over a live snapshot taken through the deployed pod binary.</p>
+<h2 id="method">Method</h2>
+<table>
+<thead>
+<tr>
+<th>Half</th>
+<th>Source</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live baseline</td>
+<td>the register measured after #2490 (<code>generated_at</code> 2026-12-13T12:05:00Z, manifest <code>f13ad283…</code>): 35 open packages</td>
+<td><code>python3 -I scripts/rework_register.py --snapshot &lt;snap&gt;/data --out &lt;register&gt;</code></td>
+</tr>
+<tr>
+<td>Writes</td>
+<td><code>documents.compose</code> ×4, <code>approvals.request</code> ×4, <code>approvals.decide</code> ×4 as <code>conveyor-approver</code>, <code>documents.publish</code> ×4, <code>projects.programme_meta</code> ×2</td>
+<td>row ids in the measure file</td>
+</tr>
+<tr>
+<td>Live post</td>
+<td>a snapshot at 2026-12-13T12:40:00Z (manifest <code>ec5f935a…</code>, 33 packages) and the final at 2026-12-13T12:50:00Z (manifest <code>3f081e19…</code>, 31 packages)</td>
+<td>the same register command</td>
+</tr>
+<tr>
+<td>Audit half</td>
+<td>the audit's own register rebuild with the same inputs (<code>--rework-out</code>)</td>
+<td>see the U1 receipt's command shape</td>
+</tr>
+</tbody>
+</table>
+<h2 id="writes">Writes</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Subject</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>documents.compose</code></td>
+<td>S04</td>
+<td><code>01a26f66-84b7-732a-8375-346a140152db</code> v1, category <code>epic</code>, unit S04</td>
+</tr>
+<tr>
+<td><code>documents.compose</code></td>
+<td>T3</td>
+<td><code>01a26f66-8b90-7101-bbe4-3d7b42f0512c</code> v1</td>
+</tr>
+<tr>
+<td><code>documents.compose</code></td>
+<td>CODING-DRILL</td>
+<td><code>01a26f66-9219-74e7-ad26-b8b0fa0ef4f8</code> v1</td>
+</tr>
+<tr>
+<td><code>documents.compose</code></td>
+<td>WEBSITE-PROSPECTS</td>
+<td><code>01a26f66-9890-71e9-b9ae-277729b37b17</code> v1</td>
+</tr>
+<tr>
+<td><code>approvals.request</code></td>
+<td>one per document, <code>target: document/&lt;id&gt;</code></td>
+<td>four pending gates</td>
+</tr>
+<tr>
+<td><code>approvals.decide</code></td>
+<td>as <code>conveyor-approver</code> (human actor, HTTP route)</td>
+<td>four <code>200</code> decisions</td>
+</tr>
+<tr>
+<td><code>documents.publish</code></td>
+<td>one per document, <code>_version: 1</code></td>
+<td>four <code>published_at</code> timestamps</td>
+</tr>
+<tr>
+<td><code>projects.programme_meta</code></td>
+<td>CODING-DRILL, WEBSITE-PROSPECTS</td>
+<td><code>programme_id</code> set, row version 1 → 2</td>
+</tr>
+</tbody>
+</table>
+<p>Each epic body carries the standard's four required sections (Epic, Features, Enablers, WSJF), derived from the project's own record: S04's slice plan, SPEC_V2 §12/§8.2 for T3, the coding drill's definition, and WEBSITE-PROSPECTS' definition.</p>
+<h2 id="measurement">Measurement</h2>
+<table>
+<thead>
+<tr>
+<th>Point</th>
+<th>Register packages</th>
+<th>The four epic keys</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline</td>
+<td>35</td>
+<td>all four open</td>
+</tr>
+<tr>
+<td>After the four publish acts</td>
+<td>33</td>
+<td>S04 and T3 cleared; CODING-DRILL and WEBSITE-PROSPECTS still open</td>
+</tr>
+<tr>
+<td>After the two placements</td>
+<td><strong>31</strong></td>
+<td>all four cleared</td>
+</tr>
+</tbody>
+</table>
+<p>The audit's own register rebuild and a second derivation each produce the same 31-package set, byte-identical (<code>sha256 690b40f4…</code>). The placement created no new package.</p>
+<h2 id="the-programme-boundary-that-blocked-two-epics">The programme boundary that blocked two epics</h2>
+<p>The public output renderer (<code>crates/pack/src/outputs.rs</code>) publishes a document only when its project's <code>programme_id</code> is set: a document outside the programme is not public, so it has no cited page, and the epic artefact's four sections are evidenced by the cited page's headings. Both projects were the only two active projects outside the programme (<code>programme_id: null</code>). Placing them in the one programme (<code>conveyor buildout</code>, <code>01a1d039-0d24-…</code>) gave their epics pages and cleared the packages. Each project had exactly one published document — its new epic — so the placement added exactly two public pages.</p>
+<h2 id="instruments-that-did-not-count">Instruments that did not count</h2>
+<ul>
+<li><code>--rework-check</code> refuses a fully cleared key ("matches no open package and no finding or baseline rule"); the audit's register rebuild is the acceptance instrument, as in #2490.</li>
+<li>The first post snapshot (33 packages) is recorded, not hidden: publishing alone cleared two of the four keys.</li>
+</ul>
+<h2 id="residual">Residual</h2>
+<ul>
+<li>The served pack (<code>docs/design/data</code>, <code>design-pack-live</code>) refreshes only through <code>docs/design/scripts/publish-data.sh --data-only</code> + the <code>design-pack-publish.yml</code> dispatch — an owner-gated step this lane never performs.</li>
+<li>The placement decision is a live programme record change made under <code>portfolio:write</code>; it is recorded with its reason in the measure file so it can be reviewed or reversed as one row.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/epics/2026-12-13-packages.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

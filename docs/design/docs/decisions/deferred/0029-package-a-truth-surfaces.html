@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>0029 — Package A truth surfaces: the design review, its refinements and the SPEC-V2 decision set · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/deferred/0029-package-a-truth-surfaces.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="0029--package-a-truth-surfaces-the-design-review-its-refinements-and-the-spec-v2-decision-set">0029 — Package A truth surfaces: the design review, its refinements and the SPEC-V2 decision set</h1>
+<p>Status: Accepted · Date: 2026-12-10 · Recorded by: the package A P0 design review (#2113) · Review: <code>docs/reviews/2026-12-10-package-a-design-review.md</code> · Test: <code>scripts/ci/tests/package_a_review.sh</code> · Spec: <code>docs/SPEC_V2.md</code> §15.1–§15.2 · Absorbs: #2088, #2096, #2099, #2100</p>
+<h2 id="context">Context</h2>
+<p>Work package A (#2113) absorbs four closure-rework units: #2088 (closure carriers), #2096 (record freshness), #2099 (SPEC-V2 decisions) and #2100 (standards artefacts and claim text). The P0 acceptance is a recorded design review that compares each unit's design with the live state and dispositions every gap as <code>refined</code> or <code>accepted</code>.</p>
+<p>The review measured the tree at the claim commit <code>3ac99e69f2</code> (design baseline <code>main@f823ff9baa</code>) on 2026-12-10. Three measurements drove the refinements: the generated pack under <code>docs/design/docs/</code> is gitignored build output (4 tracked HTML files), so a checker cannot read it from a clean checkout; all 26 slice plans carry <code>parity_ids: PENDING-S0</code>, not S04 alone; and <code>scripts/model-artefacts.py</code> admits <code>--verify --project KEY</code>, not a bare <code>--verify</code>.</p>
+<h2 id="decision">Decision</h2>
+<ol type="1">
+<li><p><strong>The four absorbed units' designs stand; the gaps are the unbuilt baselines.</strong> #2088, #2096, #2099 and #2100 each remain the carrier of their own build; the P0 review records the absence and does not implement it.</p></li>
+<li><p><strong>Refinements recorded by this ADR:</strong></p>
+<ul>
+<li><strong>#2088</strong> — the carrier ledger reads the 11 authored reviews under <code>docs/evidence/standards-authoring/closure-review/</code> plus the live <code>docs.js</code> index, never generated HTML, and keys on the authored review id; publishing a review records its live document id.</li>
+<li><strong>#2096</strong> — the plan sweep spans the whole tracked plan set (14 <code>planned</code> plans today) and the reconciler compares committed Markdown sources with the live <code>docs.js</code> index at run time, pinning no page count; S19's <code>rbuild --</code> lines stay only inside the marked historical block.</li>
+<li><strong>#2099</strong> — #21 (runtime split) is recorded as resolved by D61's acceptance, not as an independent ledger row, so the checker's question set equals the document's set.</li>
+<li><strong>#2100</strong> — the Archi import is verified with <code>model-artefacts.py --verify --project S08</code>; S08-R2 carries the three-consumer extract command verbatim; the pending-parity check spans all 26 plans and resolves at S00's <code>parity/parity.yaml</code>.</li>
+</ul></li>
+<li><p><strong>The SPEC-V2 decision set is accepted.</strong> D61 (executor seam; external runtime deferred), D62 (MSP programme definition and benefits realization), D63 (TOGAF ADM as an artefact-typed architecture capability) and §15.2 #6 (first job set) are accepted. Five questions are deferred with triggers: #14 to T17; #15 to <code>docs/SPEC_LEGACY_KAG.md</code>; #16 to T1; #18 to the w2v migration; #20 to the discovery slice. #21 resolves with D61. The amendment to <code>docs/SPEC_V2.md</code> is #2099's build, not this slice.</p></li>
+<li><p><strong>Evidence, not assertion.</strong> This ADR claims no build of the four units and no run of their acceptance commands; it cites the review's measured commands and exit codes.</p></li>
+</ol>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>The package A build slices execute against the refined designs. A slice that reads generated HTML, pins a page count, treats <code>PENDING-S0</code> as S04-only, or uses a bare <code>--verify</code> contradicts this record.</li>
+<li>#2099 applies the decision set to <code>docs/SPEC_V2.md</code>; until it lands, the specification still reads open/proposed, and that is the recorded, accepted baseline.</li>
+<li><code>scripts/ci/tests/package_a_review.sh</code> guards the review: a section removed, or a gap left without a disposition, is a red.</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Review: <code>docs/reviews/2026-12-10-package-a-design-review.md</code>.</li>
+<li><code>bash scripts/ci/tests/package_a_review.sh</code> → exit 0, including the removed-section and undispositioned-gap self-test fixtures.</li>
+<li><code>node docs/design/scripts/check-docs.cjs</code> → exit 0.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/decisions/deferred/0029-package-a-truth-surfaces.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

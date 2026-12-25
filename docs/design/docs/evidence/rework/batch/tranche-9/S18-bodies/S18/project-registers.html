@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Registers — Kata continuous improvement · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-9/S18-bodies/S18/project-registers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-registers--kata-continuous-improvement">Project Registers — Kata continuous improvement</h1>
+<h2 id="risks">Risks</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 4,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The plan&#39;s trap 3 records that S17&#39;s compare refuses a comparison across a different oracle or prompt, and the trend must surface that refusal rather than average over it. If the trend joined points across a changed grader, prompt or oracle, a rate difference would look like a candidate win while in fact measuring a different instrument. The response is to display the run with its refusal and control state and never plot it against the capability baseline.&quot;,
+      &quot;code&quot;: &quot;S18-R1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:29:06.458568+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b24-91f6-7647-8b27-06d26d4c869d&quot;,
+      &quot;impact&quot;: 4,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S18-kata-improvement.md#8&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;medium&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: &quot;Surface the compare refusal on the point, key the baseline line to suite and arm only, and treat any comparability mismatch as an inconclusive verdict rather than a delta.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-12&quot;,
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;A run that is not comparable is averaged into the trend and reads as signal&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:29:06.458568+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The plan&#39;s trap 5 records that a dead improvement job must not hold a run: the run keeps its own lifecycle, the job is replaceable, and S17&#39;s benchmark.reap owns the stale case. A job that tracked its own progress outside the run would duplicate the state machine, and a wedged job row would make a healthy run look stuck. The response is to keep the job a queue row whose only outputs are the recorded verdict and the calls it made.&quot;,
+      &quot;code&quot;: &quot;S18-R2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:29:11.126591+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b24-a428-7851-a82a-6f8524d70504&quot;,
+      &quot;impact&quot;: 3,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S18-kata-improvement.md#8&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;medium&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: &quot;Reap through benchmark.reap, keep the verdict on the job row, and prove in benchmark_improvement that a dead job leaves the run&#39;s lifecycle untouched.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-12&quot;,
+      &quot;severity&quot;: &quot;medium&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The improvement job becomes a second state machine and holds a run&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:29:11.126591+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The plan&#39;s \u00a71 records the old harness&#39;s measurement that two byte-identical baseline runs can differ by four instances, so a candidate that wins by one or two has not won anything. The exact test must decide whether the discordant pairs exceed noise, and the regression rule requires both runs control_ok=true. Without that discipline a rate delta would be read as an improvement, which is exactly the failure the benchmark is being pulled into the conveyor to prevent.&quot;,
+      &quot;code&quot;: &quot;S18-R3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:29:15.031104+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b24-b368-7394-95bf-1be1f469f887&quot;,
+      &quot;impact&quot;: 4,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S18-kata-improvement.md#1&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;high&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: &quot;Record the keep, revert or inconclusive verdict with the McNemar delta, demand p &lt; 0.05 with a negative delta for a regression, and refuse to plot a point whose controls failed.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-12&quot;,
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;A small win is noise: two byte-identical baseline runs differ by four instances&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:29:15.031104+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The plan&#39;s trap 2 records that version pinning is the measurement: a run without capability_agent_id or procedure_id cannot say which version produced it, and a suite subject with arm conveyor is refused by S17&#39;s CHECK. A trend that plotted a run with no pinned subject would mix versions under one line. The response is to treat the pin as a precondition of comparability and let the run row carry the id the verdict is read against.&quot;,
+      &quot;code&quot;: &quot;S18-R4&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:29:18.883245+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b24-c271-7210-b1ca-d793613807b0&quot;,
+      &quot;impact&quot;: 4,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S18-kata-improvement.md#8&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;medium&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: &quot;Refuse to start a measurement without a pinned subject, keep the suite and arm restriction on the trend, and assert the pin in benchmark_arm.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-12&quot;,
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;A run without a pinned subject version measures nothing comparable&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:29:18.883245+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="issues">Issues</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;At the 2026-11-28 snapshot the project row is active with measured_status built against a plan status of planned, and the audit carries the three P1 packages `project_in_unauthorised_tranche:S18`, `unpublished_declared_output:S18` and `mandatory_artefacts:S18`, and the P2 `wbs_absent:S18`. This pack supplies that lifecycle set retrospectively and records the product&#39;s gate as the manifest&#39;s, not as this pack&#39;s claim.&quot;,
+      &quot;code&quot;: &quot;S18-I1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:29:22.667051+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b24-d13a-7617-a66d-801aac53c727&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: &quot;Supplied by this pack and read off the project&#39;s receipt at the pinned snapshot; the product gate stays the build lane&#39;s.&quot;,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The record carried no charter, SoAW, artefact set, registers, contract, WBS or Phase-G review at the snapshot&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:29:22.667051+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The project-scoped register carries unpublished_declared_output:S18 and wbs_absent:S18: the record declares the project-brief and evidence outputs and has no WBS node with its typed WSJF inputs. This pack authors project_brief_output and evidence_output against the plan&#39;s \u00a71, \u00a75 and \u00a77, and adds the wbs_deliverable row with business value 9, time criticality 6, risk reduction 9 and job size 13.&quot;,
+      &quot;code&quot;: &quot;S18-I2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:29:27.208523+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b24-e2fd-7ea8-bfd5-efdb06b1d0b2&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: &quot;The two declared outputs and the WBS deliverable are authored here; the findings clear on the receipt rather than on an allowlist edit.&quot;,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The two declared outputs were unpublished and the project had no WBS node&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:29:27.208523+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;project_in_unauthorised_tranche:S18 records that the project is active in tranche 9, whose gate decision has not authorised it. That is a programme-level question: only the sponsoring group&#39;s or the programme owner&#39;s decision can authorise or re-plan the tranche, and a pack that wrote its own authorisation would be the failure the audit exists to catch. The issue is recorded here so the tranche review sees it rather than reading this pack as authority.&quot;,
+      &quot;code&quot;: &quot;S18-I3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:29:31.118831+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b24-f240-793a-b891-8489fb2b062c&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: &quot;Escalate to the programme owner with this pack&#39;s receipt; the tranche state is changed by their decision, never by a content file.&quot;,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The project sits in tranche 9, whose authorisation is not a content pack&#39;s to give&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:29:31.118831+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="assumptions">Assumptions</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 4,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;Every judgement in this pack is read from the pinned snapshot, and the content checker refuses any identifier that appears nowhere in it. The project row, its dependency edges and its measured status are read there; a row that changes when the build lane merges is out of scope until the pack is re-preflighted, which is why the pack quotes the snapshot rather than the live service.&quot;,
+      &quot;code&quot;: &quot;S18-A1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:29:35.009954+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b25-0173-735b-a851-5738c1017320&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;held&quot;,
+      &quot;title&quot;: &quot;The 2026-11-28 tranche-9 snapshot is the authoritative record for S18&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:29:35.009954+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The plan&#39;s \u00a72 treats benchmark_run, benchmark_case, the driver, compare, promote, the gold, empty and baseline arms, and the subject columns as present, and S18 adds only the producer, the trend and the job. The assumption is that S17&#39;s behaviour at the same snapshot still matches what the plan read, and that benchmark.reap owns the stale case as the plan&#39;s trap 5 says; if it did not, the improvement job would need a lifecycle of its own, which the plan explicitly forbids.&quot;,
+      &quot;code&quot;: &quot;S18-A2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:29:39.30053+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b25-1234-77ef-84db-2880f4ba69ed&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;held&quot;,
+      &quot;title&quot;: &quot;S17 supplies the run, the compare, the promote, the arms and the reaper as the plan&#39;s starting state states&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:29:39.30053+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The producer calls S13&#39;s agent.run exactly as a card run does, with the resolved capability_agent in the step input, and S15&#39;s readiness check refuses an unusable binding. The assumption is that a missing or unready binding is 409 arm_not_ready before the first case, and that scope, prompt or capability failures are recorded as no_attempt rather than as a model failure; a refusal that arrived mid-suite would classify cases the arm never attempted as failures.&quot;,
+      &quot;code&quot;: &quot;S18-A3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:29:42.971363+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b25-2086-79f2-8908-df1a71dcd8b5&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;held&quot;,
+      &quot;title&quot;: &quot;S13 and S15 exist, and a missing or unready binding is refused before the first case&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:29:42.971363+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The plan&#39;s \u00a71 states that every candidate is measured on the same 50 instances, with the same suite hashes, the same grader and the same prompt/oracle pair, and that a run that is not comparable is refused rather than averaged into a trend. The assumption is that S17&#39;s compare enforces those equalities and that the trend can surface the refusal; the benefit of the exact test depends on the pair actually being paired.&quot;,
+      &quot;code&quot;: &quot;S18-A4&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:29:46.820526+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b25-2f97-7434-8cbb-491bc8c29fe6&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;held&quot;,
+      &quot;title&quot;: &quot;A comparison is genuinely paired: same instances, suite hashes, grader and prompt/oracle pair&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:29:46.820526+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="dependencies">Dependencies</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The plan&#39;s frontmatter declares depends_on: [S13, S15, S17], and the project row records the same three needs. S13 supplies agent.run, the bounded internal loop that takes its resolved capability_agent in the step input; S15 supplies capability, capability_agent and the readiness check; and S17 supplies the run and case rows, the driver, compare, promote, the arms and the reaper. None of the three is optional: without S17 there is no measurement, and without S13 and S15 the arm has nothing to invoke.&quot;,
+      &quot;code&quot;: &quot;S18-D1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:29:50.546818+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b25-3e25-7c0c-84a2-c167f9ed938a&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;S18 depends on S13, S15 and S17&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:29:50.546818+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The improvement job and the trend are the surface the kata&#39;s own procedure reads when it chooses the next candidate, and screen 14 is declared for S12 so that the screen cannot invent its own contract. The dependency runs from S18 to both consumers: the actions, scopes and SSE topics must exist before the screen can bind, and the procedure cannot read a trend that does not answer. No UI is built inside S18.&quot;,
+      &quot;code&quot;: &quot;S18-D2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:29:55.126615+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b25-5004-7cbf-a28e-85822a5e3634&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;S18 unblocks the kata procedure&#39;s use of the trend and S12&#39;s screen 14&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:29:55.126615+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The plan&#39;s \u00a77 names the end-to-end proof as one real katas-tenant iteration: a candidate capability_agent version, one run, a comparison against the promoted baseline and a recorded keep or revert, with the screen showing the same numbers. That proof lives with issue #12, which is open at the snapshot, while issue #30 is closed. This pack records the dependency rather than claiming the proof: a content pack cannot stand in for a live iteration.&quot;,
+      &quot;code&quot;: &quot;S18-D3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:29:59.018268+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b25-5f39-7499-96b1-d1a15aa37344&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;Issue #12 carries the live kata proof and is open at the snapshot&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:29:59.018268+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="benefits">Benefits</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The verdict carries the McNemar delta \u2014 the discordant pairs, the p-value and the direction \u2014 and the regression rule demands p &lt; 0.05 with a negative delta and both runs control_ok=true. The benefit is that a one or two instance difference, which two byte-identical baselines can produce by themselves, cannot be read as an improvement, and a reviewer can recompute the decision from the same comparison the job invoked.&quot;,
+      &quot;code&quot;: &quot;S18-B1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:30:02.843124+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b25-6e29-729a-a228-1a66c579660d&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S18-kata-improvement.md#5&quot;
+        ]
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;A candidate is accepted or refused on an exact paired test, not on a raw rate delta&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:30:02.843124+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The producer, the improvement job and a person all start, read and compare runs through the same actions; the trend is computed from the same stored rows the comparison reads; and the baseline is the run promote recorded. The benefit is that there is no second implementation of the conveyor to measure and no roll-up to disagree with the raw data, so a trend cannot silently become a different instrument from the one that judged the candidate.&quot;,
+      &quot;code&quot;: &quot;S18-B2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:30:06.570102+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b25-7cba-71b1-9338-c918c477b398&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S18-kata-improvement.md#9&quot;
+        ]
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The instrument and the loop cannot drift apart: one action surface, one statistic, one baseline&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:30:06.570102+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;A regression flag is McNemar p &lt; 0.05 with a negative delta and both runs control_ok=true, and the job records keep, revert or inconclusive rather than mutating the run or the baseline. The benefit is that a person can always read the same comparison the job read, and the kata&#39;s own procedure decides whether to revert \u2014 the flag informs the decision without taking it, which is the difference between an instrument and an automation.&quot;,
+      &quot;code&quot;: &quot;S18-B3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:30:10.803474+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b25-8d42-7a8f-afb7-ae0fa5599563&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S18-kata-improvement.md#10&quot;
+        ]
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;A regression is flagged with its controls, and the revert stays a recorded decision&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:30:10.803474+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="changes">Changes</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: &quot;01a22b25-9deb-7769-9cb3-a544a1631b5e&quot;,
+      &quot;body&quot;: &quot;The retrospective MSP/TOGAF/SAFe rework changed this project&#39;s record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.&quot;,
+      &quot;code&quot;: &quot;CH-S18-65819e&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:31:40.876236+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b26-ede5-70fd-8464-3eef5465819e&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;change&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {
+        &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+        &quot;impact&quot;: {
+          &quot;scope&quot;: &quot;the retrospective rework&#39;s record acts&quot;
+        }
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d30-7f95-9d93-30eaabfec6da&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;title&quot;: &quot;The retrospective rework of S18&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:31:50.477496+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-9/S18-bodies/S18/project-registers.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

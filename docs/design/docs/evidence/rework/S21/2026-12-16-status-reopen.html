@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S21 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S21/2026-12-16-status-reopen.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s21--status-reconciled-to-the-measured-acceptance-2026-12-16">S21 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2886, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Fresh live snapshot bundle installed from <code>refs/heads/design-pack-data</code> (<code>e399b0e908221b11c44ce4db6040e431d34720c8</code>; snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z, 19 data files + 2,168 rendered pages verified against the manifest).</li>
+<li><code>CONVEYOR_SSH_KEY=&lt;deploy-key&gt; CONVEYOR_HOST=&lt;deploy-host&gt; python3 scripts/verify-project.py --project S21 --snapshot docs/design/data --evidence-dir docs/evidence/rework</code> → red: 18 checks, 3 failures on <code>S21-review</code>, <code>gate</code> and <code>closed-on-red</code>. The new executable capability check <code>S21-prompt-gate</code> passes (5 clauses and 26 tests mapped and bound, exit 0).</li>
+<li>P2 does not pass: all 33 S21 outputs carry a recorded gate and owner <code>georgiedekker</code>, no page renders <code>Gate unrecorded</code>, no placeholder/TODO marker and no thin prose body (the two rendered-SVG pages are figure pages), but every <code>provenance.commit</code> is <code>null</code> (<code>data-provenance-commit="unrecorded"</code>), pending the shared output-provenance mechanism (#2918 / batch branch). Recorded in <code>docs/evidence/rework/S21/output-provenance.json</code>.</li>
+<li>The Phase-G review repair through <code>architecture.reviews_record</code> was refused 409 ("this delivery contract already records its one level") — see <code>2026-12-16-review-delegation.md</code>.</li>
+<li>The live row was <code>closed</code> at version 20 (<code>meta.viability = "rework"</code>).</li>
+</ul>
+<h2 id="governed-action">Governed action</h2>
+<p><code>projects.reopen</code> via <code>scripts/programme-record.py</code>, with the reason, decision reference (<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, the published re-authored standing delegation extension), cost and scope recorded on the row's <code>meta</code>.</p>
+<h2 id="result--reopened-read-back-verified">Result — reopened (read-back verified)</h2>
+<p><code>projects.reopen</code> exited 0 and <code>programme-record.py</code> read the row back with <code>projects.get</code>. The row now reads:</p>
+<ul>
+<li><code>status</code>: <code>active</code> (version 21, previously <code>closed</code> at version 20)</li>
+<li><code>meta.reopen_reason</code>: the measured P1/P2 gaps (<code>S21-review</code> cites unpublished delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>; the governed repair through <code>architecture.reviews_record</code> was refused 409; all 33 S21 outputs carry <code>provenance.commit=null</code> pending the shared output-provenance mechanism #2918)</li>
+<li><code>meta.reopen_decision_ref</code>: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></li>
+<li><code>meta.reopen_cost</code>: <code>one acceptance repair unit (#2886); no scope or delivery change</code></li>
+<li><code>meta.reopen_scope</code>: the standing <code>S21-prompt-gate</code> capability check, acceptance manifest and output provenance record; the Phase-G review delegation reference and the shared output commit provenance remain open</li>
+<li><code>meta.reopened_at</code>: <code>2026-12-16T17:49:34.338438+00:00</code></li>
+</ul>
+<p>The read-back is stored at <code>docs/evidence/rework/S21/2026-12-16-projects-get.json</code>.</p>
+<h2 id="remaining-gaps-recorded-on-the-reopened-row">Remaining gaps recorded on the reopened row</h2>
+<p>The refreshed receipt <code>docs/evidence/rework/S21.json</code> (fresh snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z, 19 data files</p>
+<ul>
+<li>2,168 rendered pages verified against the manifest) is red at 18 checks, 3 failures:</li>
+</ul>
+<ul>
+<li><code>S21-review</code> (P0) — the live delivery contract <code>01a23d04-fb47-76c0-9083-d22ffda38e94</code>'s Phase-G review <code>01a23fc6-e9e6-7f50-a4ec-93d1f7c8aea4</code> cites the unpublished delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>; the governed repair through <code>architecture.reviews_record</code> was refused 409 (one review per contract, no update action).</li>
+<li><code>gate</code> (P0) — aggregates that red gate check.</li>
+<li><code>closed-on-red</code> (P0) — the snapshot row was still <code>closed</code> while its manifest was red; the live row is now <code>active</code> (above).</li>
+<li>P2 output provenance (shared code) — all 33 S21 outputs carry <code>provenance.commit=null</code> pending the shared output-provenance mechanism (#2918 / batch branch); gate, owner and page body pass.</li>
+</ul>
+<p>Passing: <code>S21-project</code> (active after this action), <code>S21-baseline</code>, <code>S21-charter</code>, <code>S21-contract</code>, <code>S21-waivers</code>, <code>S21-pi-cadence</code>, <code>S21-pi-plan</code>, <code>S21-pi-objectives</code>, <code>S21-lessons</code>, <code>S21-wsjf</code>, <code>S21-demo-credits</code>, <code>S21-product</code>, <code>S21-artefact-standard</code>, <code>S21-rework</code>, and the new executable capability check <code>S21-prompt-gate</code> (<code>python3 -I scripts/check-s21-prompt-gate.py --self-test</code> → 5 clauses and 26 tests mapped and bound, exit 0). <code>node docs/design/scripts/check-outputs.cjs</code> reports 2,167 page(s) and the index agree (exit 0).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S21/2026-12-16-status-reopen.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Design — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-T10.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-design--t10-safe-cadence-and-msp-tranches-retrospective-2026-11-28">Architecture Design — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28)</h1>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>In scope: the programme_cadence state machine and its PI, demo, retro and refinement kinds; WSJF computed from four typed inputs and never stored; WIP-bounded materialisation behind an approved PI plan, with pending and rejected plans materialising nothing; the demo credit and its typed evidence; the retro lesson rule; the programme_tranche and programme_tranche_review record; and the benefit_transition baseline gate. Out of scope: the T2 decision ladder, the T1 plan-spine baseline contract, the T4 coach card except the retro card, T11 metrics and metering, T12's one-organisation-loop acceptance, and T19's meeting types.</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<p>The Data Entity/Data Component Catalog names the stores: approval, benefit_transition, card, lesson, programme_baseline and programme, programme_cadence, programme_demo_credit, programme_tranche, programme_tranche_review, wbs_node. The actions and read projections are the ones the Requirements Catalog scores (R1 gate clause 1, R2 gate clause 2, R3 gate clause 3, R4 gate clause 4, R5 gate clause 5, R6 PI plan approval), and every write is an action rather than a bespoke route.</p>
+<h2 id="decisions">Decisions</h2>
+<ul>
+<li>D1 WSJF is computed from four typed inputs and never stored</li>
+<li>D2 Materialisation respects WIP</li>
+<li>D3 A zero job size is refused</li>
+<li>D4 Backlog refinement flags them and clears the flag on rescore</li>
+<li>D5 An approved plan gates materialisation</li>
+<li>D6 The cadence tick is idempotent</li>
+<li>D7 The demo credit needs typed evidence</li>
+<li>D8 Every retro finding becomes a lesson</li>
+</ul>
+<h2 id="acceptance">Acceptance</h2>
+<p>PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized. The instrument is <code>acceptance/programme/T10.toml</code>; the expected state is <code>closed</code>.</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p>Stakeholder Map — T10 SAFe cadence and MSP tranches (Phase A); Driver/Goal/Objective Catalog — T10 SAFe cadence and MSP tranches (Phase A); Requirements Catalog — T10 SAFe cadence and MSP tranches (Phase A); Solution Concept Diagram — T10 SAFe cadence and MSP tranches (Phase A); Business Capability Map — T10 SAFe cadence and MSP tranches (Phase B); Data Entity/Data Component Catalog — T10 SAFe cadence and MSP tranches (Phase C); Technology Standards Catalog — T10 SAFe cadence and MSP tranches (Phase D)</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/v4/design-T10.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

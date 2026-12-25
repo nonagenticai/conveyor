@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>#2490 — the four WBS records and the typed dependency edge, measured 2026-12-13 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/wbs/2026-12-13-packages.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="2490--the-four-wbs-records-and-the-typed-dependency-edge-measured-2026-12-13">#2490 — the four WBS records and the typed dependency edge, measured 2026-12-13</h1>
+<p>Lane <code>issue/2490-wbs-and-dependency-edges</code>. Every number below is copied from a <code>scripts/rework_register.py</code> run over a live snapshot taken through the deployed pod binary, never inferred from the issue text.</p>
+<h2 id="method">Method</h2>
+<table>
+<thead>
+<tr>
+<th>Half</th>
+<th>Source</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live baseline</td>
+<td><code>conveyor snapshot</code> of the live primary in a one-off pod from the deployed image (<code>ghcr.io/nonagenticai/conveyor@sha256:bd321f8e…</code>), <code>generated_at</code> 2026-12-13T12:25:00Z, manifest <code>f4dbe696…</code>, 17 data files + 2,181 rendered pages</td>
+<td><code>python3 -I scripts/rework_register.py --snapshot &lt;snap&gt;/data --out &lt;rework.json&gt;</code></td>
+</tr>
+<tr>
+<td>Writes</td>
+<td><code>conveyor admin action invoke --tenant nonagentic</code> on the deployed pod: <code>wbs.create</code> ×4, <code>cards.create</code> ×3, <code>cards.spec_put</code> ×4, <code>projects.programme_meta</code> ×1</td>
+<td>the JSON inputs are in the measure file's <code>live_writes</code></td>
+</tr>
+<tr>
+<td>Live post</td>
+<td>a second snapshot (2026-12-13T12:05:00Z, manifest <code>f13ad283…</code>), then the same register derivation</td>
+<td>the same command</td>
+</tr>
+<tr>
+<td>Audit half</td>
+<td>the audit's own register rebuild with the same inputs the register is built from (<code>--rework-out</code>)</td>
+<td><code>python3 -I scripts/audit-programme-conformance.py --snapshot &lt;snap&gt;/data --findings docs/evidence/v1-conformance-findings.json --findings &lt;generated standards-findings.json&gt; --deep-review docs/evidence/record-w3/deep-review-findings.json --deep-review docs/evidence/record-w4/deep-review-findings.json --rework-out &lt;register.json&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="writes">Writes</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Subject</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wbs.create</code></td>
+<td>CODING-DRILL</td>
+<td>node <code>01a26f28-82b1-7982-81f0-d1e438e83f94</code> v1, on the existing card <code>01a266e6-beeb-7637-9622-c48fc2cf976f</code></td>
+</tr>
+<tr>
+<td><code>wbs.create</code></td>
+<td>M0</td>
+<td>node <code>01a26f28-ba7b-73a3-86ab-d510cd46c441</code> v1, on new card <code>01a26f28-9cec-7aab-bfe2-301ff64ae833</code></td>
+</tr>
+<tr>
+<td><code>wbs.create</code></td>
+<td>T20</td>
+<td>node <code>01a26f28-ed8e-7c0e-a1d3-5f958eeecd58</code> v1, on new card <code>01a26f28-d43c-79e2-ba1d-e4039a407542</code></td>
+</tr>
+<tr>
+<td><code>wbs.create</code></td>
+<td>WEBSITE-PROSPECTS</td>
+<td>node <code>01a26f29-1abb-77ad-a014-ea26e2530068</code> v1, on new card <code>01a26f29-0a0c-7754-95fe-e898335db4bb</code></td>
+</tr>
+<tr>
+<td><code>cards.spec_put</code></td>
+<td>all four cards</td>
+<td>v1 each, two <code>@verify</code> scenarios each, six INVEST rows</td>
+</tr>
+<tr>
+<td><code>projects.programme_meta</code></td>
+<td>M2</td>
+<td><code>depends_on</code> typed <code>[{"to": "M0", "kind": "needs"}]</code>; row version 4 → 5</td>
+</tr>
+</tbody>
+</table>
+<p>Each <code>work_package</code> node carries non-empty acceptance criteria. The card ids are the nodes' <code>card_id</code>, as the action requires.</p>
+<h2 id="measurement">Measurement</h2>
+<table>
+<thead>
+<tr>
+<th>Point</th>
+<th>Register packages</th>
+<th>The five keys</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline</td>
+<td>40</td>
+<td>all five open</td>
+</tr>
+<tr>
+<td>After <code>wbs.create</code> + <code>cards.create</code></td>
+<td>39</td>
+<td>five cleared; four <code>std-delivery-work-package-spec-&lt;card&gt;</code> packages appeared (a linked card owes its spec)</td>
+</tr>
+<tr>
+<td>After <code>cards.spec_put</code></td>
+<td><strong>35</strong></td>
+<td>five cleared; four spec packages cleared</td>
+</tr>
+</tbody>
+</table>
+<p>The audit's own register rebuild produces the same 35 packages with an identical key set. The dependency graph moves from 175 <code>needs</code> + 1 untyped (<code>M2 → M0</code>) to 176 <code>needs</code> + 0 untyped, with no edge removed. A second derivation over the same snapshot is byte-identical (<code>sha256 7d0c3613…</code>).</p>
+<p>Post state: 115 WBS nodes (111 before), 552 cards (549 before), 8 cards carrying a spec (4 before).</p>
+<h2 id="instruments-that-did-not-count">Instruments that did not count</h2>
+<ul>
+<li><code>--rework-check &lt;key&gt;</code> refuses a fully cleared key: <em>"matches no open package and no finding or baseline rule; an unknown key is not cleared"</em> (exit 1). It is built for keys still known to the inputs, so the register rebuild above is the acceptance instrument for a cleared key.</li>
+<li><code>verify-project.py --project &lt;K&gt; --kind snapshot</code> exits 2 for CODING-DRILL, M0 and WEBSITE-PROSPECTS (<code>acceptance/programme/&lt;K&gt;.toml</code> missing) and reports T20's nine gate checks not run (its acceptance scripts are not part of this repository's checkout). Neither is a record red; neither is claimed as a pass.</li>
+</ul>
+<h2 id="residual">Residual</h2>
+<ul>
+<li>The rendered pack that serves the register (<code>docs/design/data</code>, the <code>design-pack-live</code> ref) refreshes only through <code>docs/design/scripts/publish-data.sh --data-only</code> + the <code>design-pack-publish.yml</code> dispatch — an owner-gated step. This lane never pushes that ref.</li>
+<li>PR #2419 (issue #2411, queued) carries <code>std-msp-blueprint-01a1d039…:PLATFORM</code> in its 40-package baseline; it is not part of this issue.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/wbs/2026-12-13-packages.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

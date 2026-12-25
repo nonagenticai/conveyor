@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T17 — Tenant asset authoring lifecycle — step table · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23a48-b861-7009-bfa5-7f20544ffc26.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t17--tenant-asset-authoring-lifecycle--step-table">T17 — Tenant asset authoring lifecycle — step table</h1>
+<h2 id="metadata">Metadata</h2>
+<ul>
+<li>artefact type: <code>process_flow</code> (BPMN 2.0)</li>
+<li>process key: <code>asset_authoring_lifecycle</code></li>
+<li>renderer: <code>none</code> — no BPMN-to-image renderer exists; the ingested XML and this table are the record</li>
+</ul>
+<p>This instance is a <code>process_flow</code> (BPMN 2.0) artefact for process key <code>asset_authoring_lifecycle</code> in unit <code>T17</code>. It was produced by converter <code>bpmn@1</code> from source asset <code>01a23a47-dbd4-7be7-a62c-0c33e65bd2d4</code> under authoring key <code>t17-process_flow-asset-authoring-lifecycle-v1</code>, with process id <code>01a23a47-dce5-7bee-abc4-8b7c96481fbf</code> recorded on the instance. The fields above are the live metadata of the instance; the step table under Entries is the record of its flow, because the renderer is <code>none</code> and no BPMN-to-image renderer exists.</p>
+<h2 id="entries">Entries</h2>
+<p>The step table records the 12 steps of <code>asset_authoring_lifecycle</code> in sequence-flow order, from step 1 (<code>intake_the_brief</code>) to step 12 (<code>publish_the_catalogue_with_its_decisions</code>). Each row gives the step number, the step name, its kind (<code>computed</code>) and the action text, rendered from the ingested BPMN model in sequence-flow order.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Step</th>
+<th>Kind</th>
+<th>Action text</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>intake_the_brief</td>
+<td>computed</td>
+<td>intake_the_brief</td>
+</tr>
+<tr>
+<td>2</td>
+<td>draft_the_org_and_job_catalogue</td>
+<td>computed</td>
+<td>draft_the_org_and_job_catalogue</td>
+</tr>
+<tr>
+<td>3</td>
+<td>draft_linked_procedures_and_policies</td>
+<td>computed</td>
+<td>draft_linked_procedures_and_policies</td>
+</tr>
+<tr>
+<td>4</td>
+<td>check_the_draft_references</td>
+<td>computed</td>
+<td>check_the_draft_references</td>
+</tr>
+<tr>
+<td>5</td>
+<td>references_unpublished_asset</td>
+<td>computed</td>
+<td>references_unpublished_asset</td>
+</tr>
+<tr>
+<td>6</td>
+<td>refuse_the_dependency_and_name_the_asset</td>
+<td>computed</td>
+<td>refuse_the_dependency_and_name_the_asset</td>
+</tr>
+<tr>
+<td>7</td>
+<td>submit_the_catalogue_for_review</td>
+<td>computed</td>
+<td>submit_the_catalogue_for_review</td>
+</tr>
+<tr>
+<td>8</td>
+<td>review_decision_is_human</td>
+<td>computed</td>
+<td>review_decision_is_human</td>
+</tr>
+<tr>
+<td>9</td>
+<td>return_the_non_human_decision</td>
+<td>computed</td>
+<td>return_the_non_human_decision</td>
+</tr>
+<tr>
+<td>10</td>
+<td>catalogue_approved</td>
+<td>computed</td>
+<td>catalogue_approved</td>
+</tr>
+<tr>
+<td>11</td>
+<td>return_the_catalogue_with_its_findings</td>
+<td>computed</td>
+<td>return_the_catalogue_with_its_findings</td>
+</tr>
+<tr>
+<td>12</td>
+<td>publish_the_catalogue_with_its_decisions</td>
+<td>computed</td>
+<td>publish_the_catalogue_with_its_decisions</td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<p>No typed link row is recorded for this instance in the live body. The instance is a process flow for process key <code>asset_authoring_lifecycle</code> in unit <code>T17</code>, produced by converter <code>bpmn@1</code> from source asset <code>01a23a47-dbd4-7be7-a62c-0c33e65bd2d4</code> under authoring key <code>t17-process_flow-asset-authoring-lifecycle-v1</code>; its traceable references are those named in Metadata and the source BPMN document named under Document.</p>
+<h2 id="document">Document</h2>
+<p>The source of record is the ingested BPMN document <code>processes/asset_authoring_lifecycle.bpmn</code> (the published <code>sop_source</code> governed asset) and the procedure derived from it; this table is a deterministic rendering of the steps in sequence-flow order.</p>
+<p>It renders the steps of <code>asset_authoring_lifecycle</code> for unit <code>T17</code> in sequence-flow order from that BPMN source, so the table and the ingested XML together form the record.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23a48-b861-7009-bfa5-7f20544ffc26.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

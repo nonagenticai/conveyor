@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 closure evidence (issue #3142) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t20/closure/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20-closure-evidence-issue-3142">T20 closure evidence (issue #3142)</h1>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Scenario(s)</th>
+<th>What it records</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>playwright-run.md</code>, <code>.json</code>, <code>.log</code>, <code>playwright-junit.xml</code></td>
+<td>T20P1.1</td>
+<td>executed Playwright run <code>t20-web-3142-20261221T055359Z</code> at head <code>2aaaf2dd37a1053a04ed87af047cb2b6f2887920</code> — 22/22 passed</td>
+</tr>
+<tr>
+<td><code>live-postgres-readback.md</code>, <code>.out</code></td>
+<td>T20P1.2</td>
+<td>live Postgres forward-only read-back of migrations 0119/0121/0122 and the T20 schema</td>
+</tr>
+<tr>
+<td><code>acceptance-suites.json</code>, <code>.md</code></td>
+<td>T20P1.3</td>
+<td>20 executed T20 acceptance suite commands, exit 0; CI run ids</td>
+</tr>
+<tr>
+<td><code>u2-http-refusal.json</code>, <code>.md</code>, <code>.json.txt</code></td>
+<td>T20P1.3</td>
+<td>HTTP 409 <code>authority_escalation_denied</code> proof at the head</td>
+</tr>
+<tr>
+<td><code>projects-get*.json</code>, <code>documents-list*.json</code>, <code>outputs-snapshot-t20.json</code>, <code>live-record-readback.md</code></td>
+<td>T20P2.1</td>
+<td>live project/documents read-back and snapshot provenance</td>
+</tr>
+<tr>
+<td><code>closure-review-act/</code></td>
+<td>T20P2.2</td>
+<td>compose, gate request, approver decision, publish and read-back of T20-A17 <code>01a29733-6fdb-7671-be32-ff6023267143</code></td>
+</tr>
+<tr>
+<td><code>supporting-document-determination.md</code>, <code>.json</code></td>
+<td>T20P2.2</td>
+<td>output-standard class determination for msp-profile/safe-epic</td>
+</tr>
+<tr>
+<td><code>compliance-review-act/</code></td>
+<td>T20P3.1</td>
+<td><code>architecture.reviews_record</code> live review <code>01a29732-2df8-740a-9f70-e2a3e495ee71</code> (level <code>consistent</code>) and read-back</td>
+</tr>
+<tr>
+<td><code>projects-update*.json</code>, <code>issue-*.json</code></td>
+<td>T20P3.2</td>
+<td>live row meta update, rollup #1256 and follow-up #3191/#3192/#3193 states</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t20/closure/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
