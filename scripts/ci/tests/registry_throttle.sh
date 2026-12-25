@@ -37,6 +37,13 @@ expect run issues 1000000 ""
 expect run workflow_dispatch 1000000 1000000
 # The daily schedule is throttled like any other non-dispatch trigger.
 expect skip schedule 1000000 999000
+# Hard-age override (#3674): an old open refresh PR runs even while updatedAt is inside the window.
+expect run issues 1000000 1000000 1800 990000 7200
+expect skip issues 1000000 1000000 1800 999000 7200
+expect run issues 1000000 1000000 1800 992800 7200
+# Without the created/max_age pair the existing window rule is unchanged.
+expect skip issues 1000000 1000000 1800 "" 7200
+expect skip issues 1000000 1000000 1800 990000 ""
 
 # A five-event burst against one refreshed PR yields exactly one push: the first event finds the
 # PR stale and runs; the four that follow find it younger than the window and skip.
@@ -66,6 +73,16 @@ fi
 checks=$((checks + 1))
 if bash "$script" issues 1000000 nope >/dev/null 2>&1; then
   echo "FAIL: a non-numeric updated was accepted"
+  failures=$((failures + 1))
+fi
+checks=$((checks + 1))
+if bash "$script" issues 1000000 1000000 1800 nope 7200 >/dev/null 2>&1; then
+  echo "FAIL: a non-numeric created was accepted"
+  failures=$((failures + 1))
+fi
+checks=$((checks + 1))
+if bash "$script" issues 1000000 1000000 1800 990000 nope >/dev/null 2>&1; then
+  echo "FAIL: a non-numeric max_age was accepted"
   failures=$((failures + 1))
 fi
 

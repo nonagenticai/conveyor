@@ -2525,6 +2525,43 @@ class ProjectProbe(unittest.TestCase):
         self.assertEqual([row["id"] for row in fixture["rows"]], ["project:M5V"])
         self.assertEqual(fixture["rows"][0]["verdict"], "UNPROVEN")
 
+    # @verify=ciflow.registry.1
+    def test_claimed_status_only_skips_the_probe_and_keeps_verdicts(self) -> None:
+        module = load_verify_claims()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            document = project_ledger()
+            row = document["rows"][0]
+            row.update(
+                verdict="PROVEN",
+                reason="proved by its receipt",
+                evidence={"sha256": "a" * 64},
+                verified_by="project probe",
+            )
+            from unittest import mock
+
+            def fake_refresh(ledger_doc, _root, kinds):
+                self.assertEqual(kinds, ("project",))
+                ledger_doc["rows"][0]["claimed_status"] = "planned"
+
+            with mock.patch.object(
+                module, "enumerate_project_claims", return_value=1
+            ), mock.patch.object(
+                module, "probe_projects", side_effect=AssertionError("probe_projects ran")
+            ), mock.patch.object(module, "refresh_claims", side_effect=fake_refresh):
+                added, unproven = module.refresh_project_claims(document, root, probe=False)
+        self.assertEqual((added, unproven), (1, None))
+        self.assertEqual(row["claimed_status"], "planned")
+        self.assertEqual(row["verdict"], "PROVEN")
+        self.assertEqual(row["reason"], "proved by its receipt")
+        self.assertEqual(row["evidence"], {"sha256": "a" * 64})
+
+    # @verify=ciflow.registry.1
+    def test_claimed_status_only_flag_is_parsed(self) -> None:
+        result = run(sys.executable, "-I", "scripts/verify-claims.py", "--help")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("--claimed-status-only", result.stdout)
+
     # @verify=PRJ.5
     def test_a_recorded_claim_keeps_the_probes_time(self) -> None:
         module = load_verify_claims()

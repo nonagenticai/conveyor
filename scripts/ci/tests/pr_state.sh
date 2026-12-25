@@ -313,6 +313,49 @@ else
 fi
 unset PR_STATE_WAIT_INTERVAL
 
+# @verify=ciflow.readiness.1
+# Classic protection requires a code-owner review on the paths CODEOWNERS owns
+# (.github/workflows/**, scripts/ci/**); the enqueue returned HTTP 422 "Waiting on code owner
+# review from nonagenticai/maintainers" while every visible check was green (#3674).
+d="$tmp/code-owner-waiting"
+fixture "$d" "completed" '"success"' 1 'null' 'null'
+cat >"$d/protection.json" <<'EOF'
+{"required_status_checks":{"contexts":[],"checks":[]},"required_pull_request_reviews":{"require_code_owner_reviews":true,"required_approving_review_count":0}}
+EOF
+cat >"$d/pr_view.json" <<'EOF'
+{"number":42,"state":"OPEN","mergeStateStatus":"BLOCKED","mergeable":"MERGEABLE","headRefOid":"aaa111","headRefName":"issue/42-x","baseRefName":"main","url":"https://github.com/nonagenticai/conveyor/pull/42","title":"fixture PR","autoMergeRequest":null,"author":{"login":"app/nonagenticai-claude"},"files":[{"path":".github/workflows/foo.yml"}],"reviews":[]}
+EOF
+check "ciflow.readiness.1 a sensitive-path PR awaiting code-owner approval is blocked and names the team" "$d" \
+  'r["reviews"]["code_owner_required"] is True and r["reviews"]["satisfied"] is False and any("nonagenticai/maintainers" in b and "code owner review" in b for b in r["blockers"]) and r["verdict"] == "blocked"'
+human "ciflow.readiness.1 the human report names the pending team" "$d" "WAITING on nonagenticai/maintainers"
+rc=0
+FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --wait 30 >/dev/null 2>&1 || rc=$?
+if [ "$rc" -eq 1 ]; then ok "ciflow.readiness.1 --wait treats a pending code-owner review as terminal (exit 1)"
+else bad "ciflow.readiness.1 --wait did not exit 1 on a pending code-owner review (rc=$rc)"; fi
+
+# @verify=ciflow.readiness.2
+d="$tmp/code-owner-approved"
+fixture "$d" "completed" '"success"' 1 'null' 'null'
+cat >"$d/protection.json" <<'EOF'
+{"required_status_checks":{"contexts":[],"checks":[]},"required_pull_request_reviews":{"require_code_owner_reviews":true,"required_approving_review_count":0}}
+EOF
+cat >"$d/pr_view.json" <<'EOF'
+{"number":42,"state":"OPEN","mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","headRefOid":"aaa111","headRefName":"issue/42-x","baseRefName":"main","url":"https://github.com/nonagenticai/conveyor/pull/42","title":"fixture PR","autoMergeRequest":null,"author":{"login":"app/nonagenticai-claude"},"files":[{"path":".github/workflows/foo.yml"}],"reviews":[{"state":"APPROVED","author":{"login":"georgiedekker"}}]}
+EOF
+check "ciflow.readiness.2 an approved sensitive-path PR stays ready" "$d" \
+  'r["reviews"]["satisfied"] is True and r["verdict"] == "ready" and r["blockers"] == []'
+
+d="$tmp/code-owner-not-owned"
+fixture "$d" "completed" '"success"' 1 'null' 'null'
+cat >"$d/protection.json" <<'EOF'
+{"required_status_checks":{"contexts":[],"checks":[]},"required_pull_request_reviews":{"require_code_owner_reviews":true,"required_approving_review_count":0}}
+EOF
+cat >"$d/pr_view.json" <<'EOF'
+{"number":42,"state":"OPEN","mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","headRefOid":"aaa111","headRefName":"issue/42-x","baseRefName":"main","url":"https://github.com/nonagenticai/conveyor/pull/42","title":"fixture PR","autoMergeRequest":null,"author":{"login":"app/nonagenticai-claude"},"files":[{"path":"crates/api/src/lib.rs"}],"reviews":[]}
+EOF
+check "ciflow.readiness.2 a PR outside the CODEOWNERS paths stays ready" "$d" \
+  'r["reviews"]["satisfied"] is True and r["verdict"] == "ready" and r["blockers"] == []'
+
 if [ "$fail" -ne 0 ]; then echo "pr_state fixture matrix FAILED"; exit 1; fi
 echo "ok: CI-HK.1 classic protection is read, unioned with the ruleset, listed with states and blocks on failure"
 echo "pr_state fixture matrix passed"
