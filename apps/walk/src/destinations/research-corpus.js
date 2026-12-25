@@ -4,6 +4,7 @@
 import { el } from "../dom.js";
 import { buttons, call, problem, rowsOf, table, text } from "./research-common.js";
 
+/** @type {Array<[string, string]>} */
 const ACTIONS = [
   ["research.source_register", "Register source"],
   ["research.source_resolve", "Resolve identifier"],

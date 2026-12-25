@@ -5,6 +5,7 @@
 import { el } from "../dom.js";
 import { buttons, call, firstText, problem, rowsOf, table, text } from "./research-common.js";
 
+/** @type {Array<[string, string]>} */
 const ACTIONS = [
   ["strategy.claim_cite_research", "Cite research on claim"],
   ["strategy.brand_fact_cite_research", "Cite research on brand fact"],
@@ -119,9 +120,9 @@ export async function render(ctx) {
     actions.replaceChildren(...buttons(ctx, ACTIONS, load));
     body.replaceChildren();
     try {
-      const claimId = String(claimInput.value || "").trim();
-      const brandId = String(brandInput.value || "").trim();
-      const researchId = String(researchInput.value || "").trim();
+      const claimId = String((/** @type {HTMLInputElement} */ (claimInput)).value || "").trim();
+      const brandId = String((/** @type {HTMLInputElement} */ (brandInput)).value || "").trim();
+      const researchId = String((/** @type {HTMLInputElement} */ (researchInput)).value || "").trim();
       const claimCitations =
         claimId === "" ? null : await call(ctx, "strategy.claim_research", { claim_id: claimId });
       const brandCitations =

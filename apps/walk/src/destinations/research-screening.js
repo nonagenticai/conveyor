@@ -5,6 +5,7 @@
 import { el } from "../dom.js";
 import { buttons, call, firstText, problem, rowsOf, table, text } from "./research-common.js";
 
+/** @type {Array<[string, string]>} */
 const ACTIONS = [
   ["research.screen_assign", "Assign screeners"],
   ["research.screen_decide", "Record decision"],

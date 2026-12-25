@@ -4,6 +4,7 @@
 import { el } from "../dom.js";
 import { buttons, call, problem, rowsOf, table, text } from "./research-common.js";
 
+/** @type {Array<[string, string]>} */
 const ACTIONS = [
   ["research.analysis_spec", "New analysis spec"],
   ["research.analysis_run", "Run analysis"],

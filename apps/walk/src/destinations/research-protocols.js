@@ -4,6 +4,7 @@
 import { el } from "../dom.js";
 import { buttons, call, problem, rowsOf, table, text } from "./research-common.js";
 
+/** @type {Array<[string, string]>} */
 const ACTIONS = [
   ["research.profile_create", "New profile"],
   ["research.profile_version", "Profile version"],

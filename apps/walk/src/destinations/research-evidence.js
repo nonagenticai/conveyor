@@ -5,6 +5,7 @@
 import { el } from "../dom.js";
 import { buttons, call, firstText, problem, rowsOf, table, text } from "./research-common.js";
 
+/** @type {Array<[string, string]>} */
 const ACTIONS = [
   ["research.evidence_capture", "Capture evidence"],
   ["research.evidence_snapshot", "Snapshot evidence spine"],
