@@ -253,6 +253,10 @@ check(G4, issue_registry.count("steps.throttle.outputs.decision != 'skip'") >= 2
 check(G4, "pull-requests: read" in job_block(issue_registry, "refresh", G4),
       "issue-registry refresh lacks pull-requests: read for the throttle lookup")
 check(G4, "cancel-in-progress: false" in issue_registry, "issue-registry concurrency must not cancel mid-run")
+# @verify=ciflow.refresh.3 — the hard-age supersede input stays wired and the token scope is untouched
+check(G4, "$created_epoch" in issue_registry and "7200" in issue_registry
+      and "gh pr close" in issue_registry,
+      "issue-registry.yml lost the hard-age throttle input or the stale-red refresh PR supersede")
 
 # ── 7. registry PR exemption ─────────────────────────────────────────────────────────────────
 for script in (
@@ -304,6 +308,7 @@ if [ "$g12_3" -eq 1 ] && [ "$head_ok" -eq 1 ]; then
 else fail=1; fi
 if [ "$g12_4" -eq 1 ] && [ "$exempt_ok" -eq 1 ]; then
   echo "ok: GATEFIX.12.4 walk/proof filters, issue-registry throttle and registry-PR exemption, and the runtime-balanced shard plan"
+  echo "ok: ciflow.refresh.3 issue-registry hard-age supersede wiring and the scoped token guards are intact"
 else fail=1; fi
 
 if [ "$fail" -ne 0 ]; then
