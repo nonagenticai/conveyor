@@ -5377,6 +5377,7 @@
         "media_prepare_image",
         "media_probe_video",
         "media_produce_video",
+        "media_qa_page",
         "media_record_browser",
         "media_render_html",
         "media_render_mermaid",
