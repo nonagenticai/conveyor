@@ -1478,7 +1478,12 @@ class WriteProofs(unittest.TestCase):
             # prompt_recipes.update write) with the architecture buildout lane (WP-2 #3154
             # architecture.assessments_remove destructive, #3530/#3361): 666 writes, one
             # publish, 47 destructive, 32 spend, two send.
-            {"write": 666, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
+            # Re-measured 2026-12-25: 124 bound write-run proofs were recorded from the green
+            # merge_group run 51771646340, promoting six write-class actions into the measured
+            # set (approvals.escalate, benefits.realization_plan, decks.slide_preview,
+            # development_projects.deploy, development_projects.live_verify, pm.baseline):
+            # 672 writes, one publish, 47 destructive, 32 spend, two send.
+            {"write": 672, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
