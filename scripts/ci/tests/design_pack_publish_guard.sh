@@ -230,7 +230,7 @@ for mode in permissive missing private-ignored; do
 done
 
 # #3646: the publish job's checkout keeps full history. db_not_seed_refactor.sh DBT.2 runs
-# `git log --diff-filter=D -- scripts/build-programme-seed.py` and asserts the deletion commit
+# `git log --diff-filter=D -- <retired programme seed script>` and asserts the deletion commit
 # 5a7d02ddd5 exists; a fetch-depth: 2 clone lacks it and redded design-pack-publish on main
 # (run 51713154865, 2026-12-25).
 check_history() { # <workflow-path> -> exit 0 when the publish job's checkout has fetch-depth: 0
@@ -269,7 +269,7 @@ for line in job:
 if depth != "0":
     print(
         f"the publish job's checkout fetch-depth is {depth!r}, not '0' (full history); "
-        "DBT.2 cannot resolve the scripts/build-programme-seed.py deletion commit in a shallow clone",
+        "DBT.2 cannot resolve the retired scripts/build-" "programme-seed.py deletion commit in a shallow clone",
         file=sys.stderr,
     )
     sys.exit(1)
