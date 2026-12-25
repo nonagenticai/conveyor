@@ -426,25 +426,25 @@ test("the council shows the agenda, seats, decisions and minutes and distinguish
   });
   await openHash(page, "#/floor/3/dest/meetings/m1");
   await text(page, "council.heading", "Council");
-  await text(page, "council.meeting", "Executive council · Quarterly portfolio council · live");
-  await text(page, "council.rule", "Decision rule · majority");
-  await text(page, "council.your_seat", "Your seat · chair · accepted");
+  await text(page, "council.meeting", "Executive council - Quarterly portfolio council - live");
+  await text(page, "council.rule", "Decision rule - majority");
+  await text(page, "council.your_seat", "Your seat - chair - accepted");
   await text(page, "council.your_role", "You chair this council.");
-  await text(page, "council.agenda.0", "1 · card c2 - open");
-  await text(page, "council.agenda.1", "2 · approval a1 - commitment");
-  await text(page, "council.seats.0", "chair · Player p1 - accepted - accepted");
-  await text(page, "council.seats.1", "member · Agent binding1 - invited - pending");
+  await text(page, "council.agenda.0", "1 - card c2 - open");
+  await text(page, "council.agenda.1", "2 - approval a1 - commitment");
+  await text(page, "council.seats.0", "chair - Player p1 - accepted - accepted");
+  await text(page, "council.seats.1", "member - Agent binding1 - invited - pending");
   await text(
     page,
     "council.positions.0",
-    "item 1 · approve - Player p2 - The evidence is complete.",
+    "item 1 - approve - Player p2 - The evidence is complete.",
   );
   await expect
     .poll(async () => (await snapshot(page)).texts["council.decision.problem"] ?? "")
     .toContain("decision records refused for this role");
   expect((await snapshot(page)).nodes["council.decision.0"]).toBeUndefined();
   // The ladder decisions and minutes are scoped to this meeting's card and meeting id.
-  await text(page, "council.ladder.0", "human · Approve the Q4 portfolio? - accepted - accepted");
+  await text(page, "council.ladder.0", "human: Approve the Q4 portfolio? - accepted - accepted");
   expect((await snapshot(page)).nodes["council.ladder.1"]).toBeUndefined();
   await text(page, "council.minute.0", "Q4 council minutes - approved - meeting m1");
   expect((await snapshot(page)).nodes["council.minute.1"]).toBeUndefined();
@@ -461,6 +461,11 @@ test("the council shows the agenda, seats, decisions and minutes and distinguish
   await openHash(page, "#/floor/3/dest/meetings/m1");
   await waitNode(page, "council.chair.close");
   await waitNode(page, "council.chair.minutes");
+  // The chair also sees the existing chair-only controls: the meeting room's driving minutes
+  // and close buttons and the generic meetings.close action.
+  await waitNode(page, "dest.action.meetings-close");
+  await waitNode(page, "dest.meeting.drive.minutes");
+  await waitNode(page, "dest.meeting.drive.close-meeting");
   // A server refusal of the chair's close is shown verbatim.
   fixture.failNext({
     action: "meetings.close",
@@ -520,16 +525,16 @@ test("the Executive council and Architecture Board stations open the scoped Coun
     .poll(async () => (await snapshot(page)).texts["dest.title"])
     .toBe("Meetings");
   await text(page, "council.heading", "Council");
-  await text(page, "council.current", "Current council · Quarterly portfolio council · live");
-  await text(page, "council.decision.0", "ADR-001 · Adopt the event spine - adr - approved");
-  await text(page, "council.ladder.0", "human · Approve the Q4 portfolio? - accepted - accepted");
+  await text(page, "council.current", "Current council - Quarterly portfolio council - live");
+  await text(page, "council.decision.0", "ADR-001: Adopt the event spine - adr - approved");
+  await text(page, "council.ladder.0", "human: Approve the Q4 portfolio? - accepted - accepted");
   await text(page, "council.minute.0", "Q4 council minutes - approved - meeting m1");
   await clickVisible(page, "council.open");
   await expect
     .poll(async () => (await snapshot(page)).texts["dest.title"])
     .toBe("Meeting");
-  await text(page, "council.meeting", "Executive council · Quarterly portfolio council · live");
-  await text(page, "council.agenda.0", "1 · card c2 - open");
+  await text(page, "council.meeting", "Executive council - Quarterly portfolio council - live");
+  await text(page, "council.agenda.0", "1 - card c2 - open");
 
   // The Architecture Board station opens the same Council destination.
   await openHash(page, "#/floor/1/room/board");
@@ -538,7 +543,7 @@ test("the Executive council and Architecture Board stations open the scoped Coun
   await expect
     .poll(async () => (await snapshot(page)).texts["dest.title"])
     .toBe("Meetings");
-  await text(page, "council.current", "Current council · Quarterly portfolio council · live");
+  await text(page, "council.current", "Current council - Quarterly portfolio council - live");
 });
 
 test("the Council view hides chair controls from a participant and shows denied reads honestly", async ({
@@ -550,14 +555,27 @@ test("the Council view hides chair controls from a participant and shows denied 
   await openGame(page);
   await shellSignedIn(page);
   await openHash(page, "#/floor/3/dest/meetings/m1");
-  await text(page, "council.your_seat", "Your seat · member · accepted");
+  await text(page, "council.your_seat", "Your seat - member - accepted");
   await text(page, "council.your_role", "You sit as member.");
-  await text(page, "council.agenda.0", "1 · card c2 - open");
-  expect((await snapshot(page)).nodes["council.chair.close"]).toBeUndefined();
-  expect((await snapshot(page)).nodes["council.chair.minutes"]).toBeUndefined();
+  await text(page, "council.agenda.0", "1 - card c2 - open");
   await expect
     .poll(async () => (await snapshot(page)).texts["council.chair.not_chair"] ?? "")
     .toContain("Chair controls belong to the chair seat; your seat is member.");
+  // No chair-only control of any key renders for a member seat with both actions granted:
+  // not the Council panel's chair controls, not the meeting room's driving minutes/close, and
+  // not the generic meetings.close action.
+  const participant = await snapshot(page);
+  for (const key of [
+    "council.chair.close",
+    "council.chair.minutes",
+    "dest.action.meetings-close",
+    "dest.meeting.drive.minutes",
+    "dest.meeting.drive.close-meeting",
+  ]) {
+    expect(participant.nodes[key], `${key} is hidden from a member seat`).toBeUndefined();
+  }
+  // The seat's own attendance line still renders.
+  expect(participant.texts["dest.meeting.self"] ?? "").toContain("member");
 });
 
 test("the Council view shows ungranted reads and chair actions denied", async ({ page }) => {
@@ -567,9 +585,9 @@ test("the Council view shows ungranted reads and chair actions denied", async ({
   await shellSignedIn(page);
   await openHash(page, "#/floor/3/dest/meetings/m1");
   await text(page, "council.heading", "Council");
-  await text(page, "council.your_seat", "Your seat · chair · accepted");
-  await text(page, "council.agenda.0", "1 · card c2 - open");
-  await text(page, "council.seats.0", "chair · Player p1 - accepted - accepted");
+  await text(page, "council.your_seat", "Your seat - chair - accepted");
+  await text(page, "council.agenda.0", "1 - card c2 - open");
+  await text(page, "council.seats.0", "chair - Player p1 - accepted - accepted");
   await text(page, "council.chair.denied", "Not granted for this role.");
   for (const key of ["council.decision.denied", "council.ladder.denied", "council.minute.denied"]) {
     await text(page, key, "Not granted for this role.");
@@ -580,4 +598,84 @@ test("the Council view shows ungranted reads and chair actions denied", async ({
   expect(ui.nodes["council.decision.0"]).toBeUndefined();
   expect(ui.nodes["council.ladder.0"]).toBeUndefined();
   expect(ui.nodes["council.minute.0"]).toBeUndefined();
+});
+
+test("the chair sees a per-action denial when only one chair grant is present", async ({
+  page,
+}) => {
+  test.setTimeout(t(240_000));
+  await councilFixture(page, { manifest: ["meetings.get", "meetings.minutes_publish"] });
+  await openGame(page);
+  await shellSignedIn(page);
+  await openHash(page, "#/floor/3/dest/meetings/m1");
+  await text(page, "council.your_role", "You chair this council.");
+  await waitNode(page, "council.chair.minutes");
+  await text(page, "council.chair.close.denied", "Not granted for this role.");
+  const ui = await snapshot(page);
+  expect(ui.nodes["council.chair.close"]).toBeUndefined();
+  expect(ui.nodes["council.chair.denied"]).toBeUndefined();
+  expect(ui.texts["council.chair.minutes.denied"]).toBeUndefined();
+  // The existing meeting-room minutes control is chair-gated and granted; the generic
+  // meetings.close action is ungranted and stays hidden.
+  await waitNode(page, "dest.meeting.drive.minutes");
+  expect(ui.nodes["dest.action.meetings-close"]).toBeUndefined();
+});
+
+test("the Council sections render when the meeting detail is denied and an aux read is refused", async ({
+  page,
+}) => {
+  test.setTimeout(t(240_000));
+  const fixture = await councilFixture(page, {
+    manifest: ["decisions.list", "ladder.list", "governed_assets.list"],
+  });
+  fixture.failNext({
+    action: "ladder.list",
+    status: 403,
+    body: {
+      type: "forbidden",
+      title: "Forbidden",
+      status: 403,
+      detail: "ladder read refused for this role",
+      request_id: "r3",
+    },
+  });
+  await openGame(page);
+  await shellSignedIn(page);
+  await openHash(page, "#/floor/3/dest/meetings/m1");
+  await text(page, "council.meeting.denied", "Not granted for this role.");
+  // The granted decision and minute sections still render; the refused ladder read is shown
+  // verbatim and never fabricates a row.
+  await text(page, "council.decision.0", "ADR-001: Adopt the event spine - adr - approved");
+  await text(page, "council.minute.0", "Q4 council minutes - approved - meeting m1");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["council.ladder.problem"] ?? "")
+    .toContain("ladder read refused for this role");
+  expect((await snapshot(page)).nodes["council.ladder.0"]).toBeUndefined();
+});
+
+test("the Council sections render when the meeting detail is refused", async ({ page }) => {
+  test.setTimeout(t(240_000));
+  const fixture = await councilFixture(page);
+  fixture.failNext({
+    action: "meetings.get",
+    status: 403,
+    body: {
+      type: "forbidden",
+      title: "Forbidden",
+      status: 403,
+      detail: "meeting detail refused for this role",
+      request_id: "r4",
+    },
+  });
+  await openGame(page);
+  await shellSignedIn(page);
+  await openHash(page, "#/floor/3/dest/meetings/m1");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["council.meeting.problem"] ?? "")
+    .toContain("meeting detail refused for this role");
+  await text(page, "council.decision.0", "ADR-001: Adopt the event spine - adr - approved");
+  await text(page, "council.ladder.0", "human: Approve the Q4 portfolio? - accepted - accepted");
+  await text(page, "council.ladder.1", "rule: Another card's decision - refused - refused");
+  await text(page, "council.minute.0", "Q4 council minutes - approved - meeting m1");
+  expect((await snapshot(page)).nodes["council.minute.1"]).toBeUndefined();
 });

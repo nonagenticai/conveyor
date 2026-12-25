@@ -16,7 +16,12 @@ minutes scoped to the meeting id (`governed_assets.list` with `kind = minutes`),
 meeting's card (`/card/:card_id`) and the decision records screen. Chair-only controls
 (`meetings.minutes_publish` and `meetings.close`) are drawn only when the recorded seat is `chair`
 and the manifest grants the action; a participant sees the seat rule named, an ungranted role sees
-the denied state, and a server refusal is shown verbatim.
+the denied state, and a server refusal is shown verbatim. The meeting room's existing minutes and
+close driving controls and the screen's generic `meetings.close` action follow the same recorded
+chair rule, so a seated participant never sees a chair-only control even with the grants. The
+decision, ladder and minutes reads the Council adds to `/meetings` are recorded as exemptions
+with reasons in the walk-read parity harness (the console MeetingsScreen reads only its own
+meetings and messages actions).
 
 - [The council model](../../../../crates/walk-game/src/model/council.rs) parses the meeting
   detail, decision, ladder and minutes outputs into labelled rows, reads the principal's seat from

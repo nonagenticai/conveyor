@@ -251,6 +251,12 @@ WALK_EXEMPT = {
         "/settings/inference redirects to /settings/services; approval_policies.list is read on /organisation and /approvals",
     ("/knowledge", "capabilities.list"):
         "the Sources & retrieval screen (sources.rs) reads capabilities.list; /knowledge mounts it in the #2670 workbench",
+    ("/meetings", "decisions.list"):
+        "the game's Council view reads decisions.list for the governance decision records (BGG.25, #3675); the console MeetingsScreen reads only meetings.* and messages.*",
+    ("/meetings", "ladder.list"):
+        "the game's Council view reads ladder.list for the ladder decision records (BGG.25, #3675); the console MeetingsScreen reads only meetings.* and messages.*",
+    ("/meetings", "governed_assets.list"):
+        "the game's Council view reads governed_assets.list (kind=minutes) for the published minutes (BGG.25, #3675); the console MeetingsScreen reads only meetings.* and messages.*",
 }
 
 

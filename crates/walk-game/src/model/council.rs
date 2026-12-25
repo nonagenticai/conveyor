@@ -115,8 +115,15 @@ pub fn is_chair(seat: Option<&str>) -> bool {
     seat == Some("chair")
 }
 
+/// Whether the server's attendance names the principal as the recorded chair seat: an
+/// `app_user` attendance row for the principal whose `seat` is the store's `chair`. A missing
+/// principal, a missing row or another seat is never the chair.
+pub fn recorded_chair(attendance: &[Value], principal: Option<&str>) -> bool {
+    own_seat(attendance, principal).is_some_and(|row| text(row, "seat") == "chair")
+}
+
 /// The chair controls the view may show: the recorded seat must be `chair`, the manifest must
-/// grant the action, and the meeting state must be one the store accepts for it — minutes for
+/// grant the action, and the meeting state must be one the store accepts for it - minutes for
 /// a live or closed meeting, close for a live meeting only.
 pub fn chair_controls(
     seat: Option<&str>,
@@ -143,13 +150,13 @@ pub fn role_line(seat: Option<&str>) -> String {
 /// The signed-in player's attendance line.
 pub fn seat_line(seat: &Value) -> String {
     format!(
-        "Your seat · {} · {}",
+        "Your seat - {} - {}",
         text(seat, "seat"),
         text(seat, "response_state")
     )
 }
 
-/// The current meeting's line: `{type} · {card} · {status}`.
+/// The current meeting's line: `{type} - {card} - {status}`.
 pub fn meeting_line(detail: &Value) -> Option<String> {
     let meeting = detail.get("meeting")?;
     let parts = [
@@ -162,17 +169,17 @@ pub fn meeting_line(detail: &Value) -> Option<String> {
         .filter(|part| !part.is_empty())
         .cloned()
         .collect::<Vec<_>>()
-        .join(" · ");
+        .join(" - ");
     (!line.is_empty()).then_some(line)
 }
 
 /// The meeting's decision rule line.
 pub fn rule_line(detail: &Value) -> Option<String> {
     let rule = text(detail.get("meeting")?, "decision_rule");
-    (!rule.is_empty()).then(|| format!("Decision rule · {rule}"))
+    (!rule.is_empty()).then(|| format!("Decision rule - {rule}"))
 }
 
-/// The agenda items: `{sequence} · {resolved_kind} {short id}` with the outcome or `open`.
+/// The agenda items: `{sequence} - {resolved_kind} {short id}` with the outcome or `open`.
 pub fn agenda_rows(detail: &Value) -> Vec<CouncilRow> {
     let Some(agenda) = detail.get("agenda").and_then(Value::as_array) else {
         return Vec::new();
@@ -188,7 +195,7 @@ pub fn agenda_rows(detail: &Value) -> Vec<CouncilRow> {
             }
             let mut label = sequence;
             if !label.is_empty() {
-                label.push_str(" · ");
+                label.push_str(" - ");
             }
             let part = format!("{kind} {}", short(&id));
             label.push_str(part.trim());
@@ -205,7 +212,7 @@ pub fn agenda_rows(detail: &Value) -> Vec<CouncilRow> {
         .collect()
 }
 
-/// The attendance seats: `{seat} · {who} {short id}` with the invitation and response state.
+/// The attendance seats: `{seat} - {who} {short id}` with the invitation and response state.
 pub fn seat_rows(detail: &Value) -> Vec<CouncilRow> {
     let Some(attendance) = detail.get("attendance").and_then(Value::as_array) else {
         return Vec::new();
@@ -219,7 +226,7 @@ pub fn seat_rows(detail: &Value) -> Vec<CouncilRow> {
                 return None;
             }
             let label = format!(
-                "{} · {} {}",
+                "{} - {} {}",
                 seat,
                 who(&text(row, "participant_kind")),
                 short(&id)
@@ -230,7 +237,7 @@ pub fn seat_rows(detail: &Value) -> Vec<CouncilRow> {
         .collect()
 }
 
-/// The positions recorded on the meeting: `item {sequence} · {stance}` with the participant
+/// The positions recorded on the meeting: `item {sequence} - {stance}` with the participant
 /// and rationale.
 pub fn position_rows(detail: &Value) -> Vec<CouncilRow> {
     let Some(positions) = detail.get("positions").and_then(Value::as_array) else {
@@ -251,8 +258,8 @@ pub fn position_rows(detail: &Value) -> Vec<CouncilRow> {
             }
             let item = agenda.iter().find(|item| text(item, "id") == item_id);
             let label = match item {
-                Some(item) => format!("item {} · {stance}", text(item, "sequence")),
-                None => format!("{item_id} · {stance}"),
+                Some(item) => format!("item {} - {stance}", text(item, "sequence")),
+                None => format!("{item_id} - {stance}"),
             };
             let rationale = text(row, "rationale");
             let detail = format!(
@@ -270,7 +277,7 @@ pub fn position_rows(detail: &Value) -> Vec<CouncilRow> {
         .collect()
 }
 
-/// The governance decision records (`decisions.list`): `{key} · {title}` with kind and status.
+/// The governance decision records (`decisions.list`): `{key}: {title}` with kind and status.
 pub fn decision_rows(page: &Value) -> Vec<CouncilRow> {
     rows(page)
         .into_iter()
@@ -278,7 +285,7 @@ pub fn decision_rows(page: &Value) -> Vec<CouncilRow> {
             let key = text(row, "key");
             let title = text(row, "title");
             let label = match (key.is_empty(), title.is_empty()) {
-                (false, false) => format!("{key} · {title}"),
+                (false, false) => format!("{key}: {title}"),
                 (false, true) => key,
                 (true, false) => title,
                 (true, true) => {
@@ -309,7 +316,7 @@ pub fn decision_rows(page: &Value) -> Vec<CouncilRow> {
         .collect()
 }
 
-/// The ladder decisions (`ladder.list`): `{rung} · {question}` with outcome and answer. With a
+/// The ladder decisions (`ladder.list`): `{rung}: {question}` with outcome and answer. With a
 /// card id only that card's decisions are returned (the scoped council); with `None` every
 /// decision on the page is returned (the overview).
 pub fn ladder_rows(page: &Value, card_id: Option<&str>) -> Vec<CouncilRow> {
@@ -328,7 +335,7 @@ pub fn ladder_rows(page: &Value, card_id: Option<&str>) -> Vec<CouncilRow> {
             }
             let rung = text(row, "rung");
             let label = format!(
-                "{} · {question}",
+                "{}: {question}",
                 if rung.is_empty() {
                     "ladder"
                 } else {
@@ -466,11 +473,21 @@ mod tests {
         let rows = attendance();
         let seat = own_seat(&rows, Some("p1")).expect("the principal's row");
         assert_eq!(text(seat, "seat"), "chair");
-        assert_eq!(seat_line(seat), "Your seat · chair · accepted");
+        assert_eq!(seat_line(seat), "Your seat - chair - accepted");
         // Another player's id never matches, and an agent row is never the player's seat.
         assert!(own_seat(&rows, Some("p2")).is_none());
         assert!(own_seat(&rows, Some("binding123456")).is_none());
         assert!(own_seat(&rows, None).is_none());
+        // The chair rule uses the same row: another principal or another seat is never chair.
+        assert!(recorded_chair(&rows, Some("p1")));
+        assert!(!recorded_chair(&rows, Some("p2")));
+        assert!(!recorded_chair(&rows, None));
+        let members = vec![json!({
+            "participant_kind": "app_user",
+            "participant_id": "p1",
+            "seat": "member",
+        })];
+        assert!(!recorded_chair(&members, Some("p1")));
         // The role distinction comes from the seat the server recorded, never a guess.
         assert_eq!(role_line(Some("chair")), "You chair this council.");
         assert_eq!(role_line(Some("member")), "You sit as member.");
@@ -540,18 +557,18 @@ mod tests {
         });
         assert_eq!(
             meeting_line(&detail).as_deref(),
-            Some("Executive council · Quarterly portfolio council · live")
+            Some("Executive council - Quarterly portfolio council - live")
         );
         assert_eq!(
             rule_line(&detail).as_deref(),
-            Some("Decision rule · majority")
+            Some("Decision rule - majority")
         );
         assert_eq!(
             agenda_rows(&detail)
                 .iter()
                 .map(CouncilRow::line)
                 .collect::<Vec<_>>(),
-            ["1 · card c2 - open", "2 · approval a1 - commitment",]
+            ["1 - card c2 - open", "2 - approval a1 - commitment",]
         );
         assert_eq!(
             seat_rows(&detail)
@@ -559,8 +576,8 @@ mod tests {
                 .map(CouncilRow::line)
                 .collect::<Vec<_>>(),
             [
-                "chair · Player p1 - accepted - accepted",
-                "member · Agent binding1 - invited - pending",
+                "chair - Player p1 - accepted - accepted",
+                "member - Agent binding1 - invited - pending",
             ]
         );
         assert_eq!(
@@ -569,8 +586,8 @@ mod tests {
                 .map(CouncilRow::line)
                 .collect::<Vec<_>>(),
             [
-                "item 1 · approve - Player p2 - The evidence is complete.",
-                "item9 · abstain - Agent binding1 - no rationale",
+                "item 1 - approve - Player p2 - The evidence is complete.",
+                "item9 - abstain - Agent binding1 - no rationale",
             ]
         );
     }
@@ -587,7 +604,7 @@ mod tests {
                 .map(CouncilRow::line)
                 .collect::<Vec<_>>(),
             [
-                "ADR-001 · Adopt the event spine - adr - approved",
+                "ADR-001: Adopt the event spine - adr - approved",
                 "No key decision - decision - draft",
             ]
         );
@@ -601,7 +618,7 @@ mod tests {
                 .iter()
                 .map(CouncilRow::line)
                 .collect::<Vec<_>>(),
-            ["human · Approve the Q4 portfolio? - accepted - accepted"]
+            ["human: Approve the Q4 portfolio? - accepted - accepted"]
         );
         assert_eq!(ladder_rows(&ladder, None).len(), 2);
         assert!(ladder_rows(&ladder, Some("c404")).is_empty());

@@ -65,14 +65,19 @@ enum Aux {
 struct Context {
     path: String,
     session: Option<(String, String)>,
+    manifest: usize,
+    open_generation: Option<u64>,
 }
 
 #[derive(Clone, Debug, Default)]
 struct CouncilState {
     context: Option<Context>,
     decisions: Load,
+    decisions_gen: u64,
     ladder: Load,
+    ladder_gen: u64,
     minutes: Load,
+    minutes_gen: u64,
     pending: bool,
     outcome: Option<String>,
     minutes_open: bool,
@@ -92,6 +97,26 @@ impl CouncilState {
             Aux::Decisions => self.decisions = load,
             Aux::Ladder => self.ladder = load,
             Aux::Minutes => self.minutes = load,
+        }
+    }
+
+    /// Starts a new request for one auxiliary read and returns its generation.
+    fn bump(&mut self, aux: Aux) -> u64 {
+        let slot = match aux {
+            Aux::Decisions => &mut self.decisions_gen,
+            Aux::Ladder => &mut self.ladder_gen,
+            Aux::Minutes => &mut self.minutes_gen,
+        };
+        *slot += 1;
+        *slot
+    }
+
+    /// The generation of the latest request started for one auxiliary read.
+    fn request(&self, aux: Aux) -> u64 {
+        match aux {
+            Aux::Decisions => self.decisions_gen,
+            Aux::Ladder => self.ladder_gen,
+            Aux::Minutes => self.minutes_gen,
         }
     }
 
@@ -120,17 +145,36 @@ fn current_meeting_id() -> Option<String> {
     council::meeting_id(state::open_path().as_deref())
 }
 
-/// Loads the meeting room's decision, ladder and minutes reads once the meeting detail has
-/// settled, and resets the state when the open route or session changes.
+/// Whether the server's meeting detail names the signed-in principal as the recorded chair.
+fn chair_seat_recorded() -> bool {
+    let ReadStatus::Ready(detail) = state::read_status(MEETING) else {
+        return false;
+    };
+    let attendance: &[Value] = detail
+        .get("attendance")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let principal = runtime::with(|rt| rt.principal_id().map(str::to_owned));
+    council::recorded_chair(attendance, principal.as_deref())
+}
+
+/// Loads the meeting room's decision, ladder and minutes reads, and resets the state when the
+/// open route, session, manifest or screen instance changes.
 pub(super) fn sync() {
     let path = state::open_path();
     let session = runtime::session_key();
-    let detail_ready = matches!(state::read_status(MEETING), ReadStatus::Ready(_));
-    let mut starts: Vec<(&'static str, Aux, Value)> = Vec::new();
+    let manifest = runtime::manifest_len();
+    let open_generation = state::with(|state| state.open.as_ref().map(|open| open.generation));
+    let demo = state::is_demo();
+    let mut starts: Vec<(&'static str, Aux, Value, u64)> = Vec::new();
     let mut changed = false;
     let active = with_state(|state| {
         let same = state.context.as_ref().is_some_and(|context| {
-            Some(context.path.as_str()) == path.as_deref() && context.session == session
+            Some(context.path.as_str()) == path.as_deref()
+                && context.session == session
+                && context.manifest == manifest
+                && context.open_generation == open_generation
         });
         if !same {
             *state = CouncilState::default();
@@ -138,6 +182,8 @@ pub(super) fn sync() {
                 state.context = Some(Context {
                     path,
                     session: session.clone(),
+                    manifest,
+                    open_generation,
                 });
             }
         }
@@ -147,9 +193,9 @@ pub(super) fn sync() {
         if council::meeting_id(Some(context.path.as_str())).is_none() {
             return false;
         }
-        if !detail_ready {
-            return true;
-        }
+        // The auxiliary reads never depend on the meeting detail: each is fetched under its
+        // own grant (or the demo model), so a denied or refused detail still leaves the
+        // granted sections to render honestly.
         for (aux, action, input) in [
             (Aux::Decisions, "decisions.list", json!({"limit": 50})),
             (Aux::Ladder, "ladder.list", json!({"limit": 50})),
@@ -162,13 +208,27 @@ pub(super) fn sync() {
             if *state.load(aux) != Load::Idle {
                 continue;
             }
-            if runtime::granted(action) {
+            changed = true;
+            if demo {
+                // The demo store answers the reads it models and names its own missing data,
+                // exactly as the screen's reads do - never a false "not granted".
+                match super::demo::read_output(action) {
+                    Some(value) => {
+                        let output = value.get("output").cloned().unwrap_or(value);
+                        state.set_load(aux, Load::Ready(output));
+                    }
+                    None => state.set_load(
+                        aux,
+                        Load::Failed(format!("the demo has no rows for {action}")),
+                    ),
+                }
+            } else if runtime::granted(action) {
+                let generation = state.bump(aux);
                 state.set_load(aux, Load::Loading);
-                starts.push((action, aux, input));
+                starts.push((action, aux, input, generation));
             } else {
                 state.set_load(aux, Load::Denied);
             }
-            changed = true;
         }
         true
     });
@@ -181,14 +241,12 @@ pub(super) fn sync() {
     let Some(context) = with_state(|state| state.context.clone()) else {
         return;
     };
-    for (action, aux, input) in starts {
+    for (action, aux, input, generation) in starts {
         let context = context.clone();
         spawn_local(async move {
             let result = runtime::invoke_action(action, input, None, None).await;
             let current = with_state(|state| {
-                if state.context.as_ref() != Some(&context)
-                    || runtime::session_key() != context.session
-                {
+                if state.context.as_ref() != Some(&context) || state.request(aux) != generation {
                     return false;
                 }
                 state.set_load(
@@ -236,7 +294,7 @@ pub(super) fn submit(forms: &mut Forms) {
         state::touch();
         return;
     }
-    if !runtime::granted("meetings.minutes_publish") {
+    if !runtime::granted("meetings.minutes_publish") || !chair_seat_recorded() {
         return;
     }
     let pending = with_state(|state| {
@@ -293,7 +351,7 @@ fn close_meeting() {
     let Some(meeting) = current_meeting_id() else {
         return;
     };
-    if !runtime::granted("meetings.close") {
+    if !runtime::granted("meetings.close") || !chair_seat_recorded() {
         return;
     }
     let pending = with_state(|state| {
@@ -429,7 +487,7 @@ fn read_rows(
                 parent,
                 tokens,
                 &format!("{key}.loading"),
-                "Reading…",
+                "Reading...",
             );
         }
         ReadStatus::Denied => {
@@ -468,7 +526,7 @@ fn load_rows(
         key,
         load,
         empty,
-        "Reading…",
+        "Reading...",
         parse,
     );
 }
@@ -502,7 +560,7 @@ fn load_rows_idle(
                 parent,
                 tokens,
                 &format!("{key}.loading"),
-                "Reading…",
+                "Reading...",
             );
         }
         Load::Denied => {
@@ -543,7 +601,7 @@ pub(super) fn spawn_overview(commands: &mut Commands, parent: Entity, tokens: &T
                 wall,
                 tokens,
                 "council.current.loading",
-                "Reading the council…",
+                "Reading the council...",
             );
         }
         ReadStatus::Denied => {
@@ -565,7 +623,7 @@ pub(super) fn spawn_overview(commands: &mut Commands, parent: Entity, tokens: &T
                     wall,
                     tokens,
                     "council.current",
-                    format!("Current council · {name} · {status}"),
+                    format!("Current council - {name} - {status}"),
                 );
                 let open = button::spawn_button(
                     commands,
@@ -642,7 +700,7 @@ pub(super) fn spawn_meeting(
                 wall,
                 tokens,
                 "council.meeting.loading",
-                "Reading the council…",
+                "Reading the council...",
             );
             None
         }
@@ -862,7 +920,7 @@ pub(super) fn spawn_meeting(
             tokens,
             &ButtonSpec {
                 key: "council.card".to_string(),
-                label: format!("Card record · {}", council::short(card_id)),
+                label: format!("Card record - {}", council::short(card_id)),
                 kind: ButtonKind::Default,
             },
         );
@@ -944,13 +1002,27 @@ fn chair(
     }
     heading(commands, parent, tokens, "Chair controls");
     if pending {
-        line(commands, parent, tokens, "council.chair.pending", "Saving…");
+        line(
+            commands,
+            parent,
+            tokens,
+            "council.chair.pending",
+            "Saving...",
+        );
         return;
     }
     if let Some(outcome) = outcome {
         line(commands, parent, tokens, "council.chair.outcome", outcome);
     }
-    if minutes_open {
+    if !granted_minutes {
+        line(
+            commands,
+            parent,
+            tokens,
+            "council.chair.minutes.denied",
+            "Not granted for this role.",
+        );
+    } else if minutes_open {
         form::spawn_form(
             commands,
             parent,
@@ -981,7 +1053,7 @@ fn chair(
         commands
             .entity(button)
             .observe(|_: On<Activate>| open_minutes());
-    } else if granted_minutes {
+    } else {
         line(
             commands,
             parent,
@@ -990,7 +1062,15 @@ fn chair(
             "Minutes are published for a live or closed meeting.",
         );
     }
-    if controls.close {
+    if !granted_close {
+        line(
+            commands,
+            parent,
+            tokens,
+            "council.chair.close.denied",
+            "Not granted for this role.",
+        );
+    } else if controls.close {
         let button = button::spawn_button(
             commands,
             parent,
@@ -1004,7 +1084,7 @@ fn chair(
         commands
             .entity(button)
             .observe(|_: On<Activate>| close_meeting());
-    } else if granted_close {
+    } else {
         line(
             commands,
             parent,

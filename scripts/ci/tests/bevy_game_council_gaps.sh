@@ -61,6 +61,7 @@ for needle in (
     "pub const SEATS: [&str; 5]",
     "pub fn own_seat<'a>(",
     "pub fn is_chair(",
+    "pub fn recorded_chair(",
     "pub fn chair_controls(",
     "pub fn role_line(",
     "pub fn seat_line(",
@@ -110,6 +111,11 @@ for needle in (
     '"council.chair.denied"',
     '"council.chair.not_chair"',
     '"council.chair.outcome"',
+    '"council.chair.minutes.denied"',
+    '"council.chair.close.denied"',
+    '"Current council - {name} - {status}"',
+    "chair_seat_recorded",
+    "super::demo::read_output(action)",
     '"dest.council.minutes"',
     '"decisions.list"',
     '"ladder.list"',
@@ -135,6 +141,17 @@ if "council::sync," not in plugin:
     problems.append("destinations/plugin.rs does not run council::sync")
 if "council::submit(&mut forms);" not in plugin:
     problems.append("destinations/plugin.rs does not consume the council minutes form")
+if "meeting_chair_recorded" not in screen:
+    problems.append("destinations/screen.rs does not chair-gate the generic meetings.close action")
+if "recorded_chair" not in screen:
+    problems.append("destinations/screen.rs does not use the shared recorded-chair rule")
+meetings_panel = (
+    root / "destinations/meetings/panel.rs"
+).read_text(errors="replace")
+if 'seat.seat == "chair"' not in meetings_panel:
+    problems.append(
+        "destinations/meetings/panel.rs does not chair-gate the minutes/close driving controls"
+    )
 if state.count("super::council::reset();") < 2:
     problems.append("destinations/state.rs does not reset the council state on open and close")
 for needle in (
@@ -175,7 +192,14 @@ for needle in (
     "council.chair.denied",
     "council.chair.not_chair",
     "council.chair.outcome",
+    "council.chair.minutes.denied",
+    "council.chair.close.denied",
+    "council.meeting.denied",
+    "council.meeting.problem",
     "council.decision.problem",
+    "dest.action.meetings-close",
+    "dest.meeting.drive.close-meeting",
+    "dest.meeting.drive.minutes",
     "council.ladder.0",
     "council.minute.0",
     "council.card",
@@ -184,12 +208,35 @@ for needle in (
     "room/board",
     "Not granted for this role.",
     "only the convener may close this meeting",
+    "ladder read refused for this role",
+    "meeting detail refused for this role",
     "dest.council.minutes.submit",
     "Q4 council minutes",
-    "Executive council · Quarterly portfolio council · live",
+    "ADR-001: Adopt the event spine - adr - approved",
+    "Executive council - Quarterly portfolio council - live",
 ):
     if needle not in spec:
         problems.append(f"e2e/council.world.spec.ts lacks {needle!r}")
+spec_meetings = pathlib.Path("crates/walk-game/e2e/meetings.world.spec.ts").read_text(
+    errors="replace"
+)
+for needle in (
+    'seat = "chair"',
+    "a seated non-chair sees no chair-only control even with the grants",
+    "dest.action.meetings-close",
+):
+    if needle not in spec_meetings:
+        problems.append(f"e2e/meetings.world.spec.ts lacks {needle!r}")
+parity_text = pathlib.Path("scripts/ci/tests/walk_read_parity.sh").read_text(
+    errors="replace"
+)
+ui_parity_text = pathlib.Path("scripts/build-ui-parity.py").read_text(errors="replace")
+for action in ("decisions.list", "ladder.list", "governed_assets.list"):
+    needle = f'("/meetings", "{action}"):'
+    if needle not in parity_text:
+        problems.append(f"walk_read_parity.sh lacks the /meetings {action} exemption")
+    if needle not in ui_parity_text:
+        problems.append(f"build-ui-parity.py lacks the /meetings {action} exemption")
 for needle in (
     "## Council view",
     "crates/walk-game/src/model/council.rs",
