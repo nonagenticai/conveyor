@@ -207,7 +207,11 @@ async fn qa_page_runner_viewport_matrix() {
 
     let payload = latest_job_payload(&pg, seeded.tenant, "media.qa_page").await;
     let params = &payload["params"];
-    assert_eq!(params["base_url"], json!("http://127.0.0.1:45999"));
+    assert_eq!(
+        params["base_url"],
+        json!("http://127.0.0.1:45999/"),
+        "the parsed URL is recorded canonically (origin with a trailing slash): {payload}"
+    );
     assert_eq!(params["pages"], json!(["/", "/docs"]));
     assert_eq!(params["viewports"].as_array().map(Vec::len), Some(2));
     assert_eq!(
