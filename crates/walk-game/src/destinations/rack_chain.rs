@@ -348,6 +348,8 @@ fn refusal_text(target: Option<&HostTarget>, workers: &Option<ReadStatus>) -> St
         (Some(HostTarget::NoRegisteredHost), _) => {
             "No registered host; no host read was requested.".to_owned()
         }
+        // A validated target requests the host reads; it has no refusal to state.
+        (Some(HostTarget::HostUnit { .. }), _) => String::new(),
         (None, Some(ReadStatus::Failed(_))) => {
             "No host read was requested: the host target read failed.".to_owned()
         }
@@ -540,6 +542,8 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::rack_chain::HostTarget;
+    use serde_json::json;
 
     #[test]
     fn the_host_inputs_address_only_the_validated_target() {
@@ -576,5 +580,10 @@ mod tests {
             refusal_text(Some(&HostTarget::NoRegisteredHost), &None),
             "No registered host; no host read was requested."
         );
+        let validated = HostTarget::HostUnit {
+            host: "hp1".to_owned(),
+            unit: "conveyor-agent".to_owned(),
+        };
+        assert!(refusal_text(Some(&validated), &None).is_empty());
     }
 }

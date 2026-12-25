@@ -765,7 +765,7 @@ mod tests {
         );
         let invalid_host = json!({"hosts": [{"name": "../evil", "units": ["conveyor-agent"]}]});
         assert_eq!(host_target(&invalid_host), Some(HostTarget::InvalidHost));
-        assert_eq!(host_target(&invalid_host).and_then(|t| t.host_unit()), None);
+        assert!(host_target(&invalid_host).is_some_and(|target| target.host_unit().is_none()));
         assert_eq!(
             host_target_rows(&invalid_host)[0].line(),
             "Host target - refused - invalid host name"
@@ -777,7 +777,7 @@ mod tests {
                 host: "hp1".to_owned(),
             })
         );
-        assert_eq!(host_target(&invalid_unit).and_then(|t| t.host_unit()), None);
+        assert!(host_target(&invalid_unit).is_some_and(|target| target.host_unit().is_none()));
         assert_eq!(
             host_target_rows(&invalid_unit)[0].line(),
             "Host target - hp1 - refused - invalid unit name"
