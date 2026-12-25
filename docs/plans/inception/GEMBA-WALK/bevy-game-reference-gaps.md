@@ -2,6 +2,35 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Runtime rack chain · 2026-12-25
+
+The Operations (`/operations`) and Platform (`/platform`) screens now show one read-only runtime
+rack chain from the selected run through the service queue, the app and dependency health, the
+pod section state and the named host reads, and the B1–B3 runtime stations name and open it.
+
+- [The chain model](../../../../crates/walk-game/src/model/rack_chain.rs) parses the settled
+  `runs.list`, `runs.get`, `jobs.list`, `workers.list`, `ops.stack`, `ops.dependency_health`,
+  `ops.host_status`, `ops.host_logs` and `ops.host_metrics` outputs into labelled rows, renders
+  the pod section state (`ok`, `withheld`, `unavailable`) verbatim with namespace and items only
+  when `ok`, validates the host and unit name against the server's own rule before any request,
+  and never invents a record.
+- [The chain panel](../../../../crates/walk-game/src/destinations/rack_chain.rs) draws the
+  sections with loading, denied, empty and the server's refusal verbatim;
+  [the screen catalogue](../../../../crates/walk-game/data/screens.json) replaces the
+  cluster-only `ops.k8s_*` reads on both screens with the directly callable chain reads and
+  [the station sheet](../../../../crates/walk-game/src/world/sheet.rs) names the chain at the
+  `run`, `svc`, `queue`, `ns`, `pod`, `node`, `host` and `os` stations, with an
+  `Open runtime rack chain` button at the `run` and `queue` stations.
+- The fixture checks in
+  [rack_chain.world.spec.ts](../../../../crates/walk-game/e2e/rack_chain.world.spec.ts) drive
+  the withheld and ok pod states, the refused and denied reads, the host reads and the stations.
+
+**Still open** The cluster-only `ops.k8s_pods`, `ops.k8s_events`, `ops.k8s_flux_status` and
+`ops.k8s_deployments` reads are refused `403 internal_action` to a direct caller, so the pod
+section comes from `ops.stack`'s own `withheld`/`unavailable`/`ok` state and the node and OS
+stations state that gap honestly; live tenant host agents and physical devices remain
+unverified while the local API returns 502.
+
 ## Shared player conversation · 2026-12-24
 
 The HUD now offers a **Messages** button when the tenant grants `messages.list`. It opens a
@@ -554,7 +583,7 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 | HR staffing | The mock walks an HR request through research, candidate review and acquisition, then adds a staffed position in the building. Bevy has organisation, role, position, job and agent screens. There is no equivalent staffing-case lifecycle linked to a new in-world desk. Preserve server grants and the separation between player viewpoint and hiring authority. |
 | Coach, Kata and Andon | The Improve screen follows one Andon case from the cord history through the coach inspection and remedy to the linked Kata's Gets, measurement, adoption and release, stops at a missing or foreign link, and browses the Kata ledger by title and status. | Verify live tenant coach, Kata and cord histories; the local API returns 502. |
 | Council | Bevy's meeting room already has agenda, conversation, attendance, decisions and minutes. Executive and architecture board workstations link to Meetings, Decisions and Approvals through Tools. They still lack a scoped Council experience linking the current agenda, decisions, minutes and records. Connect existing meeting flows to those stations and retain the distinction between participant and chair grants. |
-| Runtime floors | Bevy has a run detail, dispatch/execution, platform and operations reads. The B1–B3 racks route to broad screens. The mock provides a rack-specific chain from work package/run and service queue to pod/namespace/node and physical host/OS/storage, with a manual and probes. A faithful version needs verified resource IDs, safe read-only probes and clear handling for metrics the server cannot provide. |
+| Runtime floors | Bevy's runtime rack chain on `/operations` and `/platform` shows the selected run (`runs.list`, `runs.get`), the service queue (`jobs.list`, `workers.list`), the app and dependency health (`ops.stack`, `ops.dependency_health`), the pod section state verbatim (`ok`, `withheld`, `unavailable`) and the named host reads (`ops.host_status`, `ops.host_logs`, `ops.host_metrics`); the `run` and `queue` station sheets open it and no cluster-only `ops.k8s_*` read is offered. | Verify live tenant host agents, pod sections and physical devices; the local API returns 502. |
 | Strategy | The mock has separate Business Model Canvas, Operating Model and Go-to-market tabs. Its strategy sheets also show planning placeholders. Bevy's corresponding S2 stations link to generic models, process maps and plans. Dedicated artefact views and decision workflows still need a defined data contract. |
 | Approvals and delegation | Bevy has real approval and inbox surfaces. The mock's work-package sheet shows the reviewer, a decision rationale/history and delegation in the same context. Bevy does not present the whole handoff at the specific work-package workstation. Verify delegation support before offering it. |
 

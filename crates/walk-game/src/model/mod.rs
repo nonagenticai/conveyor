@@ -19,6 +19,7 @@ pub mod navigation;
 pub mod observations;
 pub mod picking;
 pub mod prefs;
+pub mod rack_chain;
 pub mod role;
 pub mod round;
 pub mod routine;

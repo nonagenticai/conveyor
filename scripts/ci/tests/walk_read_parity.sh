@@ -46,6 +46,32 @@ EXEMPT = {
         "/settings/inference redirects to /settings/services; approval_policies.list is read on /organisation and /approvals",
     ("/knowledge", "capabilities.list"):
         "the Sources & retrieval screen (sources.rs) reads capabilities.list; /knowledge mounts it in the #2670 workbench",
+    ("/operations", "runs.list"):
+        "the game's runtime rack chain (#3683 BGG.26) shows the selected run on /operations; the console operations screen has no run panel (the console run queue is /runs)",
+    ("/operations", "runs.get"):
+        "the game's runtime rack chain (#3683 BGG.26) shows the selected run's details on /operations; the console operations screen has no run panel (the console run detail is /runs/:run_id)",
+    ("/operations", "jobs.list"):
+        "the game's runtime rack chain (#3683 BGG.26) shows the service queue from jobs.list on /operations; the console operations screen has no queue panel",
+    ("/operations", "workers.list"):
+        "the game's runtime rack chain (#3683 BGG.26) shows the worker queue buckets and host registry from workers.list on /operations; the console operations screen has no worker panel",
+    ("/platform", "runs.list"):
+        "the game's runtime rack chain (#3683 BGG.26) shows the selected run on /platform; the console platform screen names only git_ci_status and the cluster-only k8s reads",
+    ("/platform", "runs.get"):
+        "the game's runtime rack chain (#3683 BGG.26) shows the selected run's details on /platform; the console platform screen names only git_ci_status and the cluster-only k8s reads",
+    ("/platform", "jobs.list"):
+        "the game's runtime rack chain (#3683 BGG.26) shows the service queue from jobs.list on /platform; the console platform screen names only git_ci_status and the cluster-only k8s reads",
+    ("/platform", "workers.list"):
+        "the game's runtime rack chain (#3683 BGG.26) shows the worker queue buckets and host registry from workers.list on /platform; the console platform screen names only git_ci_status and the cluster-only k8s reads",
+    ("/platform", "ops.stack"):
+        "the game's runtime rack chain (#3683 BGG.26) shows the app, pod section state and dependency summary from ops.stack on /platform; the console platform screen has no stack panel",
+    ("/platform", "ops.dependency_health"):
+        "the game's runtime rack chain (#3683 BGG.26) shows the probed dependencies from ops.dependency_health on /platform; the console operations screen reads ops.dependency_health, not platform.rs",
+    ("/platform", "ops.host_status"):
+        "the game's runtime rack chain (#3683 BGG.26) shows the named host unit's state from ops.host_status on /platform; the console operations screen reads ops.host_status, not platform.rs",
+    ("/platform", "ops.host_logs"):
+        "the game's runtime rack chain (#3683 BGG.26) shows the named host unit's log tail from ops.host_logs on /platform; the console operations screen reads ops.host_logs, not platform.rs",
+    ("/platform", "ops.host_metrics"):
+        "the game's runtime rack chain (#3683 BGG.26) shows the named host's CPU, memory and disk from ops.host_metrics on /platform; the console operations screen reads ops.host_metrics, not platform.rs",
 }
 
 registry = set(json.load(open("docs/design/data/actions.json"))["actions"])

@@ -671,9 +671,14 @@ fn spawn(
             spawn_write(commands, root, tokens, spec, forms, preserved);
         }
     } else if spec.sections.is_empty() {
-        // The v1 path: the primary write, then the read blocks.
+        // The v1 path: the primary write, the runtime rack chain where the screen carries its
+        // reads, then the read blocks.
         if spec.write.is_some() {
             spawn_write(commands, root, tokens, spec, forms, preserved);
+        }
+        if matches!(spec.path.as_str(), "/operations" | "/platform") {
+            // The runtime rack chain (#3683 BGG.26) over the screen's directly callable reads.
+            super::rack_chain::spawn(commands, root, tokens);
         }
         for (index, read) in spec.reads.iter().enumerate() {
             spawn_read(commands, root, tokens, index, read);
