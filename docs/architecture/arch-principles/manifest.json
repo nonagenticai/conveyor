@@ -1,0 +1,39 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-PRINCIPLES",
+  "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+  "order": 63,
+  "sources": [
+    "docs/architecture/principles/catalogue.v5.json",
+    "docs/plans/T9-architecture-capability.md",
+    "docs/architecture/p0/manifest.json"
+  ],
+  "models": [
+    {
+      "path": "models/preliminary_psa.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/principle_derivation.json",
+    "artefacts/principle_realization.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The two approved ARCH-PRINCIPLES diagram rows are ArchiMate Motivation views; no UML subject is bound for this project.",
+      "sources": [
+        "docs/SPEC_V2.md §8.1 — the diagram types the standard binds"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The two approved ARCH-PRINCIPLES diagram rows name no process_flow.",
+      "sources": [
+        "docs/SPEC_V2.md §8.1 — the diagram types the standard binds"
+      ]
+    }
+  }
+}

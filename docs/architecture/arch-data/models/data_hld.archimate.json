@@ -1,0 +1,567 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-DATA",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "c",
+  "plateau": "hld",
+  "authoring_key": "arch-data-archimate-data-hld-v1",
+  "title": "ARCH-DATA — Data architecture (Phase C / HLD)",
+  "description": "Authored companion for the ARCH-DATA conceptual_data, data_dissemination and logical_data approved rows from their own section entries (docs/design/architecture/data-architecture.md); prepared offline 2026-12-25, no live publish claimed.",
+  "elements": [
+    {
+      "key": "cd-cd01",
+      "kind": "data_object",
+      "name": "CD-01 spine",
+      "documentation": "The scoping root tenant, the global identity app_user, membership, platform_admin, onboarding (invite, tenant_role_scope), secret and host_registry. Measured tables: 46 across spine."
+    },
+    {
+      "key": "cd-cd02",
+      "kind": "data_object",
+      "name": "CD-02 delivery",
+      "documentation": "The delivery spine programme → programme_tranche → project → development_project, baselines, registers, WBS nodes, proofs, repositories, stakeholder_profile and lesson. Measured tables: 57 across delivery."
+    },
+    {
+      "key": "cd-cd03",
+      "kind": "data_object",
+      "name": "CD-03 architecture",
+      "documentation": "The ADM record: artifact_type, adm_profile, architecture_artifact with entries and links, architecture_contract, architecture_compliance_review, architecture_waiver, architecture_maturity, models, governed_asset, revision, governance_body and trace_link. Measured tables: 39 across architecture."
+    },
+    {
+      "key": "cd-cd04",
+      "kind": "data_object",
+      "name": "CD-04 work",
+      "documentation": "Boards, lists, cards of a card_type, the append-only card_ledger, run → run_step against process → process_step, workflow, task/task_list and conversation/conversation_turn. Measured tables: 86 across work."
+    },
+    {
+      "key": "cd-cd05",
+      "kind": "data_object",
+      "name": "CD-05 spine",
+      "documentation": "approval as the gate, approval_decision as one person's decision, approval_policy, decision as the decision ladder's record and gate_refusal. Measured tables: 46 across spine."
+    },
+    {
+      "key": "cd-cd06",
+      "kind": "data_object",
+      "name": "CD-06 knowledge",
+      "documentation": "document as authored content, authoring_asset/authoring_intake, knowledge_retrieval, procedure as the SOP and process as the ordered work a card executes. Measured tables: 50 across knowledge."
+    },
+    {
+      "key": "cd-cd07",
+      "kind": "data_object",
+      "name": "CD-07 benefits",
+      "documentation": "benefit_profile, benefit_link, benefit_measurement and benefit_transition. Measured tables: 6 across benefits."
+    },
+    {
+      "key": "cd-cd08",
+      "kind": "data_object",
+      "name": "CD-08 inference",
+      "documentation": "tenant_inference_endpoint and laya_inference_config, inference_call, the prompt registry, the tool estate, runner_run/runner_artefact and capability with its agent, knowledge and relation rows. Measured tables: 28 across inference."
+    },
+    {
+      "key": "cd-cd09",
+      "kind": "data_object",
+      "name": "CD-09 kata, eval, benchmark",
+      "documentation": "kata as one improvement cycle with adoption, candidate, get, measurement, propagation and revert rows; eval cases, runs, results, grades, metrics and traces; benchmark suites, cases, instances and runs. Measured tables: 23 across kata, eval, benchmark."
+    },
+    {
+      "key": "cd-cd10",
+      "kind": "data_object",
+      "name": "CD-10 operations, licensing",
+      "documentation": "andon_state, coach_interruption, coach_remedy, feedback, metric_threshold, metric_reconciliation, app_licence and commercial_price. Measured tables: 13 across operations, licensing."
+    },
+    {
+      "key": "dd-dd01",
+      "kind": "data_object",
+      "name": "DD-01 apps/research",
+      "documentation": "The research service's own Postgres store under apps/research: media collections/items/download jobs and the discovery graph (10 tables); outside the conveyor record DB, reached only through typed actions and transports."
+    },
+    {
+      "key": "dd-dd02",
+      "kind": "data_object",
+      "name": "DD-02 apps/licenses",
+      "documentation": "The licensing service's own store under apps/licenses: apps, bundles, licences, plans, regions, tenants, tokens and grants (22 public tables); conveyor holds only the app_licence snapshot."
+    },
+    {
+      "key": "dd-dd03",
+      "kind": "data_object",
+      "name": "DD-03 apps/inference-router",
+      "documentation": "The inference router's own store under apps/inference-router: prompt canary routing, replay log, tenant inference policy/audit, the router inference_call ledger and laya shadow (9 tables); the record inference_call ledger keeps a pinned copy."
+    },
+    {
+      "key": "dd-dd04",
+      "kind": "data_object",
+      "name": "DD-04 apps/scientific",
+      "documentation": "The scientific client's store under apps/scientific: reviews, corpus versions, deduplication runs/clusters/resolutions, screening, extraction datasets, observations, assertions, evidence snapshots, outbox and jobs (47 tables); referenced from the record by pinned ids."
+    },
+    {
+      "key": "dd-dd05",
+      "kind": "data_object",
+      "name": "DD-05 strata",
+      "documentation": "The shared strata knowledge store (strata_rag/strata_ingest): documents, chunks, stores, packs and embeddings; conveyor stores only pins and ledgers (capability_knowledge, procedure.knowledge_pack_ref, process.knowledge_pack_ref, document.external_ref, knowledge_retrieval, work_package_memory) and never copies strata rows."
+    },
+    {
+      "key": "dd-dd06",
+      "kind": "data_object",
+      "name": "DD-06 minio",
+      "documentation": "Object storage written directly by the conveyor storage adapter (D57, SPEC_V2 §11.10): mandatory tenant/<tenant_id>/ prefix, SSE-S3 AES256, SHA-256 on write and verified on read, capped objects; default bucket conveyor-documents; referenced by document.object_key/content_hash and runner_artefact.object_key/sha256."
+    },
+    {
+      "key": "dd-dd07",
+      "kind": "data_object",
+      "name": "DD-07 served-record",
+      "documentation": "The served record snapshot and design pack: record_snapshot, record_state, record_refresh and record_page (written by the record worker from record rows), the published design pack docs/design/data/*.json and generated standards pages; a dissemination projection, never a second system of record."
+    },
+    {
+      "key": "dd-dd08",
+      "kind": "requirement",
+      "name": "DD-08 §3.8",
+      "documentation": "One system of record per fact; exchange by typed action or outbox event, never by joining another service's tables (AP-21, AP-24). External service stores and strata are behind typed actions/tool broker; MinIO under the tenant prefix with hash and cap; the served record/design pack is conveyor's dissemination view and must record provenance (AP-32). Published outputs and record pages carry a doc id/hash/version and a snapshot version; the public pack is a projection, never a second owner."
+    },
+    {
+      "key": "dd-dd09",
+      "kind": "requirement",
+      "name": "DD-09 §3.3",
+      "documentation": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 244, confidential 113, restricted 12 at committed HEAD 3ac1bab42d); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 258, permanent 100, operational 10, snapshot-window 2)."
+    },
+    {
+      "key": "dd-dd10",
+      "kind": "requirement",
+      "name": "DD-10 §3.2",
+      "documentation": "The domain map names eleven domains with system of record, consumer, integration seam and master entities: tenancy/identity/permissions; programme/portfolio/delivery; work/runs/decisions/approvals; architecture/governance artefacts; documents and bytes; domain knowledge; model calls; licensing and charging; research and scientific evidence; tool execution/coding/cluster; served record and design pack. The data-entities.json catalogue carries one owner per table and per column."
+    },
+    {
+      "key": "ld-ld01",
+      "kind": "data_object",
+      "name": "LD-01 §4.1",
+      "documentation": "Every table has a uuidv7() primary key unless it is a natural-key table; a tenant-scoped row carries tenant_id uuid NOT NULL DEFAULT app_current_tenant() and the RLS policy enforces it; a mutable aggregate carries version bigint with If-Match; a foreign key is the relationship of record."
+    },
+    {
+      "key": "ld-ld02",
+      "kind": "data_object",
+      "name": "LD-02 §4.2",
+      "documentation": "One membership per (tenant, user); one platform-admin grant per user; one published process per (tenant, card type, key); one live root run per card and one live child run per (parent run, step) with run depth capped at 3; one schedule per (tenant_id, kind, name); one live job per (tenant, kind, dedupe_key); one governance body membership per (tenant, body, user); one approval decision per gate and user."
+    },
+    {
+      "key": "ld-ld03",
+      "kind": "data_object",
+      "name": "LD-03 §4.3",
+      "documentation": "diagrams/er-canonical.mmd is generated from the catalogue's core entities and their foreign keys: the readable backbone of tenancy, delivery hierarchy, work and execution, architecture record, governance, benefits and the tool ledger (28 core entities)."
+    },
+    {
+      "key": "ld-ld04",
+      "kind": "data_object",
+      "name": "LD-04 §4.4",
+      "documentation": "Each table belongs to exactly one bounded context; the catalogue is grouped by the 13 contexts: spine 46, architecture 39, delivery 57, organisation 21, work 87, knowledge 50, inference 28, benefits 6, kata 7, operations 10, benchmark 4, eval 12, licensing 3 (measured at committed HEAD 3ac1bab42d)."
+    },
+    {
+      "key": "ld-ld05",
+      "kind": "data_object",
+      "name": "LD-05 §5",
+      "documentation": "Every tenant-scoped table enables and forces RLS with one tenant_isolation policy; 13 tables are deliberately global and named in tenancy_allowlist: app_user, commercial_price, data_classification_class, data_retention_class, dependency_registry, gate_kind, host_registry, master_entity, platform_admin, signup_approvals, source_of_truth_matrix, tenant, worker_heartbeat (357 force-RLS, 13 none at committed HEAD)."
+    },
+    {
+      "key": "ld-ld06",
+      "kind": "data_object",
+      "name": "LD-06 §6",
+      "documentation": "Every table carries a declared lifecycle_class (mutable 249, append-only 110, configuration 11 at committed HEAD; 0 soft-delete); retention_class is permanent, tenant-lifetime, operational, snapshot-window or external-policy; classifications are internal, confidential, restricted and public; --check refuses a declaration that contradicts its columns."
+    },
+    {
+      "key": "ld-ld07",
+      "kind": "data_object",
+      "name": "LD-07 §7",
+      "documentation": "A state transition passes through a gate (decision and approval, dual control); an approved architecture_artifact diagram carries a document and a viewpoint and a catalogue carries entries; the outbox event is the only fan-out; migrations are forward-only with the ledger checked before every push."
+    },
+    {
+      "key": "ld-ld08",
+      "kind": "data_object",
+      "name": "LD-08 §8",
+      "documentation": "The record carries its own evidence chain through card_ledger, decision and approval, run/run_step and tool_call, revision, audit_event, eval_trace and event; trace_link is the one many-to-many across governed assets, cards and model elements; a provenance question is answered by joining those ledgers, never by a second shadow history."
+    },
+    {
+      "key": "ld-ld09",
+      "kind": "data_object",
+      "name": "LD-09 §9",
+      "documentation": "The canonical ERD is generated from the catalogue's core entities and foreign keys (er-canonical.mmd, rendered to light and dark SVGs by docs/design/scripts/build-architecture-diagrams.sh)."
+    },
+    {
+      "key": "ld-ld10",
+      "kind": "data_object",
+      "name": "LD-10 §10",
+      "documentation": "The generated physical catalogue: 370 tables in 13 bounded contexts, 4612 columns, 28 core entities, 1753 glossary terms, 912 foreign-key relationships on 332 entities, 13 tenancy_allowlist tables (357 force-RLS, 13 none), 282 committed migration files ending 0287_produce_qc_result.sql at HEAD 3ac1bab42d."
+    },
+    {
+      "key": "ld-ld11",
+      "kind": "data_object",
+      "name": "LD-11 §11",
+      "documentation": "The catalogue's external_stores inventory names the seven persistent stores outside the record DB: the four apps/* service stores (research, licenses, inference-router, scientific), strata, MinIO and the served record; each carries owner, boundary, retention_class and access_path."
+    },
+    {
+      "key": "ld-ld12",
+      "kind": "data_object",
+      "name": "LD-12 §12",
+      "documentation": "A schema change is a new migrations/*.sql file; scripts/check-data-architecture.py --check derives the new table and column set and fails unless the catalogue documents every table and column and its glossary and external-store inventory are complete; --write regenerates the physical catalogue and ERD; the gate runs in scripts/ci/design-pack.sh and the policy job of .github/workflows/ci-public.yml."
+    }
+  ],
+  "relationships": [],
+  "views": [
+    {
+      "key": "view-conceptual-data",
+      "artifact_type_key": "conceptual_data",
+      "kind": "archimate_view",
+      "name": "Conceptual Data",
+      "meta": {
+        "viewpoint": "Data",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cd-cd01",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "cd-cd02",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "cd-cd03",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "cd-cd04",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "cd-cd05",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "cd-cd06",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "cd-cd07",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "cd-cd08",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "cd-cd09",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "cd-cd10",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        }
+      ],
+      "connections": []
+    },
+    {
+      "key": "view-data-dissemination",
+      "artifact_type_key": "data_dissemination",
+      "kind": "archimate_view",
+      "name": "Data Dissemination",
+      "meta": {
+        "viewpoint": "Data",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "dd-dd01",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "dd-dd02",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "dd-dd03",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "dd-dd04",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "dd-dd05",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "dd-dd06",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "dd-dd07",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "dd-dd08",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "dd-dd09",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "dd-dd10",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        }
+      ],
+      "connections": []
+    },
+    {
+      "key": "view-logical-data",
+      "artifact_type_key": "logical_data",
+      "kind": "archimate_view",
+      "name": "Logical Data",
+      "meta": {
+        "viewpoint": "Data",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ld-ld01",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "ld-ld02",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "ld-ld03",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "ld-ld04",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "ld-ld05",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "ld-ld06",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "ld-ld07",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "ld-ld08",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "ld-ld09",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "ld-ld10",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "ld-ld11",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "ld-ld12",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        }
+      ],
+      "connections": []
+    }
+  ]
+}
