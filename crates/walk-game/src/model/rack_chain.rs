@@ -77,7 +77,7 @@ fn list<'a>(value: &'a Value, key: &str) -> &'a [Value] {
         .unwrap_or(&[])
 }
 
-fn page<'a>(value: &'a Value) -> &'a [Value] {
+fn page(value: &Value) -> &[Value] {
     value
         .get("items")
         .and_then(Value::as_array)
@@ -870,12 +870,33 @@ mod tests {
             .iter()
             .map(ChainRow::line)
             .collect();
-        assert_eq!(lines, ["Pods - unavailable - the Kubernetes API timed out"]);
+        assert_eq!(
+            lines,
+            [
+                "Tier - platform",
+                "Pods - unavailable - the Kubernetes API timed out"
+            ]
+        );
         assert!(
             lines
                 .iter()
                 .all(|line| !line.contains("namespace conveyor"))
         );
+
+        // Without a tier the pod section stands alone; the namespace and items stay hidden.
+        let unavailable_without_tier = json!({
+            "pods": {
+                "state": "unavailable",
+                "reason": "the Kubernetes API timed out",
+                "namespace": "conveyor",
+                "items": [{ "metadata": { "name": "should-not-render" } }]
+            }
+        });
+        let lines: Vec<String> = stack_rows(&unavailable_without_tier)
+            .iter()
+            .map(ChainRow::line)
+            .collect();
+        assert_eq!(lines, ["Pods - unavailable - the Kubernetes API timed out"]);
     }
 
     #[test]
