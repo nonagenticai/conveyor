@@ -13,12 +13,14 @@
 # @verify=STUDIO.PROVENANCE.1 the outputs-with-a-source-commit line reads provenance.commit (positive and negative fixtures)
 # @verify=STUDIO.TIMELINE.1 the timeline carries each tranche's declared state (closed/authorised/planned), never all in-progress
 # @verify=STUDIO.CLOSURE.1 closure debt follows the latest published review per project; superseded reviews do not contribute open items
+# @verify=STUDIO.TRUTH.1 the studio programme truth summary equals the audit ledger: 1 of 83 fully done, 0 of 54 work packages proven, 71 of 83 projects without a work package, with every class count
+# @verify=STUDIO.TRUTH.2 the per-project what-is-still-todo view names "no work package" as the incomplete reason and shows evidence counts for accepted, DoD-verified, scenario-verified and proven work packages
 set -euo pipefail
 
 ID="${1:-all}"
 case "$ID" in
-  STUDIO.COMPLETE.1|STUDIO.COMPLETE.2|STUDIO.PROVENANCE.1|STUDIO.TIMELINE.1|STUDIO.CLOSURE.1|all) ;;
-  *) echo "usage: $0 STUDIO.COMPLETE.1|STUDIO.COMPLETE.2|STUDIO.PROVENANCE.1|STUDIO.TIMELINE.1|STUDIO.CLOSURE.1|all" >&2; exit 2 ;;
+  STUDIO.COMPLETE.1|STUDIO.COMPLETE.2|STUDIO.PROVENANCE.1|STUDIO.TIMELINE.1|STUDIO.CLOSURE.1|STUDIO.TRUTH.1|STUDIO.TRUTH.2|all) ;;
+  *) echo "usage: $0 STUDIO.COMPLETE.1|STUDIO.COMPLETE.2|STUDIO.PROVENANCE.1|STUDIO.TIMELINE.1|STUDIO.CLOSURE.1|STUDIO.TRUTH.1|STUDIO.TRUTH.2|all" >&2; exit 2 ;;
 esac
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || (cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd))"

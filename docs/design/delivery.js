@@ -3944,10 +3944,245 @@ window.CONVEYOR_DELIVERY = (function () {
     };
   }
 
+  // #3735 follow-up: the programme's actual state from the published snapshot plus the
+  // 2026-12-25 audit ledger projection (`docs/design/programme-truth.js`). Completion labels
+  // never stand without their evidence counts; a project with no work package is incomplete
+  // with that named reason.
+  const TRUTH_CLASS_LABELS = {
+    FULLY_DONE: "fully done (audit ledger)",
+    CLAIMED_DONE_UNPROVEN: "claimed done — unproven",
+    IN_FLIGHT: "in flight",
+    BLOCKED: "blocked",
+    NOT_STARTED: "not started",
+    ABANDONED_SUPERSEDED: "superseded",
+    HONEST_EMPTY: "no deliverable row",
+  };
+  function programmeTruth(projects, msp, work, ledger, snapshotSha) {
+    const projectRows = list(projects).filter((row) => row && row.key);
+    const ledgerDoc = ledger && typeof ledger === "object" ? ledger : null;
+    const ledgerByKey = new Map(
+      list(ledgerDoc && ledgerDoc.projects)
+        .filter((row) => row && row.key)
+        .map((row) => [String(row.key), row]),
+    );
+    const ledgerMatches = Boolean(
+      ledgerDoc &&
+        snapshotSha &&
+        ledgerDoc.snapshot_git_sha &&
+        String(ledgerDoc.snapshot_git_sha) === String(snapshotSha),
+    );
+    const cards = new Map();
+    list((work || {}).cards).forEach((card) => {
+      if (card && card.id) cards.set(String(card.id), card);
+    });
+    const boardProject = new Map();
+    list((work || {}).boards).forEach((board) => {
+      if (board && board.id) boardProject.set(String(board.id), String(board.project_id || ""));
+    });
+    const runs = list((work || {}).runs).filter((run) => run && run.status === "succeeded");
+    const cardScenarios = (card) => {
+      const spec = card && card.spec;
+      if (!spec || typeof spec !== "object" || !Array.isArray(spec.scenarios)) return [];
+      const dod = new Map();
+      list(spec.dod).forEach((row) => {
+        if (row && row.scenario != null) dod.set(String(row.scenario), row.verified === true);
+      });
+      return spec.scenarios
+        .filter((scenario) => scenario && typeof scenario === "object")
+        .map((scenario) => {
+          const key = String(scenario.key || "");
+          const verify = String(scenario.verify || "");
+          const ids = [verify, key].filter(Boolean);
+          const dodVerified = dod.get(key) === true || dod.get(verify) === true;
+          const hits = runs.filter((run) => {
+            if (String(run.card_id || "") !== String(card.id)) return false;
+            if (
+              spec.version != null &&
+              run.work_package_spec_version != null &&
+              run.work_package_spec_version !== spec.version
+            ) {
+              return false;
+            }
+            const keys = list(run.scenario_keys).map(String);
+            return ids.some((id) => keys.includes(id));
+          });
+          return {
+            key,
+            verify,
+            dodVerified,
+            runVerified: hits.length > 0,
+            verified: dodVerified || hits.length > 0,
+            runIds: hits.map((run) => String(run.id || "")).filter(Boolean),
+          };
+        });
+    };
+    const cardStates = new Map();
+    cards.forEach((card, id) => cardStates.set(id, cardScenarios(card)));
+    const projectOfCard = (card) => {
+      const id = String((card && card.board_id) || "");
+      const pid = boardProject.get(id) || "";
+      return projectRows.find((row) => String(row.id || "") === pid) || null;
+    };
+    const pods = projectRows.map((row) => ({
+      key: String(row.key),
+      name: String(row.name || row.key),
+      id: String(row.id || ""),
+      tranche: (row.meta || {}).tranche,
+      recordStatus: String(row.status || ""),
+      workPackagesTotal: 0,
+      workPackagesAccepted: 0,
+      workPackagesDodVerified: 0,
+      workPackagesScenarioVerified: 0,
+      workPackagesProven: 0,
+      scenariosTotal: 0,
+      scenariosDodVerified: 0,
+      scenariosRunVerified: 0,
+      verifiedScenarioRuns: 0,
+      specsAuthored: 0,
+      runIds: new Set(),
+    }));
+    const byId = new Map(pods.map((pod) => [pod.id, pod]));
+    const byKey = new Map(pods.map((pod) => [pod.key, pod]));
+    cards.forEach((card) => {
+      const project = projectOfCard(card);
+      const pod = project ? byId.get(String(project.id || "")) : null;
+      if (!pod) return;
+      const states = cardStates.get(String(card.id)) || [];
+      if (states.length) pod.specsAuthored += 1;
+      states.forEach((state) => {
+        pod.scenariosTotal += 1;
+        if (state.dodVerified) pod.scenariosDodVerified += 1;
+        if (state.runVerified) pod.scenariosRunVerified += 1;
+        state.runIds.forEach((runId) => pod.runIds.add(runId));
+      });
+    });
+    list((msp || {}).wbs_nodes).forEach((node) => {
+      if (!node || node.kind !== "work_package") return;
+      const pid = String(node.project_id || "");
+      const pod = byId.get(pid);
+      if (!pod) return;
+      pod.workPackagesTotal += 1;
+      const accepted = node.status === "accepted";
+      if (!accepted) return;
+      pod.workPackagesAccepted += 1;
+      const states = node.card_id
+        ? cardStates.get(String(node.card_id)) || []
+        : [];
+      const allDod = states.length > 0 && states.every((state) => state.dodVerified);
+      const allVerified = states.length > 0 && states.every((state) => state.verified);
+      if (allDod) pod.workPackagesDodVerified += 1;
+      if (allVerified) pod.workPackagesScenarioVerified += 1;
+      if (allVerified) pod.workPackagesProven += 1;
+    });
+    const rows = pods.map((pod) => {
+      pod.verifiedScenarioRuns = pod.runIds.size;
+      delete pod.runIds;
+      const ledgerRow = ledgerByKey.get(pod.key) || null;
+      const auditClass = ledgerRow ? String(ledgerRow.class || "") : "";
+      const auditLabel =
+        TRUTH_CLASS_LABELS[auditClass] || (auditClass ? auditClass.toLowerCase() : "not in the audit ledger");
+      const noWorkPackages = pod.workPackagesTotal === 0;
+      const reasons = [];
+      if (noWorkPackages) {
+        reasons.push("no work package");
+      } else {
+        if (pod.workPackagesAccepted < pod.workPackagesTotal) {
+          reasons.push(
+            `${pod.workPackagesTotal - pod.workPackagesAccepted} of ${pod.workPackagesTotal} work packages not accepted`,
+          );
+        }
+        if (pod.workPackagesDodVerified < pod.workPackagesAccepted) {
+          reasons.push(
+            `${pod.workPackagesAccepted - pod.workPackagesDodVerified} accepted work package${
+              pod.workPackagesAccepted - pod.workPackagesDodVerified === 1 ? "" : "s"
+            } lack verified DoD`,
+          );
+        }
+        if (pod.workPackagesScenarioVerified < pod.workPackagesAccepted) {
+          reasons.push(
+            `${pod.workPackagesAccepted - pod.workPackagesScenarioVerified} accepted work package${
+              pod.workPackagesAccepted - pod.workPackagesScenarioVerified === 1 ? "" : "s"
+            } lack scenario evidence`,
+          );
+        }
+        if (pod.workPackagesProven < pod.workPackagesTotal) {
+          reasons.push(
+            `${pod.workPackagesTotal - pod.workPackagesProven} of ${pod.workPackagesTotal} work packages not proven`,
+          );
+        }
+      }
+      if (auditClass && auditClass !== "FULLY_DONE") {
+        reasons.push(`audit ledger: ${auditLabel}`);
+      }
+      if (auditClass === "FULLY_DONE" && noWorkPackages) {
+        reasons.push("audit ledger fully done without a work package (deliverable/closure evidence only)");
+      }
+      const evidenceComplete =
+        pod.workPackagesTotal > 0 &&
+        pod.workPackagesProven === pod.workPackagesTotal &&
+        pod.scenariosTotal > 0 &&
+        pod.scenariosDodVerified === pod.scenariosTotal;
+      return {
+        ...pod,
+        auditClass,
+        auditLabel,
+        ledgerSnapshotMatch: ledgerMatches,
+        claimProven: ledgerRow ? Number(ledgerRow.claim_proven || 0) : null,
+        claimUnproven: ledgerRow ? Number(ledgerRow.claim_unproven || 0) : null,
+        receipt: ledgerRow ? String(ledgerRow.receipt || "") : "",
+        receiptAt: ledgerRow ? String(ledgerRow.receipt_at || "") : "",
+        debt: ledgerRow ? Number(ledgerRow.debt || 0) : null,
+        gapP0: ledgerRow ? Number(ledgerRow.gap_p0 || 0) : null,
+        gapP1: ledgerRow ? Number(ledgerRow.gap_p1 || 0) : null,
+        missingOutputs: ledgerRow ? Number(ledgerRow.missing_outputs || 0) : null,
+        blocker: ledgerRow ? String(ledgerRow.blocker || "") : "",
+        noWorkPackages,
+        evidenceComplete,
+        incompleteReasons: reasons,
+      };
+    });
+    const classCounts = {};
+    rows.forEach((row) => {
+      if (row.auditClass) classCounts[row.auditClass] = (classCounts[row.auditClass] || 0) + 1;
+    });
+    const fullyDoneKeys = rows.filter((row) => row.auditClass === "FULLY_DONE").map((row) => row.key);
+    const sum = (key) => rows.reduce((total, row) => total + Number(row[key] || 0), 0);
+    const withWp = rows.filter((row) => !row.noWorkPackages).length;
+    return {
+      ledgerLoaded: Boolean(ledgerDoc),
+      ledgerMatches,
+      ledgerSnapshotSha: ledgerDoc ? String(ledgerDoc.snapshot_git_sha || "") : "",
+      ledgerSnapshotAt: ledgerDoc ? String(ledgerDoc.snapshot_generated_at || "") : "",
+      ledgerSource: ledgerDoc ? String(ledgerDoc.source || "") : "",
+      classes: classCounts,
+      fullyDoneKeys,
+      summary: {
+        projectsTotal: rows.length,
+        fullyDone: rows.filter((row) => row.auditClass === "FULLY_DONE").length,
+        fullyDoneLabel: ledgerDoc ? `${rows.filter((row) => row.auditClass === "FULLY_DONE").length}` : "not loaded",
+        evidenceComplete: rows.filter((row) => row.evidenceComplete).length,
+        projectsWithWorkPackages: withWp,
+        projectsWithoutWorkPackages: rows.length - withWp,
+        workPackagesTotal: sum("workPackagesTotal"),
+        workPackagesAccepted: sum("workPackagesAccepted"),
+        workPackagesDodVerified: sum("workPackagesDodVerified"),
+        workPackagesScenarioVerified: sum("workPackagesScenarioVerified"),
+        workPackagesProven: sum("workPackagesProven"),
+        scenariosTotal: sum("scenariosTotal"),
+        scenariosDodVerified: sum("scenariosDodVerified"),
+        scenariosRunVerified: sum("scenariosRunVerified"),
+        verifiedScenarioRuns: sum("verifiedScenarioRuns"),
+        specsAuthored: sum("specsAuthored"),
+      },
+      projects: rows,
+    };
+  }
+
   return {
     activityIndex,
     assessmentPanel,
     evidenceCompletion,
+    programmeTruth,
     recordCoverage,
     manifestCoverage,
     stateOfBuild,

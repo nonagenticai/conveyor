@@ -510,12 +510,348 @@ def case_closure_1(mod) -> str:
     return "latest review wins: old 2 items superseded by newer 0; reverse newer 1 counted"
 
 
+NODE_TRUTH = r"""
+const fs = require("fs");
+const path = require("path");
+global.window = {};
+require(path.resolve(process.argv[1]));
+const D = global.window.CONVEYOR_DELIVERY;
+if (!D || typeof D.programmeTruth !== "function") {
+  console.error("FAIL: CONVEYOR_DELIVERY.programmeTruth missing");
+  process.exit(1);
+}
+const payload = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+const mode = process.argv[3];
+const truth = D.programmeTruth(
+  payload.projects,
+  payload.msp,
+  payload.work,
+  payload.ledger,
+  payload.snapshot_sha,
+);
+const fail = (message) => {
+  console.error("FAIL: " + message);
+  process.exit(1);
+};
+if (mode === "summary") {
+  if (truth.summary.projectsTotal !== 83) fail("projectsTotal " + truth.summary.projectsTotal);
+  if (truth.summary.fullyDone !== 1) fail("fullyDone " + truth.summary.fullyDone);
+  if (truth.summary.workPackagesTotal !== 54) fail("wpTotal " + truth.summary.workPackagesTotal);
+  if (truth.summary.workPackagesProven !== 0) fail("wpProven " + truth.summary.workPackagesProven);
+  if (truth.summary.projectsWithoutWorkPackages !== 71) fail("withoutWP " + truth.summary.projectsWithoutWorkPackages);
+  if (truth.summary.projectsWithWorkPackages !== 12) fail("withWP " + truth.summary.projectsWithWorkPackages);
+  if (truth.summary.scenariosTotal !== 18) fail("scenariosTotal " + truth.summary.scenariosTotal);
+  if (truth.summary.scenariosDodVerified !== 0) fail("scenariosDod " + truth.summary.scenariosDodVerified);
+  for (const [key, value] of Object.entries(payload.expected_classes || {})) {
+    if (truth.classes[key] !== value) fail("class " + key + " " + truth.classes[key] + " != " + value);
+  }
+  if (!truth.ledgerMatches) fail("ledger snapshot mismatch");
+  for (const key of payload.expected_no_wp || []) {
+    const row = truth.projects.find((item) => item.key === key);
+    if (!row || !row.noWorkPackages || row.evidenceComplete || !row.incompleteReasons.includes("no work package")) {
+      fail("no-wp project " + key + " not incomplete: " + JSON.stringify(row));
+    }
+  }
+  console.log("ok");
+} else if (mode === "todo") {
+  const by = Object.fromEntries(truth.projects.map((row) => [row.key, row]));
+  const noWp = by["NO-WP"];
+  if (!noWp || !noWp.noWorkPackages || noWp.evidenceComplete !== false || !noWp.incompleteReasons.includes("no work package")) {
+    fail("NO-WP row " + JSON.stringify(noWp));
+  }
+  const open = by["OPEN"];
+  if (!open || open.workPackagesTotal !== 2 || open.workPackagesAccepted !== 0 || open.workPackagesProven !== 0 || open.evidenceComplete !== false) {
+    fail("OPEN row " + JSON.stringify(open));
+  }
+  if (!open.incompleteReasons.some((r) => r.includes("not accepted")) ||
+      !open.incompleteReasons.some((r) => r.includes("not proven"))) {
+    fail("OPEN reasons " + JSON.stringify(open.incompleteReasons));
+  }
+  const done = by["DONE"];
+  if (!done || done.workPackagesTotal !== 1 || done.workPackagesAccepted !== 1 ||
+      done.workPackagesDodVerified !== 1 || done.workPackagesScenarioVerified !== 1 ||
+      done.workPackagesProven !== 1 || !done.evidenceComplete || done.incompleteReasons.length !== 0) {
+    fail("DONE row " + JSON.stringify(done));
+  }
+  const scen = by["SCEN"];
+  if (!scen || scen.workPackagesProven !== 1 || scen.scenariosRunVerified < 1 ||
+      scen.workPackagesDodVerified !== 0 || scen.evidenceComplete !== false ||
+      !scen.incompleteReasons.some((r) => r.includes("verified DoD"))) {
+    fail("SCEN row " + JSON.stringify(scen));
+  }
+  console.log("ok");
+} else {
+  fail("unknown mode " + mode);
+}
+"""
+
+
+def run_node_truth(payload: dict, mode: str) -> None:
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as handle:
+        json.dump(payload, handle)
+        path = handle.name
+    try:
+        result = subprocess.run(
+            [
+                "node",
+                "-e",
+                NODE_TRUTH,
+                str(ROOT / "docs" / "design" / "delivery.js"),
+                path,
+                mode,
+            ],
+            capture_output=True,
+            text=True,
+            cwd=ROOT,
+        )
+    finally:
+        Path(path).unlink(missing_ok=True)
+    check(
+        result.returncode == 0 and result.stdout.strip() == "ok",
+        f"programmeTruth node fixture ({mode}) failed: {result.stdout.strip()} {result.stderr.strip()}",
+    )
+
+
+def case_truth_1(mod) -> str:
+    v2 = (ROOT / "docs" / "design" / "v2.js").read_text(encoding="utf-8")
+    studio = (ROOT / "docs" / "design" / "studio.html").read_text(encoding="utf-8")
+    ledger_js = ROOT / "docs" / "design" / "programme-truth.js"
+    check(ledger_js.is_file(), "docs/design/programme-truth.js projection exists")
+    check(
+        "Programme truth — what is done and what is still todo" in v2
+        and "data-truth-summary" in v2
+        and "data-truth-project" in v2,
+        "v2.js renders the programme-truth summary and per-project table",
+    )
+    check(
+        'src="programme-truth.js"' in studio
+        and studio.index('src="programme-truth.js"') < studio.index('src="v2.js"'),
+        "studio.html loads programme-truth.js before v2.js",
+    )
+    ledger_text = ledger_js.read_text(encoding="utf-8")
+    ledger = json.loads(ledger_text[ledger_text.index("{"): ledger_text.rindex("}") + 1])
+    classes = {}
+    for row in ledger["projects"]:
+        classes[row["class"]] = classes.get(row["class"], 0) + 1
+    summary = ledger["summary"]
+    check(summary["projects_total"] == 83, "ledger projection has 83 projects")
+    check(summary["fully_done"] == 1, "ledger projection has 1 fully done")
+    check(summary["work_packages_total"] == 54, "ledger projection has 54 work packages")
+    check(summary["work_packages_proven"] == 0, "ledger projection has 0 work packages proven")
+    check(summary["projects_without_work_packages"] == 71, "ledger projection has 71 projects without a work package")
+    live = AUDIT / "live" / "snapshot.js"
+    if live.is_file() and (AUDIT / "final-ledger.json").is_file():
+        snap = read_js_json(live)
+        final_ledger = json.loads((AUDIT / "final-ledger.json").read_text(encoding="utf-8"))
+        expected_classes = {}
+        for row in final_ledger:
+            expected_classes[row["class"]] = expected_classes.get(row["class"], 0) + 1
+        check(classes == expected_classes, "projection counts equal the 2026-12-25 audit ledger")
+        check(
+            ledger["snapshot_git_sha"] == snap["git_sha"],
+            "projection binds the live snapshot git_sha",
+        )
+        payload = {
+            "projects": snap["programme"]["projects"],
+            "msp": snap["msp"],
+            "work": snap["work"],
+            "ledger": ledger,
+            "snapshot_sha": snap["git_sha"],
+            "expected_classes": expected_classes,
+            "expected_no_wp": ["A1", "M1"],
+        }
+        run_node_truth(payload, "summary")
+        detail = "live payload: 1/83 fully done, 0/54 WP proven, 71/83 without WP, class counts equal ledger"
+    else:
+        projects = [{"id": f"p{i:03d}", "key": f"P{i:03d}", "name": f"Project {i}"} for i in range(1, 84)]
+        projects[14]["key"] = "T15"
+        wp_projects = projects[:12]
+        nodes = []
+        for index in range(54):
+            project = wp_projects[index % 12]
+            nodes.append(
+                {
+                    "id": f"wp-{index}",
+                    "kind": "work_package",
+                    "status": "open",
+                    "project_id": project["id"],
+                    "card_id": None,
+                }
+            )
+        cards = []
+        for card_index in range(8):
+            project = wp_projects[card_index % 12]
+            cards.append(
+                {
+                    "id": f"card-{card_index}",
+                    "board_id": f"board-{card_index}",
+                    "spec": {
+                        "version": 1,
+                        "scenarios": [
+                            {"key": f"s{card_index}-a", "verify": f"V.{card_index}.A"},
+                            {"key": f"s{card_index}-b", "verify": f"V.{card_index}.B"},
+                        ],
+                        "dod": [
+                            {"scenario": f"s{card_index}-a", "verified": False},
+                            {"scenario": f"s{card_index}-b", "verified": False},
+                        ],
+                    },
+                }
+            )
+        work = {
+            "cards": cards,
+            "boards": [
+                {"id": f"board-{i}", "project_id": wp_projects[i % 12]["id"]}
+                for i in range(8)
+            ],
+            "runs": [],
+        }
+        class_cycle = (
+            ["FULLY_DONE"]
+            + ["CLAIMED_DONE_UNPROVEN"] * 43
+            + ["IN_FLIGHT"] * 29
+            + ["BLOCKED"] * 5
+            + ["NOT_STARTED"]
+            + ["ABANDONED_SUPERSEDED"]
+            + ["HONEST_EMPTY"] * 3
+        )
+        ledger_rows = [
+            {"key": project["key"], "class": class_cycle[i]}
+            for i, project in enumerate(projects)
+        ]
+        fixture_ledger = {
+            "schema": "programme-truth/v1",
+            "snapshot_git_sha": "sha-live",
+            "snapshot_generated_at": "2026-12-25T11:08:50Z",
+            "classes": {},
+            "summary": {},
+            "projects": ledger_rows,
+        }
+        payload = {
+            "projects": projects,
+            "msp": {"wbs_nodes": nodes},
+            "work": work,
+            "ledger": fixture_ledger,
+            "snapshot_sha": "sha-live",
+            "expected_classes": {
+                "FULLY_DONE": 1,
+                "CLAIMED_DONE_UNPROVEN": 43,
+                "IN_FLIGHT": 29,
+                "BLOCKED": 5,
+                "NOT_STARTED": 1,
+                "ABANDONED_SUPERSEDED": 1,
+                "HONEST_EMPTY": 3,
+            },
+            "expected_no_wp": [project["key"] for project in projects[12:]],
+        }
+        run_node_truth(payload, "summary")
+        detail = "tracked fixture: 1/83 fully done, 0/54 WP proven, 71/83 without WP, class counts"
+    # A mismatched snapshot keeps current evidence counts and flags the ledger as historical.
+    check(
+        "class counts are historical; evidence counts below are current" in v2,
+        "v2.js flags a ledger whose snapshot differs from the current snapshot",
+    )
+    return (
+        detail
+        + "; no-work-package projects read incomplete; a mismatched ledger is flagged historical"
+    )
+
+
+def case_truth_2(mod) -> str:
+    projects = [
+        {"id": "p-nowp", "key": "NO-WP", "name": "No work package project", "status": "closed", "meta": {"tranche": 0}},
+        {"id": "p-open", "key": "OPEN", "name": "Open work packages project", "status": "active", "meta": {"tranche": 0}},
+        {"id": "p-done", "key": "DONE", "name": "Done work package project", "status": "active", "meta": {"tranche": 0}},
+        {"id": "p-scen", "key": "SCEN", "name": "Run-verified scenario project", "status": "active", "meta": {"tranche": 0}},
+    ]
+    cards = [
+        {
+            "id": "c-done",
+            "board_id": "b-done",
+            "spec": {
+                "version": 1,
+                "scenarios": [{"key": "done-scenario", "verify": "D.1"}],
+                "dod": [{"scenario": "done-scenario", "verified": True}],
+            },
+        },
+        {
+            "id": "c-scen",
+            "board_id": "b-scen",
+            "spec": {
+                "version": 3,
+                "scenarios": [{"key": "run-scenario", "verify": "R.1"}],
+                "dod": [{"scenario": "run-scenario", "verified": False}],
+            },
+        },
+    ]
+    work = {
+        "boards": [
+            {"id": "b-done", "project_id": "p-done"},
+            {"id": "b-scen", "project_id": "p-scen"},
+        ],
+        "cards": cards,
+        "runs": [
+            {
+                "id": "run-1",
+                "card_id": "c-scen",
+                "status": "succeeded",
+                "scenario_keys": ["R.1"],
+                "work_package_spec_version": 3,
+            }
+        ],
+    }
+    msp = {
+        "wbs_nodes": [
+            {"id": "wp-o1", "kind": "work_package", "status": "open", "project_id": "p-open", "card_id": None},
+            {"id": "wp-o2", "kind": "work_package", "status": "open", "project_id": "p-open", "card_id": None},
+            {"id": "wp-d1", "kind": "work_package", "status": "accepted", "project_id": "p-done", "card_id": "c-done"},
+            {"id": "wp-s1", "kind": "work_package", "status": "accepted", "project_id": "p-scen", "card_id": "c-scen"},
+        ]
+    }
+    ledger = {
+        "schema": "programme-truth/v1",
+        "snapshot_git_sha": "sha-live",
+        "snapshot_generated_at": "2026-12-25T11:08:50Z",
+        "projects": [
+            {"key": "NO-WP", "class": "CLAIMED_DONE_UNPROVEN", "claim_proven": 0, "claim_unproven": 1, "receipt": "red"},
+            {"key": "OPEN", "class": "IN_FLIGHT", "claim_proven": 0, "claim_unproven": 1, "receipt": "green"},
+            {"key": "DONE", "class": "FULLY_DONE", "claim_proven": 2, "claim_unproven": 0, "receipt": "green"},
+            {"key": "SCEN", "class": "IN_FLIGHT", "claim_proven": 0, "claim_unproven": 1, "receipt": "green"},
+        ],
+    }
+    run_node_truth(
+        {
+            "projects": projects,
+            "msp": msp,
+            "work": work,
+            "ledger": ledger,
+            "snapshot_sha": "sha-live",
+        },
+        "todo",
+    )
+    v2 = (ROOT / "docs" / "design" / "v2.js").read_text(encoding="utf-8")
+    check(
+        'data-truth-no-wp-cell="true">no work package' in v2,
+        "v2.js renders the no-work-package reason as a cell",
+    )
+    check(
+        "what is still todo" in v2,
+        "v2.js carries the what-is-still-todo column",
+    )
+    return (
+        "per-project todo: NO-WP incomplete with 'no work package'; OPEN 2 open WPs; "
+        "DONE 1/1 DoD+scenario verified; SCEN run-verified @verify id without DoD reads not DoD-verified"
+    )
+
+
 CASES = {
     "STUDIO.COMPLETE.1": case_complete_1,
     "STUDIO.COMPLETE.2": case_complete_2,
     "STUDIO.PROVENANCE.1": case_provenance_1,
     "STUDIO.TIMELINE.1": case_timeline_1,
     "STUDIO.CLOSURE.1": case_closure_1,
+    "STUDIO.TRUTH.1": case_truth_1,
+    "STUDIO.TRUTH.2": case_truth_2,
 }
 
 
