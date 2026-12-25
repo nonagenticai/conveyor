@@ -47,6 +47,18 @@ const archInstanceCount = artefacts.documents.filter((d) => d.category === "arch
 const snapRaw = fs.readFileSync(path.join(dataDir, "snapshot.js"), "utf8");
 const snapshotData = JSON.parse(snapRaw.slice(snapRaw.indexOf("{"), snapRaw.lastIndexOf("}") + 1));
 const provenance = snapshotData.programme_health.provenance;
+const outputsHaveProvenanceCommit = (outputsData.outputs || []).some(
+  (row) => row && row.provenance && Object.prototype.hasOwnProperty.call(row.provenance, "commit"),
+);
+const outputsWithCommit = (outputsData.outputs || []).filter(
+  (row) => row && row.provenance && String(row.provenance.commit || "").trim(),
+).length;
+const expectedProvenanceToken = outputsHaveProvenanceCommit
+  ? `${FMT(outputsWithCommit)} of ${FMT(outputsCount)} outputs carry provenance.commit`
+  : `${provenance.with_source_commit} of ${FMT(provenance.documents)} outputs carry a source commit`;
+const expectedUnrecordedToken = outputsHaveProvenanceCommit
+  ? `${FMT(outputsCount - outputsWithCommit)} unrecorded`
+  : `${FMT(provenance.unrecorded)} unrecorded`;
 const trancheStates = mspData.tranches.reduce((acc, t) => {
   acc[t.state] = (acc[t.state] || 0) + 1;
   return acc;
@@ -441,8 +453,8 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
       `${mspData.benefit_measurements.length} measurements`,
       `${mspData.benefit_transitions.length} transitions`,
       `${mspData.project_dependencies.length} project dependency edges`,
-      `${provenance.with_source_commit} of ${FMT(provenance.documents)} outputs carry a source commit`,
-      `${FMT(provenance.unrecorded)} unrecorded`,
+      expectedProvenanceToken,
+      expectedUnrecordedToken,
       "claims ledger not in this pack",
     ]) {
       check(progressText.includes(token), `Progress shows ${JSON.stringify(token)}`);
@@ -681,7 +693,7 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
       `${mspData.benefit_measurements.length} measurements`,
       `${mspData.benefit_transitions.length} transitions`,
       `${mspData.project_dependencies.length} project dependency edges`,
-      `${provenance.with_source_commit} of ${FMT(provenance.documents)} outputs carry a source commit`,
+      expectedProvenanceToken,
     ]) {
       check(signedText.includes(token), `signed-in Progress shows ${JSON.stringify(token)}`);
     }

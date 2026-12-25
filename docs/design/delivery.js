@@ -1260,6 +1260,11 @@ window.CONVEYOR_DELIVERY = (function () {
           (reconciliation && reconciliation.declared_state) || tranche.state || "planned",
         ).toLowerCase();
         const planned = declared === "planned";
+        // The timeline row carries the tranche's declared state (closed/authorised/planned), never
+        // deriving every tranche as in-progress from its member projects. A closed tranche with
+        // active projects keeps that contradiction as a warning.
+        const declaredState =
+          declared === "closed" ? "completed" : declared || "planned";
         // #2144: the programme rows are the live project set; the reconciliation is the record's
         // own count and can lag it. The row carries the live count, and a disagreement is named
         // rather than silently preferred either way.
@@ -1312,7 +1317,7 @@ window.CONVEYOR_DELIVERY = (function () {
         const warnings = [];
         if (!planned && live.active > 0) {
           warnings.push(
-            `${live.active} active project${live.active === 1 ? "" : "s"} in a tranche declared closed`,
+            `${live.active} active project${live.active === 1 ? "" : "s"} in a tranche declared ${declared}`,
           );
         }
         if (live.archived > 0) {
@@ -1354,7 +1359,7 @@ window.CONVEYOR_DELIVERY = (function () {
               : "no project") + chips(number),
           status: declared,
           kind: "tranche",
-          state: planned ? "planned" : stillOpen ? "in_progress" : "completed",
+          state: declaredState,
           planned,
           start,
           end: start == null ? null : Math.max(end, start),
@@ -1673,7 +1678,9 @@ window.CONVEYOR_DELIVERY = (function () {
         ? `<span class="gantt-state completed rail-chip ok">${closedWording}</span>${spanText}`
         : row.planned
           ? `<span class="gantt-state planned rail-chip">planned</span>${spanText}`
-          : "";
+          : row.state && row.state !== "in_progress"
+            ? `<span class="gantt-state ${esc(row.state)} rail-chip">${esc(row.state)}</span>${spanText}`
+            : "";
     const warnings = list(row.warnings).length
       ? `<span class="gantt-warn">${row.warnings.map((warning) => esc(warning)).join(" · ")}</span>`
       : "";
@@ -3868,9 +3875,79 @@ window.CONVEYOR_DELIVERY = (function () {
     }</a></span></div></section>`;
   }
 
+  // #3735: evidence-based completion from the published snapshot — verified scenario runs
+  // (succeeded runs whose `scenario_keys` carries a spec scenario's @verify id or key) and
+  // accepted work packages whose DoD is verified. Never a constant zero by construction.
+  function evidenceCompletion(work, wbs) {
+    const cards = new Map();
+    list((work || {}).cards).forEach((card) => {
+      if (card && card.id) cards.set(String(card.id), card);
+    });
+    const runs = list((work || {}).runs).filter((run) => run && run.status === "succeeded");
+    const specScenarios = (card) => {
+      const spec = card && card.spec;
+      if (!spec || typeof spec !== "object" || !Array.isArray(spec.scenarios)) return [];
+      const dod = new Map();
+      list(spec.dod).forEach((row) => {
+        if (row && row.scenario != null) dod.set(String(row.scenario), row.verified === true);
+      });
+      return spec.scenarios
+        .filter((scenario) => scenario && typeof scenario === "object")
+        .map((scenario) => {
+          const key = String(scenario.key || "");
+          const verify = String(scenario.verify || "");
+          const ids = [verify, key].filter(Boolean);
+          const dodVerified = dod.get(key) === true || dod.get(verify) === true;
+          const runVerified = runs.some((run) => {
+            if (String(run.card_id || "") !== String(card.id)) return false;
+            if (
+              spec.version != null &&
+              run.work_package_spec_version != null &&
+              run.work_package_spec_version !== spec.version
+            ) {
+              return false;
+            }
+            const keys = list(run.scenario_keys).map(String);
+            return ids.some((id) => keys.includes(id));
+          });
+          return { key, verify, verified: dodVerified || runVerified, run: runVerified };
+        });
+    };
+    const stateByCard = new Map();
+    let scenariosTotal = 0;
+    let scenariosVerified = 0;
+    let verifiedRuns = 0;
+    cards.forEach((card, id) => {
+      const scenarios = specScenarios(card);
+      stateByCard.set(id, scenarios);
+      scenarios.forEach((scenario) => {
+        scenariosTotal += 1;
+        if (scenario.verified) scenariosVerified += 1;
+        if (scenario.run) verifiedRuns += 1;
+      });
+    });
+    let workPackagesTotal = 0;
+    let workPackagesProven = 0;
+    list(wbs).forEach((node) => {
+      if (!node || node.kind !== "work_package") return;
+      workPackagesTotal += 1;
+      const scenarios = stateByCard.get(String(node.card_id || "")) || [];
+      const allVerified = scenarios.length > 0 && scenarios.every((row) => row.verified);
+      if (node.status === "accepted" && allVerified) workPackagesProven += 1;
+    });
+    return {
+      work_packages_total: workPackagesTotal,
+      work_packages_proven: workPackagesProven,
+      scenarios_total: scenariosTotal,
+      scenarios_verified: scenariosVerified,
+      verified_scenario_runs: verifiedRuns,
+    };
+  }
+
   return {
     activityIndex,
     assessmentPanel,
+    evidenceCompletion,
     recordCoverage,
     manifestCoverage,
     stateOfBuild,

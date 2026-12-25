@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# studio_progress_truth.sh — acceptance for conveyor#3735 (U3.4 studio completion / progress truth).
+#
+# Usage: bash scripts/ci/tests/studio_progress_truth.sh <ID>
+#   IDs: STUDIO.COMPLETE.1 | STUDIO.COMPLETE.2 | STUDIO.PROVENANCE.1 |
+#        STUDIO.TIMELINE.1 | STUDIO.CLOSURE.1 | all
+#
+# Offline static harness with positive and negative fixtures. Each scenario exits 0 and prints
+# one `ok: <ID> ...` line on pass, 1 on failure. No network, no browser, no database.
+#
+# @verify=STUDIO.COMPLETE.1 completion counts verified scenario runs, accepted work packages with verified DoD and green receipts at the snapshot sha; an evidence-free project reads not-done
+# @verify=STUDIO.COMPLETE.2 the computed baseline agrees with the 2026-12-25 audit classes: 0 of 54 work packages proven and 1 of 83 fully done on the audit ledger
+# @verify=STUDIO.PROVENANCE.1 the outputs-with-a-source-commit line reads provenance.commit (positive and negative fixtures)
+# @verify=STUDIO.TIMELINE.1 the timeline carries each tranche's declared state (closed/authorised/planned), never all in-progress
+# @verify=STUDIO.CLOSURE.1 closure debt follows the latest published review per project; superseded reviews do not contribute open items
+set -euo pipefail
+
+ID="${1:-all}"
+case "$ID" in
+  STUDIO.COMPLETE.1|STUDIO.COMPLETE.2|STUDIO.PROVENANCE.1|STUDIO.TIMELINE.1|STUDIO.CLOSURE.1|all) ;;
+  *) echo "usage: $0 STUDIO.COMPLETE.1|STUDIO.COMPLETE.2|STUDIO.PROVENANCE.1|STUDIO.TIMELINE.1|STUDIO.CLOSURE.1|all" >&2; exit 2 ;;
+esac
+
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null || (cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd))"
+cd "$ROOT"
+exec python3 -I "$ROOT/scripts/ci/tests/studio_progress_truth.py" "$ID"

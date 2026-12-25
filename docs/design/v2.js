@@ -3031,16 +3031,24 @@ window.installV2 = function (api, enterprise) {
         : "dependency rows not in this read";
     let provenanceText;
     const prov = health && health.provenance;
+    const hasOutputCommit = outputs.some(
+      (row) => row && row.provenance && Object.prototype.hasOwnProperty.call(row.provenance, "commit"),
+    );
     if (study) {
       provenanceText = "provenance not in the design study";
+    } else if (outputs.length && hasOutputCommit) {
+      // #3735: the outputs-with-a-source-commit line reads provenance.commit on the output
+      // rows; programme_health.provenance.with_source_commit counts a different legacy meta
+      // field and stays zero while every output carries provenance.commit.
+      const withCommit = outputs.filter(
+        (row) => row && row.provenance && String(row.provenance.commit || "").trim(),
+      ).length;
+      provenanceText = `${withCommit.toLocaleString("en-US")} of ${outputs.length.toLocaleString("en-US")} outputs carry provenance.commit (${(outputs.length - withCommit).toLocaleString("en-US")} unrecorded)`;
     } else if (prov) {
       const documents = Number(prov.documents == null ? outputs.length : prov.documents);
       const withSource = Number(prov.with_source_commit == null ? 0 : prov.with_source_commit);
       const unrecorded = Number(prov.unrecorded == null ? documents - withSource : prov.unrecorded);
       provenanceText = `${withSource.toLocaleString("en-US")} of ${documents.toLocaleString("en-US")} outputs carry a source commit (${unrecorded.toLocaleString("en-US")} unrecorded)`;
-    } else if (outputs.length) {
-      const withCommit = outputs.filter((row) => row && row.provenance && row.provenance.commit).length;
-      provenanceText = `${withCommit.toLocaleString("en-US")} of ${outputs.length.toLocaleString("en-US")} outputs carry a source commit (${(outputs.length - withCommit).toLocaleString("en-US")} unrecorded)`;
     } else {
       provenanceText = "provenance not in this pack";
     }
@@ -7717,12 +7725,33 @@ window.installV2 = function (api, enterprise) {
       )}</small></td><td data-pf-measure-value>${E(value)}</td><td><small>${E(
         basis,
       )}</small></td></tr>`;
+    // #3735: evidence-based completion counted from the published snapshot's scenario runs, card
+    // specs and accepted WBS work packages; the server-derived work.progress headline above stays
+    // as the published read model, and this line shows what the raw evidence proves.
+    const evidenceProgress =
+      D && D.evidenceCompletion ? D.evidenceCompletion(liveWork, mspSource().wbs) : null;
+    const evidenceCompletionLine =
+      evidenceProgress && evidenceProgress.work_packages_total
+        ? `Evidence-based completion: ${pfNum(
+            evidenceProgress.work_packages_proven,
+          )} of ${pfNum(evidenceProgress.work_packages_total)} work packages proven · ${pfNum(
+            evidenceProgress.verified_scenario_runs,
+          )} verified scenario runs (${pfNum(evidenceProgress.scenarios_verified)}/${pfNum(
+            evidenceProgress.scenarios_total,
+          )} scenarios evidenced)`
+        : "";
     const completionBody = `<div class="pf-completion"><div class="pf-completion-headline" data-pf-field="completion-headline">${E(
       completionHeadline,
     )}</div>${
       completionSubline
         ? `<p class="pf-completion-subline muted" data-pf-field="completion-subline">${E(
             completionSubline,
+          )}</p>`
+        : ""
+    }${
+      evidenceCompletionLine
+        ? `<p class="pf-completion-subline muted" data-pf-field="evidence-completion">${E(
+            evidenceCompletionLine,
           )}</p>`
         : ""
     }${note(completionEvidence)}</div>${table(

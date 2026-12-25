@@ -73,6 +73,478 @@ def status_order(statuses: dict[str, int]) -> list[str]:
     return keys
 
 
+def load_receipts(directory: Path) -> dict[str, dict]:
+    """The project acceptance receipts (docs/evidence/rework/<KEY>.json), keyed by project."""
+    receipts: dict[str, dict] = {}
+    if not directory or not directory.is_dir():
+        return receipts
+    for path in sorted(directory.glob("*.json")):
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(doc, dict):
+            continue
+        key = str(doc.get("project") or path.stem)
+        snapshot = doc.get("snapshot") if isinstance(doc.get("snapshot"), dict) else {}
+        failures = doc.get("failures") or []
+        verdict = str(doc.get("verdict") or "")
+        receipts[key] = {
+            "project": key,
+            "verdict": verdict,
+            "green": verdict.lower() in ("green", "pass", "ok") and not failures,
+            "failures": len(failures) if isinstance(failures, list) else 0,
+            "snapshot_sha": str(snapshot.get("git_sha") or ""),
+            "generated_at": str(doc.get("generated_at") or ""),
+            "path": path.name,
+        }
+    return receipts
+
+
+def _run_verifies(run: dict, card_id: str, spec_version, scenario: dict) -> bool:
+    """A succeeded run pinned to the card's spec carries the scenario's @verify id (or key)."""
+    if not isinstance(run, dict) or str(run.get("card_id") or "") != card_id:
+        return False
+    if str(run.get("status") or "") != "succeeded":
+        return False
+    if spec_version is not None and run.get("work_package_spec_version") not in (
+        None,
+        spec_version,
+    ):
+        return False
+    keys = {str(key) for key in run.get("scenario_keys") or [] if str(key).strip()}
+    ids = {str(scenario.get("verify") or ""), str(scenario.get("key") or "")}
+    ids.discard("")
+    return bool(keys & ids)
+
+
+def compute_completion(
+    projects: list[dict],
+    msp: dict,
+    work: dict,
+    outputs: list[dict],
+    receipts: dict[str, dict],
+    snapshot_sha: str,
+    baseline_sha: str = "",
+) -> dict:
+    """Evidence-based completion for the programme-progress record.
+
+    Completion is counted only from verifiable evidence:
+      * a scenario is verified by an approved DoD row (`verified: true`) or by a succeeded run on
+        the card whose `scenario_keys` carries the scenario's `@verify` id (or stored key) and
+        whose `work_package_spec_version` is the card's current spec version;
+      * a work package (WBS `kind=work_package`) is proven when its status is `accepted` and its
+        linked card's spec has at least one scenario and every scenario is verified;
+      * a green project acceptance receipt counts only when its `snapshot.git_sha` equals the
+        snapshot `git_sha` (the accepted-baseline sha is reported separately, never merged in);
+      * a project is done only when it has evidence, a green receipt at the snapshot sha, every
+        work package proven and every scenario verified. A project with no evidence is not done.
+    """
+    project_rows = [p for p in projects if isinstance(p, dict) and p.get("key")]
+    project_by_id = {str(p.get("id") or ""): p for p in project_rows}
+    cards = {
+        str(card.get("id") or ""): card
+        for card in work.get("cards") or []
+        if isinstance(card, dict)
+    }
+    runs = [run for run in work.get("runs") or [] if isinstance(run, dict)]
+    boards = {
+        str(board.get("id") or ""): str(board.get("project_id") or "")
+        for board in work.get("boards") or []
+        if isinstance(board, dict)
+    }
+
+    def project_key(pid=None, key=None) -> str:
+        if key and str(key) in per:
+            return str(key)
+        p = project_by_id.get(str(pid or "")) or {}
+        return str(p.get("key") or "")
+
+    def card_project_key(card: dict) -> str:
+        return project_key(pid=boards.get(str(card.get("board_id") or ""), ""))
+
+    def evaluate_card(card: dict) -> dict | None:
+        spec = card.get("spec") if isinstance(card, dict) else None
+        if not isinstance(spec, dict):
+            return None
+        scenarios = [s for s in spec.get("scenarios") or [] if isinstance(s, dict)]
+        dod_rows = {
+            str(row.get("scenario") or ""): row
+            for row in spec.get("dod") or []
+            if isinstance(row, dict)
+        }
+        version = spec.get("version")
+        card_id = str(card.get("id") or "")
+        evaluated = []
+        for scenario in scenarios:
+            key = str(scenario.get("key") or "")
+            verify = str(scenario.get("verify") or "")
+            dod_ok = bool(
+                (dod_rows.get(key) or dod_rows.get(verify) or {}).get("verified") is True
+            )
+            hits = [run for run in runs if _run_verifies(run, card_id, version, scenario)]
+            evaluated.append(
+                {
+                    "key": key,
+                    "verify": verify,
+                    "dod": dod_ok,
+                    "runs": len(hits),
+                    "run_ids": [str(run.get("id") or "") for run in hits if run.get("id")],
+                    "verified": dod_ok or bool(hits),
+                }
+            )
+        return {"version": version, "scenarios": evaluated}
+
+    per: dict[str, dict] = {
+        str(p["key"]): {
+            "key": str(p["key"]),
+            "work_packages_total": 0,
+            "work_packages_proven": 0,
+            "accepted_work_packages_verified_dod": 0,
+            "scenarios_total": 0,
+            "scenarios_verified": 0,
+            "verified_runs": 0,
+            "verified_scenario_keys": 0,
+            "accepted_nodes": 0,
+            "green_receipt": False,
+            "green_receipt_at_baseline": False,
+            "receipt_snapshot_sha": "",
+            "evidence_count": 0,
+            "done": False,
+            "_run_ids": set(),
+        }
+        for p in project_rows
+    }
+    accepted_nodes_by_project: Counter = Counter()
+    for node in msp.get("wbs_nodes") or []:
+        if not isinstance(node, dict) or node.get("kind") != "work_package":
+            continue
+        pkey = project_key(pid=node.get("project_id"))
+        if pkey not in per:
+            continue
+        card = cards.get(str(node.get("card_id") or "")) if node.get("card_id") else None
+        spec_state = evaluate_card(card) if card else None
+        scenarios = spec_state["scenarios"] if spec_state else []
+        verified_all = bool(scenarios) and all(s["verified"] for s in scenarios)
+        accepted = str(node.get("status") or "") == "accepted"
+        per[pkey]["work_packages_total"] += 1
+        if accepted and verified_all:
+            per[pkey]["work_packages_proven"] += 1
+            per[pkey]["accepted_work_packages_verified_dod"] += 1
+    for node in msp.get("wbs_nodes") or []:
+        if not isinstance(node, dict) or node.get("status") != "accepted":
+            continue
+        pkey = project_key(pid=node.get("project_id"))
+        if pkey in per:
+            accepted_nodes_by_project[pkey] += 1
+    for pkey, record in per.items():
+        record["accepted_nodes"] = accepted_nodes_by_project.get(pkey, 0)
+
+    # Scenario evidence is counted across every spec'd card of the project (a run may verify an
+    # open work package's scenario too; only accepted WPs with verified DoD count as proven).
+    for card in cards.values():
+        state = evaluate_card(card)
+        if state is None:
+            continue
+        pkey = card_project_key(card)
+        if pkey not in per:
+            continue
+        record = per[pkey]
+        record["scenarios_total"] += len(state["scenarios"])
+        for scenario in state["scenarios"]:
+            if scenario["verified"]:
+                record["scenarios_verified"] += 1
+                record["verified_scenario_keys"] += 1
+            for run_id in scenario["run_ids"]:
+                record["_run_ids"].add((str(card.get("id") or ""), run_id))
+
+    for pkey, record in per.items():
+        record["verified_runs"] = len(record["_run_ids"])
+        del record["_run_ids"]
+        receipt = receipts.get(pkey)
+        if receipt:
+            record["receipt_snapshot_sha"] = receipt["snapshot_sha"]
+            record["green_receipt"] = bool(
+                receipt["green"]
+                and snapshot_sha
+                and receipt["snapshot_sha"] == snapshot_sha
+            )
+            record["green_receipt_at_baseline"] = bool(
+                receipt["green"]
+                and baseline_sha
+                and receipt["snapshot_sha"] == baseline_sha
+            )
+        record["evidence_count"] = (
+            record["verified_scenario_keys"]
+            + record["accepted_work_packages_verified_dod"]
+            + (1 if record["green_receipt"] else 0)
+        )
+        record["done"] = bool(
+            record["green_receipt"]
+            and record["work_packages_proven"] == record["work_packages_total"]
+            and record["scenarios_verified"] == record["scenarios_total"]
+            and (
+                record["work_packages_total"] > 0
+                or record["accepted_nodes"] > 0
+                or record["evidence_count"] > 0
+            )
+        )
+
+    totals = {
+        "projects_total": len(per),
+        "projects_done": sum(1 for row in per.values() if row["done"]),
+        "projects_with_evidence": sum(1 for row in per.values() if row["evidence_count"] > 0),
+        "work_packages_total": sum(1 for n in msp.get("wbs_nodes") or [] if isinstance(n, dict) and n.get("kind") == "work_package"),
+        "work_packages_proven": sum(row["work_packages_proven"] for row in per.values()),
+        "accepted_work_packages_verified_dod": sum(
+            row["accepted_work_packages_verified_dod"] for row in per.values()
+        ),
+        "scenarios_total": sum(row["scenarios_total"] for row in per.values()),
+        "scenarios_verified": sum(row["scenarios_verified"] for row in per.values()),
+        "verified_scenario_runs": sum(row["verified_runs"] for row in per.values()),
+        "green_receipts_at_snapshot": sum(
+            1 for row in per.values() if row["green_receipt"]
+        ),
+        "green_receipts_at_baseline": sum(
+            1 for row in per.values() if row["green_receipt_at_baseline"]
+        ),
+        "baseline_receipt_projects": sorted(
+            key for key, row in per.items() if row["green_receipt_at_baseline"]
+        ),
+    }
+    totals["projects"] = per
+    return totals
+
+
+def latest_closure_reviews(
+    closure_rows: list[dict],
+    outputs: list[dict],
+    outputs_dir: Path | None = None,
+) -> dict:
+    """Latest published closure review per project wins; older reviews are history.
+
+    The subject comes from the closure-review output metadata (`project_key`/`project_id`/`unit`)
+    and the newest `published_at` wins. A latest review whose ledger row is absent is read from
+    its built page when available, else counted as 0 carried items with `carried: false`.
+    """
+    metadata = {
+        str(o.get("id") or ""): o
+        for o in outputs
+        if isinstance(o, dict) and str(o.get("category") or "") == "closure-review"
+    }
+    ledger_by_review = {
+        str(row.get("review") or ""): row
+        for row in closure_rows
+        if isinstance(row, dict) and row.get("review")
+    }
+
+    def review_output_id(row: dict) -> str:
+        rid = str(row.get("review") or "")
+        return rid[len("output-"):] if rid.startswith("output-") else rid
+
+    def page_items(output_id: str) -> list[str] | None:
+        if outputs_dir is None:
+            return None
+        page = outputs_dir / f"output-{output_id}.html"
+        if not page.is_file():
+            return None
+        raw = page.read_text(encoding="utf-8", errors="replace")
+        match = re.search(
+            r"<h2[^>]*>\s*Open items\s*</h2>(.*?)(?=<h2|</main>|</body>|\Z)",
+            raw,
+            re.IGNORECASE | re.S,
+        )
+        if not match:
+            return None
+        body = re.sub(r"<[^>]+>", " ", match.group(1))
+        body = re.sub(r"\s+", " ", body).strip()
+        if not body or re.match(r"^(?:none\.?|no open items?)\b", body, re.I):
+            return []
+        items = [
+            re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", m)).strip()
+            for m in re.findall(r"<li[^>]*>(.*?)</li>", match.group(1), re.S)
+        ]
+        return [item for item in items if item] or ([body] if body else [])
+
+    groups: dict[str, list[tuple[str, str, dict | None]]] = {}
+    for row in closure_rows:
+        if not isinstance(row, dict) or not row.get("review"):
+            continue
+        oid = review_output_id(row)
+        meta = metadata.get(oid) or {}
+        subject = str(
+            meta.get("project_key") or meta.get("project_id") or meta.get("unit") or row.get("review")
+        )
+        at = str(meta.get("published_at") or meta.get("updated_at") or "")
+        groups.setdefault(subject, []).append((at, row.get("review"), row))
+    for oid, meta in metadata.items():
+        row = ledger_by_review.get(f"output-{oid}")
+        if row is not None:
+            continue
+        subject = str(meta.get("project_key") or meta.get("project_id") or meta.get("unit") or f"output-{oid}")
+        at = str(meta.get("published_at") or meta.get("updated_at") or "")
+        groups.setdefault(subject, []).append((at, f"output-{oid}", None))
+
+    latest: dict[str, dict] = {}
+    superseded: list[dict] = []
+    for subject, entries in groups.items():
+        entries.sort(key=lambda entry: (entry[0], entry[1]))
+        at, review, row = entries[-1]
+        oid = review_output_id({"review": review})
+        items = row.get("items") if isinstance(row, dict) else None
+        carried = items is not None
+        if items is None:
+            page = page_items(oid)
+            if page is not None:
+                items = page
+                carried = True
+            else:
+                items = []
+        latest[subject] = {
+            "subject": subject,
+            "review": review,
+            "title": (row or {}).get("title") or (metadata.get(oid) or {}).get("title") or "",
+            "items": len(items),
+            "published_at": at,
+            "carried": carried,
+        }
+        for at_old, review_old, row_old in entries[:-1]:
+            old_items = row_old.get("items") if isinstance(row_old, dict) else None
+            superseded.append(
+                {
+                    "subject": subject,
+                    "review": review_old,
+                    "items": len(old_items) if isinstance(old_items, list) else 0,
+                    "published_at": at_old,
+                    "superseded_by": review,
+                }
+            )
+    return {
+        "latest": latest,
+        "superseded": superseded,
+        "latest_reviews": len(latest),
+        "latest_items": sum(row["items"] for row in latest.values()),
+        "superseded_reviews": len(superseded),
+        "superseded_items": sum(row["items"] for row in superseded),
+        "uncarried_latest": sorted(
+            row["subject"] for row in latest.values() if not row["carried"]
+        ),
+    }
+
+
+def provenance_commit_count(outputs: list[dict]) -> int:
+    """Outputs whose `provenance.commit` is recorded (the field the studio shows)."""
+    total = 0
+    for output in outputs:
+        if not isinstance(output, dict):
+            continue
+        provenance = output.get("provenance")
+        if isinstance(provenance, dict) and str(provenance.get("commit") or "").strip():
+            total += 1
+    return total
+
+
+def provenance_summary(outputs: list[dict]) -> str:
+    """The one outputs-with-a-source-commit line, read from provenance.commit."""
+    with_commit = provenance_commit_count(outputs)
+    total = len(outputs)
+    return (
+        f"{fmt(with_commit)} of {fmt(total)} outputs carry `provenance.commit` "
+        f"({fmt(total - with_commit)} unrecorded)"
+    )
+
+
+def completion_section_lines(
+    completion: dict,
+    audit_ledger: list | None = None,
+    baseline_sha: str = "",
+) -> list[str]:
+    """Render the evidence-based completion table the dossier and the harness read."""
+    lines = [
+        "### Evidence-based completion",
+        "",
+        "| Measure | Value | Source |",
+        "|---|---|---|",
+        f"| Work packages proven | **{fmt(completion['work_packages_proven'])} of "
+        f"{fmt(completion['work_packages_total'])}** — accepted work packages whose linked card "
+        "spec verifies every scenario (approved DoD or succeeded scenario run) | `msp.json`, "
+        "`work.json` |",
+        f"| Verified scenario runs | **{fmt(completion['verified_scenario_runs'])} succeeded runs** · "
+        f"{fmt(completion['scenarios_verified'])} of {fmt(completion['scenarios_total'])} spec "
+        "scenarios verified | `work.runs`, `work.cards[].spec` |",
+        f"| Green receipts at the snapshot sha | **{fmt(completion['green_receipts_at_snapshot'])}** "
+        "project receipt(s) green at the snapshot `git_sha` | `docs/evidence/rework/*.json` |",
+        f"| Projects done | **{fmt(completion['projects_done'])} of "
+        f"{fmt(completion['projects_total'])}** evidence-complete projects; "
+        f"{fmt(completion['projects_with_evidence'])} carry any evidence | computed |",
+    ]
+    if baseline_sha:
+        baseline_keys = ", ".join(completion["baseline_receipt_projects"]) or "none"
+        lines.append(
+            f"| Accepted baseline reconciliation | {fmt(completion['green_receipts_at_baseline'])} "
+            f"green receipt(s) at accepted baseline `{baseline_sha[:10]}` ({baseline_keys}); "
+            "receipts at another sha are stale for completion | "
+            "`docs/evidence/conformance-baseline.json`, `docs/evidence/rework/*.json` |"
+        )
+    if isinstance(audit_ledger, list) and audit_ledger:
+        rows = [row for row in audit_ledger if isinstance(row, dict)]
+        classes = Counter(str(row.get("class") or "") for row in rows)
+        fully = [str(row.get("key") or "") for row in rows if row.get("class") == "FULLY_DONE"]
+        order = [
+            "FULLY_DONE",
+            "CLAIMED_DONE_UNPROVEN",
+            "IN_FLIGHT",
+            "BLOCKED",
+            "NOT_STARTED",
+            "ABANDONED_SUPERSEDED",
+            "HONEST_EMPTY",
+        ]
+        parts = [f"{classes[k]} `{k}`" for k in order if classes.get(k)]
+        parts += [f"{v} `{k}`" for k, v in sorted(classes.items()) if k not in order]
+        lines.append(
+            f"| Audit ledger classes | **{classes.get('FULLY_DONE', 0)} of {len(rows)} fully done** "
+            f"({', '.join(fully) or 'none'}) · " + " · ".join(parts) + " | `--audit-ledger` |"
+        )
+    lines += [
+        "",
+        "Completion is counted from verified scenario runs (a succeeded run whose "
+        "`scenario_keys` carries a spec scenario's `@verify` id or key), accepted work packages "
+        "whose DoD is verified, and green acceptance receipts pinned to the snapshot `git_sha`; "
+        "a project with no evidence reads not-done. The older studio headline counted only "
+        "card-linked work packages with an empty DoD evidence list, so it read 0/36 by "
+        "construction.",
+        "",
+    ]
+    projects_with_rows = [
+        row
+        for row in completion["projects"].values()
+        if row["work_packages_total"]
+        or row["scenarios_total"]
+        or row["green_receipt"]
+        or row["green_receipt_at_baseline"]
+    ]
+    if projects_with_rows:
+        lines += [
+            "| Project | Work packages proven | Scenario runs | Scenarios verified | Green receipt "
+            "at snapshot sha | Evidence count | Done |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for row in sorted(projects_with_rows, key=lambda item: item["key"]):
+            receipt = (
+                "yes"
+                if row["green_receipt"]
+                else ("baseline sha only" if row["green_receipt_at_baseline"] else "no")
+            )
+            lines.append(
+                f"| `{row['key']}` | {fmt(row['work_packages_proven'])} of "
+                f"{fmt(row['work_packages_total'])} | {fmt(row['verified_runs'])} | "
+                f"{fmt(row['scenarios_verified'])} of {fmt(row['scenarios_total'])} | {receipt} | "
+                f"{fmt(row['evidence_count'])} | {'done' if row['done'] else 'not-done'} |"
+            )
+        lines.append("")
+    return lines
+
+
 def generate_standards(snapshot_dir: Path, outputs_dir: Path) -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         result = subprocess.run(
@@ -107,6 +579,15 @@ def main() -> int:
     parser.add_argument(
         "--closure", type=Path, default=ROOT / "docs/evidence/closure-open-items.json"
     )
+    parser.add_argument(
+        "--receipts-dir", type=Path, default=ROOT / "docs/evidence/rework"
+    )
+    parser.add_argument(
+        "--baseline",
+        type=Path,
+        default=ROOT / "docs/evidence/conformance-baseline.json",
+    )
+    parser.add_argument("--audit-ledger", type=Path)
     args = parser.parse_args()
 
     snapshot_dir = args.snapshot.resolve()
@@ -230,19 +711,30 @@ def main() -> int:
         "comments": len(work.get("comments") or []),
     }
     health = snap_top.get("programme_health") or {}
-    provenance_health = health.get("provenance") or {}
-    with_commit = sum(
-        1 for o in outputs if isinstance(o.get("provenance"), dict) and o["provenance"].get("commit")
+    with_commit = provenance_commit_count(outputs)
+    baseline_doc = read_json(args.baseline, {})
+    baseline_sha = str(
+        baseline_doc.get("git_sha")
+        or (baseline_doc.get("snapshot") or {}).get("git_sha")
+        or ""
+    )
+    receipts = load_receipts(args.receipts_dir.resolve())
+    completion = compute_completion(
+        projects, msp, work, outputs, receipts, git_sha, baseline_sha
     )
     governed_assets = artefacts.get("governed_assets") or []
     adr_rows = [a for a in governed_assets if str(a.get("kind") or "") == "adr"]
 
     closure_rows = closure.get("reviews") or []
-    closure_items = [item for row in closure_rows for item in row.get("items") or []]
+    closure_latest = latest_closure_reviews(closure_rows, outputs, args.outputs_dir)
+    closure_items = [
+        item for row in closure_rows for item in row.get("items") or []
+    ]
     carriers = Counter(
         str(item.get("carrier") or "").split(":", 1)[0]
         for item in closure_items
     )
+    audit_ledger = read_json(args.audit_ledger) if args.audit_ledger else None
 
     claims_rows = [row for row in claims.get("rows") or [] if isinstance(row, dict)]
     claim_verdicts = Counter(str(row.get("verdict") or "UNPROVEN") for row in claims_rows)
@@ -361,9 +853,11 @@ def main() -> int:
         f"{len(dependency_edges.get('cycles') or [])} cycles | `msp.json` |"
     )
     add(
-        f"| Closure debt | **{len(closure_rows)} closure reviews / {len(closure_items)} open items** "
-        f"({carriers.get('issue', 0)} carried by issue, {carriers.get('historical', 0)} historical, "
-        f"{carriers.get('decision', 0)} by decision) | `docs/evidence/closure-open-items.json` |"
+        f"| Closure debt | **{fmt(closure_latest['latest_items'])} open items from the latest closure "
+        f"review per project** ({fmt(closure_latest['latest_reviews'])} latest reviews; "
+        f"{fmt(closure_latest['superseded_reviews'])} superseded reviews / "
+        f"{fmt(closure_latest['superseded_items'])} historical items not counted) | `outputs.js`, "
+        "`docs/evidence/closure-open-items.json` |"
     )
     claims_total = len(claims_rows)
     add(
@@ -388,9 +882,7 @@ def main() -> int:
     )
     add(
         f"| Provenance | **{fmt(with_commit)} of {fmt(len(outputs))} outputs** carry `provenance.commit` "
-        f"(`programme_health.provenance`: {fmt(int(provenance_health.get('unrecorded', len(outputs) - with_commit)))} "
-        "unrecorded, with_source_commit "
-        f"{fmt(int(provenance_health.get('with_source_commit', 0)))}) | `outputs.js`, `programme_health.provenance` |"
+        f"({fmt(len(outputs) - with_commit)} unrecorded) | `outputs.js` |"
     )
     add("")
     add(
@@ -409,10 +901,16 @@ def main() -> int:
         f"evidenced / {fmt(std_summary.get('partial', 0))} partial / {fmt(std_summary.get('absent', 0))} absent), "
         f"{len(benefit_profiles)} benefit profiles with {len(benefit_measurements)} measurements and "
         f"{len(benefit_transitions)} transitions, {len(dependency_rows)} dependency rows ({typed_edges} typed "
-        f"`needs` edges), {len(closure_rows)} closure reviews / {len(closure_items)} open items, and a "
-        f"{fmt(claims_total)}-row claims ledger."
+        f"`needs` edges), {fmt(closure_latest['latest_items'])} latest-review closure open items "
+        f"({len(closure_rows)} closure reviews), and a {fmt(claims_total)}-row claims ledger. "
+        f"Evidence-based completion: {fmt(completion['work_packages_proven'])} of "
+        f"{fmt(completion['work_packages_total'])} work packages proven, "
+        f"{fmt(completion['verified_scenario_runs'])} verified scenario runs, "
+        f"{fmt(completion['green_receipts_at_snapshot'])} green receipt(s) at the snapshot sha."
     )
     add("")
+    for completion_line in completion_section_lines(completion, audit_ledger, baseline_sha):
+        add(completion_line)
 
     # 2. Definition set map ----------------------------------------------------------------
     add("## 2. Definition set map (P0)")
@@ -811,20 +1309,27 @@ def main() -> int:
         )
     add("")
     add(
-        f"**Closure debt.** `docs/evidence/closure-open-items.json` (generated from the published "
-        f"closure-review outputs, {date}) carries **{len(closure_rows)} closure reviews and "
-        f"{len(closure_items)} open items**: {carriers.get('issue', 0)} carried by a GitHub issue, "
-        f"{carriers.get('historical', 0)} marked historical and {carriers.get('decision', 0)} by decision. "
-        f"{sum(1 for row in closure_rows if not row.get('items'))} reviews record no open item (explicit "
-        "None./no-open-items sections are kept with an empty item list)."
+        f"**Closure debt (latest review wins).** `docs/evidence/closure-open-items.json` carries "
+        f"{fmt(len(closure_rows))} closure reviews / {fmt(len(closure_items))} historical items. "
+        f"Selecting the latest published closure review per project ({date}) leaves "
+        f"**{fmt(closure_latest['latest_reviews'])} latest reviews and "
+        f"{fmt(closure_latest['latest_items'])} open items**; "
+        f"{fmt(closure_latest['superseded_reviews'])} superseded reviews "
+        f"({fmt(closure_latest['superseded_items'])} items) are history and are not counted."
+        + (
+            " Latest reviews without a carried ledger row: "
+            + ", ".join(closure_latest["uncarried_latest"])
+            + "."
+            if closure_latest["uncarried_latest"]
+            else ""
+        )
     )
     add("")
-    unrecorded = int(provenance_health.get("unrecorded", len(outputs) - with_commit))
     add(
-        f"**Provenance.** {fmt(with_commit)} of {fmt(len(outputs))} outputs carry `provenance.commit` "
-        f"in `outputs.js`; the snapshot's `programme_health.provenance` reads documents "
-        f"{fmt(int(provenance_health.get('documents', len(outputs))))}, unrecorded {fmt(unrecorded)}, "
-        f"with_source_commit {fmt(int(provenance_health.get('with_source_commit', 0)))}."
+        f"**Provenance.** {provenance_summary(outputs)} in `outputs.js`; the studio Progress tab reads "
+        "the same `provenance.commit` field (the legacy "
+        "`programme_health.provenance.with_source_commit` meta counter is not used when outputs carry "
+        "provenance)."
     )
     add("")
     proofs = snap_top.get("proofs") or {}
@@ -931,7 +1436,8 @@ def main() -> int:
     print(
         f"build-programme-progress: wrote {args.out} — {len(projects)} projects, {len(tranches)} tranches, "
         f"{len(outputs)} outputs, {std_summary.get('artefacts', 0)} standards artefacts, "
-        f"{len(closure_items)} open items"
+        f"{completion['work_packages_proven']}/{completion['work_packages_total']} work packages proven, "
+        f"{closure_latest['latest_items']} latest-review closure open items"
     )
     return 0
 
