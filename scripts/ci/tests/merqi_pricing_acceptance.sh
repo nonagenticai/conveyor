@@ -912,7 +912,7 @@ LOCAL_TERMS = (
     "contract.acceptance_get",
     "contract.acceptance_list",
     "locally built source",
-    "preflight pending",
+    "deployed 2026-12-25",
     "live-pending",
     "2026-12-22",
 )
@@ -1027,7 +1027,7 @@ def m3_doc_problems(text):
         "template_key",
         "template_version",
         "M3 procedure descriptor",
-        "preflight pending",
+        "deployed 2026-12-25",
     ):
         haystack = text.lower() if needle == needle.lower() and needle.startswith("no electronic") else text
         if needle not in haystack:
@@ -1093,7 +1093,7 @@ def wave_e_doc_problems(text):
         "contract.acceptance_list",
         "pricing-acceptance.md",
         "locally built source",
-        "preflight pending",
+        "deployed 2026-12-25",
         "live-pending",
         "e_signature_claimed",
         "email_suppression",
@@ -1895,9 +1895,9 @@ else:
             ),
         ),
         (
-            "design preflight pending removed",
-            "preflight pending",
-            replace_in(DESIGN_NOTE, "preflight pending", "verdict complete"),
+            "design deployed 2026-12-25 claim removed",
+            "deployed 2026-12-25",
+            replace_in(DESIGN_NOTE, "deployed 2026-12-25", "verdict complete"),
         ),
         (
             "design INVEST dropped",

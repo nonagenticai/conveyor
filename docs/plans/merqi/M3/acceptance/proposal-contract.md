@@ -106,8 +106,8 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   `seed/sales-templates.json` by `seed_catalogue`, the M3 procedure descriptor binds the
   proposal/contract steps to `proposal.default` / `contract.default`, and
   `opportunity.step_document` composes a governed document from an explicit `template_key` /
-  `template_version`. This is locally built source, preflight pending, live-pending; no live
-  writes are claimed.
+  `template_version`. This is locally built source, merged in PR #3449 (`b9b96f9849`), deployed
+  2026-12-25, live-pending; no live writes are claimed.
 - **Sales-acceptance → ERP invoice bridge (owner direction 2026-12-25, local only).** Migration
   `0290_sales_acceptance_invoice_bridge.sql`, store `crates/store/src/erp.rs` and action
   `erp.invoice_from_acceptance` (`crates/actions/src/erp/invoice.rs`) bridge an accepted
@@ -200,7 +200,7 @@ document step (migration 0247) plus the local dedicated proposals/pricing/contra
 (migration 0253, WP-M1) and the local pricing/acceptance/template source (migration 0260,
 WP-PRICE) are built as source under the owner ruling of 2026-12-22. The WP-M1 family and the
 WP-PRICE local source are wired into the action catalog and registry (locally built source,
-preflight pending and live-pending). The default templates are seeded from
+merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25 and live-pending). The default templates are seeded from
 `seed/sales-templates.json`, the M3 step template reference is on the code-declared procedure
 descriptor, and `opportunity.step_document` consumes an explicit `template_key` /
 `template_version`; a live e-signature integration (never claimed; acceptance is explicitly a

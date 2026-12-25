@@ -339,10 +339,10 @@ legality only", never "ArchiMate conformance certified".
   snapshot and the P0 preliminary derivation/realization views). Phase C adds the prepared
   `conceptual_data` (10), `logical_data` (12) and `data_dissemination` (10) diagram views under
   seeded c/hld types, the mandatory `data_entity_catalog` (13 bounded-context entries) and the
-  measured committed-HEAD `3ac1bab42d` state (370 tables, 13 contexts, 4612 columns, 1753 glossary
-  terms, 284 committed migration files ending 0289). Phase F adds the 26-entry
-  `implementation_migration_plan` catalogue and the measured migration ledger (committed highest
-  0289 at HEAD `3ac1bab42d`); Phase G adds the 13-entry `compliance_review` catalogue with the six
+  measured committed-HEAD state (2026-12-25 session-31 tree: 370 tables, 13 contexts, 4613
+  columns, 1754 glossary terms, 285 committed migration files ending 0290). Phase F adds the 26-entry
+  `implementation_migration_plan` catalogue and the measured migration ledger (committed highest `0290_sales_acceptance_invoice_bridge.sql` at the 2026-12-25
+  session-31 tree); Phase G adds the 13-entry `compliance_review` catalogue with the six
   `COMPLIANCE_LEVELS`, the 0054 review/waiver tables, the 0280/0283 PDCA review calendar, the
   Phase-G gate refusals, the adopted governance baseline and the read-only 2026-12-22 PT-2
   measurement (100 of 153 live contracts without a review). The model is 143 elements, 270

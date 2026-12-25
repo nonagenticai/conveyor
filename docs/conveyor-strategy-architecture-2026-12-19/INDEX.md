@@ -60,12 +60,12 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 <!-- BEGIN GENERATED MANIFEST -->
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `ARCHITECTURE-VISION.md` | 51464 | `539df3ce8da75b0b…` |
+| `ARCHITECTURE-VISION.md` | 51507 | `6f24d4a33dc25879…` |
 | `BUSINESS-ARCHITECTURE.md` | 95212 | `b1f92be6ac453b3a…` |
 | `DECISION-REGISTER.md` | 21927 | `7433b96112bb58ab…` |
 | `UNITS.md` | 12546 | `3edc7f1ec5f6bdf5…` |
-| `TRACEABILITY.md` | 55303 | `f2559900a7c68b9b…` |
-| `GLOSSARY.md` | 50198 | `aa1f6f0a99e8fbf2…` |
+| `TRACEABILITY.md` | 55329 | `87f0e88a6ee9b6ec…` |
+| `GLOSSARY.md` | 50240 | `448bbd3c9deb774a…` |
 | `CHANGELOG.md` | 23419 | `4ab34d4963fb117b…` |
 | `00-decisions/01-principles-authoritative.md` | 51532 | `59bfbf2379f06a82…` |
 | `00-decisions/02-capability-catalogue-decision.md` | 76138 | `476066349028a31f…` |
@@ -88,7 +88,7 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `05-model/BUSINESS-VIEWPOINTS.md` | 29483 | `11f4c23a489a394a…` |
 | `05-model/KPI-HEATMAP-VIEW.md` | 30889 | `686488172fc5ff69…` |
 | `05-model/OUT-CATALOGUE.md` | 6196 | `9db50d39aa7d12e8…` |
-| `05-model/README.md` | 41762 | `cf9bc43d03cd7d33…` |
+| `05-model/README.md` | 41828 | `5c18ed28239f5a09…` |
 | `05-model/STRATEGY-ARTEFACTS.md` | 27619 | `99bd5c24d15f8cdc…` |
 | `05-model/VIEWPOINTS.md` | 38866 | `5fd2c28db1b13a47…` |
 | `05-model/ADM-PHASE-ARTEFACTS.json` | 578036 | `e580fb457cca74a9…` |
