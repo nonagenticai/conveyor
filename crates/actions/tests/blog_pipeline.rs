@@ -1199,9 +1199,22 @@ fn fake_inference_answer(body: &Value, mode: u8) -> String {
         .expect("editor json");
     }
     if system.contains("You are a blog fixer.") {
+        // P4.4 exercises a convergence failure that persists through all three attempts. Return a
+        // distinct replacement each attempt so the run reaches the terminal review refusal instead
+        // of tripping the unchanged-fixer no-progress refusal (`review_fix_no_progress`).
+        let attempt = user
+            .strip_prefix("Attempt ")
+            .and_then(|rest| rest.split('/').next())
+            .and_then(|round| round.trim().parse::<u32>().ok())
+            .unwrap_or(1);
+        let replacement = if mode == 1 {
+            format!("The analogy does not transfer to the constrained resource (round {attempt}).")
+        } else {
+            "The analogy does not transfer to the constrained resource.".to_owned()
+        };
         return serde_json::to_string(&json!({
             "failing_beat": "transfer",
-            "replacement": "The analogy does not transfer to the constrained resource.",
+            "replacement": replacement,
             "slice_claim_ids": []
         }))
         .expect("fixer json");
