@@ -653,7 +653,11 @@ if (fs.existsSync(issuesPath)) {
   const INVEST_KEYS = ["criterion", "evidence", "met"];
   const DOD_KEYS = ["scenario", "evidence", "evidenced"];
   // conveyor#2512 carries the row's `Verify` command on the row too; older rows omit it.
+  // conveyor#3575's Verify-column template also records `verify_column` on the row
+  // (`scripts/ci/issue_contract.py`), so the row may carry it as a boolean; rows without it
+  // stay valid.
   const DOD_VERIFY_KEYS = ["scenario", "evidence", "evidenced", "verify"];
+  const DOD_VERIFY_COLUMN_KEYS = ["scenario", "evidence", "evidenced", "verify", "verify_column"];
   const INVEST_CRITERIA = [
     "Independent",
     "Negotiable",
@@ -764,7 +768,11 @@ if (fs.existsSync(issuesPath)) {
     } else {
       readiness.dod.forEach((row, index) => {
         const at = `readiness.dod[${index}]`;
-        if (!exactKeys(row, DOD_KEYS) && !exactKeys(row, DOD_VERIFY_KEYS)) {
+        if (
+          !exactKeys(row, DOD_KEYS) &&
+          !exactKeys(row, DOD_VERIFY_KEYS) &&
+          !exactKeys(row, DOD_VERIFY_COLUMN_KEYS)
+        ) {
           problems.push(`${at} key set is not ${DOD_KEYS.join(",")}`);
           return;
         }
@@ -774,6 +782,9 @@ if (fs.existsSync(issuesPath)) {
         if (typeof row.evidenced !== "boolean") problems.push(`${at}.evidenced is not a boolean`);
         if ("verify" in row && typeof row.verify !== "string") {
           problems.push(`${at}.verify is not a string`);
+        }
+        if ("verify_column" in row && typeof row.verify_column !== "boolean") {
+          problems.push(`${at}.verify_column is not a boolean`);
         }
       });
     }
