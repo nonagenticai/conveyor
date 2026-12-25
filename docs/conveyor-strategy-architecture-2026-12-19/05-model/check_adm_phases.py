@@ -2163,7 +2163,7 @@ def main() -> int:
             errors.append(f"phase_c gap {gap.get('id')}: scenario must be ADMC.5")
     forbidden_live_keys(phase_c, "phase_c", errors)
 
-    # ---- gap-register closure state (2026-12-22 session 19; Phase F/G 2026-12-22; Preliminary/Phase C 2026-12-22) ----
+    # ---- gap-register closure state (2026-12-22 session 19; Phase F/G 2026-12-22; Preliminary/Phase C 2026-12-22; live-executed session 30 2026-12-25) ----
     CLOSED = {"ADM-D-GAP-01", "ADM-D-GAP-02", "ADM-D-GAP-03",
               "ADM-E-GAP-01", "ADM-E-GAP-02", "ADM-E-GAP-03", "ADM-E-GAP-04",
               "ADM-E-GAP-05", "ADM-E-GAP-06", "ADM-E-GAP-07", "ADM-E-GAP-08",
@@ -2174,17 +2174,21 @@ def main() -> int:
               "ADM-P-GAP-01", "ADM-P-GAP-02", "ADM-P-GAP-03",
               "ADM-C-GAP-01", "ADM-C-GAP-02", "ADM-C-GAP-03", "ADM-C-GAP-04",
               "ADM-C-GAP-06",
-              "ADM-B-GAP-01", "ADM-B-GAP-03"}
+              "ADM-B-GAP-01", "ADM-B-GAP-03",
+              # live-executed 2026-12-25 (session 30)
+              "ADM-A-GAP-01", "ADM-A-GAP-06", "ADM-C-GAP-05", "ADM-D-GAP-04",
+              "ADM-E-GAP-09", "ADM-H-GAP-04", "ADM-P-GAP-04", "ADM-P-GAP-05",
+              "ADM-P-GAP-07"}
     # Closed locally on 2026-12-23 by a documentation change (no live act): the organisation
     # bounded-context conceptual description in data-architecture.md §3.11 (ADM-C-GAP-06).
     CLOSED_LOCALLY = {"ADM-C-GAP-06"}
-    LIVE_PENDING = {"ADM-D-GAP-04", "ADM-E-GAP-09", "ADM-H-GAP-01", "ADM-H-GAP-02",
-                    "ADM-H-GAP-04", "ADM-A-GAP-01", "ADM-A-GAP-06",
-                    "ADM-F-GAP-03", "ADM-F-GAP-04", "ADM-G-GAP-05", "ADM-G-GAP-06",
-                    "ADM-G-GAP-07",
-                    "ADM-P-GAP-04", "ADM-P-GAP-05", "ADM-P-GAP-06", "ADM-P-GAP-07",
-                    "ADM-C-GAP-05", "ADM-C-GAP-07",
-                    "ADM-B-GAP-02", "ADM-B-GAP-04"}
+    # Closed live-executed 2026-12-25 (session 30): the archived session-30 live-act evidence pack.
+    LIVE_EXECUTED_2026_12_25 = {"ADM-A-GAP-01", "ADM-A-GAP-06", "ADM-C-GAP-05",
+                                "ADM-D-GAP-04", "ADM-E-GAP-09", "ADM-H-GAP-04",
+                                "ADM-P-GAP-04", "ADM-P-GAP-05", "ADM-P-GAP-07"}
+    LIVE_PENDING = {"ADM-B-GAP-02", "ADM-B-GAP-04", "ADM-C-GAP-07", "ADM-F-GAP-03",
+                    "ADM-F-GAP-04", "ADM-G-GAP-05", "ADM-G-GAP-06", "ADM-G-GAP-07",
+                    "ADM-H-GAP-01", "ADM-H-GAP-02", "ADM-P-GAP-06"}
     all_gap_ids: list[str] = []
     all_gap_texts: list[str] = []
     for phase_name in ("phase_d", "phase_e", "phase_h", "phase_a", "phase_b", "phase_f",
@@ -2203,6 +2207,9 @@ def main() -> int:
                 if gid in CLOSED_LOCALLY:
                     if "closed-locally 2026-12-23" not in text:
                         errors.append(f"{phase_name} gap {gid}: a locally-closed row must say closed-locally 2026-12-23 in the payload text")
+                elif gid in LIVE_EXECUTED_2026_12_25:
+                    if "closed 2026-12-25" not in text:
+                        errors.append(f"{phase_name} gap {gid}: a live-executed row must say closed 2026-12-25 in the payload text")
                 elif "closed 2026-12-22" not in text:
                     errors.append(f"{phase_name} gap {gid}: a closed row must say closed 2026-12-22 in the payload text")
             if gid in LIVE_PENDING:
@@ -2212,8 +2219,8 @@ def main() -> int:
                     errors.append(f"{phase_name} gap {gid}: a live-pending row must state the literal 'live-pending'")
     if len(all_gap_ids) != 53 or len(set(all_gap_ids)) != 53:
         errors.append(f"gap register must hold 53 unique rows, got {len(all_gap_ids)} ({len(set(all_gap_ids))} unique)")
-    if len(CLOSED) != 33 or len(LIVE_PENDING) != 20:
-        errors.append(f"closure-state sets must hold 33 closed and 20 live-pending, got {len(CLOSED)}/{len(LIVE_PENDING)}")
+    if len(CLOSED) != 42 or len(LIVE_PENDING) != 11:
+        errors.append(f"closure-state sets must hold 42 closed and 11 live-pending, got {len(CLOSED)}/{len(LIVE_PENDING)}")
     if set(CLOSED) - set(all_gap_ids) or set(LIVE_PENDING) - set(all_gap_ids):
         errors.append("closure-state sets name gap ids that are absent from the payload")
 
@@ -2373,7 +2380,7 @@ def main() -> int:
             "ADM-B-GAP-01",
             "ADM-B-GAP-04",
             "53 recorded GAP rows",
-            "33 closed and 20 open",
+            "42 closed and 11 open",
         ):
             if needle not in doc_text:
                 errors.append(f"ADM-PHASES.md: missing {needle!r}")
@@ -2473,7 +2480,7 @@ def main() -> int:
         "artefacts principles_catalog/principle_derivation/principle_realization (33 entries each, 7 gaps); "
         "Phase C conceptual_data 10 + logical_data 12 + data_dissemination 10 entries plus data_entity_catalog "
         "13 entries (370 tables measured, 7 gaps); Phase B business_capability_map 21 entries + 3 optional views "
-        "+ 2 notation keys (4 gaps); 53 gap rows (33 closed, 20 live-pending); all 18 mandatory seeded keys covered; "
+        "+ 2 notation keys (4 gaps); 53 gap rows (42 closed, 11 live-pending); all 18 mandatory seeded keys covered; "
         "model 143/270/4; prepared/live-pending, no approval claimed"
     )
     return 0

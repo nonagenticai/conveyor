@@ -552,8 +552,8 @@
       },
       {
         "id": "ADM-D-GAP-04",
-        "text": "open — live-pending. No live technology_standards architecture_artifact row and no Architecture Board approval are recorded; the same holds for the technology_portfolio catalog, the two matrices and the three diagram views. This is prepared package content (with the DRAFT CONVEYOR-TECHNOLOGY model). The standard's common metadata (owner, reviewer, review date, version, published document) is resolved only when the rows are created through architecture.artifacts_create and approved by the Board.",
-        "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        "text": "closed 2026-12-25 — live-executed (session 30): the 7 Phase D artefact rows (technology_standards, technology_portfolio, application_technology_matrix, system_technology_matrix, platform_decomposition, processing, environments_locations) were created through architecture.artifacts_create, approved by a distinct human approver and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved; the CONVEYOR-TECHNOLOGY model was validated and published (content_hash f2eb045224e4599e543c808445c9c84f9bea9f7590d5b8b05f52f51c18883031, version 2, Board decision 01a2ac6c-d702-75db-8211-7fa848242a57).",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-fast-model-technology.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-model-board-decisions.json"
       }
     ],
     "artefacts": [
@@ -2453,8 +2453,8 @@
       },
       {
         "id": "ADM-E-GAP-09",
-        "text": "open — live-pending. No live gap_analysis / candidate_solutions architecture_artifact row and no Architecture Board approval are recorded; prepared package content only.",
-        "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        "text": "closed 2026-12-25 — live-executed (session 30): the 4 Phase E artefact rows (gap_analysis, candidate_solutions, project_context_diagram, benefits_diagram) were created through architecture.artifacts_create, approved by a distinct human approver and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json"
       }
     ]
   },
@@ -2612,13 +2612,13 @@
     "gaps": [
       {
         "id": "ADM-H-GAP-01",
-        "text": "open — live-pending. No live Phase-H change outcome is recorded: the review verdict, project_register_item(kind='change') row or kata candidate is an owner/Board act; CHG-01 is prepared only.",
+        "text": "live Phase-H change outcome: open — live-pending. The payload input shape was corrected in the prepared live-act pack (2026-12-25 session 31); the live changes.request needs a live baseline_id (no live baseline identified), and the Phase-H review verdict, project_register_item(kind='change') row or kata candidate remain owner/Board acts (CHG-01 is prepared only).",
         "source": "docs/plans/T9-architecture-capability.md §4.4; docs/plans/architecture/preliminary/governance-baseline.md §1"
       },
       {
         "id": "ADM-H-GAP-02",
-        "text": "The Request for Architecture Work is not requested, approved or live, and no Design Board governance_body row is recorded (the charter is prepared, live-pending).",
-        "source": "docs/plans/architecture/preliminary/governance-baseline.md §2, §5; docs/plans/architecture/preliminary/design-board-charter.md"
+        "text": "Request for Architecture Work live/approved; Design Board row: open — live-pending. At session 30 the Request for Architecture Work 01a2ab51-3d24-73b6-9fc9-53b2367a08f4 went live v2 (approved via Architecture Board decision 01a2ab51-54af-74a8-b352-8452e144104f under delegation 01a2757e-5905-778d-bf46-25155d50a106 by distinct human approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545; read back live). The Design Board commissioning authority and members are owner-supplied placeholders (not invented); Design Board open/convene was not executed.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-contracts-result.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; docs/plans/architecture/preliminary/governance-baseline.md §2, §5; docs/plans/architecture/preliminary/design-board-charter.md"
       },
       {
         "id": "ADM-H-GAP-03",
@@ -2627,8 +2627,8 @@
       },
       {
         "id": "ADM-H-GAP-04",
-        "text": "open — live-pending. No live architecture_change_request / architecture_requirement architecture_artifact row and no approval are recorded; prepared package content only.",
-        "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        "text": "closed 2026-12-25 — live-executed (session 30): the 2 Phase H artefact rows (architecture_change_request, architecture_requirement) were created through architecture.artifacts_create, approved by a distinct human approver and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json"
       }
     ],
     "lean_canvas": {
@@ -3710,8 +3710,8 @@
     "gaps": [
       {
         "id": "ADM-A-GAP-01",
-        "text": "Statement of Architecture Work approval is live-pending: no architecture_contract row, Board decision or approval is recorded; approval is an owner/Architecture Board act through the governed contract path.",
-        "source": "docs/plans/architecture/preliminary/governance-baseline.md §1, §5; docs/plans/T9-architecture-capability.md §4.3"
+        "text": "closed 2026-12-25 — live-executed (session 30): Statement of Architecture Work 01a2ab51-01d4-7076-9b2f-655f40470ccb is live v2; requested via architecture.contracts_request, approved through Architecture Board decision 01a2ab51-1bfd-7066-8479-e257f7747be4 under delegation 01a2757e-5905-778d-bf46-25155d50a106 by distinct human approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545, and read back live.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-contracts-result.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json"
       },
       {
         "id": "ADM-A-GAP-02",
@@ -3735,8 +3735,8 @@
       },
       {
         "id": "ADM-A-GAP-06",
-        "text": "open — live-pending. No live stakeholder_map / requirements_catalog architecture_artifact row and no Architecture Board approval are recorded; prepared package content only.",
-        "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        "text": "closed 2026-12-25 — live-executed (session 30): the 4 Phase A artefact rows (stakeholder_map, requirements_catalog, driver_goal_objective, solution_concept) were created through architecture.artifacts_create, approved by a distinct human approver (architecture.artifacts_approve) and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json"
       },
       {
         "id": "ADM-A-GAP-07",
@@ -4514,8 +4514,8 @@
       {
         "id": "ADM-B-GAP-04",
         "scenario": "ADMC.6",
-        "text": "Live Phase B artefact rows, published Business-layer model and Board approval: open — live-pending. The Phase B model docs/architecture/conveyor-strategy/models/business_hld.archimate.json is a DRAFT (164 elements / 318 relationships / 5 views; no content_hash, model_id, view_id or render) and no live business_capability_map, business_footprint, functional_decomposition or value_stream_stages artefact row or Architecture Board approval is recorded; prepared package content only. Live acts: models.validate and models.publish of the Business-layer model and architecture.artifacts_create / architecture.artifacts_approve by a distinct approver; no live row or approval is claimed.",
-        "source": "docs/architecture/conveyor-strategy/README.md; migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        "text": "Live Phase B artefact rows, published Business-layer model and Board approval: open — live-pending. At session 30 the 4 Phase B artefact rows (business_capability_map, business_footprint, functional_decomposition, value_stream_stages) were created and approved by a distinct human approver and an Architecture Board decision, and read back approved; the CONVEYOR-STRATEGY business model (164 elements / 318 relationships / 5 views) was validated but models.publish refused 422: the graph serialises to 329,083 bytes, over the revision.content 262,144-byte cap, so the Architecture Board model decision refused 409 (a model decision needs a published revision). The revision cap has been raised locally to 512 KiB so the model can publish on the next live pass; the Business-layer model publish and Board decision remain live-pending.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-fast-model-strategy.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-model-board-decisions.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; docs/architecture/conveyor-strategy/README.md; docs/architecture/conveyor-strategy/models/business_hld.archimate.json; migrations/0054_architecture.sql"
       }
     ]
   },
@@ -5019,14 +5019,14 @@
       {
         "id": "ADM-F-GAP-03",
         "scenario": "ADMC.4",
-        "text": "Transition plateau typed rows: open — live-pending. The plateau roadmap exists as documents only (docs/plans/architecture/plateau-plan.md §5.2): 7 programme plateaus, 17 tranche plateaus, 6 of 75 projects declare a plateau (69 declare none), no project declares SD, and no programme or tranche plateau has a typed architecture_artifact row. The live act is to author and approve typed architecture_artifact rows through architecture.artifacts_create and architecture.artifacts_approve once the Board answers plateau-plan Q5/Q8; no row or approval is claimed.",
+        "text": "Transition plateau typed rows: open — live-pending. The plateau row content is authored in the prepared live-act pack (2026-12-25 session 31); live typed architecture_artifact rows are pending the project ids and the Board's answers to plateau-plan Q5/Q8 (the 7 programme and 17 tranche plateaus exist as documents only; 69 of 75 projects declare no plateau and no project declares SD).",
         "source": "docs/plans/architecture/plateau-plan.md §5.2; migrations/0054_architecture.sql"
       },
       {
         "id": "ADM-F-GAP-04",
         "scenario": "ADMC.4",
-        "text": "Live implementation_migration_plan artefact row, Board approval and Phase-F delivery_contract: open — live-pending. No live implementation_migration_plan artefact row, no delivery_contract row for phase f and no Architecture Board approval are recorded. The live acts are architecture.artifacts_create and architecture.artifacts_approve by a distinct approver for the artefact, architecture.contracts_request and architecture.contracts_approve (with an approved architecture.board_decide decision for the delivery contract) for the phase-F contract, then architecture.phases_advance; nothing is claimed here.",
-        "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/governance-baseline.md §5; crates/actions/src/architecture.rs; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        "text": "Live implementation_migration_plan artefact row, Board approval and Phase-F delivery_contract: open — live-pending. At session 30 the implementation_migration_plan artefact row was created, approved by a distinct human approver and an Architecture Board decision, and read back approved; the delivery contract body is authored in the prepared live-act pack (2026-12-25 session 31), and the contract request, phases_advance and gate approvals are live-pending.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; migrations/0054_architecture.sql; docs/plans/architecture/preliminary/governance-baseline.md §5; crates/actions/src/architecture.rs"
       }
     ]
   },
@@ -5378,19 +5378,19 @@
       {
         "id": "ADM-G-GAP-05",
         "scenario": "ADMC.4",
-        "text": "Live Design Board, waiver lifecycle and Statement-of-Intent gate proof: open — live-pending. No live design_board governance_body row exists and the Design Board charter is prepared/live-pending; no live architecture_waiver receipt exists and architecture.waivers_close and architecture.waivers_renew are UNPROVEN; the contract-chain trace_link and Phase-G statement_of_intent gate proof is pending (docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md and waiver-pdca-live-proof-prepared.md carry status pending); the governance procedures are not published. The live acts are recording the Design Board through architecture.board_open, running the waiver cycle with read-back, and executing the prepared SoI gate proof; no live receipt is claimed.",
+        "text": "Live Design Board, waiver lifecycle and Statement-of-Intent gate proof: open — live-pending. The statement of intent body is authored in the prepared live-act pack (2026-12-25 session 31); the Design Board governance_body row, the waiver cycle with read-back and the SoI gate live proof are live-pending (the governance procedures are not published).",
         "source": "docs/plans/architecture/preliminary/governance-baseline.md §2, §4, §5, §7; docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md; docs/evidence/governance-baseline/waiver-pdca-live-proof-prepared.md; docs/plans/architecture/preliminary/design-board-charter.md"
       },
       {
         "id": "ADM-G-GAP-06",
         "scenario": "ADMC.4",
-        "text": "Live Phase-G compliance review artefact row and approvals: open — live-pending. No live compliance_review artefact row, no Board approval of the Phase-G content and no live compliance review or waiver is recorded by this package. The live acts are architecture.artifacts_create and architecture.artifacts_approve by a distinct approver for the artefact row, architecture.reviews_record by an actor other than the contract requester (409 requester_is_reviewer otherwise) and architecture.reviews_waive when a review needs a waiver, followed by read-back through architecture.reviews_list and architecture.waivers_list; nothing is claimed here.",
-        "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/governance-baseline.md §3, §4, §7; crates/actions/src/architecture.rs; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        "text": "Live Phase-G compliance review artefact row and approvals: open — live-pending. At session 30 the compliance_review catalogue artefact row was created, approved by a distinct human approver and an Architecture Board decision, and read back approved; architecture.reviews_record (by an actor other than the contract requester) and architecture.reviews_waive have not run, and the live reviews/waivers are live-pending.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; migrations/0054_architecture.sql; docs/plans/architecture/preliminary/governance-baseline.md §3, §4, §7; crates/actions/src/architecture.rs"
       },
       {
         "id": "ADM-G-GAP-07",
         "scenario": "ADMC.4",
-        "text": "G-07 live compliance-review coverage: open — live-pending. The read-only measurement of 2026-12-22 (tenant nonagentic) finds 100 of 153 live contracts without a compliance review (53 of 153 with a review; 175 reviews; 0 waivers; 0 self-reviews) and 73 of 127 projects without a live contract; this supersedes the historical 2026-12-16 study (100 of 151). The prepared review-plan and project-plan live acts in the #3185 pack are live-pending and have not been executed. The live act is one architecture.reviews_record per uncovered contract by an actor distinct from the requester, or an owned waiver (architecture.reviews_waive) or a superseded disposition with a recorded reason; no live review, waiver or disposition is claimed.",
+        "text": "G-07 live compliance-review coverage: open — live-pending. The read-only measurement of 2026-12-22 still reads 100 of 153 live contracts without a compliance review (53 with; 175 reviews; 0 waivers; 0 self-reviews; 73 of 127 projects without a live contract), and the owner/distinct-reviewer acts (one architecture.reviews_record per uncovered contract by an actor distinct from the requester, or an owned waiver architecture.reviews_waive, or a superseded disposition with a recorded reason) have not run.",
         "source": "docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md; docs/evidence/architecture-buildout/phase-g-compliance-coverage/evidence.json; docs/evidence/architecture-buildout/phase-g-compliance-coverage/prepared-live-acts.md; docs/plans/architecture/preliminary/governance-baseline.md §3, §7; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §3, §8"
       }
     ]
@@ -6508,26 +6508,26 @@
       {
         "id": "ADM-P-GAP-04",
         "scenario": "ADMC.5",
-        "text": "Terminology register seeded type exists locally; live artefact row and approval open — live-pending. By owner decision 2026-12-23 the standard artifact_type row exists locally in migration 0286 / seed_standard_tx: key terminology_register, name Terminology Register, catalog / preliminary / psa. The register content (34 terms, §8.2) is prepared only: no live architecture_artifact row, publish or Board approval is recorded. Live act: architecture.artifacts_create for the seeded type (artifact_type_id resolved through architecture.profile_get) with the 34 prepared entries, then architecture.artifacts_approve by a distinct approver; no live row or approval is claimed.",
-        "source": "crates/store/src/architecture.rs seed_standard_tx; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1, §2; migrations/0054_architecture.sql"
+        "text": "closed 2026-12-25 — live-executed (session 30): the terminology_register artefact row was created through architecture.artifacts_create, approved by a distinct human approver and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; crates/store/src/architecture.rs"
       },
       {
         "id": "ADM-P-GAP-05",
         "scenario": "ADMC.5",
-        "text": "Project plan seeded type exists locally; project-brief outputs absent and live artefact row open — live-pending. By owner decision 2026-12-23 the standard artifact_type row exists locally in migration 0286 / seed_standard_tx: key project_plan, name Architecture Capability Project Plan, catalog / preliminary / psa. PROGRAMME.md §2 records 0 documents / 0 artefacts / 0 deliverables / 0 baselines for each ARCH project in the 2026-12-21 snapshot; the plan content (§8.3) is prepared only. Live act: record the project-brief outputs through the unit paths and architecture.artifacts_create then architecture.artifacts_approve by a distinct approver for the project_plan type; no live row is claimed.",
-        "source": "docs/plans/architecture-buildout/PROGRAMME.md §2; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §4; crates/store/src/architecture.rs seed_standard_tx"
+        "text": "closed 2026-12-25 — live-executed (session 30): the project_plan artefact row was created through architecture.artifacts_create, approved by a distinct human approver and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json"
       },
       {
         "id": "ADM-P-GAP-06",
         "scenario": "ADMC.5",
-        "text": "Live profile coverage for phases e, f, g, h and the 64-row standard: open — live-pending. The live profile conveyor-software-delivery v3 receipt (2026-12-10) carries artifact_requirements for a, b, c, d and preliminary only (no e, f, g, h entry) and its profile_get.standard reads 36 rows because it predates migration 0168 and the later 0282/0289/0288 additions; the committed standard is 64 rows in seed_standard_tx. Live act: a Board-adopted architecture.profile_tailor version recording the e/f/g/h requirement sets and a profile_get read-back of the 64-row standard; no new profile row is claimed.",
-        "source": "docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1; crates/store/src/architecture.rs seed_standard_tx; migrations/0054_architecture.sql"
+        "text": "Live profile coverage for phases e, f, g, h and the 64-row standard: open — live-pending. The 64-row seeded standard read-back was done live at session 30; architecture.profile_tailor targets the adopted immutable profile conveyor-software-delivery v3 (an adopted profile cannot be tailored), so a Board-adopted profile version recording the e/f/g/h requirement sets remains live-pending.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1; crates/store/src/architecture.rs seed_standard_tx; migrations/0054_architecture.sql"
       },
       {
         "id": "ADM-P-GAP-07",
         "scenario": "ADMC.5",
-        "text": "Principle Derivation and Principle Realization typed artefacts: open — live-pending. The seeded Preliminary mandatory types are principles_catalog, principle_derivation and principle_realization; the PF-1 v5 principles_catalog is recorded in the committed snapshot docs/architecture/principles/catalogue.v5.json and successor page (SPEC_V2 §3), and the prepared package artefacts (principles_catalog 33 entries, principle_derivation 33 entries, principle_realization 33 entries) are authored in ADM-PHASES.md §8.5 and phase_preliminary.artefacts citing the PF-1 v5 catalogue and the P0 preliminary derivation and realization views (docs/architecture/p0/models/preliminary_psa.archimate.json); no live or typed artefact row is claimed in this package. Live act: architecture.artifacts_create then architecture.artifacts_approve for the two diagram types by a distinct approver (each diagram requires a published document and meta.viewpoint); no live artefact row is claimed.",
-        "source": "crates/store/src/architecture.rs seed_standard_tx; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §3; docs/SPEC_V2.md §8.1; docs/architecture/principles/catalogue.v5.json; docs/architecture/principles/successor-page.v5.md; docs/architecture/p0/models/preliminary_psa.archimate.json; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/p0/artefacts/principle_realization.json"
+        "text": "closed 2026-12-25 — live-executed (session 30): the principle_derivation and principle_realization artefact rows were created through architecture.artifacts_create, approved by a distinct human approver and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json"
       }
     ],
     "artefacts": [
@@ -9882,8 +9882,8 @@
       {
         "id": "ADM-C-GAP-05",
         "scenario": "ADMC.5",
-        "text": "Live conceptual_data, logical_data and data_dissemination artefact rows and Board approval: open — live-pending. All three seeded types are diagram/c/hld and non-mandatory; no live artefact row, approval, content_hash or publish is claimed. Live act: architecture.artifacts_create for each typed diagram (with artifact_type_id of the seeded type, a published document_id and meta.viewpoint) then architecture.artifacts_approve by a distinct approver.",
-        "source": "crates/store/src/architecture.rs seed_standard_tx; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §3; migrations/0054_architecture.sql; docs/design/architecture/data-architecture.md"
+        "text": "closed 2026-12-25 — live-executed (session 30): the 3 Phase C artefact rows (conceptual_data, logical_data, data_dissemination) were created through architecture.artifacts_create, approved by a distinct human approver (architecture.artifacts_approve) and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json"
       },
       {
         "id": "ADM-C-GAP-06",
@@ -9894,8 +9894,8 @@
       {
         "id": "ADM-C-GAP-07",
         "scenario": "ADMC.5",
-        "text": "Live data_entity_catalog artefact row and open data-architecture review findings: open — live-pending. The seeded mandatory Phase C type is data_entity_catalog (catalog/c/hld) and docs/design/architecture/data-architecture.md §1.1 names the data-entities.json catalogue as the data family's one owner; the prepared 13-entry bounded-context catalogue content is authored in ADM-PHASES.md §9.5 and phase_c.artefacts[3] (370 tables in 13 bounded contexts at committed HEAD 3ac1bab42d), but this package claims no live data_entity_catalog row or Board approval; data-architecture-review.md §4 records the open findings DA-R01…DA-R10 (metadata, lineage, governance, master data, full scope, doc drift, maturity, lifecycle, provenance, quality). Live acts: architecture.artifacts_create / architecture.artifacts_approve for data_entity_catalog and the C2 roadmap units #2781–#2784 plus the H3 owner decision; no live row is claimed.",
-        "source": "crates/store/src/architecture.rs seed_standard_tx; docs/design/architecture/data-architecture.md §1.1, §4.4, §10; docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §4, §5, §7"
+        "text": "Live data_entity_catalog artefact row and open data-architecture review findings: open — live-pending. At session 30 the data_entity_catalog artefact row (13 bounded-context entries) was created, approved by a distinct human approver and an Architecture Board decision, and read back approved; the data-architecture review findings DA-R01…DA-R10 (metadata, lineage, governance, master data, full scope, doc drift, maturity, lifecycle, provenance, quality) remain open, and the C2 roadmap units #2781–#2784 plus the H3 owner decision are live-pending.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; docs/plans/architecture/data-architecture-review.md §4, §5, §7; docs/design/architecture/data-entities.json"
       }
     ]
   }

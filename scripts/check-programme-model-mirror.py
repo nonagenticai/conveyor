@@ -3,10 +3,11 @@
 
 The mirror is `docs/architecture/programme/manifest.json`; its `model_sha256` is the committed
 model source digest and its `content_hash` is the published model revision `content_hash`
-returned by `models.publish`. While the live publish is pending the hash is null and
-`--published-hash` is not given: the manifest is checked for shape and source integrity only.
-When `--published-hash <hash>` is supplied (the snapshot check), a different or absent
-`content_hash` fails named.
+returned by `models.publish`. Since session 30 (2026-12-25) the model is published
+(`status: published`, version 2) and the manifest carries the full published `content_hash`;
+while a publish is pending the hash is null and the manifest is checked for shape and source
+integrity only. When `--published-hash <hash>` is supplied (the snapshot check), a different or
+absent `content_hash` fails named.
 
     python3 -I scripts/check-programme-model-mirror.py
     python3 -I scripts/check-programme-model-mirror.py --published-hash <64-hex>
@@ -73,6 +74,17 @@ def main() -> int:
         return fail(
             f"{manifest_path}: content_hash must be a 64-character lowercase hex digest or null"
         )
+    status = manifest.get("status")
+    if content_hash is not None:
+        if status != "published":
+            return fail(
+                f"{manifest_path}: a manifest carrying a content_hash must record status "
+                f"'published' (got {status!r})"
+            )
+    elif status == "published":
+        return fail(
+            f"{manifest_path}: status 'published' requires the full published content_hash"
+        )
 
     if args.published_hash is not None:
         if not check_hex(args.published_hash):
@@ -102,7 +114,7 @@ def main() -> int:
             if not path.is_file():
                 return fail(f"{manifest_path}: bound view path {entry[field]} does not exist")
 
-    state = "live-pending" if content_hash is None else f"content_hash={content_hash[:12]}…"
+    state = "live-pending" if content_hash is None else f"published content_hash={content_hash[:12]}…"
     print(f"check-programme-model-mirror: ok ({state}, model sha256 {actual_sha[:12]}…)")
     return 0
 

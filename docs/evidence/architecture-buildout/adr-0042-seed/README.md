@@ -22,8 +22,10 @@ was pushed to `refs/heads/design-pack-data` and then **rolled back** to the prev
 `d63966eb6c` (`rolled_back: true` in `live-seed-executed.json`): the concurrent PR #3471 branch
 installs the staging branch as its no-tag bootstrap and its policy job failed
 `adr_orphan_row adr-0042` because `docs/decisions/0042-c1-d1-improvement-baseline.md` is not yet
-on `main`. Re-push the 121-row bundle to the staging ref once the decision sources land on main
-(and before the post-merge `design-pack-publish` dispatch). No owner or approval row is written:
+on `main`. The 121-row bundle was therefore rolled back and the publisher is pending PRs
+#3647/#3648 (the `design-pack-publish` shallow-clone DBT.2 fix); re-push the 121-row bundle to the
+staging ref once the decision sources land on main (and before the post-merge
+`design-pack-publish` dispatch). No owner or approval row is written:
 ADR 0042 is the owner's own accepted decision record and the `decisions.*` actions have no
 approval gate. The row for
 `docs/decisions/0042-c1-d1-improvement-baseline.md` matches
@@ -72,7 +74,8 @@ rolled back to `d63966eb6c` (119 rows, 2026-12-22T14:18Z) after the 121-row bund
 tripped the unrelated PR #3471 branch policy (`adr_orphan_row adr-0042`, since removed on the lane
 by the decision sources). `design-pack-live` stays at `e17e5f33` (118 rows) until the post-merge
 publisher dispatch, which requires the lane's `docs/decisions/0041`–`0042` and this claims ledger
-to be on `main` first. The staging re-push of `472a5de788f2` is held until then (do not re-push
+to be on `main` first; the publisher is pending PRs #3647/#3648 (the `design-pack-publish`
+shallow-clone DBT.2 fix). The staging re-push of `472a5de788f2` is held until then (do not re-push
 while PR #3471's branch is the bootstrap). Full command pack: [`prepared-live-act.md`](prepared-live-act.md)
 §0–§4.
 
@@ -100,6 +103,7 @@ intermediate and 121-row executed states.
   sha256 `77cc60d0…`), created by the executed seed; `spec-d100` likewise
   (`01a2a4fc-9cbf-74cc-9a5d-fe40938326ff`). No row id is invented.
 - The live seed apply ran 2026-12-23; the staging-ref push of the 121-row bundle was rolled
-  back to `d63966eb6c`; no publish to `design-pack-live` and no post-merge publisher dispatch ran.
+  back to `d63966eb6c`; no publish to `design-pack-live` ran and the post-merge publisher is
+  pending PRs #3647/#3648 (the `design-pack-publish` shallow-clone DBT.2 fix).
 - No owner disposition, `approved_by`, SRO or approval row is written by this pack; ADR 0042 is
   the owner's own accepted decision record and the `decisions.*` actions have no approval gate.

@@ -1339,13 +1339,15 @@ elif tag == "ADMC.5":
     ):
         must_contain(read(path), needle, path)
     # ---- gaps ----
-    for label, gaps, prefix, closed_ids, live_ids in (
+    for label, gaps, prefix, closed_ids, live_closed_ids, live_ids in (
         ("Preliminary", pp.get("gaps") or [], "ADM-P-GAP",
          ("ADM-P-GAP-01", "ADM-P-GAP-02", "ADM-P-GAP-03"),
-         ("ADM-P-GAP-04", "ADM-P-GAP-05", "ADM-P-GAP-06", "ADM-P-GAP-07")),
+         ("ADM-P-GAP-04", "ADM-P-GAP-05", "ADM-P-GAP-07"),
+         ("ADM-P-GAP-06",)),
         ("Phase C", pc.get("gaps") or [], "ADM-C-GAP",
          ("ADM-C-GAP-01", "ADM-C-GAP-02", "ADM-C-GAP-03", "ADM-C-GAP-04", "ADM-C-GAP-06"),
-         ("ADM-C-GAP-05", "ADM-C-GAP-07")),
+         ("ADM-C-GAP-05",),
+         ("ADM-C-GAP-07",)),
     ):
         if len(gaps) != 7 or [g.get("id") for g in gaps if isinstance(g, dict)] != [f"{prefix}-{i:02d}" for i in range(1, 8)]:
             error(f"{label} gaps must be {prefix}-01..{prefix}-07")
@@ -1364,6 +1366,8 @@ elif tag == "ADMC.5":
                         error(f"{g.get('id')} must record closed-locally 2026-12-23")
                 elif "closed 2026-12-22" not in text:
                     error(f"{g.get('id')} must record closed 2026-12-22")
+            if g.get("id") in live_closed_ids and "closed 2026-12-25" not in text:
+                error(f"{g.get('id')} must record closed 2026-12-25")
             if g.get("id") in live_ids and ("live-pending" not in text or "closed 2026-12-22" in text):
                 error(f"{g.get('id')} must stay open — live-pending")
     def walk_forbidden_5(node, path):
@@ -1421,13 +1425,13 @@ elif tag == "ADMC.5":
 
     def false_closed_live_gap_p(probe):
         for g in probe["phase_preliminary"]["gaps"]:
-            if g.get("id") == "ADM-P-GAP-04":
-                g["text"] = "closed 2026-12-22 — terminology register type exists"
+            if g.get("id") == "ADM-P-GAP-06":
+                g["text"] = "closed 2026-12-22 — profile coverage complete"
 
     def false_closed_live_gap_c(probe):
         for g in probe["phase_c"]["gaps"]:
-            if g.get("id") == "ADM-C-GAP-05":
-                g["text"] = "closed 2026-12-22 — live views approved"
+            if g.get("id") == "ADM-C-GAP-07":
+                g["text"] = "closed 2026-12-22 — review findings closed"
 
     def bogus_c_type(probe):
         probe["phase_c"]["artefacts"][0]["artifact_type_key"] = "conceptual_view"
@@ -1473,8 +1477,8 @@ elif tag == "ADMC.5":
                 entry["value"]["counts"]["force_rls_tables"] = 0
 
     negative_fixture(tamper_closed_gap_p, "ADMC.5 Preliminary closed gap row without closed 2026-12-22", "phase_preliminary gap ADM-P-GAP-01: a closed row must say closed 2026-12-22")
-    negative_fixture(false_closed_live_gap_p, "ADMC.5 Preliminary live-pending gap falsely closed", "phase_preliminary gap ADM-P-GAP-04: a live-pending row must not claim closed")
-    negative_fixture(false_closed_live_gap_c, "ADMC.5 Phase C live-pending gap falsely closed", "phase_c gap ADM-C-GAP-05: a live-pending row must not claim closed")
+    negative_fixture(false_closed_live_gap_p, "ADMC.5 Preliminary live-pending gap falsely closed", "phase_preliminary gap ADM-P-GAP-06: a live-pending row must not claim closed")
+    negative_fixture(false_closed_live_gap_c, "ADMC.5 Phase C live-pending gap falsely closed", "phase_c gap ADM-C-GAP-07: a live-pending row must not claim closed")
     negative_fixture(bogus_c_type, "ADMC.5 Phase C unseeded artifact_type conceptual_view", "conceptual_view")
     negative_fixture(drop_c_entry, "ADMC.5 Phase C dropped conceptual_data entry", "phase_c conceptual_data carries 9 entries, expected 10")
     negative_fixture(drop_term, "ADMC.5 Preliminary dropped terminology term", "phase_preliminary.terminology_register terms must be TERM-01..TERM-34")
@@ -1651,7 +1655,7 @@ elif tag == "ADMC.6":
                    "value_stream_stages", "business_use_case", "process_flow",
                    "view-business-footprint", "view-actor-role-process", "view-functional-decomposition",
                    "view-value-stream-process", "ADM-B-GAP-01", "ADM-B-GAP-04",
-                   "53 recorded GAP rows", "33 closed and 20 open", "`principles_catalog`",
+                   "53 recorded GAP rows", "42 closed and 11 open", "`principles_catalog`",
                    "`principle_derivation`", "`principle_realization`", "`data_entity_catalog`",
                    "ADM-P-GAP-07", "ADM-C-GAP-07"):
         must_contain(doc, needle, "ADM-PHASES.md")

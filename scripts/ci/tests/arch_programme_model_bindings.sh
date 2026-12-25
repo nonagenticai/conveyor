@@ -22,13 +22,15 @@
 #                 `models.publish`) exist in `crates/actions/src/model/` and the Rust test
 #                 `crates/actions/tests/arch_model_bindings.rs::cu6_live_authoring_and_committed_mirror`
 #                 covers CU6.1; the mirror checker accepts a manifest whose content_hash equals the
-#                 published revision hash. Live publish/hash stays live-pending: the committed
-#                 manifest must carry status/content_hash/published_revision_id as live-pending,
-#                 and this harness prints LIVE-PENDING — CU6.1 is NOT accepted until the live act
-#                 runs (validator-deep 2026-12-22).
+#                 published revision hash. After the session-30 live publish (2026-12-25) the
+#                 committed manifest records the measured published state: status `published`,
+#                 content_hash = the full published revision hash, published_version 2, live.*
+#                 validated/published and the same hash; published_revision_id stays null (not
+#                 recorded in the session-30 evidence).
 # @verify=CU6.2 `scripts/check-programme-model-mirror.py --published-hash` fails named when the
 #                 mirror `content_hash` differs from the published revision `content_hash`; the
-#                 committed manifest does not claim a fabricated hash while publish is pending;
+#                 committed manifest carries the published content_hash recorded by the session-30
+#                 live publish and does not fabricate a revision id;
 #                 `arch_model_bindings.rs::cu6_mirror_hash_mismatch_fails_named` covers CU6.2.
 # @verify=CU6.3 `models.traceability` returns `bindings` (`BindingCompletenessOut`) computed by
 #                 `binding_report` in `crates/actions/src/model/tools.rs` over the read-only store
@@ -289,41 +291,49 @@ if tag == "CU6.1":
     if not any("model_sha256" in problem for problem in mirror_problems):
         error("model-artefacts mirror check did not refuse a tampered model_sha256")
     # The checker accepts a manifest whose content_hash equals the published hash.
+    PUBLISHED_HASH = "2bceed08d38296c53c455c6c8a67d997298763c6a242e79996098fc2e73f4308"
     with tempfile.TemporaryDirectory() as raw:
         tmp = Path(raw)
         (tmp / "models").mkdir()
         (tmp / "models/programme_strategy.archimate.json").write_bytes(model_path.read_bytes())
         fixture = dict(manifest)
         fixture["content_hash"] = "a" * 64
+        fixture["live"] = {**(manifest.get("live") or {}), "content_hash": "a" * 64}
+        fixture["status"] = "published"
         (tmp / "manifest.json").write_text(json.dumps(fixture), encoding="utf-8")
         code, out = run(["python3", "-I", MIRROR, "--manifest", str(tmp / "manifest.json"),
                          "--published-hash", "a" * 64])
         if code != 0:
             error(f"mirror checker rejected a matching published hash: {out.strip()[:300]}")
-    # Live clause (validator-deep 2026-12-22): the static mirror is committed, but no live
-    # `models.validate`/`models.publish` has run. The manifest must say so honestly, and this
-    # harness must never read as CU6.1 accepted — the live publish/content_hash equality is
-    # pending until the owner authorises the live act.
-    if manifest.get("status") != "live-pending":
-        error("manifest status must be live-pending while the live publish has not run")
-    if manifest.get("content_hash") is not None:
-        error("manifest content_hash must be null while the live publish has not run")
+    # Published clause (session 30, 2026-12-25): the live `models.validate`/`models.publish`
+    # ran and the mirror carries the measured published revision content_hash. The revision id
+    # was not recorded in the session-30 evidence, so it stays null — never invented.
+    if manifest.get("status") != "published":
+        error("manifest status must be 'published' after the session-30 live publish (2026-12-25)")
+    if manifest.get("content_hash") != PUBLISHED_HASH:
+        error(f"manifest content_hash must equal the published revision content_hash {PUBLISHED_HASH}")
+    if manifest.get("published_version") != 2:
+        error("manifest published_version must be 2 (session-30 published revision)")
     if manifest.get("published_revision_id") is not None:
-        error("manifest published_revision_id must be null while the live publish has not run")
+        error("manifest published_revision_id must be null (not recorded in the session-30 evidence)")
     live = manifest.get("live") or {}
-    for key in ("models_validate", "models_publish", "content_hash"):
-        if live.get(key) != "live-pending":
-            error(f"manifest live.{key} must be live-pending")
-    live_pending_note = (
-        "LIVE-PENDING: CU6.1 static mirror ok; the live models.validate/models.publish/"
-        "content_hash clause has not run (no live work) — CU6.1 is NOT accepted until it does"
+    if live.get("models_validate") != "validated":
+        error("manifest live.models_validate must be 'validated'")
+    if live.get("models_publish") != "published":
+        error("manifest live.models_publish must be 'published'")
+    if live.get("content_hash") != PUBLISHED_HASH:
+        error("manifest live.content_hash must equal the published revision content_hash")
+    published_note = (
+        "ok: CU6.1 published mirror: content_hash equals the published revision content_hash "
+        "(session 30, 2026-12-25) — live models.validate/models.publish/content_hash recorded"
     )
 
 elif tag == "CU6.2":
     require_test("CU6.2", "cu6_mirror_hash_mismatch_fails_named")
     manifest = mirror_manifest()
-    if manifest.get("content_hash") is not None:
-        error("committed manifest claims a content_hash before a live publish")
+    PUBLISHED_HASH = "2bceed08d38296c53c455c6c8a67d997298763c6a242e79996098fc2e73f4308"
+    if manifest.get("status") != "published" or manifest.get("content_hash") != PUBLISHED_HASH:
+        error("committed manifest must carry the published content_hash after the session-30 live publish")
     model_path = Path(ROOT) / MODEL
     with tempfile.TemporaryDirectory() as raw:
         tmp = Path(raw)
@@ -331,6 +341,7 @@ elif tag == "CU6.2":
         (tmp / "models/programme_strategy.archimate.json").write_bytes(model_path.read_bytes())
         mismatch = dict(manifest)
         mismatch["content_hash"] = "0" * 64
+        mismatch["live"] = {**(manifest.get("live") or {}), "content_hash": "0" * 64}
         (tmp / "manifest.json").write_text(json.dumps(mismatch), encoding="utf-8")
         code, out = run(["python3", "-I", MIRROR, "--manifest", str(tmp / "manifest.json"),
                          "--published-hash", "f" * 64])
@@ -652,8 +663,7 @@ if ERRORS:
         print(f"FAIL: {message}")
     sys.exit(1)
 if tag == "CU6.1":
-    print(f"NOTE: {live_pending_note}")
-    print("ok (static only): CU6.1 mirror checks passed; live clause LIVE-PENDING — not accepted")
+    print(published_note)
 else:
     print(f"ok: {tag} programme model bindings scenario passed")
 PY
