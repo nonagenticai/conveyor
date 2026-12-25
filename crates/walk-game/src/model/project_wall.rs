@@ -83,14 +83,14 @@ fn project_of(view: &Value) -> Option<&Value> {
 }
 
 /// The project heading from the `GET /api/projects/$project_id` answer:
-/// `Project · KEY Name · status` (or `Project · Name · status` without a key).
+/// `Project: KEY Name - status` (or `Project: Name - status` without a key).
 pub fn project_line(view: &Value) -> Option<String> {
     let project = project_of(view)?;
     let name = text(project, "name")?;
     let status = text(project, "status").unwrap_or("status unknown");
     Some(match text(project, "key") {
-        Some(key) => format!("Project · {key} {name} · {status}"),
-        None => format!("Project · {name} · {status}"),
+        Some(key) => format!("Project: {key} {name} - {status}"),
+        None => format!("Project: {name} - {status}"),
     })
 }
 
@@ -146,14 +146,14 @@ pub fn baseline_rows(baselines: &Value) -> Vec<WallRow> {
                 None => String::new(),
             };
             Some(WallRow::new(
-                format!("{kind} baseline · {taken}"),
+                format!("{kind} baseline: {taken}"),
                 format!("{approval}{taker}"),
             ))
         })
         .collect()
 }
 
-/// Each register row: `kind CODE · title`, with its status, severity and review date.
+/// Each register row: `kind CODE: title`, with its status, severity and review date.
 pub fn register_rows(registers: &Value) -> Vec<WallRow> {
     page_rows(registers)
         .into_iter()
@@ -161,8 +161,8 @@ pub fn register_rows(registers: &Value) -> Vec<WallRow> {
             let title = text(row, "title")?;
             let kind = text(row, "kind").unwrap_or("register");
             let label = match text(row, "code") {
-                Some(code) => format!("{kind} {code} · {title}"),
-                None => format!("{kind} · {title}"),
+                Some(code) => format!("{kind} {code}: {title}"),
+                None => format!("{kind}: {title}"),
             };
             let mut detail = text(row, "status").unwrap_or("status unknown").to_string();
             if let Some(severity) = text(row, "severity") {
@@ -217,7 +217,7 @@ pub fn card_evidence_rows(card_id: &str, spec: &SpecState) -> Vec<WallRow> {
                     };
                     WallRow::new(
                         format!(
-                            "card {} · {} {}",
+                            "card {}: {} {}",
                             short(card_id),
                             scenario.key,
                             scenario.name
@@ -438,7 +438,7 @@ mod tests {
         });
         assert_eq!(
             project_line(&view).as_deref(),
-            Some("Project · PRJ Conveyor X · closed")
+            Some("Project: PRJ Conveyor X - closed")
         );
         assert_eq!(
             closure_rows(&view)[0].line(),
@@ -447,7 +447,7 @@ mod tests {
         let flat = json!({ "name": "Solo", "status": "active" });
         assert_eq!(
             project_line(&flat).as_deref(),
-            Some("Project · Solo · active")
+            Some("Project: Solo - active")
         );
         assert_eq!(closure_rows(&flat)[0].line(), "Closure - status active");
         let reopened = json!({ "project": { "name": "Solo", "status": "active", "meta": { "reopen_reason": "defect" } } });
@@ -489,11 +489,11 @@ mod tests {
         assert_eq!(rows.len(), 2);
         assert_eq!(
             rows[0].line(),
-            "scope baseline · 2026-12-20 - approved by approver - taken by taker123"
+            "scope baseline: 2026-12-20 - approved by approver - taken by taker123"
         );
         assert_eq!(
             rows[1].line(),
-            "cost baseline · 2026-12-21 - not approved - taken by taker123"
+            "cost baseline: 2026-12-21 - not approved - taken by taker123"
         );
     }
 
@@ -516,9 +516,9 @@ mod tests {
         let rows = register_rows(&registers);
         assert_eq!(
             rows[0].line(),
-            "risk R-01 · API latency - open - severity high - review 2027-01-15"
+            "risk R-01: API latency - open - severity high - review 2027-01-15"
         );
-        assert_eq!(rows[1].line(), "issue · Flaky build - closed");
+        assert_eq!(rows[1].line(), "issue: Flaky build - closed");
     }
 
     #[test]
@@ -551,11 +551,11 @@ mod tests {
         assert_eq!(rows.len(), 2);
         assert_eq!(
             rows[0].line(),
-            "card card1234 · P1.1 the panel renders - verified - run run-abcd"
+            "card card1234: P1.1 the panel renders - verified - run run-abcd"
         );
         assert_eq!(
             rows[1].line(),
-            "card card1234 · P1.2 the panel denies - not verified - no evidence recorded"
+            "card card1234: P1.2 the panel denies - not verified - no evidence recorded"
         );
         let empty = card_evidence_rows(
             "card123456789",

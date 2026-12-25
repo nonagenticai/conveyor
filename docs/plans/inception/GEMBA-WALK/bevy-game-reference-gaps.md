@@ -19,7 +19,9 @@ done-without-proof state, the closure state and the project-scoped organisation 
   refusal verbatim without hiding the granted sections.
 - `crates/walk-game/data/screens.json` adds `baselines.list`, `registers.list`,
   `positions.chart` and `raci.matrix` scoped to `$project_id` beside the project, programme and
-  WBS reads; `crates/walk-game/src/destinations/screen.rs` dispatches the panel.
+  WBS reads; `crates/walk-game/src/destinations/screen.rs` keeps the generic tables for the
+  three pre-existing reads only and the panel draws the appended reads, each once. The per-card
+  spec cache resets with the screen's read request (open, Refresh, manifest change).
 - The fixture check in
   [project_wall.world.spec.ts](../../../../crates/walk-game/e2e/project_wall.world.spec.ts)
   drives the closed-project fixture, a refused per-card spec read and a restricted manifest.

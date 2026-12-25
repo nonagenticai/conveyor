@@ -98,6 +98,9 @@ for needle in (
     "Project wall",
     "fetch_spec(",
     "state::touch()",
+    "state::read_request()",
+    "fn spec_available()",
+    "spec_unavailable_text()",
 ):
     if needle not in panel:
         problems.append(f"destinations/project_wall.rs lacks {needle!r}")
@@ -107,6 +110,8 @@ if 'spec.path == "/projects/:project_id"' not in screen:
     problems.append("destinations/screen.rs does not dispatch the project wall on /projects/:project_id")
 if "super::project_wall::spawn(commands, root, tokens);" not in screen:
     problems.append("destinations/screen.rs does not spawn the project wall panel")
+if "spec.reads.iter().take(3).enumerate()" not in screen:
+    problems.append("destinations/screen.rs does not limit the generic tables to the three pre-existing reads")
 try:
     screens = json.loads(screens_text)["screens"]
 except ValueError as error:
@@ -156,6 +161,8 @@ for needle in (
     "pw.unproven.denied",
     "Not granted for this role.",
     "cards.spec_get",
+    "dest.read.${index}",
+    "generic read ${index} is not drawn",
     "#/floor/4/dest/projects/",
 ):
     if needle not in spec:

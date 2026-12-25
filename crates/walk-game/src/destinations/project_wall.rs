@@ -42,6 +42,9 @@ struct Access {
     path: String,
     session: Option<(String, String)>,
     manifest: usize,
+    /// The open screen's read-request counter: bumped by open, Refresh and a manifest change,
+    /// so the per-card spec cache refreshes with the screen's own reads.
+    request: u64,
 }
 
 impl Access {
@@ -50,6 +53,7 @@ impl Access {
             path: state::open_path().unwrap_or_default(),
             session: runtime::session_key(),
             manifest: runtime::manifest_len(),
+            request: state::read_request(),
         }
     }
 }
@@ -70,6 +74,27 @@ fn with<R>(f: impl FnOnce(&mut Network) -> R) -> R {
     NETWORK.with(|network| f(&mut network.borrow_mut()))
 }
 
+/// Whether the per-card spec read is available: the signed-out demo store decides when nobody
+/// is signed in, exactly as `screen::action_available` does, and the manifest grant otherwise.
+/// The demo models no `cards.spec_get` output, so the demo shows an honest line, never a false
+/// "not granted".
+fn spec_available() -> bool {
+    if state::is_demo() {
+        super::demo::read_output(SPEC_ACTION).is_some()
+    } else {
+        runtime::granted(SPEC_ACTION)
+    }
+}
+
+/// The honest text when the per-card spec read is not available for this session.
+fn spec_unavailable_text() -> &'static str {
+    if state::is_demo() {
+        "The signed-out demo has no work-package specs; sign in to read cards.spec_get."
+    } else {
+        "Not granted for this role."
+    }
+}
+
 /// Resets the spec cache when the screen, the session or the manifest changed and schedules
 /// one `cards.spec_get` per card not yet requested.
 fn prepare(card_ids: &[String]) -> (u64, Access, Vec<String>, BTreeMap<String, SpecState>) {
@@ -85,7 +110,7 @@ fn prepare(card_ids: &[String]) -> (u64, Access, Vec<String>, BTreeMap<String, S
         }
         let generation = network.generation;
         let mut to_fetch = Vec::new();
-        if runtime::granted(SPEC_ACTION) {
+        if spec_available() {
             for card in card_ids {
                 if network.requested.contains(card) {
                     continue;
@@ -142,31 +167,45 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
     // The project heading line is honest about what the project read answered.
     match state::read_status(PROJECT) {
         ReadStatus::Ready(value) => match project_wall::project_line(&value) {
-            Some(text) => line(commands, wall, tokens, "pw.project", text),
-            None => line(
+            Some(text) => {
+                line(commands, wall, tokens, "pw.project", text);
+            }
+            None => {
+                line(
+                    commands,
+                    wall,
+                    tokens,
+                    "pw.project",
+                    "The project read answered without a name or status.",
+                );
+            }
+        },
+        ReadStatus::Denied => {
+            line(
                 commands,
                 wall,
                 tokens,
                 "pw.project",
-                "The project read answered without a name or status.",
-            ),
-        },
-        ReadStatus::Denied => line(
-            commands,
-            wall,
-            tokens,
-            "pw.project",
-            "The project read is not in this role's manifest.",
-        ),
-        ReadStatus::Failed(problem) => line(
-            commands,
-            wall,
-            tokens,
-            "pw.project",
-            format!("Project unavailable · {problem}"),
-        ),
+                "The project read is not in this role's manifest.",
+            );
+        }
+        ReadStatus::Failed(problem) => {
+            line(
+                commands,
+                wall,
+                tokens,
+                "pw.project",
+                format!("Project unavailable - {problem}"),
+            );
+        }
         ReadStatus::Idle | ReadStatus::Loading => {
-            line(commands, wall, tokens, "pw.project", "Reading the project…")
+            line(
+                commands,
+                wall,
+                tokens,
+                "pw.project",
+                "Reading the project...",
+            );
         }
     }
 
@@ -199,18 +238,19 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
     );
 
     heading(commands, wall, tokens, "Evidence rollup");
+    let spec_granted = spec_available();
     let wbs_status = state::read_status(WBS);
     let card_ids: Vec<String> = match &wbs_status {
         ReadStatus::Ready(value) => project_wall::spec_card_ids(value),
         _ => Vec::new(),
     };
-    let specs = if !runtime::granted(SPEC_ACTION) {
+    let specs = if !spec_granted {
         line(
             commands,
             wall,
             tokens,
             "pw.spec.denied",
-            "Not granted for this role.",
+            spec_unavailable_text(),
         );
         BTreeMap::new()
     } else {
@@ -221,7 +261,7 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
                     wall,
                     tokens,
                     "pw.spec.loading",
-                    "Reading the work packages…",
+                    "Reading the work packages...",
                 );
                 BTreeMap::new()
             }
@@ -274,7 +314,10 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
                                     wall,
                                     tokens,
                                     &format!("pw.spec.{index}.loading"),
-                                    format!("Reading spec for card {}…", project_wall::short(card)),
+                                    format!(
+                                        "Reading spec for card {}...",
+                                        project_wall::short(card)
+                                    ),
                                 );
                             }
                         }
@@ -286,37 +329,43 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
     };
 
     heading(commands, wall, tokens, "Done without proof");
-    if !runtime::granted(SPEC_ACTION) {
+    if !spec_granted {
         line(
             commands,
             wall,
             tokens,
             "pw.unproven.denied",
-            "Not granted for this role.",
+            spec_unavailable_text(),
         );
     } else {
         match &wbs_status {
-            ReadStatus::Idle | ReadStatus::Loading => line(
-                commands,
-                wall,
-                tokens,
-                "pw.unproven.loading",
-                "Reading the work packages…",
-            ),
-            ReadStatus::Denied => line(
-                commands,
-                wall,
-                tokens,
-                "pw.unproven.denied",
-                "Not granted for this role.",
-            ),
-            ReadStatus::Failed(problem) => line(
-                commands,
-                wall,
-                tokens,
-                "pw.unproven.problem",
-                problem.clone(),
-            ),
+            ReadStatus::Idle | ReadStatus::Loading => {
+                line(
+                    commands,
+                    wall,
+                    tokens,
+                    "pw.unproven.loading",
+                    "Reading the work packages...",
+                );
+            }
+            ReadStatus::Denied => {
+                line(
+                    commands,
+                    wall,
+                    tokens,
+                    "pw.unproven.denied",
+                    "Not granted for this role.",
+                );
+            }
+            ReadStatus::Failed(problem) => {
+                line(
+                    commands,
+                    wall,
+                    tokens,
+                    "pw.unproven.problem",
+                    problem.clone(),
+                );
+            }
             ReadStatus::Ready(value) => {
                 let pending = card_ids.iter().any(|card| !specs.contains_key(card));
                 if pending {
@@ -325,7 +374,7 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
                         wall,
                         tokens,
                         "pw.unproven.loading",
-                        "Reading work-package specs…",
+                        "Reading work-package specs...",
                     );
                 } else {
                     let rows = project_wall::unproven_rows(value, &specs);
@@ -377,21 +426,27 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
                 }
             }
         }
-        ReadStatus::Denied => line(
-            commands,
-            wall,
-            tokens,
-            "pw.closure.denied",
-            "Not granted for this role.",
-        ),
-        ReadStatus::Failed(problem) => line(commands, wall, tokens, "pw.closure.problem", problem),
-        ReadStatus::Idle | ReadStatus::Loading => line(
-            commands,
-            wall,
-            tokens,
-            "pw.closure.loading",
-            "Reading the project…",
-        ),
+        ReadStatus::Denied => {
+            line(
+                commands,
+                wall,
+                tokens,
+                "pw.closure.denied",
+                "Not granted for this role.",
+            );
+        }
+        ReadStatus::Failed(problem) => {
+            line(commands, wall, tokens, "pw.closure.problem", problem);
+        }
+        ReadStatus::Idle | ReadStatus::Loading => {
+            line(
+                commands,
+                wall,
+                tokens,
+                "pw.closure.loading",
+                "Reading the project...",
+            );
+        }
     }
 
     heading(commands, wall, tokens, "Organisation");
@@ -445,7 +500,7 @@ fn rows_status(
                 parent,
                 tokens,
                 &format!("{key}.loading"),
-                "Reading…",
+                "Reading...",
             );
         }
         ReadStatus::Denied => {

@@ -382,7 +382,7 @@ test("the project wall shows the timeline, scenario and evidence rollup, done-wi
   await waitNode(page, "pw.project");
   await expect
     .poll(async () => (await snapshot(page)).texts["pw.project"])
-    .toBe("Project · PRJ Conveyor delivery · closed");
+    .toBe("Project: PRJ Conveyor delivery - closed");
   // The delivery timeline: WBS rows then the approved baseline.
   await expect
     .poll(async () => (await snapshot(page)).texts["pw.wbs.0"])
@@ -392,21 +392,21 @@ test("the project wall shows the timeline, scenario and evidence rollup, done-wi
     .toBe("Wall panel - work_package - accepted - card aaaaaaaa");
   await expect
     .poll(async () => (await snapshot(page)).texts["pw.baseline.0"])
-    .toBe("scope baseline · 2026-12-20 - approved by approver - taken by taker123");
+    .toBe("scope baseline: 2026-12-20 - approved by approver - taken by taker123");
   await expect
     .poll(async () => (await snapshot(page)).texts["pw.register.0"])
-    .toBe("risk R-01 · API latency - open - severity high - review 2027-01-15");
+    .toBe("risk R-01: API latency - open - severity high - review 2027-01-15");
   // The evidence rollup: each card's scenarios with their DoD evidence, and the refused card
   // read shown verbatim.
   await expect
     .poll(async () => (await snapshot(page)).texts["pw.spec.0.0"])
-    .toBe("card aaaaaaaa · P1.1 the wall renders - verified - run run-1111");
+    .toBe("card aaaaaaaa: P1.1 the wall renders - verified - run run-1111");
   await expect
     .poll(async () => (await snapshot(page)).texts["pw.spec.0.1"])
-    .toBe("card aaaaaaaa · P1.2 the wall denies - not verified - no evidence recorded");
+    .toBe("card aaaaaaaa: P1.2 the wall denies - not verified - no evidence recorded");
   await expect
     .poll(async () => (await snapshot(page)).texts["pw.spec.1.0"])
-    .toBe("card bbbbbbbb · P2.1 proven scenario - verified - run run-2222");
+    .toBe("card bbbbbbbb: P2.1 proven scenario - verified - run run-2222");
   await expect
     .poll(async () => (await snapshot(page)).texts["pw.spec.2.0"] ?? "")
     .toContain("spec read refused for this card");
@@ -449,6 +449,15 @@ test("the project wall shows the timeline, scenario and evidence rollup, done-wi
   for (const card of [CARD_A, CARD_B, CARD_C]) {
     expect(fixture.calls).toContainEqual({ action: "cards.spec_get", input: { card_id: card } });
   }
+  // The appended reads are drawn by the wall panel alone: the generic tables stay for the
+  // pre-existing project, programme and WBS reads only (no duplicate Registers or raw RACI).
+  const rendered = await snapshot(page);
+  for (const index of [0, 1, 2]) {
+    expect(rendered.nodes[`dest.read.${index}`], `generic read ${index} is drawn`).toBeDefined();
+  }
+  for (const index of [3, 4, 5, 6]) {
+    expect(rendered.nodes[`dest.read.${index}`], `generic read ${index} is not drawn`).toBeUndefined();
+  }
 });
 
 test("the project wall shows denied reads honestly and never fabricates evidence", async ({
@@ -462,7 +471,7 @@ test("the project wall shows denied reads honestly and never fabricates evidence
   await waitNode(page, "pw.project");
   await expect
     .poll(async () => (await snapshot(page)).texts["pw.project"])
-    .toBe("Project · PRJ Conveyor delivery · closed");
+    .toBe("Project: PRJ Conveyor delivery - closed");
   const ui = await snapshot(page);
   for (const key of [
     "pw.baseline.denied",

@@ -670,6 +670,18 @@ fn spawn(
         if spec.write.is_some() {
             spawn_write(commands, root, tokens, spec, forms, preserved);
         }
+    } else if spec.path == "/projects/:project_id" {
+        // The project wall (#3677 BGG.24): the write and the pre-existing project, programme
+        // and WBS reads (the first three) draw as before; the appended baseline, register,
+        // seat and RACI reads are rendered by the wall panel in its own sections, never
+        // twice, while the state read dispatch keeps every read's screens.json index.
+        if spec.write.is_some() {
+            spawn_write(commands, root, tokens, spec, forms, preserved);
+        }
+        for (index, read) in spec.reads.iter().take(3).enumerate() {
+            spawn_read(commands, root, tokens, index, read);
+        }
+        super::project_wall::spawn(commands, root, tokens);
     } else if spec.sections.is_empty() {
         // The v1 path: the primary write, then the read blocks.
         if spec.write.is_some() {
@@ -677,11 +689,6 @@ fn spawn(
         }
         for (index, read) in spec.reads.iter().enumerate() {
             spawn_read(commands, root, tokens, index, read);
-        }
-        if spec.path == "/projects/:project_id" {
-            // The project wall (#3677 BGG.24): timeline, evidence rollup, done-without-proof,
-            // closure and the project-scoped organisation from the screen's settled reads.
-            super::project_wall::spawn(commands, root, tokens);
         }
     } else {
         // The v2 path: the sections own the reads; the write (when present) follows them.

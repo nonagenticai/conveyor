@@ -251,6 +251,12 @@ WALK_EXEMPT = {
         "/settings/inference redirects to /settings/services; approval_policies.list is read on /organisation and /approvals",
     ("/knowledge", "capabilities.list"):
         "the Sources & retrieval screen (sources.rs) reads capabilities.list; /knowledge mounts it in the #2670 workbench",
+    ("/projects/:project_id", "baselines.list"):
+        "the game's Project wall reads baselines.list for the delivery timeline; the console ProjectWorkspace has no baselines panel",
+    ("/projects/:project_id", "positions.chart"):
+        "the game's Project wall reads the project-scoped positions.chart for the organisation section; the console ProjectWorkspace names no organisation chart",
+    ("/projects/:project_id", "raci.matrix"):
+        "the game's Project wall reads the project-scoped raci.matrix for the organisation section; the console ProjectWorkspace names no RACI matrix",
 }
 
 
