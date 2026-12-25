@@ -1478,7 +1478,10 @@ class WriteProofs(unittest.TestCase):
             # prompt_recipes.update write) with the architecture buildout lane (WP-2 #3154
             # architecture.assessments_remove destructive, #3530/#3361): 666 writes, one
             # publish, 47 destructive, 32 spend, two send.
-            {"write": 666, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
+            # Re-measured 2026-12-25 after session 31 adds four declared write actions
+            # (content.build_verify, content.qa_record, erp.invoice_from_acceptance,
+            # media.qa_page): 670 writes, one publish, 47 destructive, 32 spend, two send.
+            {"write": 670, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1612,12 +1615,14 @@ class WriteProofs(unittest.TestCase):
         # (decks.slide_preview bound, blog.publish publish class, benefits.realization_plan and
         # development_projects.deploy/live_verify bound to their executed tests) and the
         # architecture buildout lane's 62 unmeasured declared write-class actions carried as
-        # owned residuals: 602 bindings and 209 residuals reproduce.
+        # owned residuals: 602 bindings and 209 residuals reproduce. Re-measured 2026-12-25 after
+        # the session-31 CONTENT WP3/WP5 and erp.invoice_from_acceptance write bindings:
+        # 606 bindings and 209 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("602 bindings and 209 residuals reproduce", generated.stdout)
+        self.assertIn("606 bindings and 209 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
