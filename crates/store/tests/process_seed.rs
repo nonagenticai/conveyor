@@ -930,7 +930,7 @@ fn a_step_whose_kind_and_fields_disagree_is_refused_at_parse_time() {
 /// loader will apply and what the test tenant owns.
 ///
 /// @verify=COD-DUP5-MANIFEST — the index includes code_duplication_analysis's four processes
-/// exactly and the runtime catalogue counts 73 types × 4 = 292.
+/// exactly and the runtime catalogue counts 74 types × 4 = 296.
 /// @verify=PLANDEL.3.2 — the manifest index agrees with the test tenant's card-type process rows.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_manifest_matches_the_type_files_exactly() {
@@ -968,8 +968,8 @@ async fn the_manifest_matches_the_type_files_exactly() {
 
     assert_eq!(
         expected.len(),
-        292,
-        "four processes for each of the 73 types"
+        296,
+        "four processes for each of the 74 types"
     );
     assert_eq!(manifest.processes, expected, "the manifest is stale");
 
@@ -1206,22 +1206,22 @@ fn runtime_catalogue_reads_runtime_directory_without_embedding() {
     let repo_root = process_seed::catalogue_dir().expect("catalogue_dir resolves");
     let catalogue = process_seed::catalogue_from(&repo_root)
         .expect("catalogue_from reads the runtime directory");
-    assert_eq!(catalogue.types.len(), 73, "73 card-type files");
+    assert_eq!(catalogue.types.len(), 74, "74 card-type files");
     assert_eq!(
         catalogue
             .types
             .iter()
             .map(|file| file.processes.len())
             .sum::<usize>(),
-        292,
+        296,
         "four processes per card type"
     );
     assert!(catalogue.named.is_some(), "named.yaml is read when present");
     assert_eq!(catalogue.maps.len(), 3, "maps.yaml carries three maps");
     assert_eq!(
         catalogue.workflows.len(),
-        6,
-        "workflows/*.yaml carries six workflows"
+        7,
+        "workflows/*.yaml carries seven workflows"
     );
 
     let base = std::env::temp_dir().join(format!("conveyor-catalogue-read-{}", Uuid::now_v7()));
@@ -1258,7 +1258,7 @@ fn runtime_catalogue_reads_runtime_directory_without_embedding() {
     );
     assert!(temp.named.is_some(), "optional named.yaml is read");
     assert_eq!(temp.maps.len(), 3, "optional maps.yaml is read");
-    assert_eq!(temp.workflows.len(), 6, "workflows/ is read");
+    assert_eq!(temp.workflows.len(), 7, "workflows/ is read");
 
     let missing = process_seed::catalogue_from(&base.join("missing"))
         .expect_err("a missing catalogue directory is refused");

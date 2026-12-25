@@ -1390,3 +1390,166 @@ workflows:
         - from: "passed3"
           to: "terminal_refuse3"
           when: "false"
+
+  # CONTENT WP5 (conveyor#2945): the content.publication workflow. It runs the deterministic
+  # pipeline stages — brief, spec, evidence, figures, checks, QA, fresh-editor critique and
+  # delivery — through foreach fan-out (a loop over the failing parts only) and condition and
+  # gate nodes, with a bounded rewrite loop at loopMaximum 3 (max_iterations: 3). A deterministic
+  # check failure routes to the blocked node and never reaches delivery: model prose never
+  # overrides a deterministic finding. The human_approval gate sits before commit and open_pr,
+  # and builder and certifier are distinct principals. The PR is opened as one non-draft PR and
+  # never merged.
+  - key: content.publication
+    title: Content publication — brief, evidence, figures, checks, QA, bounded critique loop and gated delivery
+    definition:
+      schema: 1
+      nodes:
+        - id: brief
+          kind: action
+          action: documents.get
+          input_template:
+            id: "{{run.inputs.brief_document_id}}"
+        - id: spec
+          kind: action
+          action: documents.get
+          input_template:
+            id: "{{run.inputs.spec_document_id}}"
+        - id: evidence
+          kind: action
+          action: content.evidence_check
+          input_template:
+            content_plan: "{{nodes.spec.output.meta.page_spec}}"
+            ledger_document_id: "{{run.inputs.ledger_document_id}}"
+        - id: evidence_ok
+          kind: condition
+          predicate:
+            op: eq
+            left: "{{nodes.evidence.output.ok}}"
+            right: true
+        - id: figures
+          kind: action
+          action: content.figure_check
+          input_template:
+            figure_plan_document_id: "{{run.inputs.figure_plan_document_id}}"
+        - id: figures_ok
+          kind: condition
+          predicate:
+            op: eq
+            left: "{{nodes.figures.output.ok}}"
+            right: true
+        - id: copy
+          kind: action
+          action: content.copy_check
+          input_template:
+            content_plan: "{{nodes.spec.output.meta.page_spec}}"
+            ledger_document_id: "{{run.inputs.ledger_document_id}}"
+            caveats: "{{run.inputs.caveats}}"
+        - id: copy_ok
+          kind: condition
+          predicate:
+            op: eq
+            left: "{{nodes.copy.output.ok}}"
+            right: true
+        - id: render
+          kind: action
+          action: content.page_render
+          input_template:
+            document_id: "{{run.inputs.spec_document_id}}"
+        - id: qa
+          kind: action
+          action: documents.get
+          input_template:
+            id: "{{run.inputs.qa_report_document_id}}"
+        - id: qa_ok
+          kind: condition
+          predicate:
+            op: eq
+            left: "{{nodes.qa.output.meta.qa_report.status}}"
+            right: "pass"
+        - id: critique
+          kind: loop
+          items: "{{run.inputs.failing_parts}}"
+          max_iterations: 3
+        - id: rewrite
+          kind: action
+          action: agent.run
+          timeout_ms: 300000
+          input_template:
+            model: local-llm
+            max_turns: 8
+            max_tool_calls: 12
+            timeout_ms: 300000
+            messages:
+              - role: system
+                content: "You are a fresh content editor. You see only the failing part and the deterministic finding it carries, never the writer's conversation. Quote the finding text or the screenshot region you answer. Rewrite only the failing part and return only that part's replacement text. A deterministic failure is never overridden by model prose; deterministic checks always gate. The rewrite loop runs at most three attempts on the failing parts only; each attempt is re-rendered and re-checked."
+              - role: user
+                content: "Failing part: {{loops.critique.item}}"
+        - id: re_render
+          kind: action
+          action: content.page_render
+          input_template:
+            document_id: "{{run.inputs.spec_document_id}}"
+        - id: re_check
+          kind: action
+          action: content.evidence_check
+          input_template:
+            content_plan: "{{nodes.spec.output.meta.page_spec}}"
+            ledger_document_id: "{{run.inputs.ledger_document_id}}"
+        - id: gate
+          kind: gate
+          gate_kind: human_approval
+        - id: commit
+          kind: action
+          action: content.page_commit
+          input_template:
+            repository_id: "{{run.inputs.repository_id}}"
+            base: "{{run.inputs.base}}"
+            plan_document_id: "{{nodes.render.output.document_id}}"
+        - id: open_pr
+          kind: action
+          action: content.page_open_pr
+          input_template:
+            delivery_document_id: "{{nodes.commit.output.delivery_document_id}}"
+            qa_report_document_id: "{{run.inputs.qa_report_document_id}}"
+            checks:
+              copy: ok
+              evidence: ok
+              figure: ok
+              seo: ok
+              caveats: ok
+            story:
+              role: tenant content owner
+              capability: deliver checked content through one governed lane
+              value: no channel receives unreviewed content
+            dod_evidence:
+              - scenario: contentwp5.3
+                evidence: content_workflow::bounded_loop_deterministic_block
+        - id: blocked
+          kind: action
+          action: cards.comment
+          input_template:
+            id: "{{card.id}}"
+            body: "Content publication blocked: a deterministic check failure is never overridden by model prose."
+      edges:
+        - {from: brief, to: spec}
+        - {from: spec, to: evidence}
+        - {from: evidence, to: evidence_ok}
+        - {from: evidence_ok, to: figures, when: "true"}
+        - {from: evidence_ok, to: blocked, when: "false"}
+        - {from: figures, to: figures_ok}
+        - {from: figures_ok, to: copy, when: "true"}
+        - {from: figures_ok, to: blocked, when: "false"}
+        - {from: copy, to: copy_ok}
+        - {from: copy_ok, to: render, when: "true"}
+        - {from: copy_ok, to: blocked, when: "false"}
+        - {from: render, to: qa}
+        - {from: qa, to: qa_ok}
+        - {from: qa_ok, to: critique, when: "true"}
+        - {from: qa_ok, to: blocked, when: "false"}
+        - {from: critique, to: rewrite, when: each}
+        - {from: rewrite, to: re_render}
+        - {from: re_render, to: re_check}
+        - {from: re_check, to: critique}
+        - {from: critique, to: gate, when: done}
+        - {from: gate, to: commit}
+        - {from: commit, to: open_pr}

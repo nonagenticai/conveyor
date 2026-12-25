@@ -267,6 +267,31 @@
       }
     },
     {
+      "code": "content_publication",
+      "label": "Content publication",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [
+          "page_plan_document_id",
+          "qa_report_document_id",
+          "delivery_document_id"
+        ],
+        "acceptance": [
+          "READY: brief_within_card_scope",
+          "READY: evidence_pinned",
+          "DOING: figures_rendered",
+          "DOING: deterministic_checks_pass",
+          "QA: qa_report_passing",
+          "QA: fresh_review_quoted",
+          "QA: no_prose_override",
+          "DONE: delivery_opened_no_merge",
+          "DONE: builder_certifier_distinct"
+        ],
+        "human_task": false
+      }
+    },
+    {
       "code": "bug_analysis",
       "label": "Bug analysis",
       "definition": {
