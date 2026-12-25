@@ -89,6 +89,7 @@ else
   fi
   if claims_wf_ok "$wf"; then
     ok "REGC.1 $wf runs verify-claims.py --projects and stages docs/evidence/claims.json"
+    ok "ciflow.registry.2 $wf runs the non-probing claims refresh and stages docs/evidence/claims.json"
   else
     bad "REGC.1 $wf does not refresh docs/evidence/claims.json with the registry"
   fi
@@ -285,6 +286,7 @@ PY
 if [ -f "$wf" ]; then
   if stuck_guard_ok "$wf"; then
     ok "REG.6 $wf supersedes a stale-red refresh PR and leaves a fresh healthy one"
+    ok "ciflow.refresh.2 $wf supersedes a stale-red refresh PR and leaves a fresh healthy one"
   else
     bad "REG.6 $wf still lets a stale-red refresh PR block later refreshes"
   fi

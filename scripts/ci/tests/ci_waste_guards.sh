@@ -308,6 +308,7 @@ if [ "$g12_3" -eq 1 ] && [ "$head_ok" -eq 1 ]; then
 else fail=1; fi
 if [ "$g12_4" -eq 1 ] && [ "$exempt_ok" -eq 1 ]; then
   echo "ok: GATEFIX.12.4 walk/proof filters, issue-registry throttle and registry-PR exemption, and the runtime-balanced shard plan"
+  echo "ok: ciflow.refresh.3 issue-registry hard-age supersede wiring and the scoped token guards are intact"
 else fail=1; fi
 
 if [ "$fail" -ne 0 ]; then

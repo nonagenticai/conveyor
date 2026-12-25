@@ -492,6 +492,9 @@ def main(argv: list[str]) -> int:
             check_wiring()
             SCENARIOS[sid](tmp)
             print(f"ok: {sid} {DESCRIPTIONS[sid]}")
+            if sid in {"MQFLOW.2", "MQFLOW.4"}:
+                alias = "ciflow.mergeflow.1" if sid == "MQFLOW.2" else "ciflow.mergeflow.2"
+                print(f"ok: {alias} {DESCRIPTIONS[sid]}")
         except (AssertionError, RuntimeError) as exc:
             failed = 1
             print(f"FAIL: {sid}: {exc}", file=sys.stderr)
