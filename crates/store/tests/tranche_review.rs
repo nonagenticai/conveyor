@@ -568,6 +568,9 @@ async fn continue_refuses_a_missing_next_tranche() {
 }
 
 /// A `continue` whose next tranche is not `planned` is refused before the review is written.
+///
+/// @verify=TREV.2 — a continue review still refuses a successor that is authorised but not
+/// reviewed, and writes no review row.
 #[tokio::test]
 async fn continue_refuses_a_next_tranche_not_planned() {
     let db = support::TestDb::fresh().await;
@@ -589,6 +592,61 @@ async fn continue_refuses_a_next_tranche_not_planned() {
         review_count(&db, f.tenant, f.tranche0).await,
         0,
         "the refusal writes no review row"
+    );
+}
+
+/// Out-of-order recovery (#3398 D1): when the successor tranche was already reviewed and closed
+/// through its own governed `continue` review, a `continue` review of the earlier tranche still
+/// records and closes it — it does not re-authorise the already-advanced successor.
+///
+/// @verify=TREV.1 — tranche 0's continue review records and closes tranche 0 after tranche 1
+/// was closed by its own continue review; tranche 1 stays closed and tranche 2 stays authorised.
+#[tokio::test]
+async fn continue_records_an_earlier_tranche_review_after_the_successor_closed() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    // The out-of-order live shape: tranche 16 was closed by its own continue review before
+    // tranche 15 was reviewed (T15 is `authorised`, T16 `closed`, T17 `authorised`).
+    let tranche2: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number)
+         VALUES ($1, $2, 2) RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.programme)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the successor's successor");
+    review(&db, &f, f.tranche1, "continue")
+        .await
+        .expect("the successor's own continue review closes tranche 1 and authorises tranche 2");
+    let (state2, _) = tranche_state(&db, f.tenant, tranche2).await;
+    assert_eq!(
+        state2, "authorised",
+        "tranche 2 was authorised by tranche 1's review"
+    );
+
+    review(&db, &f, f.tranche0, "continue")
+        .await
+        .expect("the earlier tranche's continue review records after the successor closed");
+    assert_eq!(
+        review_count(&db, f.tenant, f.tranche0).await,
+        1,
+        "the review row is recorded for the reviewed tranche"
+    );
+    let (state0, _) = tranche_state(&db, f.tenant, f.tranche0).await;
+    assert_eq!(
+        state0, "closed",
+        "the reviewed tranche closes on its continue review"
+    );
+    let (state1, _) = tranche_state(&db, f.tenant, f.tranche1).await;
+    assert_eq!(
+        state1, "closed",
+        "the already-closed successor keeps its state"
+    );
+    let (state2_after, _) = tranche_state(&db, f.tenant, tranche2).await;
+    assert_eq!(
+        state2_after, "authorised",
+        "the successor's successor is not re-authorised or reverted"
     );
 }
 
