@@ -678,6 +678,11 @@ fn spawn(
         for (index, read) in spec.reads.iter().enumerate() {
             spawn_read(commands, root, tokens, index, read);
         }
+        if spec.path == "/projects/:project_id" {
+            // The project wall (#3677 BGG.24): timeline, evidence rollup, done-without-proof,
+            // closure and the project-scoped organisation from the screen's settled reads.
+            super::project_wall::spawn(commands, root, tokens);
+        }
     } else {
         // The v2 path: the sections own the reads; the write (when present) follows them.
         let mut index = 0;

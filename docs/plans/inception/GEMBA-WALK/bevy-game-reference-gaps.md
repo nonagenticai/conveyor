@@ -2,6 +2,32 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Project wall · 2026-12-25
+
+The project screen `/projects/:project_id` now carries one project wall: the delivery timeline
+from the WBS, deliverables and baselines, the scenario and evidence rollup, the
+done-without-proof state, the closure state and the project-scoped organisation and RACI.
+
+- [The project-wall model](../../../../crates/walk-game/src/model/project_wall.rs) parses the
+  settled project view (`GET /api/projects/$project_id`), the WBS tree, baselines, registers and
+  the project-scoped organisation chart and RACI matrix; proof exists only when a DoD row is
+  verified with recorded evidence, and a malformed output yields no row.
+- [The project-wall panel](../../../../crates/walk-game/src/destinations/project_wall.rs) reads
+  the project heading and closure state, the timeline, registers, the evidence rollup with one
+  `cards.spec_get` per WBS row carrying a card, the done-without-proof state and the
+  project-scoped seats and RACI; every read renders loading, denied, empty or the server's
+  refusal verbatim without hiding the granted sections.
+- `crates/walk-game/data/screens.json` adds `baselines.list`, `registers.list`,
+  `positions.chart` and `raci.matrix` scoped to `$project_id` beside the project, programme and
+  WBS reads; `crates/walk-game/src/destinations/screen.rs` dispatches the panel.
+- The fixture check in
+  [project_wall.world.spec.ts](../../../../crates/walk-game/e2e/project_wall.world.spec.ts)
+  drives the closed-project fixture, a refused per-card spec read and a restricted manifest.
+
+**Still open** The local API returns 502, so a live project wall and a real server refusal
+remain unverified. Each WBS card takes one `cards.spec_get`; the live tenant's per-card read
+count is unmeasured.
+
 ## Shared player conversation · 2026-12-24
 
 The HUD now offers a **Messages** button when the tenant grants `messages.list`. It opens a
@@ -549,7 +575,7 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 | Architecture | Bevy has architecture, ADM, requirements and models destinations. The mock's phase overview, artefact repository, contracts and waivers, organisation context and related records are grouped in one wall. Verify each register and connect these surfaces through the Architecture Board and the EA desk. |
 | Portfolio and programme | Bevy exposes portfolio, programme, benefits, tranche and planning data and actions. The mock combines the investment queue, budget/capacity summary, delivery timeline, stakeholders and scoped organisation/RACI in a dashboard. Bevy does not have the same integrated timeline and role-context view. |
 | Kanban and coaching | Bevy has a board with card actions and a separate coach queue. The mock co-locates project selection, WIP and flow policy, throughput/blocked summaries and collaboration. Check lane policy and limits against the server contract, then connect these views to the selected board and its coach. |
-| Project workspace | Bevy has project WBS, baseline, register and change actions. The mock's project wall brings these together with a Gantt-style timeline, scenario/evidence rollup, done-without-proof state, closure and scoped organisation. Bevy does not expose that combined delivery/evidence view. |
+| Project workspace | Implemented 2026-12-25: `/projects/:project_id` adds the baseline, register, project-seat and project-RACI reads beside the project and WBS reads, and a project-wall panel groups the delivery timeline (WBS rows, deliverables and baselines), the scenario and evidence rollup from one `cards.spec_get` per WBS card, the done-without-proof state, the closure state and the project-scoped organisation; the local API's 502 leaves the live tenant unverified. |
 | Work-package room and intake | The seeded O1 work-package stations open their package's gallery: the screen shows the user story, acceptance scenarios, INVEST readiness, per-scenario evidence and live record links from the existing reads, and a station without a resolvable package degrades to the projects catalogue. Intake-to-review writes (artifacts, delegation and closure) remain with the card and board screens. | Verify live tenant work-package specs and record links; the local API returns 502. |
 | HR staffing | The mock walks an HR request through research, candidate review and acquisition, then adds a staffed position in the building. Bevy has organisation, role, position, job and agent screens. There is no equivalent staffing-case lifecycle linked to a new in-world desk. Preserve server grants and the separation between player viewpoint and hiring authority. |
 | Coach, Kata and Andon | The Improve screen follows one Andon case from the cord history through the coach inspection and remedy to the linked Kata's Gets, measurement, adoption and release, stops at a missing or foreign link, and browses the Kata ledger by title and status. | Verify live tenant coach, Kata and cord histories; the local API returns 502. |
