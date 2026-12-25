@@ -209,7 +209,7 @@ fn authoring_prompts_require_every_listed_source_cited() {
         "Every source id listed in the manifest contract `sources` (the front-matter `sources:` line) MUST appear at least once as a proper citation marker in the article prose; a `sources:` list alone is not a citation.",
         "never copy the file path inside the marker",
         "from `docs/design/GEMBA-WALK-PRESENCE.md §2 The stream` write \\{{cite:<source-id>, §2 The stream}}",
-        "Attach each citation marker to the sentence or paragraph that discusses that source's idea",
+        "Attach a citation marker to EVERY external or classical assertion sentence",
         "A \\{{claim:...}} marker is NOT a citation and does not satisfy this requirement.",
         "convert it to the `§ <heading>` form",
         "never drop a citation marker",
