@@ -66,6 +66,18 @@ for needle in (
     "no `candidates.*`, `staffing.*` or `staffing_case` action",
     "409 job_binding_approval_required",
     "no `binding_id`",
+    "jobs.list` (`handlers.rs:678`)",
+    "jobs.get` (`handlers.rs:731`)",
+    "jobs.retry` (`handlers.rs:797`)",
+    "jobs:read",
+    "members.remove` (`rbac.rs:437`)",
+    "game.js:1317",
+    "game.js:1318",
+    "game.js:1319",
+    "HR staffing case",
+    "one match only",
+    "`dept` (labelled Department)",
+    "`floor` (labelled Home floor)",
 ):
     if needle not in rflat:
         problems.append(f"record lacks {needle!r}")
@@ -75,9 +87,24 @@ grounding = {
         "job_catalogue.create",
         "job_releases.publish",
         "job_bindings.create",
+        "jobs.create",
+        "jobs.update",
+        "jobs.release",
+        "jobs.retire",
     ),
-    "crates/actions/src/handlers.rs": ("members.list", "members.set_role"),
-    "crates/actions/src/rbac.rs": ("invites.create", "invites.list", "invites.revoke"),
+    "crates/actions/src/handlers.rs": (
+        "members.list",
+        "members.set_role",
+        "jobs.list",
+        "jobs.get",
+        "jobs.retry",
+    ),
+    "crates/actions/src/rbac.rs": (
+        "invites.create",
+        "invites.list",
+        "invites.revoke",
+        "members.remove",
+    ),
     "crates/actions/src/integrations/research_evidence.rs": ("research.repo_snapshot",),
 }
 for rel, names in grounding.items():
@@ -89,6 +116,22 @@ for rel, names in grounding.items():
     for name in names:
         if f'name = "{name}"' not in text:
             problems.append(f"{rel} lacks action {name!r}")
+# Attribution checks: the record names where each action lives; keep it true.
+handlers_text = pathlib.Path("crates/actions/src/handlers.rs").read_text(errors="replace")
+org_text = pathlib.Path("crates/actions/src/organisation.rs").read_text(errors="replace")
+if 'name = "members.remove"' in handlers_text:
+    problems.append("members.remove is no longer in rbac.rs (handlers.rs now defines it)")
+for name in ("jobs.list", "jobs.get", "jobs.retry"):
+    if f'name = "{name}"' in org_text:
+        problems.append(f"{name} is no longer in handlers.rs (organisation.rs now defines it)")
+mock = pathlib.Path("docs/design/game.js")
+if mock.exists():
+    mtext = mock.read_text(errors="replace")
+    if "staffing-case" in mtext:
+        problems.append("game.js now contains literal staffing-case (record says it does not)")
+    for needle in ("case 'hire'", "case 'research'", "case 'acquire'", "HR staffing case"):
+        if needle not in mtext:
+            problems.append(f"game.js lacks {needle!r}")
 
 # 2. The three options, each with its reads and writes.
 for option in ("### Option A", "### Option B", "### Option C"):

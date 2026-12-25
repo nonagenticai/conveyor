@@ -24,27 +24,31 @@ Measured 2026-12-25 on `main@9881ea20ab` against the action registry
 | `job_catalogue.*` | `job_catalogue.list`, `job_catalogue.get`, `job_catalogue.create`, `job_catalogue.update`, `job_catalogue.retire` (`organisation.rs`) | `organisation:read` / `organisation:write` | Defines a job (key, industry, title, draft anatomy, department placement) — the definition of the role, not a hiring case. |
 | `job_releases.*` | `job_releases.publish`, `job_releases.list`, `job_releases.withdraw`, `job_releases.retire`, `job_releases.preview_conflicts` (`organisation.rs`) | `organisation:read` / `organisation:write` | Compiles and publishes a job's current definition as an immutable release; withdraws or retires one. |
 | `job_bindings.*` | `job_bindings.create`, `job_bindings.get`, `job_bindings.list`, `job_bindings.resolve`, `job_bindings.retire` (`organisation.rs`) | `organisation:read` / `organisation:write` | Pins one release to one executor (`procedure` or `internal_agent`). A binding is never born live: `create` with `active` is refused `409 job_binding_approval_required`; only an approved decision flips it active. |
-| `jobs.*` | `jobs.create`, `jobs.get`, `jobs.list`, `jobs.update`, `jobs.release`, `jobs.retire`, `jobs.retry` (`organisation.rs`) | `organisation:read` / `organisation:write` | Legacy job rows and their release/retire verbs. |
-| `members.*` | `members.list`, `members.set_role`, `members.remove` (`handlers.rs`) | `members:read` / `members:write` | The tenant's members and their tenant role (`admin | member | viewer` on invite; `members.set_role`). |
+| `jobs.*` | `jobs.create`, `jobs.update`, `jobs.release`, `jobs.retire` (`organisation.rs:2161-2226`), and `jobs.list` (`handlers.rs:678`), `jobs.get` (`handlers.rs:731`), `jobs.retry` (`handlers.rs:797`) | `organisation:write` (the four write verbs); `jobs:read` (`list`, `get`) / `jobs:write` (`retry`) | Legacy job rows and their release/retire/retry verbs. |
+| `members.*` | `members.list` (`handlers.rs:471`), `members.set_role` (`handlers.rs:512`), and `members.remove` (`rbac.rs:437`) | `members:read` (`list`) / `members:write` (`set_role`, `remove`) | The tenant's members and their tenant role (`admin | member | viewer` on invite; `members.set_role`), and removal (`members.remove`). |
 | `invites.*` | `invites.create`, `invites.list`, `invites.revoke` (`rbac.rs`) | `members:write` | Invite an email address to the tenant with `{email, role}` — tenant membership only, not a seat or job decision. |
 | `research.*` | `research.repo_snapshot`, `research.repo_read`, `research.book_query`, `research.media_search`, `research.media_transcript`, `research.papers_search`, `research.web_capture`, `research.artifact_lookup` (`integrations/research_evidence.rs`) | evidence tools | Evidence retrieval tools; none is attached to a staffing case, candidate or position. |
 
 **Absent:** the registry carries no `candidates.*`, `staffing.*` or `staffing_case` action, no
 candidate-review record and no action whose name carries staff, hire, recruit or candidate (the
 single `interview` match is `book.interview_event`, an appointment-booking action unrelated to
-hiring). A `git grep -n 'staffing-case' origin/main -- docs crates` match exists only in the mock
-(`docs/design/game.js`) and the gap note row. The inventory §2 row "Roles and hiring" records
+hiring). A `git grep -n 'staffing-case' origin/main -- docs crates` returns one match only: the
+gap note row itself (`docs/plans/inception/GEMBA-WALK/bevy-game-reference-gaps.md:554`); the
+mock's sheet says "HR staffing case" (`docs/design/game.js:1205`), not `staffing-case`. The
+inventory §2 row "Roles and hiring" records
 the family as **PARTIAL**: the human holder change exists (`positions.update.holder_user_id`)
 and the agent executor binding has no update field; §7 U4 ("Hire and seat re-binding") records
 the HR research-to-define-to-hire flow as unbuilt.
 
-The mock (`docs/design/game.js`, `game.js:1204-1205`, `game.js:1318`) walks a local,
-IndexedDB-only flow: **Research a role** opens a staffing case (`title`, `department`, `floor`,
-`zone`, `need`, `mandate`, status `Proposed`); an HR position records the research finding
-(status `Researched`, refused unless the actor's room is the HR department); then **Approve and
-hire agent** records the agent name and rationale (status `Hired`) and attaches the agent to a
-configured position so a staffed desk appears in the building. None of that persistence exists
-on the server.
+The mock (`docs/design/game.js`, `game.js:1204-1205`, `game.js:1317-1319`) walks a local,
+IndexedDB-only flow: **Research a role** opens a staffing case (`case 'hire'`, `game.js:1317`)
+with the form keys `title`, `dept` (labelled Department), `floor` (labelled Home floor),
+`zone`, `need` and `mandate`, status `Proposed` (the sheet keeps the chosen floor index as
+`level`); an HR position records the research finding (`case 'research'`, `game.js:1318`,
+status `Researched`, refused unless the actor's room is the HR department); then **Approve and
+hire agent** (`case 'acquire'`, `game.js:1319`) records the agent name and rationale (status
+`Hired`) and attaches the agent to a configured position so a staffed desk appears in the
+building. None of that persistence exists on the server.
 
 ## 2. The options
 
